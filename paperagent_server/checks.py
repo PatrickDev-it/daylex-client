@@ -42,6 +42,11 @@ class Call:
         return bool(self.result.get("ok"))
 
 
+def edits(calls: list[Call]) -> list[Call]:
+    """The calls of the run that changed the document in any way and that the app applied."""
+    return [c for c in calls if c.ok and c.name in MUTATING]
+
+
 def writes(calls: list[Call]) -> list[Call]:
     """The calls of the run that wrote text into the document and that the app applied."""
     return [c for c in calls if c.ok and c.name in WRITES_TEXT]

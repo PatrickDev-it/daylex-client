@@ -28,7 +28,7 @@ from typing import Any
 from . import protocol
 from .admission import CHARS_PER_TOKEN, DEGRADED, WRITE_ROOM_TOKENS, Admission, PreflightError
 from .capability import CapabilityGate
-from .checks import writes
+from .checks import edits, writes
 from .config import Settings
 from .context import READ_SYSTEM_PROMPT, SYSTEM_PROMPT
 from .dispatch import Dispatcher, Superseded
@@ -518,9 +518,10 @@ class RunManager:
 
     def _streams(self, run: Run) -> bool:
         """A chat reply is shown while it is written where no check depends on the whole work (rfc/040): no
-        critique, no precedents, nothing written to the document in this run."""
+        critique, no precedents, no change to the document in this run (the checks on a reply after one, such as
+        the memo left in the chat, judge it whole)."""
         return (self.settings.stream_reply and not run.plan.critique and not run.plan.precedents
-                and not writes(run.state.calls))
+                and not edits(run.state.calls))
 
     def _show(self, run: Run, draft: Draft, reviewed: str, writing: bool = False) -> Iterator[dict[str, Any]]:
         """The part of `reviewed`, a checked prefix of the step's reply, that the lawyer does not have yet."""

@@ -21,7 +21,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from .checks import Call, document_blocks, text_of
+from .checks import Call, document_blocks, edits, text_of
 from .docsim import DocSim
 from .rules import refusal, system_note
 from .textmatch import collapse, fold, quote_found, sentences
@@ -435,7 +435,7 @@ def claim_problems(reply: str, calls: list[Call], has_document: bool, written: s
     """What the reply says that the calls do not show, by the name the run log records it under."""
     if not reply.strip():
         return {}
-    writes = [c for c in calls if c.ok and c.name in MUTATING]
+    writes = edits(calls)
     problems: dict[str, str] = {}
     # A repair moves into the document only what the lawyer has not read yet (`unread`, rfc/040).
     if writes and memo_in_chat(reply if unread is None else unread, written):

@@ -232,6 +232,13 @@ def test_a_memo_the_lawyer_has_not_read_is_still_sent_back_after_a_write(tmp_pat
     assert "La parte 3 del parere" not in "".join(texts) and log["claims"] == ["memo_in_chat"]
 
 
+def test_after_any_change_to_the_document_a_memo_in_the_chat_is_sent_back_unseen(tmp_path):
+    # remove_block writes no text, and still arms the memo rule: the reply after it is judged whole.
+    texts, _, log, _ = _streamed(tmp_path, "Elimina l'ultima riga della diffida.", [
+        ("tools", [("remove_block", {"page": 1, "block": 3})]), ("text", MEMO), ("text", "Fatto.")])
+    assert "La parte 3 del parere" not in "".join(texts) and log["claims"] == ["memo_in_chat"]
+
+
 def test_reading_the_document_a_long_explanation_streams_to_its_end(tmp_path):
     texts, _, log, _ = _streamed(tmp_path, "Spiegami cosa chiede il documento.", [("text", MEMO)])
     assert "held" not in log and "".join(texts) == MEMO and len(texts) > 3 and len(texts[-1]) < 300
