@@ -47,6 +47,7 @@ from .runstate import Outcome, Plan, Run, RunMetrics, RunState, Session
 from .scheduler import HEARTBEAT_S, TOOL_CALL_ERROR, Scheduler, is_flood, pinging
 from .scope import IntentGate
 from .tools import LLM_TOOLS, READ_LLM_TOOLS, capability_catalog
+from .voice import Say, Situation, Voice, preflight
 
 __all__ = ["Plan", "PreflightError", "RunManager"]
 
@@ -73,13 +74,8 @@ SPLIT_NOTE = system_note("la chiamata era troppo lunga ed è stata troncata, qui
                          f"al massimo {MAX_PAGE_WORDS} parole; poi, dopo il risultato, add_page per ciascuna delle "
                          f"altre pagine, una alla volta, ognuna al massimo {MAX_PAGE_WORDS} parole. Contenuto "
                          "completo, nessuna pagina persa.")
-CONTEXT_FULL = ("\n\n_(Il lavoro è parziale. Il documento conserva le modifiche completate; "
-                "per proseguire indica il prossimo punto da trattare.)_")
-LAST_EDIT_FAILED = ("\n\n_(L'ultima modifica non è riuscita: il documento contiene quanto scritto finora. Puoi "
-                    "chiedermi di completarlo.)_")
-LENGTH_LIMIT = "\n\n_(La risposta è parziale. Chiedi di proseguire per completarla.)_"
-STUCK = "\n\n_(Non riesco a completare la richiesta. Indica il singolo punto da affrontare.)_"
-UNKNOWN_CAPABILITY = "Non riesco a completare questa richiesta con gli strumenti disponibili nell'app."
+# The model reached twice for a tool the app does not have: what the voice is told is missing.
+UNKNOWN_TOOL_FACT = "il lavoro richiede uno strumento che l'app non ha"
 
 
 class RunManager:
@@ -94,7 +90,8 @@ class RunManager:
         self._sessions: dict[str, Session] = {}
         self.scheduler = Scheduler(settings, llm)
         self.admission = Admission(settings, llm, library, store, today)
-        self.phases = Phases(self.scheduler, self.admission, library, store)
+        self.voice = Voice(self.scheduler, settings)
+        self.phases = Phases(self.scheduler, self.admission, library, store, voice=self.voice)
         self.dispatcher = Dispatcher(settings, library, store)
         self.capability: CapabilityGate | None = None
         self.intent = IntentGate(intent_scheduler or self.scheduler,
@@ -150,9 +147,10 @@ class RunManager:
             logging.getLogger(__name__).info("intent mode=%s purpose=%s capability=%s elapsed_ms=%d",
                 self.settings.intent_gate_mode, decision.purpose, decision.capability,
                 round((time.monotonic() - started) * 1000))
-            if decision.reply and self.settings.intent_gate_mode == "enforce":
+            if decision.say is not None and self.settings.intent_gate_mode == "enforce":
                 return Plan(session_id=request["sessionId"], history=[], messages=[], prompt_tokens=0,
-                            trimmed=[], admission_reply=decision.reply, preflight_metrics=preflight)
+                            trimmed=[], admission=decision.say, request=str(request.get("prompt") or ""),
+                            preflight_metrics=preflight)
         started = time.monotonic()
         plan = await self.admission.prepare(request)
         preflight["admissionMs"] = round((time.monotonic() - started) * 1000)
@@ -251,14 +249,15 @@ class RunManager:
         previous = self._sessions.get(plan.session_id)
         if previous is not None:
             previous.release()
-        if plan.admission_reply:
+        if plan.admission is not None:
             self._sessions.pop(plan.session_id, None)
             admission = Run(plan, RunState(messages=[]), RunMetrics(preflight=dict(plan.preflight_metrics)),
                             Session(uuid.uuid4().hex[:12]))
             admission.state.outcome = Outcome.ADMISSION
             self._log(admission, time.monotonic())
-            yield protocol.text(plan.admission_reply)
-            yield protocol.DONE
+            async with aclosing(self.voice.answer(plan.admission, plan.request)) as events:
+                async for event in events:
+                    yield event
             return
         session = Session(uuid.uuid4().hex[:12])
         self._sessions[plan.session_id] = session
@@ -278,12 +277,16 @@ class RunManager:
         except PreflightError as e:
             # 503: the model did not answer the token count, which is not a full slot.
             run.state.outcome = Outcome.MODEL_ERROR if e.status == 503 else Outcome.CONTEXT_FULL
-            yield protocol.error(e.message)
+            async with aclosing(self.voice.speak(preflight(e.status), plan.request, "error")) as events:
+                async for event in events:
+                    yield event
         except (LlmError, OSError) as e:
             run.state.outcome = Outcome.MODEL_ERROR
             logging.getLogger(__name__).warning("agent generation failed (%s)", type(e).__name__)
-            kept = " Le modifiche già completate restano nel documento." if writes(run.state.calls) else ""
-            yield protocol.error("Il servizio non ha completato la richiesta. Riprova tra poco." + kept)
+            say = Say(Situation.MODEL_ERROR, _applied(run.state))
+            async with aclosing(self.voice.speak(say, plan.request, "error")) as events:
+                async for event in events:
+                    yield event
         finally:
             if run.state.norms_job is not None:
                 run.state.norms_job.cancel()
@@ -343,7 +346,8 @@ class RunManager:
                     if not writes(state.calls):
                         raise
                     # What is written stays written: the run ends there instead of failing.
-                    async with aclosing(self._end(run, Outcome.PARTIAL, CONTEXT_FULL)) as events:
+                    say = Say(Situation.CONTEXT_FULL, _applied(state))
+                    async with aclosing(self._end(run, Outcome.PARTIAL, say)) as events:
                         async for event in events:
                             yield event
                     return
@@ -372,7 +376,8 @@ class RunManager:
                     if not writes(state.calls):
                         raise
                     # The atto is already in the document: a failed last touch must not end in an error.
-                    async with aclosing(self._end(run, Outcome.PARTIAL, LAST_EDIT_FAILED, report=False)) as events:
+                    say = Say(Situation.LAST_EDIT_FAILED, _applied(state))
+                    async with aclosing(self._end(run, Outcome.PARTIAL, say, report=False)) as events:
                         async for event in events:
                             yield event
                     return
@@ -401,8 +406,10 @@ class RunManager:
                 if again is not None:
                     if again.exhausted:
                         state.outcome = Outcome.STUCK
-                        yield protocol.error("Non riesco a verificare alcuni riferimenti della risposta. "
-                                             "Indica il passaggio da approfondire per proseguire.")
+                        async with aclosing(self.voice.speak(Say(Situation.UNVERIFIED_REFERENCES), plan.request,
+                                                             "error")) as events:
+                            async for event in events:
+                                yield event
                         return
                     if state.norms_job is not None:
                         state.norms_job.cancel()
@@ -414,8 +421,9 @@ class RunManager:
                     state.reply.append(completion.text)
                     visible = verified_source_links(completion.text, plan.source_ids, plan.source_units) if plan.source_links_version else completion.text
                     yield protocol.text(visible)
-                ending = LENGTH_LIMIT if completion.finish_reason == "length" else ""
-                outcome = Outcome.PARTIAL if completion.finish_reason == "length" else Outcome.DONE
+                cut = completion.finish_reason == "length"
+                ending = Say(Situation.LENGTH_LIMIT) if cut else None
+                outcome = Outcome.PARTIAL if cut else Outcome.DONE
                 async with aclosing(self._end(run, outcome, ending, norms=True)) as events:
                     async for event in events:
                         yield event
@@ -426,10 +434,11 @@ class RunManager:
             # The main model has already chosen its action. Check a missing capability only when it
             # reached for a tool that the registry does not expose; ordinary turns pay no extra call.
             if state.refused[Kind.UNKNOWN_TOOL] == 1 and not writes(state.calls) and self.capability is not None:
-                refusal = await self.capability.refusal({"prompt": plan.request, "document": plan.document,
+                missing = await self.capability.refusal({"prompt": plan.request, "document": plan.document,
                                                          "history": plan.history})
-                if refusal:
-                    async with aclosing(self._end(run, Outcome.STUCK, refusal)) as events:
+                if missing is not None:
+                    say = Say(Situation.MISSING_OPERATION, missing or UNKNOWN_TOOL_FACT)
+                    async with aclosing(self._end(run, Outcome.STUCK, say)) as events:
                         async for event in events:
                             yield event
                     return
@@ -441,35 +450,41 @@ class RunManager:
                 state.consult_closed = True
                 state.messages.append({"role": "user", "content": CONSULT_CLOSED_NOTE})
             if state.refused[Kind.UNKNOWN_TOOL] >= 2 and not writes(state.calls):
-                async with aclosing(self._end(run, Outcome.STUCK, UNKNOWN_CAPABILITY)) as events:
+                say = Say(Situation.MISSING_OPERATION, UNKNOWN_TOOL_FACT)
+                async with aclosing(self._end(run, Outcome.STUCK, say)) as events:
                     async for event in events:
                         yield event
                 return
             if state.refused[Kind.REPEAT] >= MAX_REPEATS or state.looped >= MAX_REPEATS:
-                async with aclosing(self._end(run, Outcome.STUCK, STUCK)) as events:
+                async with aclosing(self._end(run, Outcome.STUCK, Say(Situation.STUCK))) as events:
                     async for event in events:
                         yield event
                 return
             # Steps that only re-send what the document already says: the edit is finished, the model just
             # does not stop. Ending here is the work done, not an interruption.
             if state.idle >= MAX_IDLE_STEPS and writes(state.calls):
-                ending = _idle_note(state)
+                ending = Say(Situation.EDITS_APPLIED, _applied(state))
                 async with aclosing(self._end(run, Outcome.DONE_IDLE, ending, norms=True, fresh=True)) as events:
                     async for event in events:
                         yield event
                 return
-        ending = _step_limit_note(state)
+        ending = Say(Situation.STEP_LIMIT, _applied(state))
         async with aclosing(self._end(run, Outcome.STEP_LIMIT, ending)) as events:
             async for event in events:
                 yield event
 
-    async def _end(self, run: Run, outcome: Outcome, text: str = "", report: bool = True, norms: bool = False,
-                   fresh: bool = False) -> AsyncIterator[dict[str, Any]]:
-        """How a run ends: a last word, the server's own checks of the critique and the precedents, the norms card
-        (prepared alongside a check, unless `fresh`), then done."""
+    async def _end(self, run: Run, outcome: Outcome, say: Say | None = None, report: bool = True,
+                   norms: bool = False, fresh: bool = False) -> AsyncIterator[dict[str, Any]]:
+        """How a run ends: a last word from the voice, the server's own checks of the critique and the precedents,
+        the norms card (prepared alongside a check, unless `fresh`), then done."""
         run.state.outcome = outcome
-        if text:
-            yield protocol.text(text)
+        if say is not None:
+            # After the reply or an edit the word is a note; alone it is the reply, and must be said.
+            said = bool(run.state.reply or writes(run.state.calls))
+            async with aclosing(self.voice.speak(say, run.plan.request, "note" if said else "reply",
+                                                 required=not said)) as events:
+                async for event in events:
+                    yield event
         if report:
             async with aclosing(self.phases.critique_report(run)) as events:
                 async for event in events:
@@ -522,22 +537,15 @@ class RunManager:
             logging.getLogger(__name__).warning("run log not writable: %s", self.settings.run_log)
 
 
-def _idle_note(state: RunState) -> str:
-    return "\n\n_(Modifiche applicate: " + _applied(state) + ".)_"
-
-
-def _step_limit_note(state: RunState) -> str:
-    applied = _applied(state)
-    return "\n\n_(Il lavoro è parziale. " + (
-        f"Le modifiche completate sono applicate: {applied}. Indica il prossimo punto da trattare." if applied
-        else "Indica il singolo punto da affrontare per primo.") + ")_"
+# Stated the same way whether or not there are any, so no voice reads "4 modifiche" as four still to make.
+APPLIED = "modifiche già applicate e conservate nel documento: "
 
 
 def _applied(state: RunState) -> str:
-    """"4 modifiche al documento (pagine 1, 2)" for what this run changed, "" when nothing."""
+    """What this run changed, as a fact: "...: 4 (pagine 1, 2)", or "...: nessuna"."""
     done = writes(state.calls)
     if not done:
-        return ""
+        return APPLIED + "nessuna"
     pages = sorted({p for c in done if isinstance(p := c.args.get("page"), int)})
     where = f" (pagin{'a' if len(pages) == 1 else 'e'} {', '.join(map(str, pages))})" if pages else ""
-    return f"{len(done)} modific{'a' if len(done) == 1 else 'he'} al documento{where}"
+    return f"{APPLIED}{len(done)}{where}"

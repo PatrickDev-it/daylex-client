@@ -101,6 +101,8 @@ def _run(tmp_path: Path, prompt: str, script: list[tuple[Any, ...]], document: d
     manager = RunManager(settings, model, Library(settings.legal_db), Store(settings.fascicoli_dir),  # type: ignore[arg-type]
                          today=lambda: "06/10/2026")
     manager.capability = capability
+    from test_voice import speaking  # the voice writes back which moment spoke (rfc/039)
+    speaking(manager)
     app = DocSim(document)
 
     async def go() -> list[dict[str, Any]]:
@@ -192,7 +194,7 @@ def test_tool_narration_stays_in_model_context_not_in_the_public_answer(tmp_path
 def test_generation_failure_has_an_actionable_message_without_internal_details(tmp_path: Path) -> None:
     events, log, _ = _run(tmp_path, "Verifica il credito.", [("error", "llama token backend private detail")], DOC)
     error = next(e["message"] for e in events if e["type"] == "error")
-    assert "Riprova" in error and "llama" not in error and "token" not in error
+    assert error == "[model_error] modifiche già applicate e conservate nel documento: nessuna"  # the voice says it, without the internals
     assert log["outcome"] == "model_error"
 
 
@@ -202,7 +204,7 @@ def test_failure_after_a_successful_write_keeps_the_document_and_says_so(tmp_pat
     events, log, _ = _run(tmp_path, "Prepara una nota sul credito di 18.450 €.", [create, ("error", "private backend")])
     assert log["tools"].get("create_document") == 1
     error = next(e["message"] for e in events if e["type"] == "error")
-    assert "restano nel documento" in error and "private backend" not in error
+    assert error == "[model_error] modifiche già applicate e conservate nel documento: 1" and "private backend" not in error
 
 
 def test_the_log_keeps_numbers_and_names_never_what_was_written(tmp_path: Path) -> None:
@@ -363,7 +365,8 @@ def test_two_unknown_tools_stop_before_the_twelve_step_limit(tmp_path: Path) -> 
     events, log, model = _run(tmp_path, "Prepara una nota per il cliente.", calls)
     assert log["outcome"] == "stuck" and log["steps"] == 2
     assert len(model.requests) == 2
-    assert "strumenti disponibili" in "".join(e["text"] for e in events if e["type"] == "text")
+    assert "[missing_operation] il lavoro richiede uno strumento" in "".join(e["text"] for e in events
+                                                                           if e["type"] == "text")
 
 
 def test_secondary_capability_check_runs_only_after_main_calls_unknown_tool(tmp_path: Path) -> None:
@@ -374,14 +377,15 @@ def test_secondary_capability_check_runs_only_after_main_calls_unknown_tool(tmp_
         async def refusal(self, request: dict[str, Any]) -> str:
             self.calls += 1
             assert request["prompt"] == "Prepara un foglio di calcolo."
-            return "Non posso creare un foglio di calcolo con gli strumenti disponibili."
+            return "manca uno strumento per creare fogli di calcolo"
 
     gate = Gate()
     events, log, model = _run(tmp_path, "Prepara un foglio di calcolo.",
                               [("tools", [("export_xlsx", {})])], capability=gate)
     assert gate.calls == 1 and len(model.requests) == 1
     assert log["steps"] == 1 and log["outcome"] == "stuck"
-    assert "Non posso creare" in "".join(e["text"] for e in events if e["type"] == "text")
+    assert "[missing_operation] manca uno strumento per creare fogli di calcolo" in "".join(
+        e["text"] for e in events if e["type"] == "text")
 
 
 def test_the_steps_of_a_run_extend_one_another(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

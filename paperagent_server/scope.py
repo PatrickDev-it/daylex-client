@@ -8,9 +8,10 @@ import logging
 import re
 from contextlib import aclosing
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-OUT_OF_SCOPE_REPLY = "Posso aiutare solo con atti, documenti e ricerche giuridiche dello studio."
+if TYPE_CHECKING:
+    from .voice import Say
 
 _UNRELATED = re.compile(
     r"\b(?:ricett\w*|carbonara|poesi\w*|poem\w*|recipe\w*|cucin\w*|"
@@ -51,27 +52,26 @@ INTENT_SCHEMA = {"type": "object", "properties": {
     "purpose": {"type": "string", "enum": ["legal", "studio", "unrelated", "unclear"]},
     "capability": {"type": "string", "enum": ["available", "unavailable", "partial"]},
 }, "required": ["purpose", "capability"], "additionalProperties": False}
-CLARIFY_REPLY = "Quale questione legale o risultato per la pratica vuoi affrontare con questo materiale?"
-UNAVAILABLE_REPLY = ("Non posso eseguire questa operazione con le funzioni disponibili. "
-                     "Posso aiutarti a preparare il documento o l'analisi giuridica necessari.")
-TEMPORARY_REPLY = "Non riesco a verificare la richiesta in questo momento. Riprova tra poco."
 
 
 @dataclass(frozen=True)
 class IntentDecision:
     purpose: str
     capability: str
-    reply: str = ""
+    say: Say | None = None  # what stops the request before the agent; None lets it through
 
 
 def route_intent(purpose: str, capability: str, request: dict[str, Any], *, full_web: bool = False) -> IntentDecision:
+    """Only a plainly unrelated goal or an operation no tool performs stops a request. An unclear one goes to the
+    agent, which has the case file and the conversation to understand it (rfc/039)."""
     from .capability import explicit_missing_operation, only_missing_operation
+    from .voice import Say, Situation
 
     missing = (capability == "unavailable" and explicit_missing_operation(request, full_web=full_web)
                or only_missing_operation(request, full_web=full_web))
-    reply = (UNAVAILABLE_REPLY if missing else OUT_OF_SCOPE_REPLY if purpose == "unrelated" else
-             CLARIFY_REPLY if purpose == "unclear" else "")
-    return IntentDecision(purpose, capability, reply)
+    say = (Say(Situation.MISSING_OPERATION) if missing else
+           Say(Situation.OUT_OF_SCOPE) if purpose == "unrelated" else None)
+    return IntentDecision(purpose, capability, say)
 
 
 def intent_system(catalog: str) -> str:
@@ -150,7 +150,9 @@ class IntentGate:
                             break
                         return route_intent(purpose, capability, request, full_web=self.full_web)
         except (TimeoutError, LlmError, OSError, ValueError, TypeError):
-            logging.getLogger(__name__).warning("intent classification unavailable")
-        return IntentDecision("unavailable", "unavailable", TEMPORARY_REPLY)
+            pass
+        # The filter's own failure never stops a lawyer: the request goes on to the agent.
+        logging.getLogger(__name__).warning("intent classification unavailable, admitted")
+        return IntentDecision("unavailable", "unavailable")
 
 

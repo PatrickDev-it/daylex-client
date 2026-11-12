@@ -16,6 +16,8 @@ set -a
 . "${here}/llm.env"
 # shellcheck source=/dev/null
 . "${here}/api.env"
+# shellcheck source=/dev/null
+. "${here}/voice.env"
 set +a
 readonly llama_build="${LLAMA_BUILD:-/opt/paperagent/src/llama.cpp-v0.5.0/build/bin}"
 readonly model="${LLM_MODEL_PATH}"
@@ -37,6 +39,9 @@ echo "${LLM_MODEL_SHA256}  ${model}" | sha256sum --check --quiet -
 chown root:root "$models" "$model"
 chmod 0755 "$models"
 chmod 0644 "$model"
+# The voice (rfc/039): checked like the main model, served on the CPU by paperagent-voice.
+echo "${VOICE_MODEL_SHA256}  ${VOICE_MODEL_PATH}" | sha256sum --check --quiet -
+chmod 0644 "$VOICE_MODEL_PATH"
 rm -f "${models}/download.log"
 
 echo "== llama-server runtime"
@@ -73,6 +78,7 @@ install -d -m 0755 /etc/paperagent
 install -m 0644 "${here}/common.env" /etc/paperagent/common.env
 install -m 0644 "${here}/llm.env" /etc/paperagent/llm.env
 install -m 0644 "${here}/api.env" /etc/paperagent/api.env
+install -m 0644 "${here}/voice.env" /etc/paperagent/voice.env
 install -m 0644 "${here}/desktop.env" /etc/paperagent/desktop.env
 if [[ ! -s /etc/paperagent/admin.env ]]; then
   (umask 077; printf 'ADMIN_TOKEN=%s\n' "$(openssl rand -hex 32)" > /etc/paperagent/admin.env)
@@ -141,7 +147,7 @@ sysctl --quiet --load=/etc/sysctl.d/90-paperagent.conf
 echo "== services"
 bash "${here}/install-grammar.sh"
 getent group paperagent-workers >/dev/null || groupadd --system paperagent-workers
-install -m 0644 "${here}"/paperagent-{tuning,priority,llm,ocr,api}.service /etc/systemd/system/
+install -m 0644 "${here}"/paperagent-{tuning,priority,llm,ocr,api,voice}.service /etc/systemd/system/
 systemctl daemon-reload
 # The host is shared: Daylex does not start at boot, only with "daylex on" (and here, for the smoke
 # test that follows a deploy; "daylex off" frees the GPU again).

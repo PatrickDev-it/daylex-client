@@ -1,6 +1,7 @@
 [Unit]
 Description=PaperAgent agent API
-Wants=paperagent-llm.service paperagent-ocr.service paperagent-grammar.service
+# The voice is wanted, not waited for: the API speaks through the main model until it is up (rfc/039).
+Wants=paperagent-llm.service paperagent-ocr.service paperagent-grammar.service paperagent-voice.service
 After=paperagent-llm.service paperagent-ocr.service paperagent-grammar.service
 
 [Service]

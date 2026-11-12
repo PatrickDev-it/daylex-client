@@ -8,7 +8,7 @@ from paperagent_server import protocol
 from paperagent_server.app import start_run
 from paperagent_server.capacity import Capacity
 from paperagent_server.protocol import RunRequest
-from paperagent_server.scope import OUT_OF_SCOPE_REPLY, is_clearly_unrelated
+from paperagent_server.scope import is_clearly_unrelated
 
 
 def test_obvious_nonlegal_request_is_refused_without_context() -> None:
@@ -19,7 +19,11 @@ def test_obvious_nonlegal_request_is_refused_without_context() -> None:
 
 
 def test_refusal_is_a_normal_stream_without_model_or_upload() -> None:
+    from test_voice import StubVoice
+
     class ForbiddenRuns:
+        voice = StubVoice()  # the refusal is written by the voice (rfc/039), never by the agent
+
         def __getattr__(self, name: str) -> None:
             raise AssertionError(f"run manager called: {name}")
 
@@ -30,7 +34,7 @@ def test_refusal_is_a_normal_stream_without_model_or_upload() -> None:
         )
         return [json.loads(chunk) async for chunk in response.body_iterator]
 
-    assert asyncio.run(run()) == [{"type": "text", "text": OUT_OF_SCOPE_REPLY}, {"type": "done"}]
+    assert asyncio.run(run()) == [{"type": "text", "text": "[out_of_scope]"}, {"type": "done"}]
 
 
 def test_capability_checker_does_not_replace_the_main_agent() -> None:

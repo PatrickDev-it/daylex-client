@@ -190,8 +190,9 @@ def test_source_keys_in_document_writes_use_the_existing_production_formatter():
 @pytest.mark.parametrize('prompt', ['Invia una email al cliente con la diffida',
                                   'Cerca sul web le ultime sentenze di stamattina'])
 def test_missing_executor_is_not_enabled_by_a_classifier_label(prompt):
-    from paperagent_server.scope import UNAVAILABLE_REPLY, route_intent
-    assert route_intent('legal', 'available', {'prompt': prompt}).reply == UNAVAILABLE_REPLY
+    from paperagent_server.scope import route_intent
+    from paperagent_server.voice import Situation
+    assert route_intent('legal', 'available', {'prompt': prompt}).say.situation == Situation.MISSING_OPERATION
 
 
 @pytest.mark.parametrize('prompt', ['Prepara la diffida e inviala via PEC',
@@ -199,7 +200,7 @@ def test_missing_executor_is_not_enabled_by_a_classifier_label(prompt):
     'Non inviare email: voglio solo una spiegazione'])
 def test_missing_executor_check_preserves_useful_partial_tasks(prompt):
     from paperagent_server.scope import route_intent
-    assert route_intent('legal', 'partial', {'prompt': prompt}).reply == ''
+    assert route_intent('legal', 'partial', {'prompt': prompt}).say is None
 
 
 def test_editor_status_is_not_exposed_as_a_case_fact_in_document_or_tool_context():

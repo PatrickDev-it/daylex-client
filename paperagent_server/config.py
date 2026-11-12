@@ -28,7 +28,7 @@ class ConfigError(RuntimeError):
 # The accepted range (inclusive) of every numeric key: a zero or negative budget fails later in odd ways, so the
 # server refuses to start on it, naming the key. Upper bounds only catch a slipped zero; they are not tuning.
 RANGES: dict[str, tuple[int, int]] = {
-    "LLM_PORT": (1, 65535), "API_PORT": (1, 65535), "MAX_OUTPUT_TOKENS": (1, 10**6), "MAX_STEPS": (1, 1000),
+    "LLM_PORT": (1, 65535), "API_PORT": (1, 65535), "VOICE_PORT": (1, 65535), "MAX_OUTPUT_TOKENS": (1, 10**6), "MAX_STEPS": (1, 1000),
     "DOCUMENT_BUDGET_CHARS": (1, 10**8), "TOOL_RESULT_BUDGET_CHARS": (1, 10**8),
     "HISTORY_BUDGET_CHARS": (1, 10**8), "MAX_BODY_BYTES": (1, 2**40), "FASCICOLO_TTL_DAYS": (1, 36500),
 }
@@ -109,6 +109,9 @@ class Settings:
     # Optional CPU/small-model service for the bounded capability check. Empty uses the main model.
     capability_llm_url: str = ""
     capability_model: str = ""
+    # The voice (rfc/039): the CPU model that writes every reply no agent step writes. Empty uses the main model.
+    voice_llm_url: str = ""
+    voice_model: str = ""
     grammar_url: str = ""
     legal_query_planning: bool = False  # measured opt-in; original dense retrieval remains available
     semantic_audit_mode: str = "off"  # off or shadow; semantic verdicts never block the user path
@@ -157,6 +160,10 @@ class Settings:
             raise ConfigError("ANALYTICS_RETENTION_DAYS deve essere tra 1 e 365")
         if bool(env.get("CAPABILITY_LLM_URL")) != bool(env.get("CAPABILITY_MODEL")):
             raise ConfigError("CAPABILITY_LLM_URL e CAPABILITY_MODEL devono essere configurati insieme")
+        if bool(env.get("VOICE_PORT")) != bool(env.get("VOICE_MODEL")):
+            raise ConfigError("VOICE_PORT e VOICE_MODEL devono essere configurati insieme")
+        if env.get("VOICE_PORT"):
+            _number(env, "VOICE_PORT")
         if env.get("LEGAL_QUERY_PLANNING", "off") not in ("on", "off"):
             raise ConfigError("LEGAL_QUERY_PLANNING deve essere on oppure off")
         if env.get("SEMANTIC_AUDIT_MODE", "off") not in ("off", "shadow"):
@@ -195,6 +202,8 @@ class Settings:
             capability_llm_url=env.get("CAPABILITY_LLM_URL", ""),
             grammar_url=env.get("GRAMMAR_URL", ""),
             capability_model=env.get("CAPABILITY_MODEL", ""),
+            voice_llm_url=f"http://127.0.0.1:{env['VOICE_PORT']}" if env.get("VOICE_PORT") else "",
+            voice_model=env.get("VOICE_MODEL", ""),
             legal_query_planning=env.get("LEGAL_QUERY_PLANNING", "off") == "on",
             semantic_audit_mode=env.get("SEMANTIC_AUDIT_MODE", "off"),
             intent_gate_mode=env.get("INTENT_GATE_MODE", "off"),

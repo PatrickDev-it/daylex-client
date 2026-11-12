@@ -13,13 +13,16 @@ from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date
 from enum import StrEnum
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from .checks import Call, text_of
 from .context import REQUEST_MARKER
 from .llm import Completion
 from .playbooks import ATTO, PARERE, Playbook
 from .provenance import Evidence, EvidenceSet, Origin, page_evidence
+
+if TYPE_CHECKING:
+    from .voice import Say
 
 # The shortest consultation answer worth a call (characters): with less room left, the tools that consult leave
 # the model's list, and an answer is clipped to what is left (rfc/001).
@@ -50,7 +53,7 @@ class Plan:
     prompt_tokens: int
     trimmed: list[str]  # what left the request to fit the slot: "history", "attachments", "document", "sources"
     reading: bool = False
-    admission_reply: str = ""  # terminal scope/capability clarification, before any generation or tools
+    admission: Say | None = None  # stopped before any generation or tools: the voice says why (rfc/039)
     preflight_metrics: dict[str, int | float] = field(default_factory=dict)
     playbooks: list[Playbook] = field(default_factory=list)
     prompt: str = ""  # the request, and the deadlines the server computed from it: given facts for the checks

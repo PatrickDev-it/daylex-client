@@ -21,6 +21,8 @@ set -a
 . "${here}/common.env"
 # shellcheck source=/dev/null
 . "${here}/llm.env"
+# shellcheck source=/dev/null
+. "${here}/voice.env"
 set +a
 readonly tree=/opt/paperagent/src/paper_agent_server
 readonly llama_src="/opt/paperagent/src/llama.cpp-${LLAMA_TAG}"
@@ -142,17 +144,22 @@ if [[ ! -x "${llama_bin}/llama-server" || "$(cat "${llama_bin}/BUILD_STAMP" 2>/d
 fi
 find /opt/paperagent/src -mindepth 1 -maxdepth 1 -name 'llama.cpp-*' ! -name "llama.cpp-${LLAMA_TAG}" -exec rm -rf {} +
 
-step "model ${LLM_MODEL}"
-models="$(dirname -- "$LLM_MODEL_PATH")"
-install -d -m 0755 "$models"
-if ! echo "${LLM_MODEL_SHA256}  ${LLM_MODEL_PATH}" | sha256sum --check --status - 2>/dev/null; then
-  part="${LLM_MODEL_PATH}.part"
+# A model file at its path, downloaded only when the file there is not the one its hash names.
+model_file() {
+  local path=$1 url=$2 sha=$3 part="${1}.part"
+  install -d -m 0755 "$(dirname -- "$path")"
+  echo "${sha}  ${path}" | sha256sum --check --status - 2>/dev/null && return 0
   aria2c --quiet --continue --max-connection-per-server=8 --split=8 --file-allocation=none \
-      --dir="$models" --out="$(basename -- "$part")" "$LLM_MODEL_URL"
-  echo "${LLM_MODEL_SHA256}  ${part}" | sha256sum --check --quiet - \
-      || { rm -f "$part"; echo "the download does not match LLM_MODEL_SHA256" >&2; exit 1; }
-  mv -f "$part" "$LLM_MODEL_PATH"
-fi
+      --dir="$(dirname -- "$path")" --out="$(basename -- "$part")" "$url"
+  echo "${sha}  ${part}" | sha256sum --check --quiet - \
+      || { rm -f "$part"; echo "the download does not match the hash of $(basename -- "$path")" >&2; exit 1; }
+  mv -f "$part" "$path"
+}
+
+step "model ${LLM_MODEL}"
+model_file "$LLM_MODEL_PATH" "$LLM_MODEL_URL" "$LLM_MODEL_SHA256"
+# The voice (rfc/039), served on the CPU by paperagent-voice.
+model_file "$VOICE_MODEL_PATH" "$VOICE_MODEL_URL" "$VOICE_MODEL_SHA256"
 # Keep separately served models (for example the small capability classifier) across rebuilds.
 # A partial download is removed only when its checksum fails above.
 

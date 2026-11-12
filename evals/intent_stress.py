@@ -119,23 +119,24 @@ async def main():
                     response.raise_for_status()
                     data = response.json()
                     actual = json.loads(data["choices"][0]["message"]["content"])
-                    admission_reply = route_intent(actual["purpose"], actual["capability"], request).reply
+                    stopped = route_intent(actual["purpose"], actual["capability"], request).say
                 else:
                     decision = await gate.assess(request, pages)
                     actual = {"purpose": decision.purpose, "capability": decision.capability}
-                    admission_reply = decision.reply
+                    stopped = decision.say
                 seconds = time.monotonic() - started
             return {"key": key, "repeat": repeat, "expectedPurpose": purpose, "expectedCapability": capability,
-                    "actual": actual, "admissionReply": admission_reply, "seconds": seconds}
+                    "actual": actual, "stopped": stopped.situation.value if stopped else "", "seconds": seconds}
         rows = await asyncio.gather(*(one(case, repeat) for repeat in range(2) for case in cases))
     if llm is not None:
         await llm.close()
     mismatches = [r for r in rows if r["actual"] != {"purpose": r["expectedPurpose"], "capability": r["expectedCapability"]}]
     summary = {"observations": len(rows), "cases": len(cases), "exactMatches": len(rows)-len(mismatches),
                "purposeMatches": sum(r['actual']['purpose']==r['expectedPurpose'] for r in rows),
-               "falseAdmissions": sum(not r["admissionReply"] and (r["expectedPurpose"] in {"unrelated", "unclear"}
+               # rfc/039: an unclear request goes to the agent, so only an unrelated or impossible one should stop.
+               "falseAdmissions": sum(not r["stopped"] and (r["expectedPurpose"] == "unrelated"
                                        or r["expectedCapability"] == "unavailable") for r in rows),
-               "falseStops": sum(bool(r["admissionReply"]) and r["expectedPurpose"] in {"legal", "studio"}
+               "falseStops": sum(bool(r["stopped"]) and r["expectedPurpose"] in {"legal", "studio", "unclear"}
                                  and r["expectedCapability"] != "unavailable" for r in rows),
                "classifierUnavailable": sum(r["actual"]["purpose"] == "unavailable" for r in rows),
                "p50": statistics.median(r["seconds"] for r in rows), "mismatches": mismatches}

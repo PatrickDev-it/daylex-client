@@ -73,8 +73,9 @@ from .protocol import (
 )
 from .runs import PreflightError, RunManager
 from .scheduler import Scheduler, pinging
-from .scope import OUT_OF_SCOPE_REPLY, is_clearly_unrelated
+from .scope import is_clearly_unrelated
 from .tools import APP_TOOLS
+from .voice import VOICELESS, Say, Situation, preflight
 
 log = logging.getLogger(__name__)
 # Case files unused past their TTL go at start and then this often.
@@ -463,11 +464,11 @@ async def start_run(body: RunRequest, request: Request, holder: str = Depends(ca
         run["sourceLinksVersion"] = 1
     # Enforced contextual admission owns the decision: a keyword hit must not preempt legal follow-ups.
     contextual = getattr(getattr(request.app.state, "settings", None), "intent_gate_mode", "off") == "enforce"
-    refusal = OUT_OF_SCOPE_REPLY if not contextual and is_clearly_unrelated(run) else None
-    if refusal:
+    if not contextual and is_clearly_unrelated(run):
         async def refused() -> AsyncIterator[bytes]:
-            for event in (protocol.text(refusal), protocol.DONE):
-                yield (json.dumps(protocol.public_event(event), ensure_ascii=False) + "\n").encode("utf-8")
+            async with aclosing(runs.voice.answer(Say(Situation.OUT_OF_SCOPE), body.prompt)) as events:
+                async for event in events:
+                    yield (json.dumps(protocol.public_event(event), ensure_ascii=False) + "\n").encode("utf-8")
 
         return StreamingResponse(refused(), media_type="application/x-ndjson",
                                  headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
@@ -475,8 +476,9 @@ async def start_run(body: RunRequest, request: Request, holder: str = Depends(ca
     to_read = [a for a in run["attachments"] if a.get("data")]
     release = request.app.state.capacity.take(holder)
     if release is None:
-        raise HTTPException(status_code=429, detail="Sono già in corso diverse richieste. Riprova tra poco.",
-                            headers={"Retry-After": "5"})
+        # Status and Retry-After are the transport's contract; the words are the voice's (rfc/039).
+        raise HTTPException(status_code=429, detail=await runs.voice.write(Say(Situation.BUSY), body.prompt)
+                            or VOICELESS, headers={"Retry-After": "5"})
     try:
         # Preflight before any byte is streamed: failures are plain HTTP errors. Files that still have to be
         # read (OCR can take a while) are read inside the stream, with progress, and the run's preflight follows.
@@ -487,7 +489,8 @@ async def start_run(body: RunRequest, request: Request, holder: str = Depends(ca
             plan = await runs.prepare(run)
     except PreflightError as e:
         release()
-        raise HTTPException(status_code=e.status, detail=e.message) from e
+        raise HTTPException(status_code=e.status, detail=await runs.voice.write(preflight(e.status), body.prompt)
+                            or VOICELESS) from e
     except BaseException:
         release()
         raise
@@ -510,7 +513,9 @@ async def start_run(body: RunRequest, request: Request, holder: str = Depends(ca
                         preparing.cancel()
                     await asyncio.gather(preparing, return_exceptions=True)
             except PreflightError as e:
-                yield protocol.error(e.message)
+                async with aclosing(runs.voice.speak(preflight(e.status), body.prompt, "error")) as failure:
+                    async for event in failure:
+                        yield event
                 return
         async with aclosing(runs.execute(plan)) as steps:
             async for event in steps:

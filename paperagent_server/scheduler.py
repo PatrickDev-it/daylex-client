@@ -11,7 +11,7 @@ import json
 import logging
 import re
 import time
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import aclosing, asynccontextmanager
 from typing import Any
 
@@ -238,6 +238,27 @@ def background(events: AsyncIterator[dict[str, Any]]) -> asyncio.Task[list[dict[
         return out
 
     return asyncio.create_task(run())
+
+
+async def first_structured(lanes: list[tuple[str, Scheduler, float]], messages: list[dict[str, Any]],
+                           schema: dict[str, Any], max_tokens: int, metrics: RunMetrics,
+                           sampling: dict[str, Any] | None = None,
+                           accept: Callable[[Any], Any] = lambda data: True) -> tuple[str, Any] | None:
+    """The JSON of the first lane, in order, that writes one `accept` takes within the lane's seconds, with that
+    lane's name; None when none does. A lane that fails is logged, never passed over silently (rfc/019)."""
+    for name, scheduler, timeout_s in lanes:
+        try:
+            async with asyncio.timeout(timeout_s):
+                async with aclosing(scheduler.structured(messages, schema, max_tokens, metrics, sampling)) as events:
+                    async for event in events:
+                        if event.get("type") == "json":
+                            if accept(event["data"]):
+                                return name, event["data"]
+                            logging.getLogger(__name__).warning("%s lane wrote an unusable answer", name)
+                            break
+        except (TimeoutError, LlmError, OSError, ValueError, TypeError):
+            logging.getLogger(__name__).warning("%s lane unavailable", name, exc_info=True)
+    return None
 
 
 async def pinging(task: asyncio.Task[Any]) -> AsyncIterator[dict[str, Any]]:

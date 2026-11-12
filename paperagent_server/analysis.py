@@ -520,28 +520,18 @@ def analysis_digest(props: dict[str, Any]) -> str:
     return _clip("\n".join(lines), DIGEST_CHARS)
 
 
-def analysis_summary(props: dict[str, Any]) -> str:
-    """The visible text of an analysis run, before its card."""
+def analysis_facts(props: dict[str, Any], missing: int = 0) -> str:
+    """What an analysis run found, as facts for the voice that writes its reply before the card (rfc/039)."""
     links = props["links"]
-    if not links:
-        return ("Ho letto il materiale ma non ho trovato collegamenti che si possano dimostrare con i passi degli "
-                "allegati o con le norme verificate, quindi non ne propongo. Allega gli atti mancanti (contratto, "
-                "corrispondenza, notifiche) o indicami su cosa concentrarmi.")
     count = {d: sum(1 for link in links if link["degree"] == d) for d in (1, 2, 3)}
-    degrees = ", ".join(f"{n} di {word} grado" for n, word in zip(count.values(), ("primo", "secondo", "terzo"),
-                                                                    strict=True) if n)
     parties = props["parties"]
-    who = (f" per {parties['client']} e per {parties['opponent'].rstrip('.')}"
-           if parties["client"] and parties["opponent"] else "")
-    strategies = len(props["strategies"])
-    text = (f"Ho individuato **{_n(len(links), 'collegamento', 'collegamenti')}** da valutare ({degrees})"
-            + (f" e **{_n(strategies, 'strategia', 'strategie')}** di attacco e difesa{who}" if strategies else "")
-            + ". Ogni collegamento rimanda al passo esatto degli allegati o alla norma verificata: aprili qui sotto.")
+    facts = [f"collegamenti verificati sugli allegati o sulle norme: {len(links)}"
+             + (f" (primo grado {count[1]}, secondo {count[2]}, terzo {count[3]})" if links else ""),
+             f"strategie di attacco e difesa: {len(props['strategies'])}"]
+    if parties["client"] and parties["opponent"]:
+        facts.append(f"parti: {parties['client']} e {parties['opponent'].rstrip('.')}")
     if props["dropped"]:
-        text += (f" Ne ho scartati {len(props['dropped'])} perché non trovavano riscontro negli atti "
-                 "(citazione non presente o cifre non date).")
-    return text
-
-
-def _n(count: int, one: str, many: str) -> str:
-    return f"{count} {one if count == 1 else many}"
+        facts.append(f"collegamenti scartati perché senza riscontro negli atti: {len(props['dropped'])}")
+    if missing:
+        facts.append(f"pagine o sezioni ancora da esaminare integralmente: {missing}")
+    return "; ".join(facts)

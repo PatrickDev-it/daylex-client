@@ -30,6 +30,7 @@ from .protocol import Component, Step
 from .provenance import consultation_evidence
 from .runstate import Run
 from .scheduler import Scheduler
+from .voice import Say, Situation, Voice
 
 # The analysis answered the request: the run ends with its card.
 ANSWERED: dict[str, Any] = {"type": "answered"}
@@ -61,8 +62,10 @@ def _pages_shown(pages: list[int]) -> str:
 
 
 class Phases:
-    def __init__(self, scheduler: Scheduler, admission: Admission, library: Library, store: Store) -> None:
+    def __init__(self, scheduler: Scheduler, admission: Admission, library: Library, store: Store,
+                 *, voice: Voice | None = None) -> None:
         self.scheduler = scheduler
+        self.voice = voice
         self.admission = admission
         self.library = library
         self.store = store
@@ -150,18 +153,21 @@ class Phases:
                                             origins)
             run.metrics.analysis = {"links": len(props["links"]), "dropped": len(props["dropped"]),
                                     "strategies": len(props["strategies"])}
-            summary = analysis.analysis_summary(props)
             supplied = {(n, page): [body] for n, _, page, body in chosen}
             await asyncio.to_thread(self.store.record_delivery, plan.session_id, supplied)
             complete, missing = await asyncio.to_thread(self.store.review_coverage, plan.session_id, supplied)
-            if not complete:
-                summary += f"\n\nAnalisi dei passaggi disponibili: {missing} pagine o sezioni restano da esaminare integralmente."
+            facts = analysis.analysis_facts(props, 0 if complete else missing)
         except _PHASE_FAILURES:
             logging.getLogger(__name__).exception("case analysis failed")
             run.metrics.analysis = None
             yield protocol.status(Step.ANALYSIS_SKIPPED, "Rispondo senza l'analisi strutturata")
             return
-        yield protocol.text(summary)
+        if self.voice is not None:
+            # The card is the answer: without a model to write it, it comes alone.
+            async with aclosing(self.voice.speak(Say(Situation.ANALYSIS, facts), plan.request,
+                                                 required=False)) as events:
+                async for event in events:
+                    yield event
         if props["links"]:
             yield protocol.ui(Component.CASE_ANALYSIS, props)
         yield ANSWERED

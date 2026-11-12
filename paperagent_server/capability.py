@@ -2,15 +2,11 @@
 
 from __future__ import annotations
 
-import asyncio
-import logging
 import re
-from contextlib import aclosing
 from typing import Any
 
-from .llm import LlmError
 from .runstate import RunMetrics
-from .scheduler import Scheduler
+from .scheduler import Scheduler, first_structured
 from .tools import capability_catalog
 
 _SCHEMA = {
@@ -78,9 +74,11 @@ def only_missing_operation(request: dict[str, Any], *, full_web: bool) -> bool:
 
 class CapabilityGate:
     def __init__(self, main: Scheduler, small: Scheduler | None = None) -> None:
-        self.schedulers = ([(small, 8)] if small is not None else []) + [(main, 15)]
+        self.lanes = ([("capability", small, 8.0)] if small is not None else []) + [("main", main, 15.0)]
 
     async def refusal(self, request: dict[str, Any]) -> str | None:
+        """The missing capability that stops the request, in the model's words ("" when it named none); None when
+        the request can go on. The voice tells the lawyer (rfc/039)."""
         history = request.get("history") or []
         recent = "\n".join(str(t.get("text") or t.get("content") or "")[:350]
                            for t in history[-2:] if isinstance(t, dict))
@@ -89,22 +87,9 @@ class CapabilityGate:
             f"allegati: {bool(request.get('attachments'))}.\n"
             f"Contesto recente: {recent}\nRichiesta: {str(request.get('prompt') or '')[:2000]}"
         )
-        for scheduler, timeout_s in self.schedulers:
-            try:
-                async with asyncio.timeout(timeout_s):
-                    async with aclosing(scheduler.structured(
-                        [{"role": "system", "content": _SYSTEM}, {"role": "user", "content": message}],
-                        _SCHEMA, 128, RunMetrics(),
-                    )) as events:
-                        async for event in events:
-                            if event.get("type") != "json":
-                                continue
-                            result = event.get("data")
-                            if not isinstance(result, dict) or result.get("decision") != "unsupported":
-                                return None
-                            reason = " ".join(str(result.get("reason") or "").split())[:120].rstrip(". ")
-                            return (f"Non posso completare la richiesta: {reason}." if reason else
-                                    "Non posso completare la richiesta con gli strumenti disponibili.")
-            except (TimeoutError, LlmError, OSError, ValueError, TypeError):
-                logging.getLogger(__name__).warning("capability check unavailable", exc_info=True)
-        return None
+        found = await first_structured(self.lanes, [{"role": "system", "content": _SYSTEM},
+                                                    {"role": "user", "content": message}], _SCHEMA, 128, RunMetrics())
+        result = found[1] if found is not None else None
+        if not isinstance(result, dict) or result.get("decision") != "unsupported":
+            return None
+        return " ".join(str(result.get("reason") or "").split())[:120].rstrip(". ")

@@ -7,6 +7,7 @@ import httpx
 import pytest
 from test_config import deploy_env
 from test_runs import ScriptedModel, _settings
+from test_voice import speaking
 
 from paperagent_server.capability import _CATALOG
 from paperagent_server.config import ConfigError, Settings
@@ -15,15 +16,8 @@ from paperagent_server.legal.library import Library
 from paperagent_server.provenance import Evidence, EvidenceSet, Origin
 from paperagent_server.runs import RunManager
 from paperagent_server.runstate import Plan, Session
-from paperagent_server.scope import (
-    CLARIFY_REPLY,
-    OUT_OF_SCOPE_REPLY,
-    TEMPORARY_REPLY,
-    UNAVAILABLE_REPLY,
-    IntentGate,
-    intent_message,
-    is_clearly_unrelated,
-)
+from paperagent_server.scope import IntentGate, intent_message, is_clearly_unrelated
+from paperagent_server.voice import Say, Situation
 from paperagent_server.web_search import BRAVE_ENDPOINT, DDG_ENDPOINT, WebSearch, public_url
 
 
@@ -35,33 +29,33 @@ class DecisionModel:
         yield {"type": "json", "data": self.data}
 
 
-@pytest.mark.parametrize("purpose,capability,reply", [
-    ("legal", "available", ""), ("legal", "partial", ""), ("studio", "available", ""),
-    ("unrelated", "available", OUT_OF_SCOPE_REPLY), ("unclear", "available", CLARIFY_REPLY),
-    ("legal", "unavailable", UNAVAILABLE_REPLY), ("invented", "available", TEMPORARY_REPLY),
+# Only an unrelated goal or a missing operation stops a request; doubt and the filter's own failure go to the
+# agent (rfc/039).
+@pytest.mark.parametrize("purpose,capability,situation", [
+    ("legal", "available", None), ("legal", "partial", None), ("studio", "available", None),
+    ("unrelated", "available", Situation.OUT_OF_SCOPE), ("unclear", "available", None),
+    ("legal", "unavailable", Situation.MISSING_OPERATION), ("invented", "available", None),
 ])
-def test_typed_intent_decisions(purpose, capability, reply):
+def test_typed_intent_decisions(purpose, capability, situation):
     gate = IntentGate(DecisionModel({"purpose": purpose, "capability": capability}), _CATALOG)
     prompt = "Invia una PEC" if purpose == "legal" and capability == "unavailable" else "richiesta"
-    assert asyncio.run(gate.assess({"prompt": prompt})).reply == reply
+    say = asyncio.run(gate.assess({"prompt": prompt})).say
+    assert (say.situation if say else None) == situation
 
 
 @pytest.mark.parametrize("prompt", ["Crea una tabella di udienze", "Analizza la clausola", "Sì, procedi"])
 def test_model_cannot_veto_available_operation_without_concrete_missing_action(prompt):
     gate = IntentGate(DecisionModel({"purpose": "legal", "capability": "unavailable"}), _CATALOG)
-    assert asyncio.run(gate.assess({"prompt": prompt})).reply == ""
+    assert asyncio.run(gate.assess({"prompt": prompt})).say is None
 
 
-def test_invalid_classifier_does_not_authorize_tools(tmp_path):
+def test_invalid_classifier_admits_the_request_to_the_agent(tmp_path):
     async def run():
         settings = dataclasses.replace(_settings(tmp_path), intent_gate_mode="enforce")
-        model = ScriptedModel([])
-        manager = RunManager(settings, model, Library(""), Store(str(tmp_path / "files")))
+        manager = RunManager(settings, ScriptedModel([]), Library(""), Store(str(tmp_path / "files")))
         manager.intent = IntentGate(DecisionModel(None), _CATALOG)
         plan = await manager.prepare({"sessionId": "s", "prompt": "Esegui la richiesta"})
-        result = [event async for event in manager.execute(plan)]
-        assert result == [{"type": "text", "text": TEMPORARY_REPLY}, {"type": "done"}]
-        assert model.requests == [] and not manager._sessions
+        assert plan.admission is None and plan.messages
     asyncio.run(run())
 
 
@@ -92,7 +86,8 @@ def test_failed_intent_scheduler_is_explicit():
         async def structured(self, *args, **kwargs):
             raise OSError("not reachable")
             yield
-    assert asyncio.run(IntentGate(Broken(), _CATALOG).assess({"prompt": "Analizza"})).reply == TEMPORARY_REPLY
+    decision = asyncio.run(IntentGate(Broken(), _CATALOG).assess({"prompt": "Analizza"}))
+    assert (decision.purpose, decision.say) == ("unavailable", None)
 
 
 def test_terminal_admission_releases_previous_pending_action(tmp_path):
@@ -100,7 +95,9 @@ def test_terminal_admission_releases_previous_pending_action(tmp_path):
         manager = RunManager(_settings(tmp_path), ScriptedModel([]), Library(""), Store(str(tmp_path / "f")))
         future = asyncio.get_running_loop().create_future()
         manager._sessions["s"] = Session("old", {"call": future})
-        plan = Plan(session_id="s", history=[], messages=[], prompt_tokens=0, trimmed=[], admission_reply=CLARIFY_REPLY)
+        plan = Plan(session_id="s", history=[], messages=[], prompt_tokens=0, trimmed=[],
+                    admission=Say(Situation.OUT_OF_SCOPE))
+        speaking(manager)
         events = [e async for e in manager.execute(plan)]
         assert future.cancelled() and "s" not in manager._sessions and events[-1] == {"type": "done"}
     asyncio.run(run())
