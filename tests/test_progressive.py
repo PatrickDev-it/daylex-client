@@ -282,3 +282,12 @@ def test_the_answer_after_a_tool_call_stays_a_new_paragraph_through_a_repair(tmp
 def test_a_numbered_heading_is_never_cut_after_its_number(heading):
     text = f"Premessa breve.\n\n{heading}\n\nL'art. 2043 c.c. dispone"
     assert text[:settled(text)].endswith(heading)
+
+
+def test_the_answer_asked_for_without_tools_is_never_streamed(tmp_path):
+    # It may end in a call written as text, and then the run stops stuck: no sentence of it was shown before.
+    searches = [("tools", [("cerca_fonti", {"query": f"diffida {i}"})]) for i in range(7)]
+    call = "<tool_call> <function=cerca_fonti> <parameter=query> diffida </parameter> </function> </tool_call>"
+    shown, _, log, _ = _streamed(tmp_path, "Riassumi la diffida.", [*searches, ("text", GOOD + call)])
+    assert log["outcome"] == "stuck" and log["answerNow"] is True
+    assert "Edilnord" not in "".join(shown)

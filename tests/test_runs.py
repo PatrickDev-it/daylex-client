@@ -385,6 +385,25 @@ def test_a_call_written_as_text_when_none_is_parsed_is_never_shown(tmp_path: Pat
     assert "tool_call" not in "".join(e["text"] for e in events if e["type"] == "text")
 
 
+@pytest.mark.parametrize("prewarm", [True, False])
+def test_a_run_with_a_case_file_warms_it_only_when_asked(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                         prewarm: bool) -> None:
+    warmed: list[str] = []
+
+    class Provider:
+        def __init__(self, store: Store, session: str) -> None:
+            self.session = session
+
+        def warm(self) -> tuple[str, int]:
+            warmed.append(self.session)
+            return "warm", 1
+
+    monkeypatch.setattr(runs, "CaseProvider", Provider)
+    Store(str(tmp_path / "f")).add("s1", "atto.txt", "text/plain", b"Credito del cliente di euro 700.", added=1)
+    _run(tmp_path, "Quanto vale il credito del cliente?", [("text", "Euro 700.")], case_prewarm=prewarm)
+    assert warmed == (["s1"] if prewarm else [])
+
+
 def test_after_a_change_to_the_document_searches_asked_again_never_take_the_tools_away(tmp_path: Path) -> None:
     edit = ("tools", [("update_block", {"page": 1, "block": 3, "content": _para("In difetto agiremo.")})])
     searches = [("tools", [("cerca_fonti", {"query": f"diffida {i}"})]) for i in range(7)]

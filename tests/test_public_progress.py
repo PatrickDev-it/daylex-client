@@ -21,3 +21,9 @@ def test_page_coverage_is_retained_without_exposing_model_instructions():
 def test_heartbeats_remain_quiet_and_do_not_leak_tool_identifiers():
     shown = protocol.public_event(protocol.status(Step.TOOL_PREP, 'Preparo update_block', 'raw JSON'))
     assert shown['quiet'] and shown['detail'] == '' and 'update_block' not in shown['label']
+
+
+def test_the_analysis_the_checklist_and_the_norms_card_say_how_much_is_written():
+    for kind in (Step.ANALYSIS, Step.CHECKLIST, Step.NORMS):
+        shown = protocol.public_event(protocol.status(kind, 'Scrivo', 'circa 120 parole'))
+        assert shown['detail'] == 'circa 120 parole', kind
