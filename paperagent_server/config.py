@@ -115,6 +115,7 @@ class Settings:
     grammar_url: str = ""
     legal_query_planning: bool = False  # measured opt-in; original dense retrieval remains available
     stream_reply: bool = False  # rfc/040: a chat reply shown a verified sentence at a time while it is written
+    case_prewarm: bool = False  # a run with a case file embeds its chunks before its first search (measured opt-in)
     semantic_audit_mode: str = "off"  # off or shadow; semantic verdicts never block the user path
     intent_gate_mode: str = "off"  # staged rollout: off, shadow, enforce
     reading_workflow: bool = True  # a stable, smaller prompt/toolset for explicit reading requests
@@ -207,6 +208,7 @@ class Settings:
             voice_model=env.get("VOICE_MODEL", ""),
             legal_query_planning=env.get("LEGAL_QUERY_PLANNING", "off") == "on",
             stream_reply=env.get("STREAM_REPLY", "off") == "on",
+            case_prewarm=env.get("CASE_PREWARM", "off") == "on",
             semantic_audit_mode=env.get("SEMANTIC_AUDIT_MODE", "off"),
             intent_gate_mode=env.get("INTENT_GATE_MODE", "off"),
             reading_workflow=env.get("READING_WORKFLOW", "on") == "on",

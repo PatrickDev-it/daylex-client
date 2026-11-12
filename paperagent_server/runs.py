@@ -28,6 +28,7 @@ from typing import Any
 from . import protocol
 from .admission import CHARS_PER_TOKEN, DEGRADED, WRITE_ROOM_TOKENS, Admission, PreflightError
 from .capability import CapabilityGate
+from .case_retrieval import CaseProvider
 from .checks import edits, writes
 from .config import Settings
 from .context import READ_SYSTEM_PROMPT, SYSTEM_PROMPT
@@ -94,6 +95,7 @@ class RunManager:
         from .ingestion import IngestionQueue
         self.ingestion = IngestionQueue()
         self._sessions: dict[str, Session] = {}
+        self._warming: dict[str, asyncio.Task[tuple[str, int]]] = {}  # case prewarms running, by thread
         self.scheduler = Scheduler(settings, llm)
         self.admission = Admission(settings, llm, library, store, today)
         self.voice = Voice(self.scheduler, settings)
@@ -271,6 +273,8 @@ class RunManager:
                              source_conflicts=plan.source_conflicts, preflight=dict(plan.preflight_metrics))
         run = Run(plan, RunState.start(plan), metrics, session)
         started = time.monotonic()
+        if plan.doc_names and self.settings.case_prewarm:
+            self._prewarm(plan.session_id)
         self.scheduler.run_started()
         try:
             # aclosing: a disconnect closes the inner generators right here, so the
@@ -536,6 +540,28 @@ class RunManager:
         async with aclosing(self._end(run, Outcome.STEP_LIMIT, ending)) as events:
             async for event in events:
                 yield event
+
+    def _prewarm(self, session_id: str) -> None:
+        """The case's chunks embedded while the run plans and writes, once per thread at a time: its first search
+        then finds them ready instead of waiting for them (CaseProvider.warm). Its end is logged, never its text."""
+        if session_id in self._warming or not self.store.available:
+            return
+        started = time.monotonic()
+        task = asyncio.create_task(asyncio.to_thread(CaseProvider(self.store, session_id).warm))
+        self._warming[session_id] = task
+
+        def done(task: asyncio.Task[tuple[str, int]]) -> None:
+            self._warming.pop(session_id, None)
+            if task.cancelled():
+                return
+            if (error := task.exception()) is not None:
+                logging.getLogger(__name__).warning("case prewarm failed: %s", type(error).__name__)
+                return
+            outcome, chunks = task.result()
+            logging.getLogger(__name__).info("case prewarm %s: %d chunks in %.1f s", outcome, chunks,
+                                             time.monotonic() - started)
+
+        task.add_done_callback(done)
 
     def _streams(self, run: Run) -> bool:
         """A chat reply is shown while it is written where no check depends on the whole work (rfc/040): no

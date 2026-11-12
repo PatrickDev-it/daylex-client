@@ -5,6 +5,7 @@ from dataclasses import replace
 import pytest
 from test_temporal_obligations import NEW, OLD, database
 
+from paperagent_server import case_retrieval
 from paperagent_server.case_retrieval import CaseProvider
 from paperagent_server.evidence import EvidencePack
 from paperagent_server.fascicolo import Store
@@ -337,3 +338,61 @@ def test_published_dense_index_is_never_overwritten(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match='fresh directory'):
         runtime.build(None, library.path, output)
     assert manifest.read_text() == 'immutable marker'
+
+
+def _two_documents(tmp_path):
+    store = Store(str(tmp_path))
+    store.add('a', 'atto.txt', 'text/plain', b'Credito del cliente A di euro 700.', added=1)
+    store.add('a', 'fattura.txt', 'text/plain', b'Fattura n. 12 del cliente A.', added=2)
+    store.add('b', 'atto.txt', 'text/plain', b'Segreto del cliente B di euro 900.', added=1)
+    return store
+
+
+def test_a_case_is_embedded_ahead_a_few_chunks_at_a_time_and_only_its_own(tmp_path, monkeypatch):
+    # Measured 2026-11-12: a 400-chunk case made its first two searches wait 5 s each and fall back to bm25.
+    monkeypatch.setenv('PAPERAGENT_CASE_RETRIEVAL_MODE', 'rrf')
+    monkeypatch.setattr(case_retrieval, 'WARM_BATCH', 1)
+    monkeypatch.setattr(case_retrieval, 'WARM_PAUSE_S', 0)
+    calls = []
+
+    class Record:
+        def call(self, action, body):
+            calls.append((action, body['scope'], [p['text'] for p in body['passages']]))
+            return {'items': []}
+
+    assert CaseProvider(_two_documents(tmp_path), 'a', backend=Record()).warm() == ('warm', 2)
+    assert [(a, s) for a, s, _ in calls] == [('private', digest('a'))] * 2
+    assert all(len(texts) == 1 and 'B' not in texts[0] for _, _, texts in calls)
+
+
+def test_a_busy_service_is_asked_again_and_a_failing_one_ends_the_warm_up(tmp_path, monkeypatch):
+    monkeypatch.setenv('PAPERAGENT_CASE_RETRIEVAL_MODE', 'rrf')
+    monkeypatch.setattr(case_retrieval, 'WARM_BUSY_S', 0)
+    monkeypatch.setattr(case_retrieval, 'WARM_PAUSE_S', 0)
+    answers = [BackendUnavailable('busy'), {'items': []}]
+
+    class Busy:
+        def call(self, *_args):
+            answer = answers.pop(0)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+
+    assert CaseProvider(_two_documents(tmp_path), 'a', backend=Busy()).warm() == ('warm', 2) and not answers
+
+    class Down:
+        def call(self, *_args):
+            raise BackendUnavailable('dense_backend_unavailable')
+
+    assert CaseProvider(_two_documents(tmp_path), 'a', backend=Down()).warm() == ('dense_backend_unavailable', 2)
+
+
+def test_with_lexical_search_only_nothing_is_embedded(tmp_path, monkeypatch):
+    monkeypatch.setenv('PAPERAGENT_CASE_RETRIEVAL_MODE', 'bm25')
+
+    class Never:
+        def call(self, *_args):
+            raise AssertionError('no call expected')
+
+    assert CaseProvider(_two_documents(tmp_path), 'a', backend=Never()).warm() == ('bm25', 0)
+    assert CaseProvider(_two_documents(tmp_path), 'nessuno', backend=Never()).warm() == ('bm25', 0)
