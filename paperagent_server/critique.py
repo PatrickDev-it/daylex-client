@@ -420,19 +420,21 @@ def claims_note(reply: str, calls: list[Call], has_document: bool, written: str 
     return claims_problems_note(claim_problems(reply, calls, has_document, written))
 
 
+def memo_in_chat(reply: str, written: str) -> bool:
+    """The memo written in the chat, the document (`written`) left with its introduction."""
+    return len(reply) > 1200 and sum(len(s.split()) >= 15 and not quote_found(s, written) for s in sentences(reply)) >= 3
+
+
 def claim_problems(reply: str, calls: list[Call], has_document: bool, written: str = "") -> dict[str, str]:
     """What the reply says that the calls do not show, by the name the run log records it under."""
     if not reply.strip():
         return {}
     writes = [c for c in calls if c.ok and c.name in MUTATING]
     problems: dict[str, str] = {}
-    if writes and len(reply) > 1200:
-        # The memo written in the chat, the document left with its introduction.
-        loose = [s for s in sentences(reply) if len(s.split()) >= 15 and not quote_found(s, written)]
-        if len(loose) >= 3:
-            problems["memo_in_chat"] = ("hai scritto nella risposta parti dell'elaborato che nel documento non ci sono: mettile nel "
-                            "documento con gli strumenti (add_page o update_block) e in chat lascia solo un riepilogo "
-                            "di 1-3 frasi")
+    if writes and memo_in_chat(reply, written):
+        problems["memo_in_chat"] = ("hai scritto nella risposta parti dell'elaborato che nel documento non ci sono: "
+                                    "mettile nel documento con gli strumenti (add_page o update_block) e in chat lascia "
+                                    "solo un riepilogo di 1-3 frasi")
     affirmative = edit_claims(reply)
     if affirmative and not writes and has_document:
         problems["no_edit"] = ("la risposta dice che il documento è stato modificato, ma in questo turno non è stata "

@@ -74,9 +74,18 @@ def test_settled_never_ends_inside_a_citation_or_a_quotation():
     "Vedi Corte cost. Sent. n. 99/2020, che",
     "Il file è diffida.pdf e la posta avv.rossi@pec.it oppure www.studio.it per",
     "La società Alfa S.p.A. Il resto",
+    "La questione è stata decisa da Cons. Stato, sez. IV, che",
+    "La Soc. Edilnord ha ricevuto",
+    "Il parere del dr. Rossi conferma",
+    "Pubblicato in Gazz. Uff. Serie generale",
 ])
 def test_settled_never_ends_at_a_full_stop_a_reader_does_not_end_on(text):
     assert settled(text) == 0
+
+
+@pytest.mark.parametrize("marker", ["10.", "IV.", "b."])
+def test_a_list_marker_alone_is_never_an_end(marker):
+    assert settled(f"Ecco le voci:\n{marker} Una voce") == len("Ecco le voci:")
 
 
 def test_settled_ends_at_a_line_or_a_capital_after_a_sentence():
@@ -152,14 +161,66 @@ def test_off_the_reply_comes_whole(tmp_path):
     assert [e["text"] for e in events if e["type"] == "text"] == [GOOD + MORE] and "streamed" not in log
 
 
-def test_a_repair_shows_no_long_sentence_twice_and_keeps_the_short_ones():
-    draft = Draft({}, {}, live=True, before="1. Prima frase lunga a sufficienza per essere una ripetizione. Cfr.")
-    draft.add("ignored")
-    assert draft.take("1. Prima frase lunga a sufficienza per essere una ripetizione. Cfr. Terza frase.") == (
-        "\n\n1.  Cfr. Terza frase.")
+def test_a_repair_shows_no_long_sentence_twice_with_its_list_marker_and_keeps_the_short_ones():
+    draft = Draft({}, {}, live=True, before="Ecco.\n1. Prima frase lunga a sufficienza per essere una ripetizione.")
+    assert draft.take("1. Prima frase lunga a sufficienza per essere una ripetizione.\nSì. Terza frase.") == (
+        "\nSì. Terza frase.")
 
 
-def test_a_text_that_opens_a_block_is_set_apart_from_the_reply_before():
-    assert Draft({}, {}, live=True, before="Ecco i punti.").whole("## Sintesi\nTesto.") == (
-        "Ecco i punti.\n\n## Sintesi\nTesto.")
-    assert Draft({}, {}, live=True, before="Ecco i punti.").whole("Poi il resto.") == "Ecco i punti. Poi il resto."
+def test_a_repeat_is_a_whole_sentence_never_the_tail_of_another():
+    shown = "Il credito matura interessi ai sensi del D.Lgs. 231/2002 dal giorno successivo alla scadenza del termine."
+    other = "Anche la penale matura interessi ai sensi del D.Lgs. 231/2002 dal giorno successivo alla scadenza del termine."
+    assert Draft({}, {}, live=True, before=shown).visible(other) == other
+    cited = "Il documento [materiale.pdf, p. 1] conferma che il credito è dovuto per intero."
+    assert Draft({}, {}, live=True, before=cited).visible(cited + " Quindi conviene agire.") == " Quindi conviene agire."
+
+
+@pytest.mark.parametrize("before, text, joined", [
+    ("Ecco i punti.", "## Sintesi\nTesto.", "Ecco i punti.\n\n## Sintesi\nTesto."),
+    ("Ecco i punti.", "Poi il resto.", "Ecco i punti. Poi il resto."),
+    ("Risulta che:\n- il credito è dovuto;", "Le spese non sono indicate.",
+     "Risulta che:\n- il credito è dovuto;\n\nLe spese non sono indicate."),
+    ("## Sintesi", "In conclusione conviene agire.", "## Sintesi\n\nIn conclusione conviene agire."),
+    ("**Perché:**", "La Corte esclude il dolo.", "**Perché:**\n\nLa Corte esclude il dolo."),
+])
+def test_a_text_and_the_reply_before_are_set_apart_when_either_is_a_block(before, text, joined):
+    assert Draft({}, {}, live=True, before=before).whole(text) == joined
+
+
+def test_after_a_tool_call_the_next_text_is_a_new_paragraph():
+    assert Draft({}, {}, live=True, before="Ho letto il documento.", apart=True).whole("Il credito è dovuto.") == (
+        "Ho letto il documento.\n\nIl credito è dovuto.")
+
+
+def test_english_after_italian_is_held_even_when_the_whole_reply_stays_mostly_italian(tmp_path):
+    english = ("The deposit is kept by the party who receives it and it is returned at the end of the lease. "
+               "The other party may ask for it back at any time if the contract is void. ")
+    texts, _, log, _ = _streamed(tmp_path, "Spiegami cosa chiede il documento.", [
+        ("text", GOOD + english * 3 + MORE), ("text", MORE)])
+    assert "deposit" not in "".join(texts) and log["held"] == 1 and log["repairAttempts"] == {"relanguage": 1}
+    assert "".join(texts) == GOOD.strip() + " " + MORE
+
+
+def test_a_long_memo_in_the_chat_is_held_while_the_document_can_still_be_written(tmp_path):
+    memo = " ".join(f"La parte {i} del parere spiega con molti dettagli il fondamento giuridico della domanda di "
+                    f"pagamento rivolta alla società debitrice." for i in range(12))
+    texts, _, log, _ = _streamed(tmp_path, "Spiegami cosa chiede il documento.", [("text", memo)])
+    assert log["held"] == 1 and "".join(texts) == memo and log["streamed"] >= 1
+    assert len(texts[0]) < 1300  # streamed up to the memo threshold, the rest after the whole reply's checks
+
+
+def test_a_repair_that_never_passes_leaves_no_card_of_the_text_sent_back(tmp_path):
+    _, events, log, _ = _streamed(tmp_path, "Spiegami cosa chiede il documento.", [
+        ("text", GOOD + BAD + MORE), ("tools", [("read_document", {})])], max_steps=2)
+    assert log["outcome"] == "step_limit"
+    assert "inesistente" not in str([e for e in events if e["type"] == "evidence"])
+
+
+def test_an_open_quotation_does_not_cost_a_look_at_every_token(monkeypatch):
+    monkeypatch.setattr(progressive, "PROBE_EVERY_S", 3600.0)
+    draft = Draft({}, {}, live=True)
+    draft.add('Il cliente dice: "non ho ricevuto nulla. ' + "Una frase di prova abbastanza lunga. " * 20)
+    assert draft.ready() is None  # looked at once: nothing settles inside the open quotation
+    looked = draft._looked
+    draft.add("Altro testo. " * 50)
+    assert draft.ready() is None and draft._looked == looked

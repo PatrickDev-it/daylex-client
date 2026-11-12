@@ -244,12 +244,15 @@ async def _passes(phases: Phases, run: Run, completion: Completion,
 
 async def follow_up(phases: Phases, run: Run, completion: Completion) -> AsyncIterator[dict[str, Any] | FollowUp]:
     """The hooks' events, then the FollowUp of the first that sends the reply back, if one does: counted, and
-    exhausted when an invariant has already had its two repairs."""
+    exhausted when an invariant has already had its two repairs. A reply sent back leaves the evidence audit as it
+    was: the card is never the one of a text the lawyer does not read."""
+    audit = run.state.evidence_audit
     async with aclosing(_passes(phases, run, completion)) as events:
         async for event in events:
             if not isinstance(event, Found):
                 yield event
                 continue
+            run.state.evidence_audit = audit
             if event.hook in INVARIANTS and run.state.repair_attempts[event.hook] >= 2:
                 yield FollowUp(event.follow_up.note, event.follow_up.status, exhausted=True)
                 return
@@ -259,9 +262,18 @@ async def follow_up(phases: Phases, run: Run, completion: Completion) -> AsyncIt
             return
 
 
-async def probe(phases: Phases, run: Run, text: str) -> str | None:
+async def probe(phases: Phases, run: Run, text: str, fresh: str = "") -> str | None:
     """The pass that would send back a reply that so far says `text`, or None: nothing is counted or shown, and the
-    passes that ask a model are left to the end. The evidence audit stays the one of the text last passed."""
+    passes that ask a model are left to the end. The evidence audit stays the one of the text last passed.
+
+    What the text already shown would hide is judged too: the language of the text not yet shown (`fresh`), which the
+    Italian before it would outweigh, and, while the document can still be written, the memo the claims pass would
+    find in the chat once it is."""
+    plan, state = run.plan, run.state
+    if not_italian(fresh):
+        return "relanguage"
+    if plan.document is not None and not writes(state.calls) and critique.memo_in_chat(text, text_of(plan.document)):
+        return "claims"
     audit = run.state.evidence_audit
     async with aclosing(_passes(phases, replace(run, metrics=RunMetrics()), Completion(text=text),
                                 probing=True)) as events:

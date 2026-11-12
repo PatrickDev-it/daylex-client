@@ -47,7 +47,6 @@ from .rules import system_note
 from .runstate import Outcome, Plan, Run, RunMetrics, RunState, Session
 from .scheduler import HEARTBEAT_S, TOOL_CALL_ERROR, Scheduler, is_flood, pinging
 from .scope import IntentGate
-from .source_review import review_claims
 from .tools import LLM_TOOLS, READ_LLM_TOOLS, capability_catalog
 from .voice import Say, Situation, Voice, preflight
 
@@ -341,6 +340,7 @@ class RunManager:
             # No answer fits beside the request: said before the model asks, in the request not yet read.
             state.consult_closed = True
             state.put_in_request(CONSULT_CLOSED_NOTE, state.messages[-1]["content"])
+        apart = False  # the next step is a new turn after tool calls, not a text going on from the one shown
         for step in range(1, self.settings.max_steps + 1):
             run.metrics.steps = step
             output = self.settings.max_output_tokens
@@ -359,7 +359,8 @@ class RunManager:
                     return
             completion = Completion()
             last_heartbeat = time.monotonic()
-            draft = Draft(plan.doc_names, plan.source_ids, self._streams(run), "".join(state.reply))
+            draft = Draft(plan.doc_names, plan.source_ids, self._streams(run), "".join(state.reply), apart)
+            apart = False
             try:
                 async with aclosing(self.scheduler.generate(state.messages, state, run.metrics, output)) as events:
                     async for event in events:
@@ -375,7 +376,7 @@ class RunManager:
                             draft.add(event["text"])
                             if (judged := draft.ready()) is not None:
                                 try:
-                                    found = await probe(phases, run, draft.whole(judged))
+                                    found = await probe(phases, run, draft.whole(judged), draft.fresh(judged))
                                 except Exception:
                                     logging.getLogger(__name__).exception("reply probe failed: shown whole at the end")
                                     draft.stop()
@@ -437,9 +438,7 @@ class RunManager:
                 if again is not None:
                     if again.exhausted:
                         if state.reply:
-                            # What is shown passed the checks and stays; the voice says the rest is not shown, and
-                            # the evidence card is the one of what is shown.
-                            await review_claims("".join(state.reply), plan, state, phases.store, phases.library)
+                            # What is shown passed the checks and stays; the voice says the rest is not shown.
                             say = Say(Situation.UNVERIFIED_REFERENCES, SHOWN_FACT)
                             async with aclosing(self._end(run, Outcome.PARTIAL, say, report=False)) as events:
                                 async for event in events:
@@ -469,6 +468,7 @@ class RunManager:
                 return
             if draft.shown:
                 run.metrics.narration_shown = (run.metrics.narration_shown or 0) + 1
+            apart = bool(state.reply)
             async with aclosing(self.dispatcher.run_tools(run, completion)) as events:
                 async for event in events:
                     yield event
