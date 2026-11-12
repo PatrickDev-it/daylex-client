@@ -16,7 +16,7 @@ from paperagent_server.legal.library import Library
 from paperagent_server.provenance import Evidence, EvidenceSet, Origin
 from paperagent_server.runs import RunManager
 from paperagent_server.runstate import Plan, Session
-from paperagent_server.scope import IntentGate, intent_message, is_clearly_unrelated
+from paperagent_server.scope import USER_TURNS_CHARS, IntentGate, intent_message, is_clearly_unrelated
 from paperagent_server.voice import Say, Situation
 from paperagent_server.web_search import BRAVE_ENDPOINT, DDG_ENDPOINT, WebSearch, public_url
 
@@ -78,7 +78,9 @@ def test_intent_data_is_bounded_structured_and_keeps_final_instruction():
                          [(1, "ricetta.pdf", n, "C" * 5000) for n in range(20)])
     data = json.loads(raw)
     assert data["request"].endswith("FINALE") and "INCOMPLETO" in data["request"]
-    assert data["sampled_pages"] == 6 and data["total_pages"] == 20 and len(raw) < 11000
+    assert data["sampled_pages"] == 6 and data["total_pages"] == 20
+    # The lawyer's own turns (rfc/043) have their own bound.
+    assert "INCOMPLETO" in data["user_turns"][0]["text"] and len(data["user_turns"][0]["text"]) < 1600 and len(raw) < 11000 + USER_TURNS_CHARS
 
 
 def test_failed_intent_scheduler_is_explicit():
