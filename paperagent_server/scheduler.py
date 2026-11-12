@@ -51,6 +51,20 @@ def is_flood(error: LlmError) -> bool:
     return FLOOD_MARK in str(error)
 
 
+def words_so_far(words: int) -> str:
+    """The measured part of a progress line: how much is written, never a percentage of what is not."""
+    return f"circa {words} parole finora"
+
+
+def _progress(state: RunState, label: str, where: str, words: int) -> dict[str, Any] | None:
+    """A writing status when its label, its place or its words (by WORDS_PER_PROGRESS_LINE) changed, else None."""
+    key = (label, where, words // WORDS_PER_PROGRESS_LINE)
+    if state.writing == key:
+        return None
+    state.writing = key
+    return protocol.status(Step.WRITING, label, f"{where} · {words_so_far(words)}" if where else words_so_far(words))
+
+
 def writing(item: ToolArgs, state: RunState) -> dict[str, Any] | None:
     """What the model is writing right now, from the tool call's arguments so far: the document, the page it is on
     and about how many words. A status when that changed, else None."""
@@ -58,17 +72,21 @@ def writing(item: ToolArgs, state: RunState) -> dict[str, Any] | None:
     words = sum(len(t.split()) for t in _WORDS_SO_FAR.findall(item.arguments))
     if item.name == "create_document" and titles:
         label = f"Scrivo «{titles[0]}»"
-        detail = (f"pagina {len(titles) - 1}: «{titles[-1]}»" if len(titles) > 1 else "intestazione")
+        where = (f"pagina {len(titles) - 1}: «{titles[-1]}»" if len(titles) > 1 else "intestazione")
     elif titles:
-        label, detail = f"{_VERB.get(item.name, 'Preparo')} il documento", f"«{titles[-1]}»"
+        label, where = f"{_VERB.get(item.name, 'Preparo')} il documento", f"«{titles[-1]}»"
     else:
-        label, detail = f"{_VERB.get(item.name, 'Preparo')} il documento", ""
-    detail = f"{detail} · circa {words} parole finora" if detail else f"circa {words} parole finora"
-    key = (label, detail.split(" · ")[0], words // WORDS_PER_PROGRESS_LINE)
-    if state.writing == key:
+        label, where = f"{_VERB.get(item.name, 'Preparo')} il documento", ""
+    return _progress(state, label, where, words)
+
+
+def drafting(text: str, state: RunState) -> dict[str, Any] | None:
+    """While a step's text is written but not shown yet (it waits for its checks): about how many words so far, once
+    there are enough to count - a line said before a tool call stays quiet. Not "the reply": it may be narration."""
+    words = len(text.split())
+    if words < WORDS_PER_PROGRESS_LINE:
         return None
-    state.writing = key
-    return protocol.status(Step.WRITING, label, detail)
+    return _progress(state, "Sto scrivendo", "", words)
 
 
 class Scheduler:
@@ -174,8 +192,10 @@ class Scheduler:
                 await stream.aclose()
 
     async def structured(self, messages: list[dict[str, Any]], schema: dict[str, Any], max_tokens: int,
-                         metrics: RunMetrics, sampling: dict[str, Any] | None = None) -> AsyncIterator[dict[str, Any]]:
-        """One schema-constrained generation in a model slot: pings while it writes, then {"type": "json", ...}.
+                         metrics: RunMetrics, sampling: dict[str, Any] | None = None,
+                         progress: tuple[Step, str] | None = None) -> AsyncIterator[dict[str, Any]]:
+        """One schema-constrained generation in a model slot: pings while it writes - or, with `progress`, that
+        status with about how many words are written so far - then {"type": "json", ...}.
         Raises LlmError when the output is cut or does not parse."""
         if await structured_tokens(self.llm, messages, schema) + max_tokens > self.settings.ctx_per_slot - STEP_MARGIN_TOKENS:
             raise LlmError("structured request exceeds the context budget")
@@ -184,14 +204,20 @@ class Scheduler:
         async with self.slot():
             completion = Completion()
             beat = time.monotonic()
+            written: list[str] = []
             stream = self.llm.stream(messages, [], max_tokens, sampling or STRUCTURED_SAMPLING, schema)
             try:
                 async for item in stream:
                     if isinstance(item, Completion):
                         completion = item
-                    elif time.monotonic() - beat > HEARTBEAT_S:
+                        continue
+                    if isinstance(item, str):
+                        written.append(item)
+                    if time.monotonic() - beat > HEARTBEAT_S:
                         beat = time.monotonic()
-                        yield protocol.PING
+                        words = len("".join(written).split())
+                        yield (protocol.status(progress[0], progress[1], words_so_far(words))
+                               if progress is not None and words else protocol.PING)
             finally:
                 await stream.aclose()
             metrics.account(completion)

@@ -483,6 +483,30 @@ def test_a_later_step_drops_old_exchanges_then_writes_in_what_the_slot_has_left(
     asyncio.run(go())
 
 
+def test_a_reply_written_unseen_says_how_much_is_written_and_a_line_before_a_call_stays_quiet(tmp_path: Path) -> None:
+    reply = "La diffida contiene la richiesta di pagamento del credito. " * 12
+    events, _, _ = _run(tmp_path, "Spiegami la diffida.", [("tools", [("read_document", {})], "Leggo il documento."),
+                                                           ("text", reply)], DOC)
+    lines = [e for e in events if e["type"] == "status" and e["label"] == "Sto scrivendo"]
+    assert len(lines) == 1 and lines[0]["kind"] == "writing" and lines[0]["detail"] == "circa 108 parole finora"
+    assert events.index(lines[0]) < next(i for i, e in enumerate(events) if e["type"] == "text")
+
+
+def test_a_structured_generation_says_how_much_it_has_written(tmp_path: Path,
+                                                              monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(scheduler, "HEARTBEAT_S", -1.0)  # every delta: the clock may not move
+    engine = Scheduler(_settings(tmp_path), ScriptedModel([("text", '{"norme": "uno due tre"}')]))  # type: ignore[arg-type]
+
+    async def go() -> list[dict[str, Any]]:
+        return [e async for e in engine.structured([{"role": "system", "content": "s"}], {"type": "object"}, 100,
+                                                    runs.RunMetrics(), progress=(runs.Step.NORMS, "Spiego le norme usate"))]
+
+    events = asyncio.run(go())
+    assert events[-2] == {"type": "status", "kind": "norms", "label": "Spiego le norme usate",
+                          "detail": "circa 4 parole finora", "quiet": False}
+    assert events[-1] == {"type": "json", "data": {"norme": "uno due tre"}}
+
+
 def test_a_run_waiting_for_a_slot_keeps_its_stream_alive(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(scheduler, "HEARTBEAT_S", 0.01)
     queue = Scheduler(_settings(tmp_path, parallel=1), ScriptedModel([]))  # type: ignore[arg-type]

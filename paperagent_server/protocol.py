@@ -167,7 +167,7 @@ ACTIVITY_BY_STEP = {
 
 # Operational counts/locations are safe to show; rejection instructions and internal prompts are not.
 PUBLIC_PROGRESS_DETAILS = frozenset({Step.WRITING, Step.JUDGMENT_STRUCTURE, Step.MATRIX_PART,
-                                     Step.CLAIMS_CHECK, Step.DEGRADED})
+                                     Step.CLAIMS_CHECK, Step.DEGRADED, Step.ANALYSIS, Step.NORMS, Step.CHECKLIST})
 PUBLIC_PROGRESS_LABELS = frozenset({Step.WRITING, Step.ATTACHMENTS, Step.JUDGMENT_STRUCTURE,
                                     Step.MATRIX_PART, Step.ANALYSIS, Step.CLAIMS_CHECK})
 PUBLIC_STEP_LABELS = {

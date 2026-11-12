@@ -71,9 +71,15 @@ class Phases:
         self.store = store
 
     async def _json(self, run: Run, messages: list[dict[str, Any]], schema: dict[str, Any], max_tokens: int,
-                    into: dict[str, Any]) -> AsyncIterator[dict[str, Any]]:
-        """One structured generation: its events, and its JSON put in `into`."""
-        async with aclosing(self.scheduler.structured(messages, schema, max_tokens, run.metrics)) as events:
+                    into: dict[str, Any], shown: dict[str, Any] | None = None) -> AsyncIterator[dict[str, Any]]:
+        """One structured generation: `shown`, a status, again with the words written so far while it runs; its
+        events; and its JSON put in `into`."""
+        progress = None
+        if shown is not None:
+            yield shown
+            progress = (Step(shown["kind"]), shown["label"])
+        async with aclosing(self.scheduler.structured(messages, schema, max_tokens, run.metrics,
+                                                      progress=progress)) as events:
             async for event in events:
                 if event["type"] == "json":
                     into.update(event["data"])
@@ -139,11 +145,11 @@ class Phases:
                 if limit < ANALYSIS_MATERIAL_FLOOR:
                     raise LlmError("case file too large for the analysis")
                 limit = limit * ANALYSIS_MATERIAL_KEPT[0] // ANALYSIS_MATERIAL_KEPT[1]
-            yield protocol.status(Step.ANALYSIS, f"Analizzo i collegamenti tra {total} documenti e le norme"
-                                  if total else "Analizzo i collegamenti tra i fatti e le norme")
+            shown = protocol.status(Step.ANALYSIS, f"Analizzo i collegamenti tra {total} documenti e le norme"
+                                    if total else "Analizzo i collegamenti tra i fatti e le norme")
             data: dict[str, Any] = {}
             async with aclosing(self._json(run, messages, analysis.analysis_schema(), analysis.ANALYSIS_MAX_TOKENS,
-                                           data)) as events:
+                                           data, shown)) as events:
                 async for event in events:
                     yield event
             yield protocol.status(Step.ANALYSIS_VERIFY, "Verifico ogni collegamento sugli atti")
@@ -177,10 +183,10 @@ class Phases:
         put in the request for the model to work through. On failure the run goes on with the critique as written."""
         plan, state = run.plan, run.state
         try:
-            yield protocol.status(Step.CHECKLIST, "Elenco i punti della critica")
             data: dict[str, Any] = {}
             async with aclosing(self._json(run, critique.checklist_messages(plan.critique, plan.document),
-                                           critique.checklist_schema(), critique.CHECKLIST_MAX_TOKENS, data)) as events:
+                                           critique.checklist_schema(), critique.CHECKLIST_MAX_TOKENS, data,
+                                           protocol.status(Step.CHECKLIST, "Elenco i punti della critica"))) as events:
                 async for event in events:
                     yield event
             state.checklist = critique.checklist(data, plan.document)
@@ -404,12 +410,13 @@ class Phases:
                 return
             others = await asyncio.to_thread(analysis.alternatives, self.library, plan.sources, norms, as_of)
             messages = analysis.norms_messages(plan.prompt, reply, written, plan.passages, norms, others)
-            yield protocol.status(Step.NORMS, "Spiego le norme usate")
+            shown: dict[str, Any] | None = protocol.status(Step.NORMS, "Spiego le norme usate")
             data: dict[str, Any] = {}
             schema = analysis.norms_schema(norms, others)
             for attempt in range(2):
                 data = {}
-                async with aclosing(self._json(run, messages, schema, analysis.NORMS_MAX_TOKENS, data)) as events:
+                async with aclosing(self._json(run, messages, schema, analysis.NORMS_MAX_TOKENS, data,
+                                               shown)) as events:
                     async for event in events:
                         yield event
                 # A term said kept that the days contradict: one rewrite; a second miss shows as a warning.
@@ -418,7 +425,7 @@ class Phases:
                 metrics.norms_rewritten = True
                 messages = [*messages, {"role": "assistant", "content": json.dumps(data, ensure_ascii=False)},
                             {"role": "user", "content": note}]
-                yield protocol.status(Step.TERMS_RECHECK, "Ricontrollo il calcolo dei termini")
+                shown = protocol.status(Step.TERMS_RECHECK, "Ricontrollo il calcolo dei termini")
             props = analysis.norms_props(norms, others, data)
             if props:
                 metrics.norms = len(props["norms"])

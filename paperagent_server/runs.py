@@ -45,7 +45,7 @@ from .references import verified_source_links
 from .repair import replace_candidate, shown_note
 from .rules import system_note
 from .runstate import Outcome, Plan, Run, RunMetrics, RunState, Session
-from .scheduler import HEARTBEAT_S, TOOL_CALL_ERROR, Scheduler, is_flood, pinging
+from .scheduler import HEARTBEAT_S, TOOL_CALL_ERROR, Scheduler, drafting, is_flood, pinging
 from .scope import IntentGate
 from .tools import LLM_TOOLS, READ_LLM_TOOLS, capability_catalog
 from .voice import Say, Situation, Voice, preflight
@@ -391,6 +391,10 @@ class RunManager:
                                     for shown in self._show(run, draft, judged, writing=True):
                                         last_heartbeat = time.monotonic()
                                         yield shown
+                            # Not shown while it is written: how much of it there is, so the wait is not a silence.
+                            if not draft.live and (line := drafting(draft.raw, state)) is not None:
+                                last_heartbeat = time.monotonic()
+                                yield line
                             if time.monotonic() - last_heartbeat >= HEARTBEAT_S:
                                 last_heartbeat = time.monotonic()
                                 yield protocol.PING
