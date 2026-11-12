@@ -34,7 +34,7 @@ from .context import READ_SYSTEM_PROMPT, SYSTEM_PROMPT
 from .dispatch import Dispatcher, Superseded
 from .fascicolo import AttachmentError, Store
 from .gates import Kind
-from .hooks import FollowUp, Found, admit, follow_up, probe
+from .hooks import FollowUp, follow_up, probe
 from .legal import router, terms
 from .legal.library import Library
 from .llm import Completion, LlmClient, LlmError
@@ -42,11 +42,12 @@ from .pipeline import ANSWERED, Phases
 from .progressive import Draft
 from .protocol import MAX_PAGE_WORDS, Step
 from .references import verified_source_links
-from .repair import replace_candidate
+from .repair import replace_candidate, shown_note
 from .rules import system_note
 from .runstate import Outcome, Plan, Run, RunMetrics, RunState, Session
 from .scheduler import HEARTBEAT_S, TOOL_CALL_ERROR, Scheduler, is_flood, pinging
 from .scope import IntentGate
+from .source_review import review_claims
 from .tools import LLM_TOOLS, READ_LLM_TOOLS, capability_catalog
 from .voice import Say, Situation, Voice, preflight
 
@@ -340,7 +341,6 @@ class RunManager:
             # No answer fits beside the request: said before the model asks, in the request not yet read.
             state.consult_closed = True
             state.put_in_request(CONSULT_CLOSED_NOTE, state.messages[-1]["content"])
-        prior = ""  # what is shown of the answer being written, which a repair goes on from (rfc/040)
         for step in range(1, self.settings.max_steps + 1):
             run.metrics.steps = step
             output = self.settings.max_output_tokens
@@ -359,8 +359,7 @@ class RunManager:
                     return
             completion = Completion()
             last_heartbeat = time.monotonic()
-            draft = Draft(plan.doc_names, plan.source_ids, self._streams(run), prior)
-            found: Found | None = None
+            draft = Draft(plan.doc_names, plan.source_ids, self._streams(run), "".join(state.reply))
             try:
                 async with aclosing(self.scheduler.generate(state.messages, state, run.metrics, output)) as events:
                     async for event in events:
@@ -376,13 +375,16 @@ class RunManager:
                             draft.add(event["text"])
                             if (judged := draft.ready()) is not None:
                                 try:
-                                    found = await probe(phases, run, judged)
+                                    found = await probe(phases, run, draft.whole(judged))
                                 except Exception:
                                     logging.getLogger(__name__).exception("reply probe failed: shown whole at the end")
                                     draft.stop()
-                                else:
-                                    if found is not None:
-                                        break  # the generation ends here: what it writes next is not used
+                                    found = None
+                                if found is not None:
+                                    # The rest waits for the whole reply's checks: they decide, and count, at the end.
+                                    run.metrics.held = (run.metrics.held or 0) + 1
+                                    draft.stop()
+                                elif draft.live:
                                     for shown in self._show(run, draft, judged, writing=True):
                                         last_heartbeat = time.monotonic()
                                         yield shown
@@ -397,7 +399,6 @@ class RunManager:
                 if TOOL_CALL_ERROR not in message:
                     raise
                 truncated = _TRUNCATED.search(message) is not None
-                prior += draft.shown
                 if state.resampled >= MAX_RESAMPLES + int(truncated):
                     if not writes(state.calls):
                         raise
@@ -408,37 +409,37 @@ class RunManager:
                             yield event
                     return
                 state.resampled += 1
+                # Part of the step was already shown (rfc/040): the step sampled again goes on from it.
+                notes = [shown_note("".join(state.reply))] if draft.shown else []
+                status = protocol.status(Step.RETRY, "Riprovo")
                 if is_flood(e):
-                    state.messages.append({"role": "user", "content": FLOOD_NOTE})
-                    yield protocol.status(Step.RETRY, "Riprovo")
+                    notes.append(FLOOD_NOTE)
                 elif truncated:
                     # Cut off at the output limit (a whole parere in one create_document): sampling
                     # again only hits the same wall, so the work is split across messages.
                     state.split = True
-                    state.messages.append({"role": "user", "content": SPLIT_NOTE})
-                    yield protocol.status(Step.SPLIT, "Divido il documento in più passaggi")
-                else:
-                    yield protocol.status(Step.RETRY, "Riprovo")
+                    notes.append(SPLIT_NOTE)
+                    status = protocol.status(Step.SPLIT, "Divido il documento in più passaggi")
+                if notes:
+                    state.messages.append({"role": "user", "content": "\n\n".join(notes)})
+                yield status
                 continue
-            if found is not None or not completion.tool_calls:
+            if not completion.tool_calls:
+                completion.text = draft.review(completion.text)
                 again: FollowUp | None = None
-                if found is not None:
-                    # A sentence not yet shown was sent back: the reply is what was judged, as if it ended there.
-                    run.metrics.cut = (run.metrics.cut or 0) + 1
-                    completion = Completion(text=judged)
-                    again = admit(run, found)
-                else:
-                    completion.text = draft.review(completion.text)
-                    async with aclosing(follow_up(phases, run, completion)) as events:
-                        async for event in events:
-                            if isinstance(event, FollowUp):
-                                again = event
-                            else:
-                                yield event
+                # The checks judge the reply the lawyer would read: what is shown, then this step's text.
+                async with aclosing(follow_up(phases, run, replace(completion, text=draft.whole(completion.text)))) as events:
+                    async for event in events:
+                        if isinstance(event, FollowUp):
+                            again = event
+                        else:
+                            yield event
                 if again is not None:
                     if again.exhausted:
                         if state.reply:
-                            # What is shown passed the checks and stays; the voice says the rest is not shown.
+                            # What is shown passed the checks and stays; the voice says the rest is not shown, and
+                            # the evidence card is the one of what is shown.
+                            await review_claims("".join(state.reply), plan, state, phases.store, phases.library)
                             say = Say(Situation.UNVERIFIED_REFERENCES, SHOWN_FACT)
                             async with aclosing(self._end(run, Outcome.PARTIAL, say, report=False)) as events:
                                 async for event in events:
@@ -453,8 +454,7 @@ class RunManager:
                     if state.norms_job is not None:
                         state.norms_job.cancel()
                         state.norms_job = None
-                    prior += draft.shown
-                    replace_candidate(state.messages, plan, completion.text, again.note, prior)
+                    replace_candidate(state.messages, plan, completion.text, again.note, "".join(state.reply))
                     yield again.status
                     continue
                 if completion.text:
@@ -469,7 +469,6 @@ class RunManager:
                 return
             if draft.shown:
                 run.metrics.narration_shown = (run.metrics.narration_shown or 0) + 1
-            prior = ""
             async with aclosing(self.dispatcher.run_tools(run, completion)) as events:
                 async for event in events:
                     yield event
@@ -531,10 +530,8 @@ class RunManager:
             logging.getLogger(__name__).warning("streamed reply diverged from its final text")
             draft.restart()
             piece = draft.take(reviewed) or ""
-        if not piece.strip():
+        if not piece:
             return
-        if state.reply and not state.reply[-1].endswith(("\n", " ")) and not piece[0].isspace():
-            piece = " " + piece
         state.reply.append(piece)
         if writing:
             run.metrics.streamed = (run.metrics.streamed or 0) + 1

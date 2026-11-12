@@ -221,7 +221,7 @@ _ASK_A_MODEL = frozenset({"critique", "precedent_claims", "semantic_shadow"})
 
 @dataclass(frozen=True)
 class Found:
-    """The pass that sends a reply back, and its FollowUp: recorded by `admit`, or not at all by a probe."""
+    """The pass that sends a reply back, and its FollowUp: counted by `follow_up`, never by a probe."""
 
     hook: str
     follow_up: FollowUp
@@ -242,29 +242,31 @@ async def _passes(phases: Phases, run: Run, completion: Completion,
                 yield event
 
 
-def admit(run: Run, found: Found) -> FollowUp:
-    """The FollowUp a run acts on: counted, and exhausted when an invariant has already had its two repairs."""
-    if found.hook in INVARIANTS and run.state.repair_attempts[found.hook] >= 2:
-        return FollowUp(found.follow_up.note, found.follow_up.status, exhausted=True)
-    run.state.followed_up.add(found.hook)
-    run.state.repair_attempts[found.hook] += 1
-    return found.follow_up
-
-
 async def follow_up(phases: Phases, run: Run, completion: Completion) -> AsyncIterator[dict[str, Any] | FollowUp]:
-    """The hooks' events, then the FollowUp of the first that sends the reply back, if one does."""
+    """The hooks' events, then the FollowUp of the first that sends the reply back, if one does: counted, and
+    exhausted when an invariant has already had its two repairs."""
     async with aclosing(_passes(phases, run, completion)) as events:
         async for event in events:
-            yield admit(run, event) if isinstance(event, Found) else event
+            if not isinstance(event, Found):
+                yield event
+                continue
+            if event.hook in INVARIANTS and run.state.repair_attempts[event.hook] >= 2:
+                yield FollowUp(event.follow_up.note, event.follow_up.status, exhausted=True)
+                return
+            run.state.followed_up.add(event.hook)
+            run.state.repair_attempts[event.hook] += 1
+            yield event.follow_up
+            return
 
 
-async def probe(phases: Phases, run: Run, text: str) -> Found | None:
-    """The pass that would send back a reply that so far says `text`, without counting it or showing its events;
-    the passes that ask a model are left to the end. What a pass stores of the text it read (the evidence audit)
-    is overwritten when the whole reply passes."""
+async def probe(phases: Phases, run: Run, text: str) -> str | None:
+    """The pass that would send back a reply that so far says `text`, or None: nothing is counted or shown, and the
+    passes that ask a model are left to the end. The evidence audit stays the one of the text last passed."""
+    audit = run.state.evidence_audit
     async with aclosing(_passes(phases, replace(run, metrics=RunMetrics()), Completion(text=text),
                                 probing=True)) as events:
         async for event in events:
             if isinstance(event, Found):
-                return event
+                run.state.evidence_audit = audit
+                return event.hook
     return None

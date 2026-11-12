@@ -26,14 +26,20 @@ def replace_candidate(messages: list[dict[str, Any]], plan: Plan, candidate: str
 SHOWN_TAIL_CHARS = 200
 
 
+def shown_note(shown: str) -> str:
+    """The reply the lawyer already reads (rfc/040), told to a step that goes on from it."""
+    tail = " ".join(shown.split())[-SHOWN_TAIL_CHARS:]
+    return (f"L'avvocato legge già la tua risposta fino a «…{tail}»: quella parte è verificata e resta. Non ripeterla "
+            "e non riassumerla: scrivi solo il seguito da quel punto. ")
+
+
 def repair_message(plan: Plan, issue: str, shown: str = "") -> str:
     context = {"richiesta_corrente": plan.request or plan.prompt,
                "riferimenti_disponibili": list(plan.doc_names.values()), "problemi": issue}
-    tail = " ".join(shown.split())[-SHOWN_TAIL_CHARS:]
     task = ("Rispondi integralmente alla richiesta corrente qui sotto, correggendo solo i problemi segnalati. "
-            if not tail else
-            f"L'avvocato legge già la tua risposta fino a «…{tail}»: quella parte è verificata e resta. Non "
-            "ripeterla e non riassumerla: scrivi solo il seguito da quel punto, correggendo i problemi segnalati. ")
+            if not shown.strip() else
+            shown_note(shown) + "Correggi nel seguito i problemi segnalati. Ciò che il controllo ha fermato non è mai "
+            "stato mostrato all'avvocato: non nominarlo, non scusartene e non dire che hai corretto qualcosa. ")
     return (
         _MARKER + task +
         "Non sostituire la risposta con il resoconto del controllo o con scuse. "

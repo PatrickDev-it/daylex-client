@@ -224,7 +224,7 @@ class RunMetrics:
     claims: list[str] | None = None  # which parts of the reply check (critique.claim_problems) sent it back
     first_text_s: float | None = None  # seconds from the run's start to its first text event
     streamed: int | None = None  # text events sent while the model was still writing (rfc/040)
-    cut: int | None = None  # generations stopped at a sentence a check sent back
+    held: int | None = None  # steps whose rest was held for the whole reply's checks: a check found something
     narration_shown: int | None = None  # steps whose shown text was followed by a tool call
     source_conflicts: int = 0
     legal_retrieval: dict[str, int] | None = None  # counts only, never queries or source text
@@ -255,7 +255,7 @@ class RunMetrics:
             "matrix": self.matrix, "matrixRoom": self.matrix_room, "support": self.support,
             "ratioGaps": self.ratio_gaps, "standardGap": self.standard_gap, "norms": self.norms,
             "normsRewritten": self.norms_rewritten, "claims": self.claims, "cachedTokens": self.cached_tokens,
-            "firstTextS": self.first_text_s, "streamed": self.streamed, "cut": self.cut,
+            "firstTextS": self.first_text_s, "streamed": self.streamed, "held": self.held,
             "narrationShown": self.narration_shown,
             "sourceConflicts": self.source_conflicts,
             "semanticAudit": self.semantic_audit,
