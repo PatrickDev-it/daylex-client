@@ -1,0 +1,205 @@
+"""Regression cases for the boundary between case evidence, legal sources and model inference."""
+
+from __future__ import annotations
+
+import asyncio
+import sqlite3
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from paperagent_server.checks import Call
+from paperagent_server.context import compact_tool_result
+from paperagent_server.gates import GateCall, _provenance
+from paperagent_server.hooks import FollowUp, _precedent_claims, _reply_provenance
+from paperagent_server.legal import build
+from paperagent_server.legal.library import Library
+from paperagent_server.llm import Completion
+from paperagent_server.provenance import (
+    ClaimStatus,
+    Evidence,
+    EvidenceSet,
+    Origin,
+    consultation_evidence,
+    page_evidence,
+    validate_claims,
+)
+from paperagent_server.runstate import Plan, Run, RunMetrics, RunState, Session, read_in_sources
+
+
+def _sources(case: str = "", legal: str = "") -> EvidenceSet:
+    return EvidenceSet(tuple(e for e in (Evidence.of(Origin.CASE_DOCUMENT, case),
+                                         Evidence.of(Origin.LEGAL_AUTHORITY, legal, verified=True)) if e.text))
+
+
+def _statuses(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...] = (),
+              library: Library | None = None) -> list[ClaimStatus]:
+    return [r.status for r in validate_claims(text, sources, pages, library)]
+
+
+def test_legal_amount_is_not_evidence_of_a_clients_invoice() -> None:
+    sources = _sources(legal="art. 13 D.P.R. 115/2002: contributo unificato euro 518")
+    assert _statuses("La fattura non pagata è di 518 €.", sources) == [ClaimStatus.UNSUPPORTED]
+    assert _statuses("Il contributo unificato è di 518 €.", sources) == [ClaimStatus.TRACEABLE]
+
+
+def test_one_sentence_can_contain_a_case_amount_and_a_legal_amount() -> None:
+    sources = _sources(case="Fattura insoluta di 8.200 €.", legal="Contributo unificato di 98 €.")
+    assert _statuses("La fattura di 8.200 € comporta un contributo unificato di 98 €.", sources) == [
+        ClaimStatus.TRACEABLE]
+    assert _statuses("La fattura di 518 € comporta un contributo unificato di 98 €.", sources) == [
+        ClaimStatus.UNSUPPORTED]
+    assert len(validate_claims("La fattura di 8.200 € comporta un contributo unificato di 98 €.", sources)[0]
+               .source_ids) == 2
+
+
+def test_public_grants_and_procedural_dates_are_case_values_not_statutory_tariffs() -> None:
+    sources = _sources(case="Contributi pubblici di 19.252.358,18 €. Memoria del 12/02/2024.")
+    assert _statuses("I contributi pubblici ammontano a 19.252.358,18 €.", sources) == [ClaimStatus.TRACEABLE]
+    assert _statuses("Ha depositato la memoria di costituzione il 12/02/2024.", sources) == [ClaimStatus.TRACEABLE]
+    # A matching date does not prove deposit; TRACEABLE explicitly is not semantic entailment.
+    legal_only = _sources(legal="Contributi pubblici di 19.252.358,18 €. Norma del 12/02/2024.")
+    assert _statuses("I contributi pubblici ammontano a 19.252.358,18 €.", legal_only) == [ClaimStatus.UNSUPPORTED]
+    assert _statuses("Ha depositato la memoria il 12/02/2024.", legal_only) == [ClaimStatus.UNSUPPORTED]
+
+
+def test_chat_citation_checks_the_named_page_and_its_exact_values() -> None:
+    pages = page_evidence([(1, "fattura.pdf", 1, "Fattura insoluta di 8.200 € del 03/09/2026.")])
+    sources = _sources()
+    assert _statuses("La fattura è di 8.200 € [fattura.pdf, p. 1].", sources, pages) == [ClaimStatus.TRACEABLE]
+    assert _statuses("La fattura è di 9.200 € [fattura.pdf, p. 1].", sources, pages) == [ClaimStatus.UNSUPPORTED]
+    assert _statuses("La fattura è di 8.200 € [fattura.pdf, p. 2].", sources, pages) == [ClaimStatus.UNSUPPORTED]
+    assert _statuses("La fattura reca «pagamento già ricevuto» [fattura.pdf, p. 1].", sources, pages) == [
+        ClaimStatus.UNSUPPORTED]
+    assert [r.status for r in validate_claims("La fattura è di 8.200 € [copia.pdf, p. 1].", sources, pages,
+                                              aliases={"copia.pdf": 1})] == [ClaimStatus.TRACEABLE]
+    comma_page = page_evidence([(1, "fattura, copia.pdf", 1, "Fattura insoluta di 8.200 €.")])
+    assert _statuses("La fattura è di 8.200 € [fattura, copia.pdf, p. 1].", sources, comma_page) == [
+        ClaimStatus.TRACEABLE]
+
+
+def test_a_precedents_amount_cannot_become_the_clients_credit() -> None:
+    pages = page_evidence([(1, "precedente.pdf", 1, "Un'altra società vantava 518 €.")],
+                          precedents={1: "Cass. 100/2020"})
+    assert pages[0].origin == Origin.PRECEDENT
+    assert _statuses("Il credito del cliente è di 518 €.", _sources(), pages) == [ClaimStatus.UNSUPPORTED]
+
+
+def test_precedent_text_remains_available_to_legacy_citation_audit_but_not_case_checks() -> None:
+    plan = Plan(session_id="s", history=[], messages=[], prompt_tokens=0, trimmed=[],
+                prompt="Valuta il credito.", evidence="Fattura 8.200 €. Precedente: 518 €.",
+                case_evidence="Fattura 8.200 €.", precedents={2: "Cass. 100/2020"})
+    assert "518" in plan.known
+    assert "518" not in read_in_sources(plan, RunState(messages=[])).case_text
+
+
+def test_legal_dates_and_identifiers_do_not_become_case_details() -> None:
+    sources = _sources(legal="Norma del 09/10/2002; P.IVA 12345678901")
+    assert _statuses("La fattura è stata notificata il 09/10/2002.", sources) == [ClaimStatus.UNSUPPORTED]
+    assert _statuses("La controparte ha P.IVA 12345678901.", sources) == [ClaimStatus.UNSUPPORTED]
+
+
+def test_consulted_pages_keep_their_own_origin_and_stable_ids() -> None:
+    content = "[fattura.pdf, p. 1]\nCredito di 8.200 €.\n\n[precedente.pdf, p. 2]\nAltro credito di 518 €."
+    names = {1: "fattura.pdf", 2: "precedente.pdf"}
+    found = consultation_evidence(content, names, frozenset(), {2: "Cass. 100/2020"},
+                                  attachment=True)
+    assert [e.origin for e in found] == [Origin.CASE_DOCUMENT, Origin.PRECEDENT]
+    assert [e.source_id for e in found] == [e.source_id for e in consultation_evidence(
+        content, names, frozenset(), {2: "Cass. 100/2020"}, attachment=True)]
+    assert found[0].version == found[0].source_id.rsplit(":", 1)[-1]
+    assert found[0].version != Evidence.of(Origin.CASE_DOCUMENT, "Un altro testo", document=1, page=1).version
+    assert Evidence.of(Origin.LEGAL_AUTHORITY, "art. 13 | testo vigente al 02/11/2026").effective_on == "02/11/2026"
+    wire = compact_tool_result({"ok": True, "summary": content}, 2000)
+    assert [e.origin for e in consultation_evidence(wire, names, frozenset(),
+                                                    {2: "Cass. 100/2020"}, attachment=True)] == [
+        Origin.CASE_DOCUMENT, Origin.PRECEDENT]
+
+
+def test_semantic_paraphrase_is_unknown_not_falsely_certified() -> None:
+    assert _statuses("La condotta integra un grave inadempimento.", _sources(case="Contratto e solleciti.")) == [
+        ClaimStatus.UNKNOWN]
+
+
+@pytest.fixture
+def library(tmp_path: Path) -> Library:
+    path = tmp_path / "legal.sqlite"
+    with sqlite3.connect(path) as db:
+        db.executescript(build.SCHEMA)
+        act = db.execute("INSERT INTO acts(key, title, urn, kind, number, year, main, source) "
+                         "VALUES('D.P.R. 115/2002', 'Spese di giustizia', 'urn', 'D.P.R.', '115', 2002, 1, 'normattiva-api')").lastrowid
+        db.execute("INSERT INTO articles(act_id, num, label, rubrica, text) VALUES(?, '13', 'Art. 13', "
+                   "'Importi', 'Il contributo unificato è di euro 98')", (act,))
+    return Library(path)
+
+
+def test_a_legal_amount_must_match_the_article_it_cites(library: Library) -> None:
+    sources = _sources(legal="art. 13 D.P.R. 115/2002: euro 98")
+    assert _statuses("L'art. 13 D.P.R. 115/2002 prevede 98 €.", sources, library=library) == [
+        ClaimStatus.TRACEABLE]
+    assert _statuses("L'art. 13 D.P.R. 115/2002 prevede 518 €.", sources, library=library) == [
+        ClaimStatus.UNSUPPORTED]
+    assert _statuses("L'art. 13 D.P.R. 115/2002 stabilisce «euro 518».", sources, library=library) == [
+        ClaimStatus.UNSUPPORTED]
+
+
+def test_the_same_validator_is_used_for_draft_calls_and_final_replies() -> None:
+    plan = Plan(session_id="s", history=[], messages=[], prompt_tokens=0, trimmed=[],
+                prompt="Valuta la fattura.", sources="art. 13 D.P.R. 115/2002: euro 518",
+                doc_names={1: "fattura.pdf"})
+    state = RunState(messages=[])
+    reads = []
+
+    def pages(session: str) -> list[tuple[int, str, int, str]]:
+        reads.append(session)
+        return [(1, "fattura.pdf", 1, "Fattura insoluta di 8.200 €.")]
+
+    store = SimpleNamespace(cited_pages=lambda session, text: pages(session))
+    args = {"page": 1, "position": 1, "block": {"type": "paragraph", "text": "La fattura è di 518 € (doc. 1)."}}
+    gate = GateCall(plan, state, "insert_block", args, [], None, store)  # type: ignore[arg-type]
+    assert asyncio.run(_provenance(gate)) is not None
+
+    run = Run(plan, state, RunMetrics(), Session("s"))
+    phases = SimpleNamespace(store=store, library=None)
+
+    async def check(text: str) -> list[FollowUp]:
+        return [e async for e in _reply_provenance(
+            phases, run, Completion(text=text))]
+
+    assert len(asyncio.run(check("La fattura è di 518 € [fattura.pdf, p. 1]."))) == 1
+    assert asyncio.run(check("La fattura è di 8.200 € [fattura.pdf, p. 1].")) == []
+    assert asyncio.run(check("Si può sostenere una diversa qualificazione giuridica.")) == []
+    assert len(asyncio.run(check("(Riferimenti: art. 641 c.p.c., FONTI VERIFICATE.)"))) == 1
+    meta = GateCall(plan, state, "insert_block", {"block": {"type": "paragraph", "text": "Fonte: RAG"}},
+                    [], None, store)  # type: ignore[arg-type]
+    assert asyncio.run(_provenance(meta)) is not None
+    assert reads == ["s", "s", "s"]
+    assert read_in_sources(plan, state).legal_text.endswith("euro 518")
+
+
+def test_the_norms_check_reads_the_private_candidate_before_publication() -> None:
+    plan = Plan(session_id="s", history=[], messages=[], prompt_tokens=0, trimmed=[],
+                precedents={1: "Cass. n. 1/2020"}, critique="Rivedi la memoria")
+    state = RunState(messages=[])
+    state.calls.append(Call("create_document", {"title": "Memoria", "pages": [
+        {"title": "Fatti", "blocks": [{"type": "paragraph", "text": "Testo verificato."}]}]}, {"ok": True}))
+    run = Run(plan, state, RunMetrics(), Session("s"))
+    captured = []
+
+    async def explain(run, reply, calls):
+        captured.append(reply)
+        if False:
+            yield {}
+
+    async def check_support(run):
+        if False:
+            yield {}
+
+    async def check():
+        phases = SimpleNamespace(explain=explain, check_support=check_support)
+        assert [e async for e in _precedent_claims(phases, run, Completion(text="Risposta candidata."))] == []
+        await state.norms_job
+
+    asyncio.run(check())
+    assert state.reply == [] and captured == ["Risposta candidata."]

@@ -1,0 +1,39 @@
+[Unit]
+Description=Daylex voice: the CPU model that writes refusals, interruptions and failures (rfc/039)
+# Started with the API (its Wants=) and stopped with it: "daylex off" frees this RAM and CPU too.
+PartOf=paperagent-api.service
+After=network.target
+
+[Service]
+Type=exec
+DynamicUser=yes
+EnvironmentFile=/etc/paperagent/common.env
+EnvironmentFile=/etc/paperagent/voice.env
+# CPU only: the shared host's GPU belongs to the main model, and the voice must speak when it is down.
+Environment=CUDA_VISIBLE_DEVICES=
+Environment=LD_LIBRARY_PATH=/opt/paperagent/bin
+# Two slots of 4096 tokens: a reply is a few hundred tokens in and at most 160 out.
+ExecStart=/opt/paperagent/bin/llama-server \
+    --model ${VOICE_MODEL_PATH} --alias ${VOICE_MODEL} \
+    --host 127.0.0.1 --port ${VOICE_PORT} \
+    --n-gpu-layers 0 --threads ${VOICE_THREADS} --threads-batch ${VOICE_THREADS} \
+    --ctx-size 8192 --parallel 2 --flash-attn on --cache-ram 0 \
+    --jinja --no-webui
+Restart=always
+RestartSec=5
+TimeoutStartSec=120
+# Four physical cores of the twelve, apart from grammar (6-7), OCR (8-9) and the evaluation lane (10-11).
+CPUQuota=400%
+CPUAffinity=2 3 4 5 14 15 16 17
+MemoryMax=6G
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+CapabilityBoundingSet=
+LockPersonality=yes

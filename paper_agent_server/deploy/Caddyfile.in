@@ -1,0 +1,42 @@
+# Daylex's public address. Rendered by deploy/install.sh into /etc/caddy/Caddyfile, with @PUBLIC_HOST@,
+# @API_PORT@, @UPDATES_PATH@ and @UPDATES_DIR@ from deploy/common.env: edit this template, never the rendered file. Caddy takes and renews the
+# Let's Encrypt certificate itself (ports 80 and 443).
+
+# Independently deployed static sites survive backend configuration renders.
+import /etc/caddy/sites-enabled/*.caddy
+
+@PUBLIC_HOST@ {
+    @console path /admin /admin/*
+    handle @console {
+        reverse_proxy 127.0.0.1:@API_PORT@
+    }
+	# Only the app's API is public; /health (model, build, source) stays on loopback.
+	handle /v1/* {
+		reverse_proxy 127.0.0.1:@API_PORT@ {
+			# A run is a stream of NDJSON events: each line goes out as soon as the API writes it.
+			flush_interval -1
+		}
+	}
+	# The app's updates (scripts/release.py): static, signed files, served even while Daylex is off. A
+	# manifest is revalidated on every check; a release archive never changes under its name.
+	handle_path @UPDATES_PATH@/* {
+		root * @UPDATES_DIR@
+		@manifest path *.json
+		header @manifest Cache-Control "no-cache"
+		file_server
+	}
+	handle {
+		respond 404
+	}
+	# No API behind: Daylex is off (daylex off, the GPU lent to other work). Said in the app's words, which show
+	# the "detail" of an error.
+	handle_errors {
+		@down expression `{err.status_code} == 502 || {err.status_code} == 503 || {err.status_code} == 504`
+		handle @down {
+			header Content-Type "application/json; charset=utf-8"
+			header Cache-Control "no-store"
+			respond `{"schema":1,"maintenance":true,"message":"Il servizio è temporaneamente sospeso. Il lavoro locale resta disponibile.","detail":"Il servizio non è attivo in questo momento: riprova più tardi."}` 503
+		}
+	}
+	header -Server
+}

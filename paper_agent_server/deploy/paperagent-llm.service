@@ -1,0 +1,43 @@
+[Unit]
+Description=PaperAgent model server (llama-server, Qwen3.8-27B)
+Wants=paperagent-tuning.service
+# The host is shared: the GPU is freed of every other process first (deploy/gpu-priority.sh).
+Requires=paperagent-priority.service
+After=network.target paperagent-tuning.service paperagent-priority.service
+
+[Service]
+Type=exec
+DynamicUser=yes
+SupplementaryGroups=video render
+EnvironmentFile=/etc/paperagent/common.env
+EnvironmentFile=/etc/paperagent/llm.env
+Environment=LD_LIBRARY_PATH=/opt/paperagent/bin
+# Loopback only. Fixed per-slot context (--no-kv-unified) so every admitted request is
+# guaranteed its room; --load-mode none keeps no 11 GB mmap of the weights in host RAM;
+# no --cache-reuse, so the prompt cache only ever reuses exact prefixes.
+ExecStart=/opt/paperagent/bin/llama-server \
+    --model ${LLM_MODEL_PATH} --alias ${LLM_MODEL} \
+    --host 127.0.0.1 --port ${LLM_PORT} \
+    --n-gpu-layers 999 --flash-attn on \
+    --ctx-size ${LLM_CTX_SIZE} --parallel ${LLM_PARALLEL} --no-kv-unified \
+    --cache-type-k ${LLM_CACHE_TYPE} --cache-type-v ${LLM_CACHE_TYPE} \
+    --batch-size 2048 --ubatch-size 512 --threads ${LLM_THREADS} \
+    --load-mode none --cache-ram ${LLM_CACHE_RAM_MIB} \
+    --jinja --metrics --no-webui
+Restart=always
+RestartSec=5
+TimeoutStartSec=300
+MemoryMax=16G
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+CapabilityBoundingSet=
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

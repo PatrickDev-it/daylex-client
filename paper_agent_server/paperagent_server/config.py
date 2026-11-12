@@ -1,0 +1,241 @@
+"""Settings: the deploy env files are their only source (deploy/common.env, api.env, llm.env).
+
+No value has a default here: a key missing from the environment stops the server at start, named, instead of
+running with a number that differs from production. What the model server decides (its model, its slots, the
+context of one slot) is read from llama-server itself when the API starts (`with_model_server`), never written
+twice.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import os
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+
+from .protocol import TOOL_RESULT_TIMEOUT_S
+from .retrieval import CASE_MODE_KEY, LEGAL_MODE_KEY, MODES, LocalBackend, configured_endpoint, configured_mode
+
+# Where deploy/install.sh puts the env files; the evals and scripts on the GPU host read them from here too.
+ENV_DIR = Path("/etc/paperagent")
+ENV_FILES = ("common.env", "api.env", "token.env")
+
+
+class ConfigError(RuntimeError):
+    pass
+
+
+# The accepted range (inclusive) of every numeric key: a zero or negative budget fails later in odd ways, so the
+# server refuses to start on it, naming the key. Upper bounds only catch a slipped zero; they are not tuning.
+RANGES: dict[str, tuple[int, int]] = {
+    "LLM_PORT": (1, 65535), "API_PORT": (1, 65535), "VOICE_PORT": (1, 65535), "RETRIEVAL_PORT": (1, 65535),
+    "MAX_OUTPUT_TOKENS": (1, 10**6), "MAX_STEPS": (1, 1000),
+    "DOCUMENT_BUDGET_CHARS": (1, 10**8), "TOOL_RESULT_BUDGET_CHARS": (1, 10**8),
+    "HISTORY_BUDGET_CHARS": (1, 10**8), "MAX_BODY_BYTES": (1, 2**40), "FASCICOLO_TTL_DAYS": (1, 36500),
+}
+
+
+def _number(env: Mapping[str, str], key: str) -> int:
+    """The integer in `key`, inside its RANGES; ConfigError naming the key and the range otherwise."""
+    low, high = RANGES[key]
+    try:
+        value = int(env[key])
+    except ValueError as e:
+        raise ConfigError(f"{key}={env[key]!r} non è un numero intero (da {low} a {high})") from e
+    if not low <= value <= high:
+        raise ConfigError(f"{key}={value} fuori intervallo: da {low} a {high}")
+    return value
+
+
+def read_env_file(path: Path) -> dict[str, str]:
+    """KEY=VALUE lines, as systemd's EnvironmentFile reads them (comments and blank lines skipped)."""
+    values: dict[str, str] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            key, value = line.split("=", 1)
+            values[key.strip()] = value.strip().strip('"')
+    return values
+
+
+def deploy_env(directory: Path = ENV_DIR) -> dict[str, str]:
+    """The environment the API service runs with, for the evals and scripts started by hand on the host."""
+    env: dict[str, str] = {}
+    for name in ENV_FILES:
+        path = directory / name
+        if not path.exists():
+            raise ConfigError(f"{path} non esiste: esegui deploy/install.sh")
+        try:
+            env |= read_env_file(path)
+        except PermissionError as e:
+            raise ConfigError(f"{path} non è leggibile (serve sudo)") from e
+    return env
+
+
+def api_url(env: Mapping[str, str]) -> str:
+    return f"http://127.0.0.1:{env['API_PORT']}"
+
+
+def llm_url(env: Mapping[str, str]) -> str:
+    return f"http://127.0.0.1:{env['LLM_PORT']}"
+
+
+@dataclass(frozen=True)
+class Settings:
+    llm_url: str
+    api_token: str
+    max_output_tokens: int
+    max_steps: int
+    document_budget_chars: int
+    tool_result_budget_chars: int
+    history_budget_chars: int
+    max_body_bytes: int
+    run_log: str
+    # The verified legal sources (built by `python -m paperagent_server.legal.build`); runs work without it.
+    legal_db: str
+    # Logit bias against other languages (built by `python -m paperagent_server.language_bias`).
+    lang_bias: str
+    # Every conversation's attachments, read and indexed (see fascicolo.py); deleted after the TTL without use.
+    fascicoli_dir: str
+    fascicolo_ttl_days: int
+    # The lawyers' access keys (see access.py); api_token stays the host's own.
+    access_keys: str
+    operations_db: str = ""
+    device_required: bool = False
+    admin_token: str = dataclasses.field(default="", repr=False)
+    admin_host: str = ""
+    managed_access: bool = False
+    capture_prompts: bool = False
+    analytics_retention_days: int = 30
+    # Optional CPU/small-model service for the bounded capability check. Empty uses the main model.
+    capability_llm_url: str = ""
+    capability_model: str = ""
+    # The voice (rfc/039): the CPU model that writes every reply no agent step writes. Empty uses the main model.
+    voice_llm_url: str = ""
+    voice_model: str = ""
+    grammar_url: str = ""
+    legal_query_planning: bool = False  # measured opt-in; original dense retrieval remains available
+    stream_reply: bool = False  # rfc/040: a chat reply shown a verified sentence at a time while it is written
+    case_prewarm: bool = False  # a run with a case file embeds its chunks before its first search (measured opt-in)
+    semantic_audit_mode: str = "off"  # off or shadow; semantic verdicts never block the user path
+    intent_gate_mode: str = "off"  # staged rollout: off, shadow, enforce
+    reading_workflow: bool = True  # a stable, smaller prompt/toolset for explicit reading requests
+    web_search_provider: str = "off"  # off, auto (Brave key else DDG Instant Answer), brave, duckduckgo
+    brave_search_api_key: str = dataclasses.field(default="", repr=False)
+    # One protocol constant, shared with the app (it lets an approval lapse just before).
+    tool_timeout_s: float = TOOL_RESULT_TIMEOUT_S
+    # From llama-server at start (with_model_server): every request is admitted only if it fits one slot, so a
+    # run never fails mid-stream on context. Zero until read.
+    model: str = ""
+    parallel: int = 0
+    ctx_per_slot: int = 0
+    llm_build: str = ""
+
+    @classmethod
+    def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:
+        """From the service's environment (or `env`). Raises ConfigError naming every key that is missing, or
+        the first one outside its range (RANGES)."""
+        env = os.environ if env is None else env
+        keys = ("LLM_PORT", "API_TOKEN", "MAX_OUTPUT_TOKENS", "MAX_STEPS", "DOCUMENT_BUDGET_CHARS",
+                "TOOL_RESULT_BUDGET_CHARS", "HISTORY_BUDGET_CHARS", "MAX_BODY_BYTES", "RUN_LOG", "LEGAL_DB",
+                "LANG_BIAS", "FASCICOLI_DIR", "FASCICOLO_TTL_DAYS", "ACCESS_KEYS")
+        if missing := [k for k in keys if not env.get(k)]:
+            raise ConfigError(f"configurazione incompleta, mancano: {', '.join(missing)} (deploy/*.env)")
+        if len(env["API_TOKEN"]) < 32:
+            raise ConfigError("API_TOKEN troppo corto (almeno 32 caratteri)")
+        for key in ("DEVICE_REQUIRED", "CAPTURE_PROMPTS"):
+            if env.get(key, "off") not in ("on", "off"):
+                raise ConfigError(f"{key} deve essere on oppure off")
+        if env.get("DEVICE_REQUIRED") == "on" and not env.get("OPERATIONS_DB"):
+            raise ConfigError("DEVICE_REQUIRED richiede OPERATIONS_DB")
+        if env.get("MANAGED_ACCESS", "off") not in ("on", "off"):
+            raise ConfigError("MANAGED_ACCESS deve essere on oppure off")
+        if env.get("MANAGED_ACCESS") == "on" and not env.get("OPERATIONS_DB"):
+            raise ConfigError("MANAGED_ACCESS richiede OPERATIONS_DB")
+        admin = env.get("ADMIN_TOKEN", "")
+        if admin and (len(admin) < 32 or admin == env["API_TOKEN"]):
+            raise ConfigError("ADMIN_TOKEN deve avere almeno 32 caratteri ed essere distinto da API_TOKEN")
+        try:
+            retention = int(env.get("ANALYTICS_RETENTION_DAYS", "30"))
+        except ValueError as exc:
+            raise ConfigError("ANALYTICS_RETENTION_DAYS deve essere un intero") from exc
+        if not 1 <= retention <= 365:
+            raise ConfigError("ANALYTICS_RETENTION_DAYS deve essere tra 1 e 365")
+        if bool(env.get("CAPABILITY_LLM_URL")) != bool(env.get("CAPABILITY_MODEL")):
+            raise ConfigError("CAPABILITY_LLM_URL e CAPABILITY_MODEL devono essere configurati insieme")
+        if bool(env.get("VOICE_PORT")) != bool(env.get("VOICE_MODEL")):
+            raise ConfigError("VOICE_PORT e VOICE_MODEL devono essere configurati insieme")
+        if env.get("VOICE_PORT"):
+            _number(env, "VOICE_PORT")
+        if env.get("LEGAL_QUERY_PLANNING", "off") not in ("on", "off"):
+            raise ConfigError("LEGAL_QUERY_PLANNING deve essere on oppure off")
+        if env.get("SEMANTIC_AUDIT_MODE", "off") not in ("off", "shadow"):
+            raise ConfigError("SEMANTIC_AUDIT_MODE deve essere off o shadow")
+        if env.get("INTENT_GATE_MODE", "off") not in ("off", "shadow", "enforce"):
+            raise ConfigError("INTENT_GATE_MODE deve essere off, shadow o enforce")
+        if env.get("READING_WORKFLOW", "on") not in ("on", "off"):
+            raise ConfigError("READING_WORKFLOW deve essere on oppure off")
+        if env.get("WEB_SEARCH_PROVIDER", "off") not in ("off", "auto", "brave", "duckduckgo"):
+            raise ConfigError("WEB_SEARCH_PROVIDER deve essere off, auto, brave o duckduckgo")
+        if env.get("API_PORT"):  # not a setting of the API itself, but the port it serves on
+            _number(env, "API_PORT")
+        # Read by the retrieval providers when they search (retrieval.configured_*): checked here, at start.
+        for key in (LEGAL_MODE_KEY, CASE_MODE_KEY):
+            if configured_mode(key, env) not in MODES:
+                raise ConfigError(f"{key} deve essere uno tra {', '.join(sorted(MODES))}")
+        if env.get("RETRIEVAL_PORT"):
+            _number(env, "RETRIEVAL_PORT")
+        try:
+            LocalBackend(configured_endpoint(env))
+        except ValueError as exc:
+            raise ConfigError(f"servizio di retrieval non valido: {exc}") from exc
+        _number(env, "LLM_PORT")
+        return cls(
+            llm_url=llm_url(env),
+            api_token=env["API_TOKEN"],
+            max_output_tokens=_number(env, "MAX_OUTPUT_TOKENS"),
+            max_steps=_number(env, "MAX_STEPS"),
+            document_budget_chars=_number(env, "DOCUMENT_BUDGET_CHARS"),
+            tool_result_budget_chars=_number(env, "TOOL_RESULT_BUDGET_CHARS"),
+            history_budget_chars=_number(env, "HISTORY_BUDGET_CHARS"),
+            max_body_bytes=_number(env, "MAX_BODY_BYTES"),
+            run_log=env["RUN_LOG"],
+            legal_db=env["LEGAL_DB"],
+            lang_bias=env["LANG_BIAS"],
+            fascicoli_dir=env["FASCICOLI_DIR"],
+            fascicolo_ttl_days=_number(env, "FASCICOLO_TTL_DAYS"),
+            access_keys=env["ACCESS_KEYS"],
+            operations_db=env.get("OPERATIONS_DB", ""),
+            device_required=env.get("DEVICE_REQUIRED", "off") == "on",
+            admin_token=admin,
+            admin_host=env.get("ADMIN_HOST", ""),
+            managed_access=env.get("MANAGED_ACCESS", "off") == "on",
+            capture_prompts=env.get("CAPTURE_PROMPTS", "off") == "on",
+            analytics_retention_days=retention,
+            capability_llm_url=env.get("CAPABILITY_LLM_URL", ""),
+            grammar_url=env.get("GRAMMAR_URL", ""),
+            capability_model=env.get("CAPABILITY_MODEL", ""),
+            voice_llm_url=f"http://127.0.0.1:{env['VOICE_PORT']}" if env.get("VOICE_PORT") else "",
+            voice_model=env.get("VOICE_MODEL", ""),
+            legal_query_planning=env.get("LEGAL_QUERY_PLANNING", "off") == "on",
+            stream_reply=env.get("STREAM_REPLY", "off") == "on",
+            case_prewarm=env.get("CASE_PREWARM", "off") == "on",
+            semantic_audit_mode=env.get("SEMANTIC_AUDIT_MODE", "off"),
+            intent_gate_mode=env.get("INTENT_GATE_MODE", "off"),
+            reading_workflow=env.get("READING_WORKFLOW", "on") == "on",
+            web_search_provider=env.get("WEB_SEARCH_PROVIDER", "off"),
+            brave_search_api_key=env.get("BRAVE_SEARCH_API_KEY", ""),
+        )
+
+    def with_model_server(self, props: Mapping[str, object]) -> Settings:
+        """The model server's own figures, from llama-server's GET /props."""
+        generation = props.get("default_generation_settings")
+        ctx = generation.get("n_ctx") if isinstance(generation, dict) else None
+        slots = props.get("total_slots")
+        if not isinstance(ctx, int) or not isinstance(slots, int) or ctx <= 0 or slots <= 0:
+            raise ConfigError(f"llama-server /props senza slot o contesto: total_slots={slots}, n_ctx={ctx}")
+        if ctx <= self.max_output_tokens:
+            raise ConfigError(f"contesto per slot ({ctx}) non maggiore di MAX_OUTPUT_TOKENS ({self.max_output_tokens})")
+        return dataclasses.replace(self, model=str(props.get("model_alias") or ""), parallel=slots,
+                                   ctx_per_slot=ctx, llm_build=str(props.get("build_info") or ""))
