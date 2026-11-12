@@ -17,7 +17,7 @@ from typing import Any
 from . import critique, protocol, support
 from .anchors import unfinished_atto
 from .checks import DROPS_NORMS, finish_note, text_of, writes, written_text
-from .language import not_italian
+from .language import not_italian, unquoted
 from .legal import router
 from .legal.library import Library
 from .llm import Completion
@@ -70,8 +70,9 @@ class Hook:
 
 
 async def _relanguage(phases: Phases, run: Run, completion: Completion) -> AsyncIterator[dict[str, Any] | FollowUp]:
-    # The bias and the reminder make this rare; when it happens, one rewrite in Italian.
-    if completion.finish_reason != "length" and not_italian(completion.text):
+    # The bias and the reminder make this rare; when it happens, one rewrite in Italian. A clause quoted in English is
+    # the reply's evidence, not its language.
+    if completion.finish_reason != "length" and not_italian(unquoted(completion.text)):
         yield FollowUp(RELANGUAGE_NOTE, protocol.status(Step.RELANGUAGE, "Riscrivo in italiano"))
 
 

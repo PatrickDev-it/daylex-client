@@ -155,6 +155,15 @@ def build(gguf_path: Path, db: Path | None, llm_url: str) -> dict:
 
 
 
+# What a reply quotes: someone else's words, in their language («...», “...”, "..." within a line).
+_QUOTED = re.compile(r'«[^»]*»|“[^”]*”|"[^"\n]*"')
+
+
+def unquoted(text: str) -> str:
+    """The text without what it quotes: the words that are its own."""
+    return _QUOTED.sub(" ", text)
+
+
 def not_italian(text: str) -> bool:
     """A reply written in another language (the last line of defence after the bias)."""
     if any(foreign(ch.encode()) for ch in text if ord(ch) > 0x7F):

@@ -202,6 +202,13 @@ def test_english_after_italian_is_held_even_when_the_whole_reply_stays_mostly_it
     assert "".join(texts) == GOOD.strip() + " " + MORE
 
 
+def test_an_italian_reply_ending_in_an_english_quotation_is_not_rewritten(tmp_path):
+    quoted = ("Nel testo originale in inglese la clausola recita: «The Tenant shall pay the rent to the Landlord on the "
+              "first day of each month and the deposit shall be returned at the end of the lease.»")
+    texts, _, log, _ = _streamed(tmp_path, "Cosa prevede la clausola 7?", [("text", GOOD + quoted)])
+    assert "".join(texts) == GOOD + quoted and "repairAttempts" not in log and "held" not in log
+
+
 MEMO = " ".join(f"La parte {i} del parere spiega con molti dettagli il fondamento giuridico della domanda di "
                 f"pagamento rivolta alla società debitrice." for i in range(12))
 
