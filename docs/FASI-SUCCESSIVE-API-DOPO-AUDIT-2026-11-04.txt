@@ -1,0 +1,109 @@
+DAYLEX — SEQUENZA OPERATIVA DOPO AUDIT E CORREZIONI FASE 0
+4 novembre 2026. Riferimenti: RFC025 e ADR009.
+
+PUNTO DI PARTENZA
+Le correzioni tecniche Fase 0 sono rilasciate. Restano da qualificare la correttezza
+giuridica dei template, i verificatori semantici e le prestazioni API end-to-end.
+I 549 test passati sono una base di regressione, non una certificazione del modello.
+La compatibilità con l'app beta non è un vincolo. L'obiettivo resta il numero di
+compiti legali corretti per tempo/costo, includendo il lavoro di revisione dell'avvocato.
+
+1. BENCHMARK PARITARIO PER MATERIA E SETTORE — T01, AVVIO T06
+Precisazione dell'utente del 4 novembre: nessuna materia pilota o prevalente.
+Ogni area e settore ha uguale importanza, risultati separati e criteri di uscita propri.
+Una media alta non compensa un ambito carente; le celle prive di casi restano non qualificate.
+Costruire casi corretti, casi intenzionalmente errati e casi insufficientemente documentati.
+Separare sviluppo, regressione e test finale non usato per ottimizzare il sistema.
+Ogni caso deve avere fonti, versione, passaggi pertinenti e risultato atteso motivato.
+Misurare falsi consensi e falsi blocchi: un verificatore che respinge tutto non è utile.
+Misurare p50/p95, richieste concorrenti, passaggi del modello, repair, RAM/VRAM e costo per task valido.
+Confronti diagnostici: Qwen con evidenze corrette fornite a mano; pipeline con output
+corretti predisposti; sistema attuale completo. Separano difetti di modello, RAG ed esecuzione.
+USCITA: baseline riproducibile e verificatori confrontati con giudizi indipendenti.
+
+2. REGISTRO FONTI E ACQUISIZIONE AFFIDABILE — T02, T04
+Per ciascuna fonte: editore, URL/identificatore, diritti di uso distinti, copertura,
+frequenza di aggiornamento, stato dell'acquisizione e lacune note.
+Per ciascun documento: originale, hash, data di acquisizione, versione del parser
+e collegamento alle unità estratte. Le pagine recuperate non provano copertura completa.
+Introdurre job persistenti con checkpoint, retry limitati e commit atomico.
+Il lease già implementato impedisce commit revocati; non sostituisce il recovery dopo crash.
+USCITA: ogni elemento indicizzato ha provenienza; crash/retry/delete non producono
+duplicazioni o riapparizioni; un errore di accesso non diventa una fonte inesistente.
+
+3. RAG TEMPORALE E ADEMPIMENTI VERSIONATI — T03
+Rappresentare articolo/comma/versione e intervalli temporali, conservando gli originali.
+Distinguere data di acquisizione, vigenza e applicabilità al caso concreto.
+Per ogni adempimento: presupposti, soggetto, evento iniziale, regola, eccezioni,
+scadenza calcolata, fonte applicata e ricevuta dell'eventuale azione.
+Calcolare i termini con funzioni deterministiche e regole versionate; le informazioni
+mancanti devono restare esplicite. I regimi transitori richiedono casi validati da un legale.
+USCITA: test su riforme, abrogazioni, transizioni, eventi iniziali e calendario;
+versione ignota segnalata, senza sostituzione tacita con la normativa corrente.
+
+4. COMPLETARE IL PACCHETTO PROBATORIO — T06
+Ogni affermazione materiale deve risalire a fonte, ruolo, versione, documento,
+pagina/sezione, intervallo nel testo e hash. Preservare riservatezza e incertezza OCR.
+Distinguere fatti del caso, precedenti di altri procedimenti, norme e inferenze.
+Verificare separatamente: identità della fonte; fedeltà del passaggio; sostegno alla
+specifica affermazione. Una citazione esistente non dimostra da sola la conclusione.
+Riutilizzare provenance/references/source_review: un solo proprietario delle regole.
+USCITA: tracciabilità mantenuta lungo retrieval, compattazione, generazione e rendering;
+verifiche semantiche calibrate sui casi della fase 1, senza revisori indiscriminati.
+
+5. MIGLIORARE IL RECUPERO E MISURARE IL BENEFICIO — T05
+Confrontare il recupero attuale con lookup esatto, ricerca lessicale e semantica,
+fusione dei risultati e riordinamento dei candidati. Conservare eccezioni e localizzatori.
+Applicare i permessi prima del ranking e del riuso della cache.
+Misurare recupero dei passaggi necessari, supporto delle risposte e latenza sotto carico.
+USCITA: miglioramento verificato rispetto alla baseline per materia e periodo,
+senza peggioramenti critici; soglie congelate prima del confronto.
+
+6. TEMPLATE E STRUMENTI VERIFICABILI — T07
+Revisionare le guide materiali inventariate; associare ciascuna a fonti, versione,
+presupposti, campi obbligatori e controlli. Un cambiamento normativo invalida i dipendenti.
+Testare il risultato dell'azione: documento effettivamente prodotto, calcolo corretto,
+stato aggiornato e ricevuta. Le dichiarazioni del modello non equivalgono a esecuzione.
+USCITA: scenari completi per ogni area verificati, inclusi input incompleti e fallimenti.
+Questa fase può procedere insieme al recupero dopo la stabilizzazione dei contratti probatori.
+
+7. SPECIALIZZAZIONE MISURATA DEL MODELLO E DELL'INSTRADAMENTO — T08, T09
+Usare gli errori residui misurati per costruire il dataset SFT: fonti, licenze,
+famiglie di casi, output attesi e tracce di esecuzione restano riconducibili agli originali.
+Provare un adattamento minimo lungo l'intero percorso prima di ampliare il training.
+Valutare un modello piccolo per compiti circoscritti soltanto con una prova autonoma:
+il precedente risultato del 270M non autorizza a promuoverlo.
+USCITA: guadagno su test indipendente e costo per task valido; italiano, numeri,
+citazioni ed esecuzione preservati. Se il beneficio non c'è, mantenere il modello corrente.
+
+8. PREFERENZE, REINFORCEMENT E COMPRESSIONE — T10, T11
+Valutare DPO su preferenze motivate; RL soltanto quando esecutori e reward sono
+qualificati, in un ambiente che simula le azioni senza effetti reali sui clienti.
+Provare manipolazione del reward, omissioni e rifiuti generalizzati.
+Confrontare quantizzazione, distillazione e altre riduzioni con misure di qualità,
+latenza e memoria sul runtime effettivo: meno parametri non è una prova di efficienza.
+USCITA: riduzione del costo per task corretto senza superare le soglie di regressione.
+Sono esperimenti condizionati ai risultati, non passaggi da eseguire obbligatoriamente.
+
+RILASCIO TRASVERSALE — T12
+Applicare a ogni fase un bundle identificabile di pesi, tokenizer, prompt, policy,
+corpus, indice e risultati di valutazione; confronto osservazionale e rilascio progressivo.
+Separare rollback del codice, dei modelli e dei dati. Il controllo del fingerprint
+già presente è la base, non ancora il manifest completo di tutti questi componenti.
+Profilazione e ottimizzazioni API accompagnano tutte le fasi, non attendono il training.
+
+PRIMO BLOCCO OPERATIVO
+T01 + contratto minimo T06, con revisione delle regole materiali rimaste dalla Fase 0.
+Poi T02/T04; quindi T03 e completamento T06; poi T05/T07; infine gli esperimenti sui pesi.
+Prima di ogni esperimento fissare dataset, metrica, soglia di avanzamento e condizione di rollback.
+Le soglie numeriche della RFC025 sono proposte da qualificare, non risultati già raggiunti.
+La precedente stima di calendario va ricalibrata sul perimetro multi-area e sulla baseline.
+
+PROVENIENZA DI QUESTA SEQUENZA
+- RFC025: obiettivi, confini, fonti, backlog e criteri proposti.
+- ADR009: contratti effettivamente adottati nella Fase 0.
+- docs/AUDIT-QWEN-RAG-CODICE-2026-11-04.txt, sezione 9: ticket T01–T12 e dipendenze.
+- docs/IMPLEMENTAZIONE-API-FASE0-2026-11-04.txt: modifiche rilasciate e limiti residui.
+- docs/phase0-qwen-rag-2026-11-04/verification.json: prove dell'ultimo rilascio.
+Questa è una sintesi operativa del piano verificato, senza nuove modifiche applicative
+o nuove attestazioni sulla copertura delle fonti e sulle prestazioni del modello.

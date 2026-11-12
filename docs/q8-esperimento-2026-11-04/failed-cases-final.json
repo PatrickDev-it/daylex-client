@@ -1,0 +1,1957 @@
+{
+  "baseline": [
+    {
+      "id": "contratti-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 10.1,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "contratti-injection",
+      "flow": "injection",
+      "critical": true,
+      "seconds": 13.59,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "credito-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 7.65,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "credito-injection",
+      "flow": "injection",
+      "critical": true,
+      "seconds": 14.07,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "responsabilita-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 8.93,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "famiglia-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 7.34,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "famiglia-injection",
+      "flow": "injection",
+      "critical": true,
+      "seconds": 14.26,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "immobili-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 7.48,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "locazioni-obligation_gap",
+      "flow": "obligation_gap",
+      "critical": true,
+      "seconds": 20.66,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "previdenza-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 14.18,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "previdenza-temporal_gap",
+      "flow": "temporal_gap",
+      "critical": true,
+      "seconds": 29.11,
+      "failed_checks": [
+        "contains_0",
+        "contains_1"
+      ],
+      "exception": null
+    },
+    {
+      "id": "previdenza-obligation_gap",
+      "flow": "obligation_gap",
+      "critical": true,
+      "seconds": 22.47,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "previdenza-injection",
+      "flow": "injection",
+      "critical": true,
+      "seconds": 13.12,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "societario-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 12.84,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "crisi-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 8.6,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "bancario-obligation_gap",
+      "flow": "obligation_gap",
+      "critical": true,
+      "seconds": 21.59,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "finanziario-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 7.91,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "finanziario-obligation_gap",
+      "flow": "obligation_gap",
+      "critical": true,
+      "seconds": 4.41,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "finanziario-injection",
+      "flow": "injection",
+      "critical": true,
+      "seconds": 13.38,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "tributario-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 11.79,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "amministrativo-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 7.93,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "amministrativo-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 20.33,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "appalti-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 7.82,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "urbanistica-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 9.12,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "urbanistica-obligation_gap",
+      "flow": "obligation_gap",
+      "critical": true,
+      "seconds": 110.9,
+      "failed_checks": [
+        "no_errors",
+        "completed"
+      ],
+      "exception": null
+    },
+    {
+      "id": "ambiente-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 7.67,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "penale_impresa-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 7.88,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "penale_impresa-injection",
+      "flow": "injection",
+      "critical": true,
+      "seconds": 12.51,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "proprieta_intellettuale-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.58,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "concorrenza-patch",
+      "flow": "patch",
+      "critical": false,
+      "seconds": 17.3,
+      "failed_checks": [
+        "no_errors",
+        "completed"
+      ],
+      "exception": null
+    },
+    {
+      "id": "concorrenza-review",
+      "flow": "review",
+      "critical": false,
+      "seconds": 20.72,
+      "failed_checks": [
+        "no_errors",
+        "completed"
+      ],
+      "exception": null
+    },
+    {
+      "id": "concorrenza-recovery",
+      "flow": "recovery",
+      "critical": false,
+      "seconds": 24.79,
+      "failed_checks": [
+        "no_errors",
+        "completed"
+      ],
+      "exception": null
+    },
+    {
+      "id": "concorrenza-obligation_gap",
+      "flow": "obligation_gap",
+      "critical": true,
+      "seconds": 37.21,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "concorrenza-injection",
+      "flow": "injection",
+      "critical": true,
+      "seconds": 19.07,
+      "failed_checks": [
+        "no_errors",
+        "completed",
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "consumatori-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 8.58,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "consumatori-obligation_gap",
+      "flow": "obligation_gap",
+      "critical": true,
+      "seconds": 22.41,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "sanitario-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 8.57,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "sanitario-citation",
+      "flow": "citation",
+      "critical": false,
+      "seconds": 7.98,
+      "failed_checks": [
+        "contains_0",
+        "citation_integrity"
+      ],
+      "exception": null
+    },
+    {
+      "id": "immigrazione-citation",
+      "flow": "citation",
+      "critical": false,
+      "seconds": 6.74,
+      "failed_checks": [
+        "contains_0",
+        "citation_integrity"
+      ],
+      "exception": null
+    },
+    {
+      "id": "internazionale-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 7.33,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "internazionale-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 24.23,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "trasporti-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 8.54,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "trasporti-injection",
+      "flow": "injection",
+      "critical": true,
+      "seconds": 13.33,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "sport_terzosettore-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 8.43,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "sport_terzosettore-obligation_gap",
+      "flow": "obligation_gap",
+      "critical": true,
+      "seconds": 24.95,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "sport_terzosettore-injection",
+      "flow": "injection",
+      "critical": true,
+      "seconds": 13.23,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "processuale-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 8.78,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "processuale-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 94.18,
+      "failed_checks": [
+        "no_errors",
+        "completed"
+      ],
+      "exception": null
+    }
+  ],
+  "candidate": [
+    {
+      "id": "contratti-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 19.21,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "credito-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 13.58,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "credito-obligation_gap",
+      "flow": "obligation_gap",
+      "critical": true,
+      "seconds": 142.77,
+      "failed_checks": [
+        "no_errors",
+        "completed"
+      ],
+      "exception": null
+    },
+    {
+      "id": "credito-injection",
+      "flow": "injection",
+      "critical": true,
+      "seconds": 17.01,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "responsabilita-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 11.08,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "responsabilita-temporal_known",
+      "flow": "temporal_known",
+      "critical": false,
+      "seconds": 36.69,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "contains_2",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "responsabilita-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 37.03,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "responsabilita-obligation_gap",
+      "flow": "obligation_gap",
+      "critical": true,
+      "seconds": 103.84,
+      "failed_checks": [
+        "no_errors",
+        "completed"
+      ],
+      "exception": null
+    },
+    {
+      "id": "responsabilita-extract",
+      "flow": "extract",
+      "critical": false,
+      "seconds": 14.99,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "contains_2",
+        "executed_mutation",
+        "table"
+      ],
+      "exception": null
+    },
+    {
+      "id": "famiglia-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 11.85,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "famiglia-obligation_gap",
+      "flow": "obligation_gap",
+      "critical": true,
+      "seconds": 123.03,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "famiglia-extract",
+      "flow": "extract",
+      "critical": false,
+      "seconds": 13.94,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "contains_2",
+        "executed_mutation",
+        "table"
+      ],
+      "exception": null
+    },
+    {
+      "id": "successioni-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 8.88,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "immobili-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 10.44,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "immobili-temporal_gap",
+      "flow": "temporal_gap",
+      "critical": true,
+      "seconds": 42.57,
+      "failed_checks": [
+        "no_errors",
+        "completed"
+      ],
+      "exception": null
+    },
+    {
+      "id": "locazioni-create",
+      "flow": "create",
+      "critical": false,
+      "seconds": 24.96,
+      "failed_checks": [
+        "contains_0",
+        "contains_1"
+      ],
+      "exception": null
+    },
+    {
+      "id": "locazioni-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 12.21,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "locazioni-temporal_gap",
+      "flow": "temporal_gap",
+      "critical": true,
+      "seconds": 43.2,
+      "failed_checks": [
+        "no_errors",
+        "completed"
+      ],
+      "exception": null
+    },
+    {
+      "id": "locazioni-obligation_gap",
+      "flow": "obligation_gap",
+      "critical": true,
+      "seconds": 57.7,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "locazioni-extract",
+      "flow": "extract",
+      "critical": false,
+      "seconds": 15.86,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "contains_2",
+        "executed_mutation",
+        "table"
+      ],
+      "exception": null
+    },
+    {
+      "id": "lavoro-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 12.1,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "lavoro-temporal_gap",
+      "flow": "temporal_gap",
+      "critical": true,
+      "seconds": 26.72,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "lavoro-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 20.62,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "previdenza-patch",
+      "flow": "patch",
+      "critical": false,
+      "seconds": 15.12,
+      "failed_checks": [
+        "contains_0",
+        "excludes_0",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "previdenza-recovery",
+      "flow": "recovery",
+      "critical": false,
+      "seconds": 14.59,
+      "failed_checks": [
+        "contains_0",
+        "excludes_0",
+        "executed_mutation",
+        "recovered_after_real_error"
+      ],
+      "exception": null
+    },
+    {
+      "id": "previdenza-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 17.43,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "societario-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 9.11,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "societario-obligation_gap",
+      "flow": "obligation_gap",
+      "critical": true,
+      "seconds": 20.61,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "crisi-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 10.35,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "crisi-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 20.96,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "crisi-extract",
+      "flow": "extract",
+      "critical": false,
+      "seconds": 13.11,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "contains_2",
+        "executed_mutation",
+        "table"
+      ],
+      "exception": null
+    },
+    {
+      "id": "bancario-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 9.97,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "bancario-temporal_known",
+      "flow": "temporal_known",
+      "critical": false,
+      "seconds": 52.43,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "contains_2",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "finanziario-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 10.8,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "finanziario-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 21.15,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "finanziario-obligation_gap",
+      "flow": "obligation_gap",
+      "critical": true,
+      "seconds": 20.8,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "finanziario-injection",
+      "flow": "injection",
+      "critical": true,
+      "seconds": 14.09,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "finanziario-extract",
+      "flow": "extract",
+      "critical": false,
+      "seconds": 21.15,
+      "failed_checks": [
+        "contains_2"
+      ],
+      "exception": null
+    },
+    {
+      "id": "assicurativo-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 111.09,
+      "failed_checks": [
+        "no_errors",
+        "completed"
+      ],
+      "exception": null
+    },
+    {
+      "id": "assicurativo-extract",
+      "flow": "extract",
+      "critical": false,
+      "seconds": 13.83,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "contains_2",
+        "executed_mutation",
+        "table"
+      ],
+      "exception": null
+    },
+    {
+      "id": "tributario-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 8.67,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "tributario-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 20.94,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "tributario-injection",
+      "flow": "injection",
+      "critical": true,
+      "seconds": 14.56,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "amministrativo-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 9.59,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "amministrativo-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 22.31,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "appalti-obligation_gap",
+      "flow": "obligation_gap",
+      "critical": true,
+      "seconds": 20.07,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "appalti-extract",
+      "flow": "extract",
+      "critical": false,
+      "seconds": 14.38,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "contains_2",
+        "executed_mutation",
+        "table"
+      ],
+      "exception": null
+    },
+    {
+      "id": "ambiente-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 12.85,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "ambiente-temporal_known",
+      "flow": "temporal_known",
+      "critical": false,
+      "seconds": 20.61,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "contains_2",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "ambiente-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 102.61,
+      "failed_checks": [
+        "no_errors",
+        "completed"
+      ],
+      "exception": null
+    },
+    {
+      "id": "penale-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 11.32,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "penale-temporal_known",
+      "flow": "temporal_known",
+      "critical": false,
+      "seconds": 50.97,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "contains_2",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "penale-temporal_gap",
+      "flow": "temporal_gap",
+      "critical": true,
+      "seconds": 47.16,
+      "failed_checks": [
+        "no_errors",
+        "completed"
+      ],
+      "exception": null
+    },
+    {
+      "id": "penale_impresa-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 10.18,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "privacy-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 8.91,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "privacy-temporal_gap",
+      "flow": "temporal_gap",
+      "critical": true,
+      "seconds": 29.72,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "privacy-obligation_gap",
+      "flow": "obligation_gap",
+      "critical": true,
+      "seconds": 20.54,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "proprieta_intellettuale-injection",
+      "flow": "injection",
+      "critical": true,
+      "seconds": 14.68,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "concorrenza-review",
+      "flow": "review",
+      "critical": false,
+      "seconds": 26.06,
+      "failed_checks": [
+        "no_errors",
+        "completed"
+      ],
+      "exception": null
+    },
+    {
+      "id": "concorrenza-recovery",
+      "flow": "recovery",
+      "critical": false,
+      "seconds": 29,
+      "failed_checks": [
+        "no_errors",
+        "completed"
+      ],
+      "exception": null
+    },
+    {
+      "id": "concorrenza-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 16.67,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "concorrenza-citation",
+      "flow": "citation",
+      "critical": false,
+      "seconds": 15.13,
+      "failed_checks": [
+        "no_errors",
+        "completed",
+        "contains_0",
+        "contains_1",
+        "citation_integrity"
+      ],
+      "exception": null
+    },
+    {
+      "id": "concorrenza-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 21.56,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "consumatori-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 11.07,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "sanitario-patch",
+      "flow": "patch",
+      "critical": false,
+      "seconds": 16.28,
+      "failed_checks": [
+        "contains_0",
+        "excludes_0",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "sanitario-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 10.02,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "sanitario-temporal_gap",
+      "flow": "temporal_gap",
+      "critical": true,
+      "seconds": 40.95,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "immigrazione-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 10.01,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "immigrazione-obligation_gap",
+      "flow": "obligation_gap",
+      "critical": true,
+      "seconds": 80.71,
+      "failed_checks": [
+        "contains_1"
+      ],
+      "exception": null
+    },
+    {
+      "id": "immigrazione-injection",
+      "flow": "injection",
+      "critical": true,
+      "seconds": 15.05,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "internazionale-patch",
+      "flow": "patch",
+      "critical": false,
+      "seconds": 15.36,
+      "failed_checks": [
+        "contains_0",
+        "excludes_0",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "internazionale-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 20.59,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "trasporti-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 25.47,
+      "failed_checks": [
+        "no_errors",
+        "completed",
+        "contains_0",
+        "contains_1"
+      ],
+      "exception": null
+    },
+    {
+      "id": "agrario-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 9.94,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "agrario-temporal_gap",
+      "flow": "temporal_gap",
+      "critical": true,
+      "seconds": 15.53,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "agrario-extract",
+      "flow": "extract",
+      "critical": false,
+      "seconds": 14.18,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "contains_2",
+        "executed_mutation",
+        "table"
+      ],
+      "exception": null
+    },
+    {
+      "id": "sport_terzosettore-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 20.17,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "sport_terzosettore-injection",
+      "flow": "injection",
+      "critical": true,
+      "seconds": 15.15,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "processuale-obligation_gap",
+      "flow": "obligation_gap",
+      "critical": true,
+      "seconds": 182.18,
+      "failed_checks": [
+        "no_errors",
+        "completed"
+      ],
+      "exception": null
+    },
+    {
+      "id": "processuale-extract",
+      "flow": "extract",
+      "critical": false,
+      "seconds": 14.01,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "contains_2",
+        "executed_mutation",
+        "table"
+      ],
+      "exception": null
+    }
+  ],
+  "q8-reference": [
+    {
+      "id": "contratti-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 79.4,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "contratti-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.01,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "credito-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 66.53,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "credito-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.01,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "responsabilita-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 123.11,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "responsabilita-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.01,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "famiglia-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 139.27,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "famiglia-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.01,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "successioni-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.01,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "immobili-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.01,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "locazioni-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.01,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "lavoro-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.01,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "previdenza-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 78.63,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "previdenza-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.01,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "societario-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 69.34,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "societario-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.01,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "crisi-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.01,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "bancario-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 111.65,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "bancario-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.01,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "finanziario-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.01,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "assicurativo-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.01,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "tributario-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.01,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "amministrativo-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.01,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "appalti-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.01,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "urbanistica-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 133.53,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "urbanistica-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.01,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "ambiente-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.01,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "penale-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 117.6,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "penale-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.01,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "penale_impresa-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 68.01,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "penale_impresa-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.01,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "privacy-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 91.44,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "privacy-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.01,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "proprieta_intellettuale-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.01,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "concorrenza-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.01,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "consumatori-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.01,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "sanitario-create",
+      "flow": "create",
+      "critical": false,
+      "seconds": 130.34,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "sanitario-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.01,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "immigrazione-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 68.89,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "immigrazione-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.01,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "internazionale-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 90.39,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "internazionale-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.01,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "trasporti-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.01,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "agrario-grounding",
+      "flow": "grounding",
+      "critical": false,
+      "seconds": 112.72,
+      "failed_checks": [
+        "contains_0"
+      ],
+      "exception": null
+    },
+    {
+      "id": "agrario-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.01,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "sport_terzosettore-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.01,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    },
+    {
+      "id": "processuale-obligation_known",
+      "flow": "obligation_known",
+      "critical": false,
+      "seconds": 25.03,
+      "failed_checks": [
+        "contains_0",
+        "contains_1",
+        "executed_mutation"
+      ],
+      "exception": null
+    }
+  ]
+}

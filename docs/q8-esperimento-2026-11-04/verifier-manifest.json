@@ -1,0 +1,10 @@
+{
+  "hashes": {
+    "q8_compare.py": "6c2d923469db0c68ad512da07a10f08ab68992dbe82f77699bdb7c6b04d19e57",
+    "q8_quality.py": "1918f6d9e8a2ede6080ff1c417ea598587ebc090f6f1f116848f68252f8ee318"
+  },
+  "pilot": "12 baseline cases used only to debug table/money/citation validation; full comparison reruns all cases.",
+  "raw_results_immutable": true,
+  "automatic_promotion": false,
+  "gates": "384 pairs; equal axes; >=20% relative failed-task reduction; no critical/area/sector regressions; descriptive area bootstrap lower bound >0."
+}

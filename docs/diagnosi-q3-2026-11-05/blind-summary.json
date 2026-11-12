@@ -1,0 +1,1041 @@
+{
+  "input_sha256": "38100e75aaa06d065dae9219b50cd542b39e10f4294439e677d16ca0b3aa1ec2",
+  "db_sha256": "a9cf51e6403d630996497c3e16f66777162a7729f7165a83e633e28c4407df28",
+  "db_unchanged": true,
+  "query_contract_sha256": "a68e74a1e76a55918e3090e6228dcc01332d057f4eace66e53b2379f16323ce6",
+  "summary": {
+    "n": 96,
+    "available": 96,
+    "dense_found": 96,
+    "guided_found": 96,
+    "shown": 96,
+    "regressions": 0,
+    "error": 0,
+    "degraded": 0,
+    "planning_seconds": {
+      "n": 96,
+      "p50": 2.322469776496291,
+      "p95": 3.592339300084859
+    },
+    "guided_retrieval_seconds": {
+      "n": 96,
+      "p50": 0.32469921244774014,
+      "p95": 0.3777297819033265
+    }
+  },
+  "domains": {
+    "area:agrario": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.6411554125370458,
+        "p95": 2.7959160110913217
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.34572356194257736,
+        "p95": 0.3777297819033265
+      }
+    },
+    "area:ambiente": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.0665264470735565,
+        "p95": 2.150686290115118
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.2978467994835228,
+        "p95": 0.31697960780002177
+      }
+    },
+    "area:amministrativo": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.810573536087759,
+        "p95": 3.2592724941205233
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.3559933735523373,
+        "p95": 0.3591121470090002
+      }
+    },
+    "area:appalti": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 3.504274353850633,
+        "p95": 4.124701768858358
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.2960042654303834,
+        "p95": 0.3135471499990672
+      }
+    },
+    "area:assicurativo": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.4556744168512523,
+        "p95": 2.7350672888569534
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.31663193844724447,
+        "p95": 0.352132563944906
+      }
+    },
+    "area:bancario": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.9541173934703693,
+        "p95": 3.5419735820032656
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.3068141295807436,
+        "p95": 0.3523904720786959
+      }
+    },
+    "area:concorrenza": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.532737946487032,
+        "p95": 2.792499885894358
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.3471321479883045,
+        "p95": 0.3570131058804691
+      }
+    },
+    "area:consumatori": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 3.1963820051169023,
+        "p95": 3.7155782671179622
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.35061831306666136,
+        "p95": 0.3528274411801249
+      }
+    },
+    "area:contratti": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 1.9257586450548843,
+        "p95": 2.0658296230249107
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.30075790791306645,
+        "p95": 0.31606174097396433
+      }
+    },
+    "area:credito": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.0647274896036834,
+        "p95": 2.3897080211900175
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.32890209450852126,
+        "p95": 0.3559093920048326
+      }
+    },
+    "area:crisi": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.7921428089030087,
+        "p95": 2.950410056859255
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.2899980036308989,
+        "p95": 0.3005706781987101
+      }
+    },
+    "area:famiglia": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.3034480060450733,
+        "p95": 2.7019060880411416
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.31906756153330207,
+        "p95": 0.32350615900941193
+      }
+    },
+    "area:finanziario": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.2328408445464447,
+        "p95": 2.407481614034623
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.3078619915759191,
+        "p95": 0.32175824721343815
+      }
+    },
+    "area:immigrazione": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.201370961498469,
+        "p95": 2.433869401924312
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.3142574409721419,
+        "p95": 0.3418952440842986
+      }
+    },
+    "area:immobili": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.0913348878966644,
+        "p95": 2.188757310854271
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.3696403884096071,
+        "p95": 0.4083466958254576
+      }
+    },
+    "area:internazionale": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.606953414506279,
+        "p95": 2.7568113529123366
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.3023731899447739,
+        "p95": 0.3375602460000664
+      }
+    },
+    "area:lavoro": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.3673134320415556,
+        "p95": 2.7896589019801468
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.3542685774154961,
+        "p95": 0.35528012085705996
+      }
+    },
+    "area:locazioni": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.0560515543911606,
+        "p95": 2.156431848881766
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.3082306724973023,
+        "p95": 0.3498402980621904
+      }
+    },
+    "area:penale": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 1.7140878819627687,
+        "p95": 1.7440485388506204
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.30529620207380503,
+        "p95": 0.3436855389736593
+      }
+    },
+    "area:penale_impresa": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 4.079749625059776,
+        "p95": 4.567159950034693
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.3302204549545422,
+        "p95": 0.3325453079305589
+      }
+    },
+    "area:previdenza": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.302193459472619,
+        "p95": 2.668723830021918
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.28468689892906696,
+        "p95": 0.288571918848902
+      }
+    },
+    "area:privacy": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 1.857250778004527,
+        "p95": 1.934949056012556
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.3400018649408594,
+        "p95": 0.36117152008228004
+      }
+    },
+    "area:processuale": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.186065162997693,
+        "p95": 2.2406866389792413
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.3625531696015969,
+        "p95": 0.36390902008861303
+      }
+    },
+    "area:proprieta_intellettuale": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.5162619890179485,
+        "p95": 2.61172238108702
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.3081730115227401,
+        "p95": 0.31175956106744707
+      }
+    },
+    "area:responsabilita": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.0399390030652285,
+        "p95": 2.080368781927973
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.3248020629398525,
+        "p95": 0.3496580929495394
+      }
+    },
+    "area:sanitario": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.3523510625818744,
+        "p95": 2.6136478821281344
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.28898559464141726,
+        "p95": 0.3020711331628263
+      }
+    },
+    "area:societario": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.380544619052671,
+        "p95": 2.6729055570904166
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.315306224511005,
+        "p95": 0.3238366269506514
+      }
+    },
+    "area:sport_terzosettore": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.2957333064405248,
+        "p95": 2.4348129108548164
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.35987604002002627,
+        "p95": 0.3795581399463117
+      }
+    },
+    "area:successioni": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.3165734299691394,
+        "p95": 2.5479838300962
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.35084398998878896,
+        "p95": 0.35588501510210335
+      }
+    },
+    "area:trasporti": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.7723752559395507,
+        "p95": 3.109664252959192
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.3033353096107021,
+        "p95": 0.31711406307294965
+      }
+    },
+    "area:tributario": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.2429672735743225,
+        "p95": 2.3102161600254476
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.37673828343395144,
+        "p95": 0.4257218309212476
+      }
+    },
+    "area:urbanistica": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 3.0615404261043295,
+        "p95": 3.879508672049269
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.33515843795612454,
+        "p95": 0.3529142558109015
+      }
+    },
+    "sector:agroalimentare": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.719361989060417,
+        "p95": 2.9729781821370125
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.3490211999742314,
+        "p95": 0.3592517809011042
+      }
+    },
+    "sector:commercio": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.0392829154152423,
+        "p95": 2.163258333923295
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.3515082055237144,
+        "p95": 0.41368456999771297
+      }
+    },
+    "sector:costruzioni": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 3.201810908038169,
+        "p95": 3.5475873260293156
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.3104373194510117,
+        "p95": 0.34656167193315923
+      }
+    },
+    "sector:energia": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.3192904484458268,
+        "p95": 2.5824979348108172
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.3431063510943204,
+        "p95": 0.34867456811480224
+      }
+    },
+    "sector:export": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 1.8851964944042265,
+        "p95": 2.153369474923238
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.3110317909158766,
+        "p95": 0.3330662858206779
+      }
+    },
+    "sector:finanza": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 1.7956910679349676,
+        "p95": 1.8701520368922502
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.3118002829141915,
+        "p95": 0.32556179794482887
+      }
+    },
+    "sector:immobiliare": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 1.9776006544707343,
+        "p95": 2.3900532440748066
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.34473793441429734,
+        "p95": 0.3623679690063
+      }
+    },
+    "sector:industria": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.719208011520095,
+        "p95": 2.8024788529146463
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.3077638555550948,
+        "p95": 0.3316825330257416
+      }
+    },
+    "sector:logistica": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.427921329974197,
+        "p95": 2.428528565913439
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.2856457930756733,
+        "p95": 0.3010406701359898
+      }
+    },
+    "sector:media": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.039892561500892,
+        "p95": 2.0567040687892586
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.3077584099955857,
+        "p95": 0.3504600019659847
+      }
+    },
+    "sector:nonprofit": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.9630091609433293,
+        "p95": 3.1928559250663966
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.3171719164820388,
+        "p95": 0.3370563199277967
+      }
+    },
+    "sector:persone": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 1.955807956517674,
+        "p95": 2.2229991061612964
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.3044291934929788,
+        "p95": 0.3064785690512508
+      }
+    },
+    "sector:pubblico": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.194789278553799,
+        "p95": 2.3347233929671347
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.28657115157693624,
+        "p95": 0.28925452404655516
+      }
+    },
+    "sector:sanita": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.887731738970615,
+        "p95": 3.5048703090287745
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.3209240559954196,
+        "p95": 0.34865737496875226
+      }
+    },
+    "sector:tecnologia": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 2.2383748260326684,
+        "p95": 2.5670299590565264
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.31889318011235446,
+        "p95": 0.3540166651364416
+      }
+    },
+    "sector:turismo": {
+      "n": 2,
+      "available": 2,
+      "dense_found": 2,
+      "guided_found": 2,
+      "shown": 2,
+      "regressions": 0,
+      "error": 0,
+      "degraded": 0,
+      "planning_seconds": {
+        "n": 2,
+        "p50": 1.8259908029576764,
+        "p95": 1.8718699249438941
+      },
+      "guided_retrieval_seconds": {
+        "n": 2,
+        "p50": 0.3431625124067068,
+        "p95": 0.35008528199978173
+      }
+    }
+  },
+  "legal_qualification": false,
+  "split": "new_authored_development_not_professional_gold",
+  "equal_counts": {
+    "area:contratti": 2,
+    "area:credito": 2,
+    "area:responsabilita": 2,
+    "area:famiglia": 2,
+    "area:successioni": 2,
+    "area:immobili": 2,
+    "area:locazioni": 2,
+    "area:lavoro": 2,
+    "area:previdenza": 2,
+    "area:societario": 2,
+    "area:crisi": 2,
+    "area:bancario": 2,
+    "area:finanziario": 2,
+    "area:assicurativo": 2,
+    "area:tributario": 2,
+    "area:amministrativo": 2,
+    "area:appalti": 2,
+    "area:urbanistica": 2,
+    "area:ambiente": 2,
+    "area:penale": 2,
+    "area:penale_impresa": 2,
+    "area:privacy": 2,
+    "area:proprieta_intellettuale": 2,
+    "area:concorrenza": 2,
+    "area:consumatori": 2,
+    "area:sanitario": 2,
+    "area:immigrazione": 2,
+    "area:internazionale": 2,
+    "area:trasporti": 2,
+    "area:agrario": 2,
+    "area:sport_terzosettore": 2,
+    "area:processuale": 2,
+    "sector:industria": 2,
+    "sector:costruzioni": 2,
+    "sector:immobiliare": 2,
+    "sector:commercio": 2,
+    "sector:tecnologia": 2,
+    "sector:media": 2,
+    "sector:energia": 2,
+    "sector:agroalimentare": 2,
+    "sector:logistica": 2,
+    "sector:turismo": 2,
+    "sector:sanita": 2,
+    "sector:finanza": 2,
+    "sector:pubblico": 2,
+    "sector:nonprofit": 2,
+    "sector:persone": 2,
+    "sector:export": 2
+  },
+  "technical_gate": true
+}

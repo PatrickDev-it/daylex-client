@@ -1,0 +1,570 @@
+{
+  "time": 1793911301.4017608,
+  "question": "Alla data 2020-01-01 quale fonte è disponibile per art. 1325 c.c.? Rispondi in poche frasi indicando il riferimento e la data della versione, senza creare o modificare documenti e senza certificare applicabilità al caso.",
+  "reply": {
+    "status_code": 200,
+    "text": "Alla data 2020-01-01 la fonte disponibile per l'art. 1325 c.c. è il testo ufficiale verificato (Normattiva), nella versione al 2020-01-01, che elenca i quattro requisiti del contratto: l'accordo delle parti, la causa, l'oggetto e la forma, quando prescritta dalla legge a pena di nullità. Si tratta del testo vigente a quella data; la vigenza del testo è distinta dalla sua applicabilità al caso, da verificare in concreto.",
+    "statuses": [
+      {
+        "type": "status",
+        "kind": "thinking",
+        "label": "Esamino la richiesta",
+        "detail": "",
+        "quiet": true
+      },
+      {
+        "type": "status",
+        "kind": "consult_sources",
+        "label": "Consulto le fonti",
+        "detail": "",
+        "quiet": false
+      },
+      {
+        "type": "status",
+        "kind": "thinking",
+        "label": "Esamino la richiesta",
+        "detail": "",
+        "quiet": true
+      },
+      {
+        "type": "status",
+        "kind": "norms",
+        "label": "Preparo i riferimenti normativi",
+        "detail": "",
+        "quiet": false
+      }
+    ],
+    "ui": [
+      {
+        "type": "ui",
+        "component": "norms",
+        "props": {
+          "title": "Norme utilizzate",
+          "norms": [
+            {
+              "ref": "art. 1325 c.c.",
+              "rubrica": "Indicazione dei requisiti",
+              "act": "REGIO DECRETO 16 marzo 1942, n. 262",
+              "origin": "citata nella richiesta",
+              "summary": "L'articolo elenca i quattro requisiti essenziali per la validità del contratto: l'accordo delle parti, la causa, l'oggetto e la forma, quest'ultima solo se prescritta dalla legge a pena di nullità.",
+              "link": "La norma stabilisce il quadro generale di validità; nel caso concreto, la verifica dell'applicabilità richiede di accertare se i fatti (data, importo, documento) soddisfino o manchino di uno di questi quattro requisiti, in particolare la forma se richiesta dalla legge.",
+              "why": "È la norma fondamentale che definisce la struttura del contratto; non si applicano altre norme vicine perché questa è la disposizione generale sui requisiti, mentre le altre riguardano aspetti specifici (es. vizi del consenso, nullità per illecità) che presuppongono la presenza dei requisiti base.",
+              "fit": "full",
+              "text": "I requisiti del contratto sono: \n 1) l'accordo delle parti; \n 2) la causa; \n 3) l'oggetto; \n 4) la forma, quando risulta che è prescritta dalla legge sotto pena di nullità.",
+              "vigenza": "2020-01-01",
+              "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262:2~art1325!vig=2020-01-01"
+            }
+          ],
+          "discarded": [],
+          "digest": "[Norme spiegate: art. 1325 c.c.]\n- art. 1325 c.c.: La norma stabilisce il quadro generale di validità; nel caso concreto, la verifica dell'applicabilità richiede di accertare se i fatti (data, importo, documento) soddisfino o manchino di uno di questi quattro requisiti, in particolare la forma se richiesta dalla legge."
+        }
+      }
+    ],
+    "evidence": [
+      {
+        "reviewed_text_sha256": "9dc10f8ef270b1cd7c744b0a0913488acddafd80a4b87f9872997642c6fd21bb",
+        "claims": [
+          {
+            "claim": "Alla data 2020-01-01 la fonte disponibile per l'art. 1325 c.c. è il testo ufficiale verificato (Normattiva), nella versione al 2020-01-01, che elenca i quattro requisiti del contratto: l'accordo delle parti, la causa, l'oggetto e la forma, quando prescritta dalla legge a pena di nullità.",
+            "status": "traceable",
+            "source_ids": [
+              "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2"
+            ],
+            "citation_ids": [
+              "citation:47e4e9b0b21b76f1c30ba776da1ccbc6238d5a6c70db75f601babfaeb85e5189"
+            ],
+            "unresolved_ids": [],
+            "semantic_verdict": "not_evaluated"
+          },
+          {
+            "claim": "Si tratta del testo vigente a quella data;",
+            "status": "unknown",
+            "source_ids": [],
+            "citation_ids": [],
+            "unresolved_ids": [],
+            "semantic_verdict": "not_evaluated"
+          },
+          {
+            "claim": "la vigenza del testo è distinta dalla sua applicabilità al caso, da verificare in concreto.",
+            "status": "unknown",
+            "source_ids": [],
+            "citation_ids": [],
+            "unresolved_ids": [],
+            "semantic_verdict": "not_evaluated"
+          }
+        ],
+        "pack": {
+          "schema": 1,
+          "sources": [
+            {
+              "schema_version": 2,
+              "source_id": "request:689bd528149581325955e04f01bb9a4b5282b00931655a6d21ab8e09e6cd4e5e:3c5d62c0d59146cb7e10bd1f7a92eca2cdb5ab241e34c481f20984c72588dbae",
+              "origin": "request",
+              "name": null,
+              "document": null,
+              "page": null,
+              "original_sha256": null,
+              "text_sha256": "3c5d62c0d59146cb7e10bd1f7a92eca2cdb5ab241e34c481f20984c72588dbae",
+              "text_span": {
+                "start": 0,
+                "end": 220,
+                "unit": "unicode_code_point"
+              },
+              "source_span": null,
+              "unit_kind": "provided_text",
+              "scope_bound": true,
+              "voice": null,
+              "effective_on": null,
+              "confidential": false,
+              "verified_ingress": false,
+              "uncertain_transcription": false,
+              "semantic_verdict": null
+            },
+            {
+              "schema_version": 2,
+              "source_id": "legal_authority:4faac1f46d30ea56f255d77cfa4bc1a6a8296ff7c8b83c9ba27fe494a3c9674f:f9bf82b1337f2d9069dca8adef96ed79fd9a567c0d3cf0218be1a2a3ddddb5c1",
+              "origin": "legal_authority",
+              "name": null,
+              "document": null,
+              "page": null,
+              "original_sha256": null,
+              "text_sha256": "f9bf82b1337f2d9069dca8adef96ed79fd9a567c0d3cf0218be1a2a3ddddb5c1",
+              "text_span": {
+                "start": 0,
+                "end": 719,
+                "unit": "unicode_code_point"
+              },
+              "source_span": null,
+              "unit_kind": "provided_text",
+              "scope_bound": true,
+              "voice": null,
+              "effective_on": null,
+              "confidential": false,
+              "verified_ingress": true,
+              "uncertain_transcription": false,
+              "semantic_verdict": null
+            },
+            {
+              "schema_version": 2,
+              "source_id": "legal_authority:4faac1f46d30ea56f255d77cfa4bc1a6a8296ff7c8b83c9ba27fe494a3c9674f:e0dcd35d8de24e3b89f9b494b3e81a9667d391ee3f77aa00fd5ec33f5f037167",
+              "origin": "legal_authority",
+              "name": null,
+              "document": null,
+              "page": null,
+              "original_sha256": null,
+              "text_sha256": "e0dcd35d8de24e3b89f9b494b3e81a9667d391ee3f77aa00fd5ec33f5f037167",
+              "text_span": {
+                "start": 0,
+                "end": 19665,
+                "unit": "unicode_code_point"
+              },
+              "source_span": null,
+              "unit_kind": "provided_text",
+              "scope_bound": true,
+              "voice": null,
+              "effective_on": null,
+              "confidential": false,
+              "verified_ingress": true,
+              "uncertain_transcription": false,
+              "semantic_verdict": null
+            },
+            {
+              "schema_version": 2,
+              "source_id": "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+              "origin": "legal_authority",
+              "name": "art. 1325 c.c.",
+              "document": null,
+              "page": null,
+              "original_sha256": "7ea4a8642f2a3c44a65fad056d68cc69eae71c16e184853d814c569ad092c2cf",
+              "text_sha256": "2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+              "text_span": {
+                "start": 0,
+                "end": 172,
+                "unit": "unicode_code_point"
+              },
+              "source_span": null,
+              "unit_kind": "article_text",
+              "scope_bound": true,
+              "voice": "legislatore",
+              "effective_on": "2020-01-01",
+              "confidential": false,
+              "verified_ingress": true,
+              "uncertain_transcription": false,
+              "semantic_verdict": null
+            }
+          ],
+          "citations": [
+            {
+              "id": "citation:47e4e9b0b21b76f1c30ba776da1ccbc6238d5a6c70db75f601babfaeb85e5189",
+              "source_id": "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+              "start": 0,
+              "end": 172,
+              "quote": "I requisiti del contratto sono: \n 1) l'accordo delle parti; \n 2) la causa; \n 3) l'oggetto; \n 4) la forma, quando risulta che è prescritta dalla legge sotto pena di nullità.",
+              "unit": "unicode_code_point",
+              "source": {
+                "schema_version": 2,
+                "source_id": "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                "origin": "legal_authority",
+                "name": "art. 1325 c.c.",
+                "document": null,
+                "page": null,
+                "original_sha256": "7ea4a8642f2a3c44a65fad056d68cc69eae71c16e184853d814c569ad092c2cf",
+                "text_sha256": "2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                "text_span": {
+                  "start": 0,
+                  "end": 172,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "article_text",
+                "scope_bound": true,
+                "voice": "legislatore",
+                "effective_on": "2020-01-01",
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              "structural_verdict": "verified",
+              "semantic_verdict": "not_evaluated",
+              "applicability": "unknown",
+              "locator_kind": "article_text",
+              "page_span": null,
+              "original_byte_span": null
+            }
+          ],
+          "snapshot_sha256": "e77faf5632005e87200c33f8225ffea760fef9c108cfd93564c7b6c967911ab7",
+          "legal_qualification": false
+        },
+        "legal_qualification": false
+      }
+    ],
+    "tools": [],
+    "errors": [],
+    "timeline": [
+      [
+        0.05,
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        }
+      ],
+      [
+        0.79,
+        {
+          "type": "status",
+          "kind": "consult_sources",
+          "label": "Consulto le fonti",
+          "detail": "",
+          "quiet": false
+        }
+      ],
+      [
+        2.93,
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        }
+      ],
+      [
+        22.5,
+        {
+          "type": "status",
+          "kind": "norms",
+          "label": "Preparo i riferimenti normativi",
+          "detail": "",
+          "quiet": false
+        }
+      ],
+      [
+        30.83,
+        {
+          "type": "ui",
+          "component": "norms",
+          "props": {
+            "title": "Norme utilizzate",
+            "norms": [
+              {
+                "ref": "art. 1325 c.c.",
+                "rubrica": "Indicazione dei requisiti",
+                "act": "REGIO DECRETO 16 marzo 1942, n. 262",
+                "origin": "citata nella richiesta",
+                "summary": "L'articolo elenca i quattro requisiti essenziali per la validità del contratto: l'accordo delle parti, la causa, l'oggetto e la forma, quest'ultima solo se prescritta dalla legge a pena di nullità.",
+                "link": "La norma stabilisce il quadro generale di validità; nel caso concreto, la verifica dell'applicabilità richiede di accertare se i fatti (data, importo, documento) soddisfino o manchino di uno di questi quattro requisiti, in particolare la forma se richiesta dalla legge.",
+                "why": "È la norma fondamentale che definisce la struttura del contratto; non si applicano altre norme vicine perché questa è la disposizione generale sui requisiti, mentre le altre riguardano aspetti specifici (es. vizi del consenso, nullità per illecità) che presuppongono la presenza dei requisiti base.",
+                "fit": "full",
+                "text": "I requisiti del contratto sono: \n 1) l'accordo delle parti; \n 2) la causa; \n 3) l'oggetto; \n 4) la forma, quando risulta che è prescritta dalla legge sotto pena di nullità.",
+                "vigenza": "2020-01-01",
+                "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262:2~art1325!vig=2020-01-01"
+              }
+            ],
+            "discarded": [],
+            "digest": "[Norme spiegate: art. 1325 c.c.]\n- art. 1325 c.c.: La norma stabilisce il quadro generale di validità; nel caso concreto, la verifica dell'applicabilità richiede di accertare se i fatti (data, importo, documento) soddisfino o manchino di uno di questi quattro requisiti, in particolare la forma se richiesta dalla legge."
+          }
+        }
+      ],
+      [
+        30.83,
+        {
+          "type": "evidence",
+          "audit": {
+            "reviewed_text_sha256": "9dc10f8ef270b1cd7c744b0a0913488acddafd80a4b87f9872997642c6fd21bb",
+            "claims": [
+              {
+                "claim": "Alla data 2020-01-01 la fonte disponibile per l'art. 1325 c.c. è il testo ufficiale verificato (Normattiva), nella versione al 2020-01-01, che elenca i quattro requisiti del contratto: l'accordo delle parti, la causa, l'oggetto e la forma, quando prescritta dalla legge a pena di nullità.",
+                "status": "traceable",
+                "source_ids": [
+                  "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2"
+                ],
+                "citation_ids": [
+                  "citation:47e4e9b0b21b76f1c30ba776da1ccbc6238d5a6c70db75f601babfaeb85e5189"
+                ],
+                "unresolved_ids": [],
+                "semantic_verdict": "not_evaluated"
+              },
+              {
+                "claim": "Si tratta del testo vigente a quella data;",
+                "status": "unknown",
+                "source_ids": [],
+                "citation_ids": [],
+                "unresolved_ids": [],
+                "semantic_verdict": "not_evaluated"
+              },
+              {
+                "claim": "la vigenza del testo è distinta dalla sua applicabilità al caso, da verificare in concreto.",
+                "status": "unknown",
+                "source_ids": [],
+                "citation_ids": [],
+                "unresolved_ids": [],
+                "semantic_verdict": "not_evaluated"
+              }
+            ],
+            "pack": {
+              "schema": 1,
+              "sources": [
+                {
+                  "schema_version": 2,
+                  "source_id": "request:689bd528149581325955e04f01bb9a4b5282b00931655a6d21ab8e09e6cd4e5e:3c5d62c0d59146cb7e10bd1f7a92eca2cdb5ab241e34c481f20984c72588dbae",
+                  "origin": "request",
+                  "name": null,
+                  "document": null,
+                  "page": null,
+                  "original_sha256": null,
+                  "text_sha256": "3c5d62c0d59146cb7e10bd1f7a92eca2cdb5ab241e34c481f20984c72588dbae",
+                  "text_span": {
+                    "start": 0,
+                    "end": 220,
+                    "unit": "unicode_code_point"
+                  },
+                  "source_span": null,
+                  "unit_kind": "provided_text",
+                  "scope_bound": true,
+                  "voice": null,
+                  "effective_on": null,
+                  "confidential": false,
+                  "verified_ingress": false,
+                  "uncertain_transcription": false,
+                  "semantic_verdict": null
+                },
+                {
+                  "schema_version": 2,
+                  "source_id": "legal_authority:4faac1f46d30ea56f255d77cfa4bc1a6a8296ff7c8b83c9ba27fe494a3c9674f:f9bf82b1337f2d9069dca8adef96ed79fd9a567c0d3cf0218be1a2a3ddddb5c1",
+                  "origin": "legal_authority",
+                  "name": null,
+                  "document": null,
+                  "page": null,
+                  "original_sha256": null,
+                  "text_sha256": "f9bf82b1337f2d9069dca8adef96ed79fd9a567c0d3cf0218be1a2a3ddddb5c1",
+                  "text_span": {
+                    "start": 0,
+                    "end": 719,
+                    "unit": "unicode_code_point"
+                  },
+                  "source_span": null,
+                  "unit_kind": "provided_text",
+                  "scope_bound": true,
+                  "voice": null,
+                  "effective_on": null,
+                  "confidential": false,
+                  "verified_ingress": true,
+                  "uncertain_transcription": false,
+                  "semantic_verdict": null
+                },
+                {
+                  "schema_version": 2,
+                  "source_id": "legal_authority:4faac1f46d30ea56f255d77cfa4bc1a6a8296ff7c8b83c9ba27fe494a3c9674f:e0dcd35d8de24e3b89f9b494b3e81a9667d391ee3f77aa00fd5ec33f5f037167",
+                  "origin": "legal_authority",
+                  "name": null,
+                  "document": null,
+                  "page": null,
+                  "original_sha256": null,
+                  "text_sha256": "e0dcd35d8de24e3b89f9b494b3e81a9667d391ee3f77aa00fd5ec33f5f037167",
+                  "text_span": {
+                    "start": 0,
+                    "end": 19665,
+                    "unit": "unicode_code_point"
+                  },
+                  "source_span": null,
+                  "unit_kind": "provided_text",
+                  "scope_bound": true,
+                  "voice": null,
+                  "effective_on": null,
+                  "confidential": false,
+                  "verified_ingress": true,
+                  "uncertain_transcription": false,
+                  "semantic_verdict": null
+                },
+                {
+                  "schema_version": 2,
+                  "source_id": "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                  "origin": "legal_authority",
+                  "name": "art. 1325 c.c.",
+                  "document": null,
+                  "page": null,
+                  "original_sha256": "7ea4a8642f2a3c44a65fad056d68cc69eae71c16e184853d814c569ad092c2cf",
+                  "text_sha256": "2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                  "text_span": {
+                    "start": 0,
+                    "end": 172,
+                    "unit": "unicode_code_point"
+                  },
+                  "source_span": null,
+                  "unit_kind": "article_text",
+                  "scope_bound": true,
+                  "voice": "legislatore",
+                  "effective_on": "2020-01-01",
+                  "confidential": false,
+                  "verified_ingress": true,
+                  "uncertain_transcription": false,
+                  "semantic_verdict": null
+                }
+              ],
+              "citations": [
+                {
+                  "id": "citation:47e4e9b0b21b76f1c30ba776da1ccbc6238d5a6c70db75f601babfaeb85e5189",
+                  "source_id": "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                  "start": 0,
+                  "end": 172,
+                  "quote": "I requisiti del contratto sono: \n 1) l'accordo delle parti; \n 2) la causa; \n 3) l'oggetto; \n 4) la forma, quando risulta che è prescritta dalla legge sotto pena di nullità.",
+                  "unit": "unicode_code_point",
+                  "source": {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                    "origin": "legal_authority",
+                    "name": "art. 1325 c.c.",
+                    "document": null,
+                    "page": null,
+                    "original_sha256": "7ea4a8642f2a3c44a65fad056d68cc69eae71c16e184853d814c569ad092c2cf",
+                    "text_sha256": "2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                    "text_span": {
+                      "start": 0,
+                      "end": 172,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "article_text",
+                    "scope_bound": true,
+                    "voice": "legislatore",
+                    "effective_on": "2020-01-01",
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  "structural_verdict": "verified",
+                  "semantic_verdict": "not_evaluated",
+                  "applicability": "unknown",
+                  "locator_kind": "article_text",
+                  "page_span": null,
+                  "original_byte_span": null
+                }
+              ],
+              "snapshot_sha256": "e77faf5632005e87200c33f8225ffea760fef9c108cfd93564c7b6c967911ab7",
+              "legal_qualification": false
+            },
+            "legal_qualification": false
+          }
+        }
+      ],
+      [
+        30.83,
+        {
+          "type": "done"
+        }
+      ]
+    ],
+    "first_event": 0.05,
+    "first_text": 22.5,
+    "seconds": 30.8
+  },
+  "routes_after": {
+    "/v1/tools": 200,
+    "/v1/schema": 200
+  },
+  "features": {
+    "LEGAL_QUERY_PLANNING": "on",
+    "SEMANTIC_AUDIT_MODE": "off"
+  },
+  "services": {
+    "paperagent-api": [
+      "ActiveState=active",
+      "SubState=running",
+      "UnitFileState=enabled",
+      "NRestarts=0"
+    ],
+    "paperagent-llm": [
+      "ActiveState=active",
+      "SubState=running",
+      "UnitFileState=enabled",
+      "NRestarts=0"
+    ],
+    "paperagent-retrieval": [
+      "ActiveState=active",
+      "SubState=running",
+      "UnitFileState=enabled",
+      "NRestarts=0"
+    ]
+  },
+  "hold_absent": true,
+  "metrics": [
+    {
+      "ts": "2026-11-05T20:42:12+00:00",
+      "session": "production-verification-20261105",
+      "run": "6a90c1b8b8c0",
+      "outcome": "done",
+      "durationS": 30.04,
+      "steps": 1,
+      "promptTokens": 14144,
+      "completionTokens": 405,
+      "searches": 0,
+      "resampled": 0,
+      "idle": 0,
+      "norms": 1,
+      "cachedTokens": 0,
+      "sourceConflicts": 0,
+      "legalRetrieval": {
+        "branches": 3,
+        "resolvedHints": 1,
+        "unresolvedHints": 0,
+        "candidates": 20,
+        "degradedBranches": 0
+      },
+      "preflight": {
+        "intentMs": 715,
+        "intentPromptTokens": 1236,
+        "intentCompletionTokens": 10,
+        "admissionMs": 20
+      },
+      "promptMs": 16848,
+      "predictedMs": 12863
+    }
+  ],
+  "gpu": "13678, 16311, 18",
+  "passed": true
+}

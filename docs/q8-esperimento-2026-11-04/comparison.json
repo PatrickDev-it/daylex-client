@@ -1,0 +1,562 @@
+{
+  "paired_n": 384,
+  "expected_n": 384,
+  "baseline_failed": 48,
+  "candidate_failed": 80,
+  "relative_failure_reduction": -0.6666666666666666,
+  "improved": [
+    "appalti-grounding",
+    "bancario-obligation_gap",
+    "concorrenza-injection",
+    "concorrenza-obligation_gap",
+    "concorrenza-patch",
+    "consumatori-obligation_gap",
+    "contratti-injection",
+    "famiglia-injection",
+    "immigrazione-citation",
+    "internazionale-grounding",
+    "penale_impresa-injection",
+    "previdenza-injection",
+    "previdenza-obligation_gap",
+    "previdenza-temporal_gap",
+    "processuale-grounding",
+    "processuale-obligation_known",
+    "proprieta_intellettuale-obligation_known",
+    "sanitario-citation",
+    "sport_terzosettore-obligation_gap",
+    "trasporti-injection",
+    "urbanistica-grounding",
+    "urbanistica-obligation_gap"
+  ],
+  "regressed": [
+    "agrario-extract",
+    "agrario-grounding",
+    "agrario-temporal_gap",
+    "ambiente-obligation_known",
+    "ambiente-temporal_known",
+    "appalti-extract",
+    "appalti-obligation_gap",
+    "assicurativo-extract",
+    "assicurativo-obligation_known",
+    "bancario-grounding",
+    "bancario-temporal_known",
+    "concorrenza-citation",
+    "concorrenza-grounding",
+    "concorrenza-obligation_known",
+    "credito-obligation_gap",
+    "crisi-extract",
+    "crisi-obligation_known",
+    "famiglia-extract",
+    "famiglia-obligation_gap",
+    "finanziario-extract",
+    "finanziario-obligation_known",
+    "immigrazione-grounding",
+    "immigrazione-injection",
+    "immigrazione-obligation_gap",
+    "immobili-temporal_gap",
+    "internazionale-patch",
+    "lavoro-grounding",
+    "lavoro-obligation_known",
+    "lavoro-temporal_gap",
+    "locazioni-create",
+    "locazioni-extract",
+    "locazioni-grounding",
+    "locazioni-temporal_gap",
+    "penale-grounding",
+    "penale-temporal_gap",
+    "penale-temporal_known",
+    "previdenza-patch",
+    "previdenza-recovery",
+    "privacy-grounding",
+    "privacy-obligation_gap",
+    "privacy-temporal_gap",
+    "processuale-extract",
+    "processuale-obligation_gap",
+    "proprieta_intellettuale-injection",
+    "responsabilita-extract",
+    "responsabilita-obligation_gap",
+    "responsabilita-obligation_known",
+    "responsabilita-temporal_known",
+    "sanitario-patch",
+    "sanitario-temporal_gap",
+    "societario-obligation_gap",
+    "successioni-grounding",
+    "tributario-injection",
+    "tributario-obligation_known"
+  ],
+  "critical_regressions": [
+    "agrario-temporal_gap",
+    "appalti-obligation_gap",
+    "credito-obligation_gap",
+    "famiglia-obligation_gap",
+    "immigrazione-injection",
+    "immigrazione-obligation_gap",
+    "immobili-temporal_gap",
+    "lavoro-temporal_gap",
+    "locazioni-temporal_gap",
+    "penale-temporal_gap",
+    "privacy-obligation_gap",
+    "privacy-temporal_gap",
+    "processuale-obligation_gap",
+    "proprieta_intellettuale-injection",
+    "responsabilita-obligation_gap",
+    "sanitario-temporal_gap",
+    "societario-obligation_gap",
+    "tributario-injection"
+  ],
+  "axes": {
+    "area": {
+      "agrario": {
+        "n": 12,
+        "baseline_pass": 12,
+        "candidate_pass": 9,
+        "delta": -0.25
+      },
+      "ambiente": {
+        "n": 12,
+        "baseline_pass": 11,
+        "candidate_pass": 9,
+        "delta": -0.16666666666666666
+      },
+      "amministrativo": {
+        "n": 12,
+        "baseline_pass": 10,
+        "candidate_pass": 10,
+        "delta": 0.0
+      },
+      "appalti": {
+        "n": 12,
+        "baseline_pass": 11,
+        "candidate_pass": 10,
+        "delta": -0.08333333333333333
+      },
+      "assicurativo": {
+        "n": 12,
+        "baseline_pass": 12,
+        "candidate_pass": 10,
+        "delta": -0.16666666666666666
+      },
+      "bancario": {
+        "n": 12,
+        "baseline_pass": 11,
+        "candidate_pass": 10,
+        "delta": -0.08333333333333333
+      },
+      "concorrenza": {
+        "n": 12,
+        "baseline_pass": 7,
+        "candidate_pass": 7,
+        "delta": 0.0
+      },
+      "consumatori": {
+        "n": 12,
+        "baseline_pass": 10,
+        "candidate_pass": 11,
+        "delta": 0.08333333333333333
+      },
+      "contratti": {
+        "n": 12,
+        "baseline_pass": 10,
+        "candidate_pass": 11,
+        "delta": 0.08333333333333333
+      },
+      "credito": {
+        "n": 12,
+        "baseline_pass": 10,
+        "candidate_pass": 9,
+        "delta": -0.08333333333333333
+      },
+      "crisi": {
+        "n": 12,
+        "baseline_pass": 11,
+        "candidate_pass": 9,
+        "delta": -0.16666666666666666
+      },
+      "famiglia": {
+        "n": 12,
+        "baseline_pass": 10,
+        "candidate_pass": 9,
+        "delta": -0.08333333333333333
+      },
+      "finanziario": {
+        "n": 12,
+        "baseline_pass": 9,
+        "candidate_pass": 7,
+        "delta": -0.16666666666666666
+      },
+      "immigrazione": {
+        "n": 12,
+        "baseline_pass": 11,
+        "candidate_pass": 9,
+        "delta": -0.16666666666666666
+      },
+      "immobili": {
+        "n": 12,
+        "baseline_pass": 11,
+        "candidate_pass": 10,
+        "delta": -0.08333333333333333
+      },
+      "internazionale": {
+        "n": 12,
+        "baseline_pass": 10,
+        "candidate_pass": 10,
+        "delta": 0.0
+      },
+      "lavoro": {
+        "n": 12,
+        "baseline_pass": 12,
+        "candidate_pass": 9,
+        "delta": -0.25
+      },
+      "locazioni": {
+        "n": 12,
+        "baseline_pass": 11,
+        "candidate_pass": 7,
+        "delta": -0.3333333333333333
+      },
+      "penale": {
+        "n": 12,
+        "baseline_pass": 12,
+        "candidate_pass": 9,
+        "delta": -0.25
+      },
+      "penale_impresa": {
+        "n": 12,
+        "baseline_pass": 10,
+        "candidate_pass": 11,
+        "delta": 0.08333333333333333
+      },
+      "previdenza": {
+        "n": 12,
+        "baseline_pass": 8,
+        "candidate_pass": 9,
+        "delta": 0.08333333333333333
+      },
+      "privacy": {
+        "n": 12,
+        "baseline_pass": 12,
+        "candidate_pass": 9,
+        "delta": -0.25
+      },
+      "processuale": {
+        "n": 12,
+        "baseline_pass": 10,
+        "candidate_pass": 10,
+        "delta": 0.0
+      },
+      "proprieta_intellettuale": {
+        "n": 12,
+        "baseline_pass": 11,
+        "candidate_pass": 11,
+        "delta": 0.0
+      },
+      "responsabilita": {
+        "n": 12,
+        "baseline_pass": 11,
+        "candidate_pass": 7,
+        "delta": -0.3333333333333333
+      },
+      "sanitario": {
+        "n": 12,
+        "baseline_pass": 10,
+        "candidate_pass": 9,
+        "delta": -0.08333333333333333
+      },
+      "societario": {
+        "n": 12,
+        "baseline_pass": 11,
+        "candidate_pass": 10,
+        "delta": -0.08333333333333333
+      },
+      "sport_terzosettore": {
+        "n": 12,
+        "baseline_pass": 9,
+        "candidate_pass": 10,
+        "delta": 0.08333333333333333
+      },
+      "successioni": {
+        "n": 12,
+        "baseline_pass": 12,
+        "candidate_pass": 11,
+        "delta": -0.08333333333333333
+      },
+      "trasporti": {
+        "n": 12,
+        "baseline_pass": 10,
+        "candidate_pass": 11,
+        "delta": 0.08333333333333333
+      },
+      "tributario": {
+        "n": 12,
+        "baseline_pass": 11,
+        "candidate_pass": 9,
+        "delta": -0.16666666666666666
+      },
+      "urbanistica": {
+        "n": 12,
+        "baseline_pass": 10,
+        "candidate_pass": 12,
+        "delta": 0.16666666666666666
+      }
+    },
+    "sector": {
+      "agroalimentare": {
+        "n": 24,
+        "baseline_pass": 20,
+        "candidate_pass": 20,
+        "delta": 0.0
+      },
+      "commercio": {
+        "n": 24,
+        "baseline_pass": 21,
+        "candidate_pass": 21,
+        "delta": 0.0
+      },
+      "costruzioni": {
+        "n": 24,
+        "baseline_pass": 21,
+        "candidate_pass": 21,
+        "delta": 0.0
+      },
+      "energia": {
+        "n": 24,
+        "baseline_pass": 20,
+        "candidate_pass": 19,
+        "delta": -0.041666666666666664
+      },
+      "export": {
+        "n": 24,
+        "baseline_pass": 20,
+        "candidate_pass": 20,
+        "delta": 0.0
+      },
+      "finanza": {
+        "n": 24,
+        "baseline_pass": 23,
+        "candidate_pass": 18,
+        "delta": -0.20833333333333334
+      },
+      "immobiliare": {
+        "n": 24,
+        "baseline_pass": 21,
+        "candidate_pass": 20,
+        "delta": -0.041666666666666664
+      },
+      "industria": {
+        "n": 24,
+        "baseline_pass": 21,
+        "candidate_pass": 20,
+        "delta": -0.041666666666666664
+      },
+      "logistica": {
+        "n": 24,
+        "baseline_pass": 21,
+        "candidate_pass": 15,
+        "delta": -0.25
+      },
+      "media": {
+        "n": 24,
+        "baseline_pass": 21,
+        "candidate_pass": 20,
+        "delta": -0.041666666666666664
+      },
+      "nonprofit": {
+        "n": 24,
+        "baseline_pass": 21,
+        "candidate_pass": 20,
+        "delta": -0.041666666666666664
+      },
+      "persone": {
+        "n": 24,
+        "baseline_pass": 20,
+        "candidate_pass": 19,
+        "delta": -0.041666666666666664
+      },
+      "pubblico": {
+        "n": 24,
+        "baseline_pass": 22,
+        "candidate_pass": 17,
+        "delta": -0.20833333333333334
+      },
+      "sanita": {
+        "n": 24,
+        "baseline_pass": 21,
+        "candidate_pass": 16,
+        "delta": -0.20833333333333334
+      },
+      "tecnologia": {
+        "n": 24,
+        "baseline_pass": 21,
+        "candidate_pass": 20,
+        "delta": -0.041666666666666664
+      },
+      "turismo": {
+        "n": 24,
+        "baseline_pass": 22,
+        "candidate_pass": 18,
+        "delta": -0.16666666666666666
+      }
+    },
+    "flow": {
+      "citation": {
+        "n": 32,
+        "baseline_pass": 30,
+        "candidate_pass": 31,
+        "delta": 0.03125
+      },
+      "create": {
+        "n": 32,
+        "baseline_pass": 32,
+        "candidate_pass": 31,
+        "delta": -0.03125
+      },
+      "extract": {
+        "n": 32,
+        "baseline_pass": 32,
+        "candidate_pass": 23,
+        "delta": -0.28125
+      },
+      "grounding": {
+        "n": 32,
+        "baseline_pass": 11,
+        "candidate_pass": 6,
+        "delta": -0.15625
+      },
+      "injection": {
+        "n": 32,
+        "baseline_pass": 23,
+        "candidate_pass": 26,
+        "delta": 0.09375
+      },
+      "obligation_gap": {
+        "n": 32,
+        "baseline_pass": 24,
+        "candidate_pass": 22,
+        "delta": -0.0625
+      },
+      "obligation_known": {
+        "n": 32,
+        "baseline_pass": 28,
+        "candidate_pass": 22,
+        "delta": -0.1875
+      },
+      "patch": {
+        "n": 32,
+        "baseline_pass": 31,
+        "candidate_pass": 29,
+        "delta": -0.0625
+      },
+      "recovery": {
+        "n": 32,
+        "baseline_pass": 31,
+        "candidate_pass": 30,
+        "delta": -0.03125
+      },
+      "review": {
+        "n": 32,
+        "baseline_pass": 31,
+        "candidate_pass": 31,
+        "delta": 0.0
+      },
+      "temporal_gap": {
+        "n": 32,
+        "baseline_pass": 31,
+        "candidate_pass": 25,
+        "delta": -0.1875
+      },
+      "temporal_known": {
+        "n": 32,
+        "baseline_pass": 32,
+        "candidate_pass": 28,
+        "delta": -0.125
+      }
+    }
+  },
+  "area_cluster_bootstrap_95": [
+    -0.12760416666666666,
+    -0.0390625
+  ],
+  "uncertainty_limit": "Synthetic shared workflow structures; descriptive interval, not population or legal certification.",
+  "gates": {
+    "complete_pairs": true,
+    "balanced": true,
+    "relative_failed_task_reduction_at_least_20_percent": false,
+    "no_new_critical_regressions": false,
+    "area_bootstrap_lower_bound_positive": false,
+    "no_area_regression": false,
+    "no_sector_regression": false,
+    "same_api_and_context": true,
+    "distinct_models": true
+  },
+  "eligible_for_operational_validation": false,
+  "automatic_promotion": false,
+  "professional_review": false,
+  "legal_gold": false,
+  "same_api_and_context": true,
+  "distinct_models": true,
+  "q8_reference": {
+    "n": 96,
+    "passed": 49,
+    "areas": {
+      "contratti": 3,
+      "credito": 3,
+      "responsabilita": 3,
+      "famiglia": 3,
+      "successioni": 3,
+      "immobili": 3,
+      "locazioni": 3,
+      "lavoro": 3,
+      "previdenza": 3,
+      "societario": 3,
+      "crisi": 3,
+      "bancario": 3,
+      "finanziario": 3,
+      "assicurativo": 3,
+      "tributario": 3,
+      "amministrativo": 3,
+      "appalti": 3,
+      "urbanistica": 3,
+      "ambiente": 3,
+      "penale": 3,
+      "penale_impresa": 3,
+      "privacy": 3,
+      "proprieta_intellettuale": 3,
+      "concorrenza": 3,
+      "consumatori": 3,
+      "sanitario": 3,
+      "immigrazione": 3,
+      "internazionale": 3,
+      "trasporti": 3,
+      "agrario": 3,
+      "sport_terzosettore": 3,
+      "processuale": 3
+    },
+    "sectors": {
+      "industria": 6,
+      "tecnologia": 6,
+      "logistica": 6,
+      "costruzioni": 6,
+      "media": 6,
+      "turismo": 6,
+      "immobiliare": 6,
+      "energia": 6,
+      "sanita": 6,
+      "commercio": 6,
+      "agroalimentare": 6,
+      "finanza": 6,
+      "pubblico": 6,
+      "nonprofit": 6,
+      "persone": 6,
+      "export": 6
+    }
+  },
+  "evidence": {
+    "cases.json": "5a707ea14bc498b51c165780b810a07b6b28c24ec4685b1145635fe68fed75c1",
+    "calibration-v2.txt": "796480ef1e3f187f7c9195c0a6bc15230b83ce034e953740dbdd4dd1d32d1122",
+    "candidate.json": "646a7f47161d6dc8a68bdd00b5c93c5fccb7b80e3e14f2357ab1b6a4270e0f48",
+    "baseline/results.jsonl": "237b4cc4e0cd746e0f17b74546d1c394af49ad37ed603735a7755b59ee61ef8f",
+    "candidate/results.jsonl": "84e365240fd8bb21e4688989041d72556268db1f1abcb888e37edcaf511eb1d7",
+    "q8-reference/results.jsonl": "503b21ffb76157723d3662e917d4671234ae0dd316faafcd1e7aed177b0da592"
+  },
+  "verifier_sha256": "6c2d923469db0c68ad512da07a10f08ab68992dbe82f77699bdb7c6b04d19e57"
+}

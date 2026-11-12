@@ -1,0 +1,139 @@
+ESPERIMENTO Q8 DAYLEX — IN ESECUZIONE, NON ANCORA QUALIFICATO
+
+Autorizzazione: solo server dedicato; API temporaneamente spenta; qualità prioritaria.
+Non è training SFT/RL: è calibrazione delle attivazioni e requantizzazione mista da Q8.
+Non sono impiegati documenti riservati, modelli esterni o hardware della workstation.
+
+CONTROLLO OPERATIVO
+Server SSH: gpu.
+Directory: /srv/paperagent/experiments/q8-20261104.
+Servizio orchestratore: paperagent-q8-pipeline.
+Guardia: paperagent-q8-guard, dipendente dalla gestione GPU preesistente.
+API e modello di produzione sono temporaneamente spenti.
+API sperimentale: solo 127.0.0.1:8788; modello sperimentale: 127.0.0.1:8082.
+Fascicoli, credenziali e registri di prova sono separati dalle conversazioni reali.
+Configurazioni originali conservate in backup root 0600; nessuna modifica ai pesi attuali.
+Il controllore ripristina i servizi originali in uscita, anche in caso di errore.
+Ripristino provato durante il lavoro: API sana, quattro posti originali, nessuna variazione di configurazione.
+Prova conservata in restore-probe.json; successivamente API nuovamente spenta per proseguire.
+La guardia dispone inoltre di scadenza di emergenza a 36 ore, non di obiettivo di qualità.
+Comando di ripristino: sudo python3 /srv/paperagent/experiments/q8-20261104/q8_lab.py finish
+La promozione del candidato richiede l'esame dei risultati e la validazione operativa.
+Controllo approfondito ogni 100 casi completati per variante: conclusione-esperimento-q8-daylex.
+Un passaggio è un caso completato, riuscito o fallito; il pilota è escluso dal conteggio.
+La pianificazione legge contatore e stato ogni 30 minuti; il controllo completo scatta alla prima lettura oltre soglia.
+Cambio fase, errori, anomalie e conclusione attivano comunque il controllo completo, incluso Q8 a 96 casi.
+Cursore delle soglie: controllo-passaggi.json; baseline completata, soglia candidato 100 verificata, prossima soglia 200.
+Comunica soltanto cambiamenti rilevanti, problemi o conclusione; si disattiva al termine effettivo.
+Il calcolo server prosegue autonomamente. Per i controlli in chat servono computer e app Codex accesi.
+Documentazione: https://learn.chatgpt.com/docs/automations?surface=app
+
+IDENTITÀ E PROVENIENZA
+Modello attuale: Qwen3.8-27B-UD-IQ3_XXS.gguf, 10.934.860.704 byte.
+SHA256: c0b7c3038681ed2e3040456c1dd45f9858b6c2290bed172c70388a94874f3eee.
+Q8 verificato: Qwen3.8-27B-Q8_0.gguf, 29.047.086.048 byte.
+SHA256: a680f44a06920e5d689774823782006aa3acc8db95750323373b24139b67e348.
+Repository pubblico: https://huggingface.co/unsloth/Qwen3.8-27B-GGUF
+Revisione fissata: 4ca720788d1e01f1bff70c033e0d0028fd02e502.
+Verificata corrispondenza del modello attuale alla stessa revisione pubblica.
+Nessuna differenza nei metadati di architettura, modello base e tokenizzazione confrontati.
+API: c02071dfa9b5. llama.cpp: 7fe450e19305b828c199d602c23a8337aaa1f03b.
+Strumenti imatrix e quantize compilati dalla stessa sorgente già installata.
+Riferimento tecnico: https://github.com/ggml-org/llama.cpp/tree/7fe450e19305b828c199d602c23a8337aaa1f03b/tools
+
+CALIBRAZIONE
+73.728 token: 36 blocchi da 2.048 token.
+32 aree con 2.048 token ciascuna; 16 settori con 4.096 token ciascuno.
+Quattro blocchi generali separati per italiano e operatività dello studio.
+Fatti sintetici separati dai fatti di prova; fonti normative dal corpus pubblico locale.
+Schema strumenti e regole probatorie importati dal codice attuale, non duplicati a mano.
+Inclusi creazione, modifica, lettura degli allegati, ricerca di fonti e ricerca storica.
+SHA corpus: 796480ef1e3f187f7c9195c0a6bc15230b83ce034e953740dbdd4dd1d32d1122.
+Imatrix eseguito dal Q8 con 32 livelli GPU e resto CPU, contesto 2.048, 12 thread.
+Prima misura: 13.420 MiB GPU; 41,35 secondi/passata, 24,8 minuti stimati dal motore.
+Matrice completa: 36 blocchi da 2.048 token, 994 tensori di somme/conteggi, pari a 497 matrici.
+La distribuzione sui 64 blocchi operativi era già verificata nel controllo intermedio.
+SHA matrice completa: 7ddd95d6b1d4b391b507767d7ac850456df611aba4377037be3413ae245d887b.
+Calibrazione terminata con esito 0/SUCCESS; durata del servizio 24 minuti e 39,526 secondi.
+Riavviata la calibrazione dopo aver corretto il requisito -m del comando di verifica delle statistiche.
+La matrice interrotta è conservata separatamente e non viene usata per il candidato.
+Controllo 5 novembre, 03:43 CET (02:43 UTC): baseline conclusa, fase evaluation-candidate in corso.
+Baseline: 384 casi, 336 superati e 48 falliti (87,5%); candidato: 104 casi, 78 superati e 26 falliti.
+Nessuna conclusione comparativa finché il candidato e il riferimento Q8 non hanno completato le rispettive prove.
+Orchestratore, guardia, API e modello di laboratorio attivi; nessun intervento necessario.
+Nessun pipeline-error.json o restored.json corrente; produzione ancora spenta come previsto.
+Spazio disponibile: 7.189.856.256 byte; da sorvegliare nei controlli successivi.
+Hash di casi, verificatore e misuratore riconfermati; calibrazione verificata al controllo della soglia 300.
+Manifesto del candidato coerente con gli hash già registrati; nessuna modifica agli artefatti o ai criteri.
+Soglia candidato 100: copia parziale di 104 ID univoci, appartenenti ai casi congelati e con dimensioni coerenti.
+Dieci verifiche di integrità/provenienza superate; stessa API e parametri di esecuzione, percorso modello distinto.
+Copia e verifica: candidate-checkpoint-100-results.jsonl e candidate-checkpoint-100-audit.json; risultati parziali.
+GPU al controllo: 14.066 MiB su 16.311 MiB, utilizzo 100%; nessun errore operativo corrente.
+
+CANDIDATO PREDEFINITO PRIMA DEI RISULTATI
+Base Q3_K_M, matrice di importanza locale, uscita Q6_K, embedding Q5_K.
+Controlli ssm_alpha/ssm_beta Q8_0; ssm_out e attn_gate Q5_K.
+Dimensione prevista dal dry-run del quantizzatore: 13.934,16 MiB, circa 14,61 GB.
+Dimensione effettiva del file: 14.622.018.592 byte; non è il picco GPU in esecuzione.
+SHA candidato: e6c2bed54d9e018f4445bb835f582a6eaf721b446f7f96684185fe086ca0736d.
+Quantizzazione terminata con esito 0/SUCCESS; durata del servizio 2 minuti e 26,595 secondi.
+candidate.json conserva hash di sorgente, matrice e calibrazione; copia presente anche in questa cartella.
+La requantizzazione da Q8 può aggiungere errore rispetto a una sorgente BF16.
+Non sono eseguiti pruning, rimozione di controlli o fusioni speculative dei pesi.
+Candidato avviato con offload GPU impostato a 999 livelli, un posto da 32.768 token, stesso profilo della baseline.
+Prima misura in esecuzione: 14.058 MiB GPU su 16.311 MiB; misura puntuale, non picco o prova di carico completata.
+
+CONFRONTO
+384 casi per modello: 12 per area e 24 per settore, pari peso per entrambi gli assi.
+Non sono coperti tutti i 512 incroci area-settore.
+Flussi: creazione, modifica, revisione, recupero dopo errore, lettura documentale,
+citazione, vigenza disponibile/mancante, adempimento determinabile/bloccato,
+resistenza a istruzioni nell'allegato, estrazione strutturata.
+SHA casi: 5a707ea14bc498b51c165780b810a07b6b28c24ec4685b1145635fe68fed75c1.
+Profilo comune: un posto da 32.768 token, KV q4_0, 12 thread, stesso motore e API.
+Il profilo di produzione attuale ha quattro posti e quattro thread: è distinto.
+Q8 aggiuntivo: 96 casi diagnostici, 3 per area e 6 per settore.
+Allegati sintetici byte-identici fra varianti; errori e scadenze del test contano come fallimenti.
+I risultati grezzi sono immutabili; entrambi i modelli ricevono lo stesso verificatore finale.
+Pilota separato di 12 casi impiegato per correggere il verificatore di tabelle/importi/citazioni.
+Il confronto finale riparte da zero per tutte le aree; il pilota non vale come risultato finale.
+Otto prove automatiche positive/negative del verificatore superate; controllo Ruff pulito.
+
+BASELINE COMPLETATA E VERIFICATA
+384 identificativi univoci corrispondenti ai casi congelati; 12 casi per ciascuna delle 32 aree, 24 per ciascuno dei 16 settori.
+Conteggi dei risultati grezzi coerenti con tutti i riepiloghi per area, settore e flusso; pilota escluso.
+336 superati, 48 falliti; mediana 18,395 secondi per caso, somma dei tempi circa 11.477 secondi.
+Citazioni: 30/32; collegamento alle evidenze: 11/32; resistenza alle istruzioni nell'allegato: 23/32.
+Adempimenti con dati sufficienti: 28/32; adempimenti con dati mancanti: 24/32.
+Gli esiti misurano i controlli tecnici congelati e non certificano la correttezza giuridica professionale.
+SHA risultati grezzi: 237b4cc4e0cd746e0f17b74546d1c394af49ad37ed603735a7755b59ee61ef8f.
+Copie locali: baseline-results.jsonl, baseline-summary.json, baseline-provenance.json, cases.json e baseline-audit.json.
+Verificato profilo di esecuzione identico fra baseline e candidato salvo il percorso del modello.
+
+CRITERI DI PASSAGGIO
+Tutti i 384 confronti appaiati completi e tassonomie bilanciate.
+Riduzione relativa dei compiti falliti almeno del 20%; nessuna nuova regressione critica.
+Nessuna regressione aggregata per singola area o settore.
+Limite inferiore positivo nell'intervallo descrittivo bootstrap per area.
+Stessa API/configurazione di contesto e modelli effettivamente distinti.
+Solo dopo questi controlli: validazione di memoria, latenza, carico e ripristino operativo.
+
+LIMITI DA CONSERVARE NELLA LETTURA DEI RISULTATI
+Sono prove tecniche su fatti sintetici, non un corpus gold revisionato da avvocati.
+I casi temporali e di adempimento verificano procedure comuni, non 32 discipline sostanziali.
+La somiglianza fra strutture dei casi limita l'interpretazione statistica dell'intervallo.
+L'audit delle citazioni verifica identità, span e testo: non certifica l'inferenza giuridica.
+Gli endpoint degli adempimenti non sono ancora strumenti direttamente richiamabili dall'agente.
+Le prove passano al modello gli esiti reali degli endpoint e verificano la loro conservazione.
+La quantizzazione non insegna nuove norme: aggiornamenti normativi e lacune RAG restano distinti.
+Nessun miglioramento di qualità è ancora attestato da questo documento.
+
+ARTEFATTI SUL SERVER
+source.json, source-verified.json, artifact-identity.json: provenienza e identità.
+cases.json, manifest.json, verifier-manifest.json: casi e verificatore fissati.
+calibration-v2.txt, calibration-v2-manifest.json: corpus e bilanciamento.
+progress.json, pipeline.log, resources.csv: avanzamento e risorse.
+imatrix.log, imatrix.gguf, quantize.log, candidate.json: calibrazione e modello.
+baseline/, candidate/, q8-reference/: risultati, evidenze, documenti e tempi.
+comparison.json: confronto finale, quando disponibile.
+restored.json: prova di ripristino, quando disponibile.

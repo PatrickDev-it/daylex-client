@@ -1,0 +1,147 @@
+name: Desktop qualification
+on:
+  workflow_dispatch:
+    inputs:
+      windows_only:
+        description: Recheck Windows packaging and Windows 11 without rebuilding unchanged Mac/server sources
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: desktop-qa-${{ github.ref }}${{ inputs.windows_only && '-windows' || '' }}
+  cancel-in-progress: true
+env:
+  FLUTTER_VERSION: '3.47.2'
+jobs:
+  server-linux:
+    if: ${{ !inputs.windows_only }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install './paper_agent_server[test]' cryptography
+      - name: Mach-O packaging guard regression
+        run: python diagnostics/test_macos_runtime.py
+      - name: All server tests including flock and placement
+        working-directory: paper_agent_server
+        run: python -m pytest tests -q -rs --junitxml=../server-linux.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: server-linux-evidence
+          path: server-linux.xml
+          retention-days: 14
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(inputs.windows_only && '[{"os":"windows-2022","target":"windows"}]' || '[{"os":"windows-2022","target":"windows"},{"os":"macos-15","target":"macos-arm64"},{"os":"macos-15-intel","target":"macos-x64"}]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.21.1'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned Flutter SDK
+        run: |
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$HOME/development/flutter"
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            cygpath -w "$HOME/development/flutter/bin" >> "$GITHUB_PATH"
+          else
+            echo "$HOME/development/flutter/bin" >> "$GITHUB_PATH"
+          fi
+      - name: Resolve dependencies
+        working-directory: paper_agent
+        run: |
+          flutter config --no-analytics
+          flutter pub get --enforce-lockfile
+          cd whatsapp_bridge
+          npm ci --omit=dev --ignore-scripts
+      - name: Static analysis
+        working-directory: paper_agent
+        run: flutter analyze --no-pub
+      - name: Unit and widget tests
+        working-directory: paper_agent
+        run: |
+          tests=()
+          for test in test/*_test.dart; do
+            [[ "$test" == test/live_agent_test.dart ]] && continue
+            # Pixel baselines were captured on Windows; native Mac is tested separately.
+            [[ "$RUNNER_OS" == macOS && "$test" == test/desktop_readiness_test.dart ]] && continue
+            tests+=("$test")
+          done
+          flutter test --no-pub --reporter expanded "${tests[@]}"
+      - name: Native credential vault
+        working-directory: paper_agent
+        run: |
+          device=macos
+          [[ "$RUNNER_OS" == Windows ]] && device=windows
+          flutter test integration_test/credential_vault_test.dart -d "$device" --no-pub
+      - name: Windows release and updater failure scenarios
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Push-Location paper_agent
+          flutter build windows --release --no-pub
+          if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
+          dart run tool/verify_instance_lock.dart
+          if ($LASTEXITCODE -ne 0) { throw 'OS instance lock failed' }
+          Pop-Location
+          ./diagnostics/verify_windows_installer.ps1
+          python -m pip install cryptography
+          Push-Location paper_agent_server
+          python -c "from scripts.release import pack_windows, app_version; print(pack_windows(*app_version()))"
+          if ($LASTEXITCODE -ne 0) { throw 'Packaging failed' }
+          Pop-Location
+          ./diagnostics/ci_windows_smoke.ps1 -Archive (Get-ChildItem paper_agent/dist/*.zip).FullName
+      - name: Universal Node runtime
+        if: runner.os == 'macOS'
+        run: bash diagnostics/ci_macos_node.sh
+      - name: macOS development package (not notarized)
+        if: runner.os == 'macOS'
+        working-directory: paper_agent
+        run: bash build_macos.sh --development
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: daylex-${{ matrix.target }}-qa
+          path: |
+            paper_agent/dist/*
+            diagnostics/desktop-installer-smoke.json
+            diagnostics/windows-startup.json
+            paper_agent/test/failures/*
+          retention-days: 14
+          if-no-files-found: warn
+  windows-11:
+    needs: desktop
+    if: ${{ !cancelled() }}
+    runs-on: windows-11-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: daylex-windows-qa
+          path: candidate
+      - name: Windows 11 ARM runs installed x64 package under emulation
+        shell: pwsh
+        run: ./diagnostics/ci_windows_smoke.ps1 -RequireWindows11 -Archive (Get-ChildItem candidate -Recurse -Filter daylex-windows-*.zip).FullName
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-11-arm-x64-emulation-evidence
+          path: diagnostics/windows-startup.json
+          retention-days: 14

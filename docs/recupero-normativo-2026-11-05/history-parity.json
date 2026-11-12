@@ -1,0 +1,551 @@
+{
+  "per_area": {
+    "contratti": {
+      "resolved": 6
+    },
+    "credito": {
+      "resolved": 6
+    },
+    "responsabilita": {
+      "resolved": 6
+    },
+    "famiglia": {
+      "resolved": 6
+    },
+    "successioni": {
+      "resolved": 6
+    },
+    "immobili": {
+      "resolved": 6
+    },
+    "locazioni": {
+      "resolved": 6
+    },
+    "lavoro": {
+      "resolved": 6
+    },
+    "previdenza": {
+      "resolved": 6
+    },
+    "societario": {
+      "resolved": 6
+    },
+    "crisi": {
+      "unknown": 2,
+      "resolved": 4
+    },
+    "bancario": {
+      "resolved": 6
+    },
+    "finanziario": {
+      "resolved": 6
+    },
+    "assicurativo": {
+      "resolved": 6
+    },
+    "tributario": {
+      "resolved": 6
+    },
+    "amministrativo": {
+      "resolved": 6
+    },
+    "appalti": {
+      "unknown": 2,
+      "resolved": 4
+    },
+    "urbanistica": {
+      "resolved": 6
+    },
+    "ambiente": {
+      "resolved": 6
+    },
+    "penale": {
+      "resolved": 6
+    },
+    "penale_impresa": {
+      "resolved": 6
+    },
+    "privacy": {
+      "repealed": 6
+    },
+    "proprieta_intellettuale": {
+      "resolved": 6
+    },
+    "concorrenza": {
+      "resolved": 6
+    },
+    "consumatori": {
+      "resolved": 6
+    },
+    "sanitario": {
+      "resolved": 6
+    },
+    "immigrazione": {
+      "resolved": 6
+    },
+    "internazionale": {
+      "resolved": 6
+    },
+    "trasporti": {
+      "resolved": 6
+    },
+    "agrario": {
+      "resolved": 6
+    },
+    "sport_terzosettore": {
+      "resolved": 6
+    },
+    "processuale": {
+      "resolved": 6
+    }
+  },
+  "per_sector": {
+    "industria": {
+      "resolved": 10,
+      "unknown": 2
+    },
+    "costruzioni": {
+      "resolved": 12
+    },
+    "immobiliare": {
+      "resolved": 12
+    },
+    "commercio": {
+      "resolved": 12
+    },
+    "tecnologia": {
+      "resolved": 12
+    },
+    "media": {
+      "resolved": 6,
+      "repealed": 6
+    },
+    "energia": {
+      "resolved": 12
+    },
+    "agroalimentare": {
+      "resolved": 12
+    },
+    "logistica": {
+      "resolved": 12
+    },
+    "turismo": {
+      "resolved": 12
+    },
+    "sanita": {
+      "unknown": 2,
+      "resolved": 10
+    },
+    "finanza": {
+      "resolved": 12
+    },
+    "pubblico": {
+      "resolved": 12
+    },
+    "nonprofit": {
+      "resolved": 12
+    },
+    "persone": {
+      "resolved": 12
+    },
+    "export": {
+      "resolved": 12
+    }
+  },
+  "boundary_checks": [
+    {
+      "area": "contratti",
+      "date": "1800-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "contratti",
+      "date": "2030-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "credito",
+      "date": "1800-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "credito",
+      "date": "2030-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "responsabilita",
+      "date": "1800-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "responsabilita",
+      "date": "2030-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "famiglia",
+      "date": "1800-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "famiglia",
+      "date": "2030-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "successioni",
+      "date": "1800-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "successioni",
+      "date": "2030-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "immobili",
+      "date": "1800-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "immobili",
+      "date": "2030-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "locazioni",
+      "date": "1800-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "locazioni",
+      "date": "2030-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "lavoro",
+      "date": "1800-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "lavoro",
+      "date": "2030-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "previdenza",
+      "date": "1800-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "previdenza",
+      "date": "2030-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "societario",
+      "date": "1800-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "societario",
+      "date": "2030-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "crisi",
+      "date": "1800-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "crisi",
+      "date": "2030-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "bancario",
+      "date": "1800-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "bancario",
+      "date": "2030-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "finanziario",
+      "date": "1800-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "finanziario",
+      "date": "2030-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "assicurativo",
+      "date": "1800-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "assicurativo",
+      "date": "2030-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "tributario",
+      "date": "1800-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "tributario",
+      "date": "2030-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "amministrativo",
+      "date": "1800-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "amministrativo",
+      "date": "2030-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "appalti",
+      "date": "1800-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "appalti",
+      "date": "2030-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "urbanistica",
+      "date": "1800-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "urbanistica",
+      "date": "2030-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "ambiente",
+      "date": "1800-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "ambiente",
+      "date": "2030-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "penale",
+      "date": "1800-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "penale",
+      "date": "2030-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "penale_impresa",
+      "date": "1800-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "penale_impresa",
+      "date": "2030-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "privacy",
+      "date": "1800-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "privacy",
+      "date": "2030-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "proprieta_intellettuale",
+      "date": "1800-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "proprieta_intellettuale",
+      "date": "2030-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "concorrenza",
+      "date": "1800-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "concorrenza",
+      "date": "2030-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "consumatori",
+      "date": "1800-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "consumatori",
+      "date": "2030-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "sanitario",
+      "date": "1800-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "sanitario",
+      "date": "2030-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "immigrazione",
+      "date": "1800-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "immigrazione",
+      "date": "2030-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "internazionale",
+      "date": "1800-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "internazionale",
+      "date": "2030-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "trasporti",
+      "date": "1800-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "trasporti",
+      "date": "2030-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "agrario",
+      "date": "1800-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "agrario",
+      "date": "2030-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "sport_terzosettore",
+      "date": "1800-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "sport_terzosettore",
+      "date": "2030-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "processuale",
+      "date": "1800-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    },
+    {
+      "area": "processuale",
+      "date": "2030-01-01",
+      "status": "unknown",
+      "no_evidence": true
+    }
+  ],
+  "immutable_base_tables": {
+    "acts": true,
+    "articles": true,
+    "rulings": true,
+    "gaps": true,
+    "old_temporal_preserved": true
+  },
+  "equal_request_counts": true,
+  "universal_coverage": null,
+  "sector_assignment": "administrative quota pairing only; not proof of sector-specific legal adequacy"
+}

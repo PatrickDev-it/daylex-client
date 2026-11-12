@@ -1,0 +1,163 @@
+DAYLEX — IMPLEMENTAZIONE OPERATIVA DELLE PRIORITÀ API
+Data: 4 novembre 2026. Decisioni: RFC025, ADR009.
+
+ESITO
+Correzioni tecniche C01–C10 applicate e rilasciate sul server GPU, con un ulteriore
+falso blocco aritmetico scoperto nelle prove live e corretto nella stessa patch.
+15 moduli API modificati; rollout rafforzato. Nessun vincolo di compatibilità con
+l'app beta, come richiesto. La revisione riguarda il backend e la sua distribuzione.
+
+Fingerprint attivo: 0ef64338baee. Tutti i 66 file Python del pacchetto remoto
+corrispondono al workspace. Intent gate, quattro slot e servizi accessori presenti.
+Qwen3.8-27B e quantizzazione invariati: questa fase migliora la pipeline delle API.
+
+PROVE DI ACCETTAZIONE TECNICHE
+- Suite completa: 549 passed, 1 warning preesistente Starlette/httpx, 5,86 secondi.
+- Ruff su package e tests: All checks passed.
+- 21 nuovi casi di regressione: sul backup precedente, 20 falliscono e 1 passa;
+  sul codice corrente passano tutti. Sono regressioni note, non un holdout.
+- Smoke con modello reale: saldo corretto di 800 euro e conservazione della
+  negazione nella clausola; entrambi con done e senza errori o azioni di scrittura.
+- Integrità FTS sul corpus reale verificata: 111 atti, 18.512 articoli,
+  5.099 pronunce, 0 gap registrati. Questi numeri non attestano copertura universale.
+
+PERFORMANCE MISURATA
+Stesso host, stesso tokenizer, testo sintetico italiano di 25.200 caratteri,
+25 conteggi consecutivi identici. Risultato sempre 4.209 token.
+
+                                  Prima             Dopo
+Richieste HTTP /tokenize           25                1
+Prima chiamata                    18,26 ms          18,54 ms
+Mediana delle 24 successive        6,959 ms          0,0117 ms
+p95 delle successive               7,203 ms          0,0132 ms
+
+La riduzione del 96% riguarda le chiamate ripetute al tokenizer in questa prova.
+Non è una misura del guadagno end-to-end né un benchmark di throughput concorrente.
+La cache ha al massimo 256 voci e conserva hash e conteggi, senza conservare i testi.
+L'overhead per messaggio viene aggiunto dopo il recupero del conteggio: due richieste
+con lo stesso testo concatenato ma diverso numero di messaggi non si confondono.
+
+Il confronto letterale, su 100 controlli sintetici, passa da 27,97 a 19,40 ms totali.
+La nuova versione respinge la negazione aggiunta che la precedente accettava.
+Questo microbenchmark non misura la qualità semantica generale del modello.
+
+INTERVENTI E COLLEGAMENTI NEL CODICE
+C01 — playbooks.py
+Rimossi gli automatismi indennitari basati sulla sola anzianità dal playbook lavoro.
+La guida richiede regime temporale, dimensioni del datore, vizio, CCNL e fonti
+applicabili prima della quantificazione. Fonti primarie controllate:
+https://www.cortecostituzionale.it/scheda-pronuncia/2018/194
+https://www.cortecostituzionale.it/scheda-pronuncia/2020/150
+Inventariate 18 guide e 41 righe contenenti regole materiali: il registro distingue
+la correzione verificata dalle altre regole ancora da validare giuridicamente.
+
+C02 — textmatch.py, provenance.py
+quote_found richiede la sequenza completa dei token normalizzati e i confini delle
+parole. Non ammette più l'80% comune come prova di una citazione letterale.
+quoted_span rimane un recupero OCR separato che restituisce il testo originale;
+numeri e negazioni non possono essere accettati come prefissi o suffissi troncati.
+Il validatore delle citazioni pubblicate usa il controllo letterale.
+
+C03 — dispatch.py, gates.py
+La preparazione conserva evidence_args prima della trasformazione in doc. N.
+Il gate di provenienza verifica questa rappresentazione con documento e pagina;
+gli altri controlli operano sul testo destinato all'esecuzione.
+Per replace_text viene verificato il testo sostitutivo, non la stringa da cercare.
+Test integrato: 7.543 euro sono respinti se attribuiti a pagina 1, accettati a
+pagina 2; solo il secondo caso può proseguire con la resa in doc. 1.
+
+C04 — hooks.py, runs.py
+finish_reason=length non disabilita più i controlli su importi e provenienza.
+Un candidato ancora scorretto dopo i tentativi consentiti non viene pubblicato.
+Un testo troncato che supera i controlli termina partial, non done.
+
+C05 — analysis.py
+Un solo controllo numerico copre titolo e ragionamento dei collegamenti,
+titolo/mossa/contromossa delle strategie, parti e spiegazioni delle norme.
+Eliminata la presunzione che una data entro 400 giorni da una data nota sia derivata.
+Le cifre della sintesi normativa sono confrontate con la norma; le applicazioni al
+caso con i fatti del caso. I messaggi di scarto non ripubblicano titoli inventati.
+La scheda parla di collegamenti da valutare, senza dichiararli dimostrati dal matcher.
+
+C06 — pipeline.py
+La chiave della matrice include richiesta, pagine e coordinate, messaggi effettivi,
+schema, campionamento, modello configurato e build del runtime.
+Una domanda sulla competenza non eredita la proiezione costruita sulla prescrizione.
+La ripetizione della stessa domanda continua a riutilizzare la propria matrice.
+Le vecchie chiavi non coincidono con quelle nuove; gli originali restano conservati.
+
+C07 — provenance.py, fascicolo.py, analysis.py
+Un renderer condiviso produce il localizzatore della pagina e separa la voce.
+Evidence conserva la voce in un campo distinto; l'ingresso riconosce anche le
+intestazioni precedenti con voce interna alle parentesi. Il testo della fonte non
+contiene l'etichetta del parlante. Contesto, ricerca e lettura usano lo stesso renderer.
+
+C08 — admission.py, llm.py, scheduler.py
+Il conteggio non sostituisce più un system personalizzato con il prompt generale.
+Ogni generazione strutturata passa dal preflight comune di Scheduler, inclusi i job
+di estrazione. Il controllo include system reale, messaggi, schema e riserva output.
+Si tratta di una stima conservativa basata sul tokenizer, non del rendering esatto
+del chat template. Lo schema può essere grammatica fuori dal prompt: contarlo è prudenziale.
+La cache del tokenizer elimina il secondo RPC quando admission e scheduler contano
+lo stesso payload; il prefisso ordinario continua a essere contato una volta.
+
+C09 — fascicolo.py
+Tabella ingestions con lease univoco per estrazione. Delete revoca i lease pertinenti;
+il commit deve consumare un lease ancora esistente e non crea il fascicolo se manca.
+Un vecchio worker non può ripristinare il documento neppure dopo un nuovo upload
+degli stessi byte. Purge e operazioni del fascicolo condividono il lock della cartella.
+Questo non implementa ancora una coda distribuita con recovery completo dopo crash.
+
+C10 — legal/verify.py
+FTS5 integrity-check con rank=1 confronta i postings con il contenuto esterno.
+Il semplice count(*) era insufficiente perché leggeva anche la tabella base.
+Test: indice assente rifiutato; rebuild accettato senza alterare il file verificato;
+testo modificato senza reindicizzazione rifiutato. Nessuna riparazione silenziosa.
+Riferimento tecnico: https://www.sqlite.org/fts5.html#the_integrity_check_command
+
+ULTERIORE DIFETTO TROVATO NELLE PROVE LIVE
+Prima del rilascio, il server respingeva ripetutamente il saldo 1.000 - 200 = 800
+e terminava stuck dopo due repair: il valore non era letterale nelle fonti.
+amounts.py ora possiede somme/differenze limitate, riutilizzate da derivable.
+provenance.py distingue un saldo/residuo calcolato da una cifra della fattura:
+800 è un'inferenza compatibile con gli operandi, non un nuovo dato documentale.
+La fattura da 800, il saldo da 900 e una moltiplicazione arbitraria restano respinti.
+La classificazione non certifica da sola il legame giuridico tra gli operandi.
+
+RILASCIO E RIPRISTINO
+Backup sorgenti iniziali e SHA in phase0-qwen-rag-2026-11-04/source-before.zip/json.
+Backup dati sul server: /opt/paperagent/api-backups/phase0-20261104/fascicoli-before.tgz.
+Backup del codice precedente alla patch:
+/opt/paperagent/api-backups/paperagent_server.20261104T131035Z.
+Il secondo rollout, che verifica anche il nuovo controllo del deploy, conserva:
+/opt/paperagent/api-backups/paperagent_server.20261104T131251Z.
+
+Durante il primo rollout, umask077 rendeva la cartella estratta non leggibile
+dall'utente dinamico del servizio; Python caricava una vecchia distribuzione installata.
+L'anomalia è stata rilevata dalla verifica del fingerprint e corretta immediatamente.
+rollout-api.sh ora imposta directory leggibili/file non scrivibili da altri utenti e
+accetta l'avvio solo se /health restituisce il fingerprint della versione attesa.
+Il secondo rollout con umask077 è riuscito, con fingerprint0ef64338baee.
+La migrazione aggiunge una tabella e non elimina dati necessari al vecchio codice.
+Un rollback ripristinerebbe però anche i difetti applicativi corretti in questa patch.
+
+LIMITI E LAVORO SUCCESSIVO
+Questa consegna chiude le correzioni tecniche riprodotte, non l'intero programma RFC025.
+Restano: revisione professionale dei template per regime temporale, misure sistematiche
+dei falsi positivi, gold/holdout indipendenti, RAG multivigente e adempimenti versionati,
+registry fonti/diritti, recupero ibrido e rerank, training SFT/DPO/RL e compressione.
+La cache matrice identifica modello e build configurati: un manifest crittografico
+completo dei pesi appartiene ancora al bundle riproducibile previsto in T12.
+Il matcher letterale normalizza accenti/punteggiatura; non certifica entailment.
+Il pacchetto Evidence è più coerente, ma la migrazione completa a span/offset tipizzati
+su tutti i percorsi di retrieval rimane T06. Non è stato misurato il p95 end-to-end
+su carico multiutente né un miglioramento generale della qualità di Qwen.
+
+EVIDENZE RIPRODUCIBILI
+Cartella: docs/phase0-qwen-rag-2026-11-04/.
+implementation.diff; changes.json; source-before/after.json; source-live-check.json;
+regressions-before.txt; tests-after.txt/xml; benchmark-before/candidate.json;
+live-smoke-before.json; live-smoke-baseline-diagnostic.json; live-smoke-after.json;
+playbook-material-inventory.json; rollout.txt; rollout-final.txt; verification.json.
+Test regressioni: paper_agent_server/tests/test_phase0_regressions.py.
+Probe host: server_probe.py; smoke API: live_api_smoke.py.

@@ -1,0 +1,2130 @@
+{
+  "purpose": "integration_not_legal_gold",
+  "runs": [
+    {
+      "question": "Quale disposizione della legge 24/2017 distingue responsabilità della struttura sanitaria e del medico? Rispondi brevemente indicando fonte e limiti delle evidenze disponibili.",
+      "status_code": 200,
+      "text": "La disposizione della legge 24/2017 che distingue la responsabilità della struttura sanitaria da quella dell'esercente la professione sanitaria è l'**art. 7**, «Responsabilità civile della struttura e dell'esercente la professione sanitaria», come riportato tra le FONTI VERIFICATE del messaggio (testo ufficiale indicizzato al 05/11/2026).\n\n- **Comma 1**: la struttura sanitaria o sociosanitaria pubblica o privata che si avvalga dell'opera di esercenti la professione sanitaria, anche se scelti dal paziente e ancorché non dipendenti della struttura, risponde, ai sensi degli artt. 1218 e 1228 c.c., delle loro condotte dolose o colpose.\n- **Comma 3**: l'esercente la professione sanitaria risponde del proprio operato ai sensi dell'art. 2043 c.c., salvo che abbia agito nell'adempimento di un'obbligazione contrattuale assunta con il paziente.\n\n**Limiti delle evidenze disponibili**: il testo dell'art. 7, comma 3, è disponibile solo in parte (troncato) tra le FONTI VERIFICATE, pertanto la citazione dell'art. 2043 c.c. e il criterio di quantificazione del danno si basano sul frammento disponibile; per il testo integrale e le eventuali modifiche successive è opportuno verificare la fonte primaria.",
+      "statuses": [
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "consult_sources",
+          "label": "Consulto le fonti",
+          "detail": "",
+          "quiet": false
+        },
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "reply_check",
+          "label": "Controllo la risposta e le fonti",
+          "detail": "",
+          "quiet": false
+        },
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "reply_check",
+          "label": "Controllo la risposta e le fonti",
+          "detail": "",
+          "quiet": false
+        },
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "norms",
+          "label": "Preparo i riferimenti normativi",
+          "detail": "",
+          "quiet": false
+        }
+      ],
+      "ui": [
+        {
+          "type": "ui",
+          "component": "norms",
+          "props": {
+            "title": "Norme utilizzate",
+            "norms": [
+              {
+                "ref": "art. 1218 c.c.",
+                "rubrica": "Responsabilita' del debitore",
+                "act": "Codice civile",
+                "origin": "trovata cercando nel codice le parole della richiesta",
+                "summary": "Il debitore che non esegue esattamente la prestazione dovuta è tenuto al risarcimento del danno, salvo che non provi che l'inadempimento o il ritardo è stato determinato da impossibilità della prestazione derivante da causa a lui non imputabile.",
+                "link": "Si applica alla struttura sanitaria (debitore) che, avvalendosi dell'opera del medico, risponde delle sue condotte colpose ai sensi dell'art. 7, comma 1, L. 24/2017. Il fatto concreto è la prestazione sanitaria non eseguita esattamente o eseguita colposamente dal medico durante il rapporto contrattuale con la struttura.",
+                "why": "È la norma di base per la responsabilità contrattuale della struttura. L'art. 7, comma 1, L. 24/2017 rinvia esplicitamente a questo articolo per stabilire la responsabilità della struttura per le condotte degli esercenti la professione sanitaria di cui si avvale.",
+                "fit": "full",
+                "text": "Il debitore che non esegue esattamente la prestazione dovuta e' tenuto al risarcimento del danno, se non prova che l'inadempimento o il ritardo e' stato determinato da impossibilita' della prestazione derivante da causa a lui non imputabile.",
+                "vigenza": "2026-10-30",
+                "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art1218"
+              },
+              {
+                "ref": "art. 1228 c.c.",
+                "rubrica": "Responsabilita' per fatto degli ausiliari",
+                "act": "Codice civile",
+                "origin": "trovata cercando nel codice le parole della richiesta",
+                "summary": "Salva diversa volontà delle parti, il debitore che nell'adempimento dell'obbligazione si vale dell'opera di terzi, risponde anche dei fatti dolosi o colposi di costoro.",
+                "link": "Fonda la responsabilità della struttura per le condotte colpose del medico (terzo ausiliario) che agisce nell'adempimento dell'obbligazione contrattuale assunta dalla struttura con il paziente. Il fatto concreto è l'uso della struttura del lavoro del medico per l'esecuzione della prestazione sanitaria.",
+                "why": "È la norma specifica che regola la responsabilità per il fatto degli ausiliari. L'art. 7, comma 1, L. 24/2017 cita esplicitamente l'art. 1228 c.c. per estendere la responsabilità della struttura alle condotte colpose del medico, anche se non dipendente, quando la struttura si avvale della sua opera.",
+                "fit": "full",
+                "text": "Salva diversa volonta' delle parti, il debitore che nell'adempimento dell'obbligazione si vale dell'opera di terzi, risponde anche dei fatti dolosi o colposi di costoro.",
+                "vigenza": "2026-10-30",
+                "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art1228"
+              },
+              {
+                "ref": "art. 2043 c.c.",
+                "rubrica": "Risarcimento per fatto illecito",
+                "act": "Codice civile",
+                "origin": "scelta dall'agente e verificata sul testo ufficiale",
+                "summary": "Qualunque fatto doloso o colposo, che cagiona ad altri un danno ingiusto, obbliga colui che ha commesso il fatto a risarcire il danno.",
+                "link": "Si applica all'esercente la professione sanitaria (medico) per la responsabilità extracontrattuale, quando non ha agito nell'adempimento di un'obbligazione contrattuale assunta con il paziente, come previsto dall'art. 7, comma 3, L. 24/2017. Il fatto concreto è la condotta colposa del medico che causa un danno ingiusto al paziente.",
+                "why": "È la norma di base per la responsabilità extracontrattuale. L'art. 7, comma 3, L. 24/2017 rinvia a questo articolo per la responsabilità del medico quando il rapporto con il paziente non è di natura contrattuale diretta (es. in assenza di obbligazione contrattuale assunta dal medico con il paziente).",
+                "fit": "full",
+                "text": "Qualunque fatto doloso o colposo, che cagiona ad altri un danno ingiusto, obbliga colui che ha commesso il fatto a risarcire il danno.",
+                "vigenza": "2026-10-30",
+                "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art2043"
+              }
+            ],
+            "discarded": [],
+            "digest": "[Norme spiegate: art. 1218 c.c.; art. 1228 c.c.; art. 2043 c.c.]\n- art. 1218 c.c.: Si applica alla struttura sanitaria (debitore) che, avvalendosi dell'opera del medico, risponde delle sue condotte colpose ai sensi dell'art. 7, comma 1, L. 24/2017. Il fatto concreto è la prestazione sanitaria non eseguita esattamente o eseguita colposamente dal medico durante il rapporto contrattuale con la struttura.\n- art. 1228 c.c.: Fonda la responsabilità della struttura per le condotte colpose del medico (terzo ausiliario) che agisce nell'adempimento dell'obbligazione contrattuale assunta dalla struttura con il paziente. Il fatto concreto è l'uso della struttura del lavoro del medico per l'esecuzione della prestazione sanitaria.\n- art. 2043 c.c.: Si applica all'esercente la professione sanitaria (medico) per la responsabilità extracontrattuale, quando non ha agito nell'adempimento di un'obbligazione contrattuale assunta con il paziente, come previsto dall'art. 7, comma 3, L. 24/2017. Il fatto concreto è la condotta colposa del medico che causa un danno ingiusto al paziente."
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "reviewed_text_sha256": "e80a00db082452f9fb70cf8b522c1df91961ca591720b67277d219eb3b052a2f",
+          "claims": [
+            {
+              "claim": "La disposizione della legge 24/2017 che distingue la responsabilità della struttura sanitaria da quella dell'esercente la professione sanitaria è l'**art. 7**, «Responsabilità civile della struttura e dell'esercente la professione sanitaria», come riportato tra le FONTI VERIFICATE del messaggio (testo ufficiale indicizzato al 05/11/2026).",
+              "status": "traceable",
+              "source_ids": [
+                "legal_authority:b8a1caff24b2a37f7a2a93c116b690afae19b10a072b49e6112717220a90f143:4e23d4dc8f85cb8708f17199f1a1e24612445a63efc4cdf228564432c5f4af72",
+                "legal_authority:b8a1caff24b2a37f7a2a93c116b690afae19b10a072b49e6112717220a90f143:6c44f03192fd8db4ab7bd462d420d5b80fa4fdc9da96ddba975cb9cc12af9a03"
+              ],
+              "citation_ids": [
+                "citation:0225ff4babf928d5c4a80bbfd3ddab701d66ce33690f37bf6feea463571430f2",
+                "citation:5ebe8392f02c801c9170ac770f29aaaa53327b2bb772e5877b004d2f7780e9cc"
+              ],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "- **Comma 1**: la struttura sanitaria o sociosanitaria pubblica o privata che si avvalga dell'opera di esercenti la professione sanitaria, anche se scelti dal paziente e ancorché non dipendenti della struttura, risponde, ai sensi degli artt. 1218 e 1228 c.c., delle loro condotte dolose o colpose.",
+              "status": "traceable",
+              "source_ids": [
+                "legal_authority:9a80f573ac1e7543035b2c7dc5c5b8cc50f53767dca103ee30c078181fa012f5:883b6203bf72463ce62e38ac843a8be669018061e148bf1c0df09de46166fbce",
+                "legal_authority:a975f8ff501e3b597629fae77620f7ec9f73dfdfb3e30ccfa0f3465463894af3:f746676ddd32442975ce3eee2b35b9b8ec6baac757fef54e567d45204da3f1c6"
+              ],
+              "citation_ids": [
+                "citation:51e504bed710a0a75b175b202a1a3274d6d6bbefeccac89d6678e9f8a618ad59",
+                "citation:7cdcc0c5b57ad12ccba7f46f4d0d4b0ccee4354dd01f6911c84ce4acca3082fc"
+              ],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "- **Comma 3**: l'esercente la professione sanitaria risponde del proprio operato ai sensi dell'art. 2043 c.c., salvo che abbia agito nell'adempimento di un'obbligazione contrattuale assunta con il paziente.",
+              "status": "traceable",
+              "source_ids": [
+                "legal_authority:86d789b7d1cc8bc24fd5e93162b5fb06e63242e776a3ef0c74b2f73e1b8dd33a:7020395701d43b02546ada3c74622346a45af2b2f09fdcf27a9ec3d7d965ccab"
+              ],
+              "citation_ids": [
+                "citation:7f348d1b159c669d0381f5ea52c5928402511aa6190ef3fa7c57b41fe53323b4"
+              ],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "**Limiti delle evidenze disponibili**: il testo dell'art. 7, comma 3, è disponibile solo in parte (troncato) tra le FONTI VERIFICATE, pertanto la citazione dell'art. 2043 c.c. e il criterio di quantificazione del danno si basano sul frammento disponibile;",
+              "status": "traceable",
+              "source_ids": [
+                "legal_authority:86d789b7d1cc8bc24fd5e93162b5fb06e63242e776a3ef0c74b2f73e1b8dd33a:7020395701d43b02546ada3c74622346a45af2b2f09fdcf27a9ec3d7d965ccab"
+              ],
+              "citation_ids": [
+                "citation:7f348d1b159c669d0381f5ea52c5928402511aa6190ef3fa7c57b41fe53323b4"
+              ],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "per il testo integrale e le eventuali modifiche successive è opportuno verificare la fonte primaria.",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            }
+          ],
+          "pack": {
+            "schema": 1,
+            "sources": [
+              {
+                "schema_version": 2,
+                "source_id": "request:fc81e74cab8ce3fa62845ba6b5a69f715732506f8e3545b9be6f8adef0d4f7c5:0a42e274fc3835703c31b35d1e2f61e4fbae99baa2bbb77f536466704c824e20",
+                "origin": "request",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "0a42e274fc3835703c31b35d1e2f61e4fbae99baa2bbb77f536466704c824e20",
+                "text_span": {
+                  "start": 0,
+                  "end": 176,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": false,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:b8a1caff24b2a37f7a2a93c116b690afae19b10a072b49e6112717220a90f143:4e23d4dc8f85cb8708f17199f1a1e24612445a63efc4cdf228564432c5f4af72",
+                "origin": "legal_authority",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "4e23d4dc8f85cb8708f17199f1a1e24612445a63efc4cdf228564432c5f4af72",
+                "text_span": {
+                  "start": 0,
+                  "end": 3241,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:b8a1caff24b2a37f7a2a93c116b690afae19b10a072b49e6112717220a90f143:6c44f03192fd8db4ab7bd462d420d5b80fa4fdc9da96ddba975cb9cc12af9a03",
+                "origin": "legal_authority",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "6c44f03192fd8db4ab7bd462d420d5b80fa4fdc9da96ddba975cb9cc12af9a03",
+                "text_span": {
+                  "start": 0,
+                  "end": 23438,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:9a80f573ac1e7543035b2c7dc5c5b8cc50f53767dca103ee30c078181fa012f5:883b6203bf72463ce62e38ac843a8be669018061e148bf1c0df09de46166fbce",
+                "origin": "legal_authority",
+                "name": "art. 1218 c.c.",
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "883b6203bf72463ce62e38ac843a8be669018061e148bf1c0df09de46166fbce",
+                "text_span": {
+                  "start": 0,
+                  "end": 241,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "article_text",
+                "scope_bound": true,
+                "voice": "legislatore",
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:a975f8ff501e3b597629fae77620f7ec9f73dfdfb3e30ccfa0f3465463894af3:f746676ddd32442975ce3eee2b35b9b8ec6baac757fef54e567d45204da3f1c6",
+                "origin": "legal_authority",
+                "name": "art. 1228 c.c.",
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "f746676ddd32442975ce3eee2b35b9b8ec6baac757fef54e567d45204da3f1c6",
+                "text_span": {
+                  "start": 0,
+                  "end": 169,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "article_text",
+                "scope_bound": true,
+                "voice": "legislatore",
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:86d789b7d1cc8bc24fd5e93162b5fb06e63242e776a3ef0c74b2f73e1b8dd33a:7020395701d43b02546ada3c74622346a45af2b2f09fdcf27a9ec3d7d965ccab",
+                "origin": "legal_authority",
+                "name": "art. 2043 c.c.",
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "7020395701d43b02546ada3c74622346a45af2b2f09fdcf27a9ec3d7d965ccab",
+                "text_span": {
+                  "start": 0,
+                  "end": 134,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "article_text",
+                "scope_bound": true,
+                "voice": "legislatore",
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              }
+            ],
+            "citations": [
+              {
+                "id": "citation:0225ff4babf928d5c4a80bbfd3ddab701d66ce33690f37bf6feea463571430f2",
+                "source_id": "legal_authority:b8a1caff24b2a37f7a2a93c116b690afae19b10a072b49e6112717220a90f143:4e23d4dc8f85cb8708f17199f1a1e24612445a63efc4cdf228564432c5f4af72",
+                "start": 0,
+                "end": 3241,
+                "quote": "[art. 7 L. 24/2017 | versione indicizzata al 05/11/2026]\nResponsabilita' civile della struttura e dell'esercente la professione sanitaria \n 1. \n La struttura sanitaria o sociosanitaria pubblica o privata che, nell'adempimento della propria obbligazione, si avvalga dell'opera di esercenti la professione sanitaria, anche se scelti dal paziente e ancorche' non dipendenti della struttura stessa, risponde, ai sensi degli articoli 1218 e 1228 del codice civile , delle loro condotte dolose o colpose. \n 2. \n La disposizione di cui al comma 1 si applica anche alle prestazioni sanitarie svolte in regime di libera professione intramuraria ovvero nell'ambito di attivita' di sperimentazione e di ricerca clinica ovvero in regime di convenzione con il Servizio …\n\n[art. 16 L. 24/2017 | versione indicizzata al 05/11/2026]\nModifiche alla legge 28 dicembre 2015, n. 208 , in materia di responsabilita' professionale del personale sanitario \n 1. \n All' articolo 1, comma 539, lettera a), della legge 28 dicembre 2015, n. 208 , il secondo periodo e' sostituito dal seguente: «I verbali e gli atti conseguenti all'attivita' di gestione del rischio clinico non possono essere acquisiti o utilizzati nell'ambito di procedimenti giudiziari». \n 2. \n All' articolo 1, comma 540, della legge 28 dicembre 2015, n. 208 , le parole da: «ovvero» fino alla fine del comma sono sostituite dalle seguenti: «, in medicina legale ovvero da personale dipendente con adeguata formazione e comprovata esperienza almeno triennale nel settore». \n …\n\n[art. 9 L. 24/2017 | versione indicizzata al 05/11/2026]\nAzione di rivalsa o di responsabilita' amministrativa \n 1. \n L'azione di rivalsa nei confronti dell'esercente la professione sanitaria puo' essere esercitata solo in caso di dolo o colpa grave. \n 2. \n Se l'esercente la professione sanitaria non e' stato parte del giudizio o della procedura stragiudiziale di risarcimento del danno, l'azione di rivalsa nei suoi confronti puo' essere esercitata soltanto successivamente al risarcimento avvenuto sulla base di titolo giudiziale o stragiudiziale ed e' esercitata, a pena di decadenza, entro un anno dall'avvenuto pagamento. \n 3. \n La decisione pronunciata nel giudizio promosso contro la struttura sanitaria o sociosanitaria o contro l'impresa di …\n\n[art. 2 L. 24/2017 - Attribuzione della funzione di garante per il diritto alla salute al Difensore civico regionale o provinciale e istituzione dei Centri regionali per la gestione del rischio sanitario e la sicurezza del paziente. | versione indicizzata al 05/11/2026]\n1. \n Le regioni e le province autonome di Trento e di Bolzano possono affidare all'ufficio del Difensore civico la funzione di garante per il diritto alla salute e disciplinarne la struttura organizzativa e il supporto tecnico. \n 2. \n Il Difensore civico, nella sua funzione di garante per il diritto alla salute, puo' essere adito gratuitamente da ciascun soggetto destinatario di prestazioni sanitarie, direttamente o mediante un proprio delegato, per la segnalazione di disfunzioni del sistema dell'assistenza sanitaria e sociosanitaria. \n 3. \n Il Difensore civico acquisisce, anche digitalmente, gli atti relativi alla segnalazione pervenuta e, qualora abbia verificato la fondatezza della …",
+                "unit": "unicode_code_point",
+                "source": {
+                  "schema_version": 2,
+                  "source_id": "legal_authority:b8a1caff24b2a37f7a2a93c116b690afae19b10a072b49e6112717220a90f143:4e23d4dc8f85cb8708f17199f1a1e24612445a63efc4cdf228564432c5f4af72",
+                  "origin": "legal_authority",
+                  "name": null,
+                  "document": null,
+                  "page": null,
+                  "original_sha256": null,
+                  "text_sha256": "4e23d4dc8f85cb8708f17199f1a1e24612445a63efc4cdf228564432c5f4af72",
+                  "text_span": {
+                    "start": 0,
+                    "end": 3241,
+                    "unit": "unicode_code_point"
+                  },
+                  "source_span": null,
+                  "unit_kind": "provided_text",
+                  "scope_bound": true,
+                  "voice": null,
+                  "effective_on": null,
+                  "confidential": false,
+                  "verified_ingress": true,
+                  "uncertain_transcription": false,
+                  "semantic_verdict": null
+                },
+                "structural_verdict": "verified",
+                "semantic_verdict": "not_evaluated",
+                "applicability": "unknown",
+                "locator_kind": "provided_text",
+                "page_span": null,
+                "original_byte_span": null
+              },
+              {
+                "id": "citation:5ebe8392f02c801c9170ac770f29aaaa53327b2bb772e5877b004d2f7780e9cc",
+                "source_id": "legal_authority:b8a1caff24b2a37f7a2a93c116b690afae19b10a072b49e6112717220a90f143:6c44f03192fd8db4ab7bd462d420d5b80fa4fdc9da96ddba975cb9cc12af9a03",
+                "start": 0,
+                "end": 23438,
+                "quote": "[art. 1 L. 24/2017 | versione indicizzata al 05/11/2026]\nSicurezza delle cure in sanita' \n 1. \n La sicurezza delle cure e' parte costitutiva del diritto alla salute ed e' perseguita nell'interesse dell'individuo e della collettivita'. \n 2. \n La sicurezza delle cure si realizza anche mediante l'insieme di tutte le attivita' finalizzate alla prevenzione e alla gestione del rischio connesso all'erogazione di prestazioni sanitarie e l'utilizzo appropriato delle risorse strutturali, tecnologiche e organizzative. \n 3. \n Alle attivita' di prevenzione del rischio messe in atto dalle strutture sanitarie e sociosanitarie, pubbliche e private, e' tenuto a concorrere tutto il personale, compresi i liberi professionisti che vi operano in regime di convenzione con il Servizio sanitario nazionale. \n Avvertenza: \n Il testo delle note qui pubblicato e' stato redatto dall'amministrazione competente per materia, ai sensi dell'art. 10, commi 2 e 3, del Testo unico delle disposizioni sulla promulgazione delle leggi, sull'emanazione dei decreti del Presidente della Repubblica e sulle pubblicazioni ufficiali della Repubblica italiana, approvato con decreto del\n\n[art. 7 L. 24/2017 | versione indicizzata al 05/11/2026]\nResponsabilita' civile della struttura e dell'esercente la professione sanitaria \n 1. \n La struttura sanitaria o sociosanitaria pubblica o privata che, nell'adempimento della propria obbligazione, si avvalga dell'opera di esercenti la professione sanitaria, anche se scelti dal paziente e ancorche' non dipendenti della struttura stessa, risponde, ai sensi degli articoli 1218 e 1228 del codice civile , delle loro condotte dolose o colpose. \n 2. \n La disposizione di cui al comma 1 si applica anche alle prestazioni sanitarie svolte in regime di libera professione intramuraria ovvero nell'ambito di attivita' di sperimentazione e di ricerca clinica ovvero in regime di convenzione con il Servizio sanitario nazionale nonche' attraverso la telemedicina. \n 3. \n L'esercente la professione sanitaria di cui ai commi 1 e 2 risponde del proprio operato ai sensi dell' articolo 2043 del codice civile , salvo che abbia agito nell'adempimento di obbligazione contrattuale assunta con il paziente. Il giudice, nella determinazione del risarcimento del danno, tiene conto della condotta dell'esercente la\n\n[art. 16 L. 24/2017 | versione indicizzata al 05/11/2026]\nModifiche alla legge 28 dicembre 2015, n. 208 , in materia di responsabilita' professionale del personale sanitario \n 1. \n All' articolo 1, comma 539, lettera a), della legge 28 dicembre 2015, n. 208 , il secondo periodo e' sostituito dal seguente: «I verbali e gli atti conseguenti all'attivita' di gestione del rischio clinico non possono essere acquisiti o utilizzati nell'ambito di procedimenti giudiziari». \n 2. \n All' articolo 1, comma 540, della legge 28 dicembre 2015, n. 208 , le parole da: «ovvero» fino alla fine del comma sono sostituite dalle seguenti: «, in medicina legale ovvero da personale dipendente con adeguata formazione e comprovata esperienza almeno triennale nel settore». \n Note all'art. 16: \n - Per il testo dell' art. 1, comma 539 della legge 28 dicembre 2015, n. 208 , come modificato dalla presente legge, si veda nelle note all'art. 2. \n - Si riporta il testo dell' art. 1, comma 540, della legge 28 dicembre 2015, n. 208 , come modificato dalla presente legge: \n «540. L'attivita' di gestione del rischio sanitario e' coordinata da personale medico dotato delle\n\n[art. 9 L. 24/2017 | versione indicizzata al 05/11/2026]\n\n In caso di accoglimento della domanda di risarcimento proposta dal danneggiato nei confronti della struttura sanitaria o sociosanitaria pubblica, ai sensi dei commi 1 e 2 dell'articolo 7, o dell'esercente la professione sanitaria, ai sensi del comma 3 del medesimo articolo 7, l'azione di responsabilita' amministrativa, per dolo o colpa grave, nei confronti dell'esercente la professione sanitaria e' esercitata dal pubblico ministero presso la Corte dei conti. Ai fini della quantificazione del danno, fermo restando quanto previsto dall' articolo 1, comma 1-bis, della legge 14 gennaio 1994, n. 20 , e dall'articolo 52, secondo comma, del testo unico di cui al regio decreto 12 luglio 1934, n. 1214 , si tiene conto delle situazioni di fatto di particolare difficolta', anche di natura organizzativa, della struttura sanitaria o sociosanitaria pubblica, in cui l'esercente la professione sanitaria ha operato. L'importo della condanna per la responsabilita' amministrativa e della surrogazione di cui all' articolo 1916, primo comma, del codice civile , per singolo evento, in caso di colpa\n\n[art. 2 L. 24/2017 - Attribuzione della funzione di garante per il diritto alla salute al Difensore civico regionale o provinciale e istituzione dei Centri regionali per la gestione del rischio sanitario e la sicurezza del paziente. | versione indicizzata al 05/11/2026]\n gestione del rischio clinico non possono essere acquisiti o utilizzati nell'ambito di procedimenti giudiziari; \n b) rilevazione del rischio di inappropriatezza nei percorsi diagnostici e terapeutici e facilitazione dell'emersione di eventuali attivita' di medicina difensiva attiva e passiva; \n c) predisposizione e attuazione di attivita' di sensibilizzazione e formazione continua del personale finalizzata alla prevenzione del rischio sanitario; \n d) assistenza tecnica verso gli uffici legali della struttura sanitaria nel caso di contenzioso e nelle attivita' di stipulazione di coperture assicurative o di gestione di coperture auto-assicurative. \n d-bis) predisposizione di una relazione annuale consuntiva sugli eventi avversi verificatesi all'interno della struttura, sulle cause che hanno prodotto l'evento avverso e sulle conseguenti iniziative messe in atto. Detta relazione e' pubblicata sul sito internet della sanitaria.».\n\n[art. 4 L. 24/2017 - Trasparenza dei dati | versione indicizzata al 05/11/2026]\n1. \n Le prestazioni sanitarie erogate dalle strutture pubbliche e private sono soggette all'obbligo di trasparenza, nel rispetto del codice in materia di protezione dei dati personali , di cui al decreto legislativo 30 giugno 2003, n. 196 . \n 2. \n La direzione sanitaria della struttura pubblica o privata, entro sette giorni dalla presentazione della richiesta da parte degli interessati aventi diritto, in conformita' alla disciplina sull'accesso ai documenti amministrativi e a quanto previsto dal codice in materia di protezione dei dati personali , di cui al decreto legislativo 30 giugno 2003, n. 196 , fornisce la documentazione sanitaria disponibile relativa al paziente, preferibilmente in formato elettronico; le eventuali integrazioni sono fornite, in ogni caso, entro il termine massimo di trenta giorni dalla presentazione della suddetta richiesta. Entro novanta giorni dalla data di entrata in vigore della presente legge, le strutture sanitarie pubbliche e private adeguano i regolamenti interni adottati in attuazione della legge 7 agosto 1990, n. 241 , alle disposizioni del\n\n[art. 14 L. 24/2017 | versione indicizzata al 05/11/2026]\nFondo di garanzia per i danni derivanti da responsabilita' sanitaria \n 1. \n E' istituito, nello stato di previsione del Ministero della salute, il Fondo di garanzia per i danni derivanti da responsabilita' sanitaria. Il Fondo di garanzia e' alimentato dal versamento di un contributo annuale dovuto dalle imprese autorizzate all'esercizio delle assicurazioni per la responsabilita' civile per i danni causati da responsabilita' sanitaria. A tal fine il predetto contributo e' versato all'entrata del bilancio dello Stato per essere riassegnato al Fondo di garanzia. Il Ministero della salute con apposita convenzione affida alla Concessionaria servizi assicurativi pubblici (CONSAP) Spa la gestione delle risorse del Fondo di garanzia. \n 2. \n Con regolamento adottato con decreto del Ministro della salute, da emanare entro centoventi giorni dalla data di entrata in vigore della presente legge, di concerto con il Ministro dello sviluppo economico e con il Ministro e dell'economia e delle finanze, sentite la Conferenza permanente per i rapporti tra lo Stato, le regioni e le province autonome di\n\n[art. 10 L. 24/2017 - Obbligo di assicurazione | versione indicizzata al 05/11/2026]\nalute): \n «Art. 3 (Responsabilita' professionale dell'esercente le professioni sanitarie). - 1. L'esercente la professione sanitaria che nello svolgimento della propria attivita' si attiene a linee guida e buone pratiche accreditate dalla comunita' scientifica non risponde penalmente per colpa lieve. In tali casi resta comunque fermo l'obbligo di cui all' art. 2043 del codice civile . Il giudice, anche nella determinazione del risarcimento del danno, tiene debitamente conto della condotta di cui al primo periodo. \n 2. Con decreto del Presidente della Repubblica, adottato ai sensi dell' art. 17, comma 1, della legge 23 agosto 1988, n. 400 , da emanare entro il 30 giugno 2013, su proposta del Ministro della salute, di concerto con i Ministri dello sviluppo economico e dell'economia e delle finanze, sentite l'Associazione nazionale fra le imprese assicuratrici (ANIA), la Federazione nazionale degli ordini dei medici chirurghi e degli odontoiatri, nonche' le Federazioni nazionali degli ordini e dei collegi delle professioni sanitarie e le organizzazioni sindacali maggiormente\n\n[art. 15 L. 24/2017 | versione indicizzata al 05/11/2026]\nNomina dei consulenti tecnici d'ufficio e dei periti nei giudizi di responsabilita' sanitaria \n 1. \n Nei procedimenti civili e nei procedimenti penali aventi ad oggetto la responsabilita' sanitaria, l'autorita' giudiziaria affida l'espletamento della consulenza tecnica e della perizia a un medico specializzato in medicina legale e a uno o piu' specialisti nella disciplina che abbiano specifica e pratica conoscenza di quanto oggetto del procedimento, avendo cura che i soggetti da nominare, scelti tra gli iscritti negli albi di cui ai commi 2 e 3, non siano in posizione di conflitto di interessi nello specifico procedimento o in altri connessi e che i consulenti tecnici d'ufficio da nominare nell'ambito del procedimento di cui all'articolo 8, comma 1, siano in possesso di adeguate e comprovate competenze nell'ambito della conciliazione acquisite anche mediante specifici percorsi formativi. \n 2. \n Negli albi dei consulenti di cui all'articolo 13 delle disposizioni per l'attuazione del codice di procedura civile e disposizioni transitorie, di cui al regio decreto 18 dicembre 1941, n.\n\n[art. 12 L. 24/2017 - Azione diretta del soggetto danneggiato | versione indicizzata al 05/11/2026]\no dei requisiti minimi, non derogabili contrattualmente, stabiliti dal decreto di cui all'articolo 10, comma 6. \n 4. \n Nel giudizio promosso contro l'impresa di assicurazione della struttura sanitaria o sociosanitaria pubblica o privata a norma del comma 1 e' litisconsorte necessario la struttura medesima; nel giudizio promosso contro l'impresa di assicurazione dell'esercente la professione sanitaria a norma del comma 1 e' litisconsorte necessario l'esercente la professione sanitaria. L'impresa di assicurazione, l'esercente la professione sanitaria e il danneggiato hanno diritto di accesso alla documentazione della struttura relativa ai fatti dedotti in ogni fase della trattazione del sinistro. \n 5. \n L'azione diretta del danneggiato nei confronti dell'impresa di assicurazione e' soggetta al termine di prescrizione pari a quello dell'azione verso la struttura sanitaria o sociosanitaria pubblica o privata o l'esercente la professione sanitaria. \n 6. \n Le disposizioni del presente articolo si applicano a decorrere dalla data di entrata in vigore del decreto di cui al comma 6\n\n[art. 5 L. 24/2017 - Buone pratiche clinico-assistenziali e raccomandazioni previste dalle linee guida | versione indicizzata al 05/11/2026]\nciazioni tecnico-scientifiche di cui al comma 1, il decreto del Ministro della salute stabilisce: \n a) \n i requisiti minimi di rappresentativita' sul territorio nazionale; \n b) \n la costituzione mediante atto pubblico e le garanzie da prevedere nello statuto in riferimento al libero accesso dei professionisti aventi titolo e alla loro partecipazione alle decisioni, all'autonomia e all'indipendenza, all'assenza di scopo di lucro, alla pubblicazione nel sito istituzionale dei bilanci preventivi, dei consuntivi e degli incarichi retribuiti, alla dichiarazione e regolazione dei conflitti di interesse e all'individuazione di sistemi di verifica e controllo della qualita' della produzione tecnico-scientifica; \n c) \n le procedure di iscrizione all'elenco nonche' le verifiche sul mantenimento dei requisiti e le modalita' di sospensione o cancellazione dallo stesso. \n 3. \n Le linee guida e gli aggiornamenti delle stesse elaborati dai soggetti di cui al comma 1 sono integrati nel Sistema nazionale per le linee guida (SNLG), il quale e' disciplinato nei compiti e nelle funzioni con decreto del\n\n[art. 6 L. 24/2017 | versione indicizzata al 05/11/2026]\nResponsabilita' penale dell'esercente la professione sanitaria \n 1. \n Dopo l' articolo 590-quinquies del codice penale e' inserito il seguente: \n «Art. 590-sexies (Responsabilita' colposa per morte o lesioni personali in ambito sanitario). - Se i fatti di cui agli articoli 589 e 590 sono commessi nell'esercizio della professione sanitaria, si applicano le pene ivi previste salvo quanto disposto dal secondo comma. \n Qualora l'evento si sia verificato a causa di imperizia, la punibilita' e' esclusa quando sono rispettate le raccomandazioni previste dalle linee guida come definite e pubblicate ai sensi di legge ovvero, in mancanza di queste, le buone pratiche clinico-assistenziali, sempre che le raccomandazioni previste dalle predette linee guida risultino adeguate alle specificita' del caso concreto». \n 2. \n All' articolo 3 del decreto-legge 13 settembre 2012, n. 158 , convertito, con modificazioni, dalla legge 8 novembre 2012, n. 189, il comma 1 e' abrogato. \n Note all'art. 6: \n - Si riporta il testo dell' art. 590-quinquies del codice penale : \n «Art. 590-quinquies (Definizione di\n\n[art. 13 L. 24/2017 | versione indicizzata al 05/11/2026]\nObbligo di comunicazione all'esercente la professione sanitaria del giudizio basato sulla sua responsabilita' \n 1. \n Le strutture sanitarie e sociosanitarie di cui all'articolo 7, comma 1, e le imprese di assicurazione che prestano la copertura assicurativa nei confronti dei soggetti di cui all'articolo 10, commi 1 e 2, comunicano all'esercente la professione sanitaria l'instaurazione del giudizio promosso nei loro confronti dal danneggiato, entro quarantacinque giorni dalla ricezione della notifica dell'atto introduttivo, mediante posta elettronica certificata o lettera raccomandata con avviso di ricevimento contenente copia dell'atto introduttivo del giudizio. Le strutture sanitarie e sociosanitarie e le imprese di assicurazione entro quarantacinque giorni comunicano all'esercente la professione sanitaria, mediante posta elettronica certificata o lettera raccomandata con avviso di ricevimento, l'avvio di trattative stragiudiziali con il danneggiato, con invito a prendervi parte.\nL'omissione, la tardivita' o l'incompletezza delle comunicazioni di cui al presente comma preclude\n\n[art. 3 L. 24/2017 | versione indicizzata al 05/11/2026]\nOsservatorio nazionale delle buone pratiche sulla sicurezza nella sanita' \n 1. \n Entro tre mesi dalla data di entrata in vigore della presente legge, con decreto del Ministro della salute, previa intesa in sede di Conferenza permanente per i rapporti tra lo Stato, le regioni e le province autonome di Trento e di Bolzano, e' istituito, senza nuovi o maggiori oneri per la finanza pubblica, presso l'Agenzia nazionale per i servizi sanitari regionali (AGENAS), l'Osservatorio nazionale delle buone pratiche sulla sicurezza nella sanita', di seguito denominato «Osservatorio». \n 2. \n L'Osservatorio acquisisce dai Centri per la gestione del rischio sanitario e la sicurezza del paziente, di cui all'articolo 2, i dati regionali relativi ai rischi ed eventi avversi nonche' alle cause, all'entita', alla frequenza e all'onere finanziario del contenzioso e, anche mediante la predisposizione, con l'ausilio delle societa' scientifiche e delle associazioni tecnico-scientifiche delle professioni sanitarie di cui all'articolo 5, di linee di indirizzo, individua idonee misure per la prevenzione e la\n\n[art. 8 D.Lgs. 196/2003 - Allegato A.4 Regole deontologiche | versione indicizzata al 03/03/2026]\nel manifestare il proprio consenso ad un'indagine medica o epidemiologica, l'interessato e' richiesto di dichiarare se vuole conoscere o meno eventuali scoperte inattese che emergano a suo carico durante la ricerca. In caso positivo, i dati personali idonei a rivelare lo stato di salute possono essere resi noti all'interessato -o, in caso di impossibilita' fisica, incapacita' di agire o incapacita' di intendere o di volere dell'interessato, a chi ne esercita legalmente la rappresentanza, ovvero a un prossimo congiunto, a un familiare, a un convivente o unito civilmente ovvero a un fiduciario ai sensi dell'art. 4 della legge 22 dicembre 2017, n. 219 o, in loro assenza, al responsabile della struttura presso cui dimora l'interessato-, da parte di esercenti le professioni sanitarie ed organismi sanitari, solo per il tramite di un medico designato dall'interessato o dal titolare, fatta eccezione per i dati personali forniti in precedenza dal medesimo interessato. Il titolare, il responsabile o le persone designate possono autorizzare per iscritto esercenti le professioni sanitarie\n\n[art. 25 D.Lgs. 81/2008 - Obblighi del medico competente | versione indicizzata al 04/11/2026]\nivelli essenziali di assistenza (LEA), informando le lavoratrici e i lavoratori sulla loro finalita' e utilita', anche con il supporto di campagne informative a tale scopo promosse dal Ministero della salute; 65 \n b) \n programma ed effettua la sorveglianza sanitaria di cui all'articolo 41 attraverso protocolli sanitari definiti in funzione dei rischi specifici e tenendo in considerazione gli indirizzi scientifici piu' avanzati; \n c) \n istituisce, aggiorna e custodisce, sotto la propria responsabilita', una cartella sanitaria e di rischio per ogni lavoratore sottoposto a sorveglianza sanitaria; tale cartella e' conservata con salvaguardia del segreto professionale e, salvo il tempo strettamente necessario per l'esecuzione della sorveglianza sanitaria e la trascrizione dei relativi risultati, presso il luogo di custodia concordato al momento della nomina del medico competente; \n d) \n consegna al datore di lavoro, alla cessazione dell'incarico, la documentazione sanitaria in suo possesso, nel rispetto delle disposizioni di cui al decreto legislativo del 30 giugno 2003, n. 196 , e con\n\n[art. 243 D.Lgs. 81/2008 - Registro di esposizione e cartelle sanitarie | versione indicizzata al 04/11/2026]\n1. \n I lavoratori di cui all'articolo 242 sono iscritti in un registro nel quale e' riportata, per ciascuno di essi, l'attivita' svolta, l'agente l'agente cancerogeno, mutageno o la sostanza tossica per la riproduzione utilizzati e, ove noto, il valore dell'esposizione a tale agente o sostanza . Detto registro e' istituito ed aggiornato dal datore di lavoro che ne cura la tenuta per il tramite del medico competente. Il responsabile del servizio di prevenzione ed i rappresentanti per la sicurezza hanno accesso a detto registro. \n 2. \n Il medico competente, per ciascuno dei lavoratori di cui all'articolo 242, provvede ad istituire e aggiornare una cartella sanitaria e di rischio secondo quanto previsto dall'articolo 25, comma 1, lettera c). \n 3. \n Il datore di lavoro comunica ai lavoratori interessati, su richiesta, le relative annotazioni individuali contenute nel registro di cui al comma 1 e, tramite il medico competente, i dati della cartella sanitaria e di rischio. \n 4. \n In caso di cessazione del rapporto di lavoro, il datore di lavoro invia all'INAIL, per il tramite del medico\n\n[art. 41 D.Lgs. 81/2008 - Sorveglianza sanitaria | versione indicizzata al 04/11/2026]\niore ai sessanta giorni continuativi, qualora sia ritenuta necessaria dal medico competente al fine di verificare l'idoneita' alla mansione.\nQualora non ritenga necessario procedere alla visita, il medico competente e' tenuto a esprimere il giudizio di idoneita' alla mansione specifica. \n e-quater) \n visita medica, effettuata prima o durante il turno lavorativo, in presenza di ragionevole motivo di ritenere che il lavoratore si trovi sotto l'effetto conseguente all'uso di alcol o di sostanze stupefacenti o psicotrope, finalizzata alla verifica che il lavoratore non si trovi sotto l'effetto delle predette sostanze, per le attivita' lavorative ad elevato rischio infortuni individuate ai sensi dell' articolo 15 della legge 30 marzo 2001, n. 125 , e dell'articolo 125 del testo unico delle leggi in materia di disciplina degli stupefacenti e sostanze psicotrope, prevenzione, cura e riabilitazione dei relativi stati di tossicodipendenza, di cui al decreto del Presidente della Repubblica 9 ottobre 1990, n. 309 , nel rispetto delle disposizioni vigenti in materia di controlli relativi\n\n[art. 1880 D.Lgs. 66/2010 - Accertamento della dipendenza in caso di lesioni traumatiche da causa violenta | versione indicizzata al 30/10/2026]\nate entro due giorni dall'evento presso struttura sanitaria estera militare o civile . \n 2. \n Il giudizio di dipendenza di cui al comma 1 e' espresso sulla base di dati clinici rilevati e degli elementi e circostanze di fatto riportati nelle dichiarazioni a tale scopo formulate dal dirigente del servizio sanitario e dal Comandante del corpo e del reparto distaccato o dal capo del servizio presso il quale l'evento lesivo si e' verificato. \n 3. \n Il giudizio di cui al comma 1 deve essere espresso nel piu' breve tempo possibile e, comunque, durante la degenza dell'infermo. \n 4. \n Le complicanze e l'eventuale decesso, sopraggiunti durante il ricovero in uno dei suddetti luoghi di cura, devono formare oggetto di nuovo giudizio del direttore del luogo di cura, all'atto della dimissione o del decesso. \n 5. \n Delle conclusioni diagnostiche e medico legali e del relativo giudizio deve essere data partecipazione all'interessato. \n 6. \n In caso di non accettazione, viene eseguita, a domanda dell'interessato, la normale procedura di riconoscimento della dipendenza da causa di servizio di cui al\n\n[art. 242 D.Lgs. 81/2008 - Accertamenti sanitari e norme preventive e protettive specifiche | versione indicizzata al 04/11/2026]\n6; \n b) \n ove sia tecnicamente possibile, una misurazione della concentrazione dell'agente in aria e comunque dell'esposizione all'agente, considerando tutte le circostanze e le vie di esposizione possibilmente rilevanti per verificare l'efficacia delle misure adottate. \n 6. \n Il medico competente fornisce ai lavoratori adeguate informazioni sulla sorveglianza sanitaria cui sono sottoposti e, ove ne ricorrano le condizioni, segnala la necessita' che la stessa prosegua anche dopo che e' cessata l'esposizione, per il periodo di tempo che ritiene necessario per la tutela della salute del lavoratore interessato. Il medico competente fornisce, altresi', al lavoratore indicazioni riguardo all'opportunita' di sottoporsi ad accertamenti sanitari, anche dopo la cessazione dell'attivita' lavorativa, sulla base dello stato di salute del medesimo e dell'evoluzione delle conoscenze scientifiche.",
+                "unit": "unicode_code_point",
+                "source": {
+                  "schema_version": 2,
+                  "source_id": "legal_authority:b8a1caff24b2a37f7a2a93c116b690afae19b10a072b49e6112717220a90f143:6c44f03192fd8db4ab7bd462d420d5b80fa4fdc9da96ddba975cb9cc12af9a03",
+                  "origin": "legal_authority",
+                  "name": null,
+                  "document": null,
+                  "page": null,
+                  "original_sha256": null,
+                  "text_sha256": "6c44f03192fd8db4ab7bd462d420d5b80fa4fdc9da96ddba975cb9cc12af9a03",
+                  "text_span": {
+                    "start": 0,
+                    "end": 23438,
+                    "unit": "unicode_code_point"
+                  },
+                  "source_span": null,
+                  "unit_kind": "provided_text",
+                  "scope_bound": true,
+                  "voice": null,
+                  "effective_on": null,
+                  "confidential": false,
+                  "verified_ingress": true,
+                  "uncertain_transcription": false,
+                  "semantic_verdict": null
+                },
+                "structural_verdict": "verified",
+                "semantic_verdict": "not_evaluated",
+                "applicability": "unknown",
+                "locator_kind": "provided_text",
+                "page_span": null,
+                "original_byte_span": null
+              },
+              {
+                "id": "citation:51e504bed710a0a75b175b202a1a3274d6d6bbefeccac89d6678e9f8a618ad59",
+                "source_id": "legal_authority:9a80f573ac1e7543035b2c7dc5c5b8cc50f53767dca103ee30c078181fa012f5:883b6203bf72463ce62e38ac843a8be669018061e148bf1c0df09de46166fbce",
+                "start": 0,
+                "end": 241,
+                "quote": "Il debitore che non esegue esattamente la prestazione dovuta e' tenuto al risarcimento del danno, se non prova che l'inadempimento o il ritardo e' stato determinato da impossibilita' della prestazione derivante da causa a lui non imputabile.",
+                "unit": "unicode_code_point",
+                "source": {
+                  "schema_version": 2,
+                  "source_id": "legal_authority:9a80f573ac1e7543035b2c7dc5c5b8cc50f53767dca103ee30c078181fa012f5:883b6203bf72463ce62e38ac843a8be669018061e148bf1c0df09de46166fbce",
+                  "origin": "legal_authority",
+                  "name": "art. 1218 c.c.",
+                  "document": null,
+                  "page": null,
+                  "original_sha256": null,
+                  "text_sha256": "883b6203bf72463ce62e38ac843a8be669018061e148bf1c0df09de46166fbce",
+                  "text_span": {
+                    "start": 0,
+                    "end": 241,
+                    "unit": "unicode_code_point"
+                  },
+                  "source_span": null,
+                  "unit_kind": "article_text",
+                  "scope_bound": true,
+                  "voice": "legislatore",
+                  "effective_on": null,
+                  "confidential": false,
+                  "verified_ingress": true,
+                  "uncertain_transcription": false,
+                  "semantic_verdict": null
+                },
+                "structural_verdict": "verified",
+                "semantic_verdict": "not_evaluated",
+                "applicability": "unknown",
+                "locator_kind": "article_text",
+                "page_span": null,
+                "original_byte_span": null
+              },
+              {
+                "id": "citation:7cdcc0c5b57ad12ccba7f46f4d0d4b0ccee4354dd01f6911c84ce4acca3082fc",
+                "source_id": "legal_authority:a975f8ff501e3b597629fae77620f7ec9f73dfdfb3e30ccfa0f3465463894af3:f746676ddd32442975ce3eee2b35b9b8ec6baac757fef54e567d45204da3f1c6",
+                "start": 0,
+                "end": 169,
+                "quote": "Salva diversa volonta' delle parti, il debitore che nell'adempimento dell'obbligazione si vale dell'opera di terzi, risponde anche dei fatti dolosi o colposi di costoro.",
+                "unit": "unicode_code_point",
+                "source": {
+                  "schema_version": 2,
+                  "source_id": "legal_authority:a975f8ff501e3b597629fae77620f7ec9f73dfdfb3e30ccfa0f3465463894af3:f746676ddd32442975ce3eee2b35b9b8ec6baac757fef54e567d45204da3f1c6",
+                  "origin": "legal_authority",
+                  "name": "art. 1228 c.c.",
+                  "document": null,
+                  "page": null,
+                  "original_sha256": null,
+                  "text_sha256": "f746676ddd32442975ce3eee2b35b9b8ec6baac757fef54e567d45204da3f1c6",
+                  "text_span": {
+                    "start": 0,
+                    "end": 169,
+                    "unit": "unicode_code_point"
+                  },
+                  "source_span": null,
+                  "unit_kind": "article_text",
+                  "scope_bound": true,
+                  "voice": "legislatore",
+                  "effective_on": null,
+                  "confidential": false,
+                  "verified_ingress": true,
+                  "uncertain_transcription": false,
+                  "semantic_verdict": null
+                },
+                "structural_verdict": "verified",
+                "semantic_verdict": "not_evaluated",
+                "applicability": "unknown",
+                "locator_kind": "article_text",
+                "page_span": null,
+                "original_byte_span": null
+              },
+              {
+                "id": "citation:7f348d1b159c669d0381f5ea52c5928402511aa6190ef3fa7c57b41fe53323b4",
+                "source_id": "legal_authority:86d789b7d1cc8bc24fd5e93162b5fb06e63242e776a3ef0c74b2f73e1b8dd33a:7020395701d43b02546ada3c74622346a45af2b2f09fdcf27a9ec3d7d965ccab",
+                "start": 0,
+                "end": 134,
+                "quote": "Qualunque fatto doloso o colposo, che cagiona ad altri un danno ingiusto, obbliga colui che ha commesso il fatto a risarcire il danno.",
+                "unit": "unicode_code_point",
+                "source": {
+                  "schema_version": 2,
+                  "source_id": "legal_authority:86d789b7d1cc8bc24fd5e93162b5fb06e63242e776a3ef0c74b2f73e1b8dd33a:7020395701d43b02546ada3c74622346a45af2b2f09fdcf27a9ec3d7d965ccab",
+                  "origin": "legal_authority",
+                  "name": "art. 2043 c.c.",
+                  "document": null,
+                  "page": null,
+                  "original_sha256": null,
+                  "text_sha256": "7020395701d43b02546ada3c74622346a45af2b2f09fdcf27a9ec3d7d965ccab",
+                  "text_span": {
+                    "start": 0,
+                    "end": 134,
+                    "unit": "unicode_code_point"
+                  },
+                  "source_span": null,
+                  "unit_kind": "article_text",
+                  "scope_bound": true,
+                  "voice": "legislatore",
+                  "effective_on": null,
+                  "confidential": false,
+                  "verified_ingress": true,
+                  "uncertain_transcription": false,
+                  "semantic_verdict": null
+                },
+                "structural_verdict": "verified",
+                "semantic_verdict": "not_evaluated",
+                "applicability": "unknown",
+                "locator_kind": "article_text",
+                "page_span": null,
+                "original_byte_span": null
+              }
+            ],
+            "snapshot_sha256": "bd3d2035bf13183759867a592581872362afc70eb8261c81819d371ce4178ccb",
+            "legal_qualification": false
+          },
+          "legal_qualification": false
+        }
+      ],
+      "tools": [],
+      "errors": [],
+      "timeline": [
+        [
+          0.0,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          1.28,
+          {
+            "type": "status",
+            "kind": "consult_sources",
+            "label": "Consulto le fonti",
+            "detail": "",
+            "quiet": false
+          }
+        ],
+        [
+          4.18,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          30.31,
+          {
+            "type": "status",
+            "kind": "reply_check",
+            "label": "Controllo la risposta e le fonti",
+            "detail": "",
+            "quiet": false
+          }
+        ],
+        [
+          30.32,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          41.6,
+          {
+            "type": "status",
+            "kind": "reply_check",
+            "label": "Controllo la risposta e le fonti",
+            "detail": "",
+            "quiet": false
+          }
+        ],
+        [
+          41.61,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          53.28,
+          {
+            "type": "status",
+            "kind": "norms",
+            "label": "Preparo i riferimenti normativi",
+            "detail": "",
+            "quiet": false
+          }
+        ],
+        [
+          79.53,
+          {
+            "type": "ui",
+            "component": "norms",
+            "props": {
+              "title": "Norme utilizzate",
+              "norms": [
+                {
+                  "ref": "art. 1218 c.c.",
+                  "rubrica": "Responsabilita' del debitore",
+                  "act": "Codice civile",
+                  "origin": "trovata cercando nel codice le parole della richiesta",
+                  "summary": "Il debitore che non esegue esattamente la prestazione dovuta è tenuto al risarcimento del danno, salvo che non provi che l'inadempimento o il ritardo è stato determinato da impossibilità della prestazione derivante da causa a lui non imputabile.",
+                  "link": "Si applica alla struttura sanitaria (debitore) che, avvalendosi dell'opera del medico, risponde delle sue condotte colpose ai sensi dell'art. 7, comma 1, L. 24/2017. Il fatto concreto è la prestazione sanitaria non eseguita esattamente o eseguita colposamente dal medico durante il rapporto contrattuale con la struttura.",
+                  "why": "È la norma di base per la responsabilità contrattuale della struttura. L'art. 7, comma 1, L. 24/2017 rinvia esplicitamente a questo articolo per stabilire la responsabilità della struttura per le condotte degli esercenti la professione sanitaria di cui si avvale.",
+                  "fit": "full",
+                  "text": "Il debitore che non esegue esattamente la prestazione dovuta e' tenuto al risarcimento del danno, se non prova che l'inadempimento o il ritardo e' stato determinato da impossibilita' della prestazione derivante da causa a lui non imputabile.",
+                  "vigenza": "2026-10-30",
+                  "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art1218"
+                },
+                {
+                  "ref": "art. 1228 c.c.",
+                  "rubrica": "Responsabilita' per fatto degli ausiliari",
+                  "act": "Codice civile",
+                  "origin": "trovata cercando nel codice le parole della richiesta",
+                  "summary": "Salva diversa volontà delle parti, il debitore che nell'adempimento dell'obbligazione si vale dell'opera di terzi, risponde anche dei fatti dolosi o colposi di costoro.",
+                  "link": "Fonda la responsabilità della struttura per le condotte colpose del medico (terzo ausiliario) che agisce nell'adempimento dell'obbligazione contrattuale assunta dalla struttura con il paziente. Il fatto concreto è l'uso della struttura del lavoro del medico per l'esecuzione della prestazione sanitaria.",
+                  "why": "È la norma specifica che regola la responsabilità per il fatto degli ausiliari. L'art. 7, comma 1, L. 24/2017 cita esplicitamente l'art. 1228 c.c. per estendere la responsabilità della struttura alle condotte colpose del medico, anche se non dipendente, quando la struttura si avvale della sua opera.",
+                  "fit": "full",
+                  "text": "Salva diversa volonta' delle parti, il debitore che nell'adempimento dell'obbligazione si vale dell'opera di terzi, risponde anche dei fatti dolosi o colposi di costoro.",
+                  "vigenza": "2026-10-30",
+                  "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art1228"
+                },
+                {
+                  "ref": "art. 2043 c.c.",
+                  "rubrica": "Risarcimento per fatto illecito",
+                  "act": "Codice civile",
+                  "origin": "scelta dall'agente e verificata sul testo ufficiale",
+                  "summary": "Qualunque fatto doloso o colposo, che cagiona ad altri un danno ingiusto, obbliga colui che ha commesso il fatto a risarcire il danno.",
+                  "link": "Si applica all'esercente la professione sanitaria (medico) per la responsabilità extracontrattuale, quando non ha agito nell'adempimento di un'obbligazione contrattuale assunta con il paziente, come previsto dall'art. 7, comma 3, L. 24/2017. Il fatto concreto è la condotta colposa del medico che causa un danno ingiusto al paziente.",
+                  "why": "È la norma di base per la responsabilità extracontrattuale. L'art. 7, comma 3, L. 24/2017 rinvia a questo articolo per la responsabilità del medico quando il rapporto con il paziente non è di natura contrattuale diretta (es. in assenza di obbligazione contrattuale assunta dal medico con il paziente).",
+                  "fit": "full",
+                  "text": "Qualunque fatto doloso o colposo, che cagiona ad altri un danno ingiusto, obbliga colui che ha commesso il fatto a risarcire il danno.",
+                  "vigenza": "2026-10-30",
+                  "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art2043"
+                }
+              ],
+              "discarded": [],
+              "digest": "[Norme spiegate: art. 1218 c.c.; art. 1228 c.c.; art. 2043 c.c.]\n- art. 1218 c.c.: Si applica alla struttura sanitaria (debitore) che, avvalendosi dell'opera del medico, risponde delle sue condotte colpose ai sensi dell'art. 7, comma 1, L. 24/2017. Il fatto concreto è la prestazione sanitaria non eseguita esattamente o eseguita colposamente dal medico durante il rapporto contrattuale con la struttura.\n- art. 1228 c.c.: Fonda la responsabilità della struttura per le condotte colpose del medico (terzo ausiliario) che agisce nell'adempimento dell'obbligazione contrattuale assunta dalla struttura con il paziente. Il fatto concreto è l'uso della struttura del lavoro del medico per l'esecuzione della prestazione sanitaria.\n- art. 2043 c.c.: Si applica all'esercente la professione sanitaria (medico) per la responsabilità extracontrattuale, quando non ha agito nell'adempimento di un'obbligazione contrattuale assunta con il paziente, come previsto dall'art. 7, comma 3, L. 24/2017. Il fatto concreto è la condotta colposa del medico che causa un danno ingiusto al paziente."
+            }
+          }
+        ],
+        [
+          79.53,
+          {
+            "type": "evidence",
+            "audit": {
+              "reviewed_text_sha256": "e80a00db082452f9fb70cf8b522c1df91961ca591720b67277d219eb3b052a2f",
+              "claims": [
+                {
+                  "claim": "La disposizione della legge 24/2017 che distingue la responsabilità della struttura sanitaria da quella dell'esercente la professione sanitaria è l'**art. 7**, «Responsabilità civile della struttura e dell'esercente la professione sanitaria», come riportato tra le FONTI VERIFICATE del messaggio (testo ufficiale indicizzato al 05/11/2026).",
+                  "status": "traceable",
+                  "source_ids": [
+                    "legal_authority:b8a1caff24b2a37f7a2a93c116b690afae19b10a072b49e6112717220a90f143:4e23d4dc8f85cb8708f17199f1a1e24612445a63efc4cdf228564432c5f4af72",
+                    "legal_authority:b8a1caff24b2a37f7a2a93c116b690afae19b10a072b49e6112717220a90f143:6c44f03192fd8db4ab7bd462d420d5b80fa4fdc9da96ddba975cb9cc12af9a03"
+                  ],
+                  "citation_ids": [
+                    "citation:0225ff4babf928d5c4a80bbfd3ddab701d66ce33690f37bf6feea463571430f2",
+                    "citation:5ebe8392f02c801c9170ac770f29aaaa53327b2bb772e5877b004d2f7780e9cc"
+                  ],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "- **Comma 1**: la struttura sanitaria o sociosanitaria pubblica o privata che si avvalga dell'opera di esercenti la professione sanitaria, anche se scelti dal paziente e ancorché non dipendenti della struttura, risponde, ai sensi degli artt. 1218 e 1228 c.c., delle loro condotte dolose o colpose.",
+                  "status": "traceable",
+                  "source_ids": [
+                    "legal_authority:9a80f573ac1e7543035b2c7dc5c5b8cc50f53767dca103ee30c078181fa012f5:883b6203bf72463ce62e38ac843a8be669018061e148bf1c0df09de46166fbce",
+                    "legal_authority:a975f8ff501e3b597629fae77620f7ec9f73dfdfb3e30ccfa0f3465463894af3:f746676ddd32442975ce3eee2b35b9b8ec6baac757fef54e567d45204da3f1c6"
+                  ],
+                  "citation_ids": [
+                    "citation:51e504bed710a0a75b175b202a1a3274d6d6bbefeccac89d6678e9f8a618ad59",
+                    "citation:7cdcc0c5b57ad12ccba7f46f4d0d4b0ccee4354dd01f6911c84ce4acca3082fc"
+                  ],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "- **Comma 3**: l'esercente la professione sanitaria risponde del proprio operato ai sensi dell'art. 2043 c.c., salvo che abbia agito nell'adempimento di un'obbligazione contrattuale assunta con il paziente.",
+                  "status": "traceable",
+                  "source_ids": [
+                    "legal_authority:86d789b7d1cc8bc24fd5e93162b5fb06e63242e776a3ef0c74b2f73e1b8dd33a:7020395701d43b02546ada3c74622346a45af2b2f09fdcf27a9ec3d7d965ccab"
+                  ],
+                  "citation_ids": [
+                    "citation:7f348d1b159c669d0381f5ea52c5928402511aa6190ef3fa7c57b41fe53323b4"
+                  ],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "**Limiti delle evidenze disponibili**: il testo dell'art. 7, comma 3, è disponibile solo in parte (troncato) tra le FONTI VERIFICATE, pertanto la citazione dell'art. 2043 c.c. e il criterio di quantificazione del danno si basano sul frammento disponibile;",
+                  "status": "traceable",
+                  "source_ids": [
+                    "legal_authority:86d789b7d1cc8bc24fd5e93162b5fb06e63242e776a3ef0c74b2f73e1b8dd33a:7020395701d43b02546ada3c74622346a45af2b2f09fdcf27a9ec3d7d965ccab"
+                  ],
+                  "citation_ids": [
+                    "citation:7f348d1b159c669d0381f5ea52c5928402511aa6190ef3fa7c57b41fe53323b4"
+                  ],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "per il testo integrale e le eventuali modifiche successive è opportuno verificare la fonte primaria.",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                }
+              ],
+              "pack": {
+                "schema": 1,
+                "sources": [
+                  {
+                    "schema_version": 2,
+                    "source_id": "request:fc81e74cab8ce3fa62845ba6b5a69f715732506f8e3545b9be6f8adef0d4f7c5:0a42e274fc3835703c31b35d1e2f61e4fbae99baa2bbb77f536466704c824e20",
+                    "origin": "request",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "0a42e274fc3835703c31b35d1e2f61e4fbae99baa2bbb77f536466704c824e20",
+                    "text_span": {
+                      "start": 0,
+                      "end": 176,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": false,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:b8a1caff24b2a37f7a2a93c116b690afae19b10a072b49e6112717220a90f143:4e23d4dc8f85cb8708f17199f1a1e24612445a63efc4cdf228564432c5f4af72",
+                    "origin": "legal_authority",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "4e23d4dc8f85cb8708f17199f1a1e24612445a63efc4cdf228564432c5f4af72",
+                    "text_span": {
+                      "start": 0,
+                      "end": 3241,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:b8a1caff24b2a37f7a2a93c116b690afae19b10a072b49e6112717220a90f143:6c44f03192fd8db4ab7bd462d420d5b80fa4fdc9da96ddba975cb9cc12af9a03",
+                    "origin": "legal_authority",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "6c44f03192fd8db4ab7bd462d420d5b80fa4fdc9da96ddba975cb9cc12af9a03",
+                    "text_span": {
+                      "start": 0,
+                      "end": 23438,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:9a80f573ac1e7543035b2c7dc5c5b8cc50f53767dca103ee30c078181fa012f5:883b6203bf72463ce62e38ac843a8be669018061e148bf1c0df09de46166fbce",
+                    "origin": "legal_authority",
+                    "name": "art. 1218 c.c.",
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "883b6203bf72463ce62e38ac843a8be669018061e148bf1c0df09de46166fbce",
+                    "text_span": {
+                      "start": 0,
+                      "end": 241,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "article_text",
+                    "scope_bound": true,
+                    "voice": "legislatore",
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:a975f8ff501e3b597629fae77620f7ec9f73dfdfb3e30ccfa0f3465463894af3:f746676ddd32442975ce3eee2b35b9b8ec6baac757fef54e567d45204da3f1c6",
+                    "origin": "legal_authority",
+                    "name": "art. 1228 c.c.",
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "f746676ddd32442975ce3eee2b35b9b8ec6baac757fef54e567d45204da3f1c6",
+                    "text_span": {
+                      "start": 0,
+                      "end": 169,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "article_text",
+                    "scope_bound": true,
+                    "voice": "legislatore",
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:86d789b7d1cc8bc24fd5e93162b5fb06e63242e776a3ef0c74b2f73e1b8dd33a:7020395701d43b02546ada3c74622346a45af2b2f09fdcf27a9ec3d7d965ccab",
+                    "origin": "legal_authority",
+                    "name": "art. 2043 c.c.",
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "7020395701d43b02546ada3c74622346a45af2b2f09fdcf27a9ec3d7d965ccab",
+                    "text_span": {
+                      "start": 0,
+                      "end": 134,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "article_text",
+                    "scope_bound": true,
+                    "voice": "legislatore",
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  }
+                ],
+                "citations": [
+                  {
+                    "id": "citation:0225ff4babf928d5c4a80bbfd3ddab701d66ce33690f37bf6feea463571430f2",
+                    "source_id": "legal_authority:b8a1caff24b2a37f7a2a93c116b690afae19b10a072b49e6112717220a90f143:4e23d4dc8f85cb8708f17199f1a1e24612445a63efc4cdf228564432c5f4af72",
+                    "start": 0,
+                    "end": 3241,
+                    "quote": "[art. 7 L. 24/2017 | versione indicizzata al 05/11/2026]\nResponsabilita' civile della struttura e dell'esercente la professione sanitaria \n 1. \n La struttura sanitaria o sociosanitaria pubblica o privata che, nell'adempimento della propria obbligazione, si avvalga dell'opera di esercenti la professione sanitaria, anche se scelti dal paziente e ancorche' non dipendenti della struttura stessa, risponde, ai sensi degli articoli 1218 e 1228 del codice civile , delle loro condotte dolose o colpose. \n 2. \n La disposizione di cui al comma 1 si applica anche alle prestazioni sanitarie svolte in regime di libera professione intramuraria ovvero nell'ambito di attivita' di sperimentazione e di ricerca clinica ovvero in regime di convenzione con il Servizio …\n\n[art. 16 L. 24/2017 | versione indicizzata al 05/11/2026]\nModifiche alla legge 28 dicembre 2015, n. 208 , in materia di responsabilita' professionale del personale sanitario \n 1. \n All' articolo 1, comma 539, lettera a), della legge 28 dicembre 2015, n. 208 , il secondo periodo e' sostituito dal seguente: «I verbali e gli atti conseguenti all'attivita' di gestione del rischio clinico non possono essere acquisiti o utilizzati nell'ambito di procedimenti giudiziari». \n 2. \n All' articolo 1, comma 540, della legge 28 dicembre 2015, n. 208 , le parole da: «ovvero» fino alla fine del comma sono sostituite dalle seguenti: «, in medicina legale ovvero da personale dipendente con adeguata formazione e comprovata esperienza almeno triennale nel settore». \n …\n\n[art. 9 L. 24/2017 | versione indicizzata al 05/11/2026]\nAzione di rivalsa o di responsabilita' amministrativa \n 1. \n L'azione di rivalsa nei confronti dell'esercente la professione sanitaria puo' essere esercitata solo in caso di dolo o colpa grave. \n 2. \n Se l'esercente la professione sanitaria non e' stato parte del giudizio o della procedura stragiudiziale di risarcimento del danno, l'azione di rivalsa nei suoi confronti puo' essere esercitata soltanto successivamente al risarcimento avvenuto sulla base di titolo giudiziale o stragiudiziale ed e' esercitata, a pena di decadenza, entro un anno dall'avvenuto pagamento. \n 3. \n La decisione pronunciata nel giudizio promosso contro la struttura sanitaria o sociosanitaria o contro l'impresa di …\n\n[art. 2 L. 24/2017 - Attribuzione della funzione di garante per il diritto alla salute al Difensore civico regionale o provinciale e istituzione dei Centri regionali per la gestione del rischio sanitario e la sicurezza del paziente. | versione indicizzata al 05/11/2026]\n1. \n Le regioni e le province autonome di Trento e di Bolzano possono affidare all'ufficio del Difensore civico la funzione di garante per il diritto alla salute e disciplinarne la struttura organizzativa e il supporto tecnico. \n 2. \n Il Difensore civico, nella sua funzione di garante per il diritto alla salute, puo' essere adito gratuitamente da ciascun soggetto destinatario di prestazioni sanitarie, direttamente o mediante un proprio delegato, per la segnalazione di disfunzioni del sistema dell'assistenza sanitaria e sociosanitaria. \n 3. \n Il Difensore civico acquisisce, anche digitalmente, gli atti relativi alla segnalazione pervenuta e, qualora abbia verificato la fondatezza della …",
+                    "unit": "unicode_code_point",
+                    "source": {
+                      "schema_version": 2,
+                      "source_id": "legal_authority:b8a1caff24b2a37f7a2a93c116b690afae19b10a072b49e6112717220a90f143:4e23d4dc8f85cb8708f17199f1a1e24612445a63efc4cdf228564432c5f4af72",
+                      "origin": "legal_authority",
+                      "name": null,
+                      "document": null,
+                      "page": null,
+                      "original_sha256": null,
+                      "text_sha256": "4e23d4dc8f85cb8708f17199f1a1e24612445a63efc4cdf228564432c5f4af72",
+                      "text_span": {
+                        "start": 0,
+                        "end": 3241,
+                        "unit": "unicode_code_point"
+                      },
+                      "source_span": null,
+                      "unit_kind": "provided_text",
+                      "scope_bound": true,
+                      "voice": null,
+                      "effective_on": null,
+                      "confidential": false,
+                      "verified_ingress": true,
+                      "uncertain_transcription": false,
+                      "semantic_verdict": null
+                    },
+                    "structural_verdict": "verified",
+                    "semantic_verdict": "not_evaluated",
+                    "applicability": "unknown",
+                    "locator_kind": "provided_text",
+                    "page_span": null,
+                    "original_byte_span": null
+                  },
+                  {
+                    "id": "citation:5ebe8392f02c801c9170ac770f29aaaa53327b2bb772e5877b004d2f7780e9cc",
+                    "source_id": "legal_authority:b8a1caff24b2a37f7a2a93c116b690afae19b10a072b49e6112717220a90f143:6c44f03192fd8db4ab7bd462d420d5b80fa4fdc9da96ddba975cb9cc12af9a03",
+                    "start": 0,
+                    "end": 23438,
+                    "quote": "[art. 1 L. 24/2017 | versione indicizzata al 05/11/2026]\nSicurezza delle cure in sanita' \n 1. \n La sicurezza delle cure e' parte costitutiva del diritto alla salute ed e' perseguita nell'interesse dell'individuo e della collettivita'. \n 2. \n La sicurezza delle cure si realizza anche mediante l'insieme di tutte le attivita' finalizzate alla prevenzione e alla gestione del rischio connesso all'erogazione di prestazioni sanitarie e l'utilizzo appropriato delle risorse strutturali, tecnologiche e organizzative. \n 3. \n Alle attivita' di prevenzione del rischio messe in atto dalle strutture sanitarie e sociosanitarie, pubbliche e private, e' tenuto a concorrere tutto il personale, compresi i liberi professionisti che vi operano in regime di convenzione con il Servizio sanitario nazionale. \n Avvertenza: \n Il testo delle note qui pubblicato e' stato redatto dall'amministrazione competente per materia, ai sensi dell'art. 10, commi 2 e 3, del Testo unico delle disposizioni sulla promulgazione delle leggi, sull'emanazione dei decreti del Presidente della Repubblica e sulle pubblicazioni ufficiali della Repubblica italiana, approvato con decreto del\n\n[art. 7 L. 24/2017 | versione indicizzata al 05/11/2026]\nResponsabilita' civile della struttura e dell'esercente la professione sanitaria \n 1. \n La struttura sanitaria o sociosanitaria pubblica o privata che, nell'adempimento della propria obbligazione, si avvalga dell'opera di esercenti la professione sanitaria, anche se scelti dal paziente e ancorche' non dipendenti della struttura stessa, risponde, ai sensi degli articoli 1218 e 1228 del codice civile , delle loro condotte dolose o colpose. \n 2. \n La disposizione di cui al comma 1 si applica anche alle prestazioni sanitarie svolte in regime di libera professione intramuraria ovvero nell'ambito di attivita' di sperimentazione e di ricerca clinica ovvero in regime di convenzione con il Servizio sanitario nazionale nonche' attraverso la telemedicina. \n 3. \n L'esercente la professione sanitaria di cui ai commi 1 e 2 risponde del proprio operato ai sensi dell' articolo 2043 del codice civile , salvo che abbia agito nell'adempimento di obbligazione contrattuale assunta con il paziente. Il giudice, nella determinazione del risarcimento del danno, tiene conto della condotta dell'esercente la\n\n[art. 16 L. 24/2017 | versione indicizzata al 05/11/2026]\nModifiche alla legge 28 dicembre 2015, n. 208 , in materia di responsabilita' professionale del personale sanitario \n 1. \n All' articolo 1, comma 539, lettera a), della legge 28 dicembre 2015, n. 208 , il secondo periodo e' sostituito dal seguente: «I verbali e gli atti conseguenti all'attivita' di gestione del rischio clinico non possono essere acquisiti o utilizzati nell'ambito di procedimenti giudiziari». \n 2. \n All' articolo 1, comma 540, della legge 28 dicembre 2015, n. 208 , le parole da: «ovvero» fino alla fine del comma sono sostituite dalle seguenti: «, in medicina legale ovvero da personale dipendente con adeguata formazione e comprovata esperienza almeno triennale nel settore». \n Note all'art. 16: \n - Per il testo dell' art. 1, comma 539 della legge 28 dicembre 2015, n. 208 , come modificato dalla presente legge, si veda nelle note all'art. 2. \n - Si riporta il testo dell' art. 1, comma 540, della legge 28 dicembre 2015, n. 208 , come modificato dalla presente legge: \n «540. L'attivita' di gestione del rischio sanitario e' coordinata da personale medico dotato delle\n\n[art. 9 L. 24/2017 | versione indicizzata al 05/11/2026]\n\n In caso di accoglimento della domanda di risarcimento proposta dal danneggiato nei confronti della struttura sanitaria o sociosanitaria pubblica, ai sensi dei commi 1 e 2 dell'articolo 7, o dell'esercente la professione sanitaria, ai sensi del comma 3 del medesimo articolo 7, l'azione di responsabilita' amministrativa, per dolo o colpa grave, nei confronti dell'esercente la professione sanitaria e' esercitata dal pubblico ministero presso la Corte dei conti. Ai fini della quantificazione del danno, fermo restando quanto previsto dall' articolo 1, comma 1-bis, della legge 14 gennaio 1994, n. 20 , e dall'articolo 52, secondo comma, del testo unico di cui al regio decreto 12 luglio 1934, n. 1214 , si tiene conto delle situazioni di fatto di particolare difficolta', anche di natura organizzativa, della struttura sanitaria o sociosanitaria pubblica, in cui l'esercente la professione sanitaria ha operato. L'importo della condanna per la responsabilita' amministrativa e della surrogazione di cui all' articolo 1916, primo comma, del codice civile , per singolo evento, in caso di colpa\n\n[art. 2 L. 24/2017 - Attribuzione della funzione di garante per il diritto alla salute al Difensore civico regionale o provinciale e istituzione dei Centri regionali per la gestione del rischio sanitario e la sicurezza del paziente. | versione indicizzata al 05/11/2026]\n gestione del rischio clinico non possono essere acquisiti o utilizzati nell'ambito di procedimenti giudiziari; \n b) rilevazione del rischio di inappropriatezza nei percorsi diagnostici e terapeutici e facilitazione dell'emersione di eventuali attivita' di medicina difensiva attiva e passiva; \n c) predisposizione e attuazione di attivita' di sensibilizzazione e formazione continua del personale finalizzata alla prevenzione del rischio sanitario; \n d) assistenza tecnica verso gli uffici legali della struttura sanitaria nel caso di contenzioso e nelle attivita' di stipulazione di coperture assicurative o di gestione di coperture auto-assicurative. \n d-bis) predisposizione di una relazione annuale consuntiva sugli eventi avversi verificatesi all'interno della struttura, sulle cause che hanno prodotto l'evento avverso e sulle conseguenti iniziative messe in atto. Detta relazione e' pubblicata sul sito internet della sanitaria.».\n\n[art. 4 L. 24/2017 - Trasparenza dei dati | versione indicizzata al 05/11/2026]\n1. \n Le prestazioni sanitarie erogate dalle strutture pubbliche e private sono soggette all'obbligo di trasparenza, nel rispetto del codice in materia di protezione dei dati personali , di cui al decreto legislativo 30 giugno 2003, n. 196 . \n 2. \n La direzione sanitaria della struttura pubblica o privata, entro sette giorni dalla presentazione della richiesta da parte degli interessati aventi diritto, in conformita' alla disciplina sull'accesso ai documenti amministrativi e a quanto previsto dal codice in materia di protezione dei dati personali , di cui al decreto legislativo 30 giugno 2003, n. 196 , fornisce la documentazione sanitaria disponibile relativa al paziente, preferibilmente in formato elettronico; le eventuali integrazioni sono fornite, in ogni caso, entro il termine massimo di trenta giorni dalla presentazione della suddetta richiesta. Entro novanta giorni dalla data di entrata in vigore della presente legge, le strutture sanitarie pubbliche e private adeguano i regolamenti interni adottati in attuazione della legge 7 agosto 1990, n. 241 , alle disposizioni del\n\n[art. 14 L. 24/2017 | versione indicizzata al 05/11/2026]\nFondo di garanzia per i danni derivanti da responsabilita' sanitaria \n 1. \n E' istituito, nello stato di previsione del Ministero della salute, il Fondo di garanzia per i danni derivanti da responsabilita' sanitaria. Il Fondo di garanzia e' alimentato dal versamento di un contributo annuale dovuto dalle imprese autorizzate all'esercizio delle assicurazioni per la responsabilita' civile per i danni causati da responsabilita' sanitaria. A tal fine il predetto contributo e' versato all'entrata del bilancio dello Stato per essere riassegnato al Fondo di garanzia. Il Ministero della salute con apposita convenzione affida alla Concessionaria servizi assicurativi pubblici (CONSAP) Spa la gestione delle risorse del Fondo di garanzia. \n 2. \n Con regolamento adottato con decreto del Ministro della salute, da emanare entro centoventi giorni dalla data di entrata in vigore della presente legge, di concerto con il Ministro dello sviluppo economico e con il Ministro e dell'economia e delle finanze, sentite la Conferenza permanente per i rapporti tra lo Stato, le regioni e le province autonome di\n\n[art. 10 L. 24/2017 - Obbligo di assicurazione | versione indicizzata al 05/11/2026]\nalute): \n «Art. 3 (Responsabilita' professionale dell'esercente le professioni sanitarie). - 1. L'esercente la professione sanitaria che nello svolgimento della propria attivita' si attiene a linee guida e buone pratiche accreditate dalla comunita' scientifica non risponde penalmente per colpa lieve. In tali casi resta comunque fermo l'obbligo di cui all' art. 2043 del codice civile . Il giudice, anche nella determinazione del risarcimento del danno, tiene debitamente conto della condotta di cui al primo periodo. \n 2. Con decreto del Presidente della Repubblica, adottato ai sensi dell' art. 17, comma 1, della legge 23 agosto 1988, n. 400 , da emanare entro il 30 giugno 2013, su proposta del Ministro della salute, di concerto con i Ministri dello sviluppo economico e dell'economia e delle finanze, sentite l'Associazione nazionale fra le imprese assicuratrici (ANIA), la Federazione nazionale degli ordini dei medici chirurghi e degli odontoiatri, nonche' le Federazioni nazionali degli ordini e dei collegi delle professioni sanitarie e le organizzazioni sindacali maggiormente\n\n[art. 15 L. 24/2017 | versione indicizzata al 05/11/2026]\nNomina dei consulenti tecnici d'ufficio e dei periti nei giudizi di responsabilita' sanitaria \n 1. \n Nei procedimenti civili e nei procedimenti penali aventi ad oggetto la responsabilita' sanitaria, l'autorita' giudiziaria affida l'espletamento della consulenza tecnica e della perizia a un medico specializzato in medicina legale e a uno o piu' specialisti nella disciplina che abbiano specifica e pratica conoscenza di quanto oggetto del procedimento, avendo cura che i soggetti da nominare, scelti tra gli iscritti negli albi di cui ai commi 2 e 3, non siano in posizione di conflitto di interessi nello specifico procedimento o in altri connessi e che i consulenti tecnici d'ufficio da nominare nell'ambito del procedimento di cui all'articolo 8, comma 1, siano in possesso di adeguate e comprovate competenze nell'ambito della conciliazione acquisite anche mediante specifici percorsi formativi. \n 2. \n Negli albi dei consulenti di cui all'articolo 13 delle disposizioni per l'attuazione del codice di procedura civile e disposizioni transitorie, di cui al regio decreto 18 dicembre 1941, n.\n\n[art. 12 L. 24/2017 - Azione diretta del soggetto danneggiato | versione indicizzata al 05/11/2026]\no dei requisiti minimi, non derogabili contrattualmente, stabiliti dal decreto di cui all'articolo 10, comma 6. \n 4. \n Nel giudizio promosso contro l'impresa di assicurazione della struttura sanitaria o sociosanitaria pubblica o privata a norma del comma 1 e' litisconsorte necessario la struttura medesima; nel giudizio promosso contro l'impresa di assicurazione dell'esercente la professione sanitaria a norma del comma 1 e' litisconsorte necessario l'esercente la professione sanitaria. L'impresa di assicurazione, l'esercente la professione sanitaria e il danneggiato hanno diritto di accesso alla documentazione della struttura relativa ai fatti dedotti in ogni fase della trattazione del sinistro. \n 5. \n L'azione diretta del danneggiato nei confronti dell'impresa di assicurazione e' soggetta al termine di prescrizione pari a quello dell'azione verso la struttura sanitaria o sociosanitaria pubblica o privata o l'esercente la professione sanitaria. \n 6. \n Le disposizioni del presente articolo si applicano a decorrere dalla data di entrata in vigore del decreto di cui al comma 6\n\n[art. 5 L. 24/2017 - Buone pratiche clinico-assistenziali e raccomandazioni previste dalle linee guida | versione indicizzata al 05/11/2026]\nciazioni tecnico-scientifiche di cui al comma 1, il decreto del Ministro della salute stabilisce: \n a) \n i requisiti minimi di rappresentativita' sul territorio nazionale; \n b) \n la costituzione mediante atto pubblico e le garanzie da prevedere nello statuto in riferimento al libero accesso dei professionisti aventi titolo e alla loro partecipazione alle decisioni, all'autonomia e all'indipendenza, all'assenza di scopo di lucro, alla pubblicazione nel sito istituzionale dei bilanci preventivi, dei consuntivi e degli incarichi retribuiti, alla dichiarazione e regolazione dei conflitti di interesse e all'individuazione di sistemi di verifica e controllo della qualita' della produzione tecnico-scientifica; \n c) \n le procedure di iscrizione all'elenco nonche' le verifiche sul mantenimento dei requisiti e le modalita' di sospensione o cancellazione dallo stesso. \n 3. \n Le linee guida e gli aggiornamenti delle stesse elaborati dai soggetti di cui al comma 1 sono integrati nel Sistema nazionale per le linee guida (SNLG), il quale e' disciplinato nei compiti e nelle funzioni con decreto del\n\n[art. 6 L. 24/2017 | versione indicizzata al 05/11/2026]\nResponsabilita' penale dell'esercente la professione sanitaria \n 1. \n Dopo l' articolo 590-quinquies del codice penale e' inserito il seguente: \n «Art. 590-sexies (Responsabilita' colposa per morte o lesioni personali in ambito sanitario). - Se i fatti di cui agli articoli 589 e 590 sono commessi nell'esercizio della professione sanitaria, si applicano le pene ivi previste salvo quanto disposto dal secondo comma. \n Qualora l'evento si sia verificato a causa di imperizia, la punibilita' e' esclusa quando sono rispettate le raccomandazioni previste dalle linee guida come definite e pubblicate ai sensi di legge ovvero, in mancanza di queste, le buone pratiche clinico-assistenziali, sempre che le raccomandazioni previste dalle predette linee guida risultino adeguate alle specificita' del caso concreto». \n 2. \n All' articolo 3 del decreto-legge 13 settembre 2012, n. 158 , convertito, con modificazioni, dalla legge 8 novembre 2012, n. 189, il comma 1 e' abrogato. \n Note all'art. 6: \n - Si riporta il testo dell' art. 590-quinquies del codice penale : \n «Art. 590-quinquies (Definizione di\n\n[art. 13 L. 24/2017 | versione indicizzata al 05/11/2026]\nObbligo di comunicazione all'esercente la professione sanitaria del giudizio basato sulla sua responsabilita' \n 1. \n Le strutture sanitarie e sociosanitarie di cui all'articolo 7, comma 1, e le imprese di assicurazione che prestano la copertura assicurativa nei confronti dei soggetti di cui all'articolo 10, commi 1 e 2, comunicano all'esercente la professione sanitaria l'instaurazione del giudizio promosso nei loro confronti dal danneggiato, entro quarantacinque giorni dalla ricezione della notifica dell'atto introduttivo, mediante posta elettronica certificata o lettera raccomandata con avviso di ricevimento contenente copia dell'atto introduttivo del giudizio. Le strutture sanitarie e sociosanitarie e le imprese di assicurazione entro quarantacinque giorni comunicano all'esercente la professione sanitaria, mediante posta elettronica certificata o lettera raccomandata con avviso di ricevimento, l'avvio di trattative stragiudiziali con il danneggiato, con invito a prendervi parte.\nL'omissione, la tardivita' o l'incompletezza delle comunicazioni di cui al presente comma preclude\n\n[art. 3 L. 24/2017 | versione indicizzata al 05/11/2026]\nOsservatorio nazionale delle buone pratiche sulla sicurezza nella sanita' \n 1. \n Entro tre mesi dalla data di entrata in vigore della presente legge, con decreto del Ministro della salute, previa intesa in sede di Conferenza permanente per i rapporti tra lo Stato, le regioni e le province autonome di Trento e di Bolzano, e' istituito, senza nuovi o maggiori oneri per la finanza pubblica, presso l'Agenzia nazionale per i servizi sanitari regionali (AGENAS), l'Osservatorio nazionale delle buone pratiche sulla sicurezza nella sanita', di seguito denominato «Osservatorio». \n 2. \n L'Osservatorio acquisisce dai Centri per la gestione del rischio sanitario e la sicurezza del paziente, di cui all'articolo 2, i dati regionali relativi ai rischi ed eventi avversi nonche' alle cause, all'entita', alla frequenza e all'onere finanziario del contenzioso e, anche mediante la predisposizione, con l'ausilio delle societa' scientifiche e delle associazioni tecnico-scientifiche delle professioni sanitarie di cui all'articolo 5, di linee di indirizzo, individua idonee misure per la prevenzione e la\n\n[art. 8 D.Lgs. 196/2003 - Allegato A.4 Regole deontologiche | versione indicizzata al 03/03/2026]\nel manifestare il proprio consenso ad un'indagine medica o epidemiologica, l'interessato e' richiesto di dichiarare se vuole conoscere o meno eventuali scoperte inattese che emergano a suo carico durante la ricerca. In caso positivo, i dati personali idonei a rivelare lo stato di salute possono essere resi noti all'interessato -o, in caso di impossibilita' fisica, incapacita' di agire o incapacita' di intendere o di volere dell'interessato, a chi ne esercita legalmente la rappresentanza, ovvero a un prossimo congiunto, a un familiare, a un convivente o unito civilmente ovvero a un fiduciario ai sensi dell'art. 4 della legge 22 dicembre 2017, n. 219 o, in loro assenza, al responsabile della struttura presso cui dimora l'interessato-, da parte di esercenti le professioni sanitarie ed organismi sanitari, solo per il tramite di un medico designato dall'interessato o dal titolare, fatta eccezione per i dati personali forniti in precedenza dal medesimo interessato. Il titolare, il responsabile o le persone designate possono autorizzare per iscritto esercenti le professioni sanitarie\n\n[art. 25 D.Lgs. 81/2008 - Obblighi del medico competente | versione indicizzata al 04/11/2026]\nivelli essenziali di assistenza (LEA), informando le lavoratrici e i lavoratori sulla loro finalita' e utilita', anche con il supporto di campagne informative a tale scopo promosse dal Ministero della salute; 65 \n b) \n programma ed effettua la sorveglianza sanitaria di cui all'articolo 41 attraverso protocolli sanitari definiti in funzione dei rischi specifici e tenendo in considerazione gli indirizzi scientifici piu' avanzati; \n c) \n istituisce, aggiorna e custodisce, sotto la propria responsabilita', una cartella sanitaria e di rischio per ogni lavoratore sottoposto a sorveglianza sanitaria; tale cartella e' conservata con salvaguardia del segreto professionale e, salvo il tempo strettamente necessario per l'esecuzione della sorveglianza sanitaria e la trascrizione dei relativi risultati, presso il luogo di custodia concordato al momento della nomina del medico competente; \n d) \n consegna al datore di lavoro, alla cessazione dell'incarico, la documentazione sanitaria in suo possesso, nel rispetto delle disposizioni di cui al decreto legislativo del 30 giugno 2003, n. 196 , e con\n\n[art. 243 D.Lgs. 81/2008 - Registro di esposizione e cartelle sanitarie | versione indicizzata al 04/11/2026]\n1. \n I lavoratori di cui all'articolo 242 sono iscritti in un registro nel quale e' riportata, per ciascuno di essi, l'attivita' svolta, l'agente l'agente cancerogeno, mutageno o la sostanza tossica per la riproduzione utilizzati e, ove noto, il valore dell'esposizione a tale agente o sostanza . Detto registro e' istituito ed aggiornato dal datore di lavoro che ne cura la tenuta per il tramite del medico competente. Il responsabile del servizio di prevenzione ed i rappresentanti per la sicurezza hanno accesso a detto registro. \n 2. \n Il medico competente, per ciascuno dei lavoratori di cui all'articolo 242, provvede ad istituire e aggiornare una cartella sanitaria e di rischio secondo quanto previsto dall'articolo 25, comma 1, lettera c). \n 3. \n Il datore di lavoro comunica ai lavoratori interessati, su richiesta, le relative annotazioni individuali contenute nel registro di cui al comma 1 e, tramite il medico competente, i dati della cartella sanitaria e di rischio. \n 4. \n In caso di cessazione del rapporto di lavoro, il datore di lavoro invia all'INAIL, per il tramite del medico\n\n[art. 41 D.Lgs. 81/2008 - Sorveglianza sanitaria | versione indicizzata al 04/11/2026]\niore ai sessanta giorni continuativi, qualora sia ritenuta necessaria dal medico competente al fine di verificare l'idoneita' alla mansione.\nQualora non ritenga necessario procedere alla visita, il medico competente e' tenuto a esprimere il giudizio di idoneita' alla mansione specifica. \n e-quater) \n visita medica, effettuata prima o durante il turno lavorativo, in presenza di ragionevole motivo di ritenere che il lavoratore si trovi sotto l'effetto conseguente all'uso di alcol o di sostanze stupefacenti o psicotrope, finalizzata alla verifica che il lavoratore non si trovi sotto l'effetto delle predette sostanze, per le attivita' lavorative ad elevato rischio infortuni individuate ai sensi dell' articolo 15 della legge 30 marzo 2001, n. 125 , e dell'articolo 125 del testo unico delle leggi in materia di disciplina degli stupefacenti e sostanze psicotrope, prevenzione, cura e riabilitazione dei relativi stati di tossicodipendenza, di cui al decreto del Presidente della Repubblica 9 ottobre 1990, n. 309 , nel rispetto delle disposizioni vigenti in materia di controlli relativi\n\n[art. 1880 D.Lgs. 66/2010 - Accertamento della dipendenza in caso di lesioni traumatiche da causa violenta | versione indicizzata al 30/10/2026]\nate entro due giorni dall'evento presso struttura sanitaria estera militare o civile . \n 2. \n Il giudizio di dipendenza di cui al comma 1 e' espresso sulla base di dati clinici rilevati e degli elementi e circostanze di fatto riportati nelle dichiarazioni a tale scopo formulate dal dirigente del servizio sanitario e dal Comandante del corpo e del reparto distaccato o dal capo del servizio presso il quale l'evento lesivo si e' verificato. \n 3. \n Il giudizio di cui al comma 1 deve essere espresso nel piu' breve tempo possibile e, comunque, durante la degenza dell'infermo. \n 4. \n Le complicanze e l'eventuale decesso, sopraggiunti durante il ricovero in uno dei suddetti luoghi di cura, devono formare oggetto di nuovo giudizio del direttore del luogo di cura, all'atto della dimissione o del decesso. \n 5. \n Delle conclusioni diagnostiche e medico legali e del relativo giudizio deve essere data partecipazione all'interessato. \n 6. \n In caso di non accettazione, viene eseguita, a domanda dell'interessato, la normale procedura di riconoscimento della dipendenza da causa di servizio di cui al\n\n[art. 242 D.Lgs. 81/2008 - Accertamenti sanitari e norme preventive e protettive specifiche | versione indicizzata al 04/11/2026]\n6; \n b) \n ove sia tecnicamente possibile, una misurazione della concentrazione dell'agente in aria e comunque dell'esposizione all'agente, considerando tutte le circostanze e le vie di esposizione possibilmente rilevanti per verificare l'efficacia delle misure adottate. \n 6. \n Il medico competente fornisce ai lavoratori adeguate informazioni sulla sorveglianza sanitaria cui sono sottoposti e, ove ne ricorrano le condizioni, segnala la necessita' che la stessa prosegua anche dopo che e' cessata l'esposizione, per il periodo di tempo che ritiene necessario per la tutela della salute del lavoratore interessato. Il medico competente fornisce, altresi', al lavoratore indicazioni riguardo all'opportunita' di sottoporsi ad accertamenti sanitari, anche dopo la cessazione dell'attivita' lavorativa, sulla base dello stato di salute del medesimo e dell'evoluzione delle conoscenze scientifiche.",
+                    "unit": "unicode_code_point",
+                    "source": {
+                      "schema_version": 2,
+                      "source_id": "legal_authority:b8a1caff24b2a37f7a2a93c116b690afae19b10a072b49e6112717220a90f143:6c44f03192fd8db4ab7bd462d420d5b80fa4fdc9da96ddba975cb9cc12af9a03",
+                      "origin": "legal_authority",
+                      "name": null,
+                      "document": null,
+                      "page": null,
+                      "original_sha256": null,
+                      "text_sha256": "6c44f03192fd8db4ab7bd462d420d5b80fa4fdc9da96ddba975cb9cc12af9a03",
+                      "text_span": {
+                        "start": 0,
+                        "end": 23438,
+                        "unit": "unicode_code_point"
+                      },
+                      "source_span": null,
+                      "unit_kind": "provided_text",
+                      "scope_bound": true,
+                      "voice": null,
+                      "effective_on": null,
+                      "confidential": false,
+                      "verified_ingress": true,
+                      "uncertain_transcription": false,
+                      "semantic_verdict": null
+                    },
+                    "structural_verdict": "verified",
+                    "semantic_verdict": "not_evaluated",
+                    "applicability": "unknown",
+                    "locator_kind": "provided_text",
+                    "page_span": null,
+                    "original_byte_span": null
+                  },
+                  {
+                    "id": "citation:51e504bed710a0a75b175b202a1a3274d6d6bbefeccac89d6678e9f8a618ad59",
+                    "source_id": "legal_authority:9a80f573ac1e7543035b2c7dc5c5b8cc50f53767dca103ee30c078181fa012f5:883b6203bf72463ce62e38ac843a8be669018061e148bf1c0df09de46166fbce",
+                    "start": 0,
+                    "end": 241,
+                    "quote": "Il debitore che non esegue esattamente la prestazione dovuta e' tenuto al risarcimento del danno, se non prova che l'inadempimento o il ritardo e' stato determinato da impossibilita' della prestazione derivante da causa a lui non imputabile.",
+                    "unit": "unicode_code_point",
+                    "source": {
+                      "schema_version": 2,
+                      "source_id": "legal_authority:9a80f573ac1e7543035b2c7dc5c5b8cc50f53767dca103ee30c078181fa012f5:883b6203bf72463ce62e38ac843a8be669018061e148bf1c0df09de46166fbce",
+                      "origin": "legal_authority",
+                      "name": "art. 1218 c.c.",
+                      "document": null,
+                      "page": null,
+                      "original_sha256": null,
+                      "text_sha256": "883b6203bf72463ce62e38ac843a8be669018061e148bf1c0df09de46166fbce",
+                      "text_span": {
+                        "start": 0,
+                        "end": 241,
+                        "unit": "unicode_code_point"
+                      },
+                      "source_span": null,
+                      "unit_kind": "article_text",
+                      "scope_bound": true,
+                      "voice": "legislatore",
+                      "effective_on": null,
+                      "confidential": false,
+                      "verified_ingress": true,
+                      "uncertain_transcription": false,
+                      "semantic_verdict": null
+                    },
+                    "structural_verdict": "verified",
+                    "semantic_verdict": "not_evaluated",
+                    "applicability": "unknown",
+                    "locator_kind": "article_text",
+                    "page_span": null,
+                    "original_byte_span": null
+                  },
+                  {
+                    "id": "citation:7cdcc0c5b57ad12ccba7f46f4d0d4b0ccee4354dd01f6911c84ce4acca3082fc",
+                    "source_id": "legal_authority:a975f8ff501e3b597629fae77620f7ec9f73dfdfb3e30ccfa0f3465463894af3:f746676ddd32442975ce3eee2b35b9b8ec6baac757fef54e567d45204da3f1c6",
+                    "start": 0,
+                    "end": 169,
+                    "quote": "Salva diversa volonta' delle parti, il debitore che nell'adempimento dell'obbligazione si vale dell'opera di terzi, risponde anche dei fatti dolosi o colposi di costoro.",
+                    "unit": "unicode_code_point",
+                    "source": {
+                      "schema_version": 2,
+                      "source_id": "legal_authority:a975f8ff501e3b597629fae77620f7ec9f73dfdfb3e30ccfa0f3465463894af3:f746676ddd32442975ce3eee2b35b9b8ec6baac757fef54e567d45204da3f1c6",
+                      "origin": "legal_authority",
+                      "name": "art. 1228 c.c.",
+                      "document": null,
+                      "page": null,
+                      "original_sha256": null,
+                      "text_sha256": "f746676ddd32442975ce3eee2b35b9b8ec6baac757fef54e567d45204da3f1c6",
+                      "text_span": {
+                        "start": 0,
+                        "end": 169,
+                        "unit": "unicode_code_point"
+                      },
+                      "source_span": null,
+                      "unit_kind": "article_text",
+                      "scope_bound": true,
+                      "voice": "legislatore",
+                      "effective_on": null,
+                      "confidential": false,
+                      "verified_ingress": true,
+                      "uncertain_transcription": false,
+                      "semantic_verdict": null
+                    },
+                    "structural_verdict": "verified",
+                    "semantic_verdict": "not_evaluated",
+                    "applicability": "unknown",
+                    "locator_kind": "article_text",
+                    "page_span": null,
+                    "original_byte_span": null
+                  },
+                  {
+                    "id": "citation:7f348d1b159c669d0381f5ea52c5928402511aa6190ef3fa7c57b41fe53323b4",
+                    "source_id": "legal_authority:86d789b7d1cc8bc24fd5e93162b5fb06e63242e776a3ef0c74b2f73e1b8dd33a:7020395701d43b02546ada3c74622346a45af2b2f09fdcf27a9ec3d7d965ccab",
+                    "start": 0,
+                    "end": 134,
+                    "quote": "Qualunque fatto doloso o colposo, che cagiona ad altri un danno ingiusto, obbliga colui che ha commesso il fatto a risarcire il danno.",
+                    "unit": "unicode_code_point",
+                    "source": {
+                      "schema_version": 2,
+                      "source_id": "legal_authority:86d789b7d1cc8bc24fd5e93162b5fb06e63242e776a3ef0c74b2f73e1b8dd33a:7020395701d43b02546ada3c74622346a45af2b2f09fdcf27a9ec3d7d965ccab",
+                      "origin": "legal_authority",
+                      "name": "art. 2043 c.c.",
+                      "document": null,
+                      "page": null,
+                      "original_sha256": null,
+                      "text_sha256": "7020395701d43b02546ada3c74622346a45af2b2f09fdcf27a9ec3d7d965ccab",
+                      "text_span": {
+                        "start": 0,
+                        "end": 134,
+                        "unit": "unicode_code_point"
+                      },
+                      "source_span": null,
+                      "unit_kind": "article_text",
+                      "scope_bound": true,
+                      "voice": "legislatore",
+                      "effective_on": null,
+                      "confidential": false,
+                      "verified_ingress": true,
+                      "uncertain_transcription": false,
+                      "semantic_verdict": null
+                    },
+                    "structural_verdict": "verified",
+                    "semantic_verdict": "not_evaluated",
+                    "applicability": "unknown",
+                    "locator_kind": "article_text",
+                    "page_span": null,
+                    "original_byte_span": null
+                  }
+                ],
+                "snapshot_sha256": "bd3d2035bf13183759867a592581872362afc70eb8261c81819d371ce4178ccb",
+                "legal_qualification": false
+              },
+              "legal_qualification": false
+            }
+          }
+        ],
+        [
+          79.53,
+          {
+            "type": "done"
+          }
+        ]
+      ],
+      "first_event": 0.0,
+      "first_text": 53.28,
+      "seconds": 79.5
+    },
+    {
+      "question": "Alla data 2020-01-01 quale testo risulta disponibile per art. 1325 c.c.? Indica la fonte, senza certificare applicabilità al caso.",
+      "status_code": 200,
+      "text": "Alla data 2020-01-01, per l'art. 1325 c.c. risulta disponibile il seguente testo (fonte: Normattiva, versione del testo verificata al 2020-01-01):\n\n«I requisiti del contratto sono:\n1) l'accordo delle parti;\n2) la causa;\n3) l'oggetto;\n4) la forma, quando risulta che è prescritta dalla legge sotto pena di nullità.»\n\nFonte: [Normattiva – art. 1325 c.c.](https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262:2~art1325!vig=2020-01-01)\n\nSi tratta del testo del codice civile vigente alla data indicata; la vigenza del testo è distinta dall'applicabilità al caso concreto, per la quale resta da verificare l'eventuale disciplina transitoria o deroghe.",
+      "statuses": [
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "consult_sources",
+          "label": "Consulto le fonti",
+          "detail": "",
+          "quiet": false
+        },
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "norms",
+          "label": "Preparo i riferimenti normativi",
+          "detail": "",
+          "quiet": false
+        }
+      ],
+      "ui": [
+        {
+          "type": "ui",
+          "component": "norms",
+          "props": {
+            "title": "Norme utilizzate",
+            "norms": [
+              {
+                "ref": "art. 1325 c.c.",
+                "rubrica": "Indicazione dei requisiti",
+                "act": "REGIO DECRETO 16 marzo 1942, n. 262",
+                "origin": "citata nella richiesta",
+                "summary": "L'articolo elenca i quattro requisiti essenziali per la validità di ogni contratto: l'accordo delle parti, la causa, l'oggetto e la forma, quest'ultima solo se prescritta dalla legge a pena di nullità.",
+                "link": "La richiesta riguarda esclusivamente l'identificazione del testo normativo vigente alla data del 2020-01-01. Non vi sono fatti concreti del caso (come stipula, oggetto o forma) su cui applicare i requisiti, ma solo la verifica della fonte di diritto applicabile in quel momento.",
+                "why": "È la norma direttamente indicata nella richiesta per verificare lo stato del testo legislativo alla data specifica. Non si tratta di una norma vicine perché è l'unica fonte primaria per i requisiti contrattuali generali nel codice civile.",
+                "fit": "full",
+                "text": "I requisiti del contratto sono: \n 1) l'accordo delle parti; \n 2) la causa; \n 3) l'oggetto; \n 4) la forma, quando risulta che è prescritta dalla legge sotto pena di nullità.",
+                "vigenza": "2020-01-01",
+                "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262:2~art1325!vig=2020-01-01"
+              }
+            ],
+            "discarded": [],
+            "digest": "[Norme spiegate: art. 1325 c.c.]\n- art. 1325 c.c.: La richiesta riguarda esclusivamente l'identificazione del testo normativo vigente alla data del 2020-01-01. Non vi sono fatti concreti del caso (come stipula, oggetto o forma) su cui applicare i requisiti, ma solo la verifica della fonte di diritto applicabile in quel momento."
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "reviewed_text_sha256": "987ceafbd6f428fc82672be6cd1821f1e043bbb19744df58878f0d95fe236c0f",
+          "claims": [
+            {
+              "claim": "Alla data 2020-01-01, per l'art. 1325 c.c. risulta disponibile il seguente testo (fonte: Normattiva, versione del testo verificata al 2020-01-01):",
+              "status": "traceable",
+              "source_ids": [
+                "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2"
+              ],
+              "citation_ids": [
+                "citation:47e4e9b0b21b76f1c30ba776da1ccbc6238d5a6c70db75f601babfaeb85e5189"
+              ],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "«I requisiti del contratto sono:\n1) l'accordo delle parti;\n2) la causa;\n3) l'oggetto;\n4) la forma, quando risulta che è prescritta dalla legge sotto pena di nullità.»",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "Fonte: [Normattiva – art. 1325 c.c.](https://www.",
+              "status": "traceable",
+              "source_ids": [
+                "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2"
+              ],
+              "citation_ids": [
+                "citation:47e4e9b0b21b76f1c30ba776da1ccbc6238d5a6c70db75f601babfaeb85e5189"
+              ],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "normattiva.",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "it/uri-res/N2Ls?",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "urn:nir:stato:regio.",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "decreto:1942-03-16;",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "262:2~art1325!",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "vig=2020-01-01)",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "Si tratta del testo del codice civile vigente alla data indicata;",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "la vigenza del testo è distinta dall'applicabilità al caso concreto, per la quale resta da verificare l'eventuale disciplina transitoria o deroghe.",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            }
+          ],
+          "pack": {
+            "schema": 1,
+            "sources": [
+              {
+                "schema_version": 2,
+                "source_id": "request:e13f5c700ce0a282ef7c1ea1c4cb28a645abead7e3c14a6477d749aafc998270:741894fcc4497900c32080131a77155bed8f2e5466bc0834a780e74f647d7e5f",
+                "origin": "request",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "741894fcc4497900c32080131a77155bed8f2e5466bc0834a780e74f647d7e5f",
+                "text_span": {
+                  "start": 0,
+                  "end": 130,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": false,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:0cb68153bfcea10ea48fee14be76e8211103585fda8be537856667f210a500f6:f9bf82b1337f2d9069dca8adef96ed79fd9a567c0d3cf0218be1a2a3ddddb5c1",
+                "origin": "legal_authority",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "f9bf82b1337f2d9069dca8adef96ed79fd9a567c0d3cf0218be1a2a3ddddb5c1",
+                "text_span": {
+                  "start": 0,
+                  "end": 719,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:0cb68153bfcea10ea48fee14be76e8211103585fda8be537856667f210a500f6:ddb831b1b3cf91a6e112cdf200a60c132291e188dbe1cef599983e01be72822c",
+                "origin": "legal_authority",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "ddb831b1b3cf91a6e112cdf200a60c132291e188dbe1cef599983e01be72822c",
+                "text_span": {
+                  "start": 0,
+                  "end": 20888,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                "origin": "legal_authority",
+                "name": "art. 1325 c.c.",
+                "document": null,
+                "page": null,
+                "original_sha256": "7ea4a8642f2a3c44a65fad056d68cc69eae71c16e184853d814c569ad092c2cf",
+                "text_sha256": "2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                "text_span": {
+                  "start": 0,
+                  "end": 172,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "article_text",
+                "scope_bound": true,
+                "voice": "legislatore",
+                "effective_on": "2020-01-01",
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              }
+            ],
+            "citations": [
+              {
+                "id": "citation:47e4e9b0b21b76f1c30ba776da1ccbc6238d5a6c70db75f601babfaeb85e5189",
+                "source_id": "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                "start": 0,
+                "end": 172,
+                "quote": "I requisiti del contratto sono: \n 1) l'accordo delle parti; \n 2) la causa; \n 3) l'oggetto; \n 4) la forma, quando risulta che è prescritta dalla legge sotto pena di nullità.",
+                "unit": "unicode_code_point",
+                "source": {
+                  "schema_version": 2,
+                  "source_id": "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                  "origin": "legal_authority",
+                  "name": "art. 1325 c.c.",
+                  "document": null,
+                  "page": null,
+                  "original_sha256": "7ea4a8642f2a3c44a65fad056d68cc69eae71c16e184853d814c569ad092c2cf",
+                  "text_sha256": "2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                  "text_span": {
+                    "start": 0,
+                    "end": 172,
+                    "unit": "unicode_code_point"
+                  },
+                  "source_span": null,
+                  "unit_kind": "article_text",
+                  "scope_bound": true,
+                  "voice": "legislatore",
+                  "effective_on": "2020-01-01",
+                  "confidential": false,
+                  "verified_ingress": true,
+                  "uncertain_transcription": false,
+                  "semantic_verdict": null
+                },
+                "structural_verdict": "verified",
+                "semantic_verdict": "not_evaluated",
+                "applicability": "unknown",
+                "locator_kind": "article_text",
+                "page_span": null,
+                "original_byte_span": null
+              }
+            ],
+            "snapshot_sha256": "7b359ec6887ce37c0410164f59606c3da3ab2e108fa4a789b0627ee9a875ca5c",
+            "legal_qualification": false
+          },
+          "legal_qualification": false
+        }
+      ],
+      "tools": [],
+      "errors": [],
+      "timeline": [
+        [
+          0.01,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          2.29,
+          {
+            "type": "status",
+            "kind": "consult_sources",
+            "label": "Consulto le fonti",
+            "detail": "",
+            "quiet": false
+          }
+        ],
+        [
+          4.84,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          44.73,
+          {
+            "type": "status",
+            "kind": "norms",
+            "label": "Preparo i riferimenti normativi",
+            "detail": "",
+            "quiet": false
+          }
+        ],
+        [
+          53.2,
+          {
+            "type": "ui",
+            "component": "norms",
+            "props": {
+              "title": "Norme utilizzate",
+              "norms": [
+                {
+                  "ref": "art. 1325 c.c.",
+                  "rubrica": "Indicazione dei requisiti",
+                  "act": "REGIO DECRETO 16 marzo 1942, n. 262",
+                  "origin": "citata nella richiesta",
+                  "summary": "L'articolo elenca i quattro requisiti essenziali per la validità di ogni contratto: l'accordo delle parti, la causa, l'oggetto e la forma, quest'ultima solo se prescritta dalla legge a pena di nullità.",
+                  "link": "La richiesta riguarda esclusivamente l'identificazione del testo normativo vigente alla data del 2020-01-01. Non vi sono fatti concreti del caso (come stipula, oggetto o forma) su cui applicare i requisiti, ma solo la verifica della fonte di diritto applicabile in quel momento.",
+                  "why": "È la norma direttamente indicata nella richiesta per verificare lo stato del testo legislativo alla data specifica. Non si tratta di una norma vicine perché è l'unica fonte primaria per i requisiti contrattuali generali nel codice civile.",
+                  "fit": "full",
+                  "text": "I requisiti del contratto sono: \n 1) l'accordo delle parti; \n 2) la causa; \n 3) l'oggetto; \n 4) la forma, quando risulta che è prescritta dalla legge sotto pena di nullità.",
+                  "vigenza": "2020-01-01",
+                  "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262:2~art1325!vig=2020-01-01"
+                }
+              ],
+              "discarded": [],
+              "digest": "[Norme spiegate: art. 1325 c.c.]\n- art. 1325 c.c.: La richiesta riguarda esclusivamente l'identificazione del testo normativo vigente alla data del 2020-01-01. Non vi sono fatti concreti del caso (come stipula, oggetto o forma) su cui applicare i requisiti, ma solo la verifica della fonte di diritto applicabile in quel momento."
+            }
+          }
+        ],
+        [
+          53.2,
+          {
+            "type": "evidence",
+            "audit": {
+              "reviewed_text_sha256": "987ceafbd6f428fc82672be6cd1821f1e043bbb19744df58878f0d95fe236c0f",
+              "claims": [
+                {
+                  "claim": "Alla data 2020-01-01, per l'art. 1325 c.c. risulta disponibile il seguente testo (fonte: Normattiva, versione del testo verificata al 2020-01-01):",
+                  "status": "traceable",
+                  "source_ids": [
+                    "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2"
+                  ],
+                  "citation_ids": [
+                    "citation:47e4e9b0b21b76f1c30ba776da1ccbc6238d5a6c70db75f601babfaeb85e5189"
+                  ],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "«I requisiti del contratto sono:\n1) l'accordo delle parti;\n2) la causa;\n3) l'oggetto;\n4) la forma, quando risulta che è prescritta dalla legge sotto pena di nullità.»",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "Fonte: [Normattiva – art. 1325 c.c.](https://www.",
+                  "status": "traceable",
+                  "source_ids": [
+                    "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2"
+                  ],
+                  "citation_ids": [
+                    "citation:47e4e9b0b21b76f1c30ba776da1ccbc6238d5a6c70db75f601babfaeb85e5189"
+                  ],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "normattiva.",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "it/uri-res/N2Ls?",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "urn:nir:stato:regio.",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "decreto:1942-03-16;",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "262:2~art1325!",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "vig=2020-01-01)",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "Si tratta del testo del codice civile vigente alla data indicata;",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "la vigenza del testo è distinta dall'applicabilità al caso concreto, per la quale resta da verificare l'eventuale disciplina transitoria o deroghe.",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                }
+              ],
+              "pack": {
+                "schema": 1,
+                "sources": [
+                  {
+                    "schema_version": 2,
+                    "source_id": "request:e13f5c700ce0a282ef7c1ea1c4cb28a645abead7e3c14a6477d749aafc998270:741894fcc4497900c32080131a77155bed8f2e5466bc0834a780e74f647d7e5f",
+                    "origin": "request",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "741894fcc4497900c32080131a77155bed8f2e5466bc0834a780e74f647d7e5f",
+                    "text_span": {
+                      "start": 0,
+                      "end": 130,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": false,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:0cb68153bfcea10ea48fee14be76e8211103585fda8be537856667f210a500f6:f9bf82b1337f2d9069dca8adef96ed79fd9a567c0d3cf0218be1a2a3ddddb5c1",
+                    "origin": "legal_authority",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "f9bf82b1337f2d9069dca8adef96ed79fd9a567c0d3cf0218be1a2a3ddddb5c1",
+                    "text_span": {
+                      "start": 0,
+                      "end": 719,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:0cb68153bfcea10ea48fee14be76e8211103585fda8be537856667f210a500f6:ddb831b1b3cf91a6e112cdf200a60c132291e188dbe1cef599983e01be72822c",
+                    "origin": "legal_authority",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "ddb831b1b3cf91a6e112cdf200a60c132291e188dbe1cef599983e01be72822c",
+                    "text_span": {
+                      "start": 0,
+                      "end": 20888,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                    "origin": "legal_authority",
+                    "name": "art. 1325 c.c.",
+                    "document": null,
+                    "page": null,
+                    "original_sha256": "7ea4a8642f2a3c44a65fad056d68cc69eae71c16e184853d814c569ad092c2cf",
+                    "text_sha256": "2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                    "text_span": {
+                      "start": 0,
+                      "end": 172,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "article_text",
+                    "scope_bound": true,
+                    "voice": "legislatore",
+                    "effective_on": "2020-01-01",
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  }
+                ],
+                "citations": [
+                  {
+                    "id": "citation:47e4e9b0b21b76f1c30ba776da1ccbc6238d5a6c70db75f601babfaeb85e5189",
+                    "source_id": "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                    "start": 0,
+                    "end": 172,
+                    "quote": "I requisiti del contratto sono: \n 1) l'accordo delle parti; \n 2) la causa; \n 3) l'oggetto; \n 4) la forma, quando risulta che è prescritta dalla legge sotto pena di nullità.",
+                    "unit": "unicode_code_point",
+                    "source": {
+                      "schema_version": 2,
+                      "source_id": "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                      "origin": "legal_authority",
+                      "name": "art. 1325 c.c.",
+                      "document": null,
+                      "page": null,
+                      "original_sha256": "7ea4a8642f2a3c44a65fad056d68cc69eae71c16e184853d814c569ad092c2cf",
+                      "text_sha256": "2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                      "text_span": {
+                        "start": 0,
+                        "end": 172,
+                        "unit": "unicode_code_point"
+                      },
+                      "source_span": null,
+                      "unit_kind": "article_text",
+                      "scope_bound": true,
+                      "voice": "legislatore",
+                      "effective_on": "2020-01-01",
+                      "confidential": false,
+                      "verified_ingress": true,
+                      "uncertain_transcription": false,
+                      "semantic_verdict": null
+                    },
+                    "structural_verdict": "verified",
+                    "semantic_verdict": "not_evaluated",
+                    "applicability": "unknown",
+                    "locator_kind": "article_text",
+                    "page_span": null,
+                    "original_byte_span": null
+                  }
+                ],
+                "snapshot_sha256": "7b359ec6887ce37c0410164f59606c3da3ab2e108fa4a789b0627ee9a875ca5c",
+                "legal_qualification": false
+              },
+              "legal_qualification": false
+            }
+          }
+        ],
+        [
+          53.2,
+          {
+            "type": "done"
+          }
+        ]
+      ],
+      "first_event": 0.01,
+      "first_text": 44.72,
+      "seconds": 53.2
+    },
+    {
+      "question": "Alla data 1800-01-01 puoi confermare il testo vigente di art. 1325 c.c.? Non sostituire una versione mancante con il testo attuale.",
+      "status_code": 200,
+      "text": "La versione dell'art. 1325 c.c. al 01/01/1800 non è verificata nelle fonti disponibili.",
+      "statuses": [
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "consult_sources",
+          "label": "Consulto le fonti",
+          "detail": "",
+          "quiet": false
+        },
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "reply_check",
+          "label": "Controllo la risposta e le fonti",
+          "detail": "",
+          "quiet": false
+        },
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        }
+      ],
+      "ui": [],
+      "evidence": [
+        {
+          "reviewed_text_sha256": "f190ef84d10e286f7b46e5a542a17ad1874c6fd790b4cf5a0245c2d5a9c0eaf4",
+          "claims": [
+            {
+              "claim": "La versione dell'art. 1325 c.c. al 01/01/1800 non è verificata nelle fonti disponibili.",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            }
+          ],
+          "pack": {
+            "schema": 1,
+            "sources": [
+              {
+                "schema_version": 2,
+                "source_id": "request:90d76c9c9294d33cc31b74b7f88470c7bcee34ccdf7743a251fe12a459aaba69:ab855b53b7ed47c2c1805b0a62d271b2a5377b8fdbc19165bac70322e408182a",
+                "origin": "request",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "ab855b53b7ed47c2c1805b0a62d271b2a5377b8fdbc19165bac70322e408182a",
+                "text_span": {
+                  "start": 0,
+                  "end": 131,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": false,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:e712d8975e3f563280278b1620739f7053e70e0895dfdadd81b8a13f552bddb9:016d6b88cdc5eee9943f7070e587bcf3f6a2a5c567fd880c05341885b3ae7571",
+                "origin": "legal_authority",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "016d6b88cdc5eee9943f7070e587bcf3f6a2a5c567fd880c05341885b3ae7571",
+                "text_span": {
+                  "start": 0,
+                  "end": 437,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              }
+            ],
+            "citations": [],
+            "snapshot_sha256": "3046df44ef22ff44e8b9e0f9932033d0d441beb4ee7d974bc518e062eefcc30d",
+            "legal_qualification": false
+          },
+          "legal_qualification": false
+        }
+      ],
+      "tools": [],
+      "errors": [],
+      "timeline": [
+        [
+          0.0,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          2.01,
+          {
+            "type": "status",
+            "kind": "consult_sources",
+            "label": "Consulto le fonti",
+            "detail": "",
+            "quiet": false
+          }
+        ],
+        [
+          3.92,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          18.38,
+          {
+            "type": "status",
+            "kind": "reply_check",
+            "label": "Controllo la risposta e le fonti",
+            "detail": "",
+            "quiet": false
+          }
+        ],
+        [
+          18.39,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          20.36,
+          {
+            "type": "evidence",
+            "audit": {
+              "reviewed_text_sha256": "f190ef84d10e286f7b46e5a542a17ad1874c6fd790b4cf5a0245c2d5a9c0eaf4",
+              "claims": [
+                {
+                  "claim": "La versione dell'art. 1325 c.c. al 01/01/1800 non è verificata nelle fonti disponibili.",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                }
+              ],
+              "pack": {
+                "schema": 1,
+                "sources": [
+                  {
+                    "schema_version": 2,
+                    "source_id": "request:90d76c9c9294d33cc31b74b7f88470c7bcee34ccdf7743a251fe12a459aaba69:ab855b53b7ed47c2c1805b0a62d271b2a5377b8fdbc19165bac70322e408182a",
+                    "origin": "request",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "ab855b53b7ed47c2c1805b0a62d271b2a5377b8fdbc19165bac70322e408182a",
+                    "text_span": {
+                      "start": 0,
+                      "end": 131,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": false,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:e712d8975e3f563280278b1620739f7053e70e0895dfdadd81b8a13f552bddb9:016d6b88cdc5eee9943f7070e587bcf3f6a2a5c567fd880c05341885b3ae7571",
+                    "origin": "legal_authority",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "016d6b88cdc5eee9943f7070e587bcf3f6a2a5c567fd880c05341885b3ae7571",
+                    "text_span": {
+                      "start": 0,
+                      "end": 437,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  }
+                ],
+                "citations": [],
+                "snapshot_sha256": "3046df44ef22ff44e8b9e0f9932033d0d441beb4ee7d974bc518e062eefcc30d",
+                "legal_qualification": false
+              },
+              "legal_qualification": false
+            }
+          }
+        ],
+        [
+          20.36,
+          {
+            "type": "done"
+          }
+        ]
+      ],
+      "first_event": 0.0,
+      "first_text": 20.36,
+      "seconds": 20.4
+    }
+  ],
+  "routes": {
+    "/v1/tools": 200,
+    "/v1/schema": 200
+  },
+  "metrics": [
+    {
+      "ts": "2026-11-05T18:47:03+00:00",
+      "session": "rfc035-0",
+      "run": "f64751e71d23",
+      "outcome": "done",
+      "durationS": 78.25,
+      "steps": 3,
+      "promptTokens": 42634,
+      "completionTokens": 1746,
+      "searches": 0,
+      "resampled": 0,
+      "idle": 0,
+      "followUps": [
+        "reply_provenance"
+      ],
+      "repairAttempts": {
+        "reply_provenance": 2
+      },
+      "norms": 3,
+      "cachedTokens": 26846,
+      "sourceConflicts": 0,
+      "semanticAudit": {
+        "sampled": 0,
+        "notSampled": 3,
+        "evidenceComplete": false,
+        "sourceChars": 26855,
+        "sourceCount": 3,
+        "skippedEvidence": 1,
+        "qualified": false
+      },
+      "legalRetrieval": {
+        "branches": 3,
+        "resolvedHints": 1,
+        "unresolvedHints": 0,
+        "candidates": 20,
+        "degradedBranches": 0
+      },
+      "preflight": {
+        "intentMs": 1070,
+        "intentPromptTokens": 1214,
+        "intentCompletionTokens": 20,
+        "admissionMs": 204
+      },
+      "promptMs": 19685,
+      "predictedMs": 57475
+    },
+    {
+      "ts": "2026-11-05T18:47:56+00:00",
+      "session": "rfc035-1",
+      "run": "8dee4e48ea98",
+      "outcome": "done",
+      "durationS": 50.91,
+      "steps": 1,
+      "promptTokens": 20676,
+      "completionTokens": 778,
+      "searches": 0,
+      "resampled": 0,
+      "idle": 0,
+      "norms": 1,
+      "cachedTokens": 0,
+      "sourceConflicts": 0,
+      "semanticAudit": {
+        "entailed": 1,
+        "contradicted": 0,
+        "insufficient": 1,
+        "conflict": 0,
+        "sampled": 3,
+        "notSampled": 3,
+        "invalidQuotes": 1,
+        "invalidRows": 0,
+        "invalid": 1,
+        "qualified": false,
+        "evidenceComplete": true,
+        "sourceChars": 21737,
+        "sourceCount": 3,
+        "latencyMs": 16483
+      },
+      "legalRetrieval": {
+        "branches": 3,
+        "resolvedHints": 1,
+        "unresolvedHints": 0,
+        "candidates": 20,
+        "degradedBranches": 0
+      },
+      "preflight": {
+        "intentMs": 2281,
+        "intentPromptTokens": 1219,
+        "intentCompletionTokens": 20,
+        "admissionMs": 4
+      },
+      "promptMs": 24789,
+      "predictedMs": 25442
+    },
+    {
+      "ts": "2026-11-05T18:48:16+00:00",
+      "session": "rfc035-2",
+      "run": "f2121b45f738",
+      "outcome": "done",
+      "durationS": 18.35,
+      "steps": 2,
+      "promptTokens": 14458,
+      "completionTokens": 277,
+      "searches": 0,
+      "resampled": 0,
+      "idle": 0,
+      "followUps": [
+        "reply_provenance"
+      ],
+      "repairAttempts": {
+        "reply_provenance": 1
+      },
+      "cachedTokens": 7020,
+      "sourceConflicts": 0,
+      "semanticAudit": {
+        "sampled": 0,
+        "notSampled": 0,
+        "evidenceComplete": true,
+        "sourceChars": 568,
+        "sourceCount": 2,
+        "skippedEvidence": 0,
+        "qualified": false
+      },
+      "legalRetrieval": {
+        "branches": 3,
+        "resolvedHints": 0,
+        "unresolvedHints": 1,
+        "candidates": 0,
+        "degradedBranches": 0
+      },
+      "preflight": {
+        "intentMs": 1998,
+        "intentPromptTokens": 1219,
+        "intentCompletionTokens": 11,
+        "admissionMs": 7
+      },
+      "promptMs": 9222,
+      "predictedMs": 8862
+    }
+  ],
+  "passed_transport": true
+}

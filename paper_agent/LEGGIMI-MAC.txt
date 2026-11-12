@@ -1,0 +1,62 @@
+DAYLEX PER MAC: COME FARE LA BUILD
+==================================
+
+Per fare la build servono Xcode, Node.js e npm su un Mac aggiornato, più una connessione a internet.
+Il runtime Node incluso deve supportare tutte le architetture dell'app: lo script lo verifica e si ferma
+se non è universale. Sul Mac che usa WhatsApp serve Google Chrome installato.
+
+1. Installa Xcode dall'App Store (è gratuito ma pesa molti GB). Aprilo una volta e aspetta che finisca
+   di installare i componenti.
+
+2. Scompatta questo zip, per esempio nella cartella Documenti.
+
+3. Apri il Terminale (Applicazioni > Utility > Terminale), scrivi "bash " (con lo spazio), trascina
+   nella finestra il file build_macos.sh e premi Invio.
+
+   La prima volta lo script:
+   - accetta la licenza di Xcode (chiede la password del Mac);
+   - scarica Flutter in ~/development/flutter;
+   - compila l'app, rifirma i componenti interni e verifica l'app, il DMG e lo zip;
+   - crea dist/Daylex.dmg (prima installazione) e dist/daylex-macos-X.Y.Z-bBUILD.zip
+     (l'aggiornamento automatico, vedi sotto), stampando i nuovi codici SHA-256.
+   Ci mette una decina di minuti. Le volte successive è molto più veloce.
+
+   Se lo script dice che serve CocoaPods, esegui i due comandi che stampa e rilancialo.
+
+4. Apri dist/Daylex.dmg e trascina Daylex nella cartella Applicazioni.
+
+5. Apri Daylex, vai in Impostazioni > Agente > Chiave di accesso > Inserisci e incolla la chiave dlx_...
+   che ti è stata data.
+
+
+PER GLI ALTRI MAC (gli avvocati)
+--------------------------------
+Manda loro il file Daylex.dmg e la loro chiave su canali diversi. La firma ad hoc verificata non
+equivale alla firma Developer ID con notarizzazione: macOS può bloccare l'avvio al primo uso.
+Se compare l'opzione, l'utente può autorizzare l'app una volta sola da:
+  Impostazioni di Sistema > Privacy e sicurezza > in fondo "Apri comunque".
+Se macOS dice "app danneggiata", non rimuovere la quarantena: interrompi l'installazione e confronta
+lo SHA-256 del DMG con quello stampato dalla build. Segnala il problema a chi ha creato il pacchetto.
+
+
+NUOVA VERSIONE
+--------------
+Da questa versione in poi Daylex si aggiorna da solo: quando ne esce una nuova compare in basso a sinistra
+il pulsante blu "Aggiorna l'app"; si clicca, si conferma, l'app si chiude e si riapre aggiornata. Non serve
+più mandare il .dmg agli avvocati, tranne che per la prima installazione.
+
+Per pubblicare una nuova versione: alza il numero di build in pubspec.yaml, rilancia build_macos.sh, copia
+dist/daylex-macos-...zip sul PC che ha la chiave di rilascio e pubblicalo con
+  python scripts/release.py publish macos daylex-macos-...zip
+
+L'app deve stare nella cartella Applicazioni (non aperta dal .dmg o da Download), altrimenti non può
+sostituirsi e lo dice. Chiave, chat e documenti restano salvati fuori dall'app; al primo avvio di questa
+versione vengono spostati automaticamente dalla vecchia posizione (il vecchio container resta intatto).
+
+
+CONTROLLO DEI DOCUMENTI (BUILD 11)
+--------------------------------
+La creazione e le modifiche avviano la verifica dell’italiano e del PDF renderizzato.
+L’esportazione richiede la connessione al server, una verifica completata sulla versione corrente
+e la risoluzione o conferma esplicita dei rilievi. I controlli automatici non certificano
+l’assenza assoluta di errori grammaticali o giuridici. Nessuna riscrittura automatica delle prove.

@@ -1,0 +1,30 @@
+{
+  "technical_activation": true,
+  "semantic_qualification": false,
+  "production_release": false,
+  "checks": {
+    "development_domain_gate": true,
+    "separate_locator_domain_gate": true,
+    "regression_at_least_95": true,
+    "four_holders_no_errors": true,
+    "no_memory_exhaustion": true,
+    "authenticated_routes": true,
+    "corpus_preserved": true
+  },
+  "limits": [
+    "96 authored development cases corrected after source review; not blind legal gold",
+    "96 separate article locators using literal excerpts; not legal reasoning qualification",
+    "128/132 legacy regressions versus previous130/132; two new misses preserved",
+    "two cases per each of32areas16sectors; insufficient for universal accuracy guarantee",
+    "professional gold absent; semantic false clear3/192 remains",
+    "749 Windows tests passed19skipped;149 Linux targeted passed",
+    "4public long-document workflows109s maximum; not latency SLA"
+  ],
+  "hashes": {
+    "results/audited-v2/guided-summary.json": "f72540317d7ae727625a55279af78b0e40b43e2741bb81d516b9d9d2c77fc65f",
+    "results/blind/guided-summary.json": "9235aaa1f72afb144a1e3fca95ce7cd2ed2619989fdb80e33523411283189381",
+    "results/reserved-regression.json": "29b9955a85e4aa67d7ba76a21dc8f3260c4ce374c1a7cdca9594035066aa6d5e",
+    "results/load-four-accepted.json": "0601aad8e2ee0ffc2bc493ac7308a227aff2fa5f287e6676cddef6ff595af17b",
+    "source-release.tar.gz": "2a70a492abc49c4a0846763e8f921bc216b86a018bf3b7d29f5527342db5a9e9"
+  }
+}

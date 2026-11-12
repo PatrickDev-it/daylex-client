@@ -1,0 +1,23 @@
+{
+  "variant": "baseline",
+  "verified_at_utc": "2026-11-05T01:44:45.962Z",
+  "n": 384,
+  "passed": 336,
+  "failed": 48,
+  "checks": {
+    "complete": true,
+    "unique_ids": true,
+    "same_cases": true,
+    "matched_dimensions": true,
+    "correct_variant": true,
+    "frozen_verifier": true,
+    "raw_hash": true,
+    "cases_hash": true,
+    "area_summary_matches": true,
+    "sector_summary_matches": true,
+    "flow_summary_matches": true
+  },
+  "raw_sha256": "237b4cc4e0cd746e0f17b74546d1c394af49ad37ed603735a7755b59ee61ef8f",
+  "legal_gold": false,
+  "scope": "Integrità, completezza, provenienza e conteggi; non rivalutazione dei criteri congelati o certificazione giuridica"
+}

@@ -1,0 +1,214 @@
+FFFFFFFFFF.FFFFFFFFFF                                                    [100%]
+================================== FAILURES ===================================
+_______________________ test_truncated_reply_is_checked _______________________
+tests\test_phase0_regressions.py:163: in test_truncated_reply_is_checked
+    asyncio.run(truncated(tmp_path))
+..\..\..\Programs\Python\Python312\Lib\asyncio\runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+..\..\..\Programs\Python\Python312\Lib\asyncio\runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\Programs\Python\Python312\Lib\asyncio\base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests\test_phase0_regressions.py:50: in truncated
+    assert not published
+E   assert not True
+________________________ test_actual_system_is_counted ________________________
+tests\test_phase0_regressions.py:166: in test_actual_system_is_counted
+    asyncio.run(count_system(tmp_path))
+..\..\..\Programs\Python\Python312\Lib\asyncio\runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+..\..\..\Programs\Python\Python312\Lib\asyncio\runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\Programs\Python\Python312\Lib\asyncio\base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests\test_phase0_regressions.py:62: in count_system
+    assert b > a + 30000 and not fits
+E   assert (8685 > (8685 + 30000))
+_____________________ test_matrix_cache_depends_on_query ______________________
+tests\test_phase0_regressions.py:169: in test_matrix_cache_depends_on_query
+    asyncio.run(cache_query())
+..\..\..\Programs\Python\Python312\Lib\asyncio\runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+..\..\..\Programs\Python\Python312\Lib\asyncio\runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\Programs\Python\Python312\Lib\asyncio\base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests\test_phase0_regressions.py:87: in cache_query
+    assert len(generated) == 2
+E   assert 1 == 2
+E    +  where 1 = len([([{'content': "Sei un avvocato italiano esperto. Prima di scrivere qualsiasi cosa su una sentenza ne costruisci la MA...accertati', 'questione', 'tesi_delle_parti', 'giudici_di_merito', 'decisione', 'ratio', ...], 'type': 'object'}, 3200)])
+_____________________ test_missing_fts_index_is_rejected ______________________
+tests\test_phase0_regressions.py:172: in test_missing_fts_index_is_rejected
+    fts_health(tmp_path)
+tests\test_phase0_regressions.py:104: in fts_health
+    with pytest.raises(ValueError, match='FTS'):
+E   Failed: DID NOT RAISE <class 'ValueError'>
+____________________ test_unsupported_strategy_is_removed _____________________
+tests\test_phase0_regressions.py:175: in test_unsupported_strategy_is_removed
+    analysis_strategy()
+tests\test_phase0_regressions.py:119: in analysis_strategy
+    assert len(result['links']) == 1 and result['strategies'] == []
+E   AssertionError: assert (1 == 1 and [{'counter': ... euro.', ...}] == []
+E    +  where 1 = len([{'degree': 1, 'effect': 'neutro', 'elements': [{'doc': 1, 'kind': 'fact', 'name': 'contratto.txt', 'page': 1, ...}, {'doc': 2, 'kind': 'fact', 'name': 'lettera.txt', 'page': 1, ...}], 'id': 'C1', ...}])
+E     
+E     Left contains one more item: {'counter': 'Contestare il pagamento.', 'kind': 'attacco', 'links': ['C1'], 'move': 'Chiedere il pagamento del credito di 999.999,00 euro.', ...}
+E     Use -v to get more diff)
+_________________ test_decorated_reference_preserves_evidence _________________
+tests\test_phase0_regressions.py:178: in test_decorated_reference_preserves_evidence
+    decorated_reference()
+tests\test_phase0_regressions.py:129: in decorated_reference
+    assert len(a) == len(b) == 1
+E   AssertionError: assert 1 == 0
+E    +  where 1 = len((Evidence(origin=<Origin.PRECEDENT: 'precedent'>, source_id='precedent:1:1:27d9169309156f0a', text='La Corte rigetta i...rso.', document=1, name='sentenza.pdf', page=1, confidential=False, verified=False, effective_on='', uncertain=False),))
+E    +  and   0 = len(())
+___________________ test_delete_cancels_inflight_extraction ___________________
+tests\test_phase0_regressions.py:181: in test_delete_cancels_inflight_extraction
+    delete_inflight(tmp_path)
+tests\test_phase0_regressions.py:146: in delete_inflight
+    with pytest.raises(AttachmentError, match="annullata"):
+E   Failed: DID NOT RAISE <class 'paperagent_server.fascicolo.AttachmentError'>
+______________________ test_negated_quote_is_not_literal ______________________
+tests\test_phase0_regressions.py:184: in test_negated_quote_is_not_literal
+    negated_quote()
+tests\test_phase0_regressions.py:158: in negated_quote
+    assert not fuzzy and strict is None
+E   assert (not True)
+_________________ test_labor_guide_requires_applicable_regime _________________
+tests\test_phase0_regressions.py:188: in test_labor_guide_requires_applicable_regime
+    assert '2 mensilità per anno' not in _LAVORO
+E   AssertionError: assert '2 mensilità per anno' not in 'Licenziamen...vi il conto.'
+E     
+E     '2 mensilità per anno' is contained here:
+E     ?           ^^^
+E       ennità di 2 mensilità per anno di servizio, minimo 6, massimo 36. Art. 4 (vizi della procedura dell'art. 7 L. 300/1970: contestazione, audizione richiesta, cinque giorni): 1 mensilità per anno, minimo 2, massimo 12.
+E     ?           ^^^^^^^^^^^^^^^^^^^^^^^
+E       - Calcola le mensilità con la retribuzione e l'anzianità date e scrivi il conto.
+_____ test_dispatch_checks_the_page_before_rendering_productions[1-True] ______
+tests\test_phase0_regressions.py:210: in test_dispatch_checks_the_page_before_rendering_productions
+    assert bool(parsed[0].refusal) is refused
+E   AssertionError: assert False is True
+E    +  where False = bool(None)
+E    +    where None = Parsed(call_id='c1', name='create_document', args={'title': 'Nota', 'pages': [{'title': 'Credito', 'blocks': [{'type': 'paragraph', 'text': 'Il credito ammonta a 7.543,00 euro (doc. 1).'}]}]}, refusal=None).refusal
+_______ test_structured_budget_stops_generation_for_an_oversized_schema _______
+tests\test_phase0_regressions.py:230: in test_structured_budget_stops_generation_for_an_oversized_schema
+    asyncio.run(go())
+..\..\..\Programs\Python\Python312\Lib\asyncio\runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+..\..\..\Programs\Python\Python312\Lib\asyncio\runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\Programs\Python\Python312\Lib\asyncio\base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests\test_phase0_regressions.py:223: in go
+    with pytest.raises(LlmError, match='budget'):
+E   Failed: DID NOT RAISE <class 'paperagent_server.llm.LlmError'>
+____ test_repeated_token_count_uses_one_request_and_keeps_message_overhead ____
+tests\test_phase0_regressions.py:252: in test_repeated_token_count_uses_one_request_and_keeps_message_overhead
+    asyncio.run(go())
+..\..\..\Programs\Python\Python312\Lib\asyncio\runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+..\..\..\Programs\Python\Python312\Lib\asyncio\runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\Programs\Python\Python312\Lib\asyncio\base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests\test_phase0_regressions.py:249: in go
+    assert len(calls) == 1
+E   AssertionError: assert 3 == 1
+E    +  where 3 = len([{'content': 'alpha\nbeta'}, {'content': 'alpha\nbeta'}, {'content': 'alpha\nbeta'}])
+_________ test_every_strategy_field_checks_figures_and_dates[titolo] __________
+tests\test_phase0_regressions.py:269: in test_every_strategy_field_checks_figures_and_dates
+    assert result['strategies'] == []
+E   AssertionError: assert [{'counter': ...segna.', ...}] == []
+E     
+E     Left contains one more item: {'counter': '', 'kind': 'difesa', 'links': ['C1'], 'move': 'Verificare la consegna.', ...}
+E     Use -v to get more diff
+__________ test_every_strategy_field_checks_figures_and_dates[mossa] __________
+tests\test_phase0_regressions.py:269: in test_every_strategy_field_checks_figures_and_dates
+    assert result['strategies'] == []
+E   AssertionError: assert [{'counter': ... euro.', ...}] == []
+E     
+E     Left contains one more item: {'counter': '', 'kind': 'difesa', 'links': ['C1'], 'move': 'Chiedere 999.999,00 euro.', ...}
+E     Use -v to get more diff
+_______ test_every_strategy_field_checks_figures_and_dates[contromossa] _______
+tests\test_phase0_regressions.py:269: in test_every_strategy_field_checks_figures_and_dates
+    assert result['strategies'] == []
+E   AssertionError: assert [{'counter': ...segna.', ...}] == []
+E     
+E     Left contains one more item: {'counter': 'Chiedere 999.999,00 euro.', 'kind': 'difesa', 'links': ['C1'], 'move': 'Verificare la consegna.', ...}
+E     Use -v to get more diff
+_______ test_deleted_generation_cannot_commit_after_identical_reupload ________
+tests\test_phase0_regressions.py:289: in test_deleted_generation_cannot_commit_after_identical_reupload
+    with pytest.raises(AttachmentError, match='annullata'):
+E   Failed: DID NOT RAISE <class 'paperagent_server.fascicolo.AttachmentError'>
+____________ test_a_supported_truncated_reply_has_partial_outcome _____________
+tests\test_phase0_regressions.py:309: in test_a_supported_truncated_reply_has_partial_outcome
+    asyncio.run(go())
+..\..\..\Programs\Python\Python312\Lib\asyncio\runners.py:194: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+..\..\..\Programs\Python\Python312\Lib\asyncio\runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\Programs\Python\Python312\Lib\asyncio\base_events.py:687: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+tests\test_phase0_regressions.py:306: in go
+    assert json.loads(Path(cfg.run_log).read_text('utf-8').splitlines()[-1])['outcome'] == 'partial'
+E   AssertionError: assert 'done' == 'partial'
+E     
+E     - partial
+E     + done
+_______________ test_fts_rebuild_passes_but_stale_postings_fail _______________
+tests\test_phase0_regressions.py:313: in test_fts_rebuild_passes_but_stale_postings_fail
+    fts_health(tmp_path)
+tests\test_phase0_regressions.py:104: in fts_health
+    with pytest.raises(ValueError, match='FTS'):
+E   Failed: DID NOT RAISE <class 'ValueError'>
+__________ test_literal_quote_cannot_change_numeric_word_boundaries ___________
+tests\test_phase0_regressions.py:331: in test_literal_quote_cannot_change_numeric_word_boundaries
+    assert not quote_found('euro 100', 'euro 1000')
+E   AssertionError: assert not True
+E    +  where True = <function quote_found at 0x0000017999B513A0>('euro 100', 'euro 1000')
+_____ test_a_calculated_balance_is_an_inference_not_a_fabricated_invoice ______
+tests\test_phase0_regressions.py:340: in test_a_calculated_balance_is_an_inference_not_a_fabricated_invoice
+    assert result[0].status == 'inference'
+E   AssertionError: assert <ClaimStatus....'unsupported'> == 'inference'
+E     
+E     - inference
+E     + unsupported
+=========================== short test summary info ===========================
+FAILED tests/test_phase0_regressions.py::test_truncated_reply_is_checked - as...
+FAILED tests/test_phase0_regressions.py::test_actual_system_is_counted - asse...
+FAILED tests/test_phase0_regressions.py::test_matrix_cache_depends_on_query
+FAILED tests/test_phase0_regressions.py::test_missing_fts_index_is_rejected
+FAILED tests/test_phase0_regressions.py::test_unsupported_strategy_is_removed
+FAILED tests/test_phase0_regressions.py::test_decorated_reference_preserves_evidence
+FAILED tests/test_phase0_regressions.py::test_delete_cancels_inflight_extraction
+FAILED tests/test_phase0_regressions.py::test_negated_quote_is_not_literal - ...
+FAILED tests/test_phase0_regressions.py::test_labor_guide_requires_applicable_regime
+FAILED tests/test_phase0_regressions.py::test_dispatch_checks_the_page_before_rendering_productions[1-True]
+FAILED tests/test_phase0_regressions.py::test_structured_budget_stops_generation_for_an_oversized_schema
+FAILED tests/test_phase0_regressions.py::test_repeated_token_count_uses_one_request_and_keeps_message_overhead
+FAILED tests/test_phase0_regressions.py::test_every_strategy_field_checks_figures_and_dates[titolo]
+FAILED tests/test_phase0_regressions.py::test_every_strategy_field_checks_figures_and_dates[mossa]
+FAILED tests/test_phase0_regressions.py::test_every_strategy_field_checks_figures_and_dates[contromossa]
+FAILED tests/test_phase0_regressions.py::test_deleted_generation_cannot_commit_after_identical_reupload
+FAILED tests/test_phase0_regressions.py::test_a_supported_truncated_reply_has_partial_outcome
+FAILED tests/test_phase0_regressions.py::test_fts_rebuild_passes_but_stale_postings_fail
+FAILED tests/test_phase0_regressions.py::test_literal_quote_cannot_change_numeric_word_boundaries
+FAILED tests/test_phase0_regressions.py::test_a_calculated_balance_is_an_inference_not_a_fabricated_invoice
+20 failed, 1 passed in 1.59s

@@ -1,0 +1,9 @@
+{
+  "engineering_checks_passed": true,
+  "legal_qualification": false,
+  "tests": 651,
+  "equal_weight_controls": 1200,
+  "api_requests": 384,
+  "agent_smoke": "2/2",
+  "artifacts": 42
+}

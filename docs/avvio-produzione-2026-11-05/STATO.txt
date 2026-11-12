@@ -1,0 +1,21 @@
+DAYLEX — PRODUZIONE ACCESA IL 5 NOVEMBRE 2026
+Autorizzazione: richiesta esplicita dell’utente di accendere le API con tutte le implementazioni consolidate.
+API pubblica: https://api.daylex.it
+Servizi paperagent-api, paperagent-llm e paperagent-retrieval attivi e abilitati al riavvio.
+Blocco manuale rimosso; copia originale conservata sul server. Drop-in condizionali conservati per un futuro blocco esplicito.
+Codice dell’intero pacchetto API identico a source-release della diagnosi RFC035; nessuna differenza rilevata.
+Modello Q3 originale, quattro slot da32.768 token, KVq4 e FlashAttention; nessun cambio dei pesi.
+Impronta API 3f37a503c585; motore b1-7fe450e, binario identico a quello collaudato.
+LEGAL_QUERY_PLANNING=on, SEMANTIC_AUDIT_MODE=off: la semantica non qualificata non è stata abilitata.
+Corpus e sette moduli dell’ultimo rilascio verificati per hash prima dell’avvio; configurazioni conservate.
+/v1/tools e /v1/schema autenticati: HTTP200 prima e dopo il collaudo pubblico.
+Richiesta pubblica sulla versione dell’art.1325 c.c. al2020-01-01: HTTP200, nessun errore, risposta completa.
+Ricerca guidata effettivamente eseguita: tre rami, venti candidati, nessun ramo degradato, esito done.
+Durata 30.8s; primo evento 0.05s. Singola prova funzionale, non un benchmark di latenza.
+GPU dopo la prova: 13678, 16311, 18 (MiB usati, MiB totali, utilizzo percentuale).
+Nessun nuovo training, confronto di quantizzazioni o processo di laboratorio avviato.
+La riuscita del collaudo non modifica i limiti giuridici e semantici documentati nel rapporto RFC035.
+Evidenze: before.json, started.json, verification.json; scripts activate.py e verify.py.
+Archivio server: /srv/paperagent/operations/production-20261105.
+In caso di necessità di fermo: production_hold.install del codice di deploy consolidato arresta API/LLM e ripristina il blocco.
+Il precedente release.py di RFC035 richiede il blocco: non eseguirne rollback con produzione attiva.

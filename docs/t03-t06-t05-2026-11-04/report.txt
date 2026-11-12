@@ -1,0 +1,154 @@
+DAYLEX — CONSOLIDAMENTO T03 / T06 / T05 — 4 NOVEMBRE 2026
+
+STATO E PERIMETRO
+Consolidamento tecnico implementato e rilasciato: API f772a08e4056, 79 file Python verificati sull'host.
+La piena qualificazione delle fasi non è dichiarata: Recall@20 sotto il target del piano, copertura storica parziale,
+verifica semantica non qualificata e revisione professionale rinviata dall'utente.
+Mandato: massimizzare le API, pari priorità a 32 aree e 16 settori, usare i corpus disponibili.
+Nessun cambiamento ai pesi Qwen, al serving GPU, alle applicazioni o ai dati reali degli studi.
+Decisioni: RFC029 / ADR013, in memoria Sinapsi. Evidenze: docs/t03-t06-t05-2026-11-04/.
+
+T03 — VIGENZA E ADEMPIMENTI
+Un solo resolver temporal.resolve per interrogazioni, recupero, citazioni, validazione e adempimenti.
+Una data senza osservazione, una versione in conflitto o un futuro non attestato non restituiscono il testo corrente.
+Vigenza testuale, applicabilità concreta e disciplina transitoria restano dimensioni separate.
+Le citazioni degli adempimenti ora risolvono allo stesso articolo/versione/hash/span usato dalle altre API.
+Comma dichiarato: paragraph_verified=false. Esito: calculated_conditional; una ricevuta dichiarata non prova fulfilled.
+Corretto un falso blocco riprodotto: «vigente al 31/07/2014» era verificato come data prevista dalla norma.
+La data è esclusa dal controllo dei dati operativi solo quando il marcatore coincide con la versione realmente risolta.
+Date diverse, date impossibili, scadenze senza fonte e citazioni letterali inventate restano respinte.
+Grammatica condivisa in temporal.version_dates, con formato ISO, italiano numerico e mese in lettere.
+Prova prima/dopo salvata; otto regressioni aggiunte ai test temporali.
+Corpus invariato: 122 atti, 21.064 articoli, 5.099 pronunce; 23 osservazioni storiche su 11 articoli / 8 atti.
+Le 23 osservazioni contengono 17 testi distinti. Questo è il perimetro disponibile, non tutta la multivigenza italiana.
+
+T06 — PACCHETTO EVIDENZE E VERIFICATORE
+Evidence v2 identifica contenuto, originale, ambito, voce, versione e tipo di unità.
+provided_text, extracted_page e article_text sono distinti: l'offset di un frammento non diventa offset di pagina.
+EvidencePack verifica gli ID e associa CitationSpan a intervalli Unicode e citazioni letterali.
+Quote duplicate richiedono offset espliciti; modifiche a testo, hash, versione, metadati e ambito sono respinte.
+Per i fascicoli, il resolver legge la fonte attiva nello scope autorizzato: documenti eliminati o di altra sessione non risolvono.
+Per le norme, l'ID include il rilascio e la versione richiesta; il resolver confronta l'intero record ricostruito.
+source_review produce audit con hash del testo revisionato e collegamenti claim→source_id→citation_id.
+L'evento evidence precede done; il client conserva l'audit. Letture SQLite fuori dal ciclo asincrono dell'API.
+Il rendering dei collegamenti viene accettato solo se conserva l'affermazione verificata; numeri e negazioni sono protetti.
+original_byte_span rimane null quando manca una mappa verificata verso i byte originali.
+Il riscontro strutturale non è sostegno semantico: semantic_not_evaluated, applicability=unknown ove non dimostrata.
+Corretto anche semantic_audit: una quote inventata o vuota non incrementa entailed/contradicted/conflict.
+Il modulo resta shadow, disattivato in produzione, limitato a tre claim e non qualificato come giudice giuridico.
+
+T05 — RECUPERO COMUNE E PROFILO OPERATIVO
+Contratto RetrievalProvider/Candidate/Result: scope, ID/versione, localizzatore, score per ramo e degrado esplicito.
+Modalità BM25, dense, RRF e rerank disponibili attraverso lo stesso contratto.
+Norme e fascicoli condividono il motore di ranking, mantenendo indici, autorizzazioni e cache separati.
+Filtri temporali, atti ammessi, documenti autorizzati e rimozioni precedono ranking e cache.
+BM25 dei nuovi provider è neutrale: nessun bonus per atto o materia. La baseline storica è mantenuta come confronto.
+RRF deterministico, k=60, budget 40 candidati; duplicati e collisioni di identità/versione sono controllati.
+Default norme=dense; default fascicoli=RRF. Rerank disponibile su richiesta, non imposto a tutte le interrogazioni.
+Servizio ONNX locale CPU, loopback 8086: niente inference esterna, proxy/redirect rifiutati dal client.
+Limiti: 4 thread CPU, quota 400%, RAM 3 GiB, una elaborazione pesante per volta e attesa coda 1 secondo.
+Payload 16 MiB; query 12.000 caratteri; cache privata solo RAM 64 MiB / 15 minuti, massimo 5.000 chunk autorizzati.
+Riscaldamento privato limitato a 5 secondi per richiesta: se incompleto, fallback dichiarato a BM25.
+Indisponibilità, mismatch versione e sovraccarico producono metadati di degrado, non successo denso simulato.
+Un test reale verso una porta chiusa conferma dense_backend_unavailable→BM25 con risultati disponibili.
+Indice pubblico: 41.583 chunk, finestre Unicode 1.100 caratteri / sovrapposizione 160, embedding normalizzati.
+Le pronunce della Corte restano nel percorso lessicale; l'indice semantico di questo rilascio copre gli articoli normativi.
+Checkpoint persistente per modello/input; corretto un duplicato intra-batch che aveva interrotto la prima build.
+Ripresa completata riusando il lavoro salvato. Log iniziale fallito e log di ripresa conservati, non rimossi.
+Indice pubblicato immutabile: build ripetuto verifica e restituisce unchanged=true; altra release richiede altra directory.
+SHA di manifest, record, vettori e cache invariati dopo la build ripetuta.
+
+MODELLI, FONTI E DIRITTI
+Embedding: intfloat/multilingual-e5-small, MIT, revisione 614241f622f53c4eeff9890bdc4f31cfecc418b3.
+Artefatto ufficiale onnx/model.onnx FP32, 470.268.510 byte.
+Fonte: https://huggingface.co/intfloat/multilingual-e5-small/tree/614241f622f53c4eeff9890bdc4f31cfecc418b3
+Reranker: cross-encoder/mmarco-mMiniLMv2-L12-H384-v1, Apache-2.0,
+revisione 1427fd652930e4ba29e8149678df786c240d8825, onnx/model_quint8_avx2.onnx, 118.620.016 byte.
+Fonte: https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/tree/1427fd652930e4ba29e8149678df786c240d8825
+Repository, revisioni, dimensioni e SHA di ogni modello/tokenizer/config/model card in deploy/retrieval-models.json.
+Runtime isolato Python 3.14: onnxruntime 1.31.1, numpy 2.5.4, tokenizers 0.23.3; freeze completo nel bundle.
+Installer ripetibile scripts/install_retrieval.py: verifica SHA/dimensioni, rifiuta file esistenti difformi.
+Corpus normativo: manifest/originali e diritti del rilascio T03; nessuna nuova acquisizione legale in questo consolidamento.
+Caucus v2.3: dataset MIT, provenienza e LICENSE conservate; SHA gold_cases.json
+f16381a6f2a8706547c2d016abe0d8e696e21cb3a3ce9794daaab6c0590c8c4c.
+Il nome upstream «gold_cases» non equivale a gold professionale Daylex.
+
+BENCHMARK DEL RECUPERO
+171 casi esterni disponibili; 132 con target, 39 senza target esclusi; 47 categorie con statistiche separate.
+È un set di regressione già visto, non un test cieco. Nessun addestramento né modifica delle query con i target.
+La scelta del profilo usa questo set: il guadagno è osservato, la generalizzazione richiede una verifica indipendente.
+
+Profilo             Recall@8    MRR@8    nDCG@8   Recall@20    zero@8
+BM25 precedente      45,45%     0,2893   0,3293       n/m         72
+BM25 neutrale        43,18%     0,2829   0,3198      57,58%        75
+Dense                70,45%     0,4856   0,5388      83,33%        39
+RRF                  65,91%     0,4129   0,4726      78,79%        45
+Rerank               72,73%     0,4659   0,5292      81,06%        36
+
+Dense scelto per MRR/nDCG/Recall@20 migliori del reranker e latenza molto inferiore.
+Macro Recall@8 sulle 47 categorie: BM25 44,59%; dense 77,07%; RRF 68,61%; rerank 79,85%.
+Rispetto alla baseline precedente: 37 query migliorano, 4 regrediscono, 91 restano pari; incremento netto +25 punti.
+Regressioni: cp-62bis, cp-624, cp-314, prof-elementi-truffa; tutte recuperate a @8 da RRF nel confronto.
+Sono esplicitamente registrate in retrieval-deficits.json insieme ai 39 zero@8 e ai 22 zero@20.
+Non è stata assegnata una criticità professionale alle regressioni. Non si dichiara «nessun peggioramento critico».
+La stessa politica per tutte le aree non implica la stessa accuratezza: i risultati per categoria restano visibili.
+Target pianificato Recall@20>=95% e nessuna materia sotto90% NON qualificato/raggiunto.
+
+PRESTAZIONI E RISULTATI OPERATIVI
+Individuato con EXPLAIN un lookup articolo che scansionava 21.064 righe: ora usa articles_num.
+500 lookup locali: 5.670,23 ms→28,82 ms; riuso dei candidati lessicali elimina letture N+1.
+Dopo ottimizzazione: tutte le 132 graduatorie dense identiche, zero degradi; provider p50 30,86 ms / p95 41,57 ms.
+I tempi dell'ablation iniziale precedono questa ottimizzazione e sono conservati separatamente.
+Ultimo controllo API: 288 richieste HTTP200, 48 per endpoint e concorrenza, zero degradi.
+
+Endpoint                      p95 c1      p95 c4
+Ricerca norme                  52,58 ms    90,09 ms
+Citazioni                       1,03 ms     4,74 ms
+Adempimenti                     1,16 ms     6,51 ms
+
+Ricerca: 24,38 richieste/s a c1 e 44,85 a c4. Misure brevi loopback su host condiviso, non SLO Internet/LLM.
+7 endpoint senza autorizzazione→401; ulteriori 3 controlli 401 sul dominio pubblico.
+Risoluzione citazioni alterate/estere/eliminate respinta; ricerca privata reale con RRF completata.
+Smoke agentici finali 4/4 done e audit con ID risolvibili: feriale storico 12,76s, lacuna 1900 2,84s,
+prescrizione con fonti recuperate 27,73s, importo non saldato da allegato sintetico 2,39s.
+Lo smoke storico iniziale fallito resta nel bundle; la correzione è dimostrata anche con riproduzione deterministica.
+Snapshot dopo i test: API/LLM/retrieval attivi e nessun run/coda; memoria worker circa1,27GB, GPU13.690MiB allocati.
+Questa memoria è uno snapshot, non una misura di picco sotto carico.
+
+PARITÀ E VALIDAZIONE
+694 test passati, un warning Starlette/httpx preesistente; Ruff pulito sul package, test, nuovi eval e installer.
+1.776/1.776 controlli comuni passati sia locale sia host; 32 aree +16 settori con peso1/48 e37controlli ciascuno.
+96 famiglie sintetiche indipendenti di origine; 1.776 controlli non sono 1.776 casi giuridici indipendenti.
+Le 47 categorie Caucus non sostituiscono automaticamente la tassonomia48domini; copertura specialistica non certificata.
+Gold qualificati professionalmente:0. Preservata l'indicazione esplicita legal_qualification=false.
+Prove negative: scope/ID/versione/quote manomessi, data ignota o discordante, rimozione, cache e degrado.
+Correzione shadow semantica: quote inventata prima entailed=1/invalidQuotes=1, dopo entailed=0/invalidQuotes=1.
+Comandi ripetibili dalla directory paper_agent_server:
+  python -m pytest -q
+  python -m ruff check paperagent_server tests evals/consolidation_benchmark.py evals/hybrid_benchmark.py scripts/install_retrieval.py
+  python -m evals.consolidation_benchmark --db <legal.sqlite> --output <conformance.json>
+  python -m evals.hybrid_benchmark --db <legal.sqlite> --endpoint http://127.0.0.1:8086 --output <ablation.json>
+Il verificatore del bundle controlla hash, archivio rilasciato, parità, metriche registrate, smoke e limiti dichiarati.
+Non trasforma le prove registrate in una nuova esecuzione del benchmark o in una certificazione legale.
+
+RILASCIO E RIPRISTINO
+API /opt/paperagent/api; worker /opt/paperagent/retrieval/src; unit paperagent-retrieval.service attiva/abilitata.
+Configurazione: PAPERAGENT_RETRIEVAL_URL=http://127.0.0.1:8086; RETRIEVAL_MODE=dense; CASE_RETRIEVAL_MODE=rrf,
+con prefisso PAPERAGENT_ anche per gli ultimi due nomi. Modelli/venv/indice isolati sotto /opt/paperagent/retrieval.
+Corpus generation03e7ae31b200075a174522d7d1081bb4e4b1087b87f641024c63fa7b48fe1b0c;
+SHA SQLite58e8d8ee10297619f5077dd5399e86566f7378de105787ad06adbd2fede8fa3b, invariato.
+Backup preconsolidamento /opt/paperagent/api-backups/paperagent_server.20261104T163032Z contiene APIa57bf0bf35a4.
+Backup ambiente /opt/paperagent/api-backups/api.env.20261104T163032Z, permessi0600; verificato senza stamparne contenuto.
+Backup intermedio /opt/paperagent/api-backups/paperagent_server.20261104T164122Z contiene APIf8b6b463fa96.
+Rollback sorgenti ripetibile con deploy/rollout-api.sh e rollback-source.tar.gz, verificato byte-per-byte col backup.
+Per ripristino completo copiare anche l'env preconsolidamento preservando proprietario/permessi e riavviare l'API.
+Il worker può poi essere fermato/disabilitato; mantenere indice, modelli e backup per diagnosi. Corpus e Qwen non richiedono rollback.
+Il rollback non è stato eseguito dopo il successo finale; readiness/backup e fallback sono stati controllati.
+Non usare il bootstrap generale: il suo perimetro include i modelli.
+
+CRITERI RESIDUI PER CHIUSURA QUALITATIVA
+T03: ampliare osservazioni storiche e transitori; qualificare calendari/regole per gli ambiti non coperti.
+T06: calibrare supporto semantico e attribuzione su casi indipendenti; verificare comma e mappe originali dove disponibili.
+T05: superare i deficit pubblicati e verificare il target su un benchmark indipendente, paritario e temporalmente stratificato.
+Revisione professionale successiva come autorizzato; T07 catalogo specialistico/template resta una fase distinta.
+Training/SFT/RL/compressione non avviati: questi test strutturali non sono reward di correttezza giuridica.

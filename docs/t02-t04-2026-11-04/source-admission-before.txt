@@ -1,0 +1,1 @@
+pytest tests/test_legal_registry_jobs.py::test_unknown_source_cannot_be_promoted_to_a_verified_snapshot before implementation: FAILED, DID NOT RAISE ValueError (1 failed in 0.38s). Original source preserved in source-before.zip.

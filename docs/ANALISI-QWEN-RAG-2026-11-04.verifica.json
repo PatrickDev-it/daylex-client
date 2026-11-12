@@ -1,0 +1,11 @@
+{
+  "verification": "PASS",
+  "sections": 15,
+  "words": 7925,
+  "reference_links": 43,
+  "repositories_pinned": 7,
+  "template_count": 100,
+  "local_sql_counts_match": true,
+  "sha256": "bc9400f92c9daa367f30089f6a26569743ed702fcb5a7a5a29f82c82d5eade36",
+  "note": "Document consistency only; no model/RAG quality benchmark executed."
+}

@@ -1,0 +1,154 @@
+DAYLEX — STIMA OPERATIVA DI ADDESTRAMENTO E COMPRESSIONE
+4 novembre 2026 — pianificazione, non addestramento eseguito.
+
+La stima assume API e llama-server SPENTI durante il lavoro sulla GPU.
+Tutti i 16 GB della RTX 5060 Ti sono dedicati al laboratorio; non sottraggo la memoria oggi occupata.
+Obiettivo: primo candidato 27B adattato, compresso e verificato tecnicamente in 3–8 settimane, CONDIZIONATO alla prova di fattibilità descritta sotto.
+Una passata SFT su circa 10 milioni di token richiederebbe 7–30 giorni continuativi SE misuriamo 5–20 token di addestramento/s.
+Questi valori sono scenari di calcolo, non velocità già misurate né una garanzia che il 27B entri in memoria.
+
+1. RISORSE VERIFICATE E DISPOSIZIONE
+- Server: RTX 5060 Ti, 16.311 MiB fisici riportati; Ryzen 9 5900X, 12 core/24 thread; circa 121 GiB RAM di sistema.
+- Postazione: RTX 3070 Ti 8.192 MiB; Ryzen 9 5950X, 16 core/32 thread; circa 32 GiB RAM.
+- Server: 48 GiB liberi sulla partizione attiva; secondo SSD da circa 466 GiB non montato, contenuto e disponibilità non verificati.
+- Postazione: D: circa 383 GiB liberi, C: circa 13 GiB. D: è candidato per archivi e staging; il server necessita spazio locale adeguato.
+- Il Mac non entra nel budget di calcolo: non ne sono disponibili le specifiche.
+- Le GPU sulle due macchine non diventano automaticamente una GPU da 24 GB; assegnerei lavori indipendenti.
+- Server: esperimenti 27B, calibrazione, esportazione e verifica del modello finale; workstation: dati, recupero, piccoli classificatori.
+- Nessun addestramento, spegnimento, installazione, acquisto, montaggio del secondo SSD o trasferimento di fascicoli eseguito in questa analisi.
+
+2. COSA CAMBIA CON I 16 GB INTERAMENTE DISPONIBILI
+L'arresto di llama-server libera la GPU e rende possibile un laboratorio esclusivo. Fermare soltanto il processo API non libera i pesi del modello.
+Il problema residuo è il picco di memoria dell'addestramento: pesi, attivazioni, gradienti degli adattatori, ottimizzatore e buffer temporanei.
+Per 27 miliardi di parametri, i soli pesi a 4 bit valgono circa 13,5 GB decimali; metadati e tensori non quantizzati aumentano questo minimo.
+La guida specifica Unsloth Qwen3.8 documenta QLoRA da 24 GB [S1]. Non è una dimostrazione di impossibilità a 16 GB, ma esclude una promessa sulla ricetta standard.
+La RAM di sistema permette trasferimenti CPU/GPU; non ha la stessa velocità della VRAM. Il limite effettivo va misurato con propagazione del gradiente ed esportazione.
+
+Prima ricetta candidata: checkpoint originale compatibile, base congelata a 4 bit, adattatori LoRA r8/r16, micro-lotto 1, sequenze 1.024 poi 2.048 token.
+Accumulo dei gradienti per un lotto effettivo 8–16; ricalcolo delle attivazioni; trasferimento in RAM di embedding/attivazioni dove realmente supportato.
+Niente cache di generazione durante il training; maschera della funzione di costo sui messaggi dell'assistente e sulle chiamate agli strumenti.
+I nomi dei moduli si ricavano dall'architettura ibrida reale; non si copiano alla cieca quelli di un Transformer diverso.
+Il GGUF IQ3 in servizio non è il punto di partenza del training: serve il checkpoint canonico o una sua versione 4 bit compatibile.
+
+Alternativa locale se la prima ricetta non entra: LoRA selettivo negli ultimi 8–16 blocchi, con prefisso congelato e gestione della memoria compatibile con il training [S10].
+Conserva il modello da 27B, ma limita dove si apprende: possibile minore capacità di adattamento, da confrontare su dati esclusi dal training.
+La sola scelta di meno strati non elimina i pesi del prefisso dalla memoria. Va qualificato anche il trasferimento CPU/GPU.
+Un device_map per inferenza non dimostra che l'addestramento funzioni [S11]; controllare gradienti finiti, aggiornamenti reali e riapertura dell'adattatore.
+Se entrambe le ricette falliscono, NON esiste una scadenza locale credibile per quel training: si cambia configurazione, capacità GPU o obiettivo, senza prolungare tentativi inutili.
+
+3. PROVA INIZIALE CHE TRASFORMA LA STIMA IN UN PREVENTIVO
+Budget: 1–2 giorni di preparazione/prova, incluso ambiente isolato, download e prova di esportazione; download dipendente dalla rete.
+Dopo riscaldamento e compilazione dei kernel, misurare 100 micro-passi con passaggio in avanti e all'indietro, includendo almeno 10 aggiornamenti.
+Registrare token effettivi senza riempimento, tempo totale inclusi accumuli, picco VRAM/RAM, trasferimenti, salvataggio e validazione.
+Provare il profilo di lunghezza reale: 1K/2K, poi 4K solo se entra. Non ricavare i tempi di 4K dal semplice raddoppio di quelli a 2K.
+Controllare ripresa da salvataggio, gradienti non nulli degli adattatori e parità delle chiamate agli strumenti dopo esportazione.
+La finestra 100 passi si interrompe al limite di tempo assegnato; se troppo lenta, si riportano i passi completati e il costo osservato.
+Il valore decisivo è token DI ADDESTRAMENTO/s. I token/s di risposta del modello non sono sostituibili a questo valore.
+
+4. DATI E PARITÀ TRA MATERIE
+Pilota: 1.024 esempi; prima espansione: 5.120 esempi, con lunghezza media ipotizzata 2.000 token totali, una passata.
+Dei 5.120: 4.608 casi giuridici e 512 esempi di mantenimento linguistico/generale.
+Target di bilanciamento: 144 casi per ciascuna delle 32 aree e 288 per ciascuno dei 16 settori, sugli stessi casi a doppia etichetta.
+Sono due assi di bilanciamento; non equivalgono alla copertura di tutte le 512 combinazioni area×settore.
+Bilanciare anche token, difficoltà, documenti lunghi, casi senza risposta e versioni storiche; pubblicare le celle scoperte.
+Mix iniziale proposto: 35% strumenti, 25% uso delle fonti, 15% sintesi/redazione, 15% riparazione/astensione, 10% mantenimento generale.
+Ogni esempio conserva origine, licenza, versione, caso/famiglia, input, evidenze, azioni effettivamente eseguite e postcondizioni.
+Separare addestramento, sviluppo, calibrazione della compressione e prova finale per documento/procedimento/famiglia; parafrasi insieme.
+Proporrei almeno 1.600 casi finali aggiuntivi: 50 per area e 100 per settore sugli stessi casi. È una copertura iniziale, non certificazione statistica di errori rari.
+Le norme aggiornate e la vigenza restano nella RAG; i pesi apprendono quando cercare, come citare, quando chiedere dati e come usare gli strumenti.
+Usare corpus già disponibili nei limiti del registro di riuso; ToolACE [S8] e xLAM [S9] servono per meccaniche generiche, non come verità giuridica italiana.
+ToolACE dichiara Apache-2.0; xLAM CC-BY-4.0 e accesso subordinato ai termini. Traduzione e adattamento agli strumenti Daylex vanno verificati.
+I nove originali privati non entrano automaticamente nel training. La revisione professionale resta successiva, come richiesto dall'utente.
+Oggi il riferimento professionale validato è ancora assente: gli esiti tecnici non autorizzano a dichiarare affidabilità legale generale.
+
+5. TEMPI SULL'HARDWARE ATTUALE, CON SERVIZIO SPENTO
+Preparazione dati/ambiente/suddivisioni: 4–7 giorni lavorativi; può precedere lo spegnimento e sovrapporsi alla profilazione.
+Profilazione e prova minima di esportazione: 1–2 giorni; nessun ciclo lungo prima dell'esito.
+Pilota 1.024 × 2.000 token: 36–142 ore, cioè circa 1,5–6 giorni continuativi, SE il profilo realizza 5–20 token/s.
+Prima SFT completa 5.120 × 2.000 token: 178–711 ore, cioè circa 7,4–29,6 giorni continuativi, alle stesse velocità.
+Fusione/esportazione, calibrazione e 2–3 varianti compresse: riserva 12–72 ore di macchina; da ricalibrare sui primi blocchi.
+Confronti del modello finale, carico e ripristino: 2–4 giorni lavorativi, in parte sovrapponibili alla preparazione delle varianti.
+Budget complessivo: 3–8 settimane per una ricetta candidata, una passata principale e verifica tecnica; esclusa qualificazione professionale e RL.
+Ogni nuova ricetta o seconda passata aggiunge il proprio calcolo. Il pilota vale come parte del run solo se ricetta/dati/ripresa lo consentono.
+Le ore indicate presuppongono lavoro continuo 24/24. Limitandolo a 8 ore al giorno, il tempo di calcolo sul calendario triplica.
+La durata della preparazione presuppone riuso dei corpus disponibili e controlli automatici; la revisione umana completa non è inclusa.
+Il tempo di indisponibilità comprende solo le finestre GPU effettive; dati e analisi possono essere preparati prima o su workstation.
+
+Formula: ore = esempi × token medi totali × passate / token effettivi al secondo / 3.600 × 1,25.
+Il 25% è una RISERVA di pianificazione per salvataggi/validazioni; compilazione, download, guasti e scarti dati possono aumentarla.
+Per 10,24 milioni di token: 5 token/s = 711 ore; 10 = 356 ore; 20 = 178 ore; 60 = 59 ore; 150 = 24 ore; 300 = 12 ore.
+I primi tre scenari illustrano un run locale lento con trasferimenti in RAM; non sono benchmark della 5060 Ti. Gli altri sono sensibilità, non promesse legate alla sola VRAM.
+Calcoli esatti e ipotesi: docs/training-compressione-2026-11-04/stime.json.
+
+Anche produrre gli esempi costa: 5.120 richieste × 2 candidati × 800 token generati = 8,192 milioni di token di uscita.
+A 20–50 token/s sarebbero 46–114 ore SOLO di generazione; si aggiungono lettura dei prompt, strumenti, selezione e rigenerazione degli scarti.
+Sono velocità ipotetiche. Il tempo può allungare il calendario di diversi giorni se tutti gli esempi vanno creati da zero.
+Ridurre questo costo con esempi riutilizzabili, trasformazioni controllate e risultati deterministici; non accettare come corretta la risposta perché prodotta dal 27B stesso.
+
+6. COME DISPORREI L'ADDESTRAMENTO
+A. Sulla workstation: costruzione dei dati, controlli e prove di recupero/classificazione. Sul server: misurazione della ricetta 27B a GPU esclusiva.
+B. SFT: prima apprendimento di azioni corrette, citazioni verificabili, richieste di informazioni mancanti e riparazioni locali; confronto a parità di RAG/prompt.
+C. DPO soltanto se restano errori di scelta dopo SFT: 2–3 mila coppie con differenza verificata, non preferenze per risposte più lunghe.
+D. Compressione del candidato accettato; il controllo senza training deve usare la stessa quantizzazione per attribuire correttamente il beneficio.
+E. Ripristino API con il formato finale già verificato e vecchio artefatto conservato; nessun rilascio basato sulla sola discesa della funzione di costo.
+
+Per DPO: precalcolare i punteggi del modello di riferimento può risparmiare memoria [S5]; la fattibilità a 16 GB va nuovamente verificata.
+3.000 coppie da due sequenze di 2.000 token fanno circa 12 milioni di token: 208–833 ore a 20–5 token/s, con riserva 25%, più il riferimento.
+Quindi ulteriori 1–5 settimane circa DI CALCOLO, se entra e raggiunge quelle velocità; non includerlo implicitamente nei tempi della sola SFT.
+GRPO/RL: lavoro separato su ambienti con verificatori affidabili; generazione, interazioni e apprendimento hanno costi distinti [S6].
+Esempio: 1.000 compiti × 4 tentativi × 800 token = 3,2 milioni di token di uscita, prima ancora dell'aggiornamento dei pesi.
+Non assegno una scadenza attendibile al RL completo a 16 GB senza prova di memoria e durata delle traiettorie. Non è necessario al primo rilascio utile.
+
+In parallelo, addestrerei il recupero documentale leggero: positivi verificati e negativi difficili su articoli simili, negazioni e versioni.
+Motivo concreto: Recall@20 osservato 83,33%, ancora sotto il target 95%; il miglioramento dei pesi del generatore non recupera una fonte assente dal contesto.
+Usare nuovo insieme indipendente: il campione Caucus già ispezionato resta una regressione, non la prova finale.
+Uno specialista 0,3–1,7B per intento può ridurre lavoro del 27B; il precedente Gemma270M non è qualificato, quindi nessuna promozione automatica.
+Per 2 milioni di token su uno specialista che misurasse 50–200 token/s: 3,5–14 ore, più dati/export/prove. È un esempio condizionato, non un benchmark della 3070 Ti.
+Queste attività non sostituiscono il training del 27B e non privilegiano alcuna materia.
+
+7. COMPRESSIONE: COSA OTTIMIZZARE DAVVERO
+Modello attuale: 10.934.860.704 byte, UD-IQ3_XXS; rispetto a 54 GB teorici di soli pesi BF16 è già circa 79,75% più piccolo.
+La prima ottimizzazione è conservare più qualità nello stesso budget, tramite calibrazione rappresentativa e scelta per tensore [S3,S4].
+Calibrazione proposta: 0,25–1 milione di token misti, bilanciati per area/settore e separati dai test; includere numeri, negazioni, citazioni e chiamate.
+Esportare dal checkpoint ad alta precisione più adattatore; non riconvertire il vecchio IQ3 in una precisione maggiore sperando di recuperare informazione.
+Confrontare base attuale, base riquantizzata, SFT alla stessa quantizzazione, SFT con quantizzazione candidata: una variabile alla volta.
+Prima confrontare dimensioni intorno a 10–12 GB; precisioni superiori si qualificano anche sul profilo operativo originale, quattro slot e contesto previsto.
+I file pubblicati illustrano il margine: IQ3_XXS circa 10,9 GB, IQ3_S circa 12 GB, Q2_K_XL circa 9,83 GB, Q4_K_M circa 16,5 GB [S7].
+Passare alla variante Q2_K_XL dell'esempio risparmierebbe solo circa 1,1 GB di file; nessuna equivalenza automatica fra risparmio disco, VRAM e accelerazione.
+Il fatto che il laboratorio abbia la GPU libera non elimina i vincoli della configurazione API dopo il riavvio.
+Pruning strutturale e addestramento consapevole della quantizzazione restano esperimenti successivi: aggiungono recupero della qualità e verifica dei kernel.
+Non metterei nel percorso iniziale tecniche che rimuovono capacità senza un vantaggio di latenza misurato sul nostro runtime.
+
+Budget disco di lavoro per il percorso completo: circa 200–300 GB tra checkpoint originali, fusione, conversione, varianti e ambiente.
+I 48 GiB del server non bastano per questo percorso completo; organizzare lo spazio prima dei download. Nessun disco esistente va considerato vuoto.
+RAM del server utile per conversioni a blocchi e quantizzazione CPU; evitare di mantenere contemporaneamente più copie complete dei pesi.
+D: può conservare gli archivi; collocare letture frequenti su disco locale al processo, non assumere che il trasferimento in rete sia gratuito.
+
+8. BENEFICI ATTESI E CONDIZIONI DI ACCETTAZIONE
+SFT: migliore scelta/sequenza degli strumenti, meno argomenti errati e ripetizioni, italiano coerente; perché apprende traiettorie con esito verificato.
+Obiettivo sperimentale: almeno 20% in meno di chiamate inutili, senza peggiorare il successo per area. È una soglia decisionale, non un risultato atteso già quantificato.
+DPO: preferire evidenza corretta, prudenza motivata e riparazione efficace; utile soltanto se le coppie distinguono davvero qualità sostanziale.
+Recupero adattato: più fonti pertinenti e versioni corrette nei candidati; misurare Recall@20, errori per area/settore e costi di ricostruzione dell'indice.
+Compressione: minore memoria o migliore qualità a memoria uguale; misurare separatamente lettura del contesto, generazione e latenza totale.
+La SFT non rende automaticamente più veloce ogni token: riduce il tempo totale soprattutto se evita passi e tentativi inutili.
+Obiettivi complessivi già proposti: successo dei compiti almeno 90%, Recall@20 almeno 95% e nessuna materia sotto 90%; rimangono da dimostrare.
+Numeri, negazioni, date, autorizzazioni, separazione dei fascicoli e veridicità dei riferimenti devono superare i controlli critici anche dopo compressione.
+Nessuna media aggregata compensa una regressione critica in un settore. Riportare denominatori e incertezza, con nuovi casi quando il campione non basta.
+Il risparmio di revisione professionale va misurato dagli avvocati successivamente; il target precedente del 25% non è attestato dai test tecnici.
+Preparazione e pilota tecnico possono iniziare con i corpus disponibili; qualificazione giuridica e validatori semantici restano distinti dal successo del training.
+
+9. FONTI E PROVE
+[S1] Unsloth, guida specifica training Qwen3.8: https://unsloth.ai/docs/models/qwen3.8/train
+[S2] Checkpoint canonico: https://huggingface.co/Qwen/Qwen3.8-27B
+[S3] Conversione/quantizzazione llama.cpp: https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md
+[S4] Calibrazione imatrix: https://github.com/ggml-org/llama.cpp/blob/master/tools/imatrix/README.md
+[S5] DPO e riferimento precalcolato: https://huggingface.co/docs/trl/dpo_trainer
+[S6] GRPO e generazioni per richiesta: https://huggingface.co/docs/trl/grpo_trainer
+[S7] Dimensioni artefatti Unsloth: https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/tree/main
+[S8] ToolACE: https://huggingface.co/datasets/Team-ACE/ToolACE
+[S9] xLAM: https://huggingface.co/datasets/Salesforce/xlam-function-calling-60k
+[S10] Selezione degli strati LoRA: https://huggingface.co/docs/peft/package_reference/lora
+[S11] Trasferimento per inferenza: https://huggingface.co/docs/accelerate/usage_guides/big_modeling
+Verifiche locali: nvidia-smi, lscpu, free, df, lsblk, Get-CimInstance e Get-PSDrive; risultati conservati in evidenze.json.
+Baseline progetto: RFC025, RFC005, rapporto CONSOLIDAMENTO-T03-T06-T05-2026-11-04.txt e host-model.json.
+Le versioni degli strumenti andranno fissate nella ricetta eseguibile. Nessuna modifica a pesi, API, corpus o servizio in questa consegna.

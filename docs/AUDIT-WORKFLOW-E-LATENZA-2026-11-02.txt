@@ -1,0 +1,199 @@
+DAYLEX — DIAGNOSI DELLE CHAT CIARLO E ARCHITETTURA DI RIFERIMENTO
+2 novembre 2026. Orari delle conversazioni espressi in Europe/Paris.
+Stato: audit, riproduzioni e RFC; nessuna modifica al runtime o alla produzione in questa sessione.
+
+CONCLUSIONE
+La segnalazione è fondata: esistono controlli che producono falsi rilievi e spostano la risposta dalla domanda dell'avvocato alla gestione delle correzioni.
+Le verifiche precedenti erano insufficienti sulle conversazioni reali a più turni. Test di funzioni e casi sintetici non dimostravano qualità conversazionale.
+Il filtro d'intento usa effettivamente il 27B principale, non un piccolo modello separato: è una carenza della mia integrazione.
+Tuttavia, le 13 esecuzioni individuate precedono il rilascio di quel filtro: attribuirgli gli errori delle immagini sarebbe causalmente sbagliato.
+Togliere tutti i controlli non è la soluzione: la prova senza riparazione ha inventato dettagli non presenti nella fonte sintetica.
+La priorità è separare scopo, evidenze, candidato e azioni, rendendo le verifiche circoscritte e la capacità di servizio misurabile.
+
+1. COSA HO POTUTO VEDERE E COSA NO
+Ho letto le due immagini fornite e individuato i due fascicoli del documento «Istanza fissazione udienza Ciarlo_Roma Capitale», versioni (1) e (2).
+Sul server risultano 13 esecuzioni associate: dal 2 novembre alle 16:38:52 alle 17:01:45; la schermata delle 16:44 è temporalmente coerente.
+Le conversazioni complete non sono conservate nei log server: rimangono nell'archivio locale dell'app. I due JSON non sono presenti su questo Windows.
+Non ho quindi letto tutti i messaggi dell'altra chat né ricostruito parola per parola la sequenza originale sul Mac.
+L'analisi distingue screenshot, metadati reali, comportamento riprodotto e ipotesi da verificare mediante esportazione della chat originale.
+Non sono stati inviati contenuti del fascicolo a motori di ricerca o servizi esterni. Le prove generative impiegano una fonte sintetica.
+
+2. EVIDENZA REALE
+Indicatore                             Esito
+Run associate ai due fascicoli          13
+Run con controllo reply_provenance      7
+Run con controllo claims               5
+Durata minima / mediana / massima       7,13 / 22,69 / 106,00 secondi
+Passaggi massimi                        12
+Token di prompt cumulati massimi        126.521 in una run, non dimensione di una singola finestra
+Run con trimming esplicito registrato   0
+Contenuto estratto dei due DOCX         533 caratteri ciascuno, una pagina estratta disponibile
+
+La run da 106 secondi ha tre passaggi, claims e reply_provenance, 925 token generati e circa 98,5 secondi di decode cumulato.
+La run da 91,33 secondi ha 12 passaggi, consultazioni e modifiche; circa 70,7 secondi sono decode e 18,4 prefill cumulati.
+Questi numeri non separano perfettamente contesa GPU e costo intrinseco del modello, ma escludono una spiegazione limitata alla sola classificazione iniziale.
+Zero trimming registrato non significa storia integra: trim_history accorcia normalmente i turni e il relativo dettaglio non è una traccia completa del contesto.
+
+3. DIFETTI RIPRODOTTI
+A. Il controllo delle modifiche non comprende correttamente la negazione e il bersaglio della frase.
+   «Non ho modificato nulla nel documento.» -> no_edit: il controllo sostiene che si sia dichiarata una modifica.
+   «Ho corretto solo la citazione nella risposta, senza modificare il documento.» -> lo stesso falso rilievo.
+   «Il contratto è già presente tra gli allegati.» -> richiesta di dimostrare che il documento sia già corretto.
+   Causa verificata: regex in critique.claim_problems; termini lessicali interpretati come azioni senza sufficiente semantica.
+B. Le correzioni diventano l'ultima richiesta.
+   runs.py aggiunge la bozza come assistant e il rilievo automatico come ultimo messaggio user.
+   Il modello può rispondere al controllo invece che all'avvocato; claims può poi aggiungere un secondo rilievo sulla spiegazione della correzione.
+   È compatibile con «In questo turno non ho modificato nulla» ripetuto negli screenshot; il replay esatto resta impossibile senza la chat completa.
+C. Identità delle fonti affidata a testo generato.
+   Entrambi i documenti e la pagina estratta 1 sono disponibili usando il nome completo.
+   «Istanza...» non risolve la fonte: la navigazione richiede nome esatto o alias registrato e il controllo cita pagina inesistente.
+   La dicitura abbreviata nello screenshot è compatibile con questo difetto; manca il payload originale per confermare ogni dettaglio del click.
+   Non risulta un documento cancellato nei due fascicoli esaminati. Non confondere pagina estratta DOCX con pagina fisica di Word.
+D. Interazione fra controlli nuovi e difetti preesistenti.
+   Confronto AST: claim_problems è uguale nel runtime attuale e nei backup 12:49 UTC e 02:09 UTC.
+   Il backup 02:09 non contiene il hook reply_provenance; quelli successivi lo contengono.
+   Il difetto claims preesisteva: l'aggiunta della riparazione di provenienza può alimentarlo. Non attribuisco tutta la regressione all'ultima patch.
+
+4. INTENTO, CONTESTO, MODELLO
+RunManager costruisce IntentGate con self.scheduler, cioè il modello principale. CAPABILITY_LLM_URL e CAPABILITY_MODEL sono vuoti in produzione.
+Il collegamento opzionale al modello piccolo riguarda CapabilityGate, chiamato dopo strumenti sconosciuti; non riguarda IntentGate.
+Riempire soltanto quelle due variabili non sposterebbe il nuovo filtro sul modello piccolo: occorre correggere l'iniezione del servizio e verificarla.
+L'intento è stato attivato il 2 novembre alle 17:35:44 locali. Le esecuzioni sopra sono precedenti: non può essere la loro causa iniziale.
+Oggi consuma comunque lo stesso modello; inoltre il suo RunMetrics è separato e scartato, perciò il costo non appare nei totali della run principale.
+Se non arrivano nuovi file, prepare avviene prima dell'apertura dello stream: il tempo iniziale del filtro precede il primo evento applicativo.
+Lo stato activeRuns non comprende necessariamente questa fase, mentre generating/queued possono contare la generazione del filtro.
+
+Misura con tokenizer effettivo: sistema 2.958 token; JSON degli strumenti 2.877 token; sistema del classificatore circa 1.030 token.
+Sono conteggi separati, non una misura esatta del template completo. Indicano però una base ampia rispetto a un documento di 533 caratteri.
+La cronologia privilegia il messaggio assistant più recente: fino a 5.000 caratteri, contro 2.000 per i turni precedenti, budget complessivo 10.000.
+Una spiegazione di correzione può così occupare più spazio della domanda cui dovrebbe rispondere. Il contesto seleziona cosa il modello considera saliente.
+Non è stato dimostrato che questa politica sia la causa unica: mancano i messaggi completi originali e una vera ablation della loro storia.
+Il modello usa thinking disabilitato, temperatura 0,7 e bias linguistico su 106.251 token; queste impostazioni non equivalgono a ragionamento ottimale.
+Il bias NON penalizza i token della parola «riletto» nella prova effettuata: non c'è evidenza per attribuirgli specificamente «rilettuto».
+Non ho attivato reasoning, cambiato quantizzazione o rimosso il bias senza confronto: ciascuna modifica richiede una prova indipendente.
+
+5. PROVA GENERATIVA CONTROLLATA E SUOI LIMITI
+evals/ciarlo_regression_probe.py usa il modello reale e gli strumenti reali come schema, ma non esegue alcuna azione.
+Fonte sintetica: una sola frase che chiede la fissazione dell'udienza; due seed; ordine delle tre condizioni invertito nel secondo giro.
+Risposta iniziale: entrambi i tentativi aggiungono contenuti non presenti nella fonte, fra cui domande ulteriori e dettagli procedurali; uno è troncato dal budget.
+Riparazione attuale: entrambi i tentativi richiedono una nuova lettura/ricerca dell'allegato; uno introduce metacommenti sulla citazione.
+Riparazione delimitata: riferimento canonico disponibile e domanda originale ribadita; due risposte pertinenti, brevi e con citazione esatta.
+Questo supporta la direzione della correzione, NON ne autorizza il rilascio: sono due seed, contesto abbreviato e una sola istanza sintetica.
+Non è un replay integrale, non dimostra verità giuridica generale e non misura l'esito delle chiamate agli strumenti proposte.
+
+Microprova di carico: singola richiesta e tre concorrenti, 48 token di output, con/senza intento.
+Il solo intento impiega 1,15 s nella prova singola e 3,89–4,21 s con tre richieste.
+I totali con intento risultano paradossalmente inferiori a quelli senza, perché ordine/cache e costo di prefill non sono controllati abbastanza.
+NON uso quindi la differenza dei totali come stima causale dell'overhead e NON ricavo un numero di utenti supportati da questa prova.
+Serve un benchmark controbilanciato cold/warm, più ripetizioni e lunghezze realistiche; la vecchia verifica non lo sostituiva.
+Le prove sono partite con API e modello liberi; il controllo di attività interrompe ulteriori prove quando rileva utenti attivi.
+
+6. COSA FANNO LE ARCHITETTURE PROFESSIONALI: TRE ROUTING DISTINTI
+Routing del lavoro: capire se spiegare, ricercare, redigere, modificare o esportare e quali azioni siano ammissibili.
+Routing del modello: scegliere classificatore, modello principale o altro servizio in base a compito, qualità misurata, budget e riservatezza.
+Routing dell'inferenza: scegliere replica/worker secondo capacità, coda e cache, senza decidere il significato legale della richiesta.
+Confonderli porta a usare il modello più costoso come portiere, oppure a trattare un'etichetta di intento come un'autorizzazione operativa.
+
+7. RICERCA SU FONTI PRIMARIE: PRATICHE E LIVELLO DI EVIDENZA
+Anthropic, Building effective agents: distingue workflow determinati da codice e agenti dinamici; raccomanda complessità solo quando utile e valutata.
+È esperienza dichiarata con clienti, non certificazione universale. L'articolo rimanda ora al sistema Managed Agents del 2026.
+https://www.anthropic.com/research/building-effective-agents
+
+Anthropic, Managed Agents (aprile 2026): separa sessione durabile, harness e ambiente di esecuzione; il contesto è una proiezione recuperabile della sessione.
+L'articolo descrive anche interventi del vecchio harness diventati inutili con un altro modello. È pertinente al rischio di controlli mantenuti senza ablation.
+Per Daylex adotto il principio di separazione; non trasferisco i loro miglioramenti di latenza al nostro hardware né propongo di inviare fascicoli al servizio.
+https://www.anthropic.com/research/managed-agents
+
+Anthropic, context engineering: contesto selettivo e ad alto valore informativo, evitando istruzioni fragili e strumenti ridondanti.
+Applicazione proposta: domanda corrente, fonte pertinente e vincoli del percorso; non ogni regola dell'app in ogni richiesta.
+https://www.anthropic.com/research/effective-context-engineering-for-ai-agents
+
+Google Dialogflow CX: intenti con soglie e no-match quando nessun intento raggiunge la soglia; esempi negativi e miglioramento dai casi reali.
+È un prodotto documentato, ma non prova che un classificatore specifico sia accurato sul linguaggio forense italiano.
+Principio trasferibile: possibilità di astenersi e calibrazione indipendente; non fidarsi di una confidence inventata dal modello generativo.
+https://docs.cloud.google.com/dialogflow/cx/docs/concept/intent
+https://docs.cloud.google.com/dialogflow/cx/docs/concept/agent-design
+
+Uber, GenAI Gateway (luglio 2024): endpoint centralizzato per modelli interni/esterni, controlli d'accesso, metriche e audit.
+Uber dichiarava circa 30 team e 16 milioni di richieste al mese alla data dell'articolo: evidenza produttiva auto-riferita, non misura attuale verificata.
+Non descrive una prova che il routing semantico di Daylex funzioni; mostra come isolare gestione operativa e fornitori dal codice applicativo.
+https://www.uber.com/us/en/blog/genai-gateway/
+
+Ray Serve: code finite, limiti di richieste in corso e backpressure per evitare attese incontrollate; disponibilità di routing sensibile ai prefissi.
+Principio applicabile anche nell'attuale stack: limitare il carico e misurare l'attesa per categoria, senza installare Ray per ottenere una coda corretta.
+https://docs.ray.io/en/latest/serve/production-guide/best-practices.html
+https://docs.ray.io/en/latest/serve/llm/index.html
+
+vLLM: metriche distinte per coda, prefill, decode, primo token, latenza totale e cache. La prefix cache accelera il prefill, non i token da generare.
+Nelle run problematiche il decode pesa molto: una cache migliore da sola non elimina tre riscritture o una risposta inutilmente lunga.
+https://docs.vllm.ai/en/latest/usage/metrics/
+https://docs.vllm.ai/en/latest/features/automatic_prefix_caching/
+
+NVIDIA Dynamo: routing che considera cache e carico, separazione prefill/decode per specifiche condizioni operative.
+La stessa documentazione esplicita costi di trasferimento e frammentazione delle risorse; a basso carico la modalità aggregata può essere preferibile.
+Queste sono architetture per capacità distribuita, non la cura di una regex che scambia una negazione per una modifica.
+https://docs.nvidia.com/dynamo/latest/knowledge-base/concepts/system-architecture/disaggregated-serving
+
+LangGraph: percorsi e stato espliciti, checkpoint per ripresa e continuità della conversazione; documentazione di framework, non prova automatica di qualità.
+Può fornire primitive utili, ma una macchina a stati minimale nell'attuale server può già rispettare questi contratti. Migrazione non obbligatoria.
+https://docs.langchain.com/oss/python/langgraph/workflows-agents
+https://docs.langchain.com/oss/python/langgraph/persistence
+
+Anthropic, evals: combinare controlli di codice, giudizi calibrati e revisione umana; valutare esito e conversazione, non soltanto singole risposte.
+Distinguere suite di capacità e regressione; leggere le tracce e valutare più tentativi. È precisamente il vuoto delle verifiche precedenti su questo caso.
+https://www.anthropic.com/research/demystifying-evals-for-ai-agents
+
+Anthropic, Research: caso produttivo di orchestrazione multi-agente, utile per ricerche parallelizzabili ma molto più oneroso in token.
+Non è il modello da copiare per ogni domanda su un documento di una pagina: aggiungere agenti sullo stesso acceleratore può aumentare la contesa.
+https://www.anthropic.com/research/multi-agent-research-system
+
+Non esiste una singola architettura “approvata dagli esperti” che garantisca correttezza legale e latenza per Daylex.
+Le fonti sopra distinguono casi produttivi dichiarati, documentazione di servizi e principi applicabili. La compatibilità locale deve essere dimostrata.
+
+8. WORKFLOW PROPOSTO PER DAYLEX
+Ingresso autenticato -> classificatore leggero isolato -> contratto del compito -> contesto mirato -> generazione -> verifica mirata -> risposta/azione.
+Il contratto contiene: obiettivo corrente, modalità, azioni consentite, fonte/versione, vincoli dell'utente e criterio di completamento.
+Percorso lettura: nessuna scrittura concessa implicitamente; risposta alla domanda sulla fonte, citazioni risolte dal registro.
+Percorso modifica: candidato e diff, verifiche, applicazione idempotente con versione attesa e ricevuta; il testo della chat non prova una modifica.
+Percorso ricerca: fonti esterne separate dai fatti e copertura esplicita; più lavoro solo quando richiesto dal compito.
+Le note di validazione sono dati strutturati sul candidato, non nuovi ordini utente che rimpiazzano la domanda.
+Una correzione di citazione non deve autorizzare modifiche dell'atto né costringere a riscrivere l'intera risposta.
+La risposta corretta viene ricontrollata; esaurire il budget non rende valida una citazione invalida.
+La fonte usa ID e versione stabili; il nome abbreviato è soltanto una label. Per DOCX usare blocchi/pagine estratte esplicitamente identificati.
+Il classificatore piccolo deve essere misurato su italiano reale, negazioni, richieste miste, cambi di tema e allegati ostili; non scelto solo per dimensione.
+Sul server sono disponibili Ryzen 9 5900X e molta RAM; un classificatore CPU è candidato concreto, non ancora un risultato di prestazioni.
+Separare coda/deadline del classificatore; fallback sul 27B solo se deliberato e con budget, non automatico in caso di saturazione.
+I permessi restano nel registro strumenti e nell'esecutore, indipendenti dalle classificazioni del modello.
+
+9. ORDINE DELLE PATCH, NON ANCORA APPLICATE
+P0-A: correggere falsi rilievi claims e mantenere la richiesta originale in ogni riparazione; test su negazioni e correzioni della sola chat.
+P0-B: ID canonici delle fonti, rendering separato dall'identità e validazione prima della pubblicazione; regressione sulle due istanze.
+P0-C: separare endpoint/scheduler dell'intento e contabilizzarne tempo, token, errori e coda; provare davvero il modello piccolo.
+P0-D: telemetria per fase, quota per tenant, carico interattivo prioritario e isolamento dei benchmark dalla GPU produttiva.
+P1-A: rami lettura/ricerca/modifica e contesto per percorso, verificati contro il caso reale e contro fatti inventati.
+P1-B: candidato e azioni versionate con transazioni logiche/idempotenza; revisione degli invarianti già descritti in RFC016.
+P1-C: benchmark a 1/2/3 utenti, cold/warm cache, richieste lunghe/corte, ripetizioni e percentili; selezione del classificatore su holdout indipendente.
+P2: scale-out o engine diverso solo dopo capacity plan, compatibilità del modello quantizzato e confronto qualità/costo/latenza.
+La macchina attuale ha una RTX5060Ti16GB, circa14GB occupati,27B IQ3_XXS,KVq4 e8slot da16.384token: gli slot non equivalgono a GPU indipendenti.
+Spostare un classificatore sulla stessa GPU senza riserva di capacità non garantisce isolamento. Porte/API diverse sulla stessa GPU non isolano i test.
+L'incidenza storica precisa dei miei benchmark sulla latenza degli utenti non è quantificabile con la telemetria disponibile: non va esclusa né inventata.
+
+10. CRITERI DI RILASCIO E ATTIVITÀ COMPLETATE
+Release soltanto dopo replay multi-turno, falsi blocchi/negazioni/citazioni, correttezza degli atti e valutazione indipendente della risposta utile.
+Misurare tempo al primo evento, al primo contenuto utile e alla risposta finale: nascondere tutte le bozze migliora privacy ma aumenta l'attesa percepita.
+Controllare effetti irreversibili prima dell'esecuzione; non pubblicare bozze errate per ottenere un TTFT apparentemente migliore.
+Ablation una variabile alla volta; canary per tenant, rollback separato e confronto con baseline registrata.
+96 test pertinenti passano anche mentre il difetto riprodotto esiste: conferma che la suite attuale non copre sufficientemente questa semantica.
+Creati RFC018, solo proposta di revisione grammaticale conservativa; RFC019, solo proposta del workflow e della capacità di servizio.
+Il correttore PDF non correggerebbe da solo «rilettuto» nella chat: RFC018 distingue chat, testo dell'atto, esportazione e OCR.
+Nessun correttore grammaticale, giudice semantico, classificatore piccolo o nuova architettura è stato attivato in questa sessione.
+Produzione resta eb436a711e20, Windows b6 e ZIP Mac b6. Non ho modificato i fascicoli o le chat degli utenti.
+
+PROVE RIPRODUCIBILI
+paper_agent_server/evals/ciarlo_regression_probe.py
+paper_agent_server/evals/out/ciarlo-run-audit.json
+paper_agent_server/evals/out/ciarlo-deterministic-repro.json
+paper_agent_server/evals/out/ciarlo-source-context-audit.json
+paper_agent_server/evals/out/ciarlo-version-comparison.json
+paper_agent_server/evals/out/ciarlo-model-probe.json
+I file diagnostici con ID di sessione sono locali: non pubblicarli come telemetria aperta.

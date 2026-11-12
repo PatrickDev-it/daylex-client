@@ -1,0 +1,14 @@
+{
+  "paper_agent_server/paperagent_server/playbooks.py": "f1b6bc2b27459209c87b51502a3de0a51ea0e6e7cd032368dd03b46a2c180a0f",
+  "paper_agent_server/paperagent_server/hooks.py": "6b5baecd656eae76a2acc34a59c57f3aa73835f806284f472d895ce62148d59a",
+  "paper_agent_server/paperagent_server/repair.py": "3cb9675b513ec569f4c15535fac17cac8b4a4a6faade4131b2580be868cd7688",
+  "paper_agent_server/paperagent_server/semantic_audit.py": "eea13cbbf8984c3ffd73cb90c0f6e570934910cf1e3951bcc7cdeb8d3a40a557",
+  "paper_agent_server/paperagent_server/runstate.py": "a7041f00cefba2e69bba109caebc8213e1253d12e8697f64bd2da1def790b9cc",
+  "paper_agent_server/paperagent_server/pipeline.py": "2332d6b30e9b767978bf3d9745c1f2fb1a52cad7ca47c82044b200b496a6749a",
+  "paper_agent_server/paperagent_server/admission.py": "420f25ae6d9896f5686749d320b17cbf222b25c16e59a57ad6040b39823c2f4b",
+  "paper_agent_server/paperagent_server/scheduler.py": "d6dbcb60ac67f5b608443a3b090e2030b9c114fd01e4c120982c4c301c3dc3b3",
+  "paper_agent_server/paperagent_server/source_review.py": "4050093b11dc7f0b5e639c9ddeba63afa2ee9b7425eac5db26fcdca7a09f4762",
+  "paper_agent_server/deploy/q8_lab.py": "d3b976b03fa6a5f0b48760b8741a4846a94575db9762b1ae76bca002193d0b81",
+  "docs/recupero-normativo-2026-11-05/STATO.txt": "b8c5a58d7b115c0c6c4a6cb23925a139fac72c7d1d57da222da495ee44938a60",
+  "docs\\valutazione-architettura-2026-11-05\\FEW-SHOT-E-REVISIONE.txt": "72ce03552d3679eceb547f0b7bc76243dcf481bc981c83239d4bae7cb8702073"
+}

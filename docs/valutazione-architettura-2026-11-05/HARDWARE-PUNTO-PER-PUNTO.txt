@@ -1,0 +1,40 @@
+VALUTAZIONE HARDWARE DAYLEX — 5 novembre2026
+Verifica locale e SSH in sola lettura; nessuna inferenza, modifica o riattivazione.
+
+1. VRAM E CONTESTO: SOLUZIONI DEL RIFERIMENTO GIÀ PRESENTI, COLLAUDO PIÙ CONCRETO.
+Server: LLM_CACHE_TYPE=q4_0 perK/V, --flash-attn on, --n-gpu-layers999.
+Configurazione produzione, oggi spenta:4slot,131072token totali,32768perrichiesta;non131072perutente.
+Archivio daylex-capacity-four-long.json:4richieste contemporanee da21624token,HTTP200 tutte,13686MiB di picco.
+Il valore corretto è13686MiB=13,37GiB. Durate89,305–91,516secondi,output34–54token.
+Pilota recente Q3:66/66livelliGPU,11108MiBpicco,4833MiBliberiminimi,2048input32output,un solo slot32k.
+Questi sono scenari distinti:non sommare i margini né estendere il pilota a pieno contesto/concorrenza.
+Il riferimento14GBpesi+2GBcache non descrive i nostri pesi/architettura;dimensioneGGUF10,93GB non èoccupazioneVRAM.
+FlashAttention ottimizza l'attenzione;quantizzazioneKV riduce precisione/cache:non sono alternative equivalenti.
+Non verificata una superiorità di accuratezza diKVq4controq8;piùcompressione non significa automaticamente meglio.
+
+2. RAM: USO GIÀ SEPARATO, NON NECESSARIO RIEMPIRE128GB.
+OrchestratorePython,SQLite,modelliONNXembedding/rerankerCPU e indice NumPy con mmap,già presenti.
+Indicecorrente42218passaggi:vectors.npy64846976byte,circa61,84MiB;recordtestuali e modelli sono ulteriori.
+RilevazioneSSH:retrieval MemoryCurrent1264451584byte,circa1,18GiB;MemoryMax3GiB;CPUQuota400%=quattrocoreequivalenti.
+Host MemAvailable125917167616byte,circa117,27GiB,conproduzioneoff;non capacitàlibera garantita quandoattiva.
+Swapusata1578950656byte nell'istantanea:non prova pressione attuale o causalità di latenza;non confonderla col pilota no_swap.
+I vettori sono mappati e usano la cacheOS:non prova che tutto il corpus sia residente o bloccato inRAM.
+CachepromptinRAM disabilitata LLM_CACHE_RAM_MIB=0;load-mode none;riuso prefissiGPU distinto dalla cachehost.
+Commenti deploy documentano precedente costo di eviction2,6s/cacheibrida;non rimisurato qui,non motivazione per riattivarla alla cieca.
+Corpus5099pronunce:non intero massimario ventennale. RAMabbondante non crea fonti mancanti e non elimina latenza.
+Densemediano40,08ms,rerank2233,16ms su132regressioni:tempoCPU/modello conta,non solo lettura daSSD.
+
+3. LATENZA E INTERAZIONE: GIÀ PROGRESSIVA, MASSIMIZZAZIONE NON DIMOSTRATA.
+Q3pilota31,78token/s non equivale a questa velocità perutente con4richieste concorrenti.
+ProveAPIultime56,3/48,2/16,8s;provalungaconcorrente89–92s:30–60snon è garanzia universale.
+Confrontosinteticoarchiviato:8richieste con4slot11,309s,con8slot14,259s;singoloprotocollo,nonSLA.
+live-progress.json:primoevento13ms,operazione10,239s,modificapagina10,268s,conclusione14,357s.
+UIha giàavanzamentoinitaliano,operazioni e modifiche progressive;sono eventireali,non pensieri interni.
+I10secondi fino all'operazione mostrano che disponibilità dello streaming non significa avanzamento granulare continuo.
+Restano prove di carico realistiche,p95/code,qualitàKVq4/q8 e politica di critica/riparazione selettiva.
+
+VERDETTO
+VRAM: tecniche richieste già implementate e contesti superiori all'esempio6000token collaudati.
+RAM:architettura giàcoerente;nessuna prova che saturareRAM,cambiareDB o aumentarethread migliori ilrisultato.
+Latenza:UIgiàprogressiva;ottimo globale performance/accuracy ancora non dimostrato.
+ProduzioneAPI/LLMverificata inattiva altermine;nessunruntime modificato.

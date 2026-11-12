@@ -1,0 +1,46 @@
+PASSED tests/test_thyssen_regression.py::test_court_reasons_stay_in_the_ratio
+PASSED tests/test_thyssen_regression.py::test_data_written_in_the_reasoning_satisfy_the_check
+PASSED tests/test_thyssen_regression.py::test_claim_naming_the_merit_court_is_not_caught
+PASSED tests/test_thyssen_regression.py::test_a_faithful_claim_stays_confirmed
+PASSED tests/test_thyssen_regression.py::test_a_reply_claiming_edits_without_any_is_caught
+XFAIL tests/test_thyssen_regression.py::test_p1_service_language_is_refused_before_apply
+XFAIL tests/test_thyssen_regression.py::test_p1_identical_update_is_reported_as_no_change
+XFAIL tests/test_thyssen_regression.py::test_p2_precedent_memo_gets_no_dispositivo_guide
+FAILED tests/test_thyssen_regression.py::test_speaker_reported_merits[La Corte torinese ipotizza il tempo di un anno occorrente in via puramente astratta.]
+FAILED tests/test_thyssen_regression.py::test_speaker_reported_merits[Forse consapevole della labilit\xe0 dell'argomentazione, la Corte territoriale aggiunge che i fondi potevano essere spesi altrimenti.]
+FAILED tests/test_thyssen_regression.py::test_speaker_reported_merits[La Corte d'appello di Milano ha ritenuto che il termine decorresse dalla consegna dell'opera.]
+FAILED tests/test_thyssen_regression.py::test_speaker_reported_merits[Secondo il giudice di merito, la clausola era vessatoria.]
+FAILED tests/test_thyssen_regression.py::test_speaker_reported_merits[Il Tribunale aveva accolto la domanda di risoluzione del contratto.]
+FAILED tests/test_thyssen_regression.py::test_speaker_reported_merits[La sentenza impugnata ha escluso la responsabilit\xe0 del committente.]
+FAILED tests/test_thyssen_regression.py::test_speaker_reported_merits[La C.T.R. ha ritenuto legittimo l'avviso di accertamento.]
+FAILED tests/test_thyssen_regression.py::test_speaker_reported_merits[I giudici di merito hanno affermato che il licenziamento era ritorsivo.]
+FAILED tests/test_thyssen_regression.py::test_speaker_reported_party[Il ricorrente lamenta la violazione dell'art. 2697 c.c.]
+FAILED tests/test_thyssen_regression.py::test_speaker_reported_party[Secondo la difesa, l'omissione non era riferibile all'imputato.]
+FAILED tests/test_thyssen_regression.py::test_speaker_reported_party[Con il secondo motivo il Procuratore generale deduce l'erronea esclusione dell'aggravante.]
+FAILED tests/test_thyssen_regression.py::test_speaker_reported_party[Si lamenta la mancata rinnovazione dell'istruttoria dibattimentale.]
+FAILED tests/test_thyssen_regression.py::test_speaker_court_itself[Il nesso causale, dunque, non esiste.]
+FAILED tests/test_thyssen_regression.py::test_speaker_court_itself[La Corte ritiene che il motivo sia fondato.]
+FAILED tests/test_thyssen_regression.py::test_speaker_court_itself[Questa Corte ha pi\xf9 volte affermato che la delega richiede autonomia di spesa.]
+FAILED tests/test_thyssen_regression.py::test_speaker_court_itself[Le Sezioni Unite osservano che manca la connessione causale.]
+FAILED tests/test_thyssen_regression.py::test_speaker_court_itself[La Corte censura la sentenza impugnata, che ha ritenuto provato il nesso.]
+FAILED tests/test_thyssen_regression.py::test_speaker_court_itself[La pronunzia \xe8, in effetti, vulnerabile per ci\xf2 che attiene alla dimostrazione del nesso.]
+FAILED tests/test_thyssen_regression.py::test_speaker_court_itself[Il giudice di merito ha correttamente valutato le dichiarazioni dei testi.]
+FAILED tests/test_thyssen_regression.py::test_merit_reasoning_leaves_the_ratio_with_its_subject
+FAILED tests/test_thyssen_regression.py::test_party_criticism_is_not_a_fact_but_a_true_fact_stays_with_its_source
+FAILED tests/test_thyssen_regression.py::test_a_judge_is_not_a_party
+FAILED tests/test_thyssen_regression.py::test_an_evaluation_is_not_a_question
+FAILED tests/test_thyssen_regression.py::test_passages_say_who_is_reported
+FAILED tests/test_thyssen_regression.py::test_feedback_never_presents_the_paraphrase_as_the_courts_ratio
+FAILED tests/test_thyssen_regression.py::test_feedback_links_only_the_data_of_its_own_reason
+FAILED tests/test_thyssen_regression.py::test_a_copied_list_of_data_does_not_satisfy_the_check
+FAILED tests/test_thyssen_regression.py::test_claim_giving_the_court_the_merit_courts_reasoning_is_caught
+FAILED tests/test_thyssen_regression.py::test_an_inverted_claim_is_not_confirmed
+FAILED tests/test_thyssen_regression.py::test_cod_pen_does_not_end_a_sentence
+FAILED tests/test_thyssen_regression.py::test_the_checker_reads_the_cited_pages_first
+FAILED tests/test_thyssen_regression.py::test_the_report_does_not_call_a_found_passage_a_verified_meaning
+FAILED tests/test_thyssen_regression.py::test_the_matrix_status_counts_only_what_was_checked
+FAILED tests/test_thyssen_regression.py::test_the_matrix_reads_the_page_after_the_decisive_one
+FAILED tests/test_thyssen_regression.py::test_the_matrix_note_keeps_the_concrete_reason
+FAILED tests/test_thyssen_regression.py::test_the_writer_reads_the_decisive_reasoning[8500]
+FAILED tests/test_thyssen_regression.py::test_the_writer_reads_the_decisive_reasoning[4250]
+37 failed, 5 passed, 3 xfailed in 1.57s

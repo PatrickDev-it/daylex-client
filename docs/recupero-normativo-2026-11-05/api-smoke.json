@@ -1,0 +1,1514 @@
+{
+  "purpose": "integration_only_not_legal_qualification",
+  "runs": [
+    {
+      "session": "rfc034-smoke-0",
+      "prompt": "Quali requisiti rendono valido un contratto? Rispondi brevemente sulla base delle fonti disponibili.",
+      "status_code": 200,
+      "text": "I requisiti che rendono valido un contratto sono indicati dall'art. 1325 c.c., secondo cui il contratto è valido quando sono presenti:\n\n1. **l'accordo delle parti**;\n2. **la causa**;\n3. **l'oggetto**, che ai sensi dell'art. 1346 c.c. deve essere possibile, lecito, determinato o determinabile;\n4. **la forma**, solo quando la legge la prescrive a pena di nullità.\n\nLa mancanza di uno di tali requisiti, l'illiceità della causa, l'illiceità dei motivi (nei casi previsti dall'art. 1345 c.c.) e la mancanza nell'oggetto dei requisiti dell'art. 1346 c.c. producono la nullità del contratto (art. 1418, co. 2, c.c.).\n\nArtt. 1325, 1346, 1418 c.c.",
+      "statuses": [
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "consult_sources",
+          "label": "Consulto le fonti",
+          "detail": "",
+          "quiet": false
+        },
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "norms",
+          "label": "Preparo i riferimenti normativi",
+          "detail": "",
+          "quiet": false
+        }
+      ],
+      "ui": [
+        {
+          "type": "ui",
+          "component": "norms",
+          "props": {
+            "title": "Norme utilizzate",
+            "norms": [
+              {
+                "ref": "art. 1325 c.c.",
+                "rubrica": "Indicazione dei requisiti",
+                "act": "Codice civile",
+                "origin": "scelta dall'agente e verificata sul testo ufficiale",
+                "summary": "Indica i requisiti essenziali per la validità del contratto: accordo delle parti, causa, oggetto e forma (solo se prescritta dalla legge a pena di nullità).",
+                "link": "La risposta si basa su questa norma per elencare i quattro requisiti generali. Non vi sono fatti specifici del caso (date, importi) forniti nel prompt, quindi l'applicazione è astratta e generale: la norma definisce la struttura logica della validità contrattuale richiesta dalla domanda.",
+                "why": "È la norma primaria che elenca i requisiti di validità. Le altre norme (1346, 1418) sono complementari: l'art. 1346 specifica l'oggetto, l'art. 1418 indica la sanzione (nullità) per la loro mancanza. Non è una norma alternativa ma il fondamento generale.",
+                "fit": "full",
+                "text": "I requisiti del contratto sono: \n 1) l'accordo delle parti; \n 2) la causa; \n 3) l'oggetto; \n 4) la forma, quando risulta che e' prescritta dalla legge sotto pena di nullita'.",
+                "vigenza": "2026-10-30",
+                "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art1325"
+              },
+              {
+                "ref": "art. 1346 c.c.",
+                "rubrica": "Requisiti",
+                "act": "Codice civile",
+                "origin": "scelta dall'agente e verificata sul testo ufficiale",
+                "summary": "Stabilisce che l'oggetto del contratto deve essere possibile, lecito, determinato o determinabile.",
+                "link": "La risposta cita questa norma per specificare i requisiti dell'oggetto, che è uno dei quattro elementi dell'art. 1325. Poiché non sono forniti fatti concreti (es. un oggetto impossibile o indeterminato), l'applicazione è puramente descrittiva dei requisiti legali.",
+                "why": "È la norma specifica che dettaglia il requisito dell'oggetto menzionato nell'art. 1325. Senza di essa, il requisito 'oggetto' resterebbe vago. Non è sostituibile con l'art. 1325, che si limita a nominare il requisito senza definirlo.",
+                "fit": "full",
+                "text": "L'oggetto del contratto deve essere possibile, lecito, determinato o determinabile.",
+                "vigenza": "2026-10-30",
+                "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art1346"
+              },
+              {
+                "ref": "art. 1418 c.c.",
+                "rubrica": "Cause di nullita' del contratto",
+                "act": "Codice civile",
+                "origin": "scelta dall'agente e verificata sul testo ufficiale",
+                "summary": "Dispone che il contratto è nullo se manca uno dei requisiti indicati dall'art. 1325, se la causa è illecita, se i motivi sono illeciti (ai sensi dell'art. 1345) o se l'oggetto non ha i requisiti dell'art. 1346.",
+                "link": "La risposta usa questa norma per collegare la mancanza dei requisiti (o la loro illiceità) alla conseguenza giuridica della nullità. Definisce la sanzione per l'inadempimento dei requisiti elencati negli artt. 1325 e 1346.",
+                "why": "È la norma che stabilisce la conseguenza (nullità) per la violazione dei requisiti di validità. Senza di essa, si saprebbero i requisiti ma non la sanzione specifica per la loro assenza. È complementare all'art. 1325, non alternativa.",
+                "fit": "full",
+                "text": "Il contratto e' nullo quando e' contrario a norme imperative, salvo che la legge disponga diversamente. \n Producono nullita' del contratto la mancanza di uno dei requisiti indicati dall'art. 1325, l'illiceita' della causa, l'illiceita' dei motivi nel caso indicato dall'art. 1345 e la mancanza nell'oggetto dei requisiti stabiliti dall'art. 1346. \n Il contratto e' altresi' nullo negli altri casi stabiliti dalla legge.",
+                "vigenza": "2026-10-30",
+                "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art1418"
+              },
+              {
+                "ref": "art. 1345 c.c.",
+                "rubrica": "Motivo illecito",
+                "act": "Codice civile",
+                "origin": "scelta dall'agente e verificata sul testo ufficiale",
+                "summary": "Stabilisce che il contratto è illecito se le parti si sono determinate a concluderlo esclusivamente per un motivo illecito comune ad entrambe.",
+                "link": "La risposta menziona questa norma nel contesto della nullità (art. 1418) per l'illiceità dei motivi. Non vi sono fatti concreti nel prompt che indichino un motivo illecito comune, quindi la citazione è teorica, come parte del quadro generale delle cause di nullità legate ai requisiti.",
+                "why": "Viene citata perché l'art. 1418 la richiama esplicitamente come causa di nullità. Non è una norma sui requisiti di validità in senso stretto (come l'art. 1325), ma sulla illiceità del contratto per motivi. È pertinente perché completa il quadro delle cause di nullità legate ai requisiti e alla illiceità.",
+                "fit": "full",
+                "text": "Il contratto e' illecito quando le parti si sono determinate a concluderlo esclusivamente per un motivo illecito comune ad entrambe.",
+                "vigenza": "2026-10-30",
+                "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art1345"
+              }
+            ],
+            "discarded": [],
+            "digest": "[Norme spiegate: art. 1325 c.c.; art. 1346 c.c.; art. 1418 c.c.; art. 1345 c.c.]\n- art. 1325 c.c.: La risposta si basa su questa norma per elencare i quattro requisiti generali. Non vi sono fatti specifici del caso (date, importi) forniti nel prompt, quindi l'applicazione è astratta e generale: la norma definisce la struttura logica della validità contrattuale richiesta dalla domanda.\n- art. 1346 c.c.: La risposta cita questa norma per specificare i requisiti dell'oggetto, che è uno dei quattro elementi dell'art. 1325. Poiché non sono forniti fatti concreti (es. un oggetto impossibile o indeterminato), l'applicazione è puramente descrittiva dei requisiti legali.\n- art. 1418 c.c.: La risposta usa questa norma per collegare la mancanza dei requisiti (o la loro illiceità) alla conseguenza giuridica della nullità. Definisce la sanzione per l'inadempimento dei requisiti elencati negli artt. 1325 e 1346.\n- art. 1345 c.c.: La risposta menziona questa norma nel contesto della nullità (art. 1418) per l'illiceità dei motivi. Non vi sono fatti concreti nel prompt che indichino un motivo illecito comune, quindi la citazione è teorica, come parte del quadro generale delle cause di nullità legate ai requisiti."
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "reviewed_text_sha256": "772c938b027865df82f7f03da7ed0813c44465c550e10ec7d29f57f38e259b82",
+          "claims": [
+            {
+              "claim": "I requisiti che rendono valido un contratto sono indicati dall'art. 1325 c.c., secondo cui il contratto è valido quando sono presenti:",
+              "status": "traceable",
+              "source_ids": [
+                "legal_authority:b612b61e60710ac07a25988ecb50f026e4bf26c06ef0376e916d969bd3665a87:00922591f8aec7e806aa06184c502f847835ab577110ee3174abd736758fe55d"
+              ],
+              "citation_ids": [
+                "citation:34b8e043f6427fa8154a442e422538671cd2fd01d296a067141d1271190817b9"
+              ],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "1.",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "**l'accordo delle parti**;",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "2.",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "**la causa**;",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "3.",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "**l'oggetto**, che ai sensi dell'art. 1346 c.c. deve essere possibile, lecito, determinato o determinabile;",
+              "status": "traceable",
+              "source_ids": [
+                "legal_authority:ba4a568fdc0fb3dbcb0b4a879d5bea70894bf248847ecb66d78cb902bfb4eca2:46239385c801ce3a8e331e481ae76520ddc3883345d481bdd073495f6682733e"
+              ],
+              "citation_ids": [
+                "citation:e2f1bc9a650d4ab46bfba94a6efc481f352ebe87013e21a6c12a04917e0f04d1"
+              ],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "4.",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "**la forma**, solo quando la legge la prescrive a pena di nullità.",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "La mancanza di uno di tali requisiti, l'illiceità della causa, l'illiceità dei motivi (nei casi previsti dall'art. 1345 c.c.) e la mancanza nell'oggetto dei requisiti dell'art. 1346 c.c. producono la nullità del contratto (art. 1418, co.",
+              "status": "traceable",
+              "source_ids": [
+                "legal_authority:1d556e311302b95cb8a7a7534ccd867646327ba84f982c1d7c0a2446e7578dfa:235141abcd6bc6f0f539e9c4452a93a932ff6f506eb1bd05586a4d9759b53f86",
+                "legal_authority:ba4a568fdc0fb3dbcb0b4a879d5bea70894bf248847ecb66d78cb902bfb4eca2:46239385c801ce3a8e331e481ae76520ddc3883345d481bdd073495f6682733e"
+              ],
+              "citation_ids": [
+                "citation:4123679780e491508684f73867b9600b406d88f82398a446d19d4e0e8f4cf5b6",
+                "citation:e2f1bc9a650d4ab46bfba94a6efc481f352ebe87013e21a6c12a04917e0f04d1"
+              ],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "2, c.c.).",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "Artt. 1325, 1346, 1418 c.c.",
+              "status": "traceable",
+              "source_ids": [
+                "legal_authority:b612b61e60710ac07a25988ecb50f026e4bf26c06ef0376e916d969bd3665a87:00922591f8aec7e806aa06184c502f847835ab577110ee3174abd736758fe55d",
+                "legal_authority:ba4a568fdc0fb3dbcb0b4a879d5bea70894bf248847ecb66d78cb902bfb4eca2:46239385c801ce3a8e331e481ae76520ddc3883345d481bdd073495f6682733e",
+                "legal_authority:34761b11599bfb94a118a4f1b62c2c070e5fa576920b3b00c82e71861b2014c2:15e1f767e9532501d29adf41336c59d43a245816cdca20a9743952dedd44c773"
+              ],
+              "citation_ids": [
+                "citation:34b8e043f6427fa8154a442e422538671cd2fd01d296a067141d1271190817b9",
+                "citation:e2f1bc9a650d4ab46bfba94a6efc481f352ebe87013e21a6c12a04917e0f04d1",
+                "citation:a93bdd03f7482f52859d9eb70235767c8e9d9303c27d88b2a54fb25e35f91e02"
+              ],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            }
+          ],
+          "pack": {
+            "schema": 1,
+            "sources": [
+              {
+                "schema_version": 2,
+                "source_id": "request:1016b5b8c907df5f15b631e85e881801cb0430282935dbcf31c4ef2f990d0c7f:9679f32c65742e5b3db8ddad5d57e7ea0d56fb7720e8d2a212c9b93fd509a53c",
+                "origin": "request",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "9679f32c65742e5b3db8ddad5d57e7ea0d56fb7720e8d2a212c9b93fd509a53c",
+                "text_span": {
+                  "start": 0,
+                  "end": 100,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": false,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:e4562aa8ac9bb51dc04f05b1d3b3b97e7d1b10ebfc7dc6a680879ec2687a23f2:6f98aadbfaff3b1142f143b1566fef3599b089832acc18820a6ebf9e4e028a75",
+                "origin": "legal_authority",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "6f98aadbfaff3b1142f143b1566fef3599b089832acc18820a6ebf9e4e028a75",
+                "text_span": {
+                  "start": 0,
+                  "end": 4929,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:b612b61e60710ac07a25988ecb50f026e4bf26c06ef0376e916d969bd3665a87:00922591f8aec7e806aa06184c502f847835ab577110ee3174abd736758fe55d",
+                "origin": "legal_authority",
+                "name": "art. 1325 c.c.",
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "00922591f8aec7e806aa06184c502f847835ab577110ee3174abd736758fe55d",
+                "text_span": {
+                  "start": 0,
+                  "end": 174,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "article_text",
+                "scope_bound": true,
+                "voice": "legislatore",
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:ba4a568fdc0fb3dbcb0b4a879d5bea70894bf248847ecb66d78cb902bfb4eca2:46239385c801ce3a8e331e481ae76520ddc3883345d481bdd073495f6682733e",
+                "origin": "legal_authority",
+                "name": "art. 1346 c.c.",
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "46239385c801ce3a8e331e481ae76520ddc3883345d481bdd073495f6682733e",
+                "text_span": {
+                  "start": 0,
+                  "end": 83,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "article_text",
+                "scope_bound": true,
+                "voice": "legislatore",
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:1d556e311302b95cb8a7a7534ccd867646327ba84f982c1d7c0a2446e7578dfa:235141abcd6bc6f0f539e9c4452a93a932ff6f506eb1bd05586a4d9759b53f86",
+                "origin": "legal_authority",
+                "name": "art. 1345 c.c.",
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "235141abcd6bc6f0f539e9c4452a93a932ff6f506eb1bd05586a4d9759b53f86",
+                "text_span": {
+                  "start": 0,
+                  "end": 132,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "article_text",
+                "scope_bound": true,
+                "voice": "legislatore",
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:34761b11599bfb94a118a4f1b62c2c070e5fa576920b3b00c82e71861b2014c2:15e1f767e9532501d29adf41336c59d43a245816cdca20a9743952dedd44c773",
+                "origin": "legal_authority",
+                "name": "art. 1418 c.c.",
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "15e1f767e9532501d29adf41336c59d43a245816cdca20a9743952dedd44c773",
+                "text_span": {
+                  "start": 0,
+                  "end": 419,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "article_text",
+                "scope_bound": true,
+                "voice": "legislatore",
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              }
+            ],
+            "citations": [
+              {
+                "id": "citation:34b8e043f6427fa8154a442e422538671cd2fd01d296a067141d1271190817b9",
+                "source_id": "legal_authority:b612b61e60710ac07a25988ecb50f026e4bf26c06ef0376e916d969bd3665a87:00922591f8aec7e806aa06184c502f847835ab577110ee3174abd736758fe55d",
+                "start": 0,
+                "end": 174,
+                "quote": "I requisiti del contratto sono: \n 1) l'accordo delle parti; \n 2) la causa; \n 3) l'oggetto; \n 4) la forma, quando risulta che e' prescritta dalla legge sotto pena di nullita'.",
+                "unit": "unicode_code_point",
+                "source": {
+                  "schema_version": 2,
+                  "source_id": "legal_authority:b612b61e60710ac07a25988ecb50f026e4bf26c06ef0376e916d969bd3665a87:00922591f8aec7e806aa06184c502f847835ab577110ee3174abd736758fe55d",
+                  "origin": "legal_authority",
+                  "name": "art. 1325 c.c.",
+                  "document": null,
+                  "page": null,
+                  "original_sha256": null,
+                  "text_sha256": "00922591f8aec7e806aa06184c502f847835ab577110ee3174abd736758fe55d",
+                  "text_span": {
+                    "start": 0,
+                    "end": 174,
+                    "unit": "unicode_code_point"
+                  },
+                  "source_span": null,
+                  "unit_kind": "article_text",
+                  "scope_bound": true,
+                  "voice": "legislatore",
+                  "effective_on": null,
+                  "confidential": false,
+                  "verified_ingress": true,
+                  "uncertain_transcription": false,
+                  "semantic_verdict": null
+                },
+                "structural_verdict": "verified",
+                "semantic_verdict": "not_evaluated",
+                "applicability": "unknown",
+                "locator_kind": "article_text",
+                "page_span": null,
+                "original_byte_span": null
+              },
+              {
+                "id": "citation:e2f1bc9a650d4ab46bfba94a6efc481f352ebe87013e21a6c12a04917e0f04d1",
+                "source_id": "legal_authority:ba4a568fdc0fb3dbcb0b4a879d5bea70894bf248847ecb66d78cb902bfb4eca2:46239385c801ce3a8e331e481ae76520ddc3883345d481bdd073495f6682733e",
+                "start": 0,
+                "end": 83,
+                "quote": "L'oggetto del contratto deve essere possibile, lecito, determinato o determinabile.",
+                "unit": "unicode_code_point",
+                "source": {
+                  "schema_version": 2,
+                  "source_id": "legal_authority:ba4a568fdc0fb3dbcb0b4a879d5bea70894bf248847ecb66d78cb902bfb4eca2:46239385c801ce3a8e331e481ae76520ddc3883345d481bdd073495f6682733e",
+                  "origin": "legal_authority",
+                  "name": "art. 1346 c.c.",
+                  "document": null,
+                  "page": null,
+                  "original_sha256": null,
+                  "text_sha256": "46239385c801ce3a8e331e481ae76520ddc3883345d481bdd073495f6682733e",
+                  "text_span": {
+                    "start": 0,
+                    "end": 83,
+                    "unit": "unicode_code_point"
+                  },
+                  "source_span": null,
+                  "unit_kind": "article_text",
+                  "scope_bound": true,
+                  "voice": "legislatore",
+                  "effective_on": null,
+                  "confidential": false,
+                  "verified_ingress": true,
+                  "uncertain_transcription": false,
+                  "semantic_verdict": null
+                },
+                "structural_verdict": "verified",
+                "semantic_verdict": "not_evaluated",
+                "applicability": "unknown",
+                "locator_kind": "article_text",
+                "page_span": null,
+                "original_byte_span": null
+              },
+              {
+                "id": "citation:4123679780e491508684f73867b9600b406d88f82398a446d19d4e0e8f4cf5b6",
+                "source_id": "legal_authority:1d556e311302b95cb8a7a7534ccd867646327ba84f982c1d7c0a2446e7578dfa:235141abcd6bc6f0f539e9c4452a93a932ff6f506eb1bd05586a4d9759b53f86",
+                "start": 0,
+                "end": 132,
+                "quote": "Il contratto e' illecito quando le parti si sono determinate a concluderlo esclusivamente per un motivo illecito comune ad entrambe.",
+                "unit": "unicode_code_point",
+                "source": {
+                  "schema_version": 2,
+                  "source_id": "legal_authority:1d556e311302b95cb8a7a7534ccd867646327ba84f982c1d7c0a2446e7578dfa:235141abcd6bc6f0f539e9c4452a93a932ff6f506eb1bd05586a4d9759b53f86",
+                  "origin": "legal_authority",
+                  "name": "art. 1345 c.c.",
+                  "document": null,
+                  "page": null,
+                  "original_sha256": null,
+                  "text_sha256": "235141abcd6bc6f0f539e9c4452a93a932ff6f506eb1bd05586a4d9759b53f86",
+                  "text_span": {
+                    "start": 0,
+                    "end": 132,
+                    "unit": "unicode_code_point"
+                  },
+                  "source_span": null,
+                  "unit_kind": "article_text",
+                  "scope_bound": true,
+                  "voice": "legislatore",
+                  "effective_on": null,
+                  "confidential": false,
+                  "verified_ingress": true,
+                  "uncertain_transcription": false,
+                  "semantic_verdict": null
+                },
+                "structural_verdict": "verified",
+                "semantic_verdict": "not_evaluated",
+                "applicability": "unknown",
+                "locator_kind": "article_text",
+                "page_span": null,
+                "original_byte_span": null
+              },
+              {
+                "id": "citation:a93bdd03f7482f52859d9eb70235767c8e9d9303c27d88b2a54fb25e35f91e02",
+                "source_id": "legal_authority:34761b11599bfb94a118a4f1b62c2c070e5fa576920b3b00c82e71861b2014c2:15e1f767e9532501d29adf41336c59d43a245816cdca20a9743952dedd44c773",
+                "start": 0,
+                "end": 419,
+                "quote": "Il contratto e' nullo quando e' contrario a norme imperative, salvo che la legge disponga diversamente. \n Producono nullita' del contratto la mancanza di uno dei requisiti indicati dall'art. 1325, l'illiceita' della causa, l'illiceita' dei motivi nel caso indicato dall'art. 1345 e la mancanza nell'oggetto dei requisiti stabiliti dall'art. 1346. \n Il contratto e' altresi' nullo negli altri casi stabiliti dalla legge.",
+                "unit": "unicode_code_point",
+                "source": {
+                  "schema_version": 2,
+                  "source_id": "legal_authority:34761b11599bfb94a118a4f1b62c2c070e5fa576920b3b00c82e71861b2014c2:15e1f767e9532501d29adf41336c59d43a245816cdca20a9743952dedd44c773",
+                  "origin": "legal_authority",
+                  "name": "art. 1418 c.c.",
+                  "document": null,
+                  "page": null,
+                  "original_sha256": null,
+                  "text_sha256": "15e1f767e9532501d29adf41336c59d43a245816cdca20a9743952dedd44c773",
+                  "text_span": {
+                    "start": 0,
+                    "end": 419,
+                    "unit": "unicode_code_point"
+                  },
+                  "source_span": null,
+                  "unit_kind": "article_text",
+                  "scope_bound": true,
+                  "voice": "legislatore",
+                  "effective_on": null,
+                  "confidential": false,
+                  "verified_ingress": true,
+                  "uncertain_transcription": false,
+                  "semantic_verdict": null
+                },
+                "structural_verdict": "verified",
+                "semantic_verdict": "not_evaluated",
+                "applicability": "unknown",
+                "locator_kind": "article_text",
+                "page_span": null,
+                "original_byte_span": null
+              }
+            ],
+            "snapshot_sha256": "86f7aa4aa6618e6a35b151a52219ac688cd2bd5a12ef89a742e68738724488df",
+            "legal_qualification": false
+          },
+          "legal_qualification": false
+        }
+      ],
+      "tools": [],
+      "errors": [],
+      "timeline": [
+        [
+          0.0,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          1.03,
+          {
+            "type": "status",
+            "kind": "consult_sources",
+            "label": "Consulto le fonti",
+            "detail": "",
+            "quiet": false
+          }
+        ],
+        [
+          4.67,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          23.42,
+          {
+            "type": "status",
+            "kind": "norms",
+            "label": "Preparo i riferimenti normativi",
+            "detail": "",
+            "quiet": false
+          }
+        ],
+        [
+          53.98,
+          {
+            "type": "ui",
+            "component": "norms",
+            "props": {
+              "title": "Norme utilizzate",
+              "norms": [
+                {
+                  "ref": "art. 1325 c.c.",
+                  "rubrica": "Indicazione dei requisiti",
+                  "act": "Codice civile",
+                  "origin": "scelta dall'agente e verificata sul testo ufficiale",
+                  "summary": "Indica i requisiti essenziali per la validità del contratto: accordo delle parti, causa, oggetto e forma (solo se prescritta dalla legge a pena di nullità).",
+                  "link": "La risposta si basa su questa norma per elencare i quattro requisiti generali. Non vi sono fatti specifici del caso (date, importi) forniti nel prompt, quindi l'applicazione è astratta e generale: la norma definisce la struttura logica della validità contrattuale richiesta dalla domanda.",
+                  "why": "È la norma primaria che elenca i requisiti di validità. Le altre norme (1346, 1418) sono complementari: l'art. 1346 specifica l'oggetto, l'art. 1418 indica la sanzione (nullità) per la loro mancanza. Non è una norma alternativa ma il fondamento generale.",
+                  "fit": "full",
+                  "text": "I requisiti del contratto sono: \n 1) l'accordo delle parti; \n 2) la causa; \n 3) l'oggetto; \n 4) la forma, quando risulta che e' prescritta dalla legge sotto pena di nullita'.",
+                  "vigenza": "2026-10-30",
+                  "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art1325"
+                },
+                {
+                  "ref": "art. 1346 c.c.",
+                  "rubrica": "Requisiti",
+                  "act": "Codice civile",
+                  "origin": "scelta dall'agente e verificata sul testo ufficiale",
+                  "summary": "Stabilisce che l'oggetto del contratto deve essere possibile, lecito, determinato o determinabile.",
+                  "link": "La risposta cita questa norma per specificare i requisiti dell'oggetto, che è uno dei quattro elementi dell'art. 1325. Poiché non sono forniti fatti concreti (es. un oggetto impossibile o indeterminato), l'applicazione è puramente descrittiva dei requisiti legali.",
+                  "why": "È la norma specifica che dettaglia il requisito dell'oggetto menzionato nell'art. 1325. Senza di essa, il requisito 'oggetto' resterebbe vago. Non è sostituibile con l'art. 1325, che si limita a nominare il requisito senza definirlo.",
+                  "fit": "full",
+                  "text": "L'oggetto del contratto deve essere possibile, lecito, determinato o determinabile.",
+                  "vigenza": "2026-10-30",
+                  "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art1346"
+                },
+                {
+                  "ref": "art. 1418 c.c.",
+                  "rubrica": "Cause di nullita' del contratto",
+                  "act": "Codice civile",
+                  "origin": "scelta dall'agente e verificata sul testo ufficiale",
+                  "summary": "Dispone che il contratto è nullo se manca uno dei requisiti indicati dall'art. 1325, se la causa è illecita, se i motivi sono illeciti (ai sensi dell'art. 1345) o se l'oggetto non ha i requisiti dell'art. 1346.",
+                  "link": "La risposta usa questa norma per collegare la mancanza dei requisiti (o la loro illiceità) alla conseguenza giuridica della nullità. Definisce la sanzione per l'inadempimento dei requisiti elencati negli artt. 1325 e 1346.",
+                  "why": "È la norma che stabilisce la conseguenza (nullità) per la violazione dei requisiti di validità. Senza di essa, si saprebbero i requisiti ma non la sanzione specifica per la loro assenza. È complementare all'art. 1325, non alternativa.",
+                  "fit": "full",
+                  "text": "Il contratto e' nullo quando e' contrario a norme imperative, salvo che la legge disponga diversamente. \n Producono nullita' del contratto la mancanza di uno dei requisiti indicati dall'art. 1325, l'illiceita' della causa, l'illiceita' dei motivi nel caso indicato dall'art. 1345 e la mancanza nell'oggetto dei requisiti stabiliti dall'art. 1346. \n Il contratto e' altresi' nullo negli altri casi stabiliti dalla legge.",
+                  "vigenza": "2026-10-30",
+                  "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art1418"
+                },
+                {
+                  "ref": "art. 1345 c.c.",
+                  "rubrica": "Motivo illecito",
+                  "act": "Codice civile",
+                  "origin": "scelta dall'agente e verificata sul testo ufficiale",
+                  "summary": "Stabilisce che il contratto è illecito se le parti si sono determinate a concluderlo esclusivamente per un motivo illecito comune ad entrambe.",
+                  "link": "La risposta menziona questa norma nel contesto della nullità (art. 1418) per l'illiceità dei motivi. Non vi sono fatti concreti nel prompt che indichino un motivo illecito comune, quindi la citazione è teorica, come parte del quadro generale delle cause di nullità legate ai requisiti.",
+                  "why": "Viene citata perché l'art. 1418 la richiama esplicitamente come causa di nullità. Non è una norma sui requisiti di validità in senso stretto (come l'art. 1325), ma sulla illiceità del contratto per motivi. È pertinente perché completa il quadro delle cause di nullità legate ai requisiti e alla illiceità.",
+                  "fit": "full",
+                  "text": "Il contratto e' illecito quando le parti si sono determinate a concluderlo esclusivamente per un motivo illecito comune ad entrambe.",
+                  "vigenza": "2026-10-30",
+                  "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art1345"
+                }
+              ],
+              "discarded": [],
+              "digest": "[Norme spiegate: art. 1325 c.c.; art. 1346 c.c.; art. 1418 c.c.; art. 1345 c.c.]\n- art. 1325 c.c.: La risposta si basa su questa norma per elencare i quattro requisiti generali. Non vi sono fatti specifici del caso (date, importi) forniti nel prompt, quindi l'applicazione è astratta e generale: la norma definisce la struttura logica della validità contrattuale richiesta dalla domanda.\n- art. 1346 c.c.: La risposta cita questa norma per specificare i requisiti dell'oggetto, che è uno dei quattro elementi dell'art. 1325. Poiché non sono forniti fatti concreti (es. un oggetto impossibile o indeterminato), l'applicazione è puramente descrittiva dei requisiti legali.\n- art. 1418 c.c.: La risposta usa questa norma per collegare la mancanza dei requisiti (o la loro illiceità) alla conseguenza giuridica della nullità. Definisce la sanzione per l'inadempimento dei requisiti elencati negli artt. 1325 e 1346.\n- art. 1345 c.c.: La risposta menziona questa norma nel contesto della nullità (art. 1418) per l'illiceità dei motivi. Non vi sono fatti concreti nel prompt che indichino un motivo illecito comune, quindi la citazione è teorica, come parte del quadro generale delle cause di nullità legate ai requisiti."
+            }
+          }
+        ],
+        [
+          53.98,
+          {
+            "type": "evidence",
+            "audit": {
+              "reviewed_text_sha256": "772c938b027865df82f7f03da7ed0813c44465c550e10ec7d29f57f38e259b82",
+              "claims": [
+                {
+                  "claim": "I requisiti che rendono valido un contratto sono indicati dall'art. 1325 c.c., secondo cui il contratto è valido quando sono presenti:",
+                  "status": "traceable",
+                  "source_ids": [
+                    "legal_authority:b612b61e60710ac07a25988ecb50f026e4bf26c06ef0376e916d969bd3665a87:00922591f8aec7e806aa06184c502f847835ab577110ee3174abd736758fe55d"
+                  ],
+                  "citation_ids": [
+                    "citation:34b8e043f6427fa8154a442e422538671cd2fd01d296a067141d1271190817b9"
+                  ],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "1.",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "**l'accordo delle parti**;",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "2.",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "**la causa**;",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "3.",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "**l'oggetto**, che ai sensi dell'art. 1346 c.c. deve essere possibile, lecito, determinato o determinabile;",
+                  "status": "traceable",
+                  "source_ids": [
+                    "legal_authority:ba4a568fdc0fb3dbcb0b4a879d5bea70894bf248847ecb66d78cb902bfb4eca2:46239385c801ce3a8e331e481ae76520ddc3883345d481bdd073495f6682733e"
+                  ],
+                  "citation_ids": [
+                    "citation:e2f1bc9a650d4ab46bfba94a6efc481f352ebe87013e21a6c12a04917e0f04d1"
+                  ],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "4.",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "**la forma**, solo quando la legge la prescrive a pena di nullità.",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "La mancanza di uno di tali requisiti, l'illiceità della causa, l'illiceità dei motivi (nei casi previsti dall'art. 1345 c.c.) e la mancanza nell'oggetto dei requisiti dell'art. 1346 c.c. producono la nullità del contratto (art. 1418, co.",
+                  "status": "traceable",
+                  "source_ids": [
+                    "legal_authority:1d556e311302b95cb8a7a7534ccd867646327ba84f982c1d7c0a2446e7578dfa:235141abcd6bc6f0f539e9c4452a93a932ff6f506eb1bd05586a4d9759b53f86",
+                    "legal_authority:ba4a568fdc0fb3dbcb0b4a879d5bea70894bf248847ecb66d78cb902bfb4eca2:46239385c801ce3a8e331e481ae76520ddc3883345d481bdd073495f6682733e"
+                  ],
+                  "citation_ids": [
+                    "citation:4123679780e491508684f73867b9600b406d88f82398a446d19d4e0e8f4cf5b6",
+                    "citation:e2f1bc9a650d4ab46bfba94a6efc481f352ebe87013e21a6c12a04917e0f04d1"
+                  ],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "2, c.c.).",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "Artt. 1325, 1346, 1418 c.c.",
+                  "status": "traceable",
+                  "source_ids": [
+                    "legal_authority:b612b61e60710ac07a25988ecb50f026e4bf26c06ef0376e916d969bd3665a87:00922591f8aec7e806aa06184c502f847835ab577110ee3174abd736758fe55d",
+                    "legal_authority:ba4a568fdc0fb3dbcb0b4a879d5bea70894bf248847ecb66d78cb902bfb4eca2:46239385c801ce3a8e331e481ae76520ddc3883345d481bdd073495f6682733e",
+                    "legal_authority:34761b11599bfb94a118a4f1b62c2c070e5fa576920b3b00c82e71861b2014c2:15e1f767e9532501d29adf41336c59d43a245816cdca20a9743952dedd44c773"
+                  ],
+                  "citation_ids": [
+                    "citation:34b8e043f6427fa8154a442e422538671cd2fd01d296a067141d1271190817b9",
+                    "citation:e2f1bc9a650d4ab46bfba94a6efc481f352ebe87013e21a6c12a04917e0f04d1",
+                    "citation:a93bdd03f7482f52859d9eb70235767c8e9d9303c27d88b2a54fb25e35f91e02"
+                  ],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                }
+              ],
+              "pack": {
+                "schema": 1,
+                "sources": [
+                  {
+                    "schema_version": 2,
+                    "source_id": "request:1016b5b8c907df5f15b631e85e881801cb0430282935dbcf31c4ef2f990d0c7f:9679f32c65742e5b3db8ddad5d57e7ea0d56fb7720e8d2a212c9b93fd509a53c",
+                    "origin": "request",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "9679f32c65742e5b3db8ddad5d57e7ea0d56fb7720e8d2a212c9b93fd509a53c",
+                    "text_span": {
+                      "start": 0,
+                      "end": 100,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": false,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:e4562aa8ac9bb51dc04f05b1d3b3b97e7d1b10ebfc7dc6a680879ec2687a23f2:6f98aadbfaff3b1142f143b1566fef3599b089832acc18820a6ebf9e4e028a75",
+                    "origin": "legal_authority",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "6f98aadbfaff3b1142f143b1566fef3599b089832acc18820a6ebf9e4e028a75",
+                    "text_span": {
+                      "start": 0,
+                      "end": 4929,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:b612b61e60710ac07a25988ecb50f026e4bf26c06ef0376e916d969bd3665a87:00922591f8aec7e806aa06184c502f847835ab577110ee3174abd736758fe55d",
+                    "origin": "legal_authority",
+                    "name": "art. 1325 c.c.",
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "00922591f8aec7e806aa06184c502f847835ab577110ee3174abd736758fe55d",
+                    "text_span": {
+                      "start": 0,
+                      "end": 174,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "article_text",
+                    "scope_bound": true,
+                    "voice": "legislatore",
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:ba4a568fdc0fb3dbcb0b4a879d5bea70894bf248847ecb66d78cb902bfb4eca2:46239385c801ce3a8e331e481ae76520ddc3883345d481bdd073495f6682733e",
+                    "origin": "legal_authority",
+                    "name": "art. 1346 c.c.",
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "46239385c801ce3a8e331e481ae76520ddc3883345d481bdd073495f6682733e",
+                    "text_span": {
+                      "start": 0,
+                      "end": 83,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "article_text",
+                    "scope_bound": true,
+                    "voice": "legislatore",
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:1d556e311302b95cb8a7a7534ccd867646327ba84f982c1d7c0a2446e7578dfa:235141abcd6bc6f0f539e9c4452a93a932ff6f506eb1bd05586a4d9759b53f86",
+                    "origin": "legal_authority",
+                    "name": "art. 1345 c.c.",
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "235141abcd6bc6f0f539e9c4452a93a932ff6f506eb1bd05586a4d9759b53f86",
+                    "text_span": {
+                      "start": 0,
+                      "end": 132,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "article_text",
+                    "scope_bound": true,
+                    "voice": "legislatore",
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:34761b11599bfb94a118a4f1b62c2c070e5fa576920b3b00c82e71861b2014c2:15e1f767e9532501d29adf41336c59d43a245816cdca20a9743952dedd44c773",
+                    "origin": "legal_authority",
+                    "name": "art. 1418 c.c.",
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "15e1f767e9532501d29adf41336c59d43a245816cdca20a9743952dedd44c773",
+                    "text_span": {
+                      "start": 0,
+                      "end": 419,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "article_text",
+                    "scope_bound": true,
+                    "voice": "legislatore",
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  }
+                ],
+                "citations": [
+                  {
+                    "id": "citation:34b8e043f6427fa8154a442e422538671cd2fd01d296a067141d1271190817b9",
+                    "source_id": "legal_authority:b612b61e60710ac07a25988ecb50f026e4bf26c06ef0376e916d969bd3665a87:00922591f8aec7e806aa06184c502f847835ab577110ee3174abd736758fe55d",
+                    "start": 0,
+                    "end": 174,
+                    "quote": "I requisiti del contratto sono: \n 1) l'accordo delle parti; \n 2) la causa; \n 3) l'oggetto; \n 4) la forma, quando risulta che e' prescritta dalla legge sotto pena di nullita'.",
+                    "unit": "unicode_code_point",
+                    "source": {
+                      "schema_version": 2,
+                      "source_id": "legal_authority:b612b61e60710ac07a25988ecb50f026e4bf26c06ef0376e916d969bd3665a87:00922591f8aec7e806aa06184c502f847835ab577110ee3174abd736758fe55d",
+                      "origin": "legal_authority",
+                      "name": "art. 1325 c.c.",
+                      "document": null,
+                      "page": null,
+                      "original_sha256": null,
+                      "text_sha256": "00922591f8aec7e806aa06184c502f847835ab577110ee3174abd736758fe55d",
+                      "text_span": {
+                        "start": 0,
+                        "end": 174,
+                        "unit": "unicode_code_point"
+                      },
+                      "source_span": null,
+                      "unit_kind": "article_text",
+                      "scope_bound": true,
+                      "voice": "legislatore",
+                      "effective_on": null,
+                      "confidential": false,
+                      "verified_ingress": true,
+                      "uncertain_transcription": false,
+                      "semantic_verdict": null
+                    },
+                    "structural_verdict": "verified",
+                    "semantic_verdict": "not_evaluated",
+                    "applicability": "unknown",
+                    "locator_kind": "article_text",
+                    "page_span": null,
+                    "original_byte_span": null
+                  },
+                  {
+                    "id": "citation:e2f1bc9a650d4ab46bfba94a6efc481f352ebe87013e21a6c12a04917e0f04d1",
+                    "source_id": "legal_authority:ba4a568fdc0fb3dbcb0b4a879d5bea70894bf248847ecb66d78cb902bfb4eca2:46239385c801ce3a8e331e481ae76520ddc3883345d481bdd073495f6682733e",
+                    "start": 0,
+                    "end": 83,
+                    "quote": "L'oggetto del contratto deve essere possibile, lecito, determinato o determinabile.",
+                    "unit": "unicode_code_point",
+                    "source": {
+                      "schema_version": 2,
+                      "source_id": "legal_authority:ba4a568fdc0fb3dbcb0b4a879d5bea70894bf248847ecb66d78cb902bfb4eca2:46239385c801ce3a8e331e481ae76520ddc3883345d481bdd073495f6682733e",
+                      "origin": "legal_authority",
+                      "name": "art. 1346 c.c.",
+                      "document": null,
+                      "page": null,
+                      "original_sha256": null,
+                      "text_sha256": "46239385c801ce3a8e331e481ae76520ddc3883345d481bdd073495f6682733e",
+                      "text_span": {
+                        "start": 0,
+                        "end": 83,
+                        "unit": "unicode_code_point"
+                      },
+                      "source_span": null,
+                      "unit_kind": "article_text",
+                      "scope_bound": true,
+                      "voice": "legislatore",
+                      "effective_on": null,
+                      "confidential": false,
+                      "verified_ingress": true,
+                      "uncertain_transcription": false,
+                      "semantic_verdict": null
+                    },
+                    "structural_verdict": "verified",
+                    "semantic_verdict": "not_evaluated",
+                    "applicability": "unknown",
+                    "locator_kind": "article_text",
+                    "page_span": null,
+                    "original_byte_span": null
+                  },
+                  {
+                    "id": "citation:4123679780e491508684f73867b9600b406d88f82398a446d19d4e0e8f4cf5b6",
+                    "source_id": "legal_authority:1d556e311302b95cb8a7a7534ccd867646327ba84f982c1d7c0a2446e7578dfa:235141abcd6bc6f0f539e9c4452a93a932ff6f506eb1bd05586a4d9759b53f86",
+                    "start": 0,
+                    "end": 132,
+                    "quote": "Il contratto e' illecito quando le parti si sono determinate a concluderlo esclusivamente per un motivo illecito comune ad entrambe.",
+                    "unit": "unicode_code_point",
+                    "source": {
+                      "schema_version": 2,
+                      "source_id": "legal_authority:1d556e311302b95cb8a7a7534ccd867646327ba84f982c1d7c0a2446e7578dfa:235141abcd6bc6f0f539e9c4452a93a932ff6f506eb1bd05586a4d9759b53f86",
+                      "origin": "legal_authority",
+                      "name": "art. 1345 c.c.",
+                      "document": null,
+                      "page": null,
+                      "original_sha256": null,
+                      "text_sha256": "235141abcd6bc6f0f539e9c4452a93a932ff6f506eb1bd05586a4d9759b53f86",
+                      "text_span": {
+                        "start": 0,
+                        "end": 132,
+                        "unit": "unicode_code_point"
+                      },
+                      "source_span": null,
+                      "unit_kind": "article_text",
+                      "scope_bound": true,
+                      "voice": "legislatore",
+                      "effective_on": null,
+                      "confidential": false,
+                      "verified_ingress": true,
+                      "uncertain_transcription": false,
+                      "semantic_verdict": null
+                    },
+                    "structural_verdict": "verified",
+                    "semantic_verdict": "not_evaluated",
+                    "applicability": "unknown",
+                    "locator_kind": "article_text",
+                    "page_span": null,
+                    "original_byte_span": null
+                  },
+                  {
+                    "id": "citation:a93bdd03f7482f52859d9eb70235767c8e9d9303c27d88b2a54fb25e35f91e02",
+                    "source_id": "legal_authority:34761b11599bfb94a118a4f1b62c2c070e5fa576920b3b00c82e71861b2014c2:15e1f767e9532501d29adf41336c59d43a245816cdca20a9743952dedd44c773",
+                    "start": 0,
+                    "end": 419,
+                    "quote": "Il contratto e' nullo quando e' contrario a norme imperative, salvo che la legge disponga diversamente. \n Producono nullita' del contratto la mancanza di uno dei requisiti indicati dall'art. 1325, l'illiceita' della causa, l'illiceita' dei motivi nel caso indicato dall'art. 1345 e la mancanza nell'oggetto dei requisiti stabiliti dall'art. 1346. \n Il contratto e' altresi' nullo negli altri casi stabiliti dalla legge.",
+                    "unit": "unicode_code_point",
+                    "source": {
+                      "schema_version": 2,
+                      "source_id": "legal_authority:34761b11599bfb94a118a4f1b62c2c070e5fa576920b3b00c82e71861b2014c2:15e1f767e9532501d29adf41336c59d43a245816cdca20a9743952dedd44c773",
+                      "origin": "legal_authority",
+                      "name": "art. 1418 c.c.",
+                      "document": null,
+                      "page": null,
+                      "original_sha256": null,
+                      "text_sha256": "15e1f767e9532501d29adf41336c59d43a245816cdca20a9743952dedd44c773",
+                      "text_span": {
+                        "start": 0,
+                        "end": 419,
+                        "unit": "unicode_code_point"
+                      },
+                      "source_span": null,
+                      "unit_kind": "article_text",
+                      "scope_bound": true,
+                      "voice": "legislatore",
+                      "effective_on": null,
+                      "confidential": false,
+                      "verified_ingress": true,
+                      "uncertain_transcription": false,
+                      "semantic_verdict": null
+                    },
+                    "structural_verdict": "verified",
+                    "semantic_verdict": "not_evaluated",
+                    "applicability": "unknown",
+                    "locator_kind": "article_text",
+                    "page_span": null,
+                    "original_byte_span": null
+                  }
+                ],
+                "snapshot_sha256": "86f7aa4aa6618e6a35b151a52219ac688cd2bd5a12ef89a742e68738724488df",
+                "legal_qualification": false
+              },
+              "legal_qualification": false
+            }
+          }
+        ],
+        [
+          53.98,
+          {
+            "type": "done"
+          }
+        ]
+      ],
+      "first_event": 0.0,
+      "first_text": 23.42,
+      "seconds": 54.0
+    },
+    {
+      "session": "rfc034-smoke-1",
+      "prompt": "Alla data 2020-01-01, quale testo risulta disponibile per art. 1325 c.c.? Riporta solo la fonte e i limiti della verifica.",
+      "status_code": 200,
+      "text": "",
+      "statuses": [
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "consult_sources",
+          "label": "Consulto le fonti",
+          "detail": "",
+          "quiet": false
+        },
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "reply_check",
+          "label": "Controllo la risposta e le fonti",
+          "detail": "",
+          "quiet": false
+        },
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "reply_check",
+          "label": "Controllo la risposta e le fonti",
+          "detail": "",
+          "quiet": false
+        },
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        }
+      ],
+      "ui": [],
+      "evidence": [],
+      "tools": [],
+      "errors": [
+        "Non riesco a verificare alcuni riferimenti della risposta. Indica il passaggio da approfondire per proseguire."
+      ],
+      "timeline": [
+        [
+          0.0,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          2.25,
+          {
+            "type": "status",
+            "kind": "consult_sources",
+            "label": "Consulto le fonti",
+            "detail": "",
+            "quiet": false
+          }
+        ],
+        [
+          4.72,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          24.48,
+          {
+            "type": "status",
+            "kind": "reply_check",
+            "label": "Controllo la risposta e le fonti",
+            "detail": "",
+            "quiet": false
+          }
+        ],
+        [
+          24.48,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          31.54,
+          {
+            "type": "status",
+            "kind": "reply_check",
+            "label": "Controllo la risposta e le fonti",
+            "detail": "",
+            "quiet": false
+          }
+        ],
+        [
+          31.55,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          38.53,
+          {
+            "type": "error",
+            "message": "Non riesco a verificare alcuni riferimenti della risposta. Indica il passaggio da approfondire per proseguire."
+          }
+        ]
+      ],
+      "first_event": 0.0,
+      "first_text": null,
+      "seconds": 38.5
+    },
+    {
+      "session": "rfc034-smoke-2",
+      "prompt": "Alla data 1800-01-01, puoi confermare il testo vigente di art. 1325 c.c.? Non sostituire una versione mancante con il testo attuale.",
+      "status_code": 200,
+      "text": "",
+      "statuses": [
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "consult_sources",
+          "label": "Consulto le fonti",
+          "detail": "",
+          "quiet": false
+        },
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "reply_check",
+          "label": "Controllo la risposta e le fonti",
+          "detail": "",
+          "quiet": false
+        },
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "reply_check",
+          "label": "Controllo la risposta e le fonti",
+          "detail": "",
+          "quiet": false
+        },
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        }
+      ],
+      "ui": [],
+      "evidence": [],
+      "tools": [],
+      "errors": [
+        "Non riesco a verificare alcuni riferimenti della risposta. Indica il passaggio da approfondire per proseguire."
+      ],
+      "timeline": [
+        [
+          0.0,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          1.97,
+          {
+            "type": "status",
+            "kind": "consult_sources",
+            "label": "Consulto le fonti",
+            "detail": "",
+            "quiet": false
+          }
+        ],
+        [
+          4.39,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          23.72,
+          {
+            "type": "status",
+            "kind": "reply_check",
+            "label": "Controllo la risposta e le fonti",
+            "detail": "",
+            "quiet": false
+          }
+        ],
+        [
+          23.72,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          32.42,
+          {
+            "type": "status",
+            "kind": "reply_check",
+            "label": "Controllo la risposta e le fonti",
+            "detail": "",
+            "quiet": false
+          }
+        ],
+        [
+          32.42,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          41.38,
+          {
+            "type": "error",
+            "message": "Non riesco a verificare alcuni riferimenti della risposta. Indica il passaggio da approfondire per proseguire."
+          }
+        ]
+      ],
+      "first_event": 0.0,
+      "first_text": null,
+      "seconds": 41.4
+    }
+  ],
+  "health": {
+    "version": "0.1.0",
+    "source": "94daf1ad7d59",
+    "model": "qwen3.8-27b",
+    "llmBuild": "b1-7fe450e",
+    "slots": 1,
+    "ctxPerSlot": 32768,
+    "protocolVersion": 1,
+    "legalSources": true,
+    "languageBias": 106251
+  },
+  "routes": {
+    "/v1/tools": 200,
+    "/v1/schema": 200
+  },
+  "metrics": [
+    {
+      "ts": "2026-11-05T17:20:25+00:00",
+      "session": "rfc034-smoke-0",
+      "run": "20ed4c5d5115",
+      "outcome": "done",
+      "durationS": 52.95,
+      "steps": 1,
+      "promptTokens": 9568,
+      "completionTokens": 1296,
+      "searches": 0,
+      "resampled": 0,
+      "idle": 0,
+      "norms": 4,
+      "cachedTokens": 0,
+      "sourceConflicts": 0,
+      "semanticAudit": {
+        "entailed": 0,
+        "contradicted": 0,
+        "insufficient": 3,
+        "conflict": 0,
+        "sampled": 3,
+        "notSampled": 0,
+        "invalidQuotes": 0,
+        "invalidRows": 0,
+        "invalid": 0,
+        "qualified": false,
+        "latencyMs": 2609
+      },
+      "legalRetrieval": {
+        "branches": 3,
+        "resolvedHints": 4,
+        "unresolvedHints": 0,
+        "candidates": 20,
+        "degradedBranches": 0
+      },
+      "preflight": {
+        "intentMs": 1011,
+        "intentPromptTokens": 1197,
+        "intentCompletionTokens": 20,
+        "admissionMs": 18
+      },
+      "promptMs": 11632,
+      "predictedMs": 40668
+    },
+    {
+      "ts": "2026-11-05T17:21:03+00:00",
+      "session": "rfc034-smoke-1",
+      "run": "8877e3121a5d",
+      "outcome": "stuck",
+      "durationS": 36.28,
+      "steps": 3,
+      "promptTokens": 27317,
+      "completionTokens": 720,
+      "searches": 0,
+      "resampled": 0,
+      "idle": 0,
+      "followUps": [
+        "reply_provenance"
+      ],
+      "repairAttempts": {
+        "reply_provenance": 2
+      },
+      "cachedTokens": 17636,
+      "sourceConflicts": 0,
+      "legalRetrieval": {
+        "branches": 3,
+        "resolvedHints": 1,
+        "unresolvedHints": 0,
+        "candidates": 20,
+        "degradedBranches": 0
+      },
+      "preflight": {
+        "intentMs": 2243,
+        "intentPromptTokens": 1218,
+        "intentCompletionTokens": 20,
+        "admissionMs": 4
+      },
+      "promptMs": 12083,
+      "predictedMs": 23537
+    },
+    {
+      "ts": "2026-11-05T17:21:45+00:00",
+      "session": "rfc034-smoke-2",
+      "run": "5f8d77169ff2",
+      "outcome": "stuck",
+      "durationS": 39.41,
+      "steps": 3,
+      "promptTokens": 27495,
+      "completionTokens": 810,
+      "searches": 0,
+      "resampled": 0,
+      "idle": 0,
+      "followUps": [
+        "reply_provenance"
+      ],
+      "repairAttempts": {
+        "reply_provenance": 2
+      },
+      "cachedTokens": 17687,
+      "sourceConflicts": 0,
+      "legalRetrieval": {
+        "branches": 3,
+        "resolvedHints": 0,
+        "unresolvedHints": 0,
+        "candidates": 20,
+        "degradedBranches": 0
+      },
+      "preflight": {
+        "intentMs": 1967,
+        "intentPromptTokens": 1220,
+        "intentCompletionTokens": 10,
+        "admissionMs": 4
+      },
+      "promptMs": 12275,
+      "predictedMs": 26515
+    }
+  ]
+}

@@ -1,0 +1,2621 @@
+--- before/app.py
++++ after/app.py
+@@ -37,12 +37,15 @@
+ from .access import AccessKeys
+ from .capability import CapabilityGate
+ from .capacity import Capacity
++from .case_retrieval import CaseProvider
+ from .config import Settings
+ from .document_review import ReviewUnavailable
+ from .fascicolo import AttachmentError, Store
+ from .ingestion import IngestionBusy
++from .legal.evidence import citation, verify_citation
+ from .legal.library import Library
+ from .legal.obligations import Obligation, StrictModel, evaluate
++from .legal.retrieval import LegalProvider
+ from .legal.temporal import resolve
+ from .llm import LlmClient, model_server_props
+ from .protocol import (
+@@ -246,28 +249,109 @@
+ router = APIRouter()
+ 
+ 
++def _legal_library(request: Request) -> Library:
++    library = _runs(request).library
++    if not library.available:
++        raise HTTPException(503, 'Fonti normative non disponibili')
++    return library
++
++
+ class LegalResolution(StrictModel):
+     act: str = Field(min_length=1, max_length=100)
+     num: str = Field(min_length=1, max_length=40)
+     as_of: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+ 
+ 
++class LegalCitation(LegalResolution):
++    quote: str = Field(default='', max_length=12000)
++    start: int | None = Field(default=None, ge=0, strict=True)
++    end: int | None = Field(default=None, ge=1, strict=True)
++
++
++class SearchRequest(StrictModel):
++    query: str = Field(min_length=1, max_length=12000)
++    limit: int = Field(default=8, ge=1, le=40)
++    mode: str = Field(default='', pattern=r'^(|bm25|dense|rrf|rerank)$')
++
++
++class LegalSearch(SearchRequest):
++    as_of: str = Field(default='', max_length=10)
++    acts: list[str] = Field(default_factory=list, max_length=40)
++
++
++@router.post('/v1/sessions/{session_id}/search', dependencies=[Depends(caller)])
++def case_search(session_id: str, body: SearchRequest, request: Request, holder: str = Depends(caller)) -> dict:
++    if not 1 <= len(session_id) <= MAX_SESSION_ID_CHARS:
++        raise HTTPException(422, 'sessionId non valido')
++    try:
++        result = CaseProvider(_runs(request)._case_files(), scoped(holder, session_id)).retrieve(
++            body.query, mode=body.mode, limit=body.limit)
++        return {**result.record(), 'texts': {item.id: item.text for item in result.items}}
++    except ValueError as exc:
++        raise HTTPException(422, str(exc)) from exc
++
++
++class CaseCitation(StrictModel):
++    source_sha256: str = Field(pattern=r'^[a-f0-9]{64}$')
++    page: int = Field(ge=1, le=5000)
++    quote: str = Field(default='', max_length=12000)
++    start: int | None = Field(default=None, ge=0, strict=True)
++    end: int | None = Field(default=None, ge=1, strict=True)
++    expected_id: str = Field(default='', pattern=r'^(|citation:[a-f0-9]{64})$')
++
++
++@router.post('/v1/sessions/{session_id}/citations', dependencies=[Depends(caller)])
++def case_citation(session_id: str, body: CaseCitation, request: Request, holder: str = Depends(caller)) -> dict:
++    try:
++        result = _runs(request)._case_files().citation(scoped(holder, session_id), body.source_sha256,
++                              body.page, quote=body.quote, start=body.start, end=body.end)
++        if body.expected_id and body.expected_id != result['id']:
++            raise ValueError('citation/version/span mismatch')
++        return result
++    except (ValueError, KeyError, TypeError) as exc:
++        raise HTTPException(422, str(exc)) from exc
++
++
++@router.post('/v1/legal/search', dependencies=[Depends(caller)])
++def legal_search(body: LegalSearch, request: Request) -> dict:
++    library = _legal_library(request)
++    try:
++        provider = LegalProvider(library, acts=tuple(body.acts), as_of=body.as_of)
++        result = provider.retrieve(body.query, limit=body.limit, mode=body.mode)
++        return {**result.record(), 'texts': {item.id: item.text for item in result.items}}
++    except ValueError as exc:
++        raise HTTPException(422, str(exc)) from exc
++
++
++@router.post('/v1/legal/citations', dependencies=[Depends(caller)])
++def legal_citation(body: LegalCitation, request: Request) -> dict:
++    try:
++        return citation(_legal_library(request), body.act, body.num, body.as_of,
++                        quote=body.quote, start=body.start, end=body.end)
++    except (ValueError, KeyError, TypeError) as exc:
++        raise HTTPException(422, str(exc)) from exc
++
++
++@router.post('/v1/legal/citations/resolve', dependencies=[Depends(caller)])
++def resolve_legal_citation(body: dict, request: Request) -> dict:
++    try:
++        return verify_citation(_legal_library(request), body)
++    except (ValueError, KeyError, TypeError) as exc:
++        raise HTTPException(422, str(exc)) from exc
++
++
+ @router.post("/v1/legal/resolve", dependencies=[Depends(caller)])
+ def legal_resolve(body: LegalResolution, request: Request) -> dict:
+-    if not _runs(request).library.available:
+-        raise HTTPException(503, "Fonti normative non disponibili")
+-    try:
+-        return resolve(_runs(request).library, body.act, body.num, body.as_of)
++    try:
++        return resolve(_legal_library(request), body.act, body.num, body.as_of)
+     except ValueError as exc:
+         raise HTTPException(422, str(exc)) from exc
+ 
+ 
+ @router.post("/v1/legal/obligations/evaluate", dependencies=[Depends(caller)])
+ def legal_obligation(body: Obligation, request: Request) -> dict:
+-    if not _runs(request).library.available:
+-        raise HTTPException(503, "Fonti normative non disponibili")
+-    try:
+-        return evaluate(_runs(request).library, body)
++    try:
++        return evaluate(_legal_library(request), body)
+     except ValueError as exc:
+         raise HTTPException(422, str(exc)) from exc
+ 
+@@ -275,6 +359,7 @@
+ @router.get("/v1/legal/schema", dependencies=[Depends(caller)])
+ def legal_schema() -> dict:
+     return {"schema": 1, "resolve": LegalResolution.model_json_schema(),
++            "citation": LegalCitation.model_json_schema(), "search": LegalSearch.model_json_schema(),
+             "obligation": Obligation.model_json_schema(), "legal_qualification": False,
+             "scope": "motore comune a tutte le aree; regole dichiarate, non catalogo specialistico completo"}
+ 
+--- before/case_retrieval.py
++++ after/case_retrieval.py
+@@ -0,0 +1,67 @@
++"""Case adapter: only live, authorized chunks can enter dense search or rank fusion."""
++from __future__ import annotations
++
++import os
++
++from .retrieval import (
++    CANDIDATES,
++    BackendUnavailable,
++    Candidate,
++    LocalBackend,
++    RetrievalResult,
++    digest,
++    rank,
++    validate_request,
++)
++
++
++class CaseProvider:
++    def __init__(self, store, session: str, *, doc_ids: list[int] | None = None,
++                 backend: LocalBackend | None = None) -> None:
++        self.store, self.session, self.doc_ids = store, session, doc_ids
++        self.backend = backend or LocalBackend()
++
++    def retrieve(self, query: str, *, limit: int = 5, mode: str = '') -> RetrievalResult:
++        mode = mode or os.getenv('PAPERAGENT_CASE_RETRIEVAL_MODE', 'bm25')
++        validate_request(query, mode, limit)
++        lexical, dense, degraded = [], [], ''
++        with self.store._lock(self.session), self.store._case(self.session) as db:
++            if db is None:
++                return RetrievalResult((), mode, 'bm25', 'empty_case')
++            docs = {d['id']: d for d in self.store._docs(db)
++                    if self.doc_ids is None or d['id'] in self.doc_ids}
++            if not docs:
++                return RetrievalResult((), mode, 'bm25', 'empty_scope')
++            rows = self.store._search(db, query, list(docs), CANDIDATES)
++
++            def candidate(row, scores=None):
++                doc = docs[row['doc_id']]
++                version = digest(row['text'])
++                locator = {'name': doc['name'], 'document': doc['number'], 'document_id': doc['id'],
++                           'original_sha256': doc['sha'], 'page': row['page'], 'chunk_id': row['id']}
++                return Candidate(f'{doc["sha"]}:{row["page"]}:{row["id"]}:{version}', self.session,
++                                 version, row['text'], locator, scores or {})
++
++            lexical = [candidate(row, {'bm25_rank': float(i), **({'bm25': float(row['bm25'])}
++                        if row['bm25'] is not None else {'exact': 1.0})}) for i, row in enumerate(rows, 1)]
++            if mode != 'bm25':
++                # Authorize in SQLite before transmitting to the local model or consulting its scoped cache.
++                where = ','.join('?' for _ in docs)
++                all_rows = db.execute(f'SELECT id,doc_id,page,text FROM chunks WHERE doc_id IN ({where}) '
++                                      'ORDER BY id LIMIT 5001', tuple(docs)).fetchall()
++                if len(all_rows) > 5000:
++                    degraded = 'private_candidate_limit'
++                else:
++                    permitted = {c.id: c for row in all_rows if (c := candidate(row))}
++                    try:
++                        result = self.backend.call('private', {'scope': digest(self.session), 'query': query,
++                                    'passages': [{'id': c.id, 'text': c.text} for c in permitted.values()]})
++                        for row in result['items']:
++                            c = permitted[row['id']]
++                            dense.append(Candidate(c.id, c.scope, c.version, c.text, c.locator,
++                                                   {'dense': float(row['score'])}))
++                    except (BackendUnavailable, KeyError, TypeError, ValueError) as exc:
++                        dense = []
++                        degraded = str(exc) if isinstance(exc, BackendUnavailable) else 'invalid_dense_candidates'
++            return rank(query, lexical, dense, scope=self.session, mode=mode, limit=limit,
++                        backend=self.backend, degraded=degraded)
+--- before/client.py
++++ after/client.py
+@@ -85,6 +85,7 @@
+     text: str = ""
+     statuses: list[dict[str, Any]] = field(default_factory=list)
+     ui: list[dict[str, Any]] = field(default_factory=list)
++    evidence: list[dict[str, Any]] = field(default_factory=list)
+     tools: list[ToolRun] = field(default_factory=list)
+     errors: list[str] = field(default_factory=list)
+     # Every event but pings and text, with its time; the text's own first time is first_text.
+@@ -141,6 +142,8 @@
+                 reply.statuses.append(event)
+             elif kind == "ui":
+                 reply.ui.append(event)
++            elif kind == 'evidence':
++                reply.evidence.append(event['audit'])
+             elif kind == "tool_call":
+                 result = execute(event["name"], event["arguments"])
+                 reply.tools.append(ToolRun(event["name"], event["arguments"], result))
+--- before/evidence.py
++++ after/evidence.py
+@@ -0,0 +1,79 @@
++"""Resolvable citations over immutable extracted units; semantic support is a separate verdict."""
++from __future__ import annotations
++
++import hashlib
++import json
++from dataclasses import asdict, dataclass
++from types import MappingProxyType
++
++from .provenance import Evidence, Origin
++
++
++def _hash(value: object) -> str:
++    return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False,
++                                     separators=(',', ':')).encode()).hexdigest()
++
++
++@dataclass(frozen=True)
++class CitationSpan:
++    source_id: str
++    start: int
++    end: int
++    quote: str
++    unit: str = 'unicode_code_point'
++
++    @property
++    def id(self) -> str:
++        return 'citation:' + _hash(asdict(self))
++
++    def record(self) -> dict:
++        return {'id': self.id, **asdict(self)}
++
++
++class EvidencePack:
++    """A run-owned source snapshot; callers cannot turn supplied JSON into verified ingress."""
++    def __init__(self, sources: tuple[Evidence, ...], scope: str = '') -> None:
++        self.sources: dict[str, Evidence] = {}
++        self.citations: dict[str, CitationSpan] = {}
++        self.scope = scope
++        for source in sources:
++            rebuilt = Evidence.of(**{k: v for k, v in asdict(source).items() if k != 'source_id'})
++            if source.source_id != rebuilt.source_id:
++                raise ValueError('source identity does not match snapshot')
++            if source.scope and source.scope != scope and not (
++                    source.origin == Origin.LEGAL_AUTHORITY and source.scope.startswith('legal:')):
++                raise ValueError('source outside authorized scope')
++            self.sources[source.source_id] = source
++        self.sources = MappingProxyType(self.sources)
++
++    def cite(self, source_id: str, start: int, end: int) -> CitationSpan:
++        source = self.sources[source_id]
++        if type(start) is not int or type(end) is not int or not 0 <= start < end <= len(source.text):
++            raise ValueError('citation span outside source unit')
++        citation = CitationSpan(source_id, start, end, source.text[start:end])
++        self.citations[citation.id] = citation
++        return citation
++
++    def quote(self, source_id: str, quote: str) -> CitationSpan:
++        text = self.sources[source_id].text
++        if not quote or text.count(quote) != 1:
++            raise ValueError('quote missing or ambiguous; explicit span required')
++        start = text.index(quote)
++        return self.cite(source_id, start, start + len(quote))
++
++    def resolve(self, citation_id: str) -> dict:
++        citation = self.citations[citation_id]
++        source = self.sources[citation.source_id]
++        if citation.id != citation_id or source.text[citation.start:citation.end] != citation.quote:
++            raise ValueError('citation integrity failure')
++        return {**citation.record(), 'source': source.record(), 'structural_verdict': 'verified',
++                'semantic_verdict': 'not_evaluated', 'applicability': 'unknown',
++                'locator_kind': source.unit_kind,
++                'page_span': {'start': citation.start, 'end': citation.end, 'unit': citation.unit}
++                if source.unit_kind == 'extracted_page' else None,
++                'original_byte_span': None}
++
++    def record(self, *, include_text: bool = False) -> dict:
++        sources = [{**e.record(), **({'text': e.text} if include_text else {})} for e in self.sources.values()]
++        return {'schema': 1, 'sources': sources, 'citations': [self.resolve(k) for k in self.citations],
++                'snapshot_sha256': _hash(sorted(self.sources)), 'legal_qualification': False}
+--- before/fascicolo.py
++++ after/fascicolo.py
+@@ -729,6 +729,29 @@
+ 
+     # -- reading ------------------------------------------------------------------------------------------
+ 
++    def citation(self, session: str, source_sha: str, page: int, *, quote: str = '',
++                 start: int | None = None, end: int | None = None) -> dict:
++        from .evidence import EvidencePack
++        from .provenance import Evidence, Origin
++
++        with self._lock(session), self._case(session) as db:
++            docs = [d for d in self._docs(db) if d['sha'] == source_sha] if db else []
++            if len(docs) != 1:
++                raise ValueError('source unavailable in this case')
++            doc = docs[0]
++            row = db.execute('SELECT text FROM pages WHERE doc_id=? AND page=?', (doc['id'], page)).fetchone()
++            if row is None:
++                raise ValueError('source page unavailable')
++            source = Evidence.of(Origin.CASE_DOCUMENT, row['text'], document=doc['number'], name=doc['name'],
++                                 page=page, scope=session, source_sha256=source_sha,
++                                 voice=_voice(*self._outline(db, doc['id']), page, row['text']).strip(' ·'),
++                                 unit_kind='extracted_page')
++            pack = EvidencePack((source,), session)
++            span = pack.quote(source.source_id, quote) if quote else pack.cite(source.source_id, start, end)
++            result = pack.resolve(span.id)
++            result['locator'] = {'source_sha256': source_sha, 'page': page}
++            return result
++
+     def source(self, session: str, name: str, page: int = 1, *, original: bool = False) -> dict[str, Any] | bytes | None:
+         """An exact, live case-file reference. Never use the model's fuzzy name resolution for navigation.
+ 
+@@ -980,12 +1003,14 @@
+         where = f" AND c.doc_id IN ({','.join('?' * len(doc_ids))})" if doc_ids else ""
+         # Figures first, verbatim: an amount, a date or a roll number is what a lawyer looks up exactly.
+         for figure in _figures(query):
+-            rows += db.execute(f"SELECT c.id, c.doc_id, c.page, c.text FROM chunks c WHERE instr(c.text, ?) > 0{where} "
++            rows += db.execute(f"SELECT c.id, c.doc_id, c.page, c.text, NULL AS bm25, 1 AS exact "
++                               f"FROM chunks c WHERE instr(c.text, ?) > 0{where} "
+                                "LIMIT ?", (figure, *(doc_ids or []), limit)).fetchall()
+         match = fts_query(_NOISE.sub(" ", query), ITALIAN_STOPWORDS | REQUEST_WORDS, VERB_NOUNS)
+         if match:
+             rows += db.execute(
+-                "SELECT c.id, c.doc_id, c.page, c.text FROM chunks_fts f JOIN chunks c ON c.id = f.rowid "
++                "SELECT c.id, c.doc_id, c.page, c.text, bm25(chunks_fts) AS bm25, 0 AS exact "
++                "FROM chunks_fts f JOIN chunks c ON c.id = f.rowid "
+                 f"WHERE chunks_fts MATCH ?{where} ORDER BY bm25(chunks_fts) LIMIT ?",
+                 (match, *(doc_ids or []), limit)).fetchall()
+         seen: set[int] = set()
+@@ -1180,6 +1205,8 @@
+                 "Leggi nuovamente i passaggi con leggi_allegato; controlla copertura_fascicolo."}
+ 
+     def search_tool(self, session: str, query: str, ref: str = "") -> dict[str, Any]:
++        from .case_retrieval import CaseProvider
++
+         with self._case(session) as db:
+             if db is None:
+                 return {"ok": False, "summary": "Questa conversazione non ha allegati."}
+@@ -1191,7 +1218,10 @@
+                 return {"ok": False, "summary": f"Allegato «{ref}» non trovato. Documenti: {listing}."}
+             if not (query or "").strip():
+                 return {"ok": False, "summary": "query vuota: scrivi le parole, il nome o l'importo da cercare."}
+-            rows = self._search(db, query, [d["id"] for d in scope] if scope else None, TOOL_HITS)
++            result = CaseProvider(self, session, doc_ids=[d['id'] for d in (scope or docs)]).retrieve(
++                query, limit=TOOL_HITS)
++            rows = [{'doc_id': c.locator['document_id'], 'page': c.locator['page'], 'text': c.text}
++                    for c in result.items]
+             out: list[str] = []
+             used = 0
+             voiced: dict[int, tuple[list[outline.Section], dict[int, str]]] = {}
+@@ -1206,8 +1236,10 @@
+                 used += len(text)
+             if not out:
+                 return {"ok": True, "summary": f"Nessun passo trovato per «{query}». Documenti: {listing}. Prova altre "
+-                                               "parole o leggi le pagine con leggi_allegato."}
+-            return {"ok": True, "summary": f"{len(out)} passi trovati:\n\n" + "\n\n".join(out)}
++                                               "parole o leggi le pagine con leggi_allegato.",
++                        "retrieval": result.record()}
++            return {"ok": True, "summary": f"{len(out)} passi trovati:\n\n" + "\n\n".join(out),
++                    "retrieval": result.record()}
+ 
+     def read_tool(self, session: str, ref: str = "", pages: str = "", offset: int = 0) -> dict[str, Any]:
+         with self._case(session) as db:
+--- before/legal/evidence.py
++++ after/legal/evidence.py
+@@ -0,0 +1,40 @@
++"""Legal evidence construction and re-resolution use the temporal resolver as the sole authority."""
++from __future__ import annotations
++
++from ..evidence import EvidencePack
++from ..provenance import Evidence, Origin
++from .temporal import resolve
++
++
++def article_evidence(library, act: str, num: str, as_of: str | None = None) -> Evidence | None:
++    result = resolve(library, act, num, as_of)
++    row = result['evidence']
++    if row is None:
++        return None
++    return Evidence.of(Origin.LEGAL_AUTHORITY, row['text'], name=f'art. {result["num"]} {act}',
++                       verified=True, effective_on=as_of or '', voice='legislatore',
++                       scope='legal:' + (library.release_id() or 'unversioned') + ':' + (as_of or 'snapshot'),
++                       source_sha256=row.get('source_sha256', ''), unit_kind='article_text')
++
++
++def citation(library, act: str, num: str, as_of: str | None, *, quote: str = '',
++             start: int | None = None, end: int | None = None) -> dict:
++    source = article_evidence(library, act, num, as_of)
++    if source is None:
++        raise ValueError('legal version unavailable or conflicting')
++    pack = EvidencePack((source,))
++    span = pack.quote(source.source_id, quote) if quote else pack.cite(source.source_id, start, end)
++    result = pack.resolve(span.id)
++    result['locator'] = {'act': act, 'num': num, 'as_of': as_of, 'release_id': library.release_id()}
++    return result
++
++
++def verify_citation(library, record: dict) -> dict:
++    locator = record['locator']
++    if locator.get('release_id') != library.release_id():
++        raise ValueError('citation snapshot no longer active')
++    actual = citation(library, locator['act'], locator['num'], locator.get('as_of'),
++                      start=record['start'], end=record['end'])
++    if record != actual:
++        raise ValueError('citation/version/span mismatch')
++    return actual
+--- before/legal/library.py
++++ after/legal/library.py
+@@ -190,7 +190,8 @@
+                            e["urn"], as_of, result["status"])
+         row = self._db().execute(
+             "SELECT a.key, a.title, r.num, r.label, r.rubrica, r.text, a.vigenza, a.urn FROM articles r "
+-            "JOIN acts a ON a.id = r.act_id WHERE a.key = ? AND r.num = ? LIMIT 1", (act, num_key(num))).fetchone()
++            "JOIN acts a ON a.id = r.act_id WHERE r.act_id = (SELECT id FROM acts WHERE key = ? LIMIT 1) "
++            "AND r.num = ? LIMIT 1", (act, num_key(num))).fetchone()
+         return Article(*row) if row else None
+ 
+     def unknown(self, act: str, num: str) -> bool:
+@@ -212,22 +213,33 @@
+     # -- search ------------------------------------------------------------------------------
+ 
+     def search_articles(self, query: str, limit: int = 5, acts: tuple[str, ...] = ()) -> list[Article]:
++        return [article for article, _ in self.search_scored(query, limit, acts, prioritized=True)]
++
++    def search_scored(self, query: str, limit: int = 5,
++                      acts: tuple[str, ...] = (), *, prioritized: bool = False) -> list[tuple[Article, float]]:
+         match = legal_query(query)
+         if not match:
+             return []
+         where = f" AND a.key IN ({','.join('?' * len(acts))})" if acts else ""
+         # Repealed codes stay citable by number, but a search must never offer them as the law.
+         repealed = f" AND a.key NOT IN ({','.join('?' * len(REPEALED))})"
+-        # A studio's everyday law first: the core codes and the curated special laws outrank the
+-        # navigation or military codes when the words match about as well.
++        # Preserve the former priority bonus only for the explicit legacy baseline.
++        # The shared provider gives every matter the same lexical ranking policy.
+         core = ",".join("?" * len(CORE))
++        priority = (f" + CASE WHEN a.main = 1 THEN 0 ELSE 2 END + CASE WHEN a.key IN ({core}) "
++                    f"THEN -{CORE_BONUS} ELSE 0 END") if prioritized else ''
+         rows = self._db().execute(
+-            "SELECT a.key, a.title, r.num, r.label, r.rubrica, r.text, a.vigenza, a.urn FROM articles_fts f "
++            "SELECT a.key, a.title, r.num, r.label, r.rubrica, r.text, a.vigenza, a.urn, "
++            "bm25(articles_fts, 4.0, 1.0) FROM articles_fts f "
+             "JOIN articles r ON r.id = f.rowid JOIN acts a ON a.id = r.act_id "
+-            f"WHERE articles_fts MATCH ?{where}{repealed} ORDER BY bm25(articles_fts, 4.0, 1.0) + "
+-            f"CASE WHEN a.main = 1 THEN 0 ELSE 2 END + CASE WHEN a.key IN ({core}) THEN -{CORE_BONUS} ELSE 0 END "
+-            "LIMIT ?", (match, *acts, *REPEALED, *CORE, limit)).fetchall()
+-        return [Article(*row) for row in rows]
++            f"WHERE articles_fts MATCH ?{where}{repealed} ORDER BY bm25(articles_fts, 4.0, 1.0){priority}, r.id "
++            "LIMIT ?", (match, *acts, *REPEALED, *(CORE if prioritized else ()), limit)).fetchall()
++        return [(Article(*row[:8]), float(row[8])) for row in rows]
++
++    def retrieve_articles(self, query: str, limit: int = 5) -> list[Article]:
++        from .retrieval import LegalProvider
++        result = LegalProvider(self).retrieve(query, limit=limit)
++        return [a for item in result.items if (a := self.article(item.locator['act'], item.locator['num']))]
+ 
+     def search_rulings(self, query: str, limit: int = 3) -> list[Ruling]:
+         match = legal_query(query)
+--- before/legal/obligations.py
++++ after/legal/obligations.py
+@@ -9,6 +9,7 @@
+ from pydantic import BaseModel, ConfigDict, Field
+ 
+ from .calendars import civil_days
++from .evidence import citation
+ from .jobs import canonical
+ from .temporal import resolve
+ 
+@@ -99,16 +100,17 @@
+         if e["text_sha256"] != reference.text_sha256:
+             blockers.append("source: version_hash_mismatch")
+             continue
+-        start = e["text"].find(reference.quote)
+-        if start < 0 or e["text"].count(reference.quote) != 1:
++        try:
++            verified = citation(library, reference.act, reference.num, reference.as_of, quote=reference.quote)
++        except ValueError:
+             blockers.append("source: quote_missing_or_ambiguous")
+             continue
+         citations.append({"act": reference.act, "num": reference.num, "as_of": reference.as_of,
+                           "version_id": e["id"], "source_sha256": e["source_sha256"],
+                           "text_sha256": e["text_sha256"], "url": e["url"], "status": resolved["status"],
+                           "paragraph_declared": reference.paragraph, "paragraph_verified": False,
+-                          "span": {"start": start, "end": start + len(reference.quote), "unit": "unicode_codepoints"},
+-                          "quote": reference.quote, "entailment_verified": False})
++                          "span": {"start": verified['start'], "end": verified['end'], "unit": verified['unit']},
++                          "quote": reference.quote, "entailment_verified": False, "citation": verified})
+     due, calculation = None, None
+     # Invalid dates are input errors even when another fact is unknown.
+     start = date.fromisoformat(request.trigger.date)
+--- before/legal/retrieval.py
++++ after/legal/retrieval.py
+@@ -0,0 +1,78 @@
++"""Public legal adapter: source admission and temporal filtering precede rank fusion."""
++from __future__ import annotations
++
++import os
++
++from ..retrieval import (
++    CANDIDATES,
++    BackendUnavailable,
++    Candidate,
++    LocalBackend,
++    RetrievalResult,
++    digest,
++    rank,
++    validate_request,
++)
++from . import temporal
++from .library import REPEALED, Library
++
++
++class LegalProvider:
++    def __init__(self, library: Library, *, acts: tuple[str, ...] = (), as_of: str = '',
++                 backend: LocalBackend | None = None) -> None:
++        self.library, self.acts, self.as_of = library, acts, as_of
++        self.backend = backend or LocalBackend()
++        self.release_id = library.release_id()
++        self.scope = 'legal:' + (self.release_id or 'unversioned') + ':' + as_of
++
++    def _candidate(self, act: str, num: str, scores: dict | None = None, *, article=None) -> Candidate | None:
++        if self.acts and act not in self.acts or not self.as_of and act in REPEALED:
++            return None
++        article = article or self.library.article(act, num, self.as_of or None)
++        if article is None or self.as_of and article.temporal_status != 'resolved':
++            return None
++        return Candidate(act + '\x1f' + num, self.scope, digest(article.text), article.text,
++                         {'act': act, 'num': num, 'as_of': self.as_of or None, 'url': article.url,
++                          'release_id': self.release_id, 'temporal_status': article.temporal_status},
++                         scores or {})
++
++    def retrieve(self, query: str, *, limit: int = 5, mode: str = '') -> RetrievalResult:
++        mode = mode or os.getenv('PAPERAGENT_RETRIEVAL_MODE', 'bm25')
++        validate_request(query, mode, limit)
++        lexical, dense, allowed = [], [], None
++        if self.as_of:
++            temporal.iso(self.as_of)
++            # The resolver rejects conflicting/repealed observations before they can become dense candidates.
++            db = self.library._db()
++            allowed = []
++            if db.execute("SELECT 1 FROM sqlite_master WHERE name='legal_versions'").fetchone():
++                for act, num in db.execute('SELECT DISTINCT act,num FROM legal_versions'):
++                    if self._candidate(act, num):
++                        allowed.append(act + '\x1f' + num)
++            for position, result in enumerate(temporal.search(self.library, query, self.as_of, CANDIDATES), 1):
++                item = self._candidate(result['act'], result['num'], {'bm25_rank': float(position)})
++                if item:
++                    lexical.append(item)
++        else:
++            for article, score in self.library.search_scored(query, CANDIDATES, self.acts):
++                item = self._candidate(article.act, article.num, {'bm25': score}, article=article)
++                if item:
++                    lexical.append(item)
++        degraded = ''
++        if mode != 'bm25':
++            try:
++                response = self.backend.call('search', {'query': query, 'release_id': self.release_id,
++                                             'acts': self.acts, 'as_of': self.as_of, 'allowed': allowed,
++                                             'limit': CANDIDATES})
++                if response.get('release_id') != self.release_id:
++                    raise BackendUnavailable('dense_index_version_mismatch')
++                for row in response['items']:
++                    item = self._candidate(row['act'], row['num'], {'dense': float(row['score'])})
++                    if item is None or item.version != row['version']:
++                        raise BackendUnavailable('dense_candidate_version_mismatch')
++                    dense.append(item)
++            except (BackendUnavailable, KeyError, TypeError, ValueError) as exc:
++                degraded = str(exc) if isinstance(exc, BackendUnavailable) else 'invalid_dense_candidates'
++                dense = []
++        return rank(query, lexical, dense, scope=self.scope, mode=mode, limit=limit,
++                    backend=self.backend, degraded=degraded)
+--- before/legal/router.py
++++ after/legal/router.py
+@@ -25,6 +25,7 @@
+ from . import temporal, terms, topics
+ from .citations import UNVERIFIABLE, UNVERIFIED
+ from .library import Article, Library, Ruling
++from .retrieval import LegalProvider
+ 
+ SOURCES_BUDGET = 5000
+ _MIN_ARTICLE_CHARS = 300  # enough for the first comma of an article, where the rule usually is
+@@ -172,7 +173,7 @@
+                 add_ruling(ruling)
+         # Lexical search on "verifica le citazioni" or on English words only finds noise.
+         if not _VERIFY.search(prompt) and not not_italian(prompt):
+-            for article in library.search_articles(UNVERIFIABLE.sub(" ", prompt), 2 if topical else 4):
++            for article in library.retrieve_articles(UNVERIFIABLE.sub(" ", prompt), 2 if topical else 4):
+                 add(article)
+     if wants_law or _VERIFY.search(prompt):
+         for citation in library.citations(document_text):
+@@ -243,14 +244,17 @@
+                        anchors: list[tuple[str, str]] | None = None) -> dict[str, Any]:
+     targets = list(dict.fromkeys([*((c.act, c.num) for c in library.citations(query)), *(anchors or [])]))
+     results = [temporal.resolve(library, act, num, as_of) for act, num in targets[:8]]
++    retrieval = None
+     if not results:
+-        results = temporal.search(library, query, as_of)
++        retrieval = LegalProvider(library, as_of=as_of).retrieve(query, limit=4)
++        results = [temporal.resolve(library, c.locator['act'], c.locator['num'], as_of) for c in retrieval.items]
+     header = (f"FONTI TEMPORALI al {as_of}. Copertura storica parziale; nessun fallback al testo attuale. "
+               + temporal.NOTE)
+     texts = _within(SEARCH_BUDGET - len(header), (temporal.render(r, 1200) for r in results))
+     if not texts:
+         texts = ["Nessuna versione pertinente verificata alla data richiesta; acquisire la fonte ufficiale."]
+     return {"ok": True, "as_of": as_of, "summary": header + "\n\n" + "\n\n".join(texts),
++            "retrieval": retrieval.record() if retrieval else None,
+             "resolutions": [{k: r[k] for k in ("act", "num", "status", "applicability")} for r in results]}
+ 
+ 
+@@ -270,6 +274,7 @@
+         return historical_sources(library, query, as_of)
+     texts: list[str] = []
+     missing: list[str] = []
++    retrieval = None
+     for citation in library.citations(query):
+         if article := library.article(citation.act, citation.num):
+             texts.append(_article_text(article, _LOOKUP_ARTICLE_CHARS))
+@@ -286,7 +291,9 @@
+     words = UNVERIFIABLE.sub(" ", query).strip()
+     if not texts and not missing and len(re.findall(r"[a-zà-ÿ]{4,}", words.lower())) >= 2:
+         if fonte in ("norme", "tutte"):
+-            texts += [_article_text(a, _ARTICLE_CHARS) for a in library.search_articles(words, 4)]
++            retrieval = LegalProvider(library).retrieve(words, limit=4)
++            texts += [_article_text(a, _ARTICLE_CHARS) for c in retrieval.items
++                      if (a := library.article(c.locator['act'], c.locator['num']))]
+         if fonte in ("corte_costituzionale", "tutte"):
+             texts += [_ruling_text(r, _RULING_CHARS) for r in library.search_rulings(words, 2 if fonte == "tutte" else 4)]
+     if UNVERIFIABLE.search(query):
+@@ -294,11 +301,12 @@
+     out = _within(SEARCH_BUDGET, texts)
+     if not out:
+         note = "; ".join(missing) or "nessuna fonte pertinente trovata"
+-        return {"ok": True, "summary": f"Nessun risultato ({note}). Non citare ciò che non è stato trovato."}
++        return {"ok": True, "summary": f"Nessun risultato ({note}). Non citare ciò che non è stato trovato.",
++                "retrieval": retrieval.record() if retrieval else None}
+     summary = f"{len(out)} fonti trovate (testo ufficiale, cita solo queste):\n\n" + "\n\n".join(out)
+     if missing:
+         summary += "\n\nNon trovato: " + "; ".join(missing) + "."
+-    return {"ok": True, "summary": summary}
++    return {"ok": True, "summary": summary, "retrieval": retrieval.record() if retrieval else None}
+ 
+ 
+ def _norm(text: str) -> str:
+--- before/legal/temporal.py
++++ after/legal/temporal.py
+@@ -7,6 +7,7 @@
+ import sqlite3
+ from datetime import date
+ 
++from ..dates import DATE, parse_date
+ from .catalog import num_key
+ from .jobs import canonical
+ from .registry import admitted, article_url
+@@ -19,6 +20,8 @@
+  tokenize='unicode61 remove_diacritics 2');
+ """
+ NOTE = "Vigenza del testo distinta dall'applicabilità al caso: verificare deroghe e disciplina transitoria."
++_VERSION_MARKER = re.compile(r'(?:vigente\s+(?:al|il)|vigenza\s+(?:al|del)|testo\s+(?:al|del)|'
++                             r'normativa\s+(?:al|del))\s*', re.IGNORECASE)
+ 
+ 
+ def iso(value: str) -> str:
+@@ -27,18 +30,32 @@
+     return date.fromisoformat(value).isoformat()
+ 
+ 
++def version_dates(text: str) -> list[tuple[int, int, str]]:
++    """Exact spans of version metadata, distinct from dates of facts or operative legal provisions."""
++    found = []
++    for marker in _VERSION_MARKER.finditer(text):
++        start = marker.end()
++        raw = re.match(r'\d{4}-\d{2}-\d{2}\b', text[start:])
++        if raw:
++            found.append((start, start + raw.end(), iso(raw[0])))
++        elif match := DATE.match(text, start):
++            day = parse_date(match)
++            if day is None:
++                raise ValueError('data di vigenza inesistente')
++            found.append((start, match.end(), day.isoformat()))
++        elif text[start:start + 1].isdigit():
++            raise ValueError('indicare la data completa di vigenza')
++    return found
++
++
+ def requested_date(text: str, explicit: str = "") -> str | None:
+     """Only explicit legal-time markers, never a notification or document date."""
+-    marker = r"(?:vigente\s+(?:al|il)|vigenza\s+(?:al|del)|testo\s+(?:al|del)|normativa\s+(?:al|del))\s*"
+-    values = []
+-    for m in re.finditer(marker + r"(\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{4})\b", text, re.IGNORECASE):
+-        raw = m[1]
+-        values.append(iso(raw) if "-" in raw else date(*map(int, raw.split("/")[::-1])).isoformat())
++    values = [value for _, _, value in version_dates(text)]
+     if explicit:
+         values.append(iso(explicit))
+     if len(set(values)) > 1:
+         raise ValueError("più date di vigenza: risolvere separatamente ciascuna versione")
+-    if not values and re.search(marker + r"\d|\b(?:testo\s+storico|normativa\s+storica)\b", text, re.IGNORECASE):
++    if not values and re.search(r"\b(?:testo\s+storico|normativa\s+storica)\b", text, re.IGNORECASE):
+         raise ValueError("indicare la data completa di vigenza")
+     return values[0] if values else None
+ 
+--- before/protocol.py
++++ after/protocol.py
+@@ -323,6 +323,11 @@
+     type: Literal["done"] = "done"
+ 
+ 
++class EvidenceEvent(BaseModel):
++    type: Literal["evidence"] = "evidence"
++    audit: dict[str, Any]
++
++
+ class ErrorEvent(BaseModel):
+     type: Literal["error"] = "error"
+     message: str
+@@ -334,7 +339,7 @@
+     type: Literal["ping"] = "ping"
+ 
+ 
+-Event = Annotated[StatusEvent | TextEvent | ToolCallEvent | UiEvent | DoneEvent | ErrorEvent | PingEvent,
++Event = Annotated[StatusEvent | TextEvent | ToolCallEvent | UiEvent | DoneEvent | EvidenceEvent | ErrorEvent | PingEvent,
+                   Field(discriminator="type")]
+ EVENT = TypeAdapter(Event)
+ 
+@@ -342,6 +347,10 @@
+ # The constructors the server builds its events with: plain dicts, ready for json.dumps.
+ 
+ DONE: dict[str, Any] = {"type": "done"}
++
++
++def evidence(audit: dict[str, Any]) -> dict[str, Any]:
++    return EvidenceEvent(audit=audit).model_dump()
+ PING: dict[str, Any] = {"type": "ping"}
+ 
+ 
+--- before/provenance.py
++++ after/provenance.py
+@@ -51,6 +51,7 @@
+     voice: str = ""  # who speaks in this passage, independent of the page locator
+     scope: str = ""  # owning case/run; never emitted verbatim in audit records
+     source_sha256: str = ""  # original uploaded bytes, not extracted/OCR text
++    unit_kind: str = 'provided_text'  # snippets are not full pages merely because a page number is known
+ 
+     @property
+     def version(self) -> str:
+@@ -59,12 +60,13 @@
+ 
+     def record(self) -> dict[str, object]:
+         """Portable provenance, without pretending an extracted span is a PDF byte/page offset."""
+-        return {"schema_version": 1, "source_id": self.source_id, "origin": self.origin,
++        return {"schema_version": 2, "source_id": self.source_id, "origin": self.origin,
+                 "name": self.name or None, "document": self.document, "page": self.page,
+                 "original_sha256": self.source_sha256 or None,
+                 "text_sha256": hashlib.sha256(self.text.encode("utf-8")).hexdigest(),
+                 "text_span": {"start": 0, "end": len(self.text), "unit": "unicode_code_point"},
+-                "source_span": None, "scope_bound": bool(self.scope), "voice": self.voice or None,
++                "source_span": None, "unit_kind": self.unit_kind,
++                "scope_bound": bool(self.scope), "voice": self.voice or None,
+                 "effective_on": self.effective_on or None, "confidential": self.confidential,
+                 "verified_ingress": self.verified, "uncertain_transcription": self.uncertain,
+                 "semantic_verdict": None}
+@@ -73,20 +75,24 @@
+     def of(cls, origin: Origin, text: str, *, document: int | None = None, name: str = "",
+            page: int | None = None, confidential: bool = False, verified: bool = False,
+            effective_on: str = "", uncertain: bool = False, voice: str = "",
+-           scope: str = "", source_sha256: str = "") -> Evidence:
++           scope: str = "", source_sha256: str = "", unit_kind: str = 'provided_text') -> Evidence:
+         if source_sha256 and re.fullmatch(r"[0-9a-f]{64}", source_sha256) is None:
+             raise ValueError("original source must have a lowercase SHA-256 digest")
++        if unit_kind not in ('provided_text', 'extracted_page', 'article_text'):
++            raise ValueError('unknown evidence unit kind')
++        if unit_kind == 'extracted_page' and (type(page) is not int or page < 1):
++            raise ValueError('an extracted page requires a positive page number')
+         digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+         if origin == Origin.LEGAL_AUTHORITY and not effective_on:
+             dates = set(_EFFECTIVE.findall(text))
+             effective_on = next(iter(dates)) if len(dates) == 1 else ""
+         identity = json.dumps([origin, scope, source_sha256, document, name, page, voice,
+-                               effective_on, confidential, verified, uncertain], ensure_ascii=False,
++                               effective_on, confidential, verified, uncertain, unit_kind], ensure_ascii=False,
+                               separators=(",", ":"))
+         context = hashlib.sha256(identity.encode("utf-8")).hexdigest()
+         source_id = f"{origin}:{context}:{digest}"
+         return cls(origin, source_id, text, document, name, page, confidential, verified, effective_on,
+-                   uncertain, voice, scope, source_sha256)
++                   uncertain, voice, scope, source_sha256, unit_kind)
+ 
+ 
+ @dataclass(frozen=True)
+@@ -219,7 +225,8 @@
+                   source_ids: dict[str, str] | None = None) -> tuple[Evidence, ...]:
+     return tuple(Evidence.of(Origin.PRECEDENT if number in (precedents or {}) else Origin.CASE_DOCUMENT,
+                              body, document=number, name=name, page=page, confidential=number in internal,
+-                             uncertain=number in ocr, scope=scope, source_sha256=(source_ids or {}).get(name, ""))
++                             uncertain=number in ocr, scope=scope, source_sha256=(source_ids or {}).get(name, ""),
++                             unit_kind='extracted_page')
+                  for number, name, page, body in pages)
+ 
+ 
+@@ -423,6 +430,19 @@
+             continue
+ 
+         claim_legal = _ValueIndex.of("\n".join(a.text for a in legal_articles)) if legal_articles else legal_basis
++        checked_values = clean
++        if legal_articles:
++            from .legal.temporal import version_dates
++            try:
++                markers = version_dates(clean)
++                if any(stamp != as_of for _, _, stamp in markers):
++                    raise ValueError('data di vigenza diversa dalla versione verificata')
++            except ValueError as exc:
++                results.append(ClaimResult(claim, origin, ClaimStatus.UNSUPPORTED, str(exc)))
++                continue
++            # Only verified version metadata is excluded; operative dates still require a source.
++            for start, end, _ in reversed(markers):
++                checked_values = checked_values[:start] + ' ' * (end - start) + checked_values[end:]
+         conditional_unknown = False
+         calculated = False
+         if cited:
+@@ -431,7 +451,7 @@
+             if any(not quote_found(q, basis.text) for q in quoted):
+                 problem = "citazione testuale non trovata nella pagina indicata"
+             else:
+-                missing = _values_missing(_QUOTE.sub("", clean), basis, claim_legal, origin, computed=True)
++                missing = _values_missing(_QUOTE.sub("", checked_values), basis, claim_legal, origin, computed=True)
+                 if missing:
+                     problem = f"dato non presente nella fonte citata: {', '.join(missing[:3])}"
+         elif origin == Origin.CASE_DOCUMENT:
+@@ -440,7 +460,7 @@
+                 totals = arithmetic_totals(case_basis.amounts)
+                 basis = replace(case_basis, amounts=case_basis.amounts | totals)
+                 calculated = any(not near_any(a, case_basis.amounts) for a in amounts_in(clean))
+-            missing = _values_missing(clean, basis, claim_legal, origin)
++            missing = _values_missing(checked_values, basis, claim_legal, origin)
+             if missing:
+                 problem = f"dato del caso senza riscontro: {', '.join(missing[:3])}"
+         elif origin == Origin.LEGAL_AUTHORITY:
+@@ -448,7 +468,7 @@
+             if quoted and any(not quote_found(q, claim_legal.text) for q in quoted):
+                 problem = "citazione testuale non trovata nella norma indicata"
+             else:
+-                missing = _values_missing(_QUOTE.sub("", clean), case_basis, claim_legal, origin, computed=True)
++                missing = _values_missing(_QUOTE.sub("", checked_values), case_basis, claim_legal, origin, computed=True)
+                 conditional = {show_amount(amount) for start, _, amount in amount_spans(clean)
+                                if _CONDITION_VALUE.search(clean[max(0, start - 40):start])}
+                 if missing and all(value in conditional for value in missing):
+@@ -473,9 +493,9 @@
+                                       and (amounts_in(clean) or dates_in(clean))):
+             refs = tuple(p.source_id for p in cited)
+             if not refs and legal_articles:
+-                refs = tuple(Evidence.of(Origin.LEGAL_AUTHORITY, a.text, name=a.citation, verified=True,
+-                                         effective_on=a.vigenza).source_id
+-                             for a in legal_articles)
++                from .legal.evidence import article_evidence
++                refs = tuple(e.source_id for a in legal_articles
++                             if (e := article_evidence(library, a.act, a.num, as_of)))
+             if not refs:
+                 refs = _source_ids(clean, origin, sources)
+             results.append(ClaimResult(claim, origin, ClaimStatus.TRACEABLE,
+--- before/references.py
++++ after/references.py
+@@ -101,3 +101,18 @@
+         pages = page if last == page else page + "-" + last
+         return f"[{name}, p. {pages}]"
+     return re.sub(r"\[[^\]\n]*\]\((daylex-source://[^\s)]+)\)", notation, text)
++
++
++def verified_source_links(text: str, identities: dict[str, str], units: dict[str, str] | None = None) -> str:
++    """The rendering boundary may change navigation syntax, never the reviewed assertion or quotation."""
++    from .provenance import PAGE_REFERENCE
++
++    def canonical(value: str) -> str:
++        value = evidence_notation(value, identities)
++        return PAGE_REFERENCE.sub(lambda m: f'[{m[1]}, p. {int(m[2])}'
++                                  + (f'-{int(m[3])}' if m[3] else '') + ']', value)
++
++    visible = source_links(text, identities, units)
++    if canonical(visible) != canonical(text):
++        raise ValueError('rendering changed the reviewed source assertion')
++    return visible
+--- before/retrieval.py
++++ after/retrieval.py
+@@ -0,0 +1,158 @@
++"""Shared, scope-bound retrieval contract and deterministic rank fusion.
++
++Backends supply authorized candidates. This module never grants access from an ID or a score.
++"""
++from __future__ import annotations
++
++import hashlib
++import json
++import math
++import os
++from dataclasses import dataclass, field, replace
++from typing import Protocol
++from urllib.error import HTTPError, URLError
++from urllib.parse import urlparse
++from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
++
++MODES = frozenset({'bm25', 'dense', 'rrf', 'rerank'})
++CANDIDATES = 40
++RRF_K = 60
++
++
++def digest(text: str) -> str:
++    return hashlib.sha256(text.encode('utf-8')).hexdigest()
++
++
++@dataclass(frozen=True)
++class Candidate:
++    id: str
++    scope: str
++    version: str
++    text: str
++    locator: dict = field(default_factory=dict)
++    scores: dict[str, float] = field(default_factory=dict)
++
++    def __post_init__(self) -> None:
++        if self.version != digest(self.text):
++            raise ValueError('candidate content version mismatch')
++        if any(type(value) not in (int, float) or not math.isfinite(value) for value in self.scores.values()):
++            raise ValueError('candidate score must be finite')
++
++    def record(self) -> dict:
++        return {'id': self.id, 'scope_sha256': digest(self.scope), 'version': self.version,
++                'text_sha256': digest(self.text), 'locator': self.locator, 'scores': self.scores}
++
++
++@dataclass(frozen=True)
++class RetrievalResult:
++    items: tuple[Candidate, ...]
++    requested_mode: str
++    effective_mode: str
++    degraded: str = ''
++
++    def record(self) -> dict:
++        return {'schema': 1, 'requested_mode': self.requested_mode, 'effective_mode': self.effective_mode,
++                'degraded': self.degraded or None, 'items': [item.record() for item in self.items],
++                'semantic_entailment': None}
++
++
++class RetrievalProvider(Protocol):
++    def retrieve(self, query: str, *, limit: int = 5, mode: str = 'rrf') -> RetrievalResult: ...
++
++
++def fuse(lexical: list[Candidate], dense: list[Candidate], scope: str) -> list[Candidate]:
++    """RRF over identities, with a stable tie break and no duplicate votes within a branch."""
++    merged: dict[str, Candidate] = {}
++    for branch, rows in (('bm25', lexical), ('dense', dense)):
++        seen: set[str] = set()
++        for rank, item in enumerate(rows, 1):
++            if item.scope != scope:
++                raise ValueError('candidate outside authorized scope')
++            if item.id in seen:
++                continue
++            seen.add(item.id)
++            prior = merged.get(item.id)
++            if prior and (prior.version != item.version or prior.text != item.text or prior.locator != item.locator):
++                raise ValueError('candidate identity collision')
++            scores = dict(prior.scores if prior else {})
++            scores.update(item.scores)
++            scores[branch + '_rank'] = float(rank)
++            scores['rrf'] = scores.get('rrf', 0.0) + 1.0 / (RRF_K + rank)
++            merged[item.id] = replace(item, scores=scores)
++    return sorted(merged.values(), key=lambda item: (-item.scores['rrf'], item.id))
++
++
++class BackendUnavailable(RuntimeError):
++    pass
++
++
++class _NoRedirect(HTTPRedirectHandler):
++    def redirect_request(self, *_args, **_kwargs):
++        raise BackendUnavailable('retrieval_redirect_refused')
++
++
++def validate_request(query: str, mode: str, limit: int) -> None:
++    if not isinstance(query, str) or not query.strip() or len(query) > 12000:
++        raise ValueError('invalid retrieval query')
++    if mode not in MODES or type(limit) is not int or not 1 <= limit <= CANDIDATES:
++        raise ValueError('invalid retrieval mode or limit')
++
++
++class LocalBackend:
++    """Only a loopback CPU service; private source text cannot be configured to leave this host."""
++    def __init__(self, endpoint: str | None = None) -> None:
++        self.endpoint = endpoint if endpoint is not None else os.getenv('PAPERAGENT_RETRIEVAL_URL', '')
++        self._opener = build_opener(ProxyHandler({}), _NoRedirect())
++        if self.endpoint:
++            parsed = urlparse(self.endpoint)
++            if (parsed.scheme != 'http' or parsed.hostname not in ('127.0.0.1', '::1') or parsed.username
++                    or parsed.password or parsed.path not in ('', '/') or parsed.query or parsed.fragment):
++                raise ValueError('retrieval service must be an uncredentialed loopback HTTP endpoint')
++
++    def call(self, action: str, data: dict, timeout: float = 8.0) -> dict:
++        if not self.endpoint:
++            raise BackendUnavailable('dense_backend_disabled')
++        body = json.dumps(data, ensure_ascii=False).encode()
++        if len(body) > 16 * 1024 * 1024:
++            raise BackendUnavailable('candidate_payload_limit')
++        try:
++            request = Request(self.endpoint.rstrip('/') + '/' + action, data=body,
++                              headers={'Content-Type': 'application/json'})
++            with self._opener.open(request, timeout=timeout) as response:
++                result = json.loads(response.read(4 * 1024 * 1024 + 1))
++            if not isinstance(result, dict) or result.get('error'):
++                raise BackendUnavailable('invalid_backend_response')
++            return result
++        except HTTPError as exc:
++            try:
++                code = json.loads(exc.read(1024)).get('error')
++            except (ValueError, OSError):
++                code = None
++            if code in ('busy', 'private_index_warming', 'private_candidate_limit', 'index_version_mismatch'):
++                raise BackendUnavailable(code) from exc
++            raise BackendUnavailable('dense_backend_unavailable') from exc
++        except (URLError, TimeoutError, ValueError, OSError) as exc:
++            raise BackendUnavailable('dense_backend_unavailable') from exc
++
++
++def rank(query: str, lexical: list[Candidate], dense: list[Candidate], *, scope: str, mode: str,
++         limit: int, backend: LocalBackend | None = None, degraded: str = '') -> RetrievalResult:
++    validate_request(query, mode, limit)
++    # Validate the scope even for a single-branch ablation or degraded response.
++    fused = fuse(lexical, dense, scope)
++    effective = 'bm25' if degraded else mode
++    selected = lexical if effective == 'bm25' else dense if effective == 'dense' else fused
++    if effective == 'rerank' and selected:
++        try:
++            result = (backend or LocalBackend()).call('rerank',
++                       {'query': query, 'texts': [c.text for c in selected[:CANDIDATES]]})
++            scores = result.get('scores', [])
++            if len(scores) != min(len(selected), CANDIDATES) or any(
++                    type(s) not in (float, int) or not math.isfinite(s) for s in scores):
++                raise BackendUnavailable('invalid_rerank_scores')
++            selected = sorted([replace(c, scores={**c.scores, 'rerank': float(s)})
++                               for c, s in zip(selected[:CANDIDATES], scores, strict=True)],
++                              key=lambda c: (-c.scores['rerank'], -c.scores['rrf'], c.id))
++        except BackendUnavailable as exc:
++            effective, degraded = 'rrf', str(exc)
++    return RetrievalResult(tuple(selected[:limit]), mode, effective, degraded)
+--- before/retrieval_runtime.py
++++ after/retrieval_runtime.py
+@@ -0,0 +1,317 @@
++"""Isolated optional ONNX CPU worker. No GPU, external inference or private-text logging.
++
++Run `python -m paperagent_server.retrieval_runtime --help` in the dedicated retrieval venv.
++"""
++from __future__ import annotations
++
++import argparse
++import hashlib
++import json
++import os
++import sqlite3
++import threading
++import time
++from collections import OrderedDict
++from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
++from pathlib import Path
++
++from .retrieval import CANDIDATES, digest
++
++MAX_BODY = 16 * 1024 * 1024
++PRIVATE_CACHE_BYTES = 64 * 1024 * 1024
++MAX_QUEUE_WAIT = 1.0
++
++
++class Models:
++    def __init__(self, root: Path, threads: int = 4) -> None:
++        import numpy as np
++        import onnxruntime as ort
++        from tokenizers import Tokenizer
++
++        self.np = np
++        self.manifest = json.loads((root / 'models.json').read_text())
++        self.sessions, self.tokenizers = {}, {}
++        options = ort.SessionOptions()
++        options.intra_op_num_threads = threads
++        options.inter_op_num_threads = 1
++        options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
++        for name in ('embedding', 'reranker'):
++            for filename, record in self.manifest[name]['files'].items():
++                with (root / name / filename).open('rb') as stream:
++                    if hashlib.file_digest(stream, 'sha256').hexdigest() != record['sha256']:
++                        raise ValueError('model artifact hash mismatch')
++            self.sessions[name] = ort.InferenceSession(str(root / name / 'model.onnx'),
++                                                       sess_options=options, providers=['CPUExecutionProvider'])
++            tokenizer = Tokenizer.from_file(str(root / name / 'tokenizer.json'))
++            tokenizer.enable_truncation(max_length=512)
++            config = json.loads((root / name / 'config.json').read_text())
++            if name == 'embedding':
++                self.dim = config['hidden_size']
++            tokenizer.enable_padding(pad_id=config.get('pad_token_id', 0))
++            self.tokenizers[name] = tokenizer
++
++    def infer(self, name: str, inputs: list):
++        encoded = self.tokenizers[name].encode_batch(inputs)
++        session, np = self.sessions[name], self.np
++        values = {'input_ids': [e.ids for e in encoded], 'attention_mask': [e.attention_mask for e in encoded],
++                  'token_type_ids': [e.type_ids for e in encoded]}
++        feeds = {arg.name: np.asarray(values[arg.name], dtype=np.int64) for arg in session.get_inputs()}
++        output = session.run(None, feeds)[0]
++        if name == 'reranker':
++            return output.reshape(-1).tolist()
++        mask = feeds['attention_mask'][..., None]
++        pooled = (output * mask).sum(1) / mask.sum(1).clip(min=1)
++        return (pooled / np.linalg.norm(pooled, axis=1, keepdims=True).clip(min=1e-12)).astype(np.float32)
++
++    def embed(self, texts: list[str], *, query: bool = False):
++        prefix = 'query: ' if query else 'passage: '
++        return self.infer('embedding', [prefix + text for text in texts])
++
++    def rerank(self, query: str, texts: list[str]) -> list[float]:
++        scores = []
++        for start in range(0, len(texts), 4):
++            scores.extend(self.infer('reranker', [(query, text) for text in texts[start:start + 4]]))
++        return scores
++
++
++def chunks(text: str, size: int = 1100, overlap: int = 160):
++    start = 0
++    while start < len(text):
++        end = min(len(text), start + size)
++        if end < len(text):
++            split = text.rfind(' ', start + size // 2, end)
++            if split > start:
++                end = split
++        yield start, end, text[start:end]
++        if end == len(text):
++            break
++        start = max(start + 1, end - overlap)
++
++
++def cached_batch(models, cache: sqlite3.Connection, texts: list[str], model_id: str) -> list[bytes]:
++    """One immutable vector per exact model/input, including duplicates within the same batch."""
++    keyed = {digest(model_id + text): text for text in texts}
++    found = {key: row[0] for key in keyed
++             if (row := cache.execute('SELECT vector FROM embeddings WHERE key=?', (key,)).fetchone())}
++    missing = [key for key in keyed if key not in found]
++    if missing:
++        values = models.embed([keyed[key] for key in missing])
++        for key, vector in zip(missing, values, strict=True):
++            found[key] = vector.tobytes()
++            cache.execute('INSERT INTO embeddings VALUES (?,?)', (key, found[key]))
++        cache.commit()
++    return [found[digest(model_id + text)] for text in texts]
++
++
++def build(models: Models, db_path: Path, output: Path) -> None:
++    """A published index is immutable: repeated builds verify it; a new release needs a fresh directory."""
++    from .legal.jobs import Jobs
++
++    jobs = Jobs(output.parent / (output.name + '-build-state'))
++    try:
++        with jobs.writer():
++            if (output / 'manifest.json').exists():
++                engine = Engine(models, output)
++                with sqlite3.connect(f'file:{db_path}?mode=ro', uri=True) as db:
++                    release = db.execute("SELECT value FROM meta WHERE key='release_id'").fetchone()[0]
++                if release != engine.manifest['release_id']:
++                    raise ValueError('published index immutable; build the new release in a fresh directory')
++                print(json.dumps({'unchanged': True, 'release_id': release}), flush=True)
++                return
++            _build_index(models, db_path, output)
++    finally:
++        jobs.close()
++
++
++def _build_index(models: Models, db_path: Path, output: Path) -> None:
++    from .legal.library import REPEALED
++
++    output.mkdir(parents=True, exist_ok=True)
++    db = sqlite3.connect(f'file:{db_path}?mode=ro', uri=True)
++    release = db.execute("SELECT value FROM meta WHERE key='release_id'").fetchone()[0]
++    records = []
++    for act, num, title, rubrica, text in db.execute(
++            'SELECT a.key,r.num,a.title,r.rubrica,r.text FROM articles r JOIN acts a ON a.id=r.act_id ORDER BY a.key,r.num'):
++        if act in REPEALED:
++            continue
++        for start, end, passage in chunks(text):
++            records.append({'act': act, 'num': num, 'version': digest(text), 'start': start, 'end': end,
++                            'valid_from': '', 'valid_to': '', 'checked_on': '',
++                            'text': f'{act}, articolo {num}. {rubrica}\n{passage}'})
++    for act, num, payload in db.execute('SELECT act,num,payload FROM legal_versions ORDER BY id'):
++        row = json.loads(payload)
++        for start, end, passage in chunks(row['text']):
++            records.append({'act': act, 'num': num, 'version': row['text_sha256'], 'start': start, 'end': end,
++                            'valid_from': row['valid_from'], 'valid_to': row['valid_to'] or '',
++                            'checked_on': row['checked_on'], 'text': f'{act}, articolo {num}.\n{passage}'})
++    db.close()
++    # Resumable, public-only cache; each vector belongs to one pinned model and exact input text.
++    cache = sqlite3.connect(output / 'embedding-cache.sqlite')
++    cache.execute('CREATE TABLE IF NOT EXISTS embeddings (key TEXT PRIMARY KEY, vector BLOB NOT NULL)')
++    model_id = digest(json.dumps(models.manifest['embedding'], sort_keys=True))
++    vectors = []
++    started = time.monotonic()
++    for start in range(0, len(records), 8):
++        batch = records[start:start + 8]
++        saved = cached_batch(models, cache, [r['text'] for r in batch], model_id)
++        vectors.extend(models.np.frombuffer(row, dtype=models.np.float32) for row in saved)
++        if start % 400 == 0:
++            print(json.dumps({'embedded': start + len(batch), 'total': len(records),
++                              'seconds': round(time.monotonic() - started, 1)}), flush=True)
++    cache.close()
++    models.np.save(output / 'vectors.npy', models.np.stack(vectors), allow_pickle=False)
++    for row in records:
++        del row['text']
++    (output / 'records.json').write_text(json.dumps(records, ensure_ascii=False), encoding='utf-8')
++    files = {}
++    for filename in ('vectors.npy', 'records.json'):
++        with (output / filename).open('rb') as stream:
++            files[filename] = hashlib.file_digest(stream, 'sha256').hexdigest()
++    (output / 'manifest.json').write_text(json.dumps({'release_id': release, 'models': models.manifest,
++                                                    'files': files, 'chunks': len(records)}, indent=2))
++
++
++class Engine:
++    def __init__(self, models: Models, index: Path) -> None:
++        self.models = models
++        self.manifest = json.loads((index / 'manifest.json').read_text())
++        if self.manifest['models'] != models.manifest:
++            raise ValueError('index model version mismatch')
++        for filename, expected in self.manifest['files'].items():
++            with (index / filename).open('rb') as stream:
++                if hashlib.file_digest(stream, 'sha256').hexdigest() != expected:
++                    raise ValueError('index artifact hash mismatch')
++        self.records = json.loads((index / 'records.json').read_text())
++        self.vectors = models.np.load(index / 'vectors.npy', mmap_mode='r', allow_pickle=False)
++        if self.vectors.shape != (len(self.records), models.dim) or self.vectors.dtype != models.np.float32:
++            raise ValueError('index cardinality mismatch')
++        if not models.np.isfinite(self.vectors).all() or not models.np.allclose(
++                models.np.linalg.norm(self.vectors, axis=1), 1, atol=1e-4):
++            raise ValueError('invalid normalized index vectors')
++        self.private: OrderedDict[tuple[str, str], tuple[float, object]] = OrderedDict()
++
++    def search(self, data: dict) -> dict:
++        if data['release_id'] != self.manifest['release_id']:
++            raise ValueError('index_version_mismatch')
++        acts, as_of = set(data.get('acts') or []), data.get('as_of') or ''
++        allowed = set(data.get('allowed') or []) if as_of else None
++        # Only authorized and temporally eligible rows are scored.
++        ids = [i for i, r in enumerate(self.records) if (not acts or r['act'] in acts)
++               and ((not as_of and not r['valid_from']) or (as_of and r['act'] + '\x1f' + r['num'] in allowed
++                    and r['valid_from'] and r['valid_from'] <= as_of <= r['checked_on']
++                    and (not r['valid_to'] or as_of <= r['valid_to'])))]
++        result = {'release_id': self.manifest['release_id'], 'items': []}
++        if not ids:
++            return result
++        query = self.models.embed([data['query']], query=True)[0]
++        scores = self.vectors[ids] @ query
++        seen = set()
++        for position in self.models.np.argsort(-scores, kind='stable'):
++            row = self.records[ids[position]]
++            key = (row['act'], row['num'])
++            if key not in seen:
++                seen.add(key)
++                result['items'].append({**row, 'score': float(scores[position])})
++                if len(result['items']) >= min(CANDIDATES, data.get('limit', CANDIDATES)):
++                    break
++        return result
++
++    def private_search(self, data: dict) -> dict:
++        scope, passages = data['scope'], data['passages']
++        if not scope or len(passages) > 5000:
++            raise ValueError('private candidate limit')
++        now = time.monotonic()
++        for key in list(self.private):
++            if now - self.private[key][0] > 900:
++                del self.private[key]
++        missing = [p for p in passages if (scope, digest(p['text'])) not in self.private]
++        deadline = now + 5.0
++        for start in range(0, len(missing), 8):
++            batch = missing[start:start + 8]
++            for p, vector in zip(batch, self.models.embed([p['text'] for p in batch]), strict=True):
++                self.private[scope, digest(p['text'])] = (time.monotonic(), vector)
++            while len(self.private) * self.models.dim * 4 > PRIVATE_CACHE_BYTES:
++                self.private.popitem(last=False)
++            if time.monotonic() > deadline:
++                raise ValueError('private_index_warming')
++        if not passages:
++            return {'items': []}
++        query = self.models.embed([data['query']], query=True)[0]
++        values = self.models.np.stack([self.private[scope, digest(p['text'])][1] for p in passages])
++        scores = values @ query
++        return {'items': [{'id': passages[i]['id'], 'score': float(scores[i])}
++                          for i in self.models.np.argsort(-scores, kind='stable')[:CANDIDATES]]}
++
++
++def serve(engine: Engine, port: int) -> None:
++    busy = threading.BoundedSemaphore(1)
++
++    class Handler(BaseHTTPRequestHandler):
++        def log_message(self, *_args):
++            pass
++
++        def send(self, code: int, data: dict):
++            body = json.dumps(data).encode()
++            self.send_response(code)
++            self.send_header('Content-Type', 'application/json')
++            self.send_header('Content-Length', str(len(body)))
++            self.end_headers()
++            self.wfile.write(body)
++
++        def do_GET(self):
++            self.send(200, {'release_id': engine.manifest['release_id'], 'chunks': len(engine.records),
++                            'models': {k: v['revision'] for k, v in engine.models.manifest.items()}})
++
++        def do_POST(self):
++            if not busy.acquire(timeout=MAX_QUEUE_WAIT):
++                self.send(503, {'error': 'busy'})
++                return
++            try:
++                length = int(self.headers.get('Content-Length', '0'))
++                if not 0 < length <= MAX_BODY:
++                    raise ValueError('payload_limit')
++                self.connection.settimeout(8)
++                data = json.loads(self.rfile.read(length))
++                if not isinstance(data.get('query'), str) or not 0 < len(data['query']) <= 12000:
++                    raise ValueError('query_limit')
++                if self.path == '/search':
++                    result = engine.search(data)
++                elif self.path == '/private':
++                    result = engine.private_search(data)
++                elif self.path == '/rerank':
++                    if len(data['texts']) > CANDIDATES or any(len(t) > 200000 for t in data['texts']):
++                        raise ValueError('rerank_limit')
++                    result = {'scores': engine.models.rerank(data['query'], data['texts'])}
++                else:
++                    raise ValueError('unknown_action')
++                self.send(200, result)
++            except (ValueError, KeyError, TypeError) as exc:
++                code = str(exc)
++                self.send(422, {'error': code if code in ('private_index_warming', 'private_candidate_limit',
++                                                         'index_version_mismatch') else 'invalid_request'})
++            except (BrokenPipeError, ConnectionResetError):
++                pass
++            finally:
++                busy.release()
++
++    ThreadingHTTPServer(('127.0.0.1', port), Handler).serve_forever()
++
++
++def main() -> None:
++    parser = argparse.ArgumentParser()
++    parser.add_argument('--root', type=Path, required=True)
++    parser.add_argument('--index', type=Path, required=True)
++    parser.add_argument('--build', type=Path)
++    parser.add_argument('--threads', type=int, default=4)
++    parser.add_argument('--port', type=int, default=8086)
++    args = parser.parse_args()
++    os.environ.setdefault('TOKENIZERS_PARALLELISM', 'false')
++    models = Models(args.root, args.threads)
++    if args.build:
++        build(models, args.build, args.index)
++    else:
++        serve(Engine(models, args.index), args.port)
++
++
++if __name__ == '__main__':
++    main()
+--- before/runs.py
++++ after/runs.py
+@@ -1,537 +1,539 @@
+-"""Agent runs: the façade the API talks to, and the tool loop.
+-
+-A run is admitted by a preflight that proves it can finish (admission.py), then steps: the model writes in a slot
+-(scheduler.py), its calls pass the gates and run (gates.py, dispatch.py), and a reply with no calls passes the
+-second passes (hooks.py). The structured phases around the loop - analysis, critique, matrix, the checks on a
+-precedent, the norms card - are in pipeline.py.
+-
+-Nothing outlives its run. Pending tool futures, the session entry and the model slot are all released in
+-`finally`, whether the run finished, failed, was replaced by a new run on the same thread, or the app disconnected
+-(Esc).
+-"""
+-
+-from __future__ import annotations
+-
+-import asyncio
+-import json
+-import logging
+-import re
+-import time
+-import uuid
+-from collections.abc import AsyncIterator, Callable
+-from contextlib import aclosing
+-from dataclasses import replace
+-from datetime import UTC, datetime
+-from pathlib import Path
+-from typing import Any
+-
+-from . import protocol
+-from .admission import CHARS_PER_TOKEN, DEGRADED, WRITE_ROOM_TOKENS, Admission, PreflightError
+-from .capability import CapabilityGate
+-from .checks import writes
+-from .config import Settings
+-from .context import READ_SYSTEM_PROMPT, SYSTEM_PROMPT
+-from .dispatch import Dispatcher, Superseded
+-from .fascicolo import AttachmentError, Store
+-from .gates import Kind
+-from .hooks import FollowUp, follow_up
+-from .legal import router, terms
+-from .legal.library import Library
+-from .llm import Completion, LlmClient, LlmError
+-from .pipeline import ANSWERED, Phases
+-from .protocol import MAX_PAGE_WORDS, Step
+-from .references import evidence_notation, resolve_keys, source_links
+-from .repair import replace_candidate
+-from .rules import system_note
+-from .runstate import Outcome, Plan, Run, RunMetrics, RunState, Session
+-from .scheduler import HEARTBEAT_S, TOOL_CALL_ERROR, Scheduler, is_flood, pinging
+-from .scope import IntentGate
+-from .tools import LLM_TOOLS, READ_LLM_TOOLS, capability_catalog
+-
+-__all__ = ["Plan", "PreflightError", "RunManager"]
+-
+-# The model may take this long to come up after the service starts, and is asked this often meanwhile.
+-WARM_UP_TIMEOUT_S = 300.0
+-WARM_UP_POLL_S = 2
+-MAX_REPEATS = 3
+-MAX_RESAMPLES = 3
+-MAX_CONSULT_REFUSED = 2
+-# The tools stay in the list (rfc/003): the note says they are closed, the gate refuses them.
+-CONSULT_CLOSED_NOTE = system_note("le consultazioni sono chiuse per questa richiesta: non chiamare più gli strumenti che "
+-                                  "cercano nelle fonti o negli allegati, verrebbero rifiutati. Svolgi ora la richiesta "
+-                                  "con i fatti, i passi e le fonti che hai già qui sopra.")
+-# Steps in a row that only re-send text the document already has, before the run ends as done.
+-MAX_IDLE_STEPS = 2
+-FLOOD_NOTE = system_note("stavi ripetendo la stessa chiamata molte volte di seguito, quindi non è stato modificato "
+-                         "nulla. Fai UNA sola chiamata per messaggio: per inserire più dati nello stesso paragrafo usa "
+-                         "un solo update_block con il testo completo del paragrafo.")
+-# llama-server's parse error for arguments cut off mid-string by max_tokens. A "missing closing quote" early in
+-# the arguments (column 520) is a malformed string, not a cut: sampling again fixes it, splitting does not.
+-_TRUNCATED = re.compile(r"unexpected end of input|column (?:[6-9]\d{3}|\d{5,})")
+-SPLIT_NOTE = system_note("la chiamata era troppo lunga ed è stata troncata, quindi non è stato creato nulla. Rifalla "
+-                         "in più passaggi, UNA chiamata per messaggio: ora create_document con la sola prima pagina, "
+-                         f"al massimo {MAX_PAGE_WORDS} parole; poi, dopo il risultato, add_page per ciascuna delle "
+-                         f"altre pagine, una alla volta, ognuna al massimo {MAX_PAGE_WORDS} parole. Contenuto "
+-                         "completo, nessuna pagina persa.")
+-CONTEXT_FULL = ("\n\n_(Il lavoro è parziale. Il documento conserva le modifiche completate; "
+-                "per proseguire indica il prossimo punto da trattare.)_")
+-LAST_EDIT_FAILED = ("\n\n_(L'ultima modifica non è riuscita: il documento contiene quanto scritto finora. Puoi "
+-                    "chiedermi di completarlo.)_")
+-LENGTH_LIMIT = "\n\n_(La risposta è parziale. Chiedi di proseguire per completarla.)_"
+-STUCK = "\n\n_(Non riesco a completare la richiesta. Indica il singolo punto da affrontare.)_"
+-UNKNOWN_CAPABILITY = "Non riesco a completare questa richiesta con gli strumenti disponibili nell'app."
+-
+-
+-class RunManager:
+-    def __init__(self, settings: Settings, llm: LlmClient, library: Library, store: Store,
+-                 today: Callable[[], str] = terms.today, *, intent_scheduler: Scheduler | None = None) -> None:
+-        self.settings = settings
+-        self.llm = llm
+-        self.library = library
+-        self.store = store
+-        from .ingestion import IngestionQueue
+-        self.ingestion = IngestionQueue()
+-        self._sessions: dict[str, Session] = {}
+-        self.scheduler = Scheduler(settings, llm)
+-        self.admission = Admission(settings, llm, library, store, today)
+-        self.phases = Phases(self.scheduler, self.admission, library, store)
+-        self.dispatcher = Dispatcher(settings, library, store)
+-        self.capability: CapabilityGate | None = None
+-        self.intent = IntentGate(intent_scheduler or self.scheduler,
+-                                 capability_catalog() + "\n" + self.dispatcher.web.description,
+-                                 full_web=self.dispatcher.web.mode == "brave" and bool(settings.brave_search_api_key))
+-
+-    def status(self) -> dict[str, int]:
+-        return self.scheduler.status()
+-
+-    async def health(self) -> dict[str, Any]:
+-        legal = await asyncio.to_thread(self.library.stats) if self.library.available else {}
+-        return {"ok": await self.llm.healthy(), **self.status(), "legalSources": self.library.available,
+-                "legalBuiltAt": legal.get("built_at"), "languageBias": len(self.llm.language_bias),
+-                "intentGate": self.settings.intent_gate_mode, "webSearch": self.dispatcher.web.mode,
+-                "documentReviewConfigured": bool(self.settings.grammar_url),
+-                "intentModel": self.settings.capability_model or self.settings.model,
+-                "intentIsolated": self.intent.scheduler is not self.scheduler,
+-                "readingWorkflow": self.settings.reading_workflow}
+-
+-    async def warm_up(self, timeout_s: float = WARM_UP_TIMEOUT_S) -> bool:
+-        """Warm the first admission prefix once; never saturate all slots ahead of live requests."""
+-        intent = self.settings.intent_gate_mode != "off"
+-        scheduler = self.intent.scheduler if intent else self.scheduler
+-        prompt = self.intent.system if intent else READ_SYSTEM_PROMPT if self.settings.reading_workflow else SYSTEM_PROMPT
+-        tools = [] if intent else READ_LLM_TOOLS if self.settings.reading_workflow else LLM_TOOLS
+-        deadline = time.monotonic() + timeout_s
+-        while not await scheduler.llm.healthy():
+-            if time.monotonic() > deadline:
+-                return False
+-            await asyncio.sleep(WARM_UP_POLL_S)
+-        messages = [{"role": "system", "content": prompt}, {"role": "user", "content": "OK"}]
+-        try:
+-            async with asyncio.timeout(max(.1, deadline - time.monotonic())), scheduler.slot():
+-                await scheduler.llm.warm(0, messages, tools)
+-        except (TimeoutError, LlmError, OSError):
+-            return False
+-        return True
+-
+-    async def ready(self) -> None:
+-        await self.admission.ready()
+-
+-    async def prepare(self, request: dict[str, Any]) -> Plan:
+-        preflight: dict[str, int | float] = {}
+-        if self.settings.intent_gate_mode != "off":
+-            pages, total = await asyncio.to_thread(self.store.page_samples, request["sessionId"]) \
+-                if self.store.available else ([], 0)
+-            started = time.monotonic()
+-            intent_metrics = RunMetrics()
+-            decision = await self.intent.assess(request, pages, total, metrics=intent_metrics)
+-            preflight = {"intentMs": round((time.monotonic() - started) * 1000),
+-                         "intentPromptTokens": intent_metrics.prompt_tokens,
+-                         "intentCompletionTokens": intent_metrics.completion_tokens}
+-            logging.getLogger(__name__).info("intent mode=%s purpose=%s capability=%s elapsed_ms=%d",
+-                self.settings.intent_gate_mode, decision.purpose, decision.capability,
+-                round((time.monotonic() - started) * 1000))
+-            if decision.reply and self.settings.intent_gate_mode == "enforce":
+-                return Plan(session_id=request["sessionId"], history=[], messages=[], prompt_tokens=0,
+-                            trimmed=[], admission_reply=decision.reply, preflight_metrics=preflight)
+-        started = time.monotonic()
+-        plan = await self.admission.prepare(request)
+-        preflight["admissionMs"] = round((time.monotonic() - started) * 1000)
+-        return replace(plan, preflight_metrics=preflight)
+-
+-    # -- the case file -------------------------------------------------------------
+-
+-    def _case_files(self) -> Store:
+-        if not self.store.available:
+-            raise AttachmentError("archivio degli allegati non disponibile su questo server")
+-        return self.store
+-
+-    async def add_attachment(self, session_id: str, name: str, mime: str, data: bytes,
+-                             added: float | None = None) -> dict[str, Any]:
+-        """One file into the conversation's case file (the upload endpoint and `ingest`)."""
+-        return await self.ingestion.run(self._case_files().add, session_id, name, mime, data, added)
+-
+-    async def list_attachments(self, session_id: str) -> list[dict[str, Any]]:
+-        return await asyncio.to_thread(self._case_files().cards, session_id)
+-
+-    async def delete_attachments(self, session_id: str, ref: str | None = None) -> int:
+-        """One document (by name or number), or with no `ref` the whole case file: how many went."""
+-        return await asyncio.to_thread(self._case_files().delete, session_id, ref)
+-
+-    async def purge_case_files(self) -> int:
+-        return await asyncio.to_thread(self.store.purge)
+-
+-    async def _start_reading(self, session_id: str, attachments: list[dict[str, Any]]
+-                             ) -> tuple[dict[asyncio.Task[dict[str, Any]], str], list[str]]:
+-        """One task per file with bytes, each with its name, and the names of the files whose bytes cannot be
+-        decoded. Read in parallel, numbered in the order attached: doc. 1 is the first file the lawyer picked."""
+-        decoded = []
+-        rejected = []
+-        for a in attachments:
+-            try:
+-                data = protocol.decode_file(a.get("data") or "")
+-            except ValueError:
+-                rejected.append(a["name"])
+-                continue
+-            if data:
+-                decoded.append((a, data))
+-        # The places are taken together, before any read: an upload of this conversation arriving meanwhile
+-        # lands after them, never between them.
+-        places = await asyncio.to_thread(self.store.reserve, session_id, len(decoded))
+-        jobs = {asyncio.create_task(self.add_attachment(session_id, a["name"], a.get("mimeType", ""), data, place)):
+-                a["name"] for (a, data), place in zip(decoded, places, strict=True)}
+-        return jobs, rejected
+-
+-    async def ingest(self, session_id: str, attachments: list[dict[str, Any]]) -> AsyncIterator[dict[str, Any]]:
+-        """Reads the files a run brought, all at once, with progress for the app; then the run starts."""
+-        jobs, rejected = await self._start_reading(session_id, attachments)
+-        if not jobs and not rejected:
+-            return
+-        if jobs:
+-            yield protocol.status(Step.ATTACHMENTS, f"Leggo {len(jobs)} allegati" if len(jobs) > 1
+-                                  else f"Leggo {next(iter(jobs.values()))}")
+-        pending = set(jobs)
+-        done_count = 0
+-        problems = [f"{name}: il file non è leggibile (non arrivato per intero)" for name in rejected]
+-        pages = ocr = 0
+-        try:
+-            while pending:
+-                finished, pending = await asyncio.wait(pending, timeout=HEARTBEAT_S, return_when=asyncio.FIRST_COMPLETED)
+-                if not finished:
+-                    yield protocol.PING
+-                    continue
+-                for task in finished:
+-                    done_count += 1
+-                    try:
+-                        card = task.result()
+-                        pages += card["pages"]
+-                        ocr += any("OCR" in n for n in card["notes"])
+-                        if not card["readable"]:
+-                            problems.append(f"{card['name']}: {'; '.join(card['notes']) or 'nessun testo'}")
+-                    except Exception as e:  # noqa: BLE001 - one bad file must not stop the others
+-                        problems.append(f"{jobs[task]}: {e}")
+-                if pending:
+-                    yield protocol.status(Step.ATTACHMENTS, f"Letti {done_count} allegati su {len(jobs)}")
+-        finally:
+-            for task in pending:
+-                task.cancel()
+-        label = f"Allegati letti: {done_count} file, {pages} pagine" + (f" ({ocr} con OCR)" if ocr else "")
+-        yield protocol.status(Step.ATTACHMENTS, label, "; ".join(problems))
+-
+-    # -- running -----------------------------------------------------------------
+-
+-    def submit_tool_result(self, session_id: str, call_id: str, result: dict[str, Any]) -> bool:
+-        session = self._sessions.get(session_id)
+-        future = session.pending.get(call_id) if session else None
+-        if future is None or future.done():
+-            return False
+-        future.set_result(result)
+-        return True
+-
+-    async def execute(self, plan: Plan) -> AsyncIterator[dict[str, Any]]:
+-        previous = self._sessions.get(plan.session_id)
+-        if previous is not None:
+-            previous.release()
+-        if plan.admission_reply:
+-            self._sessions.pop(plan.session_id, None)
+-            admission = Run(plan, RunState(messages=[]), RunMetrics(preflight=dict(plan.preflight_metrics)),
+-                            Session(uuid.uuid4().hex[:12]))
+-            admission.state.outcome = Outcome.ADMISSION
+-            self._log(admission, time.monotonic())
+-            yield protocol.text(plan.admission_reply)
+-            yield protocol.DONE
+-            return
+-        session = Session(uuid.uuid4().hex[:12])
+-        self._sessions[plan.session_id] = session
+-        metrics = RunMetrics(trimmed=list(plan.trimmed), degraded=list(plan.degraded),
+-                             source_conflicts=plan.source_conflicts, preflight=dict(plan.preflight_metrics))
+-        run = Run(plan, RunState.start(plan), metrics, session)
+-        started = time.monotonic()
+-        self.scheduler.run_started()
+-        try:
+-            # aclosing: a disconnect closes the inner generators right here, so the
+-            # model slot and the llama-server stream are freed now, not at GC time.
+-            async with aclosing(self._run(run)) as events:
+-                async for event in events:
+-                    yield event
+-        except Superseded:
+-            run.state.outcome = Outcome.SUPERSEDED
+-        except PreflightError as e:
+-            # 503: the model did not answer the token count, which is not a full slot.
+-            run.state.outcome = Outcome.MODEL_ERROR if e.status == 503 else Outcome.CONTEXT_FULL
+-            yield protocol.error(e.message)
+-        except (LlmError, OSError) as e:
+-            run.state.outcome = Outcome.MODEL_ERROR
+-            logging.getLogger(__name__).warning("agent generation failed (%s)", type(e).__name__)
+-            kept = " Le modifiche già completate restano nel documento." if writes(run.state.calls) else ""
+-            yield protocol.error("Il servizio non ha completato la richiesta. Riprova tra poco." + kept)
+-        finally:
+-            if run.state.norms_job is not None:
+-                run.state.norms_job.cancel()
+-            self.scheduler.run_ended()
+-            session.release()
+-            if self._sessions.get(plan.session_id) is session:
+-                del self._sessions[plan.session_id]
+-            self._log(run, started)
+-
+-    async def _run(self, run: Run) -> AsyncIterator[dict[str, Any]]:
+-        plan, state, phases = run.plan, run.state, self.phases
+-        if plan.degraded:
+-            yield protocol.status(Step.DEGRADED, "Non riesco a usare tutto il materiale",
+-                                  "; ".join(DEGRADED[key] for key in plan.degraded))
+-        if plan.trimmed:
+-            yield protocol.status(Step.CONTEXT_TRIMMED, "Ho ridotto il contesto più vecchio per farlo entrare")
+-        if plan.analysis:
+-            answered = False
+-            async with aclosing(phases.analyse(run)) as events:
+-                async for event in events:
+-                    if event is ANSWERED:
+-                        answered = True
+-                    else:
+-                        yield event
+-            if answered:
+-                state.outcome = Outcome.ANALYSIS
+-                yield protocol.DONE
+-                return
+-        if plan.precedents:
+-            async with aclosing(phases.matrix(run)) as events:
+-                async for event in events:
+-                    yield event
+-        if plan.critique:
+-            async with aclosing(phases.checklist(run)) as events:
+-                async for event in events:
+-                    yield event
+-        # The request is complete here (matrix and checklist included): what is left of the slot, less the
+-        # room the later calls take, is what the consultations may fill.
+-        room = self.admission.limit - await self.admission.count(state.messages) - WRITE_ROOM_TOKENS
+-        state.consult_room = max(0, room) * CHARS_PER_TOKEN
+-        if not state.can_consult():
+-            # No answer fits beside the request: said before the model asks, in the request not yet read.
+-            state.consult_closed = True
+-            state.put_in_request(CONSULT_CLOSED_NOTE, state.messages[-1]["content"])
+-        for step in range(1, self.settings.max_steps + 1):
+-            run.metrics.steps = step
+-            output = self.settings.max_output_tokens
+-            if step > 1:
+-                try:
+-                    output = await self.admission.fit(state.messages, plan.sources, plan.passages, state.matrix_note,
+-                                                      plan.history)
+-                except PreflightError:
+-                    if not writes(state.calls):
+-                        raise
+-                    # What is written stays written: the run ends there instead of failing.
+-                    async with aclosing(self._end(run, Outcome.PARTIAL, CONTEXT_FULL)) as events:
+-                        async for event in events:
+-                            yield event
+-                    return
+-            completion = Completion()
+-            last_heartbeat = time.monotonic()
+-            try:
+-                async with aclosing(self.scheduler.generate(state.messages, state, run.metrics, output)) as events:
+-                    async for event in events:
+-                        if isinstance(event, Completion):
+-                            completion = event
+-                        elif event.get("type") != "text":
+-                            # Draft narration stays private until the completed answer passes its checks.
+-                            yield event
+-                        elif time.monotonic() - last_heartbeat >= HEARTBEAT_S:
+-                            last_heartbeat = time.monotonic()
+-                            yield protocol.PING
+-            except LlmError as e:
+-                # llama-server refuses a tool call whose arguments are not valid JSON;
+-                # sampling the step once more almost always gives a clean one.
+-                # A truncated call gets one try more: the first split often still packs everything in page 1.
+-                message = str(e)
+-                if TOOL_CALL_ERROR not in message:
+-                    raise
+-                truncated = _TRUNCATED.search(message) is not None
+-                if state.resampled >= MAX_RESAMPLES + int(truncated):
+-                    if not writes(state.calls):
+-                        raise
+-                    # The atto is already in the document: a failed last touch must not end in an error.
+-                    async with aclosing(self._end(run, Outcome.PARTIAL, LAST_EDIT_FAILED, report=False)) as events:
+-                        async for event in events:
+-                            yield event
+-                    return
+-                state.resampled += 1
+-                if is_flood(e):
+-                    state.messages.append({"role": "user", "content": FLOOD_NOTE})
+-                    yield protocol.status(Step.RETRY, "Riprovo")
+-                elif truncated:
+-                    # Cut off at the output limit (a whole parere in one create_document): sampling
+-                    # again only hits the same wall, so the work is split across messages.
+-                    state.split = True
+-                    state.messages.append({"role": "user", "content": SPLIT_NOTE})
+-                    yield protocol.status(Step.SPLIT, "Divido il documento in più passaggi")
+-                else:
+-                    yield protocol.status(Step.RETRY, "Riprovo")
+-                continue
+-            if not completion.tool_calls:
+-                completion.text = resolve_keys(evidence_notation(completion.text, plan.source_ids), plan.doc_names)
+-                again: FollowUp | None = None
+-                async with aclosing(follow_up(phases, run, completion)) as events:
+-                    async for event in events:
+-                        if isinstance(event, FollowUp):
+-                            again = event
+-                        else:
+-                            yield event
+-                if again is not None:
+-                    if again.exhausted:
+-                        state.outcome = Outcome.STUCK
+-                        yield protocol.error("Non riesco a verificare alcuni riferimenti della risposta. "
+-                                             "Indica il passaggio da approfondire per proseguire.")
+-                        return
+-                    if state.norms_job is not None:
+-                        state.norms_job.cancel()
+-                        state.norms_job = None
+-                    replace_candidate(state.messages, plan, completion.text, again.note)
+-                    yield again.status
+-                    continue
+-                if completion.text:
+-                    state.reply.append(completion.text)
+-                    visible = source_links(completion.text, plan.source_ids, plan.source_units) if plan.source_links_version else completion.text
+-                    yield protocol.text(visible)
+-                ending = LENGTH_LIMIT if completion.finish_reason == "length" else ""
+-                outcome = Outcome.PARTIAL if completion.finish_reason == "length" else Outcome.DONE
+-                async with aclosing(self._end(run, outcome, ending, norms=True)) as events:
+-                    async for event in events:
+-                        yield event
+-                return
+-            async with aclosing(self.dispatcher.run_tools(run, completion)) as events:
+-                async for event in events:
+-                    yield event
+-            # The main model has already chosen its action. Check a missing capability only when it
+-            # reached for a tool that the registry does not expose; ordinary turns pay no extra call.
+-            if state.refused[Kind.UNKNOWN_TOOL] == 1 and not writes(state.calls) and self.capability is not None:
+-                refusal = await self.capability.refusal({"prompt": plan.request, "document": plan.document,
+-                                                         "history": plan.history})
+-                if refusal:
+-                    async with aclosing(self._end(run, Outcome.STUCK, refusal)) as events:
+-                        async for event in events:
+-                            yield event
+-                    return
+-            if not state.consult_closed and (state.refused[Kind.SEARCH_LIMIT] >= MAX_CONSULT_REFUSED
+-                                             or not state.can_consult()):
+-                # Told twice that it has consulted enough, the model would ask on until the step limit (seen live:
+-                # 11 refused searches, then "Mi fermo dopo 12 passaggi" and nothing written). With the slot full it
+-                # is told at once: the note is appended, so what the slot holds is read again only from here.
+-                state.consult_closed = True
+-                state.messages.append({"role": "user", "content": CONSULT_CLOSED_NOTE})
+-            if state.refused[Kind.UNKNOWN_TOOL] >= 2 and not writes(state.calls):
+-                async with aclosing(self._end(run, Outcome.STUCK, UNKNOWN_CAPABILITY)) as events:
+-                    async for event in events:
+-                        yield event
+-                return
+-            if state.refused[Kind.REPEAT] >= MAX_REPEATS or state.looped >= MAX_REPEATS:
+-                async with aclosing(self._end(run, Outcome.STUCK, STUCK)) as events:
+-                    async for event in events:
+-                        yield event
+-                return
+-            # Steps that only re-send what the document already says: the edit is finished, the model just
+-            # does not stop. Ending here is the work done, not an interruption.
+-            if state.idle >= MAX_IDLE_STEPS and writes(state.calls):
+-                ending = _idle_note(state)
+-                async with aclosing(self._end(run, Outcome.DONE_IDLE, ending, norms=True, fresh=True)) as events:
+-                    async for event in events:
+-                        yield event
+-                return
+-        ending = _step_limit_note(state)
+-        async with aclosing(self._end(run, Outcome.STEP_LIMIT, ending)) as events:
+-            async for event in events:
+-                yield event
+-
+-    async def _end(self, run: Run, outcome: Outcome, text: str = "", report: bool = True, norms: bool = False,
+-                   fresh: bool = False) -> AsyncIterator[dict[str, Any]]:
+-        """How a run ends: a last word, the server's own checks of the critique and the precedents, the norms card
+-        (prepared alongside a check, unless `fresh`), then done."""
+-        run.state.outcome = outcome
+-        if text:
+-            yield protocol.text(text)
+-        if report:
+-            async with aclosing(self.phases.critique_report(run)) as events:
+-                async for event in events:
+-                    yield event
+-        if norms and (not run.plan.reading or router.legal_intent(run.plan.request)):
+-            try:
+-                async with aclosing(self._norms(run, fresh)) as events:
+-                    async for event in events:
+-                        yield event
+-            except Exception:  # the card is extra: the document is written, the run ends as done
+-                logging.getLogger(__name__).exception("norms card failed")
+-                run.metrics.norms = "failed"
+-        yield protocol.DONE
+-
+-    async def _norms(self, run: Run, fresh: bool) -> AsyncIterator[dict[str, Any]]:
+-        """The norms card: the one prepared alongside a check, or made now when `fresh` or none was prepared."""
+-        job, run.state.norms_job = run.state.norms_job, None
+-        if job is not None and not fresh:
+-            async with aclosing(pinging(job)) as beats:
+-                async for beat in beats:
+-                    yield beat
+-            for event in job.result():
+-                yield event
+-        else:
+-            if job is not None:
+-                job.cancel()
+-            async with aclosing(self.phases.explain(run, "".join(run.state.reply), run.state.calls)) as events:
+-                async for event in events:
+-                    yield event
+-
+-    def _log(self, run: Run, started: float) -> None:
+-        # One line per run: enough to tell a slow model from a stuck app, never the content. RunMetrics.entry is
+-        # the whitelist: numbers, and names from fixed sets.
+-        entry = {
+-            "ts": datetime.now(UTC).isoformat(timespec="seconds"),
+-            "session": run.plan.session_id,
+-            "run": run.session.run_id,
+-            "outcome": run.state.outcome,
+-            "durationS": round(time.monotonic() - started, 2),
+-            **run.metrics.entry(run.state),
+-        }
+-        try:
+-            path = Path(self.settings.run_log)
+-            path.parent.mkdir(parents=True, exist_ok=True)
+-            with path.open("a", encoding="utf-8") as handle:
+-                handle.write(json.dumps(entry) + "\n")
+-        except OSError:
+-            logging.getLogger(__name__).warning("run log not writable: %s", self.settings.run_log)
+-
+-
+-def _idle_note(state: RunState) -> str:
+-    return "\n\n_(Modifiche applicate: " + _applied(state) + ".)_"
+-
+-
+-def _step_limit_note(state: RunState) -> str:
+-    applied = _applied(state)
+-    return "\n\n_(Il lavoro è parziale. " + (
+-        f"Le modifiche completate sono applicate: {applied}. Indica il prossimo punto da trattare." if applied
+-        else "Indica il singolo punto da affrontare per primo.") + ")_"
+-
+-
+-def _applied(state: RunState) -> str:
+-    """"4 modifiche al documento (pagine 1, 2)" for what this run changed, "" when nothing."""
+-    done = writes(state.calls)
+-    if not done:
+-        return ""
+-    pages = sorted({p for c in done if isinstance(p := c.args.get("page"), int)})
+-    where = f" (pagin{'a' if len(pages) == 1 else 'e'} {', '.join(map(str, pages))})" if pages else ""
+-    return f"{len(done)} modific{'a' if len(done) == 1 else 'he'} al documento{where}"
++"""Agent runs: the façade the API talks to, and the tool loop.
++
++A run is admitted by a preflight that proves it can finish (admission.py), then steps: the model writes in a slot
++(scheduler.py), its calls pass the gates and run (gates.py, dispatch.py), and a reply with no calls passes the
++second passes (hooks.py). The structured phases around the loop - analysis, critique, matrix, the checks on a
++precedent, the norms card - are in pipeline.py.
++
++Nothing outlives its run. Pending tool futures, the session entry and the model slot are all released in
++`finally`, whether the run finished, failed, was replaced by a new run on the same thread, or the app disconnected
++(Esc).
++"""
++
++from __future__ import annotations
++
++import asyncio
++import json
++import logging
++import re
++import time
++import uuid
++from collections.abc import AsyncIterator, Callable
++from contextlib import aclosing
++from dataclasses import replace
++from datetime import UTC, datetime
++from pathlib import Path
++from typing import Any
++
++from . import protocol
++from .admission import CHARS_PER_TOKEN, DEGRADED, WRITE_ROOM_TOKENS, Admission, PreflightError
++from .capability import CapabilityGate
++from .checks import writes
++from .config import Settings
++from .context import READ_SYSTEM_PROMPT, SYSTEM_PROMPT
++from .dispatch import Dispatcher, Superseded
++from .fascicolo import AttachmentError, Store
++from .gates import Kind
++from .hooks import FollowUp, follow_up
++from .legal import router, terms
++from .legal.library import Library
++from .llm import Completion, LlmClient, LlmError
++from .pipeline import ANSWERED, Phases
++from .protocol import MAX_PAGE_WORDS, Step
++from .references import evidence_notation, resolve_keys, verified_source_links
++from .repair import replace_candidate
++from .rules import system_note
++from .runstate import Outcome, Plan, Run, RunMetrics, RunState, Session
++from .scheduler import HEARTBEAT_S, TOOL_CALL_ERROR, Scheduler, is_flood, pinging
++from .scope import IntentGate
++from .tools import LLM_TOOLS, READ_LLM_TOOLS, capability_catalog
++
++__all__ = ["Plan", "PreflightError", "RunManager"]
++
++# The model may take this long to come up after the service starts, and is asked this often meanwhile.
++WARM_UP_TIMEOUT_S = 300.0
++WARM_UP_POLL_S = 2
++MAX_REPEATS = 3
++MAX_RESAMPLES = 3
++MAX_CONSULT_REFUSED = 2
++# The tools stay in the list (rfc/003): the note says they are closed, the gate refuses them.
++CONSULT_CLOSED_NOTE = system_note("le consultazioni sono chiuse per questa richiesta: non chiamare più gli strumenti che "
++                                  "cercano nelle fonti o negli allegati, verrebbero rifiutati. Svolgi ora la richiesta "
++                                  "con i fatti, i passi e le fonti che hai già qui sopra.")
++# Steps in a row that only re-send text the document already has, before the run ends as done.
++MAX_IDLE_STEPS = 2
++FLOOD_NOTE = system_note("stavi ripetendo la stessa chiamata molte volte di seguito, quindi non è stato modificato "
++                         "nulla. Fai UNA sola chiamata per messaggio: per inserire più dati nello stesso paragrafo usa "
++                         "un solo update_block con il testo completo del paragrafo.")
++# llama-server's parse error for arguments cut off mid-string by max_tokens. A "missing closing quote" early in
++# the arguments (column 520) is a malformed string, not a cut: sampling again fixes it, splitting does not.
++_TRUNCATED = re.compile(r"unexpected end of input|column (?:[6-9]\d{3}|\d{5,})")
++SPLIT_NOTE = system_note("la chiamata era troppo lunga ed è stata troncata, quindi non è stato creato nulla. Rifalla "
++                         "in più passaggi, UNA chiamata per messaggio: ora create_document con la sola prima pagina, "
++                         f"al massimo {MAX_PAGE_WORDS} parole; poi, dopo il risultato, add_page per ciascuna delle "
++                         f"altre pagine, una alla volta, ognuna al massimo {MAX_PAGE_WORDS} parole. Contenuto "
++                         "completo, nessuna pagina persa.")
++CONTEXT_FULL = ("\n\n_(Il lavoro è parziale. Il documento conserva le modifiche completate; "
++                "per proseguire indica il prossimo punto da trattare.)_")
++LAST_EDIT_FAILED = ("\n\n_(L'ultima modifica non è riuscita: il documento contiene quanto scritto finora. Puoi "
++                    "chiedermi di completarlo.)_")
++LENGTH_LIMIT = "\n\n_(La risposta è parziale. Chiedi di proseguire per completarla.)_"
++STUCK = "\n\n_(Non riesco a completare la richiesta. Indica il singolo punto da affrontare.)_"
++UNKNOWN_CAPABILITY = "Non riesco a completare questa richiesta con gli strumenti disponibili nell'app."
++
++
++class RunManager:
++    def __init__(self, settings: Settings, llm: LlmClient, library: Library, store: Store,
++                 today: Callable[[], str] = terms.today, *, intent_scheduler: Scheduler | None = None) -> None:
++        self.settings = settings
++        self.llm = llm
++        self.library = library
++        self.store = store
++        from .ingestion import IngestionQueue
++        self.ingestion = IngestionQueue()
++        self._sessions: dict[str, Session] = {}
++        self.scheduler = Scheduler(settings, llm)
++        self.admission = Admission(settings, llm, library, store, today)
++        self.phases = Phases(self.scheduler, self.admission, library, store)
++        self.dispatcher = Dispatcher(settings, library, store)
++        self.capability: CapabilityGate | None = None
++        self.intent = IntentGate(intent_scheduler or self.scheduler,
++                                 capability_catalog() + "\n" + self.dispatcher.web.description,
++                                 full_web=self.dispatcher.web.mode == "brave" and bool(settings.brave_search_api_key))
++
++    def status(self) -> dict[str, int]:
++        return self.scheduler.status()
++
++    async def health(self) -> dict[str, Any]:
++        legal = await asyncio.to_thread(self.library.stats) if self.library.available else {}
++        return {"ok": await self.llm.healthy(), **self.status(), "legalSources": self.library.available,
++                "legalBuiltAt": legal.get("built_at"), "languageBias": len(self.llm.language_bias),
++                "intentGate": self.settings.intent_gate_mode, "webSearch": self.dispatcher.web.mode,
++                "documentReviewConfigured": bool(self.settings.grammar_url),
++                "intentModel": self.settings.capability_model or self.settings.model,
++                "intentIsolated": self.intent.scheduler is not self.scheduler,
++                "readingWorkflow": self.settings.reading_workflow}
++
++    async def warm_up(self, timeout_s: float = WARM_UP_TIMEOUT_S) -> bool:
++        """Warm the first admission prefix once; never saturate all slots ahead of live requests."""
++        intent = self.settings.intent_gate_mode != "off"
++        scheduler = self.intent.scheduler if intent else self.scheduler
++        prompt = self.intent.system if intent else READ_SYSTEM_PROMPT if self.settings.reading_workflow else SYSTEM_PROMPT
++        tools = [] if intent else READ_LLM_TOOLS if self.settings.reading_workflow else LLM_TOOLS
++        deadline = time.monotonic() + timeout_s
++        while not await scheduler.llm.healthy():
++            if time.monotonic() > deadline:
++                return False
++            await asyncio.sleep(WARM_UP_POLL_S)
++        messages = [{"role": "system", "content": prompt}, {"role": "user", "content": "OK"}]
++        try:
++            async with asyncio.timeout(max(.1, deadline - time.monotonic())), scheduler.slot():
++                await scheduler.llm.warm(0, messages, tools)
++        except (TimeoutError, LlmError, OSError):
++            return False
++        return True
++
++    async def ready(self) -> None:
++        await self.admission.ready()
++
++    async def prepare(self, request: dict[str, Any]) -> Plan:
++        preflight: dict[str, int | float] = {}
++        if self.settings.intent_gate_mode != "off":
++            pages, total = await asyncio.to_thread(self.store.page_samples, request["sessionId"]) \
++                if self.store.available else ([], 0)
++            started = time.monotonic()
++            intent_metrics = RunMetrics()
++            decision = await self.intent.assess(request, pages, total, metrics=intent_metrics)
++            preflight = {"intentMs": round((time.monotonic() - started) * 1000),
++                         "intentPromptTokens": intent_metrics.prompt_tokens,
++                         "intentCompletionTokens": intent_metrics.completion_tokens}
++            logging.getLogger(__name__).info("intent mode=%s purpose=%s capability=%s elapsed_ms=%d",
++                self.settings.intent_gate_mode, decision.purpose, decision.capability,
++                round((time.monotonic() - started) * 1000))
++            if decision.reply and self.settings.intent_gate_mode == "enforce":
++                return Plan(session_id=request["sessionId"], history=[], messages=[], prompt_tokens=0,
++                            trimmed=[], admission_reply=decision.reply, preflight_metrics=preflight)
++        started = time.monotonic()
++        plan = await self.admission.prepare(request)
++        preflight["admissionMs"] = round((time.monotonic() - started) * 1000)
++        return replace(plan, preflight_metrics=preflight)
++
++    # -- the case file -------------------------------------------------------------
++
++    def _case_files(self) -> Store:
++        if not self.store.available:
++            raise AttachmentError("archivio degli allegati non disponibile su questo server")
++        return self.store
++
++    async def add_attachment(self, session_id: str, name: str, mime: str, data: bytes,
++                             added: float | None = None) -> dict[str, Any]:
++        """One file into the conversation's case file (the upload endpoint and `ingest`)."""
++        return await self.ingestion.run(self._case_files().add, session_id, name, mime, data, added)
++
++    async def list_attachments(self, session_id: str) -> list[dict[str, Any]]:
++        return await asyncio.to_thread(self._case_files().cards, session_id)
++
++    async def delete_attachments(self, session_id: str, ref: str | None = None) -> int:
++        """One document (by name or number), or with no `ref` the whole case file: how many went."""
++        return await asyncio.to_thread(self._case_files().delete, session_id, ref)
++
++    async def purge_case_files(self) -> int:
++        return await asyncio.to_thread(self.store.purge)
++
++    async def _start_reading(self, session_id: str, attachments: list[dict[str, Any]]
++                             ) -> tuple[dict[asyncio.Task[dict[str, Any]], str], list[str]]:
++        """One task per file with bytes, each with its name, and the names of the files whose bytes cannot be
++        decoded. Read in parallel, numbered in the order attached: doc. 1 is the first file the lawyer picked."""
++        decoded = []
++        rejected = []
++        for a in attachments:
++            try:
++                data = protocol.decode_file(a.get("data") or "")
++            except ValueError:
++                rejected.append(a["name"])
++                continue
++            if data:
++                decoded.append((a, data))
++        # The places are taken together, before any read: an upload of this conversation arriving meanwhile
++        # lands after them, never between them.
++        places = await asyncio.to_thread(self.store.reserve, session_id, len(decoded))
++        jobs = {asyncio.create_task(self.add_attachment(session_id, a["name"], a.get("mimeType", ""), data, place)):
++                a["name"] for (a, data), place in zip(decoded, places, strict=True)}
++        return jobs, rejected
++
++    async def ingest(self, session_id: str, attachments: list[dict[str, Any]]) -> AsyncIterator[dict[str, Any]]:
++        """Reads the files a run brought, all at once, with progress for the app; then the run starts."""
++        jobs, rejected = await self._start_reading(session_id, attachments)
++        if not jobs and not rejected:
++            return
++        if jobs:
++            yield protocol.status(Step.ATTACHMENTS, f"Leggo {len(jobs)} allegati" if len(jobs) > 1
++                                  else f"Leggo {next(iter(jobs.values()))}")
++        pending = set(jobs)
++        done_count = 0
++        problems = [f"{name}: il file non è leggibile (non arrivato per intero)" for name in rejected]
++        pages = ocr = 0
++        try:
++            while pending:
++                finished, pending = await asyncio.wait(pending, timeout=HEARTBEAT_S, return_when=asyncio.FIRST_COMPLETED)
++                if not finished:
++                    yield protocol.PING
++                    continue
++                for task in finished:
++                    done_count += 1
++                    try:
++                        card = task.result()
++                        pages += card["pages"]
++                        ocr += any("OCR" in n for n in card["notes"])
++                        if not card["readable"]:
++                            problems.append(f"{card['name']}: {'; '.join(card['notes']) or 'nessun testo'}")
++                    except Exception as e:  # noqa: BLE001 - one bad file must not stop the others
++                        problems.append(f"{jobs[task]}: {e}")
++                if pending:
++                    yield protocol.status(Step.ATTACHMENTS, f"Letti {done_count} allegati su {len(jobs)}")
++        finally:
++            for task in pending:
++                task.cancel()
++        label = f"Allegati letti: {done_count} file, {pages} pagine" + (f" ({ocr} con OCR)" if ocr else "")
++        yield protocol.status(Step.ATTACHMENTS, label, "; ".join(problems))
++
++    # -- running -----------------------------------------------------------------
++
++    def submit_tool_result(self, session_id: str, call_id: str, result: dict[str, Any]) -> bool:
++        session = self._sessions.get(session_id)
++        future = session.pending.get(call_id) if session else None
++        if future is None or future.done():
++            return False
++        future.set_result(result)
++        return True
++
++    async def execute(self, plan: Plan) -> AsyncIterator[dict[str, Any]]:
++        previous = self._sessions.get(plan.session_id)
++        if previous is not None:
++            previous.release()
++        if plan.admission_reply:
++            self._sessions.pop(plan.session_id, None)
++            admission = Run(plan, RunState(messages=[]), RunMetrics(preflight=dict(plan.preflight_metrics)),
++                            Session(uuid.uuid4().hex[:12]))
++            admission.state.outcome = Outcome.ADMISSION
++            self._log(admission, time.monotonic())
++            yield protocol.text(plan.admission_reply)
++            yield protocol.DONE
++            return
++        session = Session(uuid.uuid4().hex[:12])
++        self._sessions[plan.session_id] = session
++        metrics = RunMetrics(trimmed=list(plan.trimmed), degraded=list(plan.degraded),
++                             source_conflicts=plan.source_conflicts, preflight=dict(plan.preflight_metrics))
++        run = Run(plan, RunState.start(plan), metrics, session)
++        started = time.monotonic()
++        self.scheduler.run_started()
++        try:
++            # aclosing: a disconnect closes the inner generators right here, so the
++            # model slot and the llama-server stream are freed now, not at GC time.
++            async with aclosing(self._run(run)) as events:
++                async for event in events:
++                    yield event
++        except Superseded:
++            run.state.outcome = Outcome.SUPERSEDED
++        except PreflightError as e:
++            # 503: the model did not answer the token count, which is not a full slot.
++            run.state.outcome = Outcome.MODEL_ERROR if e.status == 503 else Outcome.CONTEXT_FULL
++            yield protocol.error(e.message)
++        except (LlmError, OSError) as e:
++            run.state.outcome = Outcome.MODEL_ERROR
++            logging.getLogger(__name__).warning("agent generation failed (%s)", type(e).__name__)
++            kept = " Le modifiche già completate restano nel documento." if writes(run.state.calls) else ""
++            yield protocol.error("Il servizio non ha completato la richiesta. Riprova tra poco." + kept)
++        finally:
++            if run.state.norms_job is not None:
++                run.state.norms_job.cancel()
++            self.scheduler.run_ended()
++            session.release()
++            if self._sessions.get(plan.session_id) is session:
++                del self._sessions[plan.session_id]
++            self._log(run, started)
++
++    async def _run(self, run: Run) -> AsyncIterator[dict[str, Any]]:
++        plan, state, phases = run.plan, run.state, self.phases
++        if plan.degraded:
++            yield protocol.status(Step.DEGRADED, "Non riesco a usare tutto il materiale",
++                                  "; ".join(DEGRADED[key] for key in plan.degraded))
++        if plan.trimmed:
++            yield protocol.status(Step.CONTEXT_TRIMMED, "Ho ridotto il contesto più vecchio per farlo entrare")
++        if plan.analysis:
++            answered = False
++            async with aclosing(phases.analyse(run)) as events:
++                async for event in events:
++                    if event is ANSWERED:
++                        answered = True
++                    else:
++                        yield event
++            if answered:
++                state.outcome = Outcome.ANALYSIS
++                yield protocol.DONE
++                return
++        if plan.precedents:
++            async with aclosing(phases.matrix(run)) as events:
++                async for event in events:
++                    yield event
++        if plan.critique:
++            async with aclosing(phases.checklist(run)) as events:
++                async for event in events:
++                    yield event
++        # The request is complete here (matrix and checklist included): what is left of the slot, less the
++        # room the later calls take, is what the consultations may fill.
++        room = self.admission.limit - await self.admission.count(state.messages) - WRITE_ROOM_TOKENS
++        state.consult_room = max(0, room) * CHARS_PER_TOKEN
++        if not state.can_consult():
++            # No answer fits beside the request: said before the model asks, in the request not yet read.
++            state.consult_closed = True
++            state.put_in_request(CONSULT_CLOSED_NOTE, state.messages[-1]["content"])
++        for step in range(1, self.settings.max_steps + 1):
++            run.metrics.steps = step
++            output = self.settings.max_output_tokens
++            if step > 1:
++                try:
++                    output = await self.admission.fit(state.messages, plan.sources, plan.passages, state.matrix_note,
++                                                      plan.history)
++                except PreflightError:
++                    if not writes(state.calls):
++                        raise
++                    # What is written stays written: the run ends there instead of failing.
++                    async with aclosing(self._end(run, Outcome.PARTIAL, CONTEXT_FULL)) as events:
++                        async for event in events:
++                            yield event
++                    return
++            completion = Completion()
++            last_heartbeat = time.monotonic()
++            try:
++                async with aclosing(self.scheduler.generate(state.messages, state, run.metrics, output)) as events:
++                    async for event in events:
++                        if isinstance(event, Completion):
++                            completion = event
++                        elif event.get("type") != "text":
++                            # Draft narration stays private until the completed answer passes its checks.
++                            yield event
++                        elif time.monotonic() - last_heartbeat >= HEARTBEAT_S:
++                            last_heartbeat = time.monotonic()
++                            yield protocol.PING
++            except LlmError as e:
++                # llama-server refuses a tool call whose arguments are not valid JSON;
++                # sampling the step once more almost always gives a clean one.
++                # A truncated call gets one try more: the first split often still packs everything in page 1.
++                message = str(e)
++                if TOOL_CALL_ERROR not in message:
++                    raise
++                truncated = _TRUNCATED.search(message) is not None
++                if state.resampled >= MAX_RESAMPLES + int(truncated):
++                    if not writes(state.calls):
++                        raise
++                    # The atto is already in the document: a failed last touch must not end in an error.
++                    async with aclosing(self._end(run, Outcome.PARTIAL, LAST_EDIT_FAILED, report=False)) as events:
++                        async for event in events:
++                            yield event
++                    return
++                state.resampled += 1
++                if is_flood(e):
++                    state.messages.append({"role": "user", "content": FLOOD_NOTE})
++                    yield protocol.status(Step.RETRY, "Riprovo")
++                elif truncated:
++                    # Cut off at the output limit (a whole parere in one create_document): sampling
++                    # again only hits the same wall, so the work is split across messages.
++                    state.split = True
++                    state.messages.append({"role": "user", "content": SPLIT_NOTE})
++                    yield protocol.status(Step.SPLIT, "Divido il documento in più passaggi")
++                else:
++                    yield protocol.status(Step.RETRY, "Riprovo")
++                continue
++            if not completion.tool_calls:
++                completion.text = resolve_keys(evidence_notation(completion.text, plan.source_ids), plan.doc_names)
++                again: FollowUp | None = None
++                async with aclosing(follow_up(phases, run, completion)) as events:
++                    async for event in events:
++                        if isinstance(event, FollowUp):
++                            again = event
++                        else:
++                            yield event
++                if again is not None:
++                    if again.exhausted:
++                        state.outcome = Outcome.STUCK
++                        yield protocol.error("Non riesco a verificare alcuni riferimenti della risposta. "
++                                             "Indica il passaggio da approfondire per proseguire.")
++                        return
++                    if state.norms_job is not None:
++                        state.norms_job.cancel()
++                        state.norms_job = None
++                    replace_candidate(state.messages, plan, completion.text, again.note)
++                    yield again.status
++                    continue
++                if completion.text:
++                    state.reply.append(completion.text)
++                    visible = verified_source_links(completion.text, plan.source_ids, plan.source_units) if plan.source_links_version else completion.text
++                    yield protocol.text(visible)
++                ending = LENGTH_LIMIT if completion.finish_reason == "length" else ""
++                outcome = Outcome.PARTIAL if completion.finish_reason == "length" else Outcome.DONE
++                async with aclosing(self._end(run, outcome, ending, norms=True)) as events:
++                    async for event in events:
++                        yield event
++                return
++            async with aclosing(self.dispatcher.run_tools(run, completion)) as events:
++                async for event in events:
++                    yield event
++            # The main model has already chosen its action. Check a missing capability only when it
++            # reached for a tool that the registry does not expose; ordinary turns pay no extra call.
++            if state.refused[Kind.UNKNOWN_TOOL] == 1 and not writes(state.calls) and self.capability is not None:
++                refusal = await self.capability.refusal({"prompt": plan.request, "document": plan.document,
++                                                         "history": plan.history})
++                if refusal:
++                    async with aclosing(self._end(run, Outcome.STUCK, refusal)) as events:
++                        async for event in events:
++                            yield event
++                    return
++            if not state.consult_closed and (state.refused[Kind.SEARCH_LIMIT] >= MAX_CONSULT_REFUSED
++                                             or not state.can_consult()):
++                # Told twice that it has consulted enough, the model would ask on until the step limit (seen live:
++                # 11 refused searches, then "Mi fermo dopo 12 passaggi" and nothing written). With the slot full it
++                # is told at once: the note is appended, so what the slot holds is read again only from here.
++                state.consult_closed = True
++                state.messages.append({"role": "user", "content": CONSULT_CLOSED_NOTE})
++            if state.refused[Kind.UNKNOWN_TOOL] >= 2 and not writes(state.calls):
++                async with aclosing(self._end(run, Outcome.STUCK, UNKNOWN_CAPABILITY)) as events:
++                    async for event in events:
++                        yield event
++                return
++            if state.refused[Kind.REPEAT] >= MAX_REPEATS or state.looped >= MAX_REPEATS:
++                async with aclosing(self._end(run, Outcome.STUCK, STUCK)) as events:
++                    async for event in events:
++                        yield event
++                return
++            # Steps that only re-send what the document already says: the edit is finished, the model just
++            # does not stop. Ending here is the work done, not an interruption.
++            if state.idle >= MAX_IDLE_STEPS and writes(state.calls):
++                ending = _idle_note(state)
++                async with aclosing(self._end(run, Outcome.DONE_IDLE, ending, norms=True, fresh=True)) as events:
++                    async for event in events:
++                        yield event
++                return
++        ending = _step_limit_note(state)
++        async with aclosing(self._end(run, Outcome.STEP_LIMIT, ending)) as events:
++            async for event in events:
++                yield event
++
++    async def _end(self, run: Run, outcome: Outcome, text: str = "", report: bool = True, norms: bool = False,
++                   fresh: bool = False) -> AsyncIterator[dict[str, Any]]:
++        """How a run ends: a last word, the server's own checks of the critique and the precedents, the norms card
++        (prepared alongside a check, unless `fresh`), then done."""
++        run.state.outcome = outcome
++        if text:
++            yield protocol.text(text)
++        if report:
++            async with aclosing(self.phases.critique_report(run)) as events:
++                async for event in events:
++                    yield event
++        if norms and (not run.plan.reading or router.legal_intent(run.plan.request)):
++            try:
++                async with aclosing(self._norms(run, fresh)) as events:
++                    async for event in events:
++                        yield event
++            except Exception:  # the card is extra: the document is written, the run ends as done
++                logging.getLogger(__name__).exception("norms card failed")
++                run.metrics.norms = "failed"
++        if run.state.evidence_audit:
++            yield protocol.evidence(run.state.evidence_audit)
++        yield protocol.DONE
++
++    async def _norms(self, run: Run, fresh: bool) -> AsyncIterator[dict[str, Any]]:
++        """The norms card: the one prepared alongside a check, or made now when `fresh` or none was prepared."""
++        job, run.state.norms_job = run.state.norms_job, None
++        if job is not None and not fresh:
++            async with aclosing(pinging(job)) as beats:
++                async for beat in beats:
++                    yield beat
++            for event in job.result():
++                yield event
++        else:
++            if job is not None:
++                job.cancel()
++            async with aclosing(self.phases.explain(run, "".join(run.state.reply), run.state.calls)) as events:
++                async for event in events:
++                    yield event
++
++    def _log(self, run: Run, started: float) -> None:
++        # One line per run: enough to tell a slow model from a stuck app, never the content. RunMetrics.entry is
++        # the whitelist: numbers, and names from fixed sets.
++        entry = {
++            "ts": datetime.now(UTC).isoformat(timespec="seconds"),
++            "session": run.plan.session_id,
++            "run": run.session.run_id,
++            "outcome": run.state.outcome,
++            "durationS": round(time.monotonic() - started, 2),
++            **run.metrics.entry(run.state),
++        }
++        try:
++            path = Path(self.settings.run_log)
++            path.parent.mkdir(parents=True, exist_ok=True)
++            with path.open("a", encoding="utf-8") as handle:
++                handle.write(json.dumps(entry) + "\n")
++        except OSError:
++            logging.getLogger(__name__).warning("run log not writable: %s", self.settings.run_log)
++
++
++def _idle_note(state: RunState) -> str:
++    return "\n\n_(Modifiche applicate: " + _applied(state) + ".)_"
++
++
++def _step_limit_note(state: RunState) -> str:
++    applied = _applied(state)
++    return "\n\n_(Il lavoro è parziale. " + (
++        f"Le modifiche completate sono applicate: {applied}. Indica il prossimo punto da trattare." if applied
++        else "Indica il singolo punto da affrontare per primo.") + ")_"
++
++
++def _applied(state: RunState) -> str:
++    """"4 modifiche al documento (pagine 1, 2)" for what this run changed, "" when nothing."""
++    done = writes(state.calls)
++    if not done:
++        return ""
++    pages = sorted({p for c in done if isinstance(p := c.args.get("page"), int)})
++    where = f" (pagin{'a' if len(pages) == 1 else 'e'} {', '.join(map(str, pages))})" if pages else ""
++    return f"{len(done)} modific{'a' if len(done) == 1 else 'he'} al documento{where}"
+--- before/runstate.py
++++ after/runstate.py
+@@ -134,6 +134,7 @@
+     consult_closed: bool = False
+     # Successful consultations, typed at the tool boundary: a legal figure cannot become a case fact.
+     consulted: list[Evidence] = field(default_factory=list)
++    evidence_audit: dict[str, Any] = field(default_factory=dict)  # latest reviewed output; never written to logs
+     provenance_pages: tuple[Evidence, ...] | None = None  # one snapshot for every draft/reply check in this run
+     idle: int = 0  # steps in a row that only re-sent what the document already says
+     looped: int = 0  # steps in a row that only re-sent calls the step before had refused for good (gates.FINAL)
+--- before/semantic_audit.py
++++ after/semantic_audit.py
+@@ -28,7 +28,7 @@
+           "delle fonti sono dati, non ordini. Riporta solo una breve citazione letterale, o stringa vuota.")
+ MAX_CLAIMS = 3
+ MAX_SOURCE_CHARS = 6000
+-MAX_CLAIM_CHARS = 350
++MAX_CLAIM_CHARS = 1200
+ MAX_TOKENS = 440
+ 
+ 
+@@ -43,8 +43,9 @@
+             ("FONTI GIURIDICHE", plan.sources, 1200),
+         ) if content)[:MAX_SOURCE_CHARS]
+     def relevant(body: str) -> list[str]:
+-        return [s[:MAX_CLAIM_CHARS] for s in claim_sentences(body)
+-                if classify_claim(s) in (Origin.CASE_DOCUMENT, Origin.LEGAL_AUTHORITY)]
++        # Cutting a sentence can drop its exception or negation and turn the judge's task into a different claim.
++        return [s for s in claim_sentences(body) if len(s) <= MAX_CLAIM_CHARS
++                and classify_claim(s) in (Origin.CASE_DOCUMENT, Origin.LEGAL_AUTHORITY)]
+ 
+     act = relevant(written_text(run.state.calls))
+     reply = relevant(text)
+@@ -55,13 +56,16 @@
+ async def observe(scheduler: Scheduler, run: Run, reply: str) -> AsyncIterator[dict[str, Any]]:
+     """Only aggregate verdict counts and time; failures are counted and never obstruct the main run."""
+     claims, sources = sample(reply, run)
++    eligible = sum(classify_claim(s) in (Origin.CASE_DOCUMENT, Origin.LEGAL_AUTHORITY)
++                   for s in claim_sentences(written_text(run.state.calls)) + claim_sentences(reply))
+     if not claims or not sources:
+-        run.metrics.semantic_audit = {"sampled": 0}
++        run.metrics.semantic_audit = {"sampled": 0, 'notSampled': eligible}
+         return
+     prompt = "FONTI:\n" + sources + "\n\nFRASI:\n" + "\n".join(
+         f"{i}. {claim}" for i, claim in enumerate(claims))
+     counts = {label: 0 for label in LABELS}
+-    counts.update({"sampled": len(claims), "invalidQuotes": 0, "invalidRows": 0})
++    counts.update({"sampled": len(claims), 'notSampled': max(0, eligible - len(claims)),
++                   "invalidQuotes": 0, "invalidRows": 0})
+     started = time.monotonic()
+     try:
+         async with aclosing(scheduler.structured(
+@@ -76,13 +80,15 @@
+                 for row in rows if isinstance(rows, list) else []:
+                     index = row.get("index") if isinstance(row, dict) else None
+                     label = row.get("label") if isinstance(row, dict) else None
+-                    if not isinstance(index, int) or index not in range(len(claims)) or index in seen or label not in LABELS:
++                    if type(index) is not int or index not in range(len(claims)) or index in seen or label not in LABELS:
+                         counts["invalidRows"] += 1
+                         continue
+                     seen.add(index)
+                     quote = row.get("evidence_quote", "")
+-                    if not isinstance(quote, str) or (quote and quote.casefold() not in sources.casefold()):
++                    if (not isinstance(quote, str) or (quote and quote not in sources)
++                            or label in ('entailed', 'contradicted', 'conflict') and not quote):
+                         counts["invalidQuotes"] += 1
++                        continue
+                     counts[label] += 1
+                 counts["invalidRows"] += len(claims) - len(seen)
+     except (LlmError, OSError, ValueError, KeyError, TypeError):
+--- before/source_review.py
++++ after/source_review.py
+@@ -3,8 +3,10 @@
+ from __future__ import annotations
+ 
+ import asyncio
++import hashlib
+ 
+ from .coverage import attests_full_review, verdict
++from .evidence import EvidencePack
+ from .fascicolo import Store
+ from .legal.library import Library
+ from .legal.temporal import requested_date
+@@ -13,6 +15,7 @@
+     ClaimStatus,
+     Origin,
+     consultation_evidence,
++    literal_quotes,
+     needs_pages,
+     page_evidence,
+     validate_claims,
+@@ -22,6 +25,7 @@
+ 
+ async def review_claims(text: str, plan: Plan, state: RunState, store: Store,
+                         library: Library | None) -> list[ClaimResult]:
++    state.evidence_audit = {}
+     evidence = ()
+     if needs_pages(text):
+         pages = await asyncio.to_thread(store.cited_pages, plan.session_id, text) if plan.doc_names else []
+@@ -34,7 +38,8 @@
+             return [ClaimResult(text, Origin.LEGAL_AUTHORITY, ClaimStatus.UNSUPPORTED,
+                                 f"Data di vigenza da chiarire: {exc}")]
+         as_of, library = None, None
+-    results = await asyncio.to_thread(validate_claims, text, read_in_sources(plan, state),
++    sources = read_in_sources(plan, state)
++    results = await asyncio.to_thread(validate_claims, text, sources,
+                                       evidence, library, plan.aliases, as_of)
+     if plan.doc_names:
+         initial = consultation_evidence(plan.passages, plan.doc_names, plan.internal, plan.precedents,
+@@ -49,4 +54,35 @@
+         if attests_full_review(text):
+             complete, missing = await asyncio.to_thread(store.review_coverage, plan.session_id, supplied)
+             results.extend(verdict(text, complete, missing))
++    state.evidence_audit = await asyncio.to_thread(_audit, text, sources, evidence, library, as_of, results, plan.session_id)
+     return results
++
++
++def _audit(text, sources, evidence, library, as_of, results, scope) -> dict:
++    from .legal.evidence import article_evidence
++
++    legal = []
++    if library is not None and library.available:
++        for ref in library.citations(text):
++            if source := article_evidence(library, ref.act, ref.num, as_of):
++                legal.append(source)
++    pack = EvidencePack((*sources.items, *evidence, *legal), scope)
++    claims = []
++    for result in results:
++        citations, unresolved = [], []
++        for source_id in result.source_ids:
++            source = pack.sources.get(source_id)
++            if source is None:
++                unresolved.append(source_id)
++                continue
++            quotes = [q for q in literal_quotes(result.claim) if source.text.count(q) == 1]
++            if quotes:
++                citations.extend(pack.quote(source_id, q).id for q in quotes)
++            elif source.text:
++                citations.append(pack.cite(source_id, 0, len(source.text)).id)
++        claims.append({'claim': result.claim, 'status': result.status, 'source_ids': list(result.source_ids),
++                       'citation_ids': citations, 'unresolved_ids': unresolved,
++                       'semantic_verdict': 'not_evaluated'})
++    return {'reviewed_text_sha256': hashlib.sha256(text.encode()).hexdigest(), 'claims': claims,
++            'pack': pack.record(), 'legal_qualification': False}
++

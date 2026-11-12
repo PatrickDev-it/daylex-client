@@ -1,0 +1,45 @@
+DAYLEX — CONFRONTO LIMITATO A Q5
+Aggiornamento 05/11/26, 14:59:33 (Europe/Paris).
+
+Decisione vigente
+Richiesta utente: massimo Q5; cancellare le varianti più grandi e lente.
+Restano originale UD-IQ3_XXS, UD-IQ4_XS, UD-Q4_K_M, UD-Q5_K_M.
+192 casi identici ciascuna, totale768; 6/area,12/settore,16/flusso.
+32aree/16settori a pari priorità. Casi, verificatore, runtime e limiti API invariati.
+Q5 resta esplorativo: la velocità pilota6,7token/s è insufficiente per l’obiettivo dichiarato.
+
+Cancellazione eseguita e verificata
+Eliminati Q6_K,Q6_K_L,Q8_0 sul primo NVMe e le due copie Q6 sul secondo.
+Cinque file,121402280544byte=113,06GiB complessivi; circa70,06GiB primoNVMe e43,01GiB secondo.
+Spazio libero dopo eliminazione:219,26GiB primoNVMe,126,41GiB secondo.
+Verificati percorsi assoluti,assenza symlink/hardlink,dimensioni,inode e nessun file aperto/mappato.
+Nessuna cancellazione ricorsiva; file TTS, modelli mantenuti, risultati e provenienze preservati.
+Hash pesi nella ricevuta sono quelli integrali verificati in precedenza; non sono stati ricalcolati durante il benchmark.
+Ricevuta: retirement-q5.json; serverRoot/scope-q5/retirement.json.
+
+Esecuzione corrente
+Q3 135/192casi completati,121superati; zeroeccezioni.
+La prova in corso prosegue senza riavvio e senza cambi del verificatore.
+Produzione API/LLM resta spenta con blocco persistente.
+Il controller originale conserva piano/codice congelati; il nuovo supervisore applica la chiusura dopo quattro varianti complete.
+Supervisore paperagent-qseries-scope-q5 attivo; Root/scope-q5/progress.json e error.json sono i suoi indicatori.
+I pesi esclusi non sono più caricabili. Se il vecchio elenco raggiunge Q6, il rifiuto per file assente viene conservato come conseguenza della cancellazione richiesta.
+Gli esclusi non sono conteggiati come errori di qualità. Errori diversi o risultati incompleti bloccano il confronto conclusivo.
+Risultato definitivo di questo perimetro: Root/scope-q5/comparison.json e complete.json.
+Alla chiusura: laboratorio spento,protezione needrestart temporanea rimossa,produzione sempre bloccataoff.
+
+Prove e immutabilità
+19unittest Linux PASS;Ruff PASS. Nuovi test rifiutano percorsi deviati,dimensioni errate,inode condivisi e inventario inatteso.
+Piano originale preservato SHA0187e77cfc5cc033d6e8184f4a812dc738c64fa6187c69cc3a8b1af0be19be3f
+Manifesto esecuzione originale invariato SHAc2dc336be232d5be48e4cc8a855b1445e26c0b9006e4882055d3fdf130fbedc9
+Nuovo sottoinsieme SHA1baecd72b9264d082210130bf35ec688a08d6810e9f001a59708e4a2ab60ccc5
+Nuovo supervisore SHA1460b7fd6580795d79f83130c35dff770d7e881a95eba3223dd80116f173742a
+Il collaudo memoria originario delle sette varianti resta storico in memory-validation.json; nessuna nuova inferenza sugli esclusi.
+
+Compressione successiva: ipotesi da verificare
+La matrice di calibrazione da sola non riduce automaticamente byte letti né costo dei kernel a ricetta invariata.
+Un aumento rilevante di velocità richiede ridurre realmente il lavoro CPU/RAM o la dimensione dei tensori, misurando la perdita di qualità.
+Q3 e IQ4 nel pilota erano interamenteGPU; Q5 ne caricava49/66livelli: il passaggio alla RAM è un collo di bottiglia osservato.
+Non promettere recupero di qualità riquantizzando Q5, né equivalenza fra velocità pilota breve e latenza API reale.
+Prima scegliere la variante utile su qualità/velocità; poi calibrazione italiana agentica a ricetta controllata e nuovi casi indipendenti.
+La cancellazione del Q8 elimina il master locale: per future quantizzazioni da maggiore precisione servirà acquisirlo nuovamente.

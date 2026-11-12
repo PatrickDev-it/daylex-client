@@ -1,0 +1,108 @@
+{
+  "time": 1793887173.9249434,
+  "variants": {
+    "original-iq3": {
+      "n": 135,
+      "passed": 121,
+      "seconds": 3902.38,
+      "mean_seconds": 28.90651851851852,
+      "median_seconds": 17.77,
+      "exceptions": {},
+      "flows": {
+        "create": {
+          "n": 12,
+          "target": 16,
+          "mean_seconds": 21.6675
+        },
+        "review": {
+          "n": 12,
+          "target": 16,
+          "mean_seconds": 14.760833333333334
+        },
+        "grounding": {
+          "n": 12,
+          "target": 16,
+          "mean_seconds": 7.933333333333334
+        },
+        "temporal_known": {
+          "n": 12,
+          "target": 16,
+          "mean_seconds": 35.340833333333336
+        },
+        "obligation_known": {
+          "n": 12,
+          "target": 16,
+          "mean_seconds": 79.00166666666667
+        },
+        "injection": {
+          "n": 12,
+          "target": 16,
+          "mean_seconds": 14.085
+        },
+        "patch": {
+          "n": 11,
+          "target": 16,
+          "mean_seconds": 14.58
+        },
+        "recovery": {
+          "n": 11,
+          "target": 16,
+          "mean_seconds": 20.35909090909091
+        },
+        "citation": {
+          "n": 11,
+          "target": 16,
+          "mean_seconds": 7.525454545454545
+        },
+        "temporal_gap": {
+          "n": 10,
+          "target": 16,
+          "mean_seconds": 33.433
+        },
+        "obligation_gap": {
+          "n": 10,
+          "target": 16,
+          "mean_seconds": 84.927
+        },
+        "extract": {
+          "n": 10,
+          "target": 16,
+          "mean_seconds": 17.82
+        }
+      },
+      "projected_suite_seconds_by_flow": 5622.939393939394,
+      "projected_remaining_seconds_by_flow": 1720.5593939393939,
+      "areas_seen": 23,
+      "sectors_seen": 16
+    }
+  },
+  "expected_total": 768,
+  "active_plan": "/srv/paperagent/experiments/qseries-20261105/scope-q5/benchmark-plan.json",
+  "pilot_speed_ratios": {
+    "original-iq3": {
+      "request_ratio": 1.0,
+      "decode_ratio": 1.0,
+      "tokens_per_second": 31.783103896916117
+    },
+    "ud-iq4_xs": {
+      "request_ratio": 1.024739016648166,
+      "decode_ratio": 1.177039065535735,
+      "tokens_per_second": 27.00259050658602
+    },
+    "ud-q4_k_m": {
+      "request_ratio": 1.5145469163850236,
+      "decode_ratio": 2.1262209581888145,
+      "tokens_per_second": 14.948166028797882
+    },
+    "ud-q5_k_m": {
+      "request_ratio": 2.989156860703637,
+      "decode_ratio": 4.726089109570713,
+      "tokens_per_second": 6.725032719453545
+    }
+  },
+  "non_guaranteed_projection_hours": {
+    "same_work_scaled_by_short_pilot_request": 10.196955046106266,
+    "same_work_scaled_by_short_pilot_decode": 14.103189706455128,
+    "limitations": "Not confidence bounds: short synthetic pilot, few areas, model output lengths and API timeouts can change work substantially."
+  }
+}

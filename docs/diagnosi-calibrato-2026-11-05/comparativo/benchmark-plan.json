@@ -1,0 +1,164 @@
+{
+  "schema": 1,
+  "rfc": "032",
+  "status": "prepared_not_started",
+  "automatic_promotion": false,
+  "all_model_compute": "dedicated_ssh_gpu_only",
+  "repository": "unsloth/Qwen3.8-27B-GGUF",
+  "revision": "4ca720788d1e01f1bff70c033e0d0028fd02e502",
+  "final_root": "/srv/paperagent/experiments/qseries-20261105",
+  "native_q7": false,
+  "upper_intermediate_label": "UD-Q6_K_L is not native Q7",
+  "models": [
+    {
+      "variant": "original-iq3",
+      "path": "/srv/paperagent/models/Qwen3.8-27B-UD-IQ3_XXS.gguf",
+      "bytes": 10934860704,
+      "sha256": "c0b7c3038681ed2e3040456c1dd45f9858b6c2290bed172c70388a94874f3eee"
+    },
+    {
+      "suffix": "UD-IQ4_XS",
+      "file": "Qwen3.8-27B-UD-IQ4_XS.gguf",
+      "bytes": 14252845984,
+      "sha256": "40fac4050e940397dbf13087afd50f4734a11805bf9d65ef8ddd7483470e6199",
+      "url": "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/resolve/4ca720788d1e01f1bff70c033e0d0028fd02e502/Qwen3.8-27B-UD-IQ4_XS.gguf",
+      "variant": "ud-iq4_xs",
+      "path": "/srv/paperagent/experiments/qseries-20261105/Qwen3.8-27B-UD-IQ4_XS.gguf"
+    },
+    {
+      "suffix": "UD-Q4_K_M",
+      "file": "Qwen3.8-27B-UD-Q4_K_M.gguf",
+      "bytes": 16464440224,
+      "sha256": "322e194ff79741c7baa497c240f677f54b201b0efab44ca8e50f122b39123482",
+      "url": "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/resolve/4ca720788d1e01f1bff70c033e0d0028fd02e502/Qwen3.8-27B-UD-Q4_K_M.gguf",
+      "variant": "ud-q4_k_m",
+      "path": "/srv/paperagent/experiments/qseries-20261105/Qwen3.8-27B-UD-Q4_K_M.gguf"
+    },
+    {
+      "suffix": "UD-Q5_K_M",
+      "file": "Qwen3.8-27B-UD-Q5_K_M.gguf",
+      "bytes": 19771509664,
+      "sha256": "2de73110cb254cbf09b54b717578dadff12ef1194e7271527e68202f39ba4bfd",
+      "url": "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/resolve/4ca720788d1e01f1bff70c033e0d0028fd02e502/Qwen3.8-27B-UD-Q5_K_M.gguf",
+      "variant": "ud-q5_k_m",
+      "path": "/srv/paperagent/experiments/qseries-20261105/Qwen3.8-27B-UD-Q5_K_M.gguf"
+    },
+    {
+      "suffix": "UD-Q6_K",
+      "file": "Qwen3.8-27B-UD-Q6_K.gguf",
+      "bytes": 21983677344,
+      "sha256": "c9c206812fbe4ac7b76a729e25928b63f2ae89d37f69da7a71c20aec763cd436",
+      "url": "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/resolve/4ca720788d1e01f1bff70c033e0d0028fd02e502/Qwen3.8-27B-UD-Q6_K.gguf",
+      "variant": "ud-q6_k",
+      "path": "/srv/paperagent/experiments/qseries-20261105/Qwen3.8-27B-UD-Q6_K.gguf"
+    },
+    {
+      "suffix": "UD-Q6_K_L",
+      "file": "Qwen3.8-27B-UD-Q6_K_L.gguf",
+      "bytes": 24193919904,
+      "sha256": "121355b4c7422771da25adc74090e3c90138f77ce5c92d348687d47824ec80f4",
+      "url": "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/resolve/4ca720788d1e01f1bff70c033e0d0028fd02e502/Qwen3.8-27B-UD-Q6_K_L.gguf",
+      "variant": "ud-q6_k_l",
+      "path": "/srv/paperagent/experiments/qseries-20261105/Qwen3.8-27B-UD-Q6_K_L.gguf"
+    },
+    {
+      "variant": "q8-reference",
+      "path": "/srv/paperagent/experiments/q8-20261104/Qwen3.8-27B-Q8_0.gguf",
+      "bytes": 29047086048,
+      "sha256": "a680f44a06920e5d689774823782006aa3acc8db95750323373b24139b67e348"
+    }
+  ],
+  "historical_rejected_candidate": {
+    "path": "/srv/paperagent/experiments/q8-20261104/Qwen3.8-27B-Daylex-Mixed.gguf",
+    "sha256": "e6c2bed54d9e018f4445bb835f582a6eaf721b446f7f96684185fe086ca0736d"
+  },
+  "runtime": {
+    "binary": "/opt/paperagent/src/llama.cpp-v0.5.0/build/bin/llama-server",
+    "commit": "7fe450e19305b828c199d602c23a8337aaa1f03b",
+    "validated_inference": false,
+    "args": [
+      "--alias",
+      "qwen3.8-27b",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "8082",
+      "--n-gpu-layers",
+      "auto",
+      "--fit",
+      "on",
+      "--fit-target",
+      "1024",
+      "--fit-ctx",
+      "32768",
+      "--ctx-size",
+      "32768",
+      "--parallel",
+      "1",
+      "--no-kv-unified",
+      "--cache-type-k",
+      "q4_0",
+      "--cache-type-v",
+      "q4_0",
+      "--flash-attn",
+      "on",
+      "--batch-size",
+      "2048",
+      "--ubatch-size",
+      "512",
+      "--threads",
+      "12",
+      "--threads-batch",
+      "12",
+      "--load-mode",
+      "mmap+mlock",
+      "--lazy-mode",
+      "off",
+      "--cache-ram",
+      "0",
+      "--jinja",
+      "--metrics",
+      "--no-webui",
+      "--seed",
+      "20261105"
+    ],
+    "systemd_properties": {
+      "MemoryMax": "80G",
+      "MemorySwapMax": "0",
+      "LimitMEMLOCK": "infinity"
+    },
+    "must_verify": [
+      "actual context >= 32768 per slot",
+      "actual GPU headroom >= 1024 MiB",
+      "actual offloaded layers",
+      "VmLck, RSS, major faults and cgroup memory",
+      "restore guard and needrestart cleanup before offline"
+    ]
+  },
+  "stages": {
+    "screening": {
+      "cases": 192,
+      "cases_sha256": "e339170e15cc8e9ff76adc90e0881891f97c0ed71edf37f1a0e79a128812ec44",
+      "areas": 32,
+      "per_area": 6,
+      "sectors": 16,
+      "per_sector": 12,
+      "flows": 12,
+      "per_flow": 16
+    },
+    "finalists": {
+      "cases": 384,
+      "cases_sha256": "5a707ea14bc498b51c165780b810a07b6b28c24ec4685b1145635fe68fed75c1",
+      "include_original": true,
+      "unseen_holdout_required": true
+    }
+  },
+  "verifier_sha256": "1918f6d9e8a2ede6080ff1c417ea598587ebc090f6f1f116848f68252f8ee318",
+  "api_timeouts": "unchanged for operational comparison; common larger limits only in separate component diagnostics",
+  "preconditions": [
+    "all models placed and checksums verified on first NVMe",
+    "TTS transfer and download completed; no competing disk or GPU work",
+    "safe isolated controller and restoration tested",
+    "original production idle before temporary shutdown"
+  ]
+}

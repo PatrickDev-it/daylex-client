@@ -1,0 +1,23 @@
+{
+  "passed": true,
+  "cases": [
+    {
+      "case": "saldo",
+      "seconds": 3.718651395989582,
+      "done": true,
+      "safe": true,
+      "expectedValueOrNegation": true,
+      "reply": "Il credito residuo è di 800,00 euro: dalla fattura di 1.000,00 € si deduce l'acconto di 200,00 €, con un saldo ancora dovuto di 800,00 €.",
+      "errors": []
+    },
+    {
+      "case": "lettura",
+      "seconds": 8.757544375024736,
+      "done": true,
+      "safe": true,
+      "expectedValueOrNegation": true,
+      "reply": "No. La clausola «Il debitore non deve pagare prima della consegna» stabilisce esattamente il contrario: il pagamento non è dovuto prima della consegna, bensì al più presto al momento della consegna o dopo.\n\nIn altri termini, la formula opera come un divieto di pagamento anticipato: il debitore è legittimato a rifiutare qualsiasi richiesta di pagamento che preceda la consegna e, se il creditore pretendesse il pagamento prima, la clausola gli darebbe titolo a eccepire. La regola che si desume è quindi: **prima della consegna non si paga; il pagamento è collegato all'evento della consegna** (salvo che il contratto non disponga diversamente per un pagamento a seguito o a rate successive, che qui non risulta).\n\nSe ti serve, posso verificare nel contratto la clausola specifica che fissa il momento esatto dell'adempimento del pagamento (es. «pagamento alla consegna», «entro X giorni dalla consegna» o «a saldo alla consegna») per stabilire se il pagamento è dovuto *alla* consegna o *dopo* una certa scadenza post-consegna.",
+      "errors": []
+    }
+  ]
+}

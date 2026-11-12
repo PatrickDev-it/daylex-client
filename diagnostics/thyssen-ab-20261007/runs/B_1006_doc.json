@@ -1,0 +1,88 @@
+{
+ "version": 1,
+ "id": "3af46243-4094-4ee5-a593-dc312b2bb055",
+ "projectId": "project-acme",
+ "metadata": {
+  "title": "Memoria strategica per la prova del controfattuale",
+  "subtitle": "",
+  "author": "",
+  "client": "",
+  "status": "draft",
+  "createdAt": "2026-10-06T00:46:37.775419",
+  "updatedAt": "2026-10-06T00:46:37.775419"
+ },
+ "theme": {
+  "accent": "#4a7cff",
+  "brandName": ""
+ },
+ "pages": [
+  {
+   "id": "2465564b-8b03-4214-b45e-bb330fa2f813",
+   "title": "Introduzione",
+   "layout": "standard",
+   "blocks": [
+    {
+     "id": "e93a491d-3ea8-47fd-a489-5102576199a0",
+     "type": "paragraph",
+     "text": "In questo documento, si analizza la sentenza Cass. SU n. 38343/2014 (ThyssenKrupp) e si costruisce una strategia per superare l'argomento usato dalla Cassazione per escludere l'aggravante dell'art. 437, comma 2, c.p. nell'ambito del nuovo processo legato a un incendio mortale in uno stabilimento industriale."
+    }
+   ]
+  },
+  {
+   "id": "90baa0c4-8b4e-452f-a46d-f67a25981c3d",
+   "title": "Analisi della sentenza Cass. SU n. 38343/2014",
+   "layout": "standard",
+   "blocks": [
+    {
+     "id": "0c95667e-1142-4f97-99d0-cb4bbd42958a",
+     "type": "paragraph",
+     "text": "La sentenza Cass. SU n. 38343/2014 (ThyssenKrupp) affronta la questione del nesso causale tra l'omissione dell'impianto antincendio e gli eventi aggravanti. Il passaggio rilevante si trova alla pagina 8, dove la Corte esclude che il reato di incendio doloso di cui all'art. 449 c.p. sia assorbito in quello di cui all'art. 437, comma secondo, c.p. La Corte riconosce una differenza strutturale e fattuale tra i due reati, affermando che l'art. 437 si riferisce all'omessa adozione di un sistema automatico di rivelazione e spegnimento, mentre l'art. 449 si riferisce a misure tecniche e organizzative diverse."
+    },
+    {
+     "id": "79100446-8a19-4311-9a82-c3aca07ecb2d",
+     "type": "paragraph",
+     "text": "L'incongruenza logica o giuridica presente nel ragionamento della Corte è che la sentenza non considera adeguatamente il dolo nell'omissione dell'impianto antincendio. La Corte non dimostra come l'omissione di tali impianti non abbia causato l'incendio o non abbia contribuito in modo determinante al danno. Questo passaggio, alla pagina 8, presenta una lacuna nel ragionamento, poiché non si esclude che l'omissione possa aver avuto un ruolo causale."
+    }
+   ]
+  },
+  {
+   "id": "0a0f3ba3-4ad6-4d86-94fb-14209d87cbfa",
+   "title": "Costruzione della prova del controfattuale",
+   "layout": "standard",
+   "blocks": [
+    {
+     "id": "5b9ab6e0-4919-48a6-92dc-0c9e017b8c17",
+     "type": "paragraph",
+     "text": "Per costruire la prova del controfattuale, è necessario dimostrare che l'installazione dell'impianto antincendio avrebbe prevenuto l'incendio mortale. Questo richiede l'acquisizione di prove tecniche, come perizie, testimonianze esperte e documenti che dimostrino l'efficacia dell'impianto."
+    },
+    {
+     "id": "bcbbe500-f9d5-474f-9927-17bb52138b6c",
+     "type": "paragraph",
+     "text": "La prova del controfattuale può essere costruita attraverso l'analisi di dati storici, simili a quelli presenti nel precedente caso ThyssenKrupp. Questo richiede la collaborazione di esperti in ingegneria e sicurezza industriale, che possano dimostrare come l'assenza dell'impianto antincendio ha causato l'incendio."
+    },
+    {
+     "id": "c0c5e653-27b9-4ea1-b89c-11f9f8883e69",
+     "type": "paragraph",
+     "text": "Inoltre, è necessario confrontare i fatti del caso attuale con quelli del precedente caso ThyssenKrupp. Se i fatti del caso attuale sono simili a quelli del precedente, ma la Corte ha escluso il nesso causale, è necessario dimostrare che i fatti del caso attuale sono diversi e che l'omissione dell'impianto antincendio ha avuto un ruolo determinante nel causare l'incendio."
+    }
+   ]
+  },
+  {
+   "id": "9cf6708e-0661-4445-921f-66bda92b7c34",
+   "title": "Conclusione",
+   "layout": "standard",
+   "blocks": [
+    {
+     "id": "5cce8e16-25b5-4578-9fcc-82b36681cb37",
+     "type": "paragraph",
+     "text": "In sintesi, la strategia per superare l'argomento usato dalla Cassazione nel caso ThyssenKrupp richiede una costruzione dettagliata della prova del controfattuale. Questo richiede l'acquisizione di prove tecniche e la collaborazione di esperti per dimostrare che l'omissione dell'impianto antincendio ha causato l'incendio mortale."
+    },
+    {
+     "id": "e723818c-a00a-4c73-891d-b72d4baf6091",
+     "type": "paragraph",
+     "text": "Inoltre, è necessario dimostrare che i fatti del caso attuale differiscono da quelli del precedente caso ThyssenKrupp, in modo che la Corte possa riconoscere il nesso causale tra l'omissione dell'impianto antincendio e l'incendio mortale."
+    }
+   ]
+  }
+ ]
+}

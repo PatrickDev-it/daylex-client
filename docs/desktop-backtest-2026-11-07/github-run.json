@@ -1,0 +1,843 @@
+[
+  {
+    "conclusion": "success",
+    "databaseId": 42409647107,
+    "headSha": "cc125946c3c7a5419f71ddb4653ea83780a8389e",
+    "jobs": [
+      {
+        "completedAt": "2026-11-07T20:18:31Z",
+        "conclusion": "success",
+        "databaseId": 128514922292,
+        "name": "desktop (macos-15, macos-arm64)",
+        "startedAt": "2026-11-07T20:09:42Z",
+        "status": "completed",
+        "steps": [
+          {
+            "completedAt": "2026-11-07T20:09:43Z",
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "startedAt": "2026-11-07T20:09:42Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:09:45Z",
+            "conclusion": "success",
+            "name": "Run actions/checkout@v4",
+            "number": 2,
+            "startedAt": "2026-11-07T20:09:43Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:09:51Z",
+            "conclusion": "success",
+            "name": "Run actions/setup-node@v4",
+            "number": 3,
+            "startedAt": "2026-11-07T20:09:45Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:09:51Z",
+            "conclusion": "success",
+            "name": "Run actions/setup-python@v5",
+            "number": 4,
+            "startedAt": "2026-11-07T20:09:51Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:10:01Z",
+            "conclusion": "success",
+            "name": "Install pinned Flutter SDK",
+            "number": 5,
+            "startedAt": "2026-11-07T20:09:51Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:10:46Z",
+            "conclusion": "success",
+            "name": "Resolve dependencies",
+            "number": 6,
+            "startedAt": "2026-11-07T20:10:01Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:11:22Z",
+            "conclusion": "success",
+            "name": "Static analysis",
+            "number": 7,
+            "startedAt": "2026-11-07T20:10:46Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:13:04Z",
+            "conclusion": "success",
+            "name": "Unit and widget tests",
+            "number": 8,
+            "startedAt": "2026-11-07T20:11:22Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:14:48Z",
+            "conclusion": "success",
+            "name": "Native credential vault",
+            "number": 9,
+            "startedAt": "2026-11-07T20:13:04Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:14:48Z",
+            "conclusion": "skipped",
+            "name": "Windows release and updater failure scenarios",
+            "number": 10,
+            "startedAt": "2026-11-07T20:14:48Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:14:55Z",
+            "conclusion": "success",
+            "name": "Universal Node runtime",
+            "number": 11,
+            "startedAt": "2026-11-07T20:14:48Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:18:11Z",
+            "conclusion": "success",
+            "name": "macOS development package (not notarized)",
+            "number": 12,
+            "startedAt": "2026-11-07T20:14:55Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:18:23Z",
+            "conclusion": "success",
+            "name": "Run actions/upload-artifact@v4",
+            "number": 13,
+            "startedAt": "2026-11-07T20:18:11Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:18:23Z",
+            "conclusion": "success",
+            "name": "Post Run actions/setup-python@v5",
+            "number": 24,
+            "startedAt": "2026-11-07T20:18:23Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:18:23Z",
+            "conclusion": "success",
+            "name": "Post Run actions/setup-node@v4",
+            "number": 25,
+            "startedAt": "2026-11-07T20:18:23Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:18:24Z",
+            "conclusion": "success",
+            "name": "Post Run actions/checkout@v4",
+            "number": 26,
+            "startedAt": "2026-11-07T20:18:23Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:18:27Z",
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 27,
+            "startedAt": "2026-11-07T20:18:24Z",
+            "status": "completed"
+          }
+        ],
+        "url": "https://github.com/PatrickDev-it/Daylex/actions/runs/42409647107/job/128514922292"
+      },
+      {
+        "completedAt": "2026-11-07T20:27:07Z",
+        "conclusion": "success",
+        "databaseId": 128514922606,
+        "name": "desktop (macos-15-intel, macos-x64)",
+        "startedAt": "2026-11-07T20:09:44Z",
+        "status": "completed",
+        "steps": [
+          {
+            "completedAt": "2026-11-07T20:09:46Z",
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "startedAt": "2026-11-07T20:09:44Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:09:49Z",
+            "conclusion": "success",
+            "name": "Run actions/checkout@v4",
+            "number": 2,
+            "startedAt": "2026-11-07T20:09:46Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:10:04Z",
+            "conclusion": "success",
+            "name": "Run actions/setup-node@v4",
+            "number": 3,
+            "startedAt": "2026-11-07T20:09:49Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:10:04Z",
+            "conclusion": "success",
+            "name": "Run actions/setup-python@v5",
+            "number": 4,
+            "startedAt": "2026-11-07T20:10:04Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:10:16Z",
+            "conclusion": "success",
+            "name": "Install pinned Flutter SDK",
+            "number": 5,
+            "startedAt": "2026-11-07T20:10:04Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:11:41Z",
+            "conclusion": "success",
+            "name": "Resolve dependencies",
+            "number": 6,
+            "startedAt": "2026-11-07T20:10:16Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:12:15Z",
+            "conclusion": "success",
+            "name": "Static analysis",
+            "number": 7,
+            "startedAt": "2026-11-07T20:11:41Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:14:25Z",
+            "conclusion": "success",
+            "name": "Unit and widget tests",
+            "number": 8,
+            "startedAt": "2026-11-07T20:12:15Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:16:58Z",
+            "conclusion": "success",
+            "name": "Native credential vault",
+            "number": 9,
+            "startedAt": "2026-11-07T20:14:25Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:16:58Z",
+            "conclusion": "skipped",
+            "name": "Windows release and updater failure scenarios",
+            "number": 10,
+            "startedAt": "2026-11-07T20:16:58Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:17:06Z",
+            "conclusion": "success",
+            "name": "Universal Node runtime",
+            "number": 11,
+            "startedAt": "2026-11-07T20:16:58Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:26:40Z",
+            "conclusion": "success",
+            "name": "macOS development package (not notarized)",
+            "number": 12,
+            "startedAt": "2026-11-07T20:17:06Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:26:59Z",
+            "conclusion": "success",
+            "name": "Run actions/upload-artifact@v4",
+            "number": 13,
+            "startedAt": "2026-11-07T20:26:40Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:26:59Z",
+            "conclusion": "success",
+            "name": "Post Run actions/setup-python@v5",
+            "number": 24,
+            "startedAt": "2026-11-07T20:26:59Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:26:59Z",
+            "conclusion": "success",
+            "name": "Post Run actions/setup-node@v4",
+            "number": 25,
+            "startedAt": "2026-11-07T20:26:59Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:27:00Z",
+            "conclusion": "success",
+            "name": "Post Run actions/checkout@v4",
+            "number": 26,
+            "startedAt": "2026-11-07T20:26:59Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:27:01Z",
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 27,
+            "startedAt": "2026-11-07T20:27:00Z",
+            "status": "completed"
+          }
+        ],
+        "url": "https://github.com/PatrickDev-it/Daylex/actions/runs/42409647107/job/128514922606"
+      },
+      {
+        "completedAt": "2026-11-07T20:10:11Z",
+        "conclusion": "success",
+        "databaseId": 128514922613,
+        "name": "server-linux",
+        "startedAt": "2026-11-07T20:09:41Z",
+        "status": "completed",
+        "steps": [
+          {
+            "completedAt": "2026-11-07T20:09:43Z",
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "startedAt": "2026-11-07T20:09:42Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:09:45Z",
+            "conclusion": "success",
+            "name": "Run actions/checkout@v4",
+            "number": 2,
+            "startedAt": "2026-11-07T20:09:43Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:09:45Z",
+            "conclusion": "success",
+            "name": "Run actions/setup-python@v5",
+            "number": 3,
+            "startedAt": "2026-11-07T20:09:45Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:09:55Z",
+            "conclusion": "success",
+            "name": "Run python -m pip install './paper_agent_server[test]' cryptography",
+            "number": 4,
+            "startedAt": "2026-11-07T20:09:45Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:09:55Z",
+            "conclusion": "success",
+            "name": "Mach-O packaging guard regression",
+            "number": 5,
+            "startedAt": "2026-11-07T20:09:55Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:10:06Z",
+            "conclusion": "success",
+            "name": "All server tests including flock and placement",
+            "number": 6,
+            "startedAt": "2026-11-07T20:09:55Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:10:08Z",
+            "conclusion": "success",
+            "name": "Run actions/upload-artifact@v4",
+            "number": 7,
+            "startedAt": "2026-11-07T20:10:06Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:10:08Z",
+            "conclusion": "success",
+            "name": "Post Run actions/setup-python@v5",
+            "number": 13,
+            "startedAt": "2026-11-07T20:10:08Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:10:08Z",
+            "conclusion": "success",
+            "name": "Post Run actions/checkout@v4",
+            "number": 14,
+            "startedAt": "2026-11-07T20:10:08Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:10:08Z",
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 15,
+            "startedAt": "2026-11-07T20:10:08Z",
+            "status": "completed"
+          }
+        ],
+        "url": "https://github.com/PatrickDev-it/Daylex/actions/runs/42409647107/job/128514922613"
+      },
+      {
+        "completedAt": "2026-11-07T20:20:24Z",
+        "conclusion": "success",
+        "databaseId": 128514922624,
+        "name": "desktop (windows-2022, windows)",
+        "startedAt": "2026-11-07T20:09:41Z",
+        "status": "completed",
+        "steps": [
+          {
+            "completedAt": "2026-11-07T20:09:44Z",
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "startedAt": "2026-11-07T20:09:42Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:09:49Z",
+            "conclusion": "success",
+            "name": "Run actions/checkout@v4",
+            "number": 2,
+            "startedAt": "2026-11-07T20:09:44Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:09:59Z",
+            "conclusion": "success",
+            "name": "Run actions/setup-node@v4",
+            "number": 3,
+            "startedAt": "2026-11-07T20:09:49Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:09:59Z",
+            "conclusion": "success",
+            "name": "Run actions/setup-python@v5",
+            "number": 4,
+            "startedAt": "2026-11-07T20:09:59Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:10:29Z",
+            "conclusion": "success",
+            "name": "Install pinned Flutter SDK",
+            "number": 5,
+            "startedAt": "2026-11-07T20:09:59Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:11:56Z",
+            "conclusion": "success",
+            "name": "Resolve dependencies",
+            "number": 6,
+            "startedAt": "2026-11-07T20:10:29Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:12:27Z",
+            "conclusion": "success",
+            "name": "Static analysis",
+            "number": 7,
+            "startedAt": "2026-11-07T20:11:56Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:14:30Z",
+            "conclusion": "success",
+            "name": "Unit and widget tests",
+            "number": 8,
+            "startedAt": "2026-11-07T20:12:27Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:16:29Z",
+            "conclusion": "success",
+            "name": "Native credential vault",
+            "number": 9,
+            "startedAt": "2026-11-07T20:14:30Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:20:14Z",
+            "conclusion": "success",
+            "name": "Windows release and updater failure scenarios",
+            "number": 10,
+            "startedAt": "2026-11-07T20:16:29Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:20:14Z",
+            "conclusion": "skipped",
+            "name": "Universal Node runtime",
+            "number": 11,
+            "startedAt": "2026-11-07T20:20:14Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:20:14Z",
+            "conclusion": "skipped",
+            "name": "macOS development package (not notarized)",
+            "number": 12,
+            "startedAt": "2026-11-07T20:20:14Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:20:19Z",
+            "conclusion": "success",
+            "name": "Run actions/upload-artifact@v4",
+            "number": 13,
+            "startedAt": "2026-11-07T20:20:14Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:20:19Z",
+            "conclusion": "success",
+            "name": "Post Run actions/setup-python@v5",
+            "number": 24,
+            "startedAt": "2026-11-07T20:20:19Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:20:19Z",
+            "conclusion": "success",
+            "name": "Post Run actions/setup-node@v4",
+            "number": 25,
+            "startedAt": "2026-11-07T20:20:19Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:20:22Z",
+            "conclusion": "success",
+            "name": "Post Run actions/checkout@v4",
+            "number": 26,
+            "startedAt": "2026-11-07T20:20:19Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:20:22Z",
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 27,
+            "startedAt": "2026-11-07T20:20:22Z",
+            "status": "completed"
+          }
+        ],
+        "url": "https://github.com/PatrickDev-it/Daylex/actions/runs/42409647107/job/128514922624"
+      },
+      {
+        "completedAt": "2026-11-07T20:28:07Z",
+        "conclusion": "success",
+        "databaseId": 128519260358,
+        "name": "windows-11",
+        "startedAt": "2026-11-07T20:27:09Z",
+        "status": "completed",
+        "steps": [
+          {
+            "completedAt": "2026-11-07T20:27:13Z",
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "startedAt": "2026-11-07T20:27:10Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:27:22Z",
+            "conclusion": "success",
+            "name": "Run actions/checkout@v4",
+            "number": 2,
+            "startedAt": "2026-11-07T20:27:13Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:27:25Z",
+            "conclusion": "success",
+            "name": "Run actions/download-artifact@v4",
+            "number": 3,
+            "startedAt": "2026-11-07T20:27:22Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:27:58Z",
+            "conclusion": "success",
+            "name": "Windows 11 ARM runs installed x64 package under emulation",
+            "number": 4,
+            "startedAt": "2026-11-07T20:27:25Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:27:59Z",
+            "conclusion": "success",
+            "name": "Run actions/upload-artifact@v4",
+            "number": 5,
+            "startedAt": "2026-11-07T20:27:58Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:28:04Z",
+            "conclusion": "success",
+            "name": "Post Run actions/checkout@v4",
+            "number": 10,
+            "startedAt": "2026-11-07T20:27:59Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:28:04Z",
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 11,
+            "startedAt": "2026-11-07T20:28:04Z",
+            "status": "completed"
+          }
+        ],
+        "url": "https://github.com/PatrickDev-it/Daylex/actions/runs/42409647107/job/128519260358"
+      }
+    ],
+    "status": "completed",
+    "url": "https://github.com/PatrickDev-it/Daylex/actions/runs/42409647107"
+  },
+  {
+    "conclusion": "success",
+    "databaseId": 42410990670,
+    "headSha": "1192a84a2488dee757cca9191bf674d34ef2fddb",
+    "jobs": [
+      {
+        "completedAt": "2026-11-07T20:36:13Z",
+        "conclusion": "success",
+        "databaseId": 128518881983,
+        "name": "desktop (windows-2022, windows)",
+        "startedAt": "2026-11-07T20:25:36Z",
+        "status": "completed",
+        "steps": [
+          {
+            "completedAt": "2026-11-07T20:25:39Z",
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "startedAt": "2026-11-07T20:25:37Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:25:44Z",
+            "conclusion": "success",
+            "name": "Run actions/checkout@v4",
+            "number": 2,
+            "startedAt": "2026-11-07T20:25:39Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:25:54Z",
+            "conclusion": "success",
+            "name": "Run actions/setup-node@v4",
+            "number": 3,
+            "startedAt": "2026-11-07T20:25:44Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:25:54Z",
+            "conclusion": "success",
+            "name": "Run actions/setup-python@v5",
+            "number": 4,
+            "startedAt": "2026-11-07T20:25:54Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:26:22Z",
+            "conclusion": "success",
+            "name": "Install pinned Flutter SDK",
+            "number": 5,
+            "startedAt": "2026-11-07T20:25:54Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:27:46Z",
+            "conclusion": "success",
+            "name": "Resolve dependencies",
+            "number": 6,
+            "startedAt": "2026-11-07T20:26:22Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:28:14Z",
+            "conclusion": "success",
+            "name": "Static analysis",
+            "number": 7,
+            "startedAt": "2026-11-07T20:27:46Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:30:18Z",
+            "conclusion": "success",
+            "name": "Unit and widget tests",
+            "number": 8,
+            "startedAt": "2026-11-07T20:28:14Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:32:22Z",
+            "conclusion": "success",
+            "name": "Native credential vault",
+            "number": 9,
+            "startedAt": "2026-11-07T20:30:18Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:36:04Z",
+            "conclusion": "success",
+            "name": "Windows release and updater failure scenarios",
+            "number": 10,
+            "startedAt": "2026-11-07T20:32:22Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:36:04Z",
+            "conclusion": "skipped",
+            "name": "Universal Node runtime",
+            "number": 11,
+            "startedAt": "2026-11-07T20:36:04Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:36:04Z",
+            "conclusion": "skipped",
+            "name": "macOS development package (not notarized)",
+            "number": 12,
+            "startedAt": "2026-11-07T20:36:04Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:36:08Z",
+            "conclusion": "success",
+            "name": "Run actions/upload-artifact@v4",
+            "number": 13,
+            "startedAt": "2026-11-07T20:36:04Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:36:08Z",
+            "conclusion": "success",
+            "name": "Post Run actions/setup-python@v5",
+            "number": 24,
+            "startedAt": "2026-11-07T20:36:08Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:36:09Z",
+            "conclusion": "success",
+            "name": "Post Run actions/setup-node@v4",
+            "number": 25,
+            "startedAt": "2026-11-07T20:36:08Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:36:11Z",
+            "conclusion": "success",
+            "name": "Post Run actions/checkout@v4",
+            "number": 26,
+            "startedAt": "2026-11-07T20:36:09Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:36:11Z",
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 27,
+            "startedAt": "2026-11-07T20:36:11Z",
+            "status": "completed"
+          }
+        ],
+        "url": "https://github.com/PatrickDev-it/Daylex/actions/runs/42410990670/job/128518881983"
+      },
+      {
+        "completedAt": "2026-11-07T20:25:32Z",
+        "conclusion": "skipped",
+        "databaseId": 128518882995,
+        "name": "server-linux",
+        "startedAt": "2026-11-07T20:25:33Z",
+        "status": "completed",
+        "steps": [],
+        "url": "https://github.com/PatrickDev-it/Daylex/actions/runs/42410990670/job/128518882995"
+      },
+      {
+        "completedAt": "2026-11-07T20:37:11Z",
+        "conclusion": "success",
+        "databaseId": 128521486713,
+        "name": "windows-11",
+        "startedAt": "2026-11-07T20:36:15Z",
+        "status": "completed",
+        "steps": [
+          {
+            "completedAt": "2026-11-07T20:36:18Z",
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "startedAt": "2026-11-07T20:36:16Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:36:26Z",
+            "conclusion": "success",
+            "name": "Run actions/checkout@v4",
+            "number": 2,
+            "startedAt": "2026-11-07T20:36:18Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:36:29Z",
+            "conclusion": "success",
+            "name": "Run actions/download-artifact@v4",
+            "number": 3,
+            "startedAt": "2026-11-07T20:36:26Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:37:03Z",
+            "conclusion": "success",
+            "name": "Windows 11 ARM runs installed x64 package under emulation",
+            "number": 4,
+            "startedAt": "2026-11-07T20:36:29Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:37:04Z",
+            "conclusion": "success",
+            "name": "Run actions/upload-artifact@v4",
+            "number": 5,
+            "startedAt": "2026-11-07T20:37:03Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:37:09Z",
+            "conclusion": "success",
+            "name": "Post Run actions/checkout@v4",
+            "number": 10,
+            "startedAt": "2026-11-07T20:37:04Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-07T20:37:09Z",
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 11,
+            "startedAt": "2026-11-07T20:37:09Z",
+            "status": "completed"
+          }
+        ],
+        "url": "https://github.com/PatrickDev-it/Daylex/actions/runs/42410990670/job/128521486713"
+      }
+    ],
+    "status": "completed",
+    "url": "https://github.com/PatrickDev-it/Daylex/actions/runs/42410990670"
+  }
+]

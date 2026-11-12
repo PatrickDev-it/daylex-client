@@ -1,0 +1,9 @@
+{
+  "docs\\valutazione-architettura-2026-11-05\\HARDWARE-PUNTO-PER-PUNTO.txt": "d43b12d8690d89e5601ab3f35577fa5f5bb4fd5e088837d62c2d91a1d29df8bb",
+  "paper_agent_server/evals/out/daylex-capacity-four-long.json": "63058f48d7a357856c60eaf5200a7b9cb0a7d20bed602bc6934f68ca966cb1b7",
+  "paper_agent_server/evals/out/daylex-capacity-four.json": "dd0188fbcc8291cedb5240d125594cc900c43935b229f7e4305916eb24988df6",
+  "paper_agent_server/evals/out/daylex-capacity-eight.json": "b1647ba94d0fc9abdc62f1363664b8e4e604ded088a5aaceb0374761cdac025d",
+  "docs/diagnosi-calibrato-2026-11-05/comparativo/memory-validation.json": "1ac7ca81351b034386bf4b1055a4d6305d8c2234f81c4bab15ceb67ddf25d17d",
+  "docs/ui-progressiva-2026-11-04/live-progress.json": "67fe141932fa8ee56e59fceb7b1a8dc510aa1dc6c486d984f6700dc644db5088",
+  "paper_agent_server/paperagent_server/retrieval_runtime.py": "ea36733877620eb26c363fb87ee798a904efad8c85536721cd3751d5aa87154d"
+}

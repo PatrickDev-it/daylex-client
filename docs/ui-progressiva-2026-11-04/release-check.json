@@ -1,0 +1,9 @@
+{
+  "version": "0.1.0",
+  "build": 13,
+  "signature_verified": true,
+  "size": 61865428,
+  "windows_sha256": "c84dd56e23d7129794c25bff5c7c07024128255e29a676618b72a8ab6464d36f",
+  "mac_source_sha256": "6f88ba7e5266aa43ace6bd7fea53ff24c0f6cd6ada2efd14672b301ece45ee44",
+  "mac_binary_built": false
+}

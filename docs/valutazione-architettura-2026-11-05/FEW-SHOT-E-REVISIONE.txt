@@ -1,0 +1,109 @@
+DAYLEX — VALUTAZIONE DI ESEMPI DINAMICI E REVISIONE ITERATIVA
+5 novembre 2026. Analisi del codice locale, risultati RFC034 e fonti primarie; nessun nuovo test sul server.
+
+DECISIONE PROPOSTA
+Architettura adatta come estensione selettiva del sistema esistente sul Q3 e sul solo dedicato.
+Priorità: pacchetti brevi di esempi qualificati, controllo deterministico e correzione locale guidata da prove.
+Non adottare una catena universale bozza→revisore→riscrittura integrale ripetuta due o tre volte.
+Non aggiungere LangGraph, CrewAI, Qdrant o Chroma senza un limite misurato dei componenti già disponibili.
+Questa è una proposta verificata contro il codice; non una nuova implementazione o attivazione.
+
+CORREZIONI AL TESTO PROPOSTO
+1. Non è dimostrato che questa combinazione sia universalmente lo stato dell'arte per il diritto italiano.
+   La selezione degli esempi aiuta in compiti sperimentali, ma non garantisce stile, correttezza o assenza di allucinazioni [1].
+2. Reflexion include memoria episodica di feedback tra tentativi; una seconda chiamata di revisione non è automaticamente Reflexion [2].
+3. Un critico che usa lo stesso Q3 può ripetere o introdurre errori correlati. Servono riscontri esterni al giudizio del modello [3][4].
+4. Temperatura zero riduce la variabilità del campionamento: non aumenta per definizione la logica o la verità.
+5. Una regex non trova tutte le citazioni; una ricerca senza risultato significa non verificato, non sentenza inesistente.
+   Esistenza, versione temporale, contenuto letterale, pertinenza e applicabilità sono verifiche distinte.
+6. Non sostituire una sentenza non verificata con un articolo suggerito dal critico senza verificarne il collegamento al caso.
+7. Vecchi atti sono esempi di forma, non prova di fatti nuovi né autorità sul diritto vigente; possono contenere errori e norme superate.
+8. Anonimizzazione non equivale automaticamente a isolamento tra studi: identità dello studio, permessi e cache devono delimitare ogni ricerca.
+9. Fine-tuning non significa necessariamente fare una media inutilizzabile degli stili; esempi e adattatori possono essere complementari.
+
+COSA ESISTE GIÀ NEL CODICE
+playbooks.py: select/review, massimo tre guide per richiesta, selezione per attività e controlli sull'atto.
+Sono guide condizionali, non una banca dinamica di coppie input/output approvate per ciascuno studio.
+hooks.py: provenienza, importi, lingua, autocontrollo e altri controlli; alcuni hanno già riparazioni limitate.
+follow_up limita a due tentativi gli invarianti reply_money/reply_provenance: non esiste lì un unico budget globale di due giri.
+repair.py: conserva il mandato corrente, sostituisce il candidato respinto, mantiene chiamate e ricevute degli strumenti.
+source_review.py/runstate.py: insieme di evidenze distinto per origine, comprensivo di state.consulted.
+retrieval.py/retrieval_runtime.py: recupero e riordinamento CPU già disponibili; nessuna necessità dimostrata di un altro database.
+admission.py/scheduler.py: gestione capacità e generazione; questi restano i punti di integrazione.
+semantic_audit.py: controllo osservativo, massimo tre affermazioni e 6.000 caratteri di fonti, non revisione completa dell'atto.
+
+PRIORITÀ SCOPERTA IN QUESTA ANALISI
+pipeline.Phases.retrieve_law inserisce le nuove fonti nei messaggi e in run.state.consulted.
+semantic_audit.sample legge plan.prompt/document/passages/sources; non include esplicitamente state.consulted.
+Il revisore può dunque ricevere meno prove del redattore; un giudizio di insufficienza può dipendere dal campionamento.
+È una discrepanza dimostrabile nel flusso statico, non una causa già provata di tutti gli errori semantici misurati.
+Prima di ampliare il critico: riusare read_in_sources/EvidencePack e selezionare gli estratti pertinenti alla singola affermazione.
+Servono ID, hash, offset, origine e data; contare separatamente affermazioni esaminate, non esaminate e prive di prove sufficienti.
+Non basta aggiungere indiscriminatamente tutte le fonti: il limite di contesto può perdere proprio il passaggio decisivo.
+
+CONFIGURAZIONE COERENTE CON IL DEDICATO
+GPU RTX5060Ti da16GB, RAM128GB, Q3 originale da10,93GB decimali sul disco: non il generico modello da14GB del testo.
+Dimensione GGUF non equivale alla VRAM: contano tensori caricati, cache, buffer, contesto e concorrenza.
+Il laboratorio usa già Flash Attention e cache K/V q4_0; collaudato un singolo slot con32.768 token [5 e codice locale].
+Flash Attention e quantizzazione della cache sono meccanismi diversi: il primo non sostituisce il secondo.
+La memoria della cache dipende dall'architettura effettiva e dagli slot, non soltanto da27B e6.000 token.
+La RAM contiene corpus, indici e orchestrazione; leggere più esempi o fare più revisioni aggiunge comunque calcolo sulla GPU.
+Non c'è latenza zero. Il corpus attuale comprende5.099 pronunce: non disponiamo di una prova di copertura di vent'anni di Cassazione.
+Tenere un solo Q3 residente e serializzare redattore/critico sullo scheduler: non caricare una seconda copia del27B.
+Prefisso stabile e cache dei prompt possono ridurre riletture; le chiavi devono includere studio, autorizzazioni e versione degli esempi [5].
+
+FLUSSO RACCOMANDATO
+Richiesta → intento esistente → fonti attuali/storiche e fatti del fascicolo → esempio breve di struttura/stile → bozza per sezioni.
+Poi: controlli deterministici sulle modifiche → eventuale controllo semantico mirato → correzione dei soli blocchi contestati → ricontrollo.
+Tre categorie separate: fatti del caso, fonti giuridiche, esempi stilistici. Un esempio non può diventare evidenza del caso.
+Selezione esempi: prima permessi/studio/tipoatto/ruoloprocessuale/fase, poi materia e similarità; preferire qualità e diversità ai duplicati.
+Usare0–2 esempi per sezione, budget iniziale complessivo600–1.200 token da sperimentare; non due atti interi per ogni richiesta.
+Nessun esempio sufficientemente pertinente: usare la guida generica, senza riempire comunque due posti.
+Archivio di esempi: input essenziale, output approvato, limiti d'uso, provenienza, revisione, versione e hash.
+Partire da esempi pubblici/sintetici; gli atti riservati degli studi non vengono acquisiti implicitamente con questa proposta.
+Il controllo deterministico verifica ciò che può provare: nomi autorizzati, cifre, riferimenti risolti, citazioni letterali e operazioni riuscite.
+Il controllo LLM richiede prova e ID del blocco per ogni obiezione; preferenza stilistica non è errore giuridico.
+Proposta di budget aggiuntivo: zero chiamate LLM critiche nei casi già coperti da verifiche affidabili; altrimenti una revisione mirata.
+Una correzione locale automatica; secondo tentativo solo con errore nuovo e verificabile. Budget globale condiviso, non moltiplicato percritico.
+Conservare il blocco degli invarianti esistenti: esaurire il budget non autorizza una risposta che fallisce un controllo obbligatorio.
+Se mancano prove o il controllo resta incerto, segnalarlo; non emettere un semaforo verde giuridico.
+Mostrare eventi reali: fonti consultate, sezioni completate, verifiche e punti da rivedere; non pensieri interni o approvazioni simulate.
+
+PRESTAZIONI: COSA POSSIAMO DIRE OGGI
+Prove funzionali RFC034:56,3/48,2/16,8secondi per tre quesiti; non sono un benchmark di redazione lunga o utenti concorrenti.
+Il piano di ricerca impiega2,606secondi mediani; questa misura non comprende tutta la risposta.
+Pilota Q3:31,78token/s su generazione breve. È improprio trasformarlo in una garanzia di velocità su atti lunghi.
+Solo come conto illustrativo,3.000token/31,78 richiedono circa94secondi di decodifica, prima di rilettura e controlli.
+Una riscrittura integrale di altre3.000token aggiungerebbe altrettanto a quel ritmo;30–60secondi non è un impegno sostenibile universale.
+La formula da misurare è: attesa in coda + recupero + prefill non in cache + generazione + verifiche + riparazioni.
+Obiettivo: più compiti corretti per minuto e meno correzioni umane, non aumento promesso dei token/s del modello.
+
+PIANO DI VALIDAZIONE PROPOSTO, NON ANCORA ESEGUITO
+P0: riprodurre con test il divario delle fonti del critico; allineare il pacchetto di evidenze e misurare copertura delle affermazioni.
+P1: banca minima di esempi approvati, isolata perstudio e senza mescolare fatti; schema e politica centrale accanto ai playbooks.
+P2: quattro configurazioni sullo stesso Q3: attuale; esempi soltanto; revisione mirata soltanto; combinazione.
+Congelare384nuovi casi:12perarea e24persettore, assegnazione incrociata verificata; macro medie di area e settore separate.
+Separare sviluppo/valutazione per caso, atto e famiglia di template; nessuna parafrasi dei casi test negli esempi.
+Inserire esempi fuorvianti, norme superate, campi mancanti, conflitti, prompt injection e accessi tra studi.
+Misurare correttezza del compito, provenienza, errori introdotti dalla revisione, falsi allarmi, mancati rilievi e qualità dello stile.
+Misurare anche costo totale,token,p50/p95,tempo alprimo evento,memoria,coda e variabilità fra ripetizioni.
+Nessuna attivazione universale sulla sola media: stesso peso alle32aree/16settori e pubblicazione delle regressioni perdominio.
+I criteri RFC034 restano invariati per la qualifica semantica:>=95%,zero false_clear,errori<=1%,perdominio>=90%.
+La V2 ha115/130complessi e sei false_clear nei384sintetici: oggi non è un arbitro affidabile per autorizzare correzioni giuridiche.
+I criteri di stile e costo vanno congelati prima del nuovo test; la revisione professionale resta successiva, non simulata.
+
+FONTI PRIMARIE E PORTATA
+[1] Liu et al., What Makes Good In-Context Examples for GPT-3? Selezione degli esempi in compiti NLP, non validazione legale italiana.
+https://aclanthology.org/2022.deelio-1.10/
+[2] Shinn et al., Reflexion: feedback e memoria episodica; non dimostrazione di zero allucinazioni nel diritto.
+https://arxiv.org/abs/2303.11366
+[3] Gou et al., CRITIC: beneficio del riscontro mediante strumenti su compiti sperimentali; trasferibilità da verificare sul nostro Q3.
+https://arxiv.org/abs/2305.11738
+[4] Huang et al.: autocorrezione intrinseca senza feedback esterno può fallire o peggiorare; non impossibilità universale di correggersi.
+https://arxiv.org/abs/2310.01798
+[5] Documentazione ufficiale llama.cpp: cacheK/V,FlashAttention,cache_prompt; supporto effettivo dipende da build/backend/modello.
+https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md
+
+STATO FINALE DELL'ANALISI
+Nessun SSH,inferenza,download di modelli,modifica runtime o riattivazione della produzione in questa valutazione.
+RFC034/ADR016 invariati; nuova banca esempi e revisione selettiva sono proposte da qualificare, non capacità già rilasciate.

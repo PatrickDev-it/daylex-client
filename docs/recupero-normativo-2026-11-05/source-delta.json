@@ -1,0 +1,67 @@
+[
+  {
+    "path": "paperagent_server/config.py",
+    "before_sha256": "e87a3897a4649bd473b1bfe6e5ad875f645f4b94fa2ce0d98dae994a5a0c4757",
+    "after_sha256": "7b3b3d0408ac55061a20b65d179d8ae95ff2fed4d21cf6c3b304949b5b755042"
+  },
+  {
+    "path": "paperagent_server/legal/acquisition.py",
+    "before_sha256": "58cbbda99019fb8d3c53eec0943349dd953379e386d5f024845e8a81da1c25c2",
+    "after_sha256": "9da3c8cbb1a8ded8aef1e907d8d5dcf2df0ae80cd896535d51730fc48c254be1"
+  },
+  {
+    "path": "paperagent_server/legal/query_plan.py",
+    "before_sha256": null,
+    "after_sha256": "ae8ac48a99c42f079e7775aca586a51ceca434c60d1cf27f603576f0bc892633"
+  },
+  {
+    "path": "paperagent_server/legal/retrieval.py",
+    "before_sha256": "2edda7ed149f111e3df4a18c043e92831f297c134e4fb94da67aba11e65f4389",
+    "after_sha256": "7fa4f9ddfb6b6a98880f9ed7cf766ddb587d335a63abffbfba02cc17079979a0"
+  },
+  {
+    "path": "paperagent_server/legal/temporal.py",
+    "before_sha256": "7850961cd307d6c1a5494568d54cae9cd3cab2a761aa6adb34c9b4a57ae6902b",
+    "after_sha256": "8265dcc4f5b12d661c7b49ea1b2129e547404f2e99458bec51cc6713e1550a54"
+  },
+  {
+    "path": "paperagent_server/pipeline.py",
+    "before_sha256": "a4104aeed6b81098d6a07d0e7d5ca2d8db5fc3879978d425e52963d3a249d33c",
+    "after_sha256": "2332d6b30e9b767978bf3d9745c1f2fb1a52cad7ca47c82044b200b496a6749a"
+  },
+  {
+    "path": "paperagent_server/retrieval.py",
+    "before_sha256": "c6c363a976fdd7b575d3d9c48c0b3268f077d26d11488b23c96717256824009f",
+    "after_sha256": "0b25282ce74be6f707e8c227e19281df81d16ac2f8b421953d9a8607684af02b"
+  },
+  {
+    "path": "paperagent_server/retrieval_passages.py",
+    "before_sha256": null,
+    "after_sha256": "2c0b74e4e903caf5c88294c25cae38ea6906522a4c55da6d9cd7734bce672aef"
+  },
+  {
+    "path": "paperagent_server/retrieval_runtime.py",
+    "before_sha256": "e8b8b9d83ea2043e51896ff16fd479108b1414fca774348ca08571b7c96ea6f6",
+    "after_sha256": "ea36733877620eb26c363fb87ee798a904efad8c85536721cd3751d5aa87154d"
+  },
+  {
+    "path": "paperagent_server/runs.py",
+    "before_sha256": "556c078e0cc21a0556a4b6e2080d85006ae399308e5c3c653d781ee37d559b49",
+    "after_sha256": "e844c686bb7cc128a0f88ada760d66fadf818c8c4e4010b27f55ba10db9bf6b9"
+  },
+  {
+    "path": "paperagent_server/runstate.py",
+    "before_sha256": "971de90b8cb4bc97c74b0e0e4158cf1fc53ada18de2ecba3cbfa5e6372f18619",
+    "after_sha256": "a7041f00cefba2e69bba109caebc8213e1253d12e8697f64bd2da1def790b9cc"
+  },
+  {
+    "path": "paperagent_server/semantic_audit.py",
+    "before_sha256": "23d2e727b1f1f36fc8d3a8cd45f749faee26ccf0f9907d64c5de73e4ea797c7c",
+    "after_sha256": "eea13cbbf8984c3ffd73cb90c0f6e570934910cf1e3951bcc7cdeb8d3a40a557"
+  },
+  {
+    "path": "paperagent_server/semantic_review.py",
+    "before_sha256": null,
+    "after_sha256": "282e5156fb8bbae3eae432a92d70f027ae430d2ff13135da1eaa6ba6390143bd"
+  }
+]

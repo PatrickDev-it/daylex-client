@@ -1,0 +1,1 @@
+{"environment_backup": "/opt/paperagent/api-backups/api.env.20261104T163032Z", "settings": {"PAPERAGENT_RETRIEVAL_URL": "http://127.0.0.1:8086", "PAPERAGENT_RETRIEVAL_MODE": "dense", "PAPERAGENT_CASE_RETRIEVAL_MODE": "rrf"}, "rollout": "API source installed; rollback directory: /opt/paperagent/api-backups/paperagent_server.20261104T163032Z\n", "stderr": ""}

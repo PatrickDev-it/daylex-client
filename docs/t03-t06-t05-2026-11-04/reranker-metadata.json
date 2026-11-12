@@ -1,0 +1,303 @@
+{
+  "_id": "629722f365c0fc78a71df16b",
+  "id": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+  "private": false,
+  "pipeline_tag": "text-ranking",
+  "library_name": "sentence-transformers",
+  "tags": [
+    "sentence-transformers",
+    "pytorch",
+    "onnx",
+    "safetensors",
+    "openvino",
+    "xlm-roberta",
+    "text-classification",
+    "transformers",
+    "text-ranking",
+    "en",
+    "ar",
+    "zh",
+    "nl",
+    "fr",
+    "de",
+    "hi",
+    "in",
+    "it",
+    "ja",
+    "pt",
+    "ru",
+    "es",
+    "vi",
+    "multilingual",
+    "dataset:unicamp-dl/mmarco",
+    "base_model:nreimers/mMiniLMv2-L12-H384-distilled-from-XLMR-Large",
+    "base_model:quantized:nreimers/mMiniLMv2-L12-H384-distilled-from-XLMR-Large",
+    "license:apache-2.0",
+    "text-embeddings-inference",
+    "endpoints_compatible",
+    "deploy:azure",
+    "region:us"
+  ],
+  "downloads": 1289243,
+  "likes": 98,
+  "modelId": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+  "author": "cross-encoder",
+  "sha": "1427fd652930e4ba29e8149678df786c240d8825",
+  "lastModified": "2025-04-15T08:03:02.000Z",
+  "gated": false,
+  "disabled": false,
+  "mask_token": "<mask>",
+  "widgetData": [
+    {
+      "query": "Which planet is known as the Red Planet?",
+      "texts": [
+        "Venus is often called Earth's twin because of its similar size and proximity.",
+        "Mars, known for its reddish appearance, is often referred to as the Red Planet.",
+        "Jupiter, the largest planet in our solar system, has a prominent red spot.",
+        "Saturn, famous for its rings, is sometimes mistaken for the Red Planet."
+      ]
+    }
+  ],
+  "model-index": null,
+  "config": {
+    "architectures": [
+      "XLMRobertaForSequenceClassification"
+    ],
+    "model_type": "xlm-roberta",
+    "tokenizer_config": {
+      "bos_token": "<s>",
+      "eos_token": "</s>",
+      "sep_token": "</s>",
+      "cls_token": "<s>",
+      "unk_token": "<unk>",
+      "pad_token": "<pad>",
+      "mask_token": {
+        "content": "<mask>",
+        "single_word": false,
+        "lstrip": true,
+        "rstrip": false,
+        "normalized": true,
+        "__type": "AddedToken"
+      }
+    }
+  },
+  "cardData": {
+    "license": "apache-2.0",
+    "language": [
+      "en",
+      "ar",
+      "zh",
+      "nl",
+      "fr",
+      "de",
+      "hi",
+      "in",
+      "it",
+      "ja",
+      "pt",
+      "ru",
+      "es",
+      "vi",
+      "multilingual"
+    ],
+    "datasets": [
+      "unicamp-dl/mmarco"
+    ],
+    "base_model": [
+      "nreimers/mMiniLMv2-L12-H384-distilled-from-XLMR-Large"
+    ],
+    "pipeline_tag": "text-ranking",
+    "library_name": "sentence-transformers",
+    "tags": [
+      "transformers"
+    ]
+  },
+  "transformersInfo": {
+    "auto_model": "AutoModelForSequenceClassification",
+    "pipeline_tag": "text-classification",
+    "processor": "AutoTokenizer"
+  },
+  "siblings": [
+    {
+      "rfilename": ".gitattributes"
+    },
+    {
+      "rfilename": "README.md"
+    },
+    {
+      "rfilename": "config.json"
+    },
+    {
+      "rfilename": "model.safetensors"
+    },
+    {
+      "rfilename": "onnx/model.onnx"
+    },
+    {
+      "rfilename": "onnx/model_O1.onnx"
+    },
+    {
+      "rfilename": "onnx/model_O2.onnx"
+    },
+    {
+      "rfilename": "onnx/model_O3.onnx"
+    },
+    {
+      "rfilename": "onnx/model_O4.onnx"
+    },
+    {
+      "rfilename": "onnx/model_qint8_arm64.onnx"
+    },
+    {
+      "rfilename": "onnx/model_qint8_avx512.onnx"
+    },
+    {
+      "rfilename": "onnx/model_qint8_avx512_vnni.onnx"
+    },
+    {
+      "rfilename": "onnx/model_quint8_avx2.onnx"
+    },
+    {
+      "rfilename": "openvino/openvino_model.bin"
+    },
+    {
+      "rfilename": "openvino/openvino_model.xml"
+    },
+    {
+      "rfilename": "openvino/openvino_model_qint8_quantized.bin"
+    },
+    {
+      "rfilename": "openvino/openvino_model_qint8_quantized.xml"
+    },
+    {
+      "rfilename": "pytorch_model.bin"
+    },
+    {
+      "rfilename": "sentencepiece.bpe.model"
+    },
+    {
+      "rfilename": "special_tokens_map.json"
+    },
+    {
+      "rfilename": "tokenizer.json"
+    },
+    {
+      "rfilename": "tokenizer_config.json"
+    },
+    {
+      "rfilename": "train_script.py"
+    }
+  ],
+  "spaces": [
+    "hakari-bench/leaderboard",
+    "embedl/hfviewer",
+    "sfha/teacher-reviews-rag-advisor",
+    "emanforhelp/model-pulse",
+    "AbdullahKhanSherwani/BlackBox",
+    "trong333tn/chatbotai_rag",
+    "MaksPun/rag-ukraine-history",
+    "tutsai/tuts-rag-service",
+    "douaaelagrari/hr-chatbot-api",
+    "mami-ytu1/ytu-mevzuat-asistani",
+    "hritikm15/kcc-agri",
+    "Vanelleayonta/svia-diif-beac",
+    "kgueye001/african-health-qa",
+    "sarah-dogbo/chatbot-otr",
+    "NeoMatrixCoder/hindifinragdemo",
+    "kgueye001/service-public-resolver",
+    "Muhalmutaz/tafsir_alsidi",
+    "Muhalmutaz/tafsir",
+    "Muhalmutaz/mokhtasar",
+    "gercovv/cross-encoder-mmarco-mMiniLMv2-L12-H384-v1",
+    "clarin-knext/IR-Demo",
+    "retailcrmservices/omnidesk-ai-test",
+    "Prabu17/askmydocs",
+    "Rom89823974978/MDA",
+    "AlekseyV/reranker",
+    "sundaram22times/recommendation",
+    "NikhilPatil/first_app",
+    "amirulhazym/multilingual-auracart-ai-assistant",
+    "Nikhil0702/Banana_Disease_Diagnosis_and_Recommendation",
+    "NikhilPatil/Banana_disease_prediction",
+    "minh9972t12/chatbot_test",
+    "darkisz/duna-chatbot-backend",
+    "minhvtt/ChatbotRAG",
+    "Esracevik01/jira-duplicate-detection",
+    "MathieuGAL/NOVA_API",
+    "towardsinnovationlab/Advanced_RAG",
+    "Abdelrahman-a99/nu-policy-rag",
+    "liliana07/rag-lab-demo",
+    "musk12/Hindi-GPT-model-built-from-scratch",
+    "tylv/legal_ai_ND13",
+    "haneefAstrumai/funtionmed_clinic",
+    "iliesaya/cest-pas-sorcier-search",
+    "adedaran/rag-bible",
+    "matin44/elprokan_rag",
+    "bharathi212/tamil-rag-system",
+    "TomacGonz/fintech-coop-api",
+    "Abdelrahman-a99/Bayyinah-RAG",
+    "ilsaf4ik/matching_project",
+    "omarashraf13456/URDU_MEDICAL_RAG",
+    "passagernoir/recofilms",
+    "paulopestana/admitad-docs-assistant",
+    "danielvia11/aerosearch-backend",
+    "diptidhawade/NoteScanner",
+    "ShuaGC/api-rag",
+    "Anishss333/hindi_chatbot",
+    "ZhangNguyen/Legislation_GraphRag",
+    "javipinochet02/tesis-srl-tutor-demo",
+    "amjad0099/basira-backend",
+    "tadashiroo/rag-pt-backend",
+    "antonio2402/LEILA_semsearch_demo",
+    "raniabls/vpos",
+    "itsmar1/Moroccan-Legal-Assistant-RAG",
+    "ikram786786/quran-rag-mobile-2026",
+    "kamado01tanjiro/Docu_Verse",
+    "catalinbutacu/med-assist",
+    "kone0122/assistant-blue-gen",
+    "ntthanh0307/vimedaqa-chatbot-final",
+    "dimashisenov/vest_rag",
+    "Omar10lfc/smart-lecture-assistant-arabic",
+    "tokakhaled24/LexAI",
+    "Datack/My_App_Datack",
+    "christbcd/hackathon-m2",
+    "Pavlishenku/st1-assistant",
+    "Pavlishenku/gmsh-assistant",
+    "Pavlishenku/assistant-pcp",
+    "Pavlishenku/assistant-eurocodes",
+    "lorelarocca2001/guida-castello-aci",
+    "Pavlishenku/PCP-Assistant-v2",
+    "Pavlishenku/PCP-Assistant-v3",
+    "Pavlishenku/PCP-Assistant-v4",
+    "Gungrade/ai_bot",
+    "ervua/nlp-project",
+    "NextNeural/NINA",
+    "sewar23/HR-AI-Assistant-API",
+    "fdsafd4555/campus-rag-backend",
+    "Sulamith/kmu-chatbot-demo",
+    "suleyman42/mahiks-tr",
+    "ntthanh0307/vimedaqa-medical-chatbot",
+    "gonzalonao/boe-rag-assistant",
+    "NextNeural/IRIS",
+    "AlixJabda/BAV_KI",
+    "hunglecr111/documind-ai",
+    "Ryqn/amf-rag-agent",
+    "riezqidr/ResearchRAG",
+    "VL-in/Assistente-de-Laboratorio",
+    "Mostafatta/MedbridgeAI",
+    "appollon13/aerofix-ai",
+    "cksleigen/sangsangfinder",
+    "Suyixx/hikam-chatbot-backend",
+    "isaacola10/berean"
+  ],
+  "createdAt": "2022-06-01T08:27:31.000Z",
+  "safetensors": {
+    "parameters": {
+      "I64": 514,
+      "F32": 117641089
+    },
+    "total": 117641603
+  },
+  "inference": "warm",
+  "usedStorage": 4396370528
+}

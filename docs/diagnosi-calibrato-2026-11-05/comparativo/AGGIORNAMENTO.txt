@@ -1,0 +1,34 @@
+AGGIORNAMENTO CONFRONTO SETTE VARIANTI — 05/11/26, 14:10:10 (Europe/Paris)
+
+Stato verificato: controller, guardia, modello, API e valutatore laboratorio attivi.
+Produzione API/LLM inattiva; nessun screen-error.json presente; nessun processo riavviato.
+Completati 31/1344 casi (2.31% del confronto), tutti Q3.
+Q3: 27/31 superati (87.10%), zero eccezioni registrate.
+Media per caso 30.53 s; mediana 17.84 s.
+Questo è un tasso provvisorio di superamento del verificatore sintetico, non accuratezza giuridica certificata.
+Campione parziale: 6/32 aree, 15/16 settori; nessuna graduatoria di accuratezza fra varianti disponibile.
+
+Velocità pilota sintetico: 2048 token in ingresso, 32 generati, un solo slot da32768.
+Variante | token generati al secondo
+original-iq3 | 31.78
+ud-iq4_xs | 27.00
+ud-q4_k_m | 14.95
+ud-q5_k_m | 6.73
+ud-q6_k | 5.17
+ud-q6_k_l | 4.13
+q8-reference | 2.85
+
+Stima residua Q3: 83 minuti, se le aree successive hanno tempi simili.
+Metodo: media osservata distinta per ciascuno dei12flussi, moltiplicata per16casi perflusso, meno tempo già eseguito.
+Proiezioni del confronto totale a parità di lavoro: 35.0 ore scalando il tempo del pilota; 56.0 ore scalando la sola generazione.
+NON sono estremi di un intervallo di confidenza né una scadenza garantita.
+Lunghezza delle risposte, riparazioni, tempi degli strumenti e timeout API possono cambiare sostanzialmente il lavoro.
+I timeout possono abbreviare una prova proprio perché la fanno fallire: velocità e qualità vanno lette insieme.
+Ricalcolare la stima al completamento Q3 e durante IQ4 con campioni abbinati; non estrapolare il successo del Q3.
+
+Vincolo operativo da riesaminare prima della scadenza
+Controller con RuntimeMaxSec108000 (30ore); guardia attuale sleep129600 (36ore).
+La proiezione teorica può superare questa finestra: non promettere completamento continuo in35–56ore senza prosecuzione protetta.
+Prima della scadenza occorre valutare i tempi reali e predisporre prosecuzione verificabile senza interrompere un caso o mescolare tentativi.
+In questa lettura non sono stati cambiati processo sano, criteri, casi, timeout né dipendenze congelate.
+Produzione resta spenta anche al termine del confronto.

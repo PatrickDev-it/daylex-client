@@ -1,0 +1,9 @@
+API source installed; rollback directory: /opt/paperagent/api-backups/paperagent_server.20261104T152032Z
+
+03e7ae31b200075a174522d7d1081bb4e4b1087b87f641024c63fa7b48fe1b0c {'acts': 122, 'articles': 21064, 'rulings': 5099, 'gaps': 0}
+c8b82bb838ec592311f6796042ff70a18a4ccb864374727c1e9585dfee70a653 {'acts': 122, 'articles': 21064, 'rulings': 5099, 'gaps': 0}
+{"changed": true, "sha256": "58e8d8ee10297619f5077dd5399e86566f7378de105787ad06adbd2fede8fa3b", "release_id": "03e7ae31b200075a174522d7d1081bb4e4b1087b87f641024c63fa7b48fe1b0c", "previous": "/opt/paperagent/ingestion/t03-20261104/published/8208d69b0bbbd273abb207690c53cc529c2434a9352c528ba4469e488fb90d66.sqlite", "activation": "restart API readers after publication"}
+{"health": {"ok": true, "model": "qwen3.8-27b", "version": "0.1.0", "source": "32e1d80d8258", "llmBuild": "b1-7fe450e", "ctxPerSlot": 32768, "protocolVersion": 1, "inFlightRequests": 0, "activeRuns": 0, "generating": 0, "queued": 0, "slots": 4, "legalSources": true, "legalBuiltAt": "2026-11-04T15:17:29+00:00", "languageBias": 106251, "intentGate": "enforce", "webSearch": "duckduckgo", "documentReviewConfigured": true, "intentModel": "qwen3.8-27b", "intentIsolated": false, "readingWorkflow": true}, "release_id": "03e7ae31b200075a174522d7d1081bb4e4b1087b87f641024c63fa7b48fe1b0c", "lookup": "ok"}
+legal corpus activated: 03e7ae31b200075a174522d7d1081bb4e4b1087b87f641024c63fa7b48fe1b0c; rollback generation: c8b82bb838ec592311f6796042ff70a18a4ccb864374727c1e9585dfee70a653
+
+T03 deployed

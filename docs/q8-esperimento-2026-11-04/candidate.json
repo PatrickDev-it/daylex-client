@@ -1,0 +1,8 @@
+{
+  "path": "/srv/paperagent/experiments/q8-20261104/Qwen3.8-27B-Daylex-Mixed.gguf",
+  "bytes": 14622018592,
+  "sha256": "e6c2bed54d9e018f4445bb835f582a6eaf721b446f7f96684185fe086ca0736d",
+  "source_sha256": "a680f44a06920e5d689774823782006aa3acc8db95750323373b24139b67e348",
+  "imatrix_sha256": "7ddd95d6b1d4b391b507767d7ac850456df611aba4377037be3413ae245d887b",
+  "calibration_sha256": "796480ef1e3f187f7c9195c0a6bc15230b83ce034e953740dbdd4dd1d32d1122"
+}

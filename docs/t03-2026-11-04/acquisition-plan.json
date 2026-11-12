@@ -1,0 +1,256 @@
+[
+  {
+    "source": "normattiva-api",
+    "spec": {
+      "mode": "article",
+      "parser": 1,
+      "key": "L. 742/1969",
+      "urn": "urn:nir:stato:legge:1969-10-07;742",
+      "num": "1",
+      "as_of": "2014-07-31"
+    }
+  },
+  {
+    "source": "normattiva-api",
+    "spec": {
+      "mode": "article",
+      "parser": 1,
+      "key": "L. 742/1969",
+      "urn": "urn:nir:stato:legge:1969-10-07;742",
+      "num": "1",
+      "as_of": "2014-11-11"
+    }
+  },
+  {
+    "source": "normattiva-api",
+    "spec": {
+      "mode": "article",
+      "parser": 1,
+      "key": "L. 742/1969",
+      "urn": "urn:nir:stato:legge:1969-10-07;742",
+      "num": "1",
+      "as_of": "2015-01-01"
+    }
+  },
+  {
+    "source": "normattiva-api",
+    "spec": {
+      "mode": "article",
+      "parser": 1,
+      "key": "L. 742/1969",
+      "urn": "urn:nir:stato:legge:1969-10-07;742",
+      "num": "1",
+      "as_of": "2026-11-04"
+    }
+  },
+  {
+    "source": "normattiva-api",
+    "spec": {
+      "mode": "article",
+      "parser": 1,
+      "key": "L. 742/1969",
+      "urn": "urn:nir:stato:legge:1969-10-07;742",
+      "num": "3",
+      "as_of": "2026-11-04"
+    }
+  },
+  {
+    "source": "normattiva-api",
+    "spec": {
+      "mode": "article",
+      "parser": 1,
+      "key": "D.L. 132/2014",
+      "urn": "urn:nir:stato:decreto.legge:2014-09-12;132",
+      "num": "16",
+      "as_of": "2014-11-11"
+    }
+  },
+  {
+    "source": "normattiva-api",
+    "spec": {
+      "mode": "article",
+      "parser": 1,
+      "key": "D.L. 132/2014",
+      "urn": "urn:nir:stato:decreto.legge:2014-09-12;132",
+      "num": "16",
+      "as_of": "2026-11-04"
+    }
+  },
+  {
+    "source": "normattiva-api",
+    "spec": {
+      "mode": "article",
+      "parser": 1,
+      "key": "D.Lgs. 149/2022",
+      "urn": "urn:nir:stato:decreto.legislativo:2022-10-10;149",
+      "num": "35",
+      "as_of": "2023-03-01"
+    }
+  },
+  {
+    "source": "normattiva-api",
+    "spec": {
+      "mode": "article",
+      "parser": 1,
+      "key": "D.Lgs. 149/2022",
+      "urn": "urn:nir:stato:decreto.legislativo:2022-10-10;149",
+      "num": "35",
+      "as_of": "2026-11-04"
+    }
+  },
+  {
+    "source": "normattiva-api",
+    "spec": {
+      "mode": "article",
+      "parser": 1,
+      "key": "D.Lgs. 50/2016",
+      "urn": "urn:nir:stato:decreto.legislativo:2016-04-18;50",
+      "num": "1",
+      "as_of": "2020-01-01"
+    }
+  },
+  {
+    "source": "normattiva-api",
+    "spec": {
+      "mode": "article",
+      "parser": 1,
+      "key": "D.Lgs. 50/2016",
+      "urn": "urn:nir:stato:decreto.legislativo:2016-04-18;50",
+      "num": "1",
+      "as_of": "2026-11-04"
+    }
+  },
+  {
+    "source": "normattiva-api",
+    "spec": {
+      "mode": "article",
+      "parser": 1,
+      "key": "D.Lgs. 36/2023",
+      "urn": "urn:nir:stato:decreto.legislativo:2023-03-31;36",
+      "num": "226",
+      "as_of": "2026-11-04",
+      "published_on": "2023-03-31"
+    }
+  },
+  {
+    "source": "normattiva-api",
+    "spec": {
+      "mode": "article",
+      "parser": 1,
+      "key": "c.p.c.",
+      "urn": "urn:nir:stato:regio.decreto:1940-10-28;1443:1",
+      "num": "155",
+      "as_of": "2020-01-01"
+    }
+  },
+  {
+    "source": "normattiva-api",
+    "spec": {
+      "mode": "article",
+      "parser": 1,
+      "key": "c.p.c.",
+      "urn": "urn:nir:stato:regio.decreto:1940-10-28;1443:1",
+      "num": "155",
+      "as_of": "2023-03-01"
+    }
+  },
+  {
+    "source": "normattiva-api",
+    "spec": {
+      "mode": "article",
+      "parser": 1,
+      "key": "c.p.c.",
+      "urn": "urn:nir:stato:regio.decreto:1940-10-28;1443:1",
+      "num": "155",
+      "as_of": "2026-11-04"
+    }
+  },
+  {
+    "source": "normattiva-api",
+    "spec": {
+      "mode": "article",
+      "parser": 1,
+      "key": "c.p.c.",
+      "urn": "urn:nir:stato:regio.decreto:1940-10-28;1443:1",
+      "num": "183",
+      "as_of": "2020-01-01"
+    }
+  },
+  {
+    "source": "normattiva-api",
+    "spec": {
+      "mode": "article",
+      "parser": 1,
+      "key": "c.p.c.",
+      "urn": "urn:nir:stato:regio.decreto:1940-10-28;1443:1",
+      "num": "183",
+      "as_of": "2023-03-01"
+    }
+  },
+  {
+    "source": "normattiva-api",
+    "spec": {
+      "mode": "article",
+      "parser": 1,
+      "key": "c.p.c.",
+      "urn": "urn:nir:stato:regio.decreto:1940-10-28;1443:1",
+      "num": "183",
+      "as_of": "2026-11-04"
+    }
+  },
+  {
+    "source": "normattiva-api",
+    "spec": {
+      "mode": "article",
+      "parser": 1,
+      "key": "c.p.c.",
+      "urn": "urn:nir:stato:regio.decreto:1940-10-28;1443:1",
+      "num": "641",
+      "as_of": "2020-01-01"
+    }
+  },
+  {
+    "source": "normattiva-api",
+    "spec": {
+      "mode": "article",
+      "parser": 1,
+      "key": "c.p.c.",
+      "urn": "urn:nir:stato:regio.decreto:1940-10-28;1443:1",
+      "num": "641",
+      "as_of": "2023-03-01"
+    }
+  },
+  {
+    "source": "normattiva-api",
+    "spec": {
+      "mode": "article",
+      "parser": 1,
+      "key": "c.p.c.",
+      "urn": "urn:nir:stato:regio.decreto:1940-10-28;1443:1",
+      "num": "641",
+      "as_of": "2026-11-04"
+    }
+  },
+  {
+    "source": "normattiva-api",
+    "spec": {
+      "mode": "article",
+      "parser": 1,
+      "key": "L. 151/2025",
+      "urn": "urn:nir:stato:legge:2025-10-08;151",
+      "num": "1",
+      "as_of": "2026-11-04"
+    }
+  },
+  {
+    "source": "normattiva-api",
+    "spec": {
+      "mode": "article",
+      "parser": 1,
+      "key": "L. 69/2009",
+      "urn": "urn:nir:stato:legge:2009-06-18;69",
+      "num": "58",
+      "as_of": "2026-11-04"
+    }
+  }
+]

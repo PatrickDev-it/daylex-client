@@ -1,0 +1,336 @@
+{
+  "baseline": {
+    "n": 32,
+    "verified": 30,
+    "all_consistent": true,
+    "cases": [
+      {
+        "id": "contratti-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "credito-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "responsabilita-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "famiglia-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "successioni-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "immobili-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "locazioni-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "lavoro-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "previdenza-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "societario-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "crisi-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "bancario-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "finanziario-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "assicurativo-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "tributario-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "amministrativo-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "appalti-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "urbanistica-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "ambiente-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "penale-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "penale_impresa-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "privacy-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "proprieta_intellettuale-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "concorrenza-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "consumatori-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "sanitario-citation",
+        "recorded": false,
+        "recomputed": false
+      },
+      {
+        "id": "immigrazione-citation",
+        "recorded": false,
+        "recomputed": false
+      },
+      {
+        "id": "internazionale-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "trasporti-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "agrario-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "sport_terzosettore-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "processuale-citation",
+        "recorded": true,
+        "recomputed": true
+      }
+    ]
+  },
+  "candidate": {
+    "n": 32,
+    "verified": 31,
+    "all_consistent": true,
+    "cases": [
+      {
+        "id": "contratti-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "credito-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "responsabilita-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "famiglia-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "successioni-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "immobili-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "locazioni-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "lavoro-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "previdenza-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "societario-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "crisi-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "bancario-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "finanziario-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "assicurativo-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "tributario-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "amministrativo-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "appalti-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "urbanistica-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "ambiente-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "penale-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "penale_impresa-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "privacy-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "proprieta_intellettuale-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "concorrenza-citation",
+        "recorded": false,
+        "recomputed": false
+      },
+      {
+        "id": "consumatori-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "sanitario-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "immigrazione-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "internazionale-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "trasporti-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "agrario-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "sport_terzosettore-citation",
+        "recorded": true,
+        "recomputed": true
+      },
+      {
+        "id": "processuale-citation",
+        "recorded": true,
+        "recomputed": true
+      }
+    ]
+  }
+}

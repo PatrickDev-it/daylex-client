@@ -1,0 +1,29 @@
+DAYLEX — VERIFICA DELLA PRODUZIONE
+2 novembre 2026, ore 14:11 Europe/Paris
+
+Esito: tutti i controlli superati. Nessuna implementazione server completata manca in produzione.
+Endpoint verificato: https://api.daylex.it
+Codice del processo attivo: 89d4b6566dbb.
+
+Confrontati SHA256 di tutti i 54 file del pacchetto API: nessuna differenza,
+nessun file mancante o aggiuntivo rispetto al codice locale.
+Confrontata anche l'impronta del codice caricata dal processo in esecuzione.
+Configurazione effettiva del processo e unità systemd coerenti con il repository.
+Servizi API e modello attivi; fonti giuridiche abilitate.
+Nessuna modifica o riaccensione dei servizi è stata necessaria.
+
+Test sull'API pubblica:
+- Chat: risposta corretta sui dati sintetici, stato conciso, nessun dettaglio tecnico esposto.
+  Prima attività a 0,17 secondi; risposta finale a 10,2 secondi in questa singola verifica.
+- Fonti: pagina 2 corretta, originale PDF identico, chiave obbligatoria,
+  cache privata e documento indisponibile dopo la cancellazione del solo caso sintetico.
+
+Interfaccia: Windows 0.1.0+5 già pubblicata. Verificate firma del manifesto,
+versione, dimensione e SHA256 dell'intero archivio disponibile via HTTPS.
+Le modifiche grafiche richiedono l'aggiornamento dell'app: il solo server non modifica un client precedente.
+Il giudice semantico sperimentale è presente nel codice ma resta in modalità off, come deciso in precedenza.
+Questa verifica non attiva automatismi semantici ancora non validati.
+
+Verifica ripetibile: da paper_agent_server, python scripts/verify_production.py.
+Evidenze: evals/out/production-verification.json,
+evals/out/production-source-recheck.json, evals/out/production-chat-recheck.json.

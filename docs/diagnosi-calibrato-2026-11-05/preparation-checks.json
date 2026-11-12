@@ -1,0 +1,39 @@
+{
+  "download_count": 5,
+  "download_bytes": 96666393120,
+  "hashes_match": true,
+  "headers_compatible_variants": 8,
+  "screening_cases": 192,
+  "screening_hash": "e339170e15cc8e9ff76adc90e0881891f97c0ed71edf37f1a0e79a128812ec44",
+  "placement_tests": {
+    "command": "ssh gpu env PYTHONPATH=/tmp/daylex-qseries-code /opt/paperagent/api/venv/bin/python -m unittest discover -s /tmp/daylex-qseries-code/tests -v",
+    "result": "6 tests passed"
+  },
+  "lint": {
+    "command": "ruff check deploy/qseries_download.py deploy/qseries_place.py tests/test_qseries_place.py",
+    "result": "All checks passed"
+  },
+  "production_changes": false,
+  "inference_started": false,
+  "screening_server_hash_verified": true,
+  "full_cases_server_hash_verified": true,
+  "legal_corpus_unchanged": true,
+  "public_health_verified": true,
+  "final_server_verification": {
+    "placement_complete": true,
+    "seven_models": true,
+    "all_hashes": true,
+    "all_on_first_nvme": true,
+    "original_production": true,
+    "api_active": true,
+    "llm_active": true,
+    "copy_inactive": true,
+    "download_inactive": true,
+    "public_healthy": true,
+    "legal_unchanged": true,
+    "cases_unchanged": true,
+    "screening_unchanged": true,
+    "five_models_placed": true
+  },
+  "final_verified_at": "2026-11-05T12:15:37.727049+00:00"
+}

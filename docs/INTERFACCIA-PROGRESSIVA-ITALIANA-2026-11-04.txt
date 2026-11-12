@@ -1,0 +1,64 @@
+INTERFACCIA PROGRESSIVA E ITALIANA — 4 NOVEMBRE 2026
+
+Esito
+Windows 0.1.0+13 pubblicata nel canale di aggiornamento firmato; API c02071dfa9b5 attiva.
+Modello, pesi, corpus, indice di recupero e criteri giuridici invariati.
+Sorgenti macOS allineati, inclusi 53 titoli del menu nativo; binario Mac non compilato né pubblicato.
+
+Cambiamento per l’utente
+L’avvio compare immediatamente nella conversazione. La scheda mantiene stato corrente, tempo trascorso e passaggi espandibili.
+Preparazione, lettura, redazione, confronto e verifiche vengono aggiornati dagli eventi effettivi dell’API.
+La scrittura pubblica conteggi ogni 50 parole; non mostra bozze non approvate né ragionamenti interni.
+Ogni operazione eseguita mostra la ricevuta e, per le modifiche, il confronto fra le versioni della pagina.
+Il compositore conserva l’attività corrente anche quando il dettaglio del turno è fuori dalla porzione visibile.
+Le conversazioni hanno stato indipendente; i battiti interni non cancellano l’ultimo dettaglio operativo.
+Errore e interruzione sono distinti dalla conclusione. Il testo parziale smette di apparire in elaborazione dopo un arresto.
+Al riavvio, un’operazione priva di ricevuta conclusiva mostra «Esito da verificare»: non si presume che non sia avvenuta.
+Fonti e riscontri espone affermazioni, passaggi, voce, versione e collegamenti agli originali del proprio fascicolo.
+Un collegamento strutturalmente rintracciabile non diventa una certificazione della conclusione giuridica.
+Le nuove informazioni sono integrate nel flusso della conversazione e nelle schede delle fonti; non sono stati creati moduli amministrativi separati per ogni endpoint.
+
+Italiano
+554 etichette del catalogo controllate; nessuna occorrenza del vocabolario inglese censito nell’audit.
+Localizzazione dei nomi delle operazioni, degli stati, delle impaginazioni, degli errori e del registro.
+Tradotti i quattro modelli iniziali, i nomi predefiniti e il suffisso dei documenti duplicati.
+La preferenza inglese precedentemente salvata viene normalizzata all’italiano.
+Nomi propri, nomi dei documenti, citazioni e dati tecnici copiabili conservano la forma originale.
+Le istruzioni comuni al modello adottano i nomi italiani dell’interfaccia; non si alterano automaticamente le fonti.
+Le finestre controllate dal sistema operativo possono seguire la lingua del sistema; la verifica nativa Mac resta da eseguire.
+
+Prove
+flutter test: 327 passati; una prova reale separata esclusa dalla suite ordinaria.
+PAPERAGENT_LIVE=1 flutter test test/live_agent_test.dart: passato contro l’API reale.
+python -m pytest -q: 697 passati; un avviso preesistente di Starlette.
+flutter analyze: nessun problema. Ruff: tutti i controlli passati.
+Test dedicati: visibilità prima della conclusione, due conversazioni, arresto, errore di trasporto, archivio e fonti mancanti.
+Test iniziali sul trasporto: due regressioni fallivano quando public_event eliminava i dettagli operativi; dopo la correzione passano.
+Rendering Flutter verificato: 1100×850 chiaro/scuro, 390×844 con testo130%, 760×720 con testo200%; nessun traboccamento rilevato.
+Il rilevatore grafico restituisce []; non sostituisce l’ispezione visiva né dimostra copertura specifica del linguaggio Dart.
+XML macOS analizzato, azioni e identificatori confrontati con l’originale e preservati.
+Compilazione Windows completata; non è stata eseguita una sessione manuale del binario distribuito.
+
+Misura reale, singolo campione
+Avvio dello stato locale: 13ms. Prima modifica applicata: 10.266ms. Primo confronto: 10.268ms.
+Seconda modifica applicata: 13.218ms. Evidenze: 14.355ms. Conclusione: 14.360ms.
+Le modifiche risultano quindi consultabili prima della risposta finale. Non è una stima SLO né una riduzione provata del tempo del modello.
+Un primo campione commerciale è stato respinto dal filtro; conservato in live-commercial-rejected.txt.
+La prova finale usa una memoria difensiva sintetica. Il filtro di ammissione non è stato allentato per ottenere il risultato.
+
+Distribuzione e ripristino
+Windows: daylex-windows-0.1.0-b13.zip, 61.865.428 byte; firma Ed25519 e impronta verificate sul manifesto pubblico.
+SHA256 Windows: c84dd56e23d7129794c25bff5c7c07024128255e29a676618b72a8ab6464d36f.
+macOS sorgenti: Daylex-mac-0.1.0-b13.zip; SHA256 6f88ba7e5266aa43ace6bd7fea53ff24c0f6cd6ada2efd14672b301ece45ee44.
+Canale aggiornamenti: https://api.daylex.it/updates/windows.json. La versione12 intermedia è stata superata dalla13.
+79 sorgenti Python locali coincidono con quelli installati; controllo salute finale senza esecuzioni attive.
+Backup API prima del lavoro: /opt/paperagent/api-backups/paperagent_server.20261104T171655Z, sorgente f772a08e4056.
+Backup immediatamente precedente all’ultimo rilascio: /opt/paperagent/api-backups/paperagent_server.20261104T172447Z.
+Ripristino tramite deploy/rollout-api.sh del pacchetto precedente; nessuna modifica di ambiente, modello o corpus da annullare.
+Manifesto Windows precedente11 conservato in windows-before.json; gli archivi pubblicati restano disponibili.
+Per retrocedere i client già aggiornati occorre una nuova versione firmata con numero crescente: non basta ripubblicare il vecchio numero.
+
+Tracciabilità
+RFC030 e ADR014 in Sinapsi. 51 file modificati, inclusi contratto condiviso e menu Mac.
+Backup originali, confronto dei sorgenti, sorgenti modificati, immagini, risultati e impronte in docs/ui-progressiva-2026-11-04.
+verify_bundle.py verifica le impronte e le condizioni tecniche documentate; non certifica qualità giuridica o copertura universale del modello.

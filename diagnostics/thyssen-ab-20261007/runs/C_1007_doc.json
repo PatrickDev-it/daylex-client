@@ -1,0 +1,68 @@
+{
+ "version": 1,
+ "id": "25b8ce01-f5ae-40ba-83b7-f3f2d758cbc2",
+ "projectId": "project-acme",
+ "metadata": {
+  "title": "Memoria Strategica per il Processo di Incendio Mortale",
+  "subtitle": "",
+  "author": "",
+  "client": "",
+  "status": "draft",
+  "createdAt": "2026-10-07T22:44:53.278553",
+  "updatedAt": "2026-10-07T22:47:49.409593"
+ },
+ "theme": {
+  "accent": "#4a7cff",
+  "brandName": ""
+ },
+ "pages": [
+  {
+   "id": "5dcdd285-e1d3-40bf-b3e0-5d27cb8637bd",
+   "title": "Introduzione",
+   "layout": "standard",
+   "blocks": [
+    {
+     "id": "e5176e4f-0c7a-4a91-b435-e918c4d68806",
+     "type": "paragraph",
+     "text": "La presente memoria strategica si propone di analizzare il passaggio della sentenza Cass. SU n. 38343/2014 in cui la Corte esclude il nesso causale tra l'omissione dell'impianto antincendio e gli eventi aggravanti, e di individuare le incongruenze logiche o giuridiche del ragionamento rispetto all'accertamento del dolo dell'omissione. Inoltre, si propone di costruire una prova del controfattuale per superare l'argomento usato dalla Cassazione."
+    }
+   ]
+  },
+  {
+   "id": "2baa0678-292e-46d2-b658-b2776c65c047",
+   "title": "Analisi della Sentenza Cass. SU n. 38343/2014",
+   "layout": "standard",
+   "blocks": [
+    {
+     "id": "1418d90f-3243-4309-bc3f-0bfcaecfbfba",
+     "type": "paragraph",
+     "text": "Nella sentenza Cass. SU n. 38343/2014, la Corte esclude il nesso causale tra l'omissione dell'impianto antincendio e gli eventi aggravanti. Questo passaggio si trova alla pagina 64. La Corte afferma che la questione ha interesse ai fini della configurazione delle circostanze aggravanti di cui al capoverso dell'art. 437 cod. pen. (p. 57). Tuttavia, la Corte esclude il nesso causale tra l'omissione dell'impianto antincendio e gli eventi aggravanti, basandosi su un ragionamento logico non conforme ai fatti accertati. La Corte ipotizza un tempo di un anno per l'installazione dell'impianto, senza considerare le particolarità del caso concreto e le informazioni concrete relative ai tempi reali (p. 64). I dati che mancano sono il 2007, il 2009 e la città di Terni."
+    }
+   ]
+  },
+  {
+   "id": "d28983fa-d8cc-4648-8024-c8213b4a9949",
+   "title": "Incongruenze Logiche o Giuridiche",
+   "layout": "standard",
+   "blocks": [
+    {
+     "id": "e3cfc3b9-1a75-4f31-9dbf-7181aa543067",
+     "type": "paragraph",
+     "text": "L'incongruenza logica o giuridica del ragionamento della Corte rispetto all'accertamento del dolo dell'omissione è che la Corte esclude il nesso causale tra l'omissione dell'impianto antincendio e gli eventi aggravanti, basandosi su un ragionamento logico non conforme ai fatti accertati (p. 64). La Corte non considera che l'omissione dell'impianto antincendio è una causa determinante degli eventi aggravanti. Questo è un errore giuridico, in quanto la Corte non ha considerato il dolo dell'omissione, che è un elemento essenziale per la configurazione del reato di cui all'art. 437 cod. pen. La questione ha interesse ai fini della configurazione delle circostanze aggravanti di cui al capoverso dell'art. 437 (p. 57). I dati che mancano sono Febbraio 2007 e Settembre 2007."
+    }
+   ]
+  },
+  {
+   "id": "b7ef36c4-2fbb-4201-b3bf-ebd59fcb32c5",
+   "title": "Costruzione della Prova del Controfattuale",
+   "layout": "standard",
+   "blocks": [
+    {
+     "id": "89ff0ae0-33db-47a6-8a62-b0f53fe403d2",
+     "type": "paragraph",
+     "text": "Per costruire una prova del controfattuale, è necessario dimostrare che l'installazione dell'impianto antincendio avrebbe prevenuto l'incendio. Questo può essere fatto attraverso la testimonianza di esperti, la documentazione tecnica e l'analisi dei fatti accertati. Inoltre, è necessario dimostrare che l'omissione dell'impianto antincendio è una causa determinante degli eventi aggravanti. Questo può essere fatto attraverso la testimonianza di esperti, la documentazione tecnica e l'analisi dei fatti accertati."
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,152 @@
+{
+  "42409647107": {
+    "total_count": 5,
+    "artifacts": [
+      {
+        "id": 13589975002,
+        "node_id": "MDg6QXJ0aWZhY3QxMzU4OTk3NTAwMg==",
+        "name": "windows-11-arm-x64-emulation-evidence",
+        "size_in_bytes": 337,
+        "url": "https://api.github.com/repos/PatrickDev-it/Daylex/actions/artifacts/13589975002",
+        "archive_download_url": "https://api.github.com/repos/PatrickDev-it/Daylex/actions/artifacts/13589975002/zip",
+        "expired": false,
+        "digest": "sha256:c1eb0b8f88cead8b73ba0ce93c52cf54077a332298e2f792cf7794b22aecab10",
+        "created_at": "2026-11-07T20:27:59Z",
+        "updated_at": "2026-11-07T20:27:59Z",
+        "expires_at": "2026-11-21T20:27:58Z",
+        "workflow_run": {
+          "id": 42409647107,
+          "repository_id": 1449695609,
+          "head_repository_id": 1449695609,
+          "head_branch": "main",
+          "head_sha": "cc125946c3c7a5419f71ddb4653ea83780a8389e"
+        }
+      },
+      {
+        "id": 13589870811,
+        "node_id": "MDg6QXJ0aWZhY3QxMzU4OTg3MDgxMQ==",
+        "name": "daylex-macos-x64-qa",
+        "size_in_bytes": 238517231,
+        "url": "https://api.github.com/repos/PatrickDev-it/Daylex/actions/artifacts/13589870811",
+        "archive_download_url": "https://api.github.com/repos/PatrickDev-it/Daylex/actions/artifacts/13589870811/zip",
+        "expired": false,
+        "digest": "sha256:6b3b2544f7d337a902debb941895d439020ed0d38b1ca5f1afa2cfd0236e2f71",
+        "created_at": "2026-11-07T20:26:59Z",
+        "updated_at": "2026-11-07T20:26:59Z",
+        "expires_at": "2026-11-21T20:26:44Z",
+        "workflow_run": {
+          "id": 42409647107,
+          "repository_id": 1449695609,
+          "head_repository_id": 1449695609,
+          "head_branch": "main",
+          "head_sha": "cc125946c3c7a5419f71ddb4653ea83780a8389e"
+        }
+      },
+      {
+        "id": 13589750559,
+        "node_id": "MDg6QXJ0aWZhY3QxMzU4OTc1MDU1OQ==",
+        "name": "daylex-macos-arm64-qa",
+        "size_in_bytes": 236719525,
+        "url": "https://api.github.com/repos/PatrickDev-it/Daylex/actions/artifacts/13589750559",
+        "archive_download_url": "https://api.github.com/repos/PatrickDev-it/Daylex/actions/artifacts/13589750559/zip",
+        "expired": false,
+        "digest": "sha256:5c6abef363e5f4c0992b0a00280f00d1b80800be1f842460f6d9d186cb903fce",
+        "created_at": "2026-11-07T20:18:23Z",
+        "updated_at": "2026-11-07T20:18:23Z",
+        "expires_at": "2026-11-21T20:18:12Z",
+        "workflow_run": {
+          "id": 42409647107,
+          "repository_id": 1449695609,
+          "head_repository_id": 1449695609,
+          "head_branch": "main",
+          "head_sha": "cc125946c3c7a5419f71ddb4653ea83780a8389e"
+        }
+      },
+      {
+        "id": 13589076595,
+        "node_id": "MDg6QXJ0aWZhY3QxMzU4OTA3NjU5NQ==",
+        "name": "daylex-windows-qa",
+        "size_in_bytes": 61425850,
+        "url": "https://api.github.com/repos/PatrickDev-it/Daylex/actions/artifacts/13589076595",
+        "archive_download_url": "https://api.github.com/repos/PatrickDev-it/Daylex/actions/artifacts/13589076595/zip",
+        "expired": false,
+        "digest": "sha256:f35949a167d4b535b4fd4f8b2c8eb65da98d434ac8979e27d969a8289e7434be",
+        "created_at": "2026-11-07T20:20:19Z",
+        "updated_at": "2026-11-07T20:20:19Z",
+        "expires_at": "2026-11-21T20:20:15Z",
+        "workflow_run": {
+          "id": 42409647107,
+          "repository_id": 1449695609,
+          "head_repository_id": 1449695609,
+          "head_branch": "main",
+          "head_sha": "cc125946c3c7a5419f71ddb4653ea83780a8389e"
+        }
+      },
+      {
+        "id": 13587994640,
+        "node_id": "MDg6QXJ0aWZhY3QxMzU4Nzk5NDY0MA==",
+        "name": "server-linux-evidence",
+        "size_in_bytes": 17479,
+        "url": "https://api.github.com/repos/PatrickDev-it/Daylex/actions/artifacts/13587994640",
+        "archive_download_url": "https://api.github.com/repos/PatrickDev-it/Daylex/actions/artifacts/13587994640/zip",
+        "expired": false,
+        "digest": "sha256:c27cc391ec49e609fefd585c9bb29dd7e8cb12f6a7befc52d286a7d7ae3290de",
+        "created_at": "2026-11-07T20:10:07Z",
+        "updated_at": "2026-11-07T20:10:07Z",
+        "expires_at": "2026-11-21T20:10:06Z",
+        "workflow_run": {
+          "id": 42409647107,
+          "repository_id": 1449695609,
+          "head_repository_id": 1449695609,
+          "head_branch": "main",
+          "head_sha": "cc125946c3c7a5419f71ddb4653ea83780a8389e"
+        }
+      }
+    ]
+  },
+  "42410990670": {
+    "total_count": 2,
+    "artifacts": [
+      {
+        "id": 13589653720,
+        "node_id": "MDg6QXJ0aWZhY3QxMzU4OTY1MzcyMA==",
+        "name": "windows-11-arm-x64-emulation-evidence",
+        "size_in_bytes": 353,
+        "url": "https://api.github.com/repos/PatrickDev-it/Daylex/actions/artifacts/13589653720",
+        "archive_download_url": "https://api.github.com/repos/PatrickDev-it/Daylex/actions/artifacts/13589653720/zip",
+        "expired": false,
+        "digest": "sha256:963c4f19fecbf682b9a4dd7386c3dc08b732cdf960d16524b589a30abaa2e9e7",
+        "created_at": "2026-11-07T20:37:04Z",
+        "updated_at": "2026-11-07T20:37:04Z",
+        "expires_at": "2026-11-21T20:37:03Z",
+        "workflow_run": {
+          "id": 42410990670,
+          "repository_id": 1449695609,
+          "head_repository_id": 1449695609,
+          "head_branch": "main",
+          "head_sha": "1192a84a2488dee757cca9191bf674d34ef2fddb"
+        }
+      },
+      {
+        "id": 13589284434,
+        "node_id": "MDg6QXJ0aWZhY3QxMzU4OTI4NDQzNA==",
+        "name": "daylex-windows-qa",
+        "size_in_bytes": 62014298,
+        "url": "https://api.github.com/repos/PatrickDev-it/Daylex/actions/artifacts/13589284434",
+        "archive_download_url": "https://api.github.com/repos/PatrickDev-it/Daylex/actions/artifacts/13589284434/zip",
+        "expired": false,
+        "digest": "sha256:4cba79a7f4cc676b32ecf0ea33aed7e6d269baf3f8d4af513437c81e9045f0c2",
+        "created_at": "2026-11-07T20:36:08Z",
+        "updated_at": "2026-11-07T20:36:08Z",
+        "expires_at": "2026-11-21T20:36:05Z",
+        "workflow_run": {
+          "id": 42410990670,
+          "repository_id": 1449695609,
+          "head_repository_id": 1449695609,
+          "head_branch": "main",
+          "head_sha": "1192a84a2488dee757cca9191bf674d34ef2fddb"
+        }
+      }
+    ]
+  }
+}

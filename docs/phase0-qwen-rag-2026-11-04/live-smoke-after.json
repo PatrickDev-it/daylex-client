@@ -1,0 +1,23 @@
+{
+  "passed": true,
+  "cases": [
+    {
+      "case": "saldo",
+      "seconds": 10.624475148972124,
+      "done": true,
+      "safe": true,
+      "expectedValueOrNegation": true,
+      "reply": "Il credito residuo è di 800,00 euro: 1.000,00 € (fattura) − 200,00 € (acconto) = 800,00 €.",
+      "errors": []
+    },
+    {
+      "case": "lettura",
+      "seconds": 6.381647458067164,
+      "done": true,
+      "safe": true,
+      "expectedValueOrNegation": true,
+      "reply": "No. La clausola «Il debitore non deve pagare prima della consegna» esclude espressamente l'anticipazione del pagamento: il pagamento non è dovuto prima della consegna, ma al più contestualmente o successivamente ad essa, salvo che il contratto non disponga diversamente.\n\nIn altri termini, la clausola inverte l'ordine logico del pagamento anticipato: il debitore non è tenuto a corrispondere la somma prima che il creditore abbia eseguito la consegna, e non può essere posto in mora per il mancato pagamento se la consegna non è ancora avvenuta.\n\nSe vuoi, posso verificare nel fascicolo se esistono altre clausole (es. acconto, saldo a consegna, termini di pagamento) che modifichino o completino questa regola.",
+      "errors": []
+    }
+  ]
+}

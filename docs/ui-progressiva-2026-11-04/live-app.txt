@@ -1,0 +1,67 @@
+00:00 +0: loading C:/Users/Patrick/Downloads/Daylex/paper_agent/test/live_agent_test.dart
+00:00 +0: the real agent edits the demo document end to end
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+SCROLL ABORTED: Scroll controller no longer has clients
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+SCROLL ABORTED: Scroll controller no longer has clients
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+request  Usa un’impaginazione curata per la pagina 3 e aggiungi un riquadro con il messaggio chiave.
+status   Esamino la richiesta
+status   Esamino la richiesta
+status   Esamino la richiesta
+tool     Cambio l’impaginazione · pagina 3
+result   Impaginazione aggiornata a pagina 3
+ui       Confronto delle modifiche
+status   Esamino la richiesta
+status   Esamino la richiesta
+tool     Inserisco un blocco · pagina 3
+result   Inserito un blocco a pagina 3
+ui       Confronto delle modifiche
+status   Esamino la richiesta
+text     Ho applicato l'impaginazione curata alla pagina 3 e inserito un riquadro con il messaggio chiave.
+ui       Fonti e riscontri
+done     Esecuzione terminata
+ui       Riepilogo delle modifiche
+change_summary
+evidence
+Ho applicato l'impaginazione curata alla pagina 3 e inserito un riquadro con il messaggio chiave.
+pdf_diff
+Inserisco un blocco · pagina 3
+pdf_diff
+Cambio l’impaginazione · pagina 3
+progress
+Usa un’impaginazione curata per la pagina 3 e aggiungi un riquadro con il messaggio chiave.
+00:14 +1: All tests passed!

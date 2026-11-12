@@ -1,0 +1,24 @@
+{
+  "package": "/opt/paperagent/api",
+  "model": "qwen3.8-27b",
+  "llmBuild": "b1-7fe450e",
+  "tokenization": {
+    "iterations": 25,
+    "chars": 25200,
+    "requests": 25,
+    "consistentCount": true,
+    "tokens": 4209,
+    "coldMs": 18.258603988215327,
+    "warmMedianMs": 6.95874891243875,
+    "warmP95Ms": 7.203422021120787
+  },
+  "literalCheck": {
+    "iterations": 100,
+    "totalMs": 27.965073008090258,
+    "negationAccepted": true
+  },
+  "corpus": {
+    "counts": {"acts": 111, "articles": 18512, "rulings": 5099, "gaps": 0},
+    "verificationMs": 3598.611541092396
+  }
+}

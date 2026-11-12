@@ -1,0 +1,59 @@
+DAYLEX — COLLAUDO E CONFRONTO DELLE SETTE QUANTIZZAZIONI
+Stato: collaudo memoria/ripristino completato; confronto paritario avviato.
+
+Vincolo vigente
+API e LLM di produzione spenti fino alla verticalizzazione italiana agentica giuridica validata.
+Marcatore persistente: /etc/paperagent/production-hold.json; automatic_release=false.
+Drop-in systemd su paperagent-api e paperagent-llm impediscono il riavvio anche automatico.
+Il laboratorio è solo locale, porte 8082 e 8788; nessuna promozione automatica.
+
+Prove concluse
+15 test Linux di isolamento, immutabilità e ripristino: PASS; Ruff: PASS.
+Prova reale: guardia avviata/fermata, protezione temporanea rimossa, avvio produzione respinto.
+Sette varianti: otto controlli memoria ciascuna PASS; audit finale nove controlli PASS.
+Contesto allocato 32768, un solo slot; input sintetico 2048 token e massimo 32 generati.
+Zero swap e OOM osservati; memoria CPU bloccata verificata; margine GPU minimo 1024 MiB rispettato.
+La prova breve non misura accuratezza né carico a contesto pieno.
+
+Variante | livelli GPU | VRAM libera minima MiB | RAM bloccata MiB | generazione token/s pilota
+original-iq3 | 66/66 | 4833 | 397.9 | 31.78
+ud-iq4_xs | 66/66 | 2069 | 521.0 | 27.00
+ud-q4_k_m | 61/66 | 1163 | 1720.8 | 14.95
+ud-q5_k_m | 49/66 | 1261 | 4874.3 | 6.73
+ud-q6_k | 44/66 | 1343 | 6998.8 | 5.17
+ud-q6_k_l | 40/66 | 1227 | 8970.5 | 4.13
+q8-reference | 34/66 | 1455 | 13630.3 | 2.85
+
+Q3 e IQ4 interamente GPU; le varianti superiori usano anche CPU/RAM.
+I token/s sopra derivano da soli 32 token generati: non sono una graduatoria di qualità.
+RAM bloccata indica pagine CPU, non somma dei pesi trasferiti sulla GPU.
+
+Confronto in esecuzione
+Servizio: paperagent-qseries-pipeline; guardia: paperagent-qseries-guard.
+Root: /srv/paperagent/experiments/qseries-20261105/comparativo/screening.
+192 casi identici per variante, totale 1344; 6 per area, 12 per settore, 16 per flusso.
+32 aree e 16 settori a pari priorità; copertura marginale, non tutti gli incroci.
+Modelli dalla stessa revisione Unsloth/Qwen3.8-27B-GGUF; Q6_K_L non è un Q7 nativo.
+Casi, verificatore, API e limiti invariati; errore di contenuto distinto da timeout/trasporto.
+Ogni variante riparte con processo modello fresco; profilo comune con collocazione GPU automatica.
+Nessun caso privato e nessun calcolo fuori dal dedicato; modelli sul primo NVMe.
+I punteggi del nuovo confronto non sono ancora disponibili.
+Sono regressioni sintetiche già note, non gold professionale né prova di specializzazione.
+Finalisti: suite completa 384, casi indipendenti, semi abbinati e carico; riattivazione non automatica.
+
+Immutabilità e incidente di osservabilità
+Primo collaudo Q3 archiviato in validation-attempt-001-logging, con hash e codice.
+Aveva memoria valida ma mancava il numero di livelli GPU nel registro; zero casi di qualità.
+Causa verificata nel runtime 7fe450e: core INFO è TRACE4; default3 non lo mostrava.
+Unica correzione: verbosity4 per tutte le varianti. Ripetizione Q3: 66/66 e tutti i controlli PASS.
+Benchmark-plan resta invariato. Nuovo execution-manifest con 96 dipendenze congelate.
+Execution SHA256: c2dc336be232d5be48e4cc8a855b1445e26c0b9006e4882055d3fdf130fbedc9
+Casi192 SHA256: e339170e15cc8e9ff76adc90e0881891f97c0ed71edf37f1a0e79a128812ec44
+Verificatore SHA256: 1918f6d9e8a2ede6080ff1c417ea598587ebc090f6f1f116848f68252f8ee318
+Corpus SHA256: 58e8d8ee10297619f5077dd5399e86566f7378de105787ad06adbd2fede8fa3b
+Prova strutturata: comparativo/memory-validation.json.
+
+Alla chiusura del laboratorio
+Spegnere servizi di laboratorio, rimuovere solo la protezione temporanea needrestart.
+Conservare il blocco produzione e tutte le evidenze; verificare corpus e configurazioni.
+Nessun riavvio pubblico al solo completamento del confronto.

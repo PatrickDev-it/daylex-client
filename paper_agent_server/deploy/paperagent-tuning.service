@@ -1,0 +1,16 @@
+[Unit]
+Description=PaperAgent host tuning (GPU persistence, CPU governor)
+After=systemd-modules-load.service systemd-udev-settle.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Keeps the driver initialised between model restarts. /dev/nvidia-uvm is created at
+# boot by the driver's own udev rule (71-nvidia.rules), so no setuid helper is needed.
+# "-": a failing nvidia-smi (driver/library mismatch until the next reboot) must not block
+# a deploy; the model server still runs.
+ExecStart=-/usr/bin/nvidia-smi --persistence-mode=1
+ExecStart=/bin/sh -c 'for f in /sys/devices/system/cpu/cpufreq/policy*/scaling_governor; do echo performance > "$f"; done'
+
+[Install]
+WantedBy=multi-user.target

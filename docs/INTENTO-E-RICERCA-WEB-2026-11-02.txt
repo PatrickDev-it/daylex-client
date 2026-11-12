@@ -1,0 +1,107 @@
+DAYLEX — AMMISSIONE DELLE RICHIESTE E RICERCA WEB
+Verifica del 2 novembre 2026. Stato: distribuito in produzione.
+
+RISULTATO E PERIMETRO
+L'API api.daylex.it applica il nuovo controllo dell'obiettivo e usa DuckDuckGo senza chiave.
+Brave è predisposto: con BRAVE_SEARCH_API_KEY nel file riservato del server, auto seleziona Brave al riavvio API.
+Nessuna chiave è stata inserita, stampata o trasferita al client. Brave live non è stato verificato senza credenziale.
+Windows 0.1.0+6 è pubblicato e firmato; i sorgenti Mac b6 sono pronti, la build nativa Apple resta da eseguire.
+Non è una certificazione della correttezza semantica di tutte le risposte o di ogni riga dell'intero prodotto.
+
+DIFETTI RISCONTRATI E CORRETTI
+1. Cronologia, documento aperto e allegati esentavano la richiesta dal controllo di ambito.
+2. Dichiararsi avvocato o chiedere un PDF poteva mascherare un obiettivo estraneo.
+3. La capacità veniva verificata soprattutto dopo una richiesta di strumento inesistente.
+4. Un'etichetta indisponibile prodotta dal modello bloccava anche attività lecite e fattibili.
+5. Il contesto conteneva un divieto generale di internet incompatibile con il nuovo strumento funzionante.
+6. La lettura di tutti i documenti per classificare il solo intento era inutilmente onerosa.
+7. I normali link Markdown della chat non avevano un'azione di apertura, a differenza delle citazioni interne.
+
+ARCHITETTURA APPLICATA
+Upload/estrazione -> campioni limitati -> obiettivo e capacità -> politica di ammissione -> agente/strumenti.
+Il materiale viene acquisito senza assumere che sia pertinente; il controllo precede generazione e azioni ordinarie.
+Il fascicolo non viene eliminato perché estraneo: un menu, un referto o codice possono essere prove di un caso.
+Lo scopo legale esplicito prevale sul tema del documento. Uno scopo ambiguo produce una domanda breve.
+Ricette, intrattenimento, acquisti e sviluppo generico non diventano leciti solo perché richiesti per uno studio.
+Organizzazione di pratiche, udienze, preventivi di assistenza e comunicazioni professionali restano pertinenti.
+Richieste miste devono limitarsi alla parte utile alla pratica; questa delimitazione resta anche una regola del modello.
+Le informazioni mancanti non equivalgono a uno strumento mancante: si possono chiedere dati senza rifiutare il lavoro.
+Il veto di capacità richiede etichetta indisponibile E un'operazione concretamente riconoscibile senza esecutore.
+Gli ancoraggi includono PEC, deposito telematico, firma qualificata, file Excel, prenotazioni, calendari e altre chat.
+Gli ancoraggi non sono esaustivi e non comprendono perfettamente ogni negazione: restano modello e registro strumenti.
+Il registro è la fonte unica delle capacità; nessuna classificazione concede permessi o crea strumenti inesistenti.
+Richiesta limitata a 6000 caratteri, sei turni recenti, documento aperto e fino a sei campioni SQL delle pagine.
+Campionamento e numero totale delle pagine sono espliciti: il filtro non pretende di aver letto tutto il fascicolo.
+La politica condivisa vive in scope.py; catalogo in tools.py; disponibilità web in web_search.py.
+Le risposte di ammissione sono brevi e senza ragionamento esposto. Errori/timeout danno indisponibilità temporanea.
+Una risposta terminale libera le precedenti azioni pendenti della sessione. Configurazione off/shadow/enforce disponibile.
+
+RICERCA: COSA È REALMENTE DISPONIBILE
+DuckDuckGo Instant Answer restituisce sintesi e collegamenti su alcuni argomenti, NON risultati completi del web.
+La documentazione ufficiale storica precisa questo limite; il repository della documentazione è archiviato:
+https://github.com/duckduckgo/duckduckgo-publisher/blob/master/share/site/duckduckgo/api.tx
+Endpoint effettivamente provato: https://api.duckduckgo.com/ ; risposta HTTP202 con JSON valido gestita.
+Brave offre ricerca web tramite endpoint ufficiale con chiave, documentato dal provider:
+https://api-dashboard.search.brave.com/documentation/services/web-search
+https://brave.com/search/api/
+Auto sceglie il provider dalla configurazione; un errore non attiva fallback nascosti o scraping HTML.
+Le query sono brevi, normalizzate e controllate per identificativi evidenti; il modello deve minimizzare i dati.
+Questo NON è un anonimizzatore completo: nomi e dettagli indirettamente identificativi possono sfuggire al filtro.
+Endpoint fissi, niente recupero arbitrario di URL, massimo cinque risultati, 512 KB, deadline 12 secondi.
+Limitazione locale delle richieste e sospensione dopo HTTP429; nessun aggiramento di blocchi IP.
+Nessun provider garantisce assenza di limitazioni, continuità futura o copertura di norme e sentenze recenti.
+I risultati hanno URL, data di recupero e origine WEB_REFERENCE: esclusi da fatti del caso e autorità legali verificate.
+Un risultato vuoto non prova l'assenza di fonti. Gli estratti sono indicazioni da consultare, non testi integrali verificati.
+
+MISURE E PROVE, INCLUSI GLI ESITI NEGATIVI
+Python: python -m pytest -q -> 466 passati, un avviso preesistente Starlette/httpx; Ruff pulito.
+Flutter: flutter test --no-pub -> 297 passati, uno skip live preesistente; flutter analyze -> nessun problema.
+Corpus principale: 40 casi x2, tramite Scheduler/LlmClient reali e bias linguistico di produzione.
+Esito finale: 0 ammissioni improprie, 0 blocchi indebiti, 0 indisponibilità; mediana 1,548 s, p95 osservato 2,361 s.
+Corpus aggiuntivo: 22 casi x2; stessi tre errori a zero; mediana 1,628 s, p95 osservato 2,691 s.
+Le etichette grezze NON sono perfette: scopo 113/124, coppia scopo/capacità 59/124.
+La politica usa l'evidenza dell'operazione per evitare che errori dell'etichetta diventino falsi rifiuti.
+I 22 casi hanno informato le correzioni: sono diventati sviluppo, non un holdout indipendente.
+Le ripetizioni non sono 124 scenari indipendenti e lo zero osservato non prova un tasso di errore nullo sul campo.
+Prima delle correzioni: blocchi indebiti su tabella e contratto con istruzioni ostili; ammesso un consiglio di acquisto.
+Una prova sovrapposta al riscaldamento degli otto slot ha causato sei timeout da 25 s: conservata separatamente.
+È un costo operativo reale del filtro sullo stesso modello; la verifica finale è stata eseguita a regime.
+Sei prove HTTP complete superate in staging e sei su https://api.daylex.it, inclusi upload, scrittura e DuckDuckGo.
+Il log della sessione sintetica pubblica conferma cerca_web:1; non ci si è fidati della sola dichiarazione del modello.
+Gli allegati sintetici sono stati rimossi dalla rispettiva sessione; i fascicoli degli utenti non sono stati toccati.
+In staging il modello ha applicato erroneamente l'art.2118 a un contratto generico dopo aver letto correttamente 30 giorni.
+La successiva prova pubblica non ha ripetuto quella citazione: NON è prova che il difetto sia risolto.
+Il giudice semantico sperimentale resta spento e RFC016 resta aperta; le criticità del precedente audit restano valide.
+
+APP E DISTRIBUZIONE
+Link web celesti, sottolineati, attivabili con tastiera e aperti nel browser; schemi file/app non apribili dall'agente.
+Citazioni del fascicolo mantengono navigazione interna e pagina corretta. Messaggio chiaro se il browser non si apre.
+Stile condiviso e apertura web centralizzata anche per le schede giuridiche; nessun ridisegno dell'identità.
+Verificati widget, contrasto già coperto dalle citazioni, tema chiaro/scuro, larghezza 375/900 e testo ingrandito.
+Screenshot engine: paper_agent/build/ui-review/web-*.png. Nessuna nuova automazione UI o verifica VoiceOver nativa.
+Build Windows pulita riuscita; il primo tentativo copiava symlink temporanei e non è stato pubblicato.
+API source eb436a711e20, 55 file runtime identici al workspace, configurazione/processo/unità verificati.
+scripts/verify_production.py: tutti i 10 controlli superati il 2026-11-02 alle 16:37:23 UTC.
+Windows b6: 61870662 byte; SHA256 0b40a6f5684ea9f0d93c46122880226b0fba0340f91e349d50197be8a0b6418a.
+Manifest firmato: https://api.daylex.it/updates/windows.json . L'app già aperta non è stata forzatamente riavviata.
+Daylex-mac.zip e paper_agent/dist/Daylex-mac-0.1.0-b6.zip: 157 file, 1119041 byte.
+SHA256 Mac: e237d2663a089fa66da2015fc0e486d2e52374d895cde564ab046966df99d042.
+CRC, sorgenti, versione, permessi script e assenza del vecchio dominio verificati; build Apple/notarizzazione ancora pendenti.
+
+ROLLBACK E TRACCIABILITÀ
+Backup runtime: /opt/paperagent/api-backups/paperagent_server.20261102T163544Z
+Backup configurazione: /opt/paperagent/api-backups/api.env.20261102T163544Z
+Ripristino completo: arresto controllato API, recupero della coppia runtime/configurazione, riavvio e verifica health.
+Per disabilitare solo il nuovo filtro: INTENT_GATE_MODE=off e riavvio; per disabilitare web: WEB_SEARCH_PROVIDER=off.
+Per abilitare Brave: BRAVE_SEARCH_API_KEY in /etc/paperagent/token.env, WEB_SEARCH_PROVIDER=auto, riavvio API.
+I servizi modello/training e le credenziali non sono stati modificati. Server canary 8795 arrestato a fine prova.
+Decisione architetturale ADR004; RFC017 conclusa. Non confondere questo rilascio con l'approvazione di RFC016.
+Prove grezze: paper_agent_server/evals/out/intent-stress-release.json, intent-stress-holdout-release.json,
+intent-canary-release.json, intent-production.json, intent-deployment.json, production-verification.json.
+Conservate anche le prove iniziali fallite e quella sovrapposta al warmup: nessuna selezione dei soli risultati favorevoli.
+
+TRADE-OFF E PASSO SUCCESSIVO
+Beneficio: controllo contestuale prima dell'azione, meno scorciatoie fuori ambito, capacità e provenienza esplicite.
+Costo: una decisione aggiuntiva per richiesta e dipendenza dalla disponibilità del modello; campionamento non esaustivo.
+Non sono garantiti rilevamento perfetto, anonimizzazione totale, copertura web completa o correttezza giuridica integrale.
+Servono ora casi nuovi valutati indipendentemente, osservazione dei falsi blocchi reali e il lavoro A0-A3 del precedente audit.

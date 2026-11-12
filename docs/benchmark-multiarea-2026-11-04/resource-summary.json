@@ -1,0 +1,11 @@
+{
+  "samples": 60,
+  "window": [
+    "2026-11-04T13:50:59.055673+00:00",
+    "2026-11-04T13:55:56.413264+00:00"
+  ],
+  "gpu_memory_MiB_max": 13690.0,
+  "api_RSS_kB_max": 447100,
+  "llm_RSS_kB_max": 4134196,
+  "scope": "5-second sampling during concurrency=2 only; not a full-run peak or memory leak test"
+}

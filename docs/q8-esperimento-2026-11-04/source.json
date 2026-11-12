@@ -1,0 +1,15 @@
+{
+  "repo": "unsloth/Qwen3.8-27B-GGUF",
+  "revision": "4ca720788d1e01f1bff70c033e0d0028fd02e502",
+  "file": {
+    "rfilename": "Qwen3.8-27B-Q8_0.gguf",
+    "blobId": "35ac97ff5397c87e482b6ea8fab31c02696ad1f6",
+    "size": 29047086048,
+    "lfs": {
+      "sha256": "a680f44a06920e5d689774823782006aa3acc8db95750323373b24139b67e348",
+      "size": 29047086048,
+      "pointerSize": 136
+    }
+  },
+  "url": "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/resolve/4ca720788d1e01f1bff70c033e0d0028fd02e502/Qwen3.8-27B-Q8_0.gguf"
+}

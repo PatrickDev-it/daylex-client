@@ -1,0 +1,17 @@
+{
+  "new_2014_deadline": "2014-10-27",
+  "judge_override": "None",
+  "historical_query": {
+    "ok": true,
+    "as_of": "2020-01-01",
+    "summary": "FONTI TEMPORALI al 2020-01-01. Copertura storica parziale; nessun fallback al testo attuale. Vigenza del testo distinta dall'applicabilità al caso: verificare deroghe e disciplina transitoria.\n\n[art. 183 c.p.c. | al 2020-01-01 | versione del testo verificata]\nAll'udienza fissata per la prima comparizione delle parti e la trattazione il giudice istruttore verifica d'ufficio la regolarità del contraddittorio e, quando occorre, pronuncia i provvedimenti previsti dall'articolo 102, secondo comma, dall'articolo 164, secondo, terzo e quinto comma, dall'articolo 167, secondo e terzo comma, dall'articolo 182 e dall'articolo 291, primo comma. \n Quando pronunzia i provvedimenti di cui al primo comma, il giudice fissa una nuova udienza di trattazione. \n Il giudice istruttore fissa altresì una nuova udienza se deve procedersi a norma dell'articolo 185. (116) \n Nell'udienza di trattazione ovvero in quella eventualmente fissata ai sensi del terzo comma, il giudice richiede alle parti, sulla base dei fatti allegati, i chiarimenti necessari e indica le questioni rilevabili d'ufficio delle quali ritiene opportuna la trattazione. \n Nella stessa udienza l'attore può proporre le domande e le eccezioni che sono conseguenza della domanda riconvenzionale o delle eccezioni proposte dal convenuto. Può altresì chiedere di essere autorizzato a chiamare un terzo ai sensi degli articoli 106 e 269, terzo comma, se l'esigenza è sorta dalle difese del convenuto. Le pa\nFonte: https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1940-10-28;1443:1~art183!vig=2020-01-01 | SHA256 845da6a7787d3bae927a80de5fb1350fe17680ae019a62d9981b126626fc00e3\nVigenza del testo distinta dall'applicabilità al caso: verificare deroghe e disciplina transitoria.",
+    "resolutions": [
+      {
+        "act": "c.p.c.",
+        "num": "183",
+        "status": "resolved",
+        "applicability": "unknown"
+      }
+    ]
+  }
+}

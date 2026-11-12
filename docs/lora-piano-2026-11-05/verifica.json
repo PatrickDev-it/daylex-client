@@ -1,0 +1,37 @@
+{
+  "checks": {
+    "rows": true,
+    "unique": true,
+    "passed": true,
+    "failures": true,
+    "raw_hash": true,
+    "areas": true,
+    "sectors": true,
+    "flows": true,
+    "punctuation": true,
+    "report_server_same": true,
+    "production_hold": true,
+    "pause": true
+  },
+  "report_sha256": "2b6c5741174dbd223185216a8f67c994479a4afca925be03066d365ecf111a99",
+  "plan_sha256": "6eb8e3b148e8ed91a20379f55055ca5675e8a7abe5155224e07fc6b42c763a7f",
+  "model_inference_performed": false,
+  "training_started": false,
+  "source_review": {
+    "runtime_commit": "7fe450e19305b828c199d602c23a8337aaa1f03b",
+    "qwen35_control_vector": "src/models/qwen35.cpp:198 build_cvec, callback l_out",
+    "generator_callback": "tools/cvector-generator/cvector-generator.cpp:329 l_out",
+    "generator_binary": "not present at checked build/bin/llama-cvector-generator"
+  },
+  "services_observed_inactive": [
+    "paperagent-api",
+    "paperagent-llm",
+    "paperagent-qseries-pipeline",
+    "paperagent-qseries-scope-q5",
+    "paperagent-qseries-guard",
+    "paperagent-qseries-model",
+    "paperagent-qseries-api",
+    "paperagent-qseries-eval"
+  ],
+  "needrestart_protection_present": false
+}

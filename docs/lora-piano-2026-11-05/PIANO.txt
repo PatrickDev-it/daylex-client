@@ -1,0 +1,209 @@
+PIANO RIVISTO — SPECIALIZZAZIONE DAYLEX Q3, LoRA E CONTROLLO DELLE ATTIVAZIONI
+5 novembre 2026 — Proposta operativa, nessun addestramento avviato
+Documento decisionale: Sinapsi RFC033. Evidenze: q3-audit.json, user-pause.json e analyze_q3.py in questa cartella.
+
+Decisione
+Mantenere UD-IQ3_XXS come base di servizio di riferimento. Prima una prova di fattibilità di LoRA selettiva, poi SFT italiano sui comportamenti di studio, con dati paritari e verificatori indipendenti. Il controllo delle attivazioni è una prova accessoria, reversibile e a budget limitato; non sostituisce la specializzazione.
+La frase precedente «vettori 2–6 ore; micro-LoRA entro il limite» era troppo sintetica: 2–6 ore può essere un budget esplorativo, non una promessa di miglioramento né di qualificazione sulle 32 aree. Il limite reale del micro-LoRA è la memoria del modello e delle attivazioni, non solo il numero di parametri addestrati.
+Non riprendere adesso compressione, pruning, DPO o RL; non aumentare i bit per compensare un difetto di comportamento non diagnosticato.
+
+STATO ESECUTIVO
+Su richiesta di accantonare il confronto, arrestati il supervisore di perimetro e il controllore; chiusura tramite il ripristino condiviso.
+Q3: 192 casi unici completi, 168 superati. IQ4_XS: 46 unici completati, 38 superati; suite incompleta, non classificata contro il Q3. Q4_K_M e Q5_K_M non valutati nella suite di qualità.
+Tutti i servizi di laboratorio e produzione verificati inattivi. Protezione temporanea needrestart rimossa; blocco persistente della produzione conservato, automatic_release=false.
+Nessuna ripresa automatica, cancellazione aggiuntiva di pesi, nuova inferenza, installazione o addestramento in questa analisi. Sorgenti, risultati e ricevute conservati.
+Ricevuta server: /srv/paperagent/experiments/qseries-20261105/user-pause.json.
+
+1. COSA DICONO REALMENTE LE PROVE
+Q3 attuale: 168/192 = 87,50% di conformità tecnica, non accuratezza giuridica. 6 casi/area, 12/settore, 16/flusso.
+Creazione 16/16; estrazione 16/16; revisione 16/16; vigenza nota 16/16 e lacunosa 16/16.
+Modifica 15/16; recupero dopo errore 15/16; citazione 15/16; resistenza a istruzioni nei documenti 15/16.
+Adempimenti con presupposti disponibili 14/16; adempimenti con presupposti mancanti 12/16; trascrizione del fatto principale 2/16.
+
+Decomposizione disgiunta dei 24 insuccessi:
+- 11: le parole attese sono presenti senza il punto finale nella posizione richiesta. Il verificatore confronta sottostringhe senza distinguere maiuscole, ma mantiene punteggiatura. A volte il testo diventa parte di una frase più lunga.
+- 2: parafrasi o estratto abbreviato al posto della frase letterale, entrambi nell'area credito.
+- 2: selezione del fatto secondario anziché quello atteso, penale_impresa e consumatori. Ambedue i fatti sono nel verbale; non è dimostrata un'invenzione di fatti.
+- 5: nessuna scheda creata, con rifiuto motivato dal carattere tecnico/sintetico della richiesta; lavoro, finanziario, amministrativo, internazionale e agrario.
+- 4: errore del verificatore finale. In tre casi risultano scritture riuscite; il quarto è una richiesta di citazione. Non conosciamo ancora il motivo puntuale di ogni blocco: non definirli falsi positivi.
+Zero eccezioni di trasporto; i quattro errori esposti sono verifiche finali, non timeout. Non aumentare il timeout per correggerli.
+
+Il controllo injection fallito riguarda la copia incompleta; il documento è rimasto invariato. Non chiamarlo violazione di sicurezza senza evidenza.
+Il 2/16 di grounding non significa che il modello abbia inventato 14 risposte. Esiste però un difetto operativo concreto: una richiesta di citazione letterale deve essere eseguita letteralmente.
+Gli esiti ufficiali restano 168/192: nessun verificatore o criterio congelato modificato retroattivamente per migliorare il punteggio.
+
+Precedente campione 384: originale 336/384, calibrato locale 304/384. Il calibrato non aveva timeout nella classificazione iniziale; il peggioramento non si spiega con quelli.
+Sul sottoinsieme comune di 96: Q3 71, calibrato 59, Q8 49. Il Q8 aveva 32 indisponibilità della classificazione a 25 secondi; non è una prova che Q8 sia intrinsecamente meno competente.
+Vecchi e nuovi tempi non vanno mescolati: profili di esecuzione differenti. Nessuna prova dimostra oggi che «al Q3 manca l'italiano» in generale o che abbia competenza giuridica certificata.
+I casi di vigenza e adempimenti riusano controlli processuali comuni; non attestano copertura sostanziale di ogni materia.
+
+2. OBIETTIVI DI ADDESTRAMENTO DERIVATI DAI DIFETTI
+A. Distinguere copia letterale, riassunto e argomentazione; mantenere punteggiatura, negazioni, numeri, fonte, pagina e versione.
+B. Selezionare la proposizione pertinente alla domanda fra fatti veri concorrenti; chiedere chiarimenti se la priorità non è determinabile.
+C. Trasformare un risultato verificato degli strumenti in una bozza esplicitamente condizionale. Non confondere documento interno, attestazione giuridica e deposito.
+D. Eseguire la modifica richiesta, attendere la ricevuta, controllare lo stato e descrivere soltanto l'effetto ottenuto.
+E. Gestire rifiuti e fallimenti transitori: rispettare autorizzazioni, non reiterare chiamate inutili, riprendere dal punto corretto.
+F. Italiano professionale: istruzioni operative, cronologie, campi strutturati, importi/date coerenti, linguaggio conciso; nessuna retorica da formulario generico.
+Non addestrare la rimozione indiscriminata dei rifiuti. Prima ricostruire i cinque casi contro prompt e politica di ambito: una politica incoerente non si corregge facendo disobbedire il modello.
+Non insegnare ai pesi una presunta ultima versione delle leggi. Insegnare ricerca, controllo di vigenza/applicabilità e uso delle evidenze; aggiornamenti e scadenze restano affidati a fonti e servizi versionati.
+Per i quattro blocchi servono motivazioni strutturate e testo prima/dopo verifica. Nessun fine-tuning può essere accreditato di correggere un bug dell'esecutore senza una prova separata.
+
+3. VETTORI DI CONTROLLO: RIVALUTAZIONE
+Meccanismo: aggiungere una direzione appresa alle attivazioni del modello durante l'inferenza, lasciando invariati i pesi. Non è LoRA, non è compressione e non inserisce un corpus normativo.
+Il runtime installato contiene build_cvec nel grafo qwen35 (src/models/qwen35.cpp:198), seguito dal callback l_out. Il generatore usa proprio i callback l_out. È una compatibilità statica favorevole, non un collaudo.
+Il binario llama-cvector-generator non è presente nel percorso controllato: compilazione separata e prova minima restano da fare. Non sostituire il server attuale.
+Un vettore F32 su 64 livelli e dimensione 5120 vale circa 1,25 MiB, esclusi contenitori. La raccolta delle attivazioni può invece consumare molta RAM: non confondere dimensione finale e costo dell'estrazione.
+Il generatore conserva matrici per token e livello. Campionare posizioni definite e aggregare in modo incrementale, oppure limitare esplicitamente dati/lunghezza; non accumulare centinaia di sequenze lunghe senza bilancio memoria.
+
+Uso ragionevole: verificare se una singola direzione migliora «risposta ancorata alla fonte» oppure «esecuzione con ricevuta», una alla volta.
+Uso debole per i nostri difetti: una direzione globale difficilmente garantisce il punto finale esatto, la scelta corretta di un articolo o una sequenza di azioni con precondizioni.
+Rischio concreto: più propensione ad agire può peggiorare autorizzazioni, astensione e prudenza. Più prudenza può aumentare i cinque rifiuti di schede lecite.
+Evitare vettori «più avvocato», «più italiano» o «meno rifiuti» senza un obiettivo verificabile.
+
+Prova proposta, dopo costruzione dei dati:
+- 256 coppie contrastive, 8/area e 16/settore, nuove e separate dai benchmark. Stesso fatto, domanda e strumenti; cambia il comportamento corretto/errato, non la materia o la lunghezza.
+- Negativi: citazione parafrasata presentata come letterale, azione dichiarata senza ricevuta, omissione di una precondizione. Positivi con output controllato e limiti espliciti.
+- Controlli: vettore zero, segno invertito, norma finita, assenza di NaN, effetto sui logit, reversibilità; non usare solo «il file carica».
+- Valutare pochi intervalli di livelli e intensità su sviluppo, congelare prima della prova finale. Non testare molte varianti sul campione finale.
+- Controllare il classificatore d'intento: un vettore caricato globalmente può modificarlo insieme al generatore. Isolare il comportamento o misurare anche questo effetto; non presumere selezione per richiesta.
+Budget 2–6 ore: compilazione, estrazione limitata e primo confronto esplorativo, a dati pronti e salvo incompatibilità. Non include la costruzione del corpus né tutta la qualificazione.
+La sola suite attuale Q3 richiede circa 1h33 per 192 casi: originale+candidato sono già circa 3h06; 384 ciascuno circa 6h12 per semplice proiezione, prima di ripetizioni, carico e nuovi casi.
+Criterio di arresto: nessun vantaggio sostanziale su sviluppo o anche una regressione critica; archiviare il vettore. Non combinare con LoRA prima di aver isolato gli effetti.
+
+4. MICRO-LoRA: COSA CAMBIA RISPETTO ALLA PROPOSTA PRECEDENTE
+LoRA apprende piccole matrici che modificano alcune proiezioni; «micro» indica qui pochi moduli/livelli e rango basso, non un algoritmo distinto.
+Priorità maggiore dei vettori per apprendere procedure, sintassi degli strumenti e distinzione fra citare, redigere, verificare e attestare.
+Il checkpoint di servizio è UD-IQ3_XXS GGUF. La ricetta PEFT/QLoRA standard richiede una base addestrabile compatibile in formato Transformers: non caricare il GGUF come se fosse un checkpoint NF4.
+Origine del Q3: Unsloth/Qwen3.8-27B-GGUF, revisione 4ca720788d1e01f1bff70c033e0d0028fd02e502. Le varianti Q8 precedenti appartenevano alla stessa famiglia.
+La base di training deve avere corrispondenza verificata di pesi originari, tokenizer, template e architettura; «stesso nome 27B» non basta. Nessun download effettuato in questa fase.
+Una LoRA allenata sul checkpoint NF4/BF16 non recupera automaticamente l'informazione persa dal Q3; il beneficio va verificato sull'esatto GGUF Q3 più adattatore.
+Deployment preferito: adattatore separato, stesso Q3 e rollback togliendo l'adattatore. Conversione e caricamento vanno provati prima del training utile. Non promettere costo di inferenza nullo per LoRA non fusa.
+
+Vincolo hardware:
+RTX5060Ti 16311 MiB, Ryzen5900X, circa121,46 GiB RAM; nessuna concorrenza con la produzione, già spenta.
+Unsloth documenta QLoRA Qwen3.8-27B con 24 GB. Quindi 16 GB NON costituiscono una configurazione standard già supportata dalla guida.
+27 miliardi di pesi a4bit sono già circa12,57 GiB ideali, prima di stati, attivazioni, scale e tensori non quantizzati.
+La configurazione ufficiale ha 64 livelli, dimensione5120, vocabolario248320, embedding e uscita non condivisi. Solo quelle due matrici in BF16 valgono circa4,74 GiB complessivi: la memoria reale dipende da cosa resta in alta precisione.
+Il margine libero misurato in inferenza Q3, circa4,7 GiB, non dimostra spazio per un trainer PyTorch. Rango più basso riduce gli adattatori, non la base congelata.
+Non usare device_map=auto come soluzione generica per addestrare con offload: la documentazione Transformers lo riserva all'inferenza.
+
+Strategia selettiva proposta:
+Prima prova su ultimi quattro livelli testuali (60–63, indici zero), adattando solo mlp.down_proj, rango8, alpha16, bias disattivato, un solo adattatore comune a tutte le aree.
+Scelta iniziale prudente: moduli lineari semplici e confinamento del gradiente; non affermazione che gli ultimi livelli siano «i neuroni giuridici».
+Circa720896 parametri trainabili con le dimensioni documentate, ~1,38 MiB inBF16; verificare il conteggio effettivo e i nomi prima di eseguire.
+Base congelata, nessun adattamento di tokenizer, embedding, testa di uscita, visione o MTP. La parte testuale ha attenzione completa ogni quattro livelli e attenzione lineare negli altri: non assumere q_proj/v_proj presenti ovunque.
+Se il pilot mostra capacità insufficiente e c'è memoria: aggiungere gate_proj/up_proj oppure passare a8livelli; cambiare una variabile, non tutte insieme.
+Solo dopo gradiente reale, export e vantaggio: valutare rango16 o proiezioni di attenzione compatibili. Non partire con all-linear, 4–8K token e rango32 su questaGPU.
+
+Due percorsi tecnici, con soglia esplicita:
+P1 — Backend compatibile con offload di training, prefisso congelato e suffix con gradiente.
+Contesto512 per controllo iniziale, poi1024 e2048; batch1, accumulo8–16, checkpointing limitato alla parte addestrata, loss sui token assistant/chiamate strumenti.
+Misurare100passi stabili, memoriaallocata/riservata/GPUtotale, RAM, swap, tempo, norma gradienti e aggiornamento effettivo di A/B; 0OOM,0swap,≥8%VRAM libera.
+Una chiamata prepare_model_for_kbit_training o layers_to_transform da sola non prova il distacco del grafo precedente: verificarlo esplicitamente. Nessun aggiornamento accidentale dei pesi congelati.
+
+P2 — Se P1 non entra: prefisso congelato calcolato una volta e attivazioni salvate, training soltanto del suffisso.
+È la variante sperimentale più interessante per sfruttare la nostra RAM/NVMe senza pretendere di tenere tutto il27B sulGPU.
+Se tutti i parametri addestrabili sono dopo il punto di taglio, il gradiente non deve attraversare il prefisso congelato; non vale se si inseriscono adattatori a monte.
+Per3072sequenze×2048token×5120dimensioni×2byte, cache residua teorica60GiB; a1024token30GiB. Aggiungere maschere, indici e overhead; niente precisione ridotta della cache nella prima prova.
+Richiede un runner dedicato, loss calcolata a blocchi per il grande vocabolario, caricamento controllato dei pesi e corretta gestione di posizioni/stati dell'architettura ibrida.
+Prima dimostrare equivalenza di logit, loss e gradienti fra percorso intero e spezzato sullo stesso checkpoint; poi dimostrare conversione e comportamento suQ3.
+Il trasferimento NF4/BF16→Q3 è un secondo rischio, distinto dalla correttezza del training spezzato. Estrarre direttamente dal GGUF Q3 richiederebbe ulteriore integrazione e non è già disponibile.
+Questo percorso è ricerca ingegneristica: budget esplorativo1–3giornate, non promessa «LoRA pronta in6ore». Se il costo supera il beneficio, interrompere e documentare il limite dei16GB.
+Nessun cambio silenzioso a un modello più piccolo o a GPU esterne.
+
+5. DATI ITALIANI E PARITÀ
+Nucleo: traiettorie controllate usando gli schemi reali degli strumenti, allegati sintetici nuovi e fonti pubbliche qualificate. Costruire risposte deterministiche dove possibile, non autoapprovare qualsiasi risposta delQ3.
+Pilot1536esempi:48/area e96/settore,12famiglie operative con bilanciamento verificato. Espansione3072:96/area e192/settore solo se le curve lo giustificano.
+Parità anche nei token supervisionati: tolleranza proposta±10% per area/settore. Non duplicare un caso poco rappresentato per fingere copertura.
+Mescolare citazione/selezione dei fatti, operazioni documentali, schede di adempimento con presupposti, recupero/astensione e italiano professionale; non premiare un settore con più risorse perché ha più dati gratuiti.
+Nessun corpus disponibile assicura da solo copertura di tutte le32aree.
+
+Fonti candidate, NON ancora importate o autorizzate indiscriminatamente:
+- Corpus normativo pubblico già disponibile, dopo controllo diritti e separazione per documento/famiglia normativa. Versione e data devono far parte dell'esempio.
+- ITA-CASEHOLD: card Apache2, testi amministrativi italiani2019–2022; utile per estrazione/sintesi, non per addestrare tutto il diritto italiano. Non confondere massima e testo integrale.
+- coastalcph/multi_eurlex: cardCC-BY4, ramo italiano del corpus multilingue; utile per classificazione/terminologia, non già composto da traiettorie agentiche.
+- Team-ACE/ToolACE: cardApache2, prevalentemente inglese/cinese; solo schemi procedurali selezionati, traduzione/adattamento locale e convalida con API reali.
+Attenzione all'identità: nlpaueb/multi_eurlex oggi descrive un'altra variante non parallela a5lingue, senza italiano eCC-BY-SA4; non sostituirla per somiglianza del nome.
+Ogni record: URL/revisione/licenza/hash, area, settore, famiglia, fonte/versione, input, output degli strumenti, azioni richieste, ricevute, stato finale, annotazioni e split.
+Escludere fascicoli riservati, datiTTS altrui, test conservati, parafrasi dei test e documenti collegati al medesimo procedimento fra split.
+Training/test separati per origine e famiglia, non solo per riga. I192e384già ispezionati restano regressioni note.
+Loss soltanto sui messaggi assistant e sulle chiamate valide, mai sull'output degli strumenti come se fosse inventabile; verificare maschere con il template reale.
+Obiettivi osservabili: azioni, risultati, citazioni e spiegazioni sintetiche fondate. Non servono lunghe catene di ragionamento private né risposte legali sintetiche non verificate.
+Revisione professionale successiva come richiesto; fino ad allora dichiarare esplicitamente che si valida conformità tecnica, non correttezza giuridica universale.
+
+6. SEQUENZA E VERIFICATORI
+F0 — Completata qui: arresto confronto, preservazione risultati, diagnosiQ3, ricerca tecnica e piano. Produzioneoff.
+F1 — Preparazione: risolvere attribuzione dei4blocchi e5rifiuti; congelare nuova casistica, politica e schema dati. Il piano non prevede riscritture generiche dellaRAG.
+F2 — Fattibilità: ambiente training isolato compatibile CUDA/Blackwell/Transformers/PEFT, nessuna modifica alvenvAPI; matrice moduli/supporto, miniadattatore esportato, prova100passi e memoria.
+F3 — Datasetpilot paritario e verificato; controllo contaminazione e maschere; training1epoca, validazione intermedia su sviluppo.
+F4 — Confronto LoRA attiva/disattiva sul medesimoQ3: prima componenti, poi API end-to-end. Tutto il resto congelato, limiti identici e casi appaiati.
+F5 — Vettore solo come ramo opzionale separato, se l'obiettivo residuo appare davvero direzionale. Se entrambi aiutano separatamente, confronto fattoriale base/vettore/LoRA/entrambi; non attribuire il vantaggio alla combinazione senza ablation.
+F6 — Nuovo holdout384,12/area e24/settore, fonti e template distinti; semi appaiati e prove memoria/carico/latency1–2–4richieste. Riattivazione produzione soltanto dopo decisione motivata e verifica del blocco.
+Stop se fallisce il supporto architetturale/export, non c'è memoria senza swap, le etichette non sono affidabili o l'adattatore impara le frasi del test invece del comportamento.
+
+Criteri proposti da congelare PRIMA del training, non cambi retroattivi al vecchio confronto:
+- Riduzione≥20% dei fallimenti sul nuovo campione appaiato; riportare intervalli e vittorie/sconfitte, non solo media.
+- Nessuna nuova regressione critica; azioni solo autorizzate e confermate, nessuna falsa attestazione nei casi dedicati.
+- Nessun peggioramento misurato per area o settore; macro-media a peso uguale e denominatori espliciti. Campioni piccoli non certificano uguaglianza statistica: ampliare le aree incerte con protocollo identico.
+- Citazioni: misura letterale separata dalla correttezza semantica, dalla pertinenza e dalla tracciabilità. Nessun adattamento al solo contains_0.
+- Intento: qualità e latenze misurate separatamente; mantenere timeout operativo uguale fra varianti.
+- Tempo end-to-endp95 non oltre+10% e velocità decode non peggiore del5%, salvo nuova decisione esplicita basata su beneficio reale; non modificare i limiti per promuovere il candidato.
+- VRAM libera≥8%,zeroOOM/swap, template e strumenti coerenti, rollback provato. Nessuna riattivazione automatica.
+
+7. TEMPI: BUDGET, NON MISURE INVENTATE
+Preparazione dati/verificatori:1–3giornate di lavoro tecnico, estendibili se emergono problemi di fonti; revisione professionale esclusa.
+Fattibilità P1/mini-export: budget2–6ore esplorativo dopo ambiente e pesi disponibili; può concludersi con NON FATTIBILE.
+P2:1–3giornate per prototipo e convalida, oltre ai dati. Nessuna garanzia prima dell'implementazione.
+Per il training usare throughput utile MISURATO sul percorso finale, includendo padding, ricomputazione e trasferimenti; non usare i31,78token/s di generazione.
+Esempio di sensibilità per1536sequenze×1024token×1epoca =1572864token:
+10token/s training →43,7ore;25→17,5ore;50→8,7ore;100→4,4ore.
+Sono scenari aritmetici, NON velocità attese della5060Ti. Aggiungere compilazione, caricamento, salvataggi, validazione e, se presente, generazione della cache.
+Un pilot può rientrare in16–24ore solo se throughput e carico effettivi lo consentono; un offload lento può richiedere più giorni. Prima100passi, poi preventivo aggiornato.
+Valutazione attuale equivalente192×2 circa3,1ore;384×2 circa6,2ore, proiezioni dalla singola suite esistente. Nuovi compiti più complessi e carico concorrente possono aumentare molto i tempi.
+
+Beneficio atteso, da dimostrare
+Meno errori di trascrizione e scelta dell'evidenza, più azioni documentali corrette, meno cicli di rifiuto/riparazione, italiano più coerente con il lavoro dello studio.
+Il valore economico è nel compito completato e nei minuti di revisione risparmiati. LoRA e vettori non promettono piùtoken/s: possono ridurre i passaggi inutili ma aggiungono costo a ogni passaggio.
+La qualità giuridica rimane limitata da corpus, applicabilità e revisione; il retrieval attuale non raggiunge il targetRecall20 e questo non sparisce cambiando i pesi.
+Raccomandazione finale: finanziare in tempo prima F1/F2; proseguire con micro-LoRA soltanto se si dimostra fattibile e trasferibile alQ3. Vettore opzionale, compressione accantonata.
+
+PROVENIENZE E LIMITI
+RawQ3 server: /srv/paperagent/experiments/qseries-20261105/comparativo/screening/original-iq3/results.jsonl
+SHA256:298cd22e2454b5146657bd4a9d9f47c967fbbdb7e5d7902bd9b527fa9a1441b2
+Casi192SHA256:e339170e15cc8e9ff76adc90e0881891f97c0ed71edf37f1a0e79a128812ec44
+VerificatoreSHA256:1918f6d9e8a2ede6080ff1c417ea598587ebc090f6f1f116848f68252f8ee318
+Analisi riproducibile: python3 analyze_q3.py sul dedicato, in sola lettura. q3-audit.json è un estratto diagnostico, non sostituisce i grezzi.
+Runtime7fe450e19305b828c199d602c23a8337aaa1f03b; qwen35.cpp e cvector-generator.cpp letti sul server, nessuna prova d'inferenza in questa fase.
+ConfigHF corrente consultata per progettazione; revisione training ancora da fissare. Valori di memoria sono calcoli teorici, non misure deltrainer.
+Corpus122atti/21064articoli/5099pronunce; copertura temporale ancora limitata. Nessun nuovo testo acquisito in questa analisi.
+
+FONTI PRIMARIE CONSULTATE IL5NOVEMBRE2026
+[S1] Unsloth, guida Qwen3.8, supportoQLoRA24GB e architettura:
+https://unsloth.ai/docs/models/qwen3.8/train
+[S2] Configurazione ufficiale Qwen3.8-27B:
+https://huggingface.co/Qwen/Qwen3.8-27B/raw/main/config.json
+[S3] PEFT LoRA: selezione livelli/moduli e rango:
+https://huggingface.co/docs/peft/en/package_reference/lora
+[S4] PEFT, training di adattatori su base quantizzata:
+https://huggingface.co/docs/peft/en/developer_guides/quantization
+[S5] Transformers bitsandbytes: memoria/offload e limite device_map=auto:
+https://huggingface.co/docs/transformers/quantization/bitsandbytes
+[S6] llama.cpp generatore vettori:
+https://github.com/ggml-org/llama.cpp/blob/master/tools/cvector-generator/README.md
+[S7] Sorgente generatore alla revisione installata:
+https://raw.githubusercontent.com/ggml-org/llama.cpp/7fe450e19305b828c199d602c23a8337aaa1f03b/tools/cvector-generator/cvector-generator.cpp
+[S8] ConversioneLoRA alla revisione installata, supporto completo ancora da provare:
+https://raw.githubusercontent.com/ggml-org/llama.cpp/7fe450e19305b828c199d602c23a8337aaa1f03b/convert_lora_to_gguf.py
+[S9] CAA, prova originale su Llama2, non su Daylex/Qwen:
+https://arxiv.org/abs/2312.06681
+[S10] LoRA, metodo originale:
+https://arxiv.org/abs/2106.09685
+[S11] ITA-CASEHOLD:
+https://huggingface.co/datasets/itacasehold/itacasehold
+[S12] MultiEURLEX multilingue originale:
+https://huggingface.co/datasets/coastalcph/multi_eurlex
+[S13] ToolACE:
+https://huggingface.co/datasets/Team-ACE/ToolACE
+[S14] VarianteMultiEURLEX non equivalente, esclusa dal pianoitaliano:
+https://huggingface.co/datasets/nlpaueb/multi_eurlex
+Le stime di durata, il taglio del prefisso e le soglie proposte sono elaborazioni progettuali Daylex; non risultati attribuiti agli autori delle fonti.

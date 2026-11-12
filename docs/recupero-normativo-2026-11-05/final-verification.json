@@ -1,0 +1,78 @@
+{
+  "checks": {
+    "production_held": true,
+    "database_digest": true,
+    "production_and_lab_inactive": true,
+    "protection_removed": true,
+    "configuration_unchanged": true,
+    "matching_index": true,
+    "integrity": true,
+    "preserved_acts": true,
+    "preserved_articles": true,
+    "preserved_rulings": true,
+    "preserved_gaps": true,
+    "preserved_prior_versions": true,
+    "code_paperagent_server/config.py": true,
+    "code_paperagent_server/legal/acquisition.py": true,
+    "code_paperagent_server/legal/query_plan.py": true,
+    "code_paperagent_server/legal/retrieval.py": true,
+    "code_paperagent_server/legal/temporal.py": true,
+    "code_paperagent_server/pipeline.py": true,
+    "code_paperagent_server/retrieval.py": true,
+    "code_paperagent_server/retrieval_passages.py": true,
+    "code_paperagent_server/retrieval_runtime.py": true,
+    "code_paperagent_server/runs.py": true,
+    "code_paperagent_server/runstate.py": true,
+    "code_paperagent_server/semantic_audit.py": true,
+    "code_paperagent_server/semantic_review.py": true,
+    "runtime_user_reads_corpus": true,
+    "apply_rollback_apply": true,
+    "semantic_not_enforcing": true,
+    "original_model_unchanged": true
+  },
+  "passed": true,
+  "states": {
+    "paperagent-api": "inactive",
+    "paperagent-llm": "inactive",
+    "paperagent-rag-api": "inactive",
+    "paperagent-rag-model": "inactive",
+    "paperagent-rag-guard": "inactive",
+    "paperagent-retrieval-lab": "inactive",
+    "paperagent-history-retrieval-lab": "inactive",
+    "paperagent-rag-semantic-v3": "inactive",
+    "paperagent-rag-semantic-eval": "inactive"
+  },
+  "restored": {
+    "time": 1793899896.683222,
+    "health": {
+      "production_held_off": true
+    },
+    "config_drift": [],
+    "production_held_off": true
+  },
+  "health": {
+    "release_id": "90ee56df3841fa6bb3ca26b05cf37e26650da94818b4a8e0b4468877ec76b305",
+    "chunks": 42218,
+    "models": {
+      "embedding": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+      "reranker": "1427fd652930e4ba29e8149678df786c240d8825"
+    }
+  },
+  "counts": {
+    "acts": 122,
+    "articles": 21064,
+    "rulings": 5099,
+    "gaps": 0,
+    "legal_versions": 211
+  },
+  "temporal_acts": 31,
+  "temporal_articles": 74,
+  "db_sha256": "abc4b704dc202a6a3be67ba09287765e70ad231295ba57a9ce8a1730af08d5f7",
+  "model_sha256": "c0b7c3038681ed2e3040456c1dd45f9858b6c2290bed172c70388a94874f3eee",
+  "feature_flags": {
+    "LEGAL_QUERY_PLANNING": "off",
+    "SEMANTIC_AUDIT_MODE": "off"
+  },
+  "reviewed_generation": "90ee56df3841fa6bb3ca26b05cf37e26650da94818b4a8e0b4468877ec76b305",
+  "legal_qualification": false
+}

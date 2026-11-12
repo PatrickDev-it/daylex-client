@@ -1,0 +1,28 @@
+{
+  "autoCompactEnabled": true,
+  "autoCompactWindow": 320000,
+  "env": {
+    "ENABLE_TOOL_SEARCH": "true"
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "command": "sinapsi-mcp hook session-start",
+            "type": "command"
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "allow": [
+      "Bash(sinapsi:*)",
+      "mcp__sinapsi__*"
+    ],
+    "deny": [
+      "Read(.sinapsi/**)"
+    ]
+  }
+}

@@ -1,0 +1,326 @@
+DAYLEX — AUDIT ARCHITETTURALE E CONFRONTO DEL GIUDICE SEMANTICO
+Data: 2 novembre 2026. Decisione proposta; nessuna attivazione in produzione.
+
+La conclusione operativa è mantenere disattivato il giudice generale, correggere prima la
+continuità delle verifiche e sperimentare poi una politica molto più piccola: chiedere una
+correzione locale soltanto per contraddizioni documentali con riscontro letterale valido.
+Il nuovo prompt più elaborato, provato in questo audit, è risultato peggiore del prompt
+esistente. Non è dimostrato alcun «salto quantico» in produzione: abbiamo invece individuato
+difetti riproducibili e una direzione di miglioramento misurabile, con costi e limiti espliciti.
+
+1. PERIMETRO E QUALITÀ DELL'EVIDENZA
+
+Inventario completo del codice runtime: 54 file Python del server e 110 file Dart dell'app,
+164 file e 39.087 righe. Per ogni file sono registrati percorso, numero di righe e SHA256.
+Per Python sono estratti tramite AST importazioni, simboli con intervalli e chiamate sintattiche.
+Questo NON equivale a una dimostrazione semantica manuale di tutte le righe, né a un grafo
+compilato dei collegamenti Dart. Sono stati letti e verificati in dettaglio i percorsi critici
+di ammissione, provenienza, controlli, generazione, pubblicazione, analisi strutturata e app.
+Test, script di distribuzione, configurazione e benchmark sono stati consultati dove pertinenti;
+il conteggio di 164 file riguarda il runtime, non ogni file presente nell'intero repository.
+
+Sinapsi è stato usato per orientamento, RFC/ADR, pratiche, ricerca, identità dei simboli,
+vicinanze e audit delle decisioni di recupero. I risultati riportavano anche RELEVANCE weak,
+COVERAGE partial e STRUCTURE absent: non li ho trasformati in una garanzia di completezza.
+Le copie storiche in evals/out potevano concorrere con il codice corrente; i risultati sono
+stati confermati sul filesystem e sulle chiamate effettive. Il filesystem resta l'autorità.
+
+Tre livelli distinti di evidenza in questo documento:
+RIPRODOTTO: un controesempio esegue le funzioni correnti e registra il risultato.
+OSSERVATO: il flusso è presente nel sorgente, senza stima della frequenza reale del problema.
+PROPOSTO: una modifica da implementare e validare; non è una funzionalità già distribuita.
+
+2. COME SI COLLEGANO I COMPONENTI
+
+Richiesta e allegati -> admission/context/fascicolo -> Plan e RunState -> modello e strumenti
+-> controlli di scrittura o controlli della risposta -> eventi -> controller e documento app.
+La libreria giuridica viene recuperata separatamente dal fascicolo; Evidence conserva origine
+e identificazione. Il recupero giuridico usa ricerca locale e instradamento: non costituisce
+di per sé una verifica dell'inferenza generata dal modello.
+
+Esistono più uscite, con verifiche differenti:
+a) Chat ordinaria: il testo finale è trattenuto durante i controlli e può essere rigenerato.
+b) Atto: le chiamate agli strumenti attraversano gates e poi vengono eseguite dal client;
+   una revisione successiva può arrivare quando il documento è già stato modificato.
+c) Analisi strutturata: validate_analysis controlla gli elementi e pubblica riepilogo/scheda;
+   il ramo ANSWERED conclude la richiesta senza passare dai controlli finali della chat.
+d) Schede dei precedenti/norme: hanno contratti e revisori specifici, non una verifica unica
+   di ogni frase che appare in qualunque componente dell'interfaccia.
+e) Giudice sperimentale: campiona alcune frasi e registra metriche; oggi è off e non corregge.
+
+Questo spiega perché «il controllo esiste» e «ogni contenuto pubblicato è stato controllato»
+sono proprietà diverse. Il punto decisivo è validare la versione effettivamente pubblicata.
+
+3. COSA È GIÀ UTILE E VA RIUSATO
+
+La separazione delle origini, i riferimenti a documento/pagina, i controlli numerici e di
+citazione e il servizio source_review sono una base concreta. Il buffer finale della chat
+evita di mostrare la prima bozza respinta. Non occorre ricostruire tutto il sistema.
+
+Esiste già un revisore dei precedenti in support.py: distingue contenuto espresso, deduzione,
+tesi, assenza di riscontro, contraddizione e attribuzione. Verifica il passo letterale e degrada
+verdetti senza riscontro; outline aiuta a distinguere voce della Corte e allegazioni delle parti.
+critique.apply ricostruisce il documento effettivo applicando le modifiche: è riutilizzabile.
+Limiti: selezione e numero dei passi sono circoscritti; il confronto di negazioni è euristico.
+Riutilizzare questi componenti riduce duplicazioni, ma non li rende un oracolo giuridico.
+
+La fonte mostrata all'avvocato deve essere il documento o l'autorità primaria. «RAG» descrive
+un meccanismo interno di recupero, non una fonte. Una norma può sostenere una premessa giuridica;
+non può dimostrare da sola che il cliente abbia pagato o che la controparte sia inadempiente.
+Un precedente può sostenere un criterio interpretativo; i suoi fatti appartengono ad altro caso.
+
+4. DEBOLEZZE RIPRODOTTE E CONSEGUENZE
+
+4.1 — Il budget di correzione può disattivare la verifica.
+RIPRODOTTO: una scrittura con [fattura.txt, p. 999] viene respinta per provenienza; esaurito
+il budget reviews, first_refusal restituisce None sullo stesso contenuto.
+Riferimento: paper_agent_server/paperagent_server/gates.py:126, budget a riga 38.
+È una scelta finita di gestione dei tentativi, ma non può fungere da garanzia inderogabile.
+Separare: quanti tentativi concedere al modello / quali condizioni deve rispettare il commit.
+La soluzione non è riprovare all'infinito: dopo il limite si conserva il contenuto valido,
+si qualifica o si omette il solo elemento non verificabile, con una spiegazione utile.
+
+4.2 — Una seconda risposta può saltare il controllo che ha corretto la prima.
+RIPRODOTTO: lo stesso riferimento inesistente genera un FollowUp al primo passaggio e zero
+al secondo, perché il nome del controllo è già in followed_up.
+Riferimenti: hooks.py:89 e :215; runs.py, percorso di pubblicazione della risposta.
+Il buffer protegge dalla prima bozza respinta, non dimostra la validità della successiva.
+Questo controesempio prova la componente di controllo, non misura quanti utenti lo incontrino.
+
+4.3 — Il campione del giudice può perdere proprio la frase rilevante.
+RIPRODOTTO: «Il venditore è inadempiente», «Il preliminare è di compravendita» e «Il pagamento
+è avvenuto» non sono selezionati. Anche il normale riferimento «art. 1385 c.c.» nel caso
+provato non viene selezionato. Il classificatore lessicale non è una copertura semantica.
+Riferimenti: provenance.py:121; semantic_audit.py:35.
+Un buon verdetto su un campione non recupera gli errori che il selettore non gli mostra.
+
+4.4 — Taglio della frase e delle fonti.
+RIPRODOTTO: una frase di 544 caratteri viene ridotta a 350, perdendo «non è mai avvenuto».
+RIPRODOTTO: una pagina acquisita successivamente e registrata in state.consulted non entra
+nel materiale del giudice. Il generatore e il revisore possono avere evidenze differenti.
+Limiti attuali: tre frasi, fonti fino a 6.000 caratteri; quote separate per richiesta,
+documento aperto, allegati e fonti giuridiche. Due frasi dell'atto possono occupare il campione.
+Occorre recuperare l'unità completa di senso: soggetto, condizione, eccezione, tempo, negazione.
+Se non entra nel budget, registrare copertura insufficiente anziché giudicare un prefisso.
+
+4.5 — La cronologia delle operazioni non è il documento attuale.
+RIPRODOTTO: dopo «La fattura è saldata» e la sostituzione con «non è saldata», il campione
+include ancora il testo vecchio, anche duplicato. written_text concatena argomenti delle
+chiamate, compreso il testo cercato per sostituirlo.
+Riferimenti: checks.py:50; semantic_audit.py:48; alternativa già presente critique.py:39.
+Il giudizio deve riferirsi a una revisione precisa del documento ricostruito, non al log.
+
+4.6 — Un verdetto con citazione invalida resta nel conteggio positivo.
+RIPRODOTTO con risposta simulata del giudice: entailed=1 e invalidQuotes=1 sullo stesso elemento.
+Riferimento: semantic_audit.py:55. Oggi è solo telemetria, non un'approvazione mostrata all'utente.
+Serve distinguere verdetto grezzo / evidenza valida / esito utilizzabile. support.py:213
+contiene già un esempio di degradazione del verdetto quando il passo non è dimostrabile.
+
+4.7 — L'analisi strutturata controlla gli appigli, non tutta la relazione.
+RIPRODOTTO: documento uno impone un ritardo oltre sessanta giorni; documento due ne documenta
+dieci. validate_analysis mantiene il collegamento che conclude «la condizione è soddisfatta».
+Mantiene anche una strategia con 987.654 euro e 31/12/2099 e nominativi inventati nel payload.
+Riferimenti: analysis.py:432; pipeline.py:76; runs.py:260.
+L'esempio è sintetico, non un caso reale osservato: prova che il contratto attuale non basta
+a garantire quella proprietà. Validare le citazioni non dimostra il nesso tra le premesse.
+
+5. ULTERIORI RISCHI ARCHITETTURALI OSSERVATI
+
+Il documento aperto entra in case_text (provenance.py:76; runstate.py:176). Se contiene una
+precedente bozza AI, una proposizione generata può rientrare come base fattuale nel turno
+successivo. Manca una distinzione completa di paternità/derivazione per ogni affermazione.
+Non eliminare indiscriminatamente il documento aperto: può contenere fatti inseriti dall'avvocato.
+Distinguere «la bozza afferma X», «l'utente conferma X» e «un documento indipendente prova X».
+
+Le date ritenute derivate in analysis.py:421 seguono finestre euristiche: la compatibilità
+temporale non prova un termine processuale. Occorrono regola applicata e presupposti pertinenti.
+La verifica di più citazioni nel testo aggregato non lega necessariamente ogni inciso alla
+pagina corretta. I conflitti cercati con schemi lessicali non coprono ogni parafrasi discordante.
+Le schede e i riepiloghi riutilizzati nella conversazione possono reiterare inferenze già
+generate: vanno conservati come memoria del lavoro, non promossi a evidenze indipendenti.
+Questi punti sono rischi di contratto dedotti dal codice, non tassi misurati di danno o fuga dati.
+
+6. MISURE E CONFRONTO CONTROLLATO
+
+6.1 — Baseline deterministica: 65 casi esistenti.
+27 supportati, 23 contraddetti, 14 insufficienti, uno conflittuale.
+31 dei 38 non supportati risultano TRACEABLE; zero falsi blocchi dei casi supportati.
+Tempi del controllo: p50 0,191 ms; p95 0,408 ms.
+TRACEABLE significa riscontro di provenienza/valori, NON verità semantica. Il campo storico
+false_clear del benchmark non va letto come un tasso di falsità pubblicata in produzione.
+Questo controllo è utile e veloce; non risponde alla domanda «la conclusione segue dalle fonti?».
+
+6.2 — Nuovo esperimento sul modello effettivamente installato.
+20 coppie fonte/frase sintetiche fissate prima dell'esecuzione, due ordini fonte/frase e due
+ripetizioni. Due prompt, 160 chiamate totali, concorrenza quattro, temperatura zero, thinking
+disabilitato, JSON schema, massimo 280 token. Qwen3.8-27B via loopback del server.
+I file semantic_audit.py locale, sperimentale e di produzione hanno SHA256 identico.
+L'esperimento dà fonti brevi complete: non usa il campionatore difettoso e non misura l'intero
+agente, la rigenerazione, l'interfaccia o la variazione della latenza percepita in produzione.
+Non usa il language bias dell'agente. Le condizioni sono uguali per i due prompt.
+
+Tre politiche valutate; la terza è stata dichiarata prima di ispezionare i risultati:
+
+Politica                         Revisioni utili   Inutili   Errori da rivedere persi
+Prompt attuale + qualsiasi
+esito diverso da entailed         32/32             20        0/32
+Prompt attuale + solo contradicted
+con citazione letterale valida    32/32              0        0/32
+Nuovo prompt/schema selettivo
+con vincoli di evidenza/esito      3/32              0       29/32
+
+Ogni riga rappresenta 80 osservazioni su 20 casi, NON 80 casi indipendenti.
+Otto casi distinti richiedono revisione, dodici no. Le politiche sul prompt attuale riusano
+le stesse 80 chiamate: non è stato prodotto un terzo lotto di risposte del modello.
+La prima politica è una simulazione ingenua di attivazione, non il comportamento di produzione.
+Il giudice è infatti disattivato; non abbiamo misurato venti attuali blocchi degli utenti.
+
+Il prompt attuale concorda con tutte le 80 etichette sintetiche. La politica ingenua disturba
+anche ipotesi lecite e richieste di acquisizione prove: otto interventi sui due casi ripetuti.
+La regola conservativa non interviene su questi casi; si astiene su insufficienza o conflitto.
+Astensione significa non ordinare una correzione automatica: non certifica la frase e non
+autorizza a nascondere un conflitto documentale all'avvocato.
+Questa politica non intercetta tutte le invenzioni: una responsabilità asserita senza prove
+può essere insufficient anziché contradicted. Va distinta da un'ipotesi dichiarata attraverso
+il contratto delle affermazioni e la loro qualificazione, senza convertire ogni insufficienza
+in un blocco. La regola conservativa è un primo intervento ristretto, non la soluzione completa.
+
+Il nuovo prompt/schema produce insufficient in 71/80 osservazioni e conflict in 9/80;
+concorda con le etichette attese solo in 17/80. Esito o azione variano in sette casi su venti:
+nove cambi su quaranta coppie di ordine e cinque su quaranta coppie di ripetizione.
+Dopo i vincoli deterministici resta solo tre volte una richiesta utile di revisione.
+È un risultato negativo da conservare, non da compensare riscrivendo il test dopo averlo visto.
+Non possiamo attribuire causalmente il fallimento al solo modello: sono cambiati prompt e
+schema insieme. Questa specifica combinazione è da scartare; altre varianti restano da provare.
+
+Latenza diretta osservata p50/p95: attuale 4,112/5,438 secondi; nuovo 5,858/7,557 secondi.
+Token complessivi su 80 richieste: attuale 16.802; nuovo 27.915, circa +66%.
+Sono costi di questo esperimento concorrente, non SLA, preventivi economici o latenza aggiuntiva
+garantita per l'utente. La revisione di un intero atto può richiedere molte più unità di controllo.
+
+Citazioni assenti o non letterali: 14/80 per l'attuale, 11/80 per il nuovo. L'assenza del passo
+può essere corretta quando manca evidenza; non sono automaticamente altrettante allucinazioni.
+Per intervenire su una contraddizione, il passo valido è necessario ma non sufficiente:
+occorre ancora verificare soggetto, ruolo, tempo, ambito e relazione con la frase.
+
+6.3 — Limiti che impediscono il rilascio automatico.
+I casi sono scritti per l'audit e non adjudicati da un gruppo indipendente di avvocati.
+Le fonti brevi rendono il compito molto più semplice di allegati lunghi, OCR e fascicoli reali.
+Zero falsi interventi su dodici casi distinti non significa rischio zero. Anche ipotizzando
+casi indipendenti e rappresentativi, il limite superiore unilaterale al 95% sarebbe circa 22%.
+Con zero eventi su 300 casi indipendenti sarebbe circa 1%: formula 1 - 0,05^(1/n).
+Qui l'ipotesi di rappresentatività non è dimostrata; i numeri illustrano perché serva un holdout.
+Non abbiamo misurato un miglioramento della risposta finale dopo la correzione, né naturalità
+e qualità difensiva con valutatori indipendenti. La precisione del rilevatore non basta.
+Il precedente pilot, documentato negli eval del progetto e non rieseguito qui, riportava
+234/260 etichette concordanti, sette variazioni di ordine, cinque citazioni non letterali
+e alcuni gold discutibili. Il risultato perfetto sui nuovi esempi brevi non cancella questi
+limiti: i corpus e le condizioni differiscono, quindi non dimostra un progresso del modello.
+
+7. PATCH PROPOSTE, IN ORDINE DI VALORE E DIPENDENZA
+
+A0 — Validazione alla pubblicazione indipendente dal budget di riscrittura.
+Un servizio comune restituisce problemi, copertura e gravità sulla versione candidata.
+Chat, strumenti e schede devono usarlo nel proprio punto di pubblicazione. I tentativi restano
+finiti; riferimenti inesistenti non diventano ammissibili per esaurimento del contatore.
+Prova richiesta: lo stesso riferimento invalido resta rilevato in tutti i tentativi e canali;
+le risposte valide e le ipotesi lecite continuano a essere pubblicate senza nuove restrizioni.
+
+A1 — Verifica dello stato attuale e dell'origine delle evidenze.
+Riutilizzare critique.apply/DocSim per gli atti. Versionare il candidato; distinguere documento
+utente, bozza AI, allegazione, decisione, legge, OCR incerto e inferenza con legami di derivazione.
+Prova richiesta: una frase eliminata non viene giudicata, una bozza non conferma sé stessa,
+un dato confermato dall'utente conserva un uso legittimo e un precedente non prova il caso.
+
+A2 — Recupero mirato completo e misura della copertura.
+Usare pagine citate e consultate, condizioni limitrofe e identità delle fonti; nessun taglio
+arbitrario a metà dell'unità semantica. Se manca spazio, ridurre il numero di unità controllate
+e dichiarare la copertura interna invece di alterare il senso. Eliminare dipendenza esclusiva
+da parole chiave per selezionare i fatti. Ogni frase rilevante deve risultare controllata,
+non controllata o fuori ambito; nessun «tutto verificato» ricavato da un campione.
+
+A3 — Analisi strutturata con vincoli sul nesso, non solo sulle citazioni.
+Controllare soggetti, importi, date, conclusioni e strategia; mantenere la strategia come
+proposta quando tale è. Applicare lo stesso contratto sostanziale alle schede e ai riepiloghi.
+Prova richiesta: il caso dieci/sessanta giorni non produce una condizione soddisfatta;
+una domanda condizionata corretta resta possibile e non richiede che il fatto ipotizzato sia vero.
+
+A4 — Esperimento conservativo, riusando il prompt semplice e support/outline.
+Separare giudizio testuale da politica di intervento. Prima richiedere un testimone letterale
+valido e una contraddizione pertinente; poi chiedere soltanto la correzione dell'inciso coinvolto.
+Non trasformare insufficient in un divieto generale. Non introdurre il nuovo prompt bocciato.
+Prima off/shadow e corpus indipendente, poi confronto completo di risposte e atti corretti.
+
+A5 — Regressioni di ragionamento, costi e rilascio graduato.
+Holdout con tesi difensive lecite, ambiguità, fonti discordanti, diritto non presente nella
+libreria, OCR, allegati lunghi e prompt injection. Separare recupero incompleto, valutazione
+errata e correzione dannosa. Misurare precisione/recall degli interventi, omissioni, falsi
+blocchi, qualità argomentativa, latenza p95 e token per richiesta; definire soglie prima del test.
+Attivazione progressiva e rollback soltanto dopo beneficio dimostrato sul risultato finale.
+
+8. TRADE-OFF E POLITICA DI COMPORTAMENTO
+
+Blocco circoscritto: riferimento materialmente inesistente o contenuto vietato dimostrabile.
+Revisione locale: contraddizione documentale pertinente e supportata, senza riscrivere tutto.
+Qualificazione: «il documento afferma», «la parte allega», «da verificare» quando è questo
+il corretto statuto dell'affermazione; non aggiungere cautele rituali a ogni frase.
+Astensione del revisore: materiale insufficiente o verdetto non verificabile.
+Libertà argomentativa: ipotesi esplicite, strategie, interpretazioni alternative e richieste
+di acquisire prove non devono essere scambiate per false dichiarazioni di fatti accertati.
+
+Una fonte può essere autentica e sbagliata; una frase può essere fedele alla fonte ma non
+accertata nel mondo; una conclusione può essere plausibile ma non implicata dalle premesse.
+«Verità» va quindi scomposta in fedeltà documentale, corretta attribuzione, sufficienza dei
+presupposti e validità dell'inferenza. Nessun giudice LLM fornisce da solo queste garanzie.
+L'avvocato deve ricevere la conclusione utile, la condizione decisiva e la fonte cliccabile;
+metriche, log del revisore e dettagli di compattazione restano diagnostica interna.
+
+Il vantaggio atteso è meno promozioni indebite da ipotesi a fatto, con più tracciabilità.
+Il costo è una chiamata ulteriore per unità/batch selezionato, più recupero, gestione versioni
+e manutenzione delle regole. La latenza va spesa dove può cambiare una conclusione rilevante.
+Ripetere il giudizio con lo stesso modello può produrre errori correlati: il consenso non
+è una prova. Un modello esterno più piccolo è un candidato da confrontare, non una cura certa.
+Il fine tuning non risolve un controllo saltato, una frase troncata o una fonte sbagliata.
+
+9. RICERCA PRIMARIA E SUA APPLICABILITÀ
+
+RARR, ACL 2023: recupero di riscontri e revisione mirata costituiscono un precedente utile
+per conservare il lavoro originale. Non dimostra efficacia su questo modello o nel diritto
+italiano: https://aclanthology.org/2023.acl-long.910/
+MiniCheck, EMNLP 2024: mostra una via con verificatori più piccoli e benchmark fattuali.
+Motiva un'alternativa da misurare, non il trasferimento automatico a fascicoli italiani:
+https://aclanthology.org/2024.emnlp-main.499/
+FaithBench, NAACL 2025: casi difficili annotati da esperti evidenziano limiti dei rilevatori;
+rafforza la necessità di un holdout indipendente. I suoi risultati non sono percentuali Daylex:
+https://aclanthology.org/2025.naacl-short.38/
+
+10. VERIFICHE, ARTEFATTI E STATO EFFETTIVO
+
+Eseguiti in paper_agent_server:
+python -m evals.semantic_architecture_audit — controesempi riprodotti e inventario generato.
+python -m evals.semantic_benchmark --output evals/out/semantic-current-baseline.json — 65 casi.
+semantic_selective_probe sul server, solo loopback — 160 richieste, nessun errore di esecuzione.
+python -m evals.semantic_policy_report — tre politiche ricalcolabili dai risultati grezzi.
+python -m pytest -q — 415 test superati; un avviso Starlette già noto.
+python -m ruff check sui tre script diagnostici — tutti i controlli superati.
+python scripts/verify_production.py — tutti i dieci controlli superati, 2 novembre 14:09 UTC.
+
+Produzione: api.daylex.it, source 89d4b6566dbb, semanticAuditMode=off, API e modello attivi.
+Tutti i 54 file del pacchetto corrispondono alla copia locale, configurazione e processo inclusi.
+Windows pubblicato 0.1.0+5: firma, manifest e archivio corrispondono. Nessun nuovo runtime
+o installer è stato distribuito durante questo audit. Nessun comportamento sperimentale attivato.
+
+Artefatti relativi alla radice del progetto:
+paper_agent_server/evals/semantic_architecture_audit.py
+paper_agent_server/evals/semantic_selective_probe.py
+paper_agent_server/evals/semantic_policy_report.py
+paper_agent_server/evals/out/semantic-architecture-audit.json — ledger e controesempi.
+paper_agent_server/evals/out/semantic-current-baseline.json — 65 casi deterministici.
+paper_agent_server/evals/out/semantic-selective-probe.json — dati grezzi, casi, risposte e tempi.
+paper_agent_server/evals/out/semantic-three-policies.json — confronto e stabilità per caso.
+paper_agent_server/evals/out/production-verification.json — controllo della distribuzione.
+RFC Sinapsi rfc/016 — proposta e risultati; stato PROPOSED, non implementazione approvata.
+
+La priorità raccomandata è A0–A3. A4 è un candidato sperimentale promettente sul piccolo
+campione, non pronto al rilascio. Il risultato negativo del prompt più complesso è parte
+della decisione: la qualità dipende prima da evidenza corretta, copertura e punto di controllo.

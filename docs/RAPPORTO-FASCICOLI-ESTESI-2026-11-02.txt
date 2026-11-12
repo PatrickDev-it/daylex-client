@@ -1,0 +1,175 @@
+DAYLEX — VERIFICA FASCICOLI ESTESI E RILASCIO
+2 novembre 2026
+
+ESITO
+Correzioni attive su api.daylex.it, source 8f4976748bc9, 65 file verificati.
+App Windows 0.1.0+9 pubblicata e firmata; archivio pubblico di 61.894.206 byte.
+Verifica produzione: 12/12 controlli superati, nessuna differenza di codice o configurazione.
+Questa verifica dimostra miglioramenti di ingestione, identità, copertura e navigazione.
+Non dimostra comprensione esaustiva di qualsiasi fascicolo né assenza di errori giuridici.
+
+CHECKLIST: INTERVENTO, RISULTATO E LIMITE
+
+1. CARICAMENTO — IMPLEMENTATO E VERIFICATO
+L'app conserva i percorsi dei file locali e legge i byte soltanto durante l'upload.
+Coda sequenziale per chat, massimo due upload attivi complessivamente nell'app.
+I file pronti rilasciano i byte; l'identità della selezione usa un oggetto separato.
+Un file rimosso mentre attende non viene caricato; se già in trasferimento, viene
+eliminato dal fascicolo soltanto quando l'upload lo ha creato ex novo.
+Test: 100 file da 2 MiB, 200 MiB complessivi, selezionati senza caricarli tutti in RAM.
+Restano 40 MiB per singolo file e 300 documenti; il limite del protocollo è ora coerente.
+La via di ripiego per file virtuali senza percorso mantiene il budget aggregato di 140 MiB.
+Server: coda già presente di 2 lavoratori e 8 posti, saturazione esplicita con HTTP 429.
+Non è una coda persistente: un arresto può richiedere di ripresentare il caricamento.
+
+2. PDF E OCR — IMPLEMENTATO E MISURATO
+Limite PDF portato da 800 a 5.000 pagine per documento. Superamenti dichiarati.
+Rimosso il limite separato di 200 pagine OCR: resta il limite del documento e un
+budget di 900 secondi per l'invio delle pagine OCR, oltre al completamento dei lavori pendenti.
+Pagine residue o fallite non vengono dichiarate lette integralmente.
+Controllo dello strato testuale: testo scarso, caratteri corrotti e frammentazione sospetta.
+Qualità per pagina: metodo, stato, caratteri, confidenza Tesseract e motivo del fallimento.
+Una confidenza inferiore a 60 determina uno stato incerto, non una pagina verificata.
+Un secondo tentativo OCR con segmentazione alternativa usa lo stesso budget di 180 secondi.
+Nuovo strumento riesamina_allegato: riesame esplicito di massimo 10 pagine PDF per chiamata;
+aggiornamento dell'indice solo per risultati utilizzabili e verifica dell'identità originale.
+La confidenza OCR è un indicatore tecnico, non una probabilità di verità.
+Scansioni degradate, grafie manuali e impaginazioni arbitrarie richiedono benchmark dedicati.
+
+3. DOCX — CORRETTA L'IDENTITÀ DEI RIFERIMENTI, FEDELTÀ PARZIALE
+Estratti corpo, righe/celle delle tabelle, intestazioni, piè di pagina, note e commenti.
+Riferimenti e identificativi delle note conservati nel testo; revisioni segnalate.
+Sezioni testuali dichiarate come tali: non equivalgono a pagine fisiche Word.
+Nuovi link finali e pannello delle fonti distinguono sezione da pagina PDF.
+Immagini/oggetti incorporati e altChunk non estratti sono segnalati e impediscono
+di dichiarare completa l'estrazione. L'originale rimane conservato.
+Non è implementato un motore di impaginazione Word né OCR delle immagini incorporate.
+I documenti storici non sono stati reindicizzati automaticamente: la vecchia mappa
+dei riferimenti non viene cambiata silenziosamente. Le citazioni storiche possono
+ancora richiedere verifica; le etichette delle schede strutturate richiedono ulteriore uniformazione.
+Test dei nove DOCX privati: 9/9 leggibili, tutti indicizzati come sezioni.
+
+4. IDENTITÀ DELLA PROVA — IMPLEMENTATO
+Deduplicazione basata esclusivamente sull'identità dei byte, tramite SHA-256.
+File con testo uguale ma byte diversi mantengono documenti e originali distinti.
+Gli upload originali sono conservati prima dell'estrazione; i numeri documentali restano stabili.
+Audit dei 16 database presenti in produzione: zero varianti accorpate da recuperare,
+zero alias privi di corrispondente upload. Nessuna migrazione distruttiva eseguita.
+
+5. RICERCA E CONTESTO — MIGLIORATO, NON ANALISI ESAUSTIVA AUTOMATICA
+Selezione per documento e passaggi pertinenti; analisi strutturata limitata prima
+di caricare il materiale in memoria. Restano FTS lessicale e budget di contesto espliciti.
+Registro persistente degli intervalli forniti al modello, con SHA del file e del testo di pagina.
+Gli intervalli possono essere ricomposti; un nuovo testo OCR ha una revisione differente.
+Il registro storico non autorizza a dichiarare comprensione nel turno corrente.
+Chat e atti condividono il controllo delle attestazioni esplicite di esame integrale del fascicolo.
+Se manca copertura, viene richiesta una qualificazione locale della conclusione.
+L'analisi strutturata espone quante pagine/sezioni restano da esaminare integralmente.
+Il rilevatore è deterministico e circoscritto: non riconosce ogni possibile parafrasi.
+Non è un giudice semantico. Restano i limiti di chiamate e finestra del modello;
+non è implementata un'orchestrazione che legga e comprenda tutte le 1.000 pagine in un turno.
+
+6. VERIFICHE E PRESTAZIONI — IMPLEMENTATO E VERIFICATO NEL PERIMETRO
+I controlli ordinari recuperano le pagine citate, senza ricaricare tutto il fascicolo.
+Il routing dei precedenti usa aperture e passaggi pertinenti; matrici e controlli
+dei precedenti caricano soltanto i documenti effettivamente interessati.
+Rimosso il taglio dei primi 1,5 milioni di caratteri dalla lettura esplicita delle evidenze.
+L'ammissione usa i passaggi selezionati, non un prefisso globale assunto come prova.
+Una citazione all'intero documento può ancora richiedere la lettura integrale di quel documento.
+Nessun nuovo benchmark di concorrenza LLM o SLO per più utenti è dichiarato in questo rilascio.
+
+7. SCRITTURA PDF — CONTROLLO GIÀ PRESENTE, ESTESO IL BENCHMARK
+Conservato il controllo geometrico che impedisce esportazioni con testo tagliato;
+test di overflow su tutti i layout, con indicazione della pagina da suddividere.
+Esportate 1.001 pagine: 1.001 oggetti pagina e 1.001 marcatori recuperati dal PDF.
+Output 1.140.635 byte; rendering 0,642 s nel test Flutter.
+Picco RSS dell'intero processo di test: 482.594.816 byte, circa 460 MiB.
+È una misura del processo di test, non la memoria incrementale del solo renderer.
+Ispezionate anche immagini renderizzate delle pagine campione.
+Il renderer e il salvataggio restano in memoria: non è stato introdotto export streaming.
+Il campione usa pagine semplici; non certifica 1.000 pagine con immagini pesanti o tabelle complesse.
+
+BENCHMARK COMPARATIVO RIPRODUCIBILE
+Script: paper_agent_server/scripts/benchmark_case_scale.py.
+Corpus server separato: /srv/paperagent/datasets/public-scale-v1.
+100 pronunce della Corte costituzionale 2024/2025, scelte tra le più lunghe:
+1.848 pagine PDF derivate, più 1.001 pagine sintetiche e 3 pagine scansionate.
+Totale: 102 file, 2.852 pagine. Selezione intenzionalmente orientata al carico.
+I PDF pubblici sono reimpaginati dal testo ufficiale: non riproducono le pagine della Corte.
+Sono sentenze indipendenti, non un unico fascicolo con input/output di un avvocato.
+
+Metrica                          Prima               Dopo
+Pagine indicizzate               2.651/2.852         2.852/2.852
+Ultima pagina disponibile        101/102 file        102/102 file
+Recupero marcatori sintetici      5/8                 8/8
+Tempo ingestione+probe           6,352 s             6,754 s
+Picco RSS processo              82,672 MiB          82,914 MiB
+OCR separato, pagine pulite      200/201 marcatori   201/201 marcatori
+Errori carattere OCR, incl.omessi 57/11.457            0/11.457
+Tempo OCR 201 pagine             26,546 s            26,509 s
+
+Tempi da singole esecuzioni, sensibili alle cache: non sono percentili né SLA.
+Il recupero 8/8 misura query lessicali con marcatori noti, non recall semantico giuridico.
+Il CER nullo riguarda soltanto il campione sintetico pulito; non autorizza promesse sull'OCR reale.
+
+FONTI PUBBLICHE VALUTATE
+Corte costituzionale: scelta come fonte primaria, licenza dichiarata CC BY-SA 3.0.
+https://dati.cortecostituzionale.it/Scarica_i_dati/Scarica_i_dati
+Archivio ufficiale: https://dati.cortecostituzionale.it/opendata/distribuzione/pronunce/P_json2001_oggi.zip
+SHA-256: f624ab5c6d52ac350317d6e257b02813f21c149b1500ae45f4947e8cbedbf97d
+Conservati archivio, URL, licenza, hash, JSON originali e manifest dei PDF derivati.
+OpenGA: il dataset CdS e la risorsa JSON 2025 ispezionata forniscono metadati;
+non sono stati presentati come corpus di testi integrali delle sentenze.
+https://openga.giustizia-amministrativa.it/dataset/cds-sentenze
+Magistra: piattaforma AGPL-3.0, utile come riferimento architetturale, non gold dataset.
+https://github.com/Italian-Builders-Org/magistra
+LexCausa: ricerca/tesi, licenza CC BY-NC-ND 4.0; nessun riuso commerciale incorporato.
+https://github.com/Leonard2310/LexCausa
+mcp-legal-it: strumenti Apache-2.0, non benchmark di fascicoli completi.
+https://github.com/capazme/mcp-legal-it
+ita-bench: benchmark linguistici, da valutare singolarmente per compito e licenza.
+https://github.com/SapienzaNLP/ita-bench
+awesome-italian-public-datasets: catalogo di collegamenti, non licenza unica delle fonti.
+https://github.com/italia/awesome-italian-public-datasets
+bettercallclaudeitaliatutorial: URL indicato non accessibile, HTTP 404 al controllo.
+Formulari Andreani, Studio Cataldi, UNCC: consultati; licenza di riuso massivo non accertata,
+quindi non scaricati massivamente e non inclusi nel dataset di training.
+Garante: non identificato in questa verifica un pacchetto integrale con licenza
+e contratto di distribuzione sufficientemente chiari per includerlo automaticamente.
+Valutata anche la scheda Hugging Face dossier-legal/italian-legal-corpus;
+preferita la fonte primaria per conservare una catena documentale verificabile.
+https://huggingface.co/datasets/dossier-legal/italian-legal-corpus
+
+VALIDAZIONE E RILASCIO
+Python: 520 test superati; Ruff pulito. Flutter: 307 superati, 1 saltato; analyzer pulito.
+Build Windows release riuscita; sorgenti della build confrontati, zero differenze.
+Smoke autenticato via API pubblica con l'istanza reale: 10,526 s, nessun errore,
+nessuna scrittura, link SHA valido, unit=section, eliminazione del solo fascicolo di prova.
+Il testo integrale della risposta è conservato nel corpus privato, non in questo rapporto.
+Lettura della risposta: distingue correttamente istanza e provvedimento. Resta da affinare
+la formulazione «presentata in data»: la data riportata nell'atto, da sola, non prova il deposito.
+Il passaggio del test tecnico non viene quindi presentato come validazione semantica completa.
+Modello principale e intent: Qwen 27B; 4 slot da 32.768 token. Nessuna nuova
+inferenza di giudice generalizzato e nessuna promozione del modello piccolo non qualificato.
+API, OCR e LLM attivi dopo il rilascio. Dati di prova pubblici separati dai fascicoli applicativi.
+Nessun fine tuning o distillation avviato; i nove DOCX privati rimangono separati.
+
+ROLLBACK E ARTEFATTI
+Codice precedente: /opt/paperagent/api-backups/paperagent_server.20261102T211205Z.
+Backup fascicoli, accesso ristretto: /opt/paperagent/api-backups/checklist-b9/fascicoli-before.tgz.
+Lo schema aggiunto è compatibile; il rollback del codice non richiede di eliminare dati.
+Riavviare API e worker OCR quando si ripristina il pacchetto precedente.
+Windows: paper_agent/dist/daylex-windows-0.1.0-b9.zip, manifest firmato pubblicato.
+Mac: Daylex-mac.zip e paper_agent/dist/Daylex-mac-0.1.0-b9.zip, soli sorgenti.
+SHA Mac: 55512985693e3c4988018a266a917c909127b80a5d630970cb688ca5ec30acc3.
+Build, firma e notarizzazione Apple richiedono ancora il Mac.
+Risultati: paper_agent_server/evals/out/scale-{baseline,candidate-final,manifest,source}.json;
+ocr201-{baseline,candidate}.json; export-1001.pdf e relativo metrics.json;
+checklist-tests.txt; checklist-flutter-tests.txt; checklist-analyze.txt; production-verification.json.
+
+PASSI ANCORA NECESSARI PER UNA CERTIFICAZIONE PIÙ AMPIA
+Fascicoli reali completi con revisione esperta, prove contraddittorie e ground truth per affermazione;
+OCR degradato/manoscritto e tabelle; impaginazione DOCX effettiva; export con immagini pesanti;
+analisi distribuita su tutte le pagine con stato persistente e ripresa dopo crash;
+recall semantico su quesiti giuridici, falsi blocchi, concorrenza, percentili e costi.
+La correzione grammaticale resta RFC separata, non attivata in questo intervento.

@@ -1,0 +1,11 @@
+{
+  "engineering_checks_passed": true,
+  "tests": 694,
+  "equal_weight_controls": 1776,
+  "api_requests": 288,
+  "agent_smoke": "4/4",
+  "artifacts": 66,
+  "recall20_target_met": false,
+  "legal_qualification": false,
+  "phase_quality_complete": false
+}

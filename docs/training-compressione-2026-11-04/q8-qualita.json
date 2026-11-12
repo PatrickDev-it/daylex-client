@@ -1,0 +1,55 @@
+{
+  "date": "2026-11-04",
+  "scope": "Only dedicated server; full GPU available during experiment, API and llama-server stopped.",
+  "user_preference": "12 hours was rhetorical/reference, not a hard limit. 16-24 hours acceptable. Substantial measured quality on current use cases takes precedence.",
+  "supersedes_hard_deadline": "PIANO-MODELLO-12-ORE-SOLO-SERVER-2026-11-04.txt",
+  "source_q8_gb_rounded": 29,
+  "source_q8_gib_approx": 27.008354663848877,
+  "base_file_bytes": 10934860704,
+  "base_observed_vram_mib": 13690,
+  "formula": "candidate VRAM GiB = baseline observed VRAM MiB / 1024 + (candidate file bytes - baseline file bytes) / 2^30",
+  "assumptions": "All incremental file weights on GPU; other allocations unchanged. This is not a peak memory benchmark.",
+  "candidates": [
+    {
+      "file_gb": 11.5,
+      "estimated_total_vram_gib": 13.895467609167099
+    },
+    {
+      "file_gb": 12,
+      "estimated_total_vram_gib": 14.361128896474838
+    },
+    {
+      "file_gb": 12.5,
+      "estimated_total_vram_gib": 14.826790183782578
+    },
+    {
+      "file_gb": 13,
+      "estimated_total_vram_gib": 15.292451471090317
+    },
+    {
+      "file_gb": 14.3,
+      "estimated_total_vram_gib": 16.50317081809044
+    }
+  ],
+  "quality_threshold_proposed_relative_error_reduction": 0.2,
+  "benchmark_final_cases_target": 384,
+  "areas": 32,
+  "sectors": 16,
+  "calibration_token_range": [
+    36864,
+    147456
+  ],
+  "training_or_quantization_executed": false,
+  "benefit_verified": false,
+  "sources": [
+    "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/blob/main/Qwen3.8-27B-Q8_0.gguf",
+    "https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md"
+  ],
+  "verification": {
+    "arithmetic_and_balancing": true,
+    "hard_12_hour_limit_superseded": true,
+    "report_sha256": "6acc47a09ecc29269c13913f14e30e6fb4695185bea7459c30b6ca3ee1e216c4",
+    "model_performance_measured": false
+  },
+  "higher_quality_profile_candidate": "13-14 GB file, 1-2 slots or selected CPU placement; actual fit and latency to verify. Four slots are baseline, not immutable."
+}

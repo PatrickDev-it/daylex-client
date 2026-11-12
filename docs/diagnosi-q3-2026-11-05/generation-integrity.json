@@ -1,0 +1,39 @@
+{
+  "checks": {
+    "sqlite_integrity": true,
+    "preserved_acts": true,
+    "preserved_articles": true,
+    "preserved_rulings": true,
+    "preserved_gaps": true,
+    "preserved_history": true
+  },
+  "counts": {
+    "acts": 127,
+    "articles": 21388,
+    "rulings": 5099,
+    "legal_versions": 211
+  },
+  "additions": [
+    [
+      "D.P.R. 600/1973",
+      107
+    ],
+    [
+      "L. 203/1982",
+      66
+    ],
+    [
+      "L. 218/1995",
+      80
+    ],
+    [
+      "L. 24/2017",
+      18
+    ],
+    [
+      "L. 287/1990",
+      53
+    ]
+  ],
+  "passed": true
+}

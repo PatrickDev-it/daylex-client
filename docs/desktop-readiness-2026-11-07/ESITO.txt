@@ -1,0 +1,161 @@
+DAYLEX — QUALIFICA DESKTOP UI/UX E DISTRIBUZIONE
+Data: 7 novembre 2026. Candidato locale: 0.1.0+14. RFC036; ADR018.
+
+VERDETTO: NON ANCORA QUALIFICATO PER DISTRIBUZIONE DEFINITIVA.
+Implementazioni locali completate e verificate su Windows. Nessuna pubblicazione o attivazione della produzione.
+Il blocco operativo del 6 novembre resta in vigore: nessuna GPU, API o servizio remoto avviato.
+
+RISULTATI PRINCIPALI
+- Accesso tramite chiave Daylex, attivazione online, informativa esplicita e associazione a una installazione.
+- API key e segreto dispositivo nel Credential Manager Windows / Keychain macOS; migrazione del token JSON verificata.
+- Console /admin: utenti, presenza, revoca/riattivazione, scollegamento computer, richieste, testo, tempi ed errori.
+- Manutenzione controllata dalla console, avviso persistente in Flutter e finestra dettagli; fallback Caddy se API spenta.
+- Updater esistente rafforzato e collaudato realmente su Windows, inclusi rollback e annullamento.
+- Corretti avvio con versione JSON corrotta, overflow con caratteri grandi e perdita silenziosa alla chiusura.
+- Build Windows e archivio con runtime WhatsApp prodotti; sorgenti macOS confezionati separatamente.
+
+GATE DI RILASCIO ANCORA APERTI
+P0 / macOS non eseguito: compilazione Swift, Keychain, migrazione sandbox, riavvio, sospensione e updater su Mac reale.
+P0 / distribuzione macOS: servono identità Developer ID e profilo notarytool; nessun certificato richiesto o acquistato.
+P1 / Windows: Get-AuthenticodeSignature restituisce NotSigned. Manifest Ed25519 e firma del binario sono verifiche distinte.
+P1 / connettore WhatsApp: npm audit residuo 4 high; extract-zip e catena Puppeteer/WhatsApp, non quattro exploit distinti.
+     Advisory ZIP senza versione corretta; il ramo di download browser non viene usato nel test con Chrome installato.
+     Raggiungibilità nell'intero prodotto da qualificare prima del rilascio; non dichiarata sicura per inferenza.
+P1 / migrazione reale: provare vecchio client -> build14 -> enforcement su staging prima della flotta.
+     I client già installati conservano il vecchio updater: la correzione build14 non ripara retroattivamente il loro avvio.
+     Predisporre installazione manuale del pacchetto se l'aggiornamento del client precedente non parte.
+P1 / prima installazione: provare il pacchetto completo su un Windows pulito e su Mac Intel/Apple Silicon di destinazione.
+     Il test qui usa il Windows di sviluppo; non dimostra assenza di dipendenze di sistema su altre macchine.
+P1 / WhatsApp reale: QR, riavvio sessione e invio autorizzato non collaudati; non usato alcun account personale.
+P2 / accessibilità: copertura automatica e visiva; non eseguito collaudo manuale con Narrator/VoiceOver.
+P2 / dati: snapshot senza quota/garbage collection; manca backup completo esterno integrato e cifratura dei documenti.
+
+DATI LOCALI — COSA VIENE SALVATO
+Windows: %APPDATA%\PaperAgent\data (profilo Roaming dell'utente Windows).
+macOS: ~/Library/Application Support/PaperAgent/data.
+PAPERAGENT_DATA può indicare una cartella diversa. La scelta non modifica il deposito credenziali.
+workspace.json: progetti, indice delle conversazioni/documenti, chat attiva.
+workspace.json.bak: copia precedente dell'indice; non un backup completo del fascicolo.
+documents/<id>.json: contenuto di ciascun documento.
+chats/<id>.json: messaggi e turni delle conversazioni.
+snapshots/<id>.json: versioni documentali immutabili richiamate dalle conversazioni.
+preferences.json: tema e lingua; nomi file limitati all'area dati.
+Scritture: file temporaneo con flush, quindi rename; nessuna promessa di transazione atomica tra più file.
+Schema futuro: sola lettura. JSON/schema invalido: conservazione .corrupt e recupero possibile dall'indice/entità.
+Mac sandbox precedente: migrazione esistente conserva la sorgente; verifica funzionale su Mac ancora necessaria.
+desktop.lock nella cartella applicativa: lock del sistema operativo, rilasciato alla morte del processo.
+Chiusura/aggiornamento: salvataggi pendenti verificati; fallimento mantiene l'app aperta salvo scelta esplicita di uscire.
+Le credenziali non sono nel backup dei documenti. Copiare i JSON su un altro computer non copia l'associazione API.
+Credenziali Windows: nomi Daylex/daylex.* nel deposito del corrente utente; persistenza locale alla macchina.
+Credenziali macOS: servizio Keychain it.daylex.desktop; niente sincronizzazione iCloud richiesta dal bridge.
+Vecchio ~/.paperagent/server.json: conserva eventuale URL; token rimosso solo dopo scrittura protetta riletta correttamente.
+Documenti e conversazioni restano JSON non cifrati. Richiedono tutela del profilo OS e backup appropriato al contesto d'uso.
+Updater e diagnostica usano la cartella applicativa; non sovrascrivono la cartella dati durante l'installazione.
+WhatsApp preesistente: Windows %APPDATA%\Daylex\WhatsApp; Mac ~/.config/Daylex/WhatsApp.
+La sessione WhatsApp resta separata dal vault Daylex; non è stata trasferita o eliminata in questo intervento.
+
+ACCESSO E VINCOLO DISPOSITIVO
+Solo chiavi dlx_... nell'interfaccia pubblica; controlli server prima dell'attivazione persistente.
+Segreto casuale di installazione da 32 byte, trasmesso via HTTPS; server memorizza hash, non segreto né API key originali.
+Claim serializzato in transazione SQLite: su due computer concorrenti uno solo associa la chiave.
+Revoca: blocca nuove richieste; non cancella file locali né interrompe retroattivamente uno stream già autorizzato.
+Reset computer: rimuove l'associazione; il prossimo accesso valido associa di nuovo la chiave.
+Se un vecchio dispositivo non è fidato, revocare la chiave e generarne una diversa prima della riassegnazione.
+Non è attestazione TPM/Secure Enclave: copiare intenzionalmente entrambi i segreti può clonare un'installazione.
+Una chiave già validata consente di aprire il lavoro locale offline; revoca offline non garantita.
+Mock e override ambientali di sviluppo non diventano backend di produzione nelle build release.
+API_TOKEN operatore preesistente conserva l'accesso tecnico; non è incluso nel client e non apre la console admin.
+
+SUPERVISIONE E ANALITICHE
+Console: /admin, asset locali e font Inter; ADMIN_TOKEN separato, almeno 32 caratteri e diverso da API_TOKEN.
+Chiave admin solo in memoria della pagina; niente localStorage, cookie autenticanti o credenziali negli asset.
+Risposte no-store; CSP, protezione framing e rendering tramite textContent. Logout protetto da risposte tardive.
+Utenti registrati: nome titolare, sistema, versione client, ultimo contatto, presenza e stato revoca.
+Presenza: heartbeat client 30s; online se in primo piano e contatto entro 90s. Console aggiornata ogni 5s.
+È supervisione quasi in tempo reale; presenza non significa attività continua della persona né precisione istantanea.
+Sezioni: chat, documento, revisione, libreria, fonti, impostazioni; rilevata la zona che riceve interazione/focus.
+Le zone sono applicative. Geolocalizzazione e IP non aggiunti: la richiesta non ne precisava il significato.
+Richieste: titolare, sezione, metodo/percorso normalizzato, inizio, esito HTTP/logico e durata completa dello stream.
+Metriche filtrabili per periodo/titolare/sezione: conteggio, in corso, errori/interruzioni, media e p95.
+La media include richieste API misurate, non soltanto generazioni; il percorso distingue il tipo di richiesta.
+Ultime 100 richieste nel filtro; il riepilogo aggrega l'intero periodo. Non presente export massivo o paginazione storica.
+Testo acquisito solo per prompt inviati al run, con CAPTURE_PROMPTS e versione informativa dichiarata dal client.
+Nessuna copia di bozze, battute, intera cronologia o allegati nelle nuove analitiche; nessuna registrazione schermo.
+La visione del testo non copre automaticamente ogni campo dei diversi endpoint o contenuti generati dall'agente.
+Retention configurabile 1–365 giorni, predisposta 30; purge all'avvio e nel ciclo periodico (fino a circa 6 ore di ritardo).
+SQLite secure_delete attivo; backup amministrativi esterni e copie del disco non sono cancellati da questa retention.
+Audit amministrativo conserva cambi di stato/revoca/reset; non è un archivio probatorio immutabile.
+Database operativo: /var/lib/paperagent/operations.sqlite, protetto dalla directory systemd 0700 e file Unix 0600.
+Le analitiche non sostituiscono i log tecnici già esistenti: retention qui descritta riguarda il nuovo database.
+
+MANUTENZIONE E AGGIORNAMENTO
+La console sospende nuovi run, revisione documenti e caricamento allegati; le elaborazioni ammesse possono terminare.
+Flutter mostra banner persistente, dettagli e riprova. Un errore di rete è distinto da uno stato sano verificato.
+Caddy può restituire JSON503 anche con API spenta. Il template è aggiornato localmente, non sul server remoto.
+Updater: manifest Ed25519, archivio SHA256, download temporaneo, progresso e riavvio richiesto tramite UI.
+Nuovo controllo SHA/size prima dell'installazione e controllo SHA indipendente nello script dopo la chiusura.
+Windows: avvio PowerShell con conferma, moduli di sistema, backup, mirror che rimuove DLL obsolete, rollback e riavvio.
+La cancellazione della chiusura termina l'installer in attesa. L'utente non perde modifiche per un save fallito ignorato.
+La fixture reale ha esercitato installazione, archivio alterato, errore di copia con rollback e cancellazione.
+Il rollback copre errori di copia/installazione; non è un health-check applicativo dopo il lancio della nuova versione.
+macOS: verifica codesign prima dello scambio, senza rimozione automatica della quarantena.
+build_macos.sh ora richiede Developer ID e profilo notarizzazione; firma runtime, notarytool, staple e verifica Gatekeeper.
+--development produce un archivio separato non accettato dal nome del canale release.
+Il runtime Node deve essere autonomo e coprire le architetture dell'app; dipendenze Homebrew esterne fanno fallire la build.
+Il flusso Mac è verificato sintatticamente, non qualificato funzionalmente da Windows.
+
+UI/UX — COPERTURA E CORREZIONI
+Esaminati accesso, shell/sidebar, avvio chat, impostazioni, segnalazioni dati, stato servizio e flusso update.
+La suite esistente copre anche documenti, chat, revisione, esportazione, fonti e riferimenti web.
+Nuove immagini: accesso 1440/800/440px, chiaro/scuro; impostazioni e workspace 800px con scala testo 100/200%.
+Correzione riprodotta: schede iniziali con altezza112px debordavano al 200%; altezza ora segue il contenuto.
+Sidebar: righe non più forzate a32px quando il testo cresce; etichette leggibili e marca Daylex coerente.
+Console: 1440/768/390px, nessun overflow dell'intera pagina, tabelle scorrevoli, focus e messaggi errore nei dialoghi.
+Inspector grafico: nessun FAIL; WARN residuo su spazio libero nel pannello uso, scelta di allineamento dei pannelli.
+Non è una certificazione WCAG, né una prova manuale esaustiva di ogni combinazione di schermo e tecnologia assistiva.
+
+PROVE RIPETIBILI E RISULTATI
+Da paper_agent:
+  flutter test --no-pub --reporter compact -> 343 pass, 1 skip; diagnostics/desktop-final-tests.log.
+  flutter analyze --no-pub -> No issues found; diagnostics/desktop-analyze.log.
+  flutter build windows --release -> build0.1.0+14; diagnostics/desktop-windows-build.log.
+  flutter test integration_test/credential_vault_test.dart -d windows -> 1 pass nativo; diagnostics/desktop-native-vault.log.
+  dart run tool/verify_instance_lock.dart -> secondo processo respinto e acquisizione dopo rilascio.
+  flutter test test/desktop_readiness_test.dart --update-goldens -> 10 pass; immagini test/goldens/readiness.
+Da paper_agent_server:
+  python -m pytest tests --ignore=tests/test_qseries_place.py -q -> 757 pass, 19 skip; diagnostics/desktop-server-all.log.
+  Esclusione esplicita: test_qseries_place importa fcntl, non disponibile su Windows. Non corretto con uno stub fuorviante.
+  Ruff sui moduli modificati -> All checks passed.
+Da workspace:
+  diagnostics/verify_windows_installer.ps1 -> 4 scenari PASS; diagnostics/desktop-installer-smoke.json.
+  node diagnostics/verify_admin.mjs -> login errato/valido, prompt, manutenzione, revoca, filtri e logout PASS.
+  Browser di prova127.0.0.1:8769 con utenti e richieste sintetici; nessun accesso a corpus, GPU o clienti.
+  bash -n per build_macos.sh e deploy/install.sh -> sintassi valida, non prova esecuzione macOS/Linux.
+  npm audit: 6 high iniziali -> 4 high residui; JSON prima/dopo in diagnostics.
+  WhatsApp mantiene1.34.2; override ws8.21.0 e tar-fs2.1.4; browser headless locale avviato e chiuso correttamente.
+  Il tentativo1.34.7 aumentava i rilievi a16 ed è stato ritirato; nessuna correzione forzata accettata alla cieca.
+  zipfile.testzip: archivi integri; nessun server.json/admin.env/token.env/operations.sqlite/sessione WhatsApp incluso.
+
+ARTEFATTI LOCALI
+paper_agent/dist/daylex-windows-0.1.0-b14.zip: candidato Windows, circa62MB, non firmato Authenticode e non pubblicato.
+paper_agent/dist/Daylex-mac-0.1.0-b14.zip: soli sorgenti e istruzioni di build, NON un'app Mac compilata.
+artifacts.json: dimensioni, SHA256 e verifica struttura archivi.
+diagnostics/admin-visual/: screenshot console e risultato del collaudo browser.
+paper_agent/test/goldens/readiness/: schermate Flutter sottoposte a verifica visiva.
+
+SEQUENZA OPERATIVA PROPOSTA, NON ESEGUITA
+1. Chiudere i gate sopra: dipendenza ZIP, firme, Mac reale, pacchetti puliti e collegamento WhatsApp se distribuito.
+2. Su staging pubblicare prima i client nuovi; verificare update da ogni versione realmente installata.
+3. Configurare OPERATIONS_DB, ADMIN_TOKEN separato, CAPTURE_PROMPTS e retention; validare Caddy e unità systemd su Linux.
+4. Durante transizione, DEVICE_REQUIRED=off permette vecchi client non ancora associati; quelli associati restano vincolati.
+5. A migrazione verificata attivare DEVICE_REQUIRED=on; il desktop.env proposto lo predispone già attivo.
+6. Simulare revoca, reset computer, manutenzione, perdita rete, disco pieno e rollback su entrambe le piattaforme.
+7. Rilasciare solo dopo autorizzazione operativa distinta: il production-hold vigente non è revocato da questo audit.
+
+FONTI PRIMARIE CONSULTATE
+Microsoft Credential Manager: https://learn.microsoft.com/en-us/windows/win32/api/wincred/nf-wincred-credwritew
+Apple Keychain: https://developer.apple.com/documentation/security/using-the-keychain-to-manage-user-secrets
+Apple notarizzazione: https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution
+Apple runtime: https://help.apple.com/xcode/mac/current/en.lproj/devf87a2ac8f.html
+Advisory ZIP: https://github.com/advisories/GHSA-jmr9-qjv8-65gv
+Il giudizio finale deriva dai comandi e dalle prove locali, non dalla sola disponibilità delle funzioni nei sorgenti.

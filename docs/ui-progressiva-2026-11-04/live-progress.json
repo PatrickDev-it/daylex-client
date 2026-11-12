@@ -1,0 +1,140 @@
+{
+  "elapsed_ms": 14360,
+  "observed": [
+    {
+      "ms": 13,
+      "kind": "progress",
+      "status": "running",
+      "title": null,
+      "steps": [
+        {
+          "kind": "initializing",
+          "label": "Avvio della richiesta",
+          "detail": "",
+          "at": 0
+        }
+      ]
+    },
+    {
+      "ms": 10239,
+      "kind": "progress",
+      "status": "running",
+      "title": null,
+      "steps": [
+        {
+          "kind": "initializing",
+          "label": "Avvio della richiesta",
+          "detail": "",
+          "at": 0
+        },
+        {
+          "kind": "operation:oflZxuvkbAnmHy2KlQWGR6IufLL5KMJp",
+          "label": "Cambio l’impaginazione · pagina 3",
+          "detail": "",
+          "at": 10
+        }
+      ]
+    },
+    {
+      "ms": 10241,
+      "kind": "tool_call",
+      "status": "running",
+      "title": "Cambio l’impaginazione · pagina 3",
+      "steps": null
+    },
+    {
+      "ms": 10266,
+      "kind": "tool_call",
+      "status": "done",
+      "title": "Cambio l’impaginazione · pagina 3",
+      "steps": null
+    },
+    {
+      "ms": 10268,
+      "kind": "pdf_diff",
+      "status": null,
+      "title": "Sezione 3",
+      "steps": null
+    },
+    {
+      "ms": 13198,
+      "kind": "progress",
+      "status": "running",
+      "title": null,
+      "steps": [
+        {
+          "kind": "initializing",
+          "label": "Avvio della richiesta",
+          "detail": "",
+          "at": 0
+        },
+        {
+          "kind": "operation:oflZxuvkbAnmHy2KlQWGR6IufLL5KMJp",
+          "label": "Cambio l’impaginazione · pagina 3",
+          "detail": "",
+          "at": 10
+        },
+        {
+          "kind": "operation:5uNqYTw6vlJ1H6mslobJlkebblykwCdJ",
+          "label": "Inserisco un blocco · pagina 3",
+          "detail": "",
+          "at": 13
+        }
+      ]
+    },
+    {
+      "ms": 13198,
+      "kind": "tool_call",
+      "status": "running",
+      "title": "Inserisco un blocco · pagina 3",
+      "steps": null
+    },
+    {
+      "ms": 13218,
+      "kind": "tool_call",
+      "status": "done",
+      "title": "Inserisco un blocco · pagina 3",
+      "steps": null
+    },
+    {
+      "ms": 14355,
+      "kind": "evidence",
+      "status": null,
+      "title": null,
+      "steps": null
+    },
+    {
+      "ms": 14357,
+      "kind": "progress",
+      "status": "done",
+      "title": null,
+      "steps": [
+        {
+          "kind": "initializing",
+          "label": "Avvio della richiesta",
+          "detail": "",
+          "at": 0
+        },
+        {
+          "kind": "operation:oflZxuvkbAnmHy2KlQWGR6IufLL5KMJp",
+          "label": "Cambio l’impaginazione · pagina 3",
+          "detail": "",
+          "at": 10
+        },
+        {
+          "kind": "operation:5uNqYTw6vlJ1H6mslobJlkebblykwCdJ",
+          "label": "Inserisco un blocco · pagina 3",
+          "detail": "",
+          "at": 13
+        }
+      ]
+    },
+    {
+      "ms": 14359,
+      "kind": "change_summary",
+      "status": null,
+      "title": "Bozza memoria difensiva",
+      "steps": null
+    }
+  ]
+}

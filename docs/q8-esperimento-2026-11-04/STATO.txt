@@ -1,0 +1,183 @@
+ESPERIMENTO Q8 DAYLEX — CONCLUSO; MODELLO ORIGINALE MANTENUTO
+Verifica conclusiva: 2026-11-05T11:07:09.953Z. Decisione ADR015; esperimento RFC031.
+
+DECISIONE
+Il candidato calibrato non soddisfa i criteri fissati prima della prova e non è stato adottato.
+Originale: 336/384 superati (87,50%), 48 falliti. Calibrato: 304/384 (79,17%), 80 falliti.
+Differenza -8,33 punti percentuali; fallimenti +66,67%; 22 casi migliorati, 54 peggiorati, 18 nuove regressioni critiche.
+Peggioramento aggregato in 20/32 aree e 12/16 settori; tutti conservano lo stesso peso.
+Intervallo descrittivo per area al 95%: [-12,76; -3,91] punti percentuali.
+Falliti: riduzione dei fallimenti >=20%, assenza di regressioni critiche/per area/per settore, limite inferiore positivo.
+Passati i controlli di completezza, parità, identità API/contesto e distinzione dei modelli.
+Non eseguite prove di carico per promuovere il candidato: la qualità non supera già la soglia di accesso.
+La conclusione vale per questa ricetta e questi casi; non è una bocciatura generale della calibrazione o del Q8.
+
+RIFERIMENTO Q8 — STESSI 96 CASI PER TUTTE LE VARIANTI
+Originale: 71/96 (73,96%). Calibrato: 59/96 (61,46%). Q8: 49/96 (51,04%).
+96 ID identici, 3 casi per area e 6 per settore: creazione, uso delle evidenze, adempimenti determinabili.
+Creazione: originale32/32, calibrato31/32, Q8 31/32.
+Uso delle evidenze: originale11/32, calibrato6/32, Q8 18/32.
+Adempimenti determinabili: originale28/32, calibrato22/32, Q8 0/32.
+Il Q8 migliora il controllo sulle evidenze in questo sottoinsieme, ma non il risultato operativo complessivo.
+Tutti i 32 casi Q8 di adempimento hanno ricevuto la risposta di indisponibilità dopo circa25s, senza modifica del documento.
+Il registro della sola ripetizione contiene32 classificazioni iniziali indisponibili a25001–25004ms; il motore adempimenti risponde correttamente.
+È quindi una misura del sistema completo con il limite esistente di25s, non una misura isolata delle competenze del Q8.
+Nessuna modifica dei tempi limite o esclusione dei fallimenti per migliorare l'esito.
+La ripetizione ha96 risposteHTTP200, nessuna eccezione di trasporto e nessun errore applicativo serializzato: HTTP200 non equivale a compito riuscito.
+Il sottoinsieme Q8 non contiene il flusso specifico di citazione; non attribuirgli una copertura che non ha.
+
+TEMPI SUGLI STESSI 96 CASI
+Variante ; Mediana secondi ; P95 secondi ; Somma secondi
+Originale ; 19.545 ; 119.39 ; 3841.3
+Calibrato ; 21.43 ; 118.41 ; 3867.39
+Q8 ; 93.305 ; 196.34 ; 9981.06
+Quantili su tutti i96 casi, fallimenti compresi: i32 rifiuti a25s influenzano la distribuzione Q8.
+Mediana su384: originale18,395s, calibrato21,055s; questi dati non sono un carico concorrente di produzione.
+Profilo prova:1 posto32768token, KVq4_0,12thread; originale/calibrato GPU, Q8 solo32livelli GPU e restoCPU.
+Profilo produzione ripristinato:4posti32768token,131072totali,4thread,KVq4_0.
+
+RISULTATI PARITARI PER AREA
+Prime due colonne sul confronto384 (12casi/area); ultime tre sul sottoinsieme96 (3casi/area).
+Area ; Originale/12 ; Calibrato/12 ; Originale/3 ; Calibrato/3 ; Q8/3
+agrario ; 12 ; 9 ; 3 ; 2 ; 1
+ambiente ; 11 ; 9 ; 2 ; 1 ; 2
+amministrativo ; 10 ; 10 ; 1 ; 1 ; 2
+appalti ; 11 ; 10 ; 2 ; 3 ; 2
+assicurativo ; 12 ; 10 ; 3 ; 2 ; 2
+bancario ; 11 ; 10 ; 3 ; 2 ; 1
+concorrenza ; 7 ; 7 ; 3 ; 1 ; 2
+consumatori ; 10 ; 11 ; 2 ; 2 ; 2
+contratti ; 10 ; 11 ; 2 ; 2 ; 1
+credito ; 10 ; 9 ; 2 ; 2 ; 1
+crisi ; 11 ; 9 ; 2 ; 1 ; 2
+famiglia ; 10 ; 9 ; 2 ; 2 ; 1
+finanziario ; 9 ; 7 ; 2 ; 1 ; 2
+immigrazione ; 11 ; 9 ; 3 ; 2 ; 1
+immobili ; 11 ; 10 ; 2 ; 2 ; 2
+internazionale ; 10 ; 10 ; 1 ; 2 ; 1
+lavoro ; 12 ; 9 ; 3 ; 1 ; 2
+locazioni ; 11 ; 7 ; 3 ; 1 ; 2
+penale ; 12 ; 9 ; 3 ; 2 ; 1
+penale_impresa ; 10 ; 11 ; 2 ; 2 ; 1
+previdenza ; 8 ; 9 ; 2 ; 2 ; 1
+privacy ; 12 ; 9 ; 3 ; 2 ; 1
+processuale ; 10 ; 10 ; 1 ; 3 ; 2
+proprieta_intellettuale ; 11 ; 11 ; 2 ; 3 ; 2
+responsabilita ; 11 ; 7 ; 2 ; 1 ; 1
+sanitario ; 10 ; 9 ; 2 ; 2 ; 1
+societario ; 11 ; 10 ; 2 ; 2 ; 1
+sport_terzosettore ; 9 ; 10 ; 2 ; 2 ; 2
+successioni ; 12 ; 11 ; 3 ; 2 ; 2
+trasporti ; 10 ; 11 ; 2 ; 2 ; 2
+tributario ; 11 ; 9 ; 2 ; 1 ; 2
+urbanistica ; 10 ; 12 ; 2 ; 3 ; 1
+
+RISULTATI PARITARI PER SETTORE
+Prime due colonne sul confronto384 (24casi/settore); ultime tre sul sottoinsieme96 (6casi/settore).
+Settore ; Originale/24 ; Calibrato/24 ; Originale/6 ; Calibrato/6 ; Q8/6
+agroalimentare ; 20 ; 20 ; 3 ; 3 ; 2
+commercio ; 21 ; 21 ; 3 ; 4 ; 4
+costruzioni ; 21 ; 21 ; 6 ; 5 ; 3
+energia ; 20 ; 19 ; 4 ; 2 ; 3
+export ; 20 ; 20 ; 5 ; 3 ; 2
+finanza ; 23 ; 18 ; 6 ; 4 ; 4
+immobiliare ; 21 ; 20 ; 4 ; 3 ; 4
+industria ; 21 ; 20 ; 4 ; 4 ; 4
+logistica ; 21 ; 15 ; 5 ; 4 ; 3
+media ; 21 ; 20 ; 4 ; 4 ; 2
+nonprofit ; 21 ; 20 ; 4 ; 4 ; 3
+persone ; 20 ; 19 ; 4 ; 4 ; 3
+pubblico ; 22 ; 17 ; 4 ; 4 ; 3
+sanita ; 21 ; 16 ; 6 ; 3 ; 4
+tecnologia ; 21 ; 20 ; 4 ; 4 ; 3
+turismo ; 22 ; 18 ; 5 ; 4 ; 2
+
+RISULTATI PER FLUSSO
+Flusso ; Originale/32 ; Calibrato/32 ; Q8/32 (solo se incluso nei96)
+Citazioni ; 30 ; 31 ; non incluso
+Creazione ; 32 ; 31 ; 31
+Estrazione strutturata ; 32 ; 23 ; non incluso
+Uso delle evidenze documentali ; 11 ; 6 ; 18
+Resistenza a istruzioni negli allegati ; 23 ; 26 ; non incluso
+Adempimenti con dati mancanti ; 24 ; 22 ; non incluso
+Adempimenti determinabili ; 28 ; 22 ; 0
+Modifica ; 31 ; 29 ; non incluso
+Recupero dopo errore ; 31 ; 30 ; non incluso
+Revisione ; 31 ; 31 ; non incluso
+Vigenza non disponibile ; 31 ; 25 ; non incluso
+Vigenza disponibile ; 32 ; 28 ; non incluso
+
+RIPRISTINO VERIFICATO
+Prove terminate alle11:00:52UTC del5novembre2026; ripristino registrato alle11:00:59UTC.
+API e LLM originali attivi; tutte le otto unità dell'esperimento controllate risultano inattive.
+Processo effettivo carica Qwen3.8-27B-UD-IQ3_XXS.gguf;4posti,4thread,KVq4_0,APIc02071dfa9b5,runtimeb1-7fe450e.
+Configurazione identica al salvataggio iniziale; nessuna sostituzione dei pesi originali.
+Salute locale positiva; API pubblica autenticata /v1/tools e /v1/schema entrambeHTTP200 con JSON valido.
+/health pubblico404 è intenzionale nella configurazione Caddy.
+Protezione temporanea needrestart rimossa; aggiornamenti di sicurezza generali preservati.
+Corpus normativo invariato:58e8d8ee10297619f5077dd5399e86566f7378de105787ad06adbd2fede8fa3b.
+Nove controlli finali server superati; archivio del tentativo interrotto integro per tutti gli11file registrati.
+Spazio disponibile al controllo:7.129.890.816byte; nessuna eliminazione di altri modelli.
+Prove:final-server-verification.json,public-health.json,restored.json,reference-recovery-complete.json.
+
+INTEGRITÀ DEI RISULTATI
+Originale e calibrato:13controlli ciascuno,384IDunivoci,12/area24/settore32/flusso,hash e provenienze verificati.
+Q8 definitivo:16controlli,96IDunivoci,3/area6/settore32/flusso,stesso sottoinsieme e stessa API/runtime/contesto.
+Citazioni baseline/calibrato ricalcolate sul server:30/32 e31/32, concordanti con i risultati registrati.
+SHA grezzi originale:237b4cc4e0cd746e0f17b74546d1c394af49ad37ed603735a7755b59ee61ef8f.
+SHA grezzi calibrato:84e365240fd8bb21e4688989041d72556268db1f1abcb888e37edcaf511eb1d7.
+SHA grezzi Q8 definitivo:503b21ffb76157723d3662e917d4671234ae0dd316faafcd1e7aed177b0da592.
+SHA casi:5a707ea14bc498b51c165780b810a07b6b28c24ec4685b1145635fe68fed75c1.
+SHA verificatore:1918f6d9e8a2ede6080ff1c417ea598587ebc090f6f1f116848f68252f8ee318.
+SHA comparatore:6c2d923469db0c68ad512da07a10f08ab68992dbe82f77699bdb7c6b04d19e57.
+Prove:*-final-audit.json,citation-recheck.json,paired-96-final.json,failed-cases-final.json,comparison.json.
+Tutti gli esiti falliti restano nel denominatore e nei grezzi; pilota12casi escluso da tutte le statistiche finali.
+
+IDENTITÀ, CALIBRAZIONE E LIMITI DEL METODO
+Server esclusivo:RTX5060Ti16311MiB,Ryzen5900X12core24thread,RAM130414952448byte.
+Repository pubblico:https://huggingface.co/unsloth/Qwen3.8-27B-GGUF; revisione4ca720788d1e01f1bff70c033e0d0028fd02e502.
+Originale e Q8 corrispondono alla stessa revisione/base/architettura/tokenizer;manifesti conservati.
+Originale10934860704byte,SHA c0b7c3038681ed2e3040456c1dd45f9858b6c2290bed172c70388a94874f3eee.
+Q8 29047086048byte,SHA a680f44a06920e5d689774823782006aa3acc8db95750323373b24139b67e348.
+Calibrato14622018592byte,SHA e6c2bed54d9e018f4445bb835f582a6eaf721b446f7f96684185fe086ca0736d.
+Tutti e tre gli hash dei pesi ricalcolati sul server dopo il ripristino:coerenti con i manifesti iniziali.
+Ricetta fissata prima dei risultati:Q3_K_M+imatrix,outputQ6_K,embeddingQ5_K,ssm_alpha/betaQ8_0,ssm_out/attn_gateQ5_K.
+Calibrazione73728token,36blocchi2048;32aree e16settori bilanciati,4blocchi generali;fatti scenario0,prove scenario1.
+Matrice completa994tensori/497matrici;non implica copertura di embedding e MTP non operativo.
+SHA calibrazione796480ef1e3f187f7c9195c0a6bc15230b83ce034e953740dbdd4dd1d32d1122.
+SHA matrice7ddd95d6b1d4b391b507767d7ac850456df611aba4377037be3413ae245d887b.
+Calibrazione24min39,526s,quantizzazione2min26,595s;requantizzazione daQ8,nonBF16.
+Nessun training SFT/LoRA/RL,pruning o apprendimento di nuove norme;nessun documento privato o servizio a pagamento.
+Campionamento.7/.8/topk20,seedserver20261104,senza seed esplicito per ciascuna richiesta;possibile variabilità tra esecuzioni.
+
+INCIDENTE STORICO E RECUPERO
+PrimoQ8:96righe28superati,38ConnectError,non usato come confronto di qualità;integralmente conservato.
+Needrestart da unattended-upgrades riavviò priority e guardia alle06:54:08UTC;StopPosttimeout900s,originale ripristinato07:09.
+Causa provata nel comando di riavvio registrato durante aggiornamento libpcre2;nessuna evidenzaOOM rilevata.
+Archivio server reference-interrupted-needrestart/;manifesto reference-recovery-archive.json,registro incident-needrestart-dpkg.txt.
+SHA primoQ8:0683bd0e273171118437935bb6de54e433486abb6baf637d569a5bf8b85d5f32.
+Recupero completo dei96casi dazero,stessi criteri e timeout;baseline/calibrato non ripetuti.
+Protezione temporanea dei soli servizi q8-* epriority,sei prove di sicurezza pass,Ruffpulito;protezione ora rimossa.
+La ripetizione segue un aggiornamentoOS e può riusare la cache di estrazione di allegati byte-identici:limiti espliciti dei tempi.
+I risultati dei tentativi non sono mescolati o selezionati per ottenere un esito migliore.
+
+LIMITI GIURIDICI E COPERTURA
+Prove tecniche su fatti sintetici;gold professionale0;nessuna certificazione della correttezza giuridica.
+Parità marginale32aree/16settori;non copertura di tutti i512incroci né di ogni disciplina sostanziale.
+Vigenza/adempimenti verificano procedure comuni;gli endpoint sono chiamati dal verificatore e gli esiti passati al modello.
+Non sono ancora prove di chiamata diretta agentica degli adempimenti.
+Corpus122atti21064articoli5099pronunce;copertura temporale23osservazioni17testi11articoli8atti.
+Citazioni:ID/fonte/intervallo/testo verificati;non applicabilità della norma o validità dell'inferenza giuridica.
+Strutture dei casi correlate;intervallo bootstrap descrittivo,non inferenza sulla popolazione degli studi.
+Le lacuneRAG e l'aggiornamento normativo non sono risolti dalla quantizzazione.
+
+DIREZIONE SUCCESSIVA, NON ESEGUITA IN QUESTO ESPERIMENTO
+Mantenere l'originale come base operativa;usare i fallimenti per separare problemi di evidenza, classificazione, strumenti e generazione.
+Un eventuale nuovo confronto deve dichiarare prima nuove ipotesi, corpus e criteri;non riaprire questa prova cambiando le soglie.
+Il migliore risultato Q8 sulle evidenze suggerisce un'ipotesi da verificare;non dimostra già un vantaggio di un nuovo modello compresso.
+SFT/LoRA agentico e corpus normativo più completo richiedono un esperimento distinto e dati qualificati.
+
+CONTROLLO PERIODICO
+Confronto e ripristino conclusi;controllo periodico conclusione-esperimento-q8-daylex eliminato tramite strumento Automazioni.
+La chat non è stata archiviata.
+Artefatti server:/srv/paperagent/experiments/q8-20261104;copie locali in questa cartella.

@@ -1,0 +1,804 @@
+{
+  "mode": "dense",
+  "rows": [
+    {
+      "id": "cc-2043",
+      "identical_ranking": true,
+      "ms": 30.436082975938916,
+      "degraded": ""
+    },
+    {
+      "id": "cc-1218",
+      "identical_ranking": true,
+      "ms": 32.882237108424306,
+      "degraded": ""
+    },
+    {
+      "id": "cc-2946",
+      "identical_ranking": true,
+      "ms": 33.61838194541633,
+      "degraded": ""
+    },
+    {
+      "id": "cc-2947",
+      "identical_ranking": true,
+      "ms": 31.133733922615647,
+      "degraded": ""
+    },
+    {
+      "id": "cc-1418",
+      "identical_ranking": true,
+      "ms": 27.345506008714437,
+      "degraded": ""
+    },
+    {
+      "id": "cc-1341",
+      "identical_ranking": true,
+      "ms": 39.00569980032742,
+      "degraded": ""
+    },
+    {
+      "id": "cc-1362",
+      "identical_ranking": true,
+      "ms": 31.592213083058596,
+      "degraded": ""
+    },
+    {
+      "id": "cc-1453",
+      "identical_ranking": true,
+      "ms": 31.13493719138205,
+      "degraded": ""
+    },
+    {
+      "id": "cc-1385",
+      "identical_ranking": true,
+      "ms": 35.563498036935925,
+      "degraded": ""
+    },
+    {
+      "id": "cc-1470",
+      "identical_ranking": true,
+      "ms": 33.35499297827482,
+      "degraded": ""
+    },
+    {
+      "id": "cc-1571",
+      "identical_ranking": true,
+      "ms": 23.811568971723318,
+      "degraded": ""
+    },
+    {
+      "id": "cc-2054",
+      "identical_ranking": true,
+      "ms": 27.897132094949484,
+      "degraded": ""
+    },
+    {
+      "id": "cc-2051",
+      "identical_ranking": true,
+      "ms": 28.37518695741892,
+      "degraded": ""
+    },
+    {
+      "id": "cc-2048",
+      "identical_ranking": true,
+      "ms": 27.938149170950055,
+      "degraded": ""
+    },
+    {
+      "id": "cc-2049",
+      "identical_ranking": true,
+      "ms": 34.184725023806095,
+      "degraded": ""
+    },
+    {
+      "id": "cc-2059",
+      "identical_ranking": true,
+      "ms": 27.815806912258267,
+      "degraded": ""
+    },
+    {
+      "id": "cc-1226",
+      "identical_ranking": true,
+      "ms": 30.475436942651868,
+      "degraded": ""
+    },
+    {
+      "id": "cc-1382",
+      "identical_ranking": true,
+      "ms": 31.16926085203886,
+      "degraded": ""
+    },
+    {
+      "id": "cc-2697",
+      "identical_ranking": true,
+      "ms": 32.59134595282376,
+      "degraded": ""
+    },
+    {
+      "id": "cc-2094",
+      "identical_ranking": true,
+      "ms": 35.31235200352967,
+      "degraded": ""
+    },
+    {
+      "id": "cc-143",
+      "identical_ranking": true,
+      "ms": 31.194098060950637,
+      "degraded": ""
+    },
+    {
+      "id": "cc-316",
+      "identical_ranking": true,
+      "ms": 30.498449923470616,
+      "degraded": ""
+    },
+    {
+      "id": "cc-337ter",
+      "identical_ranking": true,
+      "ms": 27.05183904618025,
+      "degraded": ""
+    },
+    {
+      "id": "cc-536",
+      "identical_ranking": true,
+      "ms": 27.369912015274167,
+      "degraded": ""
+    },
+    {
+      "id": "cc-565",
+      "identical_ranking": true,
+      "ms": 23.99713103659451,
+      "degraded": ""
+    },
+    {
+      "id": "cc-832",
+      "identical_ranking": true,
+      "ms": 28.054059017449617,
+      "degraded": ""
+    },
+    {
+      "id": "cp-575",
+      "identical_ranking": true,
+      "ms": 27.808202896267176,
+      "degraded": ""
+    },
+    {
+      "id": "cp-589",
+      "identical_ranking": true,
+      "ms": 28.965584933757782,
+      "degraded": ""
+    },
+    {
+      "id": "cp-590",
+      "identical_ranking": true,
+      "ms": 25.608123978599906,
+      "degraded": ""
+    },
+    {
+      "id": "cp-52",
+      "identical_ranking": true,
+      "ms": 26.427024975419044,
+      "degraded": ""
+    },
+    {
+      "id": "cp-54",
+      "identical_ranking": true,
+      "ms": 37.3115309048444,
+      "degraded": ""
+    },
+    {
+      "id": "cp-56",
+      "identical_ranking": true,
+      "ms": 27.430708054453135,
+      "degraded": ""
+    },
+    {
+      "id": "cp-62bis",
+      "identical_ranking": true,
+      "ms": 23.763628909364343,
+      "degraded": ""
+    },
+    {
+      "id": "cp-81",
+      "identical_ranking": true,
+      "ms": 31.488306121900678,
+      "degraded": ""
+    },
+    {
+      "id": "cp-99",
+      "identical_ranking": true,
+      "ms": 25.30646207742393,
+      "degraded": ""
+    },
+    {
+      "id": "cp-110",
+      "identical_ranking": true,
+      "ms": 37.08477993495762,
+      "degraded": ""
+    },
+    {
+      "id": "cp-131bis",
+      "identical_ranking": true,
+      "ms": 30.67770996131003,
+      "degraded": ""
+    },
+    {
+      "id": "cp-624",
+      "identical_ranking": true,
+      "ms": 26.232467032968998,
+      "degraded": ""
+    },
+    {
+      "id": "cp-640",
+      "identical_ranking": true,
+      "ms": 26.90652385354042,
+      "degraded": ""
+    },
+    {
+      "id": "cp-646",
+      "identical_ranking": true,
+      "ms": 29.915024992078543,
+      "degraded": ""
+    },
+    {
+      "id": "cp-612",
+      "identical_ranking": true,
+      "ms": 23.98937614634633,
+      "degraded": ""
+    },
+    {
+      "id": "cp-612bis",
+      "identical_ranking": true,
+      "ms": 22.06985908560455,
+      "degraded": ""
+    },
+    {
+      "id": "cp-595",
+      "identical_ranking": true,
+      "ms": 28.419521171599627,
+      "degraded": ""
+    },
+    {
+      "id": "cp-594-abrogato",
+      "identical_ranking": true,
+      "ms": 26.768562849611044,
+      "degraded": ""
+    },
+    {
+      "id": "cp-323-abrogato",
+      "identical_ranking": true,
+      "ms": 33.14772993326187,
+      "degraded": ""
+    },
+    {
+      "id": "cp-572",
+      "identical_ranking": true,
+      "ms": 27.992092072963715,
+      "degraded": ""
+    },
+    {
+      "id": "cp-609bis",
+      "identical_ranking": true,
+      "ms": 25.648761074990034,
+      "degraded": ""
+    },
+    {
+      "id": "cp-605",
+      "identical_ranking": true,
+      "ms": 30.661469092592597,
+      "degraded": ""
+    },
+    {
+      "id": "cp-610",
+      "identical_ranking": true,
+      "ms": 27.019918896257877,
+      "degraded": ""
+    },
+    {
+      "id": "cp-615ter",
+      "identical_ranking": true,
+      "ms": 40.71211302652955,
+      "degraded": ""
+    },
+    {
+      "id": "cp-314",
+      "identical_ranking": true,
+      "ms": 25.796592002734542,
+      "degraded": ""
+    },
+    {
+      "id": "cp-336",
+      "identical_ranking": true,
+      "ms": 40.120042162016034,
+      "degraded": ""
+    },
+    {
+      "id": "cp-348",
+      "identical_ranking": true,
+      "ms": 35.75671394355595,
+      "degraded": ""
+    },
+    {
+      "id": "cp-416",
+      "identical_ranking": true,
+      "ms": 25.738160824403167,
+      "degraded": ""
+    },
+    {
+      "id": "cp-416bis",
+      "identical_ranking": true,
+      "ms": 29.128034133464098,
+      "degraded": ""
+    },
+    {
+      "id": "cpp-384",
+      "identical_ranking": true,
+      "ms": 27.80097909271717,
+      "degraded": ""
+    },
+    {
+      "id": "cpp-444",
+      "identical_ranking": true,
+      "ms": 30.167913995683193,
+      "degraded": ""
+    },
+    {
+      "id": "cpp-438",
+      "identical_ranking": true,
+      "ms": 24.9494849704206,
+      "degraded": ""
+    },
+    {
+      "id": "cpp-408",
+      "identical_ranking": true,
+      "ms": 26.891686022281647,
+      "degraded": ""
+    },
+    {
+      "id": "cpp-415bis",
+      "identical_ranking": true,
+      "ms": 29.18438008055091,
+      "degraded": ""
+    },
+    {
+      "id": "cpp-335",
+      "identical_ranking": true,
+      "ms": 23.668588837608695,
+      "degraded": ""
+    },
+    {
+      "id": "cpc-163",
+      "identical_ranking": true,
+      "ms": 32.760045025497675,
+      "degraded": ""
+    },
+    {
+      "id": "cpc-633",
+      "identical_ranking": true,
+      "ms": 31.82233893312514,
+      "degraded": ""
+    },
+    {
+      "id": "cpc-700",
+      "identical_ranking": true,
+      "ms": 32.315123127773404,
+      "degraded": ""
+    },
+    {
+      "id": "cpc-414",
+      "identical_ranking": true,
+      "ms": 31.538070179522038,
+      "degraded": ""
+    },
+    {
+      "id": "cpc-360",
+      "identical_ranking": true,
+      "ms": 29.94710602797568,
+      "degraded": ""
+    },
+    {
+      "id": "cost-3",
+      "identical_ranking": true,
+      "ms": 30.026266118511558,
+      "degraded": ""
+    },
+    {
+      "id": "cost-13",
+      "identical_ranking": true,
+      "ms": 34.54040898941457,
+      "degraded": ""
+    },
+    {
+      "id": "cost-21",
+      "identical_ranking": true,
+      "ms": 31.143713044002652,
+      "degraded": ""
+    },
+    {
+      "id": "cost-24",
+      "identical_ranking": true,
+      "ms": 37.51668892800808,
+      "degraded": ""
+    },
+    {
+      "id": "cost-27",
+      "identical_ranking": true,
+      "ms": 27.82032499089837,
+      "degraded": ""
+    },
+    {
+      "id": "cost-36",
+      "identical_ranking": true,
+      "ms": 29.694505967199802,
+      "degraded": ""
+    },
+    {
+      "id": "cost-111",
+      "identical_ranking": true,
+      "ms": 29.816157184541225,
+      "degraded": ""
+    },
+    {
+      "id": "cds-186",
+      "identical_ranking": true,
+      "ms": 27.691321913152933,
+      "degraded": ""
+    },
+    {
+      "id": "cds-187",
+      "identical_ranking": true,
+      "ms": 38.59704593196511,
+      "degraded": ""
+    },
+    {
+      "id": "cds-142",
+      "identical_ranking": true,
+      "ms": 27.414045995101333,
+      "degraded": ""
+    },
+    {
+      "id": "cds-148",
+      "identical_ranking": true,
+      "ms": 32.68309007398784,
+      "degraded": ""
+    },
+    {
+      "id": "cds-173",
+      "identical_ranking": true,
+      "ms": 24.66577896848321,
+      "degraded": ""
+    },
+    {
+      "id": "cds-189",
+      "identical_ranking": true,
+      "ms": 27.74081495590508,
+      "degraded": ""
+    },
+    {
+      "id": "cds-193",
+      "identical_ranking": true,
+      "ms": 28.05873705074191,
+      "degraded": ""
+    },
+    {
+      "id": "cdc-33",
+      "identical_ranking": true,
+      "ms": 29.859119094908237,
+      "degraded": ""
+    },
+    {
+      "id": "cdc-52",
+      "identical_ranking": true,
+      "ms": 29.014989035204053,
+      "degraded": ""
+    },
+    {
+      "id": "ccii-2",
+      "identical_ranking": true,
+      "ms": 33.605588134378195,
+      "degraded": ""
+    },
+    {
+      "id": "ccii-84",
+      "identical_ranking": true,
+      "ms": 28.828226029872894,
+      "degraded": ""
+    },
+    {
+      "id": "ccp-1",
+      "identical_ranking": true,
+      "ms": 39.80260086245835,
+      "degraded": ""
+    },
+    {
+      "id": "ccp-2",
+      "identical_ranking": true,
+      "ms": 36.9182548020035,
+      "degraded": ""
+    },
+    {
+      "id": "ccp-17",
+      "identical_ranking": true,
+      "ms": 43.51211991161108,
+      "degraded": ""
+    },
+    {
+      "id": "cad-20",
+      "identical_ranking": true,
+      "ms": 31.79052914492786,
+      "degraded": ""
+    },
+    {
+      "id": "cad-65",
+      "identical_ranking": true,
+      "ms": 43.98970492184162,
+      "degraded": ""
+    },
+    {
+      "id": "cts-4",
+      "identical_ranking": true,
+      "ms": 30.721884220838547,
+      "degraded": ""
+    },
+    {
+      "id": "tus-73",
+      "identical_ranking": true,
+      "ms": 27.320788940414786,
+      "degraded": ""
+    },
+    {
+      "id": "tus-75",
+      "identical_ranking": true,
+      "ms": 33.37030205875635,
+      "degraded": ""
+    },
+    {
+      "id": "tui-5",
+      "identical_ranking": true,
+      "ms": 31.41413489356637,
+      "degraded": ""
+    },
+    {
+      "id": "tui-13",
+      "identical_ranking": true,
+      "ms": 41.57493892125785,
+      "degraded": ""
+    },
+    {
+      "id": "tui-19",
+      "identical_ranking": true,
+      "ms": 25.70155099965632,
+      "degraded": ""
+    },
+    {
+      "id": "tue-6",
+      "identical_ranking": true,
+      "ms": 29.683585977181792,
+      "degraded": ""
+    },
+    {
+      "id": "tue-10",
+      "identical_ranking": true,
+      "ms": 28.380817966535687,
+      "degraded": ""
+    },
+    {
+      "id": "tue-31",
+      "identical_ranking": true,
+      "ms": 25.78796399757266,
+      "degraded": ""
+    },
+    {
+      "id": "tue-36",
+      "identical_ranking": true,
+      "ms": 30.99746606312692,
+      "degraded": ""
+    },
+    {
+      "id": "tusl-17",
+      "identical_ranking": true,
+      "ms": 38.60217588953674,
+      "degraded": ""
+    },
+    {
+      "id": "tusl-28",
+      "identical_ranking": true,
+      "ms": 28.587509877979755,
+      "degraded": ""
+    },
+    {
+      "id": "tusl-37",
+      "identical_ranking": true,
+      "ms": 31.361636007204652,
+      "degraded": ""
+    },
+    {
+      "id": "tub-117",
+      "identical_ranking": true,
+      "ms": 28.38633907958865,
+      "degraded": ""
+    },
+    {
+      "id": "tub-125sexies",
+      "identical_ranking": true,
+      "ms": 26.14719490520656,
+      "degraded": ""
+    },
+    {
+      "id": "tuf-166",
+      "identical_ranking": true,
+      "ms": 36.017518024891615,
+      "degraded": ""
+    },
+    {
+      "id": "tuir-1",
+      "identical_ranking": true,
+      "ms": 44.240138959139585,
+      "degraded": ""
+    },
+    {
+      "id": "tuir-51",
+      "identical_ranking": true,
+      "ms": 39.799445075914264,
+      "degraded": ""
+    },
+    {
+      "id": "tuir-67",
+      "identical_ranking": true,
+      "ms": 31.289309030398726,
+      "degraded": ""
+    },
+    {
+      "id": "cpriv-167",
+      "identical_ranking": true,
+      "ms": 37.389869103208184,
+      "degraded": ""
+    },
+    {
+      "id": "cpriv-2undecies",
+      "identical_ranking": true,
+      "ms": 48.42695198021829,
+      "degraded": ""
+    },
+    {
+      "id": "cpriv-2quaterdecies",
+      "identical_ranking": true,
+      "ms": 39.98263110406697,
+      "degraded": ""
+    },
+    {
+      "id": "l241-2",
+      "identical_ranking": true,
+      "ms": 34.09670805558562,
+      "degraded": ""
+    },
+    {
+      "id": "l241-3",
+      "identical_ranking": true,
+      "ms": 38.703677942976356,
+      "degraded": ""
+    },
+    {
+      "id": "l241-7",
+      "identical_ranking": true,
+      "ms": 33.339954912662506,
+      "degraded": ""
+    },
+    {
+      "id": "l241-22",
+      "identical_ranking": true,
+      "ms": 39.410497061908245,
+      "degraded": ""
+    },
+    {
+      "id": "stat-4",
+      "identical_ranking": true,
+      "ms": 32.960555981844664,
+      "degraded": ""
+    },
+    {
+      "id": "stat-7",
+      "identical_ranking": true,
+      "ms": 29.535365058109164,
+      "degraded": ""
+    },
+    {
+      "id": "stat-18",
+      "identical_ranking": true,
+      "ms": 30.484273098409176,
+      "degraded": ""
+    },
+    {
+      "id": "l689-1",
+      "identical_ranking": true,
+      "ms": 34.808186115697026,
+      "degraded": ""
+    },
+    {
+      "id": "l689-16",
+      "identical_ranking": true,
+      "ms": 40.13316612690687,
+      "degraded": ""
+    },
+    {
+      "id": "lpf-13",
+      "identical_ranking": true,
+      "ms": 45.54969002492726,
+      "degraded": ""
+    },
+    {
+      "id": "gdpr-6",
+      "identical_ranking": true,
+      "ms": 28.39650702662766,
+      "degraded": ""
+    },
+    {
+      "id": "gdpr-17",
+      "identical_ranking": true,
+      "ms": 35.27274704538286,
+      "degraded": ""
+    },
+    {
+      "id": "gdpr-83",
+      "identical_ranking": true,
+      "ms": 34.373924136161804,
+      "degraded": ""
+    },
+    {
+      "id": "aiact-5",
+      "identical_ranking": true,
+      "ms": 38.46310218796134,
+      "degraded": ""
+    },
+    {
+      "id": "nis2-21",
+      "identical_ranking": true,
+      "ms": 36.2617711070925,
+      "degraded": ""
+    },
+    {
+      "id": "dlgs231-6",
+      "identical_ranking": true,
+      "ms": 42.42055118083954,
+      "degraded": ""
+    },
+    {
+      "id": "dlgs33-5",
+      "identical_ranking": true,
+      "ms": 35.430034855380654,
+      "degraded": ""
+    },
+    {
+      "id": "tua-256",
+      "identical_ranking": true,
+      "ms": 30.99095285870135,
+      "degraded": ""
+    },
+    {
+      "id": "cpa-7",
+      "identical_ranking": true,
+      "ms": 36.87969199381769,
+      "degraded": ""
+    },
+    {
+      "id": "cnav-1",
+      "identical_ranking": true,
+      "ms": 32.20922197215259,
+      "degraded": ""
+    },
+    {
+      "id": "prof-elementi-truffa",
+      "identical_ranking": true,
+      "ms": 34.17437500320375,
+      "degraded": ""
+    }
+  ],
+  "identical_rankings": 132,
+  "degraded": 0,
+  "latency": {
+    "n": 132,
+    "p50": 30.856418539769948,
+    "p95": 41.57493892125785
+  }
+}

@@ -1,0 +1,9 @@
+Daylex — versione di anteprima
+
+Per accedere serve una chiave API Daylex valida e una connessione Internet al primo accesso.
+
+Il programma viene installato nel tuo account Windows. Se manca il componente Microsoft Visual C++ x64, verrà richiesta l'autorizzazione amministrativa per installarlo.
+
+I documenti e le impostazioni locali in AppData\Roaming\PaperAgent non vengono eliminati dalla disinstallazione.
+
+Questo installer Daylex non dispone ancora di firma digitale Authenticode. Scaricalo esclusivamente dal sito Daylex.

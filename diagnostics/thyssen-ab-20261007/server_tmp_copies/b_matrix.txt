@@ -1,0 +1,163 @@
+matrix-v1-1-dd327ef4c35c5ce5
+{
+"fatti_accertati": [
+{
+"fatto": "L'evento disastroso si è verificato poco dopo la mezzanotte del 5 dicembre 2007 nello stabilimento Torinese della ThyssenKrupp acciai speciali Terni s.p.a. (TKAST).",
+"pagina": 1
+},
+{
+"fatto": "La TKAST è una società controllata dalla holding Thyssen Krupp AG (TKAG), che a sua volta controlla la Tyssen Krupp Stainless (TKL), la quale controlla diverse società nazionali tra le quali TKAST.",
+"pagina": 1
+},
+{
+"fatto": "Nella sede torinese avevano luogo solo le fAsl a freddo del ciclo produttivo: la laminazione, la ricottura e il decapaggio.",
+"pagina": 1
+},
+{
+"fatto": "Il sinistro si è verificato nell'ambito della linea dello stabilimento denominata APL5 dedicata alle fAsl di ricottura e decapaggio.",
+"pagina": 1
+},
+{
+"fatto": "L'operazione di centratura era manuale, e l'azionamento del pulsante 'aspo in centro' permetteva l'allineamento automatico dell'asse dell'aspo con quello dell'impianto.",
+"pagina": 2
+},
+{
+"fatto": "La notte in cui si verificò l'evento erano in servizio sei operai addetti alla linea e occasionalmente il capoturno Ro.M., nonché altro operaio.",
+"pagina": 2
+}
+],
+"questione": [
+{
+"questione": "La configurabilità di un profitto confiscabile nel reato colposo.",
+"pagina": 134
+},
+{
+"questione": "L'adeguatezza del modello organizzativo adottato da ThyssenKrupp.",
+"pagina": 136
+},
+{
+"questione": "La corretta applicazione dell'art. 437, comma 2, c.p. in relazione all'omissione dell'impianto antincendio.",
+"pagina": 136
+}
+],
+"tesi_delle_parti": [
+{
+"parte": "ThyssenKrupp A.S.T. s.p.a. (responsabile civile)",
+"tesi": "Rigetto del ricorso del responsabile civile.",
+"pagina": 2
+},
+{
+"parte": "ThyssenKrupp A.S.T. s.p.a. (responsabile civile)",
+"tesi": "Accoglimento del ricorso di ThyssenKrupp A.S.T. s.p.a. quale responsabile civile nei confronti della parte civile associazione Medicina Democratica.",
+"pagina": 2
+},
+{
+"parte": "Procuratore generale della Repubblica",
+"tesi": "Rigetto dei ricorsi del Pubblico ministero, degli imputati e di ThyssenKrupp A.S.T. s.p.a. quale ente responsabile ex d.lgs. 231/2001.",
+"pagina": 2
+},
+{
+"parte": "Avvocati per gli imputati",
+"tesi": "Accoglimento dei rispettivi ricorsi e rigetto del ricorso del P.m.",
+"pagina": 2
+}
+],
+"decisione": [
+{
+"decisione": "Annulla senza rinvio la sentenza impugnata limitatamente alla ritenuta esistenza della circostanza aggravante di cui al capoverso dell'art. 437 cod. pen. ed al conseguente assorbimento del reato di cui all'art. 449 cod.",
+"pagina": 136
+},
+{
+"decisione": "Rigetta nel resto i ricorsi del Procuratore Generale e degli imputati.",
+"pagina": 136
+},
+{
+"decisione": "Rigetta il ricorso della persona giuridica Thyssenkrupp Acciai Speciali Terni s.p.a. che condanna al pagamento delle spese processuali.",
+"pagina": 136
+}
+],
+"ratio": [
+{
+"perche": "La Corte esclude il nesso causale tra l'omissione dell'impianto antincendio e gli eventi aggravanti, in quanto l'aggravante non è riconducibile alla mancata installazione dell'impianto, ma al risparmio di spesa inerente.",
+"passo": "La Corte di merito quando individua il profitto, come minimo, nel risparmio di spesa inerente all'impianto di spegnimento; oltre che nella prosecuzione dell'attività funzionale alla strategia aziendale ma non conforme ai canoni di sicurezza.",
+"pagina": 136
+}
+],
+"standard": [
+{
+"standard": "Giudizio controfattuale",
+"pagina": 136
+},
+{
+"standard": "Elevata credibilità razionale",
+"pagina": 136
+}
+],
+"prove_usate": [
+{
+"prova": "L'installazione dell'impianto antincendio non era stata effettuata.",
+"pagina": 136
+},
+{
+"prova": "L'omissione dell'impianto antincendio ha comportato un risparmio di spesa.",
+"pagina": 136
+}
+],
+"cronologia": [
+{
+"data": "5 dicembre 2007",
+"evento": "Verifica dell'incendio nello stabilimento di ThyssenKrupp.",
+"pagina": 1
+},
+{
+"data": "28 febbraio 2013",
+"evento": "Sentenza della Corte di assise di appello di Torino.",
+"pagina": 1
+},
+{
+"data": "18 settembre 2014",
+"evento": "Sentenza della Corte Suprema di Cassazione.",
+"pagina": 1
+}
+],
+"importi": [
+{
+"importo": "7.000,00 euro",
+"natura": "risarcimento",
+"soggetto": "Thyssenkrupp Acciai Speciali Terni s.p.a.",
+"provvedimento": "Condanna in solido agli imputati ed al responsabile civile.",
+"pagina": 136
+}
+],
+"dispositivo": [
+{
+"disposizione": "Annulla senza rinvio la sentenza impugnata limitatamente alla ritenuta esistenza della circostanza aggravante di cui al capoverso dell'art. 437 cod. pen. ed al conseguente assorbimento del reato di cui all'art. 449 cod.",
+"pagina": 136
+},
+{
+"disposizione": "Dispone trasmettersi gli atti ad altra sezione della Corte d'assise d'appello di Torino per la rideterminazione delle pene in ordine ai reati di cui agli artt. 437, comma 1, 589 commi 1, 2 e 3, 61 n. 3, 449 in relazione",
+"pagina": 136
+},
+{
+"disposizione": "Rigetta nel resto i ricorsi del Procuratore Generale e degli imputati.",
+"pagina": 136
+}
+],
+"esiti": [
+{
+"questione": "Annullamento senza rinvio della sentenza impugnata limitatamente alla circostanza aggravante.",
+"esito": "accolta",
+"pagina": 136
+},
+{
+"questione": "Rigetto dei ricorsi del Procuratore Generale e degli imputati.",
+"esito": "respinta",
+"pagina": 136
+},
+{
+"questione": "Rigetto del ricorso della persona giuridica Thyssenkrupp Acciai Speciali Terni s.p.a.",
+"esito": "respinta",
+"pagina": 136
+}
+]
+}

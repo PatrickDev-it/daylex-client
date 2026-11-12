@@ -1,0 +1,58 @@
+{
+  "checked_at": "2026-11-04T12:43:08.977781+00:00",
+  "document_checks": "PASS",
+  "report": {
+    "path": "docs/AUDIT-QWEN-RAG-CODICE-2026-11-04.txt",
+    "sha256": "893eb501b175071e62bb46c099e67c9dca028de6784f9ab9c60acbdbc6d90e0d",
+    "lines": 619,
+    "words": 5648
+  },
+  "source_coverage": {
+    "backend_all_python": {
+      "files": 66,
+      "lines": 14701,
+      "inspected_lines": 14701,
+      "fully_read_files": 66
+    },
+    "client_selected": {
+      "files": 19,
+      "lines": 3865,
+      "inspected_lines": 3865,
+      "fully_read_files": 19
+    },
+    "deploy_selected": {
+      "files": 8,
+      "lines": 258,
+      "inspected_lines": 258,
+      "fully_read_files": 8
+    },
+    "evals_scripts_selected": {
+      "files": 7,
+      "lines": 943,
+      "inspected_lines": 943,
+      "fully_read_files": 7
+    }
+  },
+  "source_hashes_unchanged": true,
+  "counterexamples": {
+    "command": "python docs/audit-qwen-rag-2026-11-04/probes.py",
+    "observed_limitations_reproduced": 9,
+    "results": "probe-results.json",
+    "network": false,
+    "production": false
+  },
+  "existing_suite_observed_earlier_in_this_audit": {
+    "cwd": "paper_agent_server",
+    "command": "python -m pytest -q",
+    "exit_code": 0,
+    "result": "528 passed, 1 warning in 7.66s",
+    "warning": "Starlette/httpx deprecation",
+    "not_rerun_by_this_script": true
+  },
+  "limits": [
+    "No live Qwen/GPU/Flutter/production tests in this audit.",
+    "Nine probes pin current limitations and are not desired correctness expectations.",
+    "Reading every backend line is not exhaustive path execution or legal certification.",
+    "Client/deploy/eval selection is explicit, not an audit of all project files."
+  ]
+}

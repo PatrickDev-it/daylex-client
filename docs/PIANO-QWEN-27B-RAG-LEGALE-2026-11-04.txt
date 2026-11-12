@@ -1,0 +1,972 @@
+DAYLEX — SPECIALIZZAZIONE AGENTICA DI QWEN 27B E RAG GIURIDICA
+Analisi e piano operativo | 4 novembre 2026 | Proposta, non implementazione
+Documento tecnico di approfondimento collegato alla RFC025.
+Evidenze riproducibili: ANALISI-QWEN-RAG-2026-11-04.evidenze.json.
+Revisione successiva del codice: AUDIT-QWEN-RAG-CODICE-2026-11-04.txt.
+Il nuovo audit antepone una Fase0 di integrità delle evidenze, finalizzazione e revisione
+dei playbook; la sua sequenza prevale sul calendario indicativo di questo documento.
+
+1. DECISIONE RACCOMANDATA
+
+La strategia con il miglior rapporto atteso fra qualità, costo e rischio è:
+Contratti ed evidenze corretti → RAG multivigente → strumenti affidabili → SFT con LoRA/QLoRA
+→ preferenze DPO → RL su compiti verificabili → eventuale compressione ulteriore.
+L'ordine è una proposta motivata dalle lacune osservate; i miglioramenti quantitativi
+devono essere dimostrati su Daylex. Nessun benchmark di altri progetti li garantisce.
+
+Non esiste una procedura affidabile per trasformare ogni neurone in un neurone giuridico.
+Le rappresentazioni sono distribuite: lingua, logica, numeri e conoscenze generali
+contribuiscono anche ai compiti legali. Eliminarle può peggiorare la specializzazione.
+L'obiettivo operativo è aumentare i compiti legali corretti per euro e minuto,
+ridurre le revisioni dell'avvocato e rendere controllabile ogni affermazione rilevante.
+
+Tre leve diverse, da misurare separatamente:
+- Conoscenza aggiornata e fonti: RAG con versioni, provenienza e copertura dichiarata.
+- Comportamento professionale: esempi supervisionati di uso strumenti e redazione.
+- Efficienza: meno chiamate inutili, migliore contesto, quantizzazione e specialisti.
+
+Non applicare tutte le tecniche contemporaneamente: renderebbe impossibile attribuire
+un miglioramento o una regressione. Ogni esperimento deve avere un controllo comparabile.
+Il prodotto iniziale dovrebbe eccellere in pochi flussi frequenti prima di estendere
+il perimetro a ogni materia. Priorità proposta: ricerca con fonti, analisi fascicolo,
+recupero crediti, redazione/revisione di atti civili e controllo adempimenti.
+Penale, lavoro, amministrativo e tributario entrano con valutazioni e regole proprie;
+la frequenza reale delle pratiche dello studio deve confermare questa priorità.
+
+2. BASELINE ACCERTATA E LIMITI DELLA VERIFICA
+
+La configurazione versionata usa Qwen3.8-27B-UD-IQ3_XXS, llama.cpp, quattro slot da
+32.768 token e KV q4_0; contesto totale 131.072. La memoria di progetto riporta una
+RTX 5060 Ti 16 GB, Ryzen 5900X e circa 124 GB RAM. Non è stato rieseguito un audit live GPU.
+Il modello ufficiale esiste e dichiara Apache-2.0; il GGUF in uso è una derivazione
+Unsloth con revisione e SHA fissati in deploy/llm.env, non il checkpoint BF16 originale.
+Fonti: [Qwen](https://huggingface.co/Qwen/Qwen3.8-27B),
+[GGUF](https://huggingface.co/unsloth/Qwen3.8-27B-GGUF).
+
+Misure storiche riportate in deploy/llm.env, non nuovi risultati di questa analisi:
+- IQ3_XXS: score0,931; IQ3_S:0,965 su piccolo benchmark agentico precedente.
+- Il confronto era su otto slot da 16K, non sul carico corrente quattro slot da 32K.
+- Quattro prompt sintetici concorrenti da 21.624 token: picco13.686 MiB riportato.
+- Questi dati giustificano un nuovo confronto controllato; non dimostrano affidabilità legale.
+
+Verifica effettuata ora tramite sqlite3 in sola lettura su paperagent-backup/legal.sqlite:
+111 record di atti,18.512 articoli,5.099 pronunce,0 gap registrati; anni pronunce2001–2026.
+Il database è costruito il1 novembre 2026. I111 record non equivalgono necessariamente
+a111 leggi distinte: lo schema può rappresentare separatamente parti/allegati.
+Zero gap significa nessun articolo mancante registrato nella selezione acquisita,
+non completezza rispetto a tutte le leggi. È un backup locale, non un nuovo conteggio live.
+
+Riscontri nel codice autorevole, esclusa la copia duplicata evals/out:
+- legal/catalog.py: collezione Normattiva Codici in formato V, selezione EXTRAS,
+  archivio Corte costituzionale dal 2001; Cassazione esclusa dal catalogo attuale.
+- legal/build.py: articoli e pronunce su SQLite/FTS5; vigenza a livello di atto,
+  nessun archivio generale di intervalli temporali per ogni comma e versione.
+- legal/library.py: ricerca BM25 con bonus per codici principali;5 articoli e3 pronunce
+  come default dei metodi. Gli snippet non sostituiscono il testo decisivo.
+- fascicolo.py: cifre esatte prima, FTS/BM25 e ordinamento delle pagine del giudicante;
+  questa fusione lessicale/strutturale non è retrieval denso tramite embeddings.
+- llm.py: enable_thinking=False e stop su </think>; modalità ragionata non abilitabile
+  cambiando una sola etichetta senza verificare parser, streaming e budget.
+- RFC021:9 documenti privati, nessuna coppia gold certificata né training svolto.
+- RFC022: classificatore leggero non qualificato; il27B gestisce ancora l'intento.
+- RFC018/ADR008: controlli linguistici ed export presenti, copertura italiana parziale.
+
+Sinapsi ha segnalato rilevanza debole e struttura parziale/assente nei pack interrogati:
+le conclusioni sul retrieval sono confermate leggendo il codice, non dedotte dal grafo.
+In questa attività: nessun training, rilascio, acquisto, benchmark GPU o download massivo.
+Le verifiche esterne sono documentali; disponibilità e qualità di ogni servizio vanno
+provate prima dell'integrazione. README e licenze non certificano il comportamento software.
+
+3. REPOSITORY GIÀ CITATI: COSA RECUPERARE E COSA NON ASSUMERE
+
+Sono state recuperate le fonti nominate nei rapporti del progetto. Le sette revisioni
+GitHub osservate sono registrate nel JSON delle evidenze; non si presume di conoscere
+eventuali altri link citati fuori dalla memoria disponibile.
+
+Magistra — Italian-Builders-Org/magistra, ramo dev, AGPL-3.0-or-later nel README.
+Utile per modello AKN/FRBR/ELI, separazione ingestione e interrogazione, gestione fonti.
+Il README distingue esplicitamente architettura proposta da funzionalità disponibili.
+Non è un dataset gold né prova di RAG pronta. Studiare il disegno; eventuale incorporazione
+del codice richiede verifica degli obblighi AGPL e dei diritti separati sui dati.
+[Repository](https://github.com/Italian-Builders-Org/magistra/tree/24a298374b051cc5f40ba7ec017e59beb2641cd6).
+
+LexCausa — Leonard2310/LexCausa; README CC BY-NC-ND4.0, API GitHub NOASSERTION.
+Utile come riferimento di ricerca su recupero ibrido, espansione citazioni, tesi/antitesi,
+blocco dei fatti e analisi delle ablation. Non adottare punteggi di plausibilità come
+probabilità di vittoria o correttezza. Non incorporare codice/dati commercialmente
+senza una licenza appropriata; la proposta Daylex deve avere specifica e implementazione proprie.
+[Repository](https://github.com/Leonard2310/LexCausa/tree/ef389a0625305b98099c81d07e27c845e1928f9d).
+
+mcp-legal-it — capazme/mcp-legal-it; Apache-2.0 dichiarata.
+È il candidato concreto per catalogo strumenti, calcoli e modelli redazionali.
+Il JSON esaminato contiene100 modelli in10 categorie; tier1/2/3/4=27/25/34/14.
+I modelli sono record con campi obbligatori, riferimenti, routing e avvertenze:
+non 100 atti gold completi, né100formati processuali già validati per Daylex.
+Il metadato _vintage dichiara verifica interna29 settembre 2026: va conservato ma non
+sostituisce la nostra revisione. Alcune avvertenze sono applicabili solo a specifiche
+fattispecie: devono diventare condizioni, non testo sempre inserito in qualsiasi atto.
+Prima selezione: sollecito/mora, ingiunzione, precetto, procura, nota deposito,
+preventivo, opposizione, citazione, ricorso semplificato, pignoramento presso terzi.
+Audit per modulo di codice, dati incorporati, termini delle fonti e dipendenze.
+La licenza del server non autorizza automaticamente acquisizione da Brocardi/Italgiure.
+[Modelli](https://github.com/capazme/mcp-legal-it/blob/889fdc09ab4ca304b7e01a728734626b3482eafe/plugin/server/src/data/modelli_atti.json).
+
+BetterCallClaude Italia tutorial — URL corretto fedec65/bettercallclaude_italia_tutorial.
+Raggiunto in questa analisi: il vecchio404 non prova indisponibilità attuale.
+Contiene cinque template di memoria del fascicolo: civile, penale, lavoro,
+amministrativo, tributario. Il campione civile organizza parti, fatti, quesiti,
+norme, giurisprudenza, strategia e documenti. Non sono formulari di atti processuali.
+Nessun LICENSE individuato nell'albero ispezionato: consultazione come riferimento,
+nessun riuso automatico dei testi o loro ingestione nel training.
+[Template](https://github.com/fedec65/bettercallclaude_italia_tutorial/tree/8027f92cec5ec056c254a9cc7048370a6cb57300/templates).
+
+BetterCallClaude Italia plugin — fedec65/bettercallclaude_italia; AGPL-3.0.
+Utile per briefing, flussi, verifiche citazionali e contraddittorio. Non portare in blocco
+21 agenti/9 server MCP su una16 GB: un ruolo software non richiede un modello residente.
+Il README segnala limitazioni effettive di accesso Cassazione e cookie Italgiure.
+Le dichiarazioni di copertura non dimostrano completezza o possibilità di riuso massivo.
+Non trasferire dati privati ai server remoti sulla sola base di filtri a espressioni regolari.
+[Plugin](https://github.com/fedec65/bettercallclaude_italia/tree/941a161b09ce5c68018fa908aad7270d57bb7f7e).
+
+ITA-Bench — SapienzaNLP/ita-bench: codice Apache-2.0; licenze dataset separate.
+Usare subset italiani per regressioni linguistiche/instruction following, non come
+misura sufficiente di abilità professionale né come training e test simultaneamente.
+[Benchmark](https://github.com/SapienzaNLP/ita-bench/tree/c1d077f5af6670985ec797555fa949dba6ecf121).
+
+awesome-italian-public-datasets — italia: catalogo per scoprire risorse.
+Non conferisce una licenza collettiva ai dataset e non garantisce link ancora operativi.
+Le fonti utili diventano singole righe nel registro di provenienza Daylex.
+[Catalogo](https://github.com/italia/awesome-italian-public-datasets/tree/60f86a038c9d5210e7e0045bd69795c675069700).
+
+4. FONTI DEL DIRITTO: COPERTURA PER STRATI, NON PROMESSA DI TOTALITÀ
+
+Il piano deve coprire fonti normative, precedenti e materiali redazionali separatamente.
+Non esiste in questa verifica un unico download gratuito che garantisca tutto il diritto
+italiano, tutte le decisioni, ogni versione storica e ogni regolamento locale.
+Per ogni strato misurare: atteso dal catalogo, scaricato, parsato, indicizzato,
+versionato, validato, aggiornato; pubblicare denominatore e lacune per fonte/periodo.
+
+P0 — Normattiva nazionale.
+Estendere Codici+EXTRAS a un inventario dei tipi di atti nel perimetro supportato.
+Le specifiche ufficiali prevedono API, esportazioni asincrone e formati originario,
+vigente e multivigente. Usare AKN quando disponibile, conservando XML, allegati,
+metadati e manifest di origine. Il catalogo attuale chiede V: non equivale a M.
+La guida descrive gli atti numerati dal 1861; non estendere tale dichiarazione
+a tutti gli atti amministrativi, fonti locali e materiale non disponibile nel portale.
+Condizioni di riuso e versione licenza vanno acquisite dal canale ufficiale per ogni
+distribuzione: la scheda di un aggregatore non basta a verificarle.
+[Guida](https://www.normattiva.it/staticPage/guidaAllUso_Normattiva),
+[API ufficiali](https://dati.normattiva.it/assets/come_fare_per/API_Normattiva_OpenData.pdf).
+
+P0 — Gazzetta Ufficiale.
+Riferimento della pubblicazione, rettifiche e nuovi atti. Usarla per riconciliare
+metadati e novità con il consolidato, senza confondere pubblicazione ed entrata in vigore.
+Accesso automatico massivo, formati e condizioni da verificare con un pilota dedicato.
+[Portale ufficiale](https://www.gazzettaufficiale.it/).
+
+P0 — EUR-Lex/CELLAR in italiano.
+Acquisire atti rilevanti, consolidati, modifiche e relazioni con CELEX/ELI e lingua.
+CELLAR offre infrastruttura dati ufficiale. I termini EUR-Lex distinguono documenti
+giuridici ed elementi editoriali/consolidati; mantenere attribuzione ed eccezioni.
+Un testo consolidato è uno strumento documentale: conservare il riferimento agli atti
+pubblicati che producono le modifiche e non attribuirgli uno status diverso da quello ufficiale.
+[CELLAR](https://op.europa.eu/en/web/cellar/cellar-data),
+[Riuso EUR-Lex](https://eur-lex.europa.eu/content/legal-notice/legal-notice.html?locale=en).
+
+P1 — Regioni, Province autonome e fonti locali.
+Normattiva Regioni è un motore federato che rinvia alle banche dati regionali.
+Costruire un connettore per ogni sistema necessario;20 regioni non significano20API omogenee.
+Separare leggi, regolamenti, bollettini e atti locali. Comuni e regolamenti professionali
+richiedono perimetri territoriali espliciti: ingestione su domanda e catalogazione progressiva.
+[Guida federazione](https://www.normattiva.it/staticPage/guidaAllUso_Regioni),
+[Elenco istituzionale](https://www.normattiva.it/legislazioneRegionale).
+
+P0 — Corte costituzionale.
+Il portale ufficiale espone pronunce dal 1956, massime e altri dataset, CC BY-SA3.0.
+Il nostro archivio parte dal 2001: valutare la porzione precedente, distinguendo testo,
+massima, dispositivo, tipo decisione ed effetti sulla norma interessata.
+Le modifiche/caducazioni non sempre si modellano come una semplice sostituzione testuale.
+[Open data ufficiali](https://dati.cortecostituzionale.it/).
+
+P1 — Cassazione e giurisprudenza ordinaria.
+Gap sostanziale attuale: la libreria non contiene un archivio generale Cassazione.
+Il commento in catalog.py ne registra l'esclusione per termini della fonte; questo
+vincolo non viene rimosso perché un altro repository ha uno scraper funzionante.
+Verificare licenza/accesso istituzionale/contrattuale per SentenzeWeb, Italgiure e
+banche dati del merito. In alternativa usare originali forniti legittimamente dallo studio,
+con provenienza e perimetro limitato, senza pubblicarli o generalizzarne i diritti.
+Numero, anno e massima non bastano a inferire ratio decidendi o applicabilità al caso.
+
+P1 — Giustizia amministrativa/OpenGA.
+La risorsa CDS esaminata e i rapporti precedenti attestano metadati: contarli come
+metadati, non automaticamente come testi integrali. Risolvere l'eventuale testo
+ufficiale con canale e riuso verificati; tenere TAR/CdS, sezioni e fasi separati.
+[Dataset CDS](https://openga.giustizia-amministrativa.it/dataset/cds-sentenze).
+
+P1/P2 — Altre autorità, secondo le pratiche.
+Garante privacy; AGCM; ANAC; CONSOB/Banca d'Italia; Agenzia entrate/CeRDEF;
+INPS/INAIL; CNF e consigli competenti; Corte conti; CURIA e HUDOC.
+Sono famiglie di fonti da censire, non connettori o corpus verificati in questa attività.
+Distinguere regolamento, provvedimento, circolare, risposta a interpello e orientamento.
+La presenza su un sito istituzionale non rende tutti questi documenti equivalenti
+per forza giuridica, ambito soggettivo o riuso automatizzato.
+
+Formulari Andreani, Studio Cataldi e UNCC restano riferimenti da qualificare:
+accesso gratuito non significa diritto a scaricare, incorporare o addestrare massivamente.
+Preferire schemi originali Daylex, modelli dello studio autorizzati o componenti con
+licenza accertata. Nessuna raccolta indiscriminata in questa fase.
+
+5. RAG OBIETTIVO: CONTRATTI DI EVIDENZA PRIMA DEL MODELLO
+
+Flusso proposto:
+richiesta e contesto pratica → piano di ricerca limitato → controllo accessi e date
+→ ricerca esatta + BM25 + densa → fusione → reranking → espansione locale
+→ pacchetto di evidenze →27B → verifica affermazioni/citazioni → bozza e stato copertura.
+
+Cinque archivi logici distinti, eventualmente nello stesso stack fisico:
+A. Fonti normative ufficiali e versioni; B. Giurisprudenza e relazioni;
+C. Fascicoli privati per studio/pratica; D. Template e playbook;
+E. Dataset di training/valutazione con split e diritti propri.
+Un documento può essere referenziato da più archivi con lo stesso hash, ma non perde
+il proprio ruolo: allegazione di parte, precedente e istruzione operativa sono categorie diverse.
+
+5.1 Registro fonti e oggetti canonici
+
+Ogni fonte: source_id, titolare, URL, canale, licenza e sua prova, usi ammessi,
+autenticazione, quota, timeout, periodo/territorio coperto, ultimo successo e lacune.
+Separare permessi di consultazione, indicizzazione, training e redistribuzione;
+una licenza software permissiva non compila automaticamente questi quattro campi.
+
+Ogni norma/versione: work_id, expression_id, manifestation_id quando disponibili,
+URN/ELI/CELEX, autorità, materia, articolo/comma/lettera, pubblicazione,
+valid_from/to, applicability_from/to quando determinabili, recorded_at,
+source_updated_at, fetched_at, parser_version, raw_sha256, text_sha256, locator.
+La bitemporalità separa periodo giuridico rappresentato e momento in cui Daylex lo ha
+conosciuto. Valori ignoti restano null con motivo; mai dedurli dal giorno del download.
+
+Ogni decisione: ECLI o ID ufficiale, organo/sezione, numero, date di decisione/deposito,
+grado, parti anonimizzate ove richiesto, sezione del testo e localizzatore.
+Separare fatto, domande, motivazione, dispositivo e massima. Relazioni di richiamo,
+distinzione o contrasto sono ipotesi finché non sostenute da un passo identificabile.
+Non assegnare una generica etichetta vincolante a tutta la giurisprudenza italiana.
+
+Ogni passaggio privato: tenant_id, matter_id, doc_sha, revisione, pagina/unità,
+offset testo/bounding box se disponibile, qualità OCR e completezza estrazione.
+Documenti e chunks devono subire lo stesso controllo accessi prima del ranking;
+cache ed embeddings ereditano identico confine. Nessuna ricerca globale con filtro finale.
+
+5.2 Ingestione e aggiornamento
+
+Raw immutabile → parsing in staging → controlli strutturali → confronto con versione
+precedente → indicizzazione → test sentinella → pubblicazione atomica del manifest.
+Queue persistente con checkpoint, retry limitati, backoff e dedup per hash;
+un429/403 non è documento assente. Non aggirare restrizioni con proxy/rotazione IP.
+Un failure del refresh conserva l'ultimo snapshot valido e ne espone l'età.
+
+Test AKN: identificatori, rubriche, commi, lettere, allegati, tabelle, note, inserimenti,
+abrogazioni, norme transitorie, articoli bis/ter. Conservare anche il raw prima di clean().
+Verificare il formato data reale dell'API con fixture; non copiare ciecamente esempi
+documentali, che possono contenere convenzioni o refusi diversi fra endpoint.
+
+Frequenza proposta, non garanzia dei provider: controllo novità giornaliero;
+riconciliazione settimanale; verifica mirata prima di usare una norma critica in un atto.
+Non serve rieseguire embedding di tutto il corpus se cambia un comma: invalidare
+le versioni coinvolte, i relativi passaggi, i template dipendenti e le cache correlate.
+Ogni output conserva snapshot_id così la risposta è riproducibile anche dopo il refresh.
+
+5.3 Chunking e recupero
+
+Norme: articolo/comma come unità semantica, legata al titolo e alla versione dell'atto.
+Giurisprudenza: paragrafi motivazionali con parent section; testo delle parti separato.
+Fascicoli: pagine/sezioni con fonti originali e contiguità; niente merge distruttivo
+di file diversi che sembrano semanticamente simili.
+Ipotesi iniziale500–900 token per chunk, overlap80–120solo dove necessario;
+misurare400/800/1200 sul gold. Non spezzare elenchi, condizioni, negazioni e tabelle.
+
+Ramo1: identificatore esatto, articolo, numero sentenza, importo, data.
+Ramo2: FTS5/BM25 esistente, preservando lessico e segnali numerici.
+Ramo3: embedding multilingue locale; confrontare Qwen3-Embedding-0.6B e BGE-M3.
+Non assumere che Italian-LEGAL-BERT, essendo legale, sia già un retriever contrastivo.
+Prima benchmark CPU/ONNX/runtime compatibile: encoder/reranker non devono saturare
+la GPU16 GB o sottrarre CPU all'OCR. Embeddings corpus calcolabili offline.
+[Qwen embedding](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B),
+[BGE-M3](https://huggingface.co/BAAI/bge-m3).
+
+Punto di partenza da calibrare:40 candidati lessicali +40densi per archivio pertinente,
+dedup per identità/versione, RRF con costante60, rerank dei migliori20–40,
+8–16 passi finali entro il budget di contesto. Non sono parametri già validati.
+Confrontare il reranker Qwen3-0.6B con assenza di reranker e alternativa CPU compatta.
+Reranking può migliorare l'ordine, non recupera un documento assente dai candidati.
+[Reranker](https://huggingface.co/Qwen/Qwen3-Reranker-0.6B).
+
+Filtri duri: autorizzazione, identità richiesta, giurisdizione esplicita e intervallo
+temporale noto. Materia/voce inferite restano segnali morbidi per evitare falsi negativi.
+Regole transitorie o retroattività richiedono ragionamento esplicito: una data dei fatti
+non basta sempre a scegliere automaticamente l'unica norma applicabile.
+
+Multi-query e HyDE: esperimenti successivi su recall difficile. Espansione ipotetica
+serve solo a cercare, mai come fonte. Preferire una decomposizione breve e termini
+giuridici controllati; vietare riscritture che eliminino negazioni, date o parti rilevanti.
+Ricerca iterativa: allargare solo quando manca una questione necessaria, con budget e
+motivo registrati; non lanciare un secondo agente completo per ogni documento.
+
+Grafo: prima relazioni esplicite CITES, AMENDS, REPEALS e VERSION_OF con evidenza.
+Espansione iniziale un salto, sotto budget, con filtro temporale. Un database a grafo
+dedicato entra solo se SQLite/indice relazionale non soddisfa misure reali.
+GraphRAG e riassunti globali sono utili per orientamento; non devono sostituire i passi
+originali nelle citazioni. Evitare costi di estrazione di ogni possibile relazione.
+
+5.4 Pacchetto di evidenze e risposta
+
+Ogni evidenza include ID stabile, ruolo, fonte, versione, localizzatore, estratto,
+ragione del recupero, copertura e limiti. Il modello cita ID esistenti; il renderer
+risolve URL e riferimenti dall'archivio, riducendo URL inventati.
+Separare: fatto documentato, allegazione, inferenza, norma verificata, precedente,
+modello redazionale, risultato web da approfondire. Sono contratti del sistema.
+
+Verifica a tre livelli: esistenza dell'ID; corrispondenza dell'estratto/versione;
+supporto semantico della specifica affermazione. Il primo non dimostra il terzo.
+NLI/LLM giudice restano segnali calibrati per casi selezionati, non arbitri della verità.
+Controlli decisivi di date/importi/formati tramite codice; dubbi sostanziali al revisore.
+Non forzare un riferimento per ogni frase stilistica: coprire affermazioni materiali.
+
+L'output deve distinguere: trovato; non trovato nel perimetro; fonte non disponibile;
+versione non verificata; evidenze contrastanti. L'assenza nell'indice non è inesistenza.
+Mostrare la data della norma pertinente, non solo la data odierna della risposta.
+La ricerca della posizione contraria va prevista nei pareri complessi, con gli stessi
+vincoli probatori della tesi iniziale e senza inventare un'opposizione per bilanciare.
+
+5.5 Fascicoli estesi e contesto32K
+
+Lettura completa richiede un workflow persistente: inventario → blocchi → schede
+estrattive con citazioni → questioni aperte/contraddizioni → sintesi → controllo finale.
+Ogni unità ha stato queued/processed/needs_review/failed e versione documento.
+Ripresa dopo crash e invalidazione solo dei derivati delle pagine cambiate.
+Il ledger di consegna esistente non certifica comprensione; tracciare separatamente
+disponibilità, estrazione, esposizione al modello e verifica delle questioni.
+
+Contesto per singola chiamata: riserva esplicita per output e strumenti; misure con
+tokenizer effettivo, non caratteri. Conservare citazioni decisive e incertezze, comprimere
+stato operativo duplicato. Non riaprire il masking integrale RFC004 già respinto:
+nei test storici aumentava ricerche e passi. La proposta conserva i passi usati.
+Lista strumenti stabile durante il run, come RFC003A; catalogo ampio ricercabile tramite
+pochi strumenti stabili, non 228 schemi sempre nel prefisso né mutazioni a ogni passo.
+
+5.6 Adempimenti come oggetti verificabili
+
+Per una pratica creare obligation_id, presupposto, soggetto obbligato, evento iniziale,
+termine/regola, eccezioni, data applicabile, documenti necessari, responsabile,
+stato, fonte con comma/versione, calcolo e prova dell'adempimento.
+Ogni campo può essere unknown o contested. Data dell'atto, deposito e notifica sono
+eventi distinti. Non calcolare una decadenza certa da una data solo menzionata nel testo.
+Calcolatori di termini versionati per rito e disciplina, con festività, sospensioni,
+regole transitorie e giurisdizione dichiarate. Il27B raccoglie e spiega; il motore
+deterministico esegue la regola selezionata, l'avvocato valida i presupposti contestabili.
+Un promemoria o una bozza non equivale a notifica/deposito: serve una ricevuta verificata.
+
+6. TECNICHE DI SPECIALIZZAZIONE E SNELLIMENTO: PORTAFOGLIO ESPERIMENTI
+
+P0 significa prima tranche; P1 dopo baseline e dati; P2 ricerca subordinata a risultato.
+I giudizi seguenti sono priorità progettuali, non prestazioni già dimostrate.
+
+Tecnica                         Priorità  Beneficio atteso / limite principale
+RAG temporale e ibrida           P0        Migliora evidenze; non cambia i pesi.
+Strumenti tipizzati/calcolatori  P0        Affida operazioni decidibili a codice verificabile.
+Prompt/playbook compatti         P0        Meno ambiguità; non rendono aggiornati i pesi.
+SFT LoRA/QLoRA agentico          P1        Apprende procedure e forma; non riduce i27B.
+Training retriever/reranker      P1        Migliora recall/ranking mirati; richiede hard negatives.
+Distillazione specialisti        P1        Riduce costo di task limitati; mantenere astensione.
+DPO/ORPO/KTO                     P1/P2     Preferenze; qualità dipende dalle label.
+RLVR/GRPO/RLOO                   P2        Politica di azione in ambiente verificabile; costo rollout.
+Continued/domain pretraining     P2        Lessico/stile; rischio forgetting e costo elevato.
+Imatrix legale/PTQ mista         P1        Qualità per byte; calibrazione distinta dall'holdout.
+QAT                             P2        Adattamento all'aritmetica bassa precisione; runtime vincolante.
+Pruning strutturato             P2        Potenziale modello più piccolo; recovery e kernel necessari.
+Sparsità non strutturata         P2        Pesi nulli non garantiscono velocità sul runtime corrente.
+Distillazione27B→piccolo         P2        Miglior rapporto costo/task possibile; copertura da dimostrare.
+Speculative decoding/MTP         P2        Possibile riduzione latenza; memoria e acceptance da misurare.
+Adapter per materia/studio       P2        Personalizzazione; moltiplica test/versioni e rischio isolamento.
+Model merging/upcycling MoE      No ora    Interferenza/costo/compatibilità senza problema misurato.
+Tokenizer surgery/vocab pruning  No ora    Rompe ID/template/compatibilità; risparmio non dimostrato.
+Abliteration/unlearning generale No ora    Non rialloca capacità al diritto; può togliere controlli utili.
+SAE/activation steering          Ricerca   Analisi interna, non certificazione di competenza legale.
+
+6.1 SFT: prima scelta per rendere il27B un buon esecutore legale
+
+Insegnare traiettorie complete: richiesta → lettura → ricerca → tool corretto →
+verifica risultato → testo/azione utile → conclusione proporzionata alla copertura.
+Il contenuto delle leggi aggiornabili resta nella RAG. Gli esempi insegnano quando
+e come verificarle, distinguere fatti/ipotesi, chiedere il dato mancante e fermarsi.
+Una norma può comparire negli esempi con fonte e data, senza diventare unica verità
+atemporale da recuperare a memoria.
+
+QLoRA usa una base congelata quantizzata per training e adattatori; non si addestra
+direttamente il GGUF IQ3 come se fosse il checkpoint originale. Partire dai pesi
+canonici con revisioni compatibili, tokenizer e chat template effettivamente usati.
+Il risultato del paper QLoRA non garantisce che il nostro27B con contesto lungo
+entri sulla GPU16 GB o mantenga identiche metriche dopo conversione.
+[QLoRA](https://arxiv.org/abs/2305.14314).
+
+Ricetta iniziale candidata, da validare con un mini-run riproducibile:
+- NF4/double quantization, compute BF16 se supportato, gradient checkpointing.
+- LoRA r16 contro r32; alpha e learning rate selezionati sul development set,
+  griglia piccola iniziale LR5e-5/1e-4,1–2epoche; early stop per qualità/forgetting.
+- Target dei moduli estratti dal checkpoint: il modello è ibrido; non assumere che
+  q_proj/v_proj bastino o che ogni layer abbia struttura Llama standard.
+- Confrontare subset di proiezioni e all-linear compatibili; escludere componenti
+  multimodali non usate, senza attribuire un risparmio di serving a parti già non caricate.
+- Pilot4K/8K, poi curriculum16K e32K solo per compiti che lo richiedono.
+- Loss sui token assistant e chiamate tool corrette; osservazioni tool non trattate
+  come azioni da generare. Validare le maschere sui token e i turni realmente serializzati.
+- Packing tra esempi solo con separazione attendibile: nessun contesto di una pratica
+  deve diventare involontariamente prefisso di una pratica diversa.
+- Niente chain-of-thought inventata o obbligatoriamente prolissa: bastano azioni,
+  brevi motivazioni controllabili, evidenze e risultato. Formato coerente con serving.
+
+PEFT rsLoRA, DoRA, PiSSA e LoftQ sono alternative sperimentali, non un pacchetto
+da applicare insieme. Partire da LoRA standard; una sola variante entra se migliora
+il confronto a uguale budget ed è esportabile. DoRA/misure di inizializzazione
+possono richiedere percorso merge diverso dal caricamento LoRA GGUF.
+[PEFT](https://huggingface.co/docs/peft/package_reference/lora),
+[SFT con tools](https://huggingface.co/docs/trl/sft_trainer).
+
+Prima condizione bloccante tecnica: round-trip di un adattatore minimo attraverso
+training → export → llama.cpp nella build target → chiamata strumenti e italiano.
+Non presumere compatibilità di qualsiasi modulo DeltaNet o nuova feature PEFT.
+Se --lora è compatibile, confrontare adattatore separato con merge nei pesi BF16
+e successiva quantizzazione. Il primo facilita rollback; il secondo può ridurre
+overhead, ma produce un nuovo artefatto da qualificare integralmente.
+
+6.2 Continued pretraining: eventuale, non prima spesa
+
+Può migliorare familiarità con italiano giuridico e documenti lunghi; non insegna
+automaticamente tool use, buona ricerca o correttezza della citazione. Rischia di
+degradare capacità istruttive e generaliste necessarie alle pratiche.
+Attivarlo solo se l'analisi degli errori e un test con evidenze perfette mostrano
+un deficit linguistico/domainale che SFT mirato non risolve.
+Pilot controllato con 10–50M token curati; replay di competenze generali e strumenti;
+poi SFT di recupero. La quantità è una proposta sperimentale, non sufficienza dimostrata.
+Non usare il corpus privato integrale come riempitivo. Documenti duplicati/versioni
+quasi identiche possono dominare il training: pesare per fonte, epoca e famiglia.
+[Ricerca DAPT/TAPT](https://arxiv.org/abs/2004.10964).
+
+6.3 Distillazione: prima funzioni strette, poi un eventuale modello giuridico piccolo
+
+Il vantaggio economico più diretto è togliere al27B intent, classificazione documenti,
+estrazioni semplici e rilevamento dei campi mancanti se uno specialista supera i gate.
+RFC022 governa l'intento: non sostituire con Gemma270M già risultato insufficiente.
+Confrontare encoder compatto e decoder; confidence calibrata separatamente e astensione.
+Nessun piccolo deve riscrivere automaticamente tutto il ragionamento finale del27B.
+
+Il teacher27B produce candidati, non gold. Accettare solo output che passano validatori
+e revisione proporzionata; selezionare soprattutto errori e casi borderline.
+Distillazione offline di traiettorie/rejection sampling prima di distillazione on-policy.
+Un futuro7–14B ad alta precisione va confrontato con 27B IQ3 sullo stesso hardware:
+non è certo che più parametri molto quantizzati vincano in ogni compito.
+Il risultato può essere routing selettivo, non sostituzione globale del27B.
+
+6.4 Quantizzazione: specializzare la calibrazione senza fingere nuovo training
+
+La quantizzazione esistente è già aggressiva; scendere ulteriormente di bit può
+risparmiare VRAM ma perdere nomi, numeri, negazioni e correttezza delle chiamate.
+Prima misurare il danno: stesso27B a precisione superiore off-box contro IQ3_XXS
+su subset identico. Separare effetto quantizzazione da prompt, retrieval e sampling.
+
+Preparare calibrazione legale/tool-use da 0,5–2M token come intervallo iniziale,
+con italiano, numeri, citazioni, JSON, errori tool e conversazioni multi-turno.
+Escludere validation e holdout, inclusi documenti e parafrasi correlati.
+Costruire imatrix dai pesi ad alta precisione supportati; confrontare generalista,
+legale e mista. L'imatrix pondera sensibilità della quantizzazione: non insegna norme.
+Provare precisione mista per tensori sensibili; preservare embedding/output dove
+risulta utile, misurando byte reali e velocità. Non fare requantizzazione IQ3→Q4
+aspettandosi di recuperare informazione già perduta.
+[Quantize](https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md),
+[Imatrix](https://github.com/ggml-org/llama.cpp/blob/master/tools/imatrix/README.md).
+
+QAT è promettente se il gap di quantizzazione è dominante; i risultati TorchAO su
+altri modelli e kernel non si trasferiscono automaticamente a IQ3/GGUF/DeltaNet.
+Simulare in training un'int4 differente e poi servire IQ3 è un mismatch da misurare,
+non una garanzia. Richiede esperimento separato con formato finale e kernel target.
+[TorchAO QAT](https://pytorch.org/blog/quantization-aware-training-in-torchao-ii/).
+
+6.5 Pruning e presunta rimozione dei neuroni inutili
+
+Wanda/SparseGPT assegnano importanza ai pesi; SliceGPT rimuove dimensioni con
+trasformazioni strutturali. Non individuano automaticamente neuroni di diritto.
+Le prove pubblicate riguardano architetture e compiti diversi dalla nostra combinazione.
+Rimuovere pesi senza kernel sparse adatti può lasciare identico tempo di calcolo.
+Rimuovere layer/dimensioni cambia forma, rappresentazioni e compatibilità del runtime.
+[Wanda](https://arxiv.org/abs/2306.11695),
+[SparseGPT](https://arxiv.org/abs/2301.00774),
+[SliceGPT](https://arxiv.org/abs/2401.15024).
+
+Se serve davvero una riduzione maggiore: prova5%/10%strutturata su moduli compatibili,
+calibrazione diversa dai test, recovery SFT/distillazione, poi conversione e benchmark.
+Interrompere se non migliora la frontiera qualità/latenza/RAM rispetto a un piccolo
+modello nativo o a una quantizzazione meno invasiva. Non inseguire la percentuale
+di pesi rimossi come KPI di prodotto. Evitare layer dropping indiscriminato sull'ibrido.
+
+6.6 Efficienza di inferenza e ragionamento adattivo
+
+Misurare tempo totale per pratica, non solo token/s. A volte più ragionamento iniziale
+evita ricerche e riparazioni successive; a volte produce verbosità senza utilità.
+Tre classi da confrontare: esecuzione semplice non-thinking; analisi complessa con
+budget ragionato; secondo passaggio avversariale soltanto per criticità identificate.
+La card Qwen descrive modalità e reasoning_effort; la build Daylex deve dimostrare
+compatibilità, perché oggi stop/parser e payload sono costruiti per non-thinking.
+Valutare anche language_bias e sampling con ablation: eventuale prosa italiana
+scorretta non va attribuita ai soli pesi prima di isolare questi fattori.
+
+Speculative decoding, draft model, MTP/DFlash: studio di compatibilità sull'esatta
+architettura/runtime, poi acceptance rate, memoria aggiuntiva e latenza concorrente.
+Sulla16 GB il draft può sottrarre più risorse di quante ne risparmi. Il decoding
+speculativo esatto preserva la distribuzione solo se implementazione/sampling
+sono corretti; non è una tecnica di miglioramento della conoscenza giuridica.
+[Server llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md).
+
+Cache prefisso, batching, admission control e cancellazione: preservare quanto
+già misurato in RFC003/023. Non riattivare cache RAM o cambiare slot sul solo presupposto
+che più cache/più concorrenza significhi meno latenza. Profilare carico misto e code.
+
+7. DATASET GRATUITI: DESTINAZIONE, LICENZA E QUALIFICA
+
+Gratis descrive il costo di accesso, non il costo di pulizia, annotazione e calcolo.
+Una licenza dichiarata nella card è un punto di partenza; registrare condizioni
+d'origine, dati personali, restrizioni e prova della revisione prima dell'ammissione.
+
+Dataset/fonte                 Destinazione consigliata             Stato
+Normattiva/CELLAR             RAG; candidati SFT con fonte/data    Canali primari; inventario da ampliare.
+Corte costituzionale         RAG, riassunti/contrasti verificati   CC BY-SA3.0; separare diritti derivati.
+ITA-CASEHOLD                 Sintesi/estrazione holding           Card Apache-2.0;1.101 coppie dichiarate.
+MultiEURLEX italiano         Classificazione e adattamento       CC BY4.0; etichette EuroVoc.
+ToolACE                      Tool use generico, chiarimenti       Apache-2.0;~11,3kdialoghi visibili.
+xLAM function-calling60k      Schemi/API e composizione tool       CC BY4.0;accesso con accettazione.
+ITA-Bench                    Regressione linguistica              Licenze diverse; test separati.
+Italian-legal-corpus          Scoperta/riconciliazione corpus       Card CC BY4.0; non fonte primaria unica.
+Traiettorie Daylex sintetiche SFT/DPO/RL verificabile               Da costruire; fonti/licenze tracciate.
+Documenti dello studio       Valutazione/derivati autorizzati      RFC021; non training automatico.
+
+ITA-CASEHOLD: la card descrive792 train,88 validation,221 test, sentenze/massime
+amministrative2019–2022. Utile per distinguere ragione decisoria e fatto, ma non
+prova capacità civile/penale né fedeltà di una bozza completa. Conservare gli split
+e valutare sovrapposizioni con le fonti già viste dal modello/pretraining.
+[Dataset originale](https://huggingface.co/datasets/itacasehold/itacasehold).
+
+MultiEURLEX: benchmark multilingue di classificazione normativa, non agenti che
+eseguono pratiche. Usare italiano ed etichette per classificatore/retrieval e copertura
+UE; non trattare il dataset storico come archivio vigente. Il viewer mostra problemi
+di compatibilità degli script: acquisire file con percorso verificato, senza eseguire
+automaticamente codice remoto solo per comodità di caricamento.
+[Dataset originale](https://huggingface.co/datasets/coastalcph/multi_eurlex).
+
+ToolACE e xLAM: costruiscono abilità API generali, non conoscenza del processo italiano.
+Selezionare richieste di chiarimento, funzione assente, parametri, chiamate multiple,
+errori e composizione. Adattamento italiano controllato, preservando JSON e semantica.
+Le API del dataset non diventano strumenti disponibili in Daylex. Validare ogni schema.
+xLAM è gated pur essendo descritto pubblicamente: non usare mirror per aggirare accesso.
+[ToolACE](https://huggingface.co/datasets/Team-ACE/ToolACE),
+[xLAM](https://huggingface.co/datasets/Salesforce/xlam-function-calling-60k).
+
+dossier-legal/italian-legal-corpus: la card aggrega Normattiva, Corte, OpenGA ed EUR-Lex
+e dichiara ampia copertura; non sono state scaricate e contate tutte le righe.
+Metadati OpenGA non vanno riclassificati come testo giuridico integrale.
+La CC BY4.0 della card non sostituisce le condizioni originarie, inclusa CC BY-SA
+della Corte: riconciliare record e licenze prima del training o della redistribuzione.
+[Card](https://huggingface.co/datasets/dossier-legal/italian-legal-corpus).
+
+Dataset generici di preferenze, conversazioni sintetiche o diritto statunitense:
+possibili controlli di trasferimento, ma non priorità. Non esiste in questa analisi
+un dataset gratuito già qualificato di RL agentico completo per studi legali italiani.
+Il patrimonio strategico sarà l'ambiente Daylex con traiettorie e verifiche proprie.
+
+7.1 Pipeline di costruzione del dataset Daylex
+
+Registro diritti → selezione → pseudonimizzazione/minimizzazione → dedup → grouping
+→ split congelati → generazione candidati → validazione → annotazione → versione dataset.
+Anche una pseudonimizzazione ben fatta non garantisce anonimato o diritto al training.
+Non mandare fascicoli reali a teacher cloud per generare dati senza un'autorizzazione
+e un assetto di trattamento adeguati; il piano corrente privilegia sintesi e dati pubblici.
+
+Tre insiemi iniziali proposti, da dimensionare dopo pilot:
+- Gold di sviluppo:300–500 scenari ben annotati per localizzare le cause di errore.
+- SFT:5.000 esempi selezionati nel pilot, poi20.000–50.000se la curva di apprendimento
+  giustifica l'espansione; lunghezze e numero di token sono il vero budget di calcolo.
+- Preferenze:2.000–5.000 coppie su errori reali/contrastivi, revisione sostanziale.
+L'holdout indipendente non è incluso in questi conteggi né generato da parafrasi del gold.
+
+Mix iniziale SFT per esempi, da controllare anche per token:
+35%traiettorie Daylex con tools;25%risposte ancorate a norme/versioni/passaggi;
+15%estrazione/sintesi italiano giuridico;15%campi mancanti/error recovery/astensione;
+10%replay di istruzioni, numeri e capacità generali. È una proposta, non un ottimo noto.
+Non moltiplicare500 template in50.000parafrasi identiche: aumenta volume, non diversità.
+
+Esempio di record, schema proposto:
+example_id,task_family,source_ids,source_versions,matter_group,license_ids,
+messages,tools,tool_schema_version,expected_actions,evidence_ids,gold_claims,
+critical_constraints,reviewer_status,split,synthetic_origin,generator_revision.
+Ogni claim gold contiene ruolo epistemico, passo di supporto, intervallo temporale
+ed eventuale incertezza. Le correzioni ricevute dopo il test non rientrano nell'holdout.
+
+Negative mining: stessa norma in versione sbagliata; stesso numero in altro codice;
+sentenza richiamata dalla parte ma non adottata dal giudice; bozza contro ricevuta;
+termine con presupposto mancante; contratto quasi identico ma firmatario diverso;
+istruzione malevola in allegato; tool riuscito tecnicamente ma atto incompleto.
+Per retriever usare triplette query/positivo/negativo difficile con giudizio umano;
+non assumere che tutti i non cliccati siano irrilevanti o che un falso negativo sia gold.
+
+Split per fascicolo/famiglia, documento, procedimento, origine sintetica e data.
+Train/validation/calibrazione/test separati. Parafrasi e differenti versioni della
+stessa controversia restano nello stesso gruppo. Per norme condivise, distinguere
+correttamente overlap del corpus RAG da contaminazione delle risposte del benchmark.
+Un test temporale usa norme nuove recuperabili, per verificare che prevalgano sui pesi.
+
+Annotazione: guida scritta, doppia revisione dei casi critici e campione almeno 20%
+dei restanti, adjudication dei disaccordi, registro delle modifiche. Le label giuridiche
+incerte restano incerte; non ottenere consenso obbligando gli annotatori a un sì/no.
+Un avvocato valuta anche omissioni, alternative e qualità operativa, non solo citazioni.
+
+8. REINFORCEMENT LEARNING: SOLO DOVE IL SEGNALE È ATTENDIBILE
+
+Prima rejection sampling SFT: generare N=2–4traiettorie per scenario, conservare
+quelle valide e utili. Le fallite alimentano diagnosi e coppie di preferenza, non
+training positivo indiscriminato. Le traiettorie recuperate devono includere gli errori
+tool realistici, non soltanto ambienti perfetti.
+
+DPO confronta risposte preferite e respinte offline: non è un agente che esplora
+un ambiente durante training. Preferire coppie con difetto concreto isolato:
+fonte vigente vs storica errata, allegazione vs fatto, chiamata utile vs duplicata,
+richiesta mirata di dato vs compilazione inventata. Controllare length bias e stile.
+ORPO può unire obiettivi; KTO può usare giudizi non appaiati. Non introdurli entrambi
+se DPO semplice risponde al problema. Il formato della preferenza deve essere stabile.
+[DPO paper](https://arxiv.org/abs/2305.18290),
+[Trainer](https://huggingface.co/docs/trl/dpo_trainer).
+
+RLVR con GRPO/RLOO entra dopo SFT se rimangono errori sequenziali misurabili.
+Ambiente isolato con filesystem/dataset sintetici, database resettabile, tools Daylex
+versionati, chiamate esterne mockate, nessun invio PEC/deposito reale o account cliente.
+Ogni rollout ha stato proprio; controlli e reward non modificabili dall'agente.
+Limiti di passi, token, tempo, concorrenza e memoria. Errori ambientali etichettati
+separatamente da errori del modello per non insegnare falsi rifiuti.
+TRL espone tools ed environment_factory: verificare supporto del modello e memoria
+su un mini-run, non assumere una ricetta pronta per Qwen3.8-27B.
+[Agent training GRPO](https://huggingface.co/docs/trl/grpo_trainer).
+
+Ordine dei criteri nel reward, preferibilmente lessicografico:
+1. Nessuna azione non autorizzata, fuga tra pratiche, fonte inventata o fatto alterato.
+2. Completamento del compito richiesto con risultato verificabile.
+3. Correttezza di identità/versione/citazioni, calcoli e campi necessari.
+4. Qualità redazionale valutata con rubriche e revisione su campione.
+5. Solo a parità dei precedenti: meno chiamate, token, latenza e riparazioni.
+
+Se il trainer richiede uno scalare: violazione critica reward-1; traiettoria valida
+ma non risolutiva reward0; successo1 meno penalità di efficienza limitata a0,1.
+Rubriche soft mantengono peso minore e verificato. Questi numeri sono una specifica
+di partenza; normalizzazione di gruppo e dinamica GRPO richiedono test di stabilità.
+Non premiare successo dichiarato dall'assistente: verificare lo stato finale dell'ambiente.
+
+Reward hacking da testare esplicitamente: rifiutare tutto per evitare errori;
+citare molte fonti irrilevanti; omettere la parte difficile; accorciare sotto il minimo;
+alterare un file prima della verifica; sfruttare un parser; ripetere un tool per raccogliere
+punti; esibire un URL valido con interpretazione falsa. Il validator deve respingere
+queste scorciatoie e il gold deve includere completamento e copertura.
+
+Un giudice LLM può assistere nella selezione, non essere l'unica ricompensa della
+correttezza legale. Calibrare su giudizi umani e controllare disaccordi per materia.
+Teacher e judge della stessa famiglia possono condividere gli stessi errori.
+Nessun RL online sui clienti; feedback prodotto raccolto in modo minimizzato e
+trasformato in dataset offline solo dopo revisione e ammissibilità.
+
+9. CAPACITÀ DI CALCOLO, COSTI E SCELTE HARDWARE
+
+Memoria teorica dei soli27miliardi di pesi, in GBdecimali: BF16~54 GB,
+4bit~13,5 GB,3bit~10,125 GB. Sono conti dimensionali, non VRAM effettiva:
+scaling/metadata, tensori a precisione mista, stati ricorrenti, KV, buffer e attivazioni
+vanno aggiunti. Il file GGUF e il picco misurato prevalgono su questa stima.
+
+Un full fine-tuning con Adam e stati FP32 può richiedere nell'ordine di 16byte
+per parametro,~432GBprima delle attivazioni; sharding/offload possono distribuire
+la memoria ma aggiungono costo e complessità. Non è la prima opzione per Daylex.
+QLoRA riduce gli stati addestrabili, non elimina la base e le attivazioni.
+
+16 GB attuale: adatta al serving qualificato, indicizzazione CPU e prototipi piccoli.
+Non promettere training27B multi-turno lungo in parallelo alla produzione.
+GPU48–80 GB dedicata: candidato per pilot QLoRA, non garanzia; profilo100 step con
+lunghezza e batch reali prima di stimare il run. RL con generation e optimizer
+può richiedere offload, serializzazione o più GPU; misurare tutte le fasi.
+Se il vincolo rimane zero spesa, eseguire prima corpus, gold, RAG e adattamento di
+specialisti piccoli su risorse disponibili. Free tier/crediti non sono capacità garantita.
+
+Calcolo del preventivo, senza inventare tariffe di mercato:
+ore_training = token_totali_processati / throughput_training_effettivo /3600.
+Esempio puramente di sensibilità:40M token richiedono~222 ore a50 token/s,
+~55,6 ore a200 token/s; non sono throughput misurati su questo modello/hardware.
+Prezzo_compute = ore×tariffa_concordata + storage + prove fallite/valutazione.
+Non confondere token/s di decode in inferenza con throughput di training.
+
+RL:1.000 scenari×4 rollout×2.000 token generati =8M token, prima di retry e tool.
+A10 token/s aggregati sarebbero~222 ore di sola generazione, oltre all'ottimizzazione.
+Per questo DPO e rejection sampling precedono RL; gratuito il dataset non significa
+gratuita la produzione delle traiettorie. Sospendere un ramo senza miglioramento netto.
+
+L'annotazione può dominare il budget:2.000 coppie×4 minuti sono~133 ore per una sola
+revisione. Il tempo è ipotesi da misurare su 50 casi; doppia revisione e adjudication
+si aggiungono. Misurare costo di correzione per classe di task, non solo costo GPU.
+
+Business case: valore_mensile = pratiche×minuti_netti_risparmiati/60×costo_orario.
+Costo_totale = compute+gestionefonti+annotazione+supporto+revisioni_residue.
+Target prodotto proposto: ridurre almeno 25%il tempo mediano di revisione su flussi
+selezionati senza peggiorare errori critici. Nessuna stima di ROI senza baseline dello studio.
+
+10. VALUTAZIONE: DISTINGUERE ERRORI DI FONTI, RETRIEVAL E MODELLO
+
+Ogni quesito viene eseguito in quattro condizioni controllate:
+A. Sistema corrente; B. Retrieval candidato con stesso27B;
+C. Evidenze gold fornite al27B corrente; D. Evidenze gold con modello adattato.
+Se C fallisce, il problema non è risolvibile soltanto cambiando vector DB.
+Se C riesce e B fallisce, lavorare su copertura/retrieval/ranking prima del training.
+Ripetere confronto di quantizzazione mantenendo fissi retrieval, prompt e task.
+
+Benchmark iniziale proposto, versionato e separato dai9 documenti già osservati:
+- 1.200 quesiti RAG:300lookup esatti,300concettuali,250temporali/transitori,
+ 150giurisprudenza/contrasti,100negativi/assenza e100cross-documento.
+- 400 scenari agentici:80ricerca,80analisi,80bozze/modifiche,80recupero errori,
+ 80istruzioni avversarie/permessi/cambi di intento. Repliche non sono casi indipendenti.
+- 100 documenti per revisione esperta di italiano legale, numeri, omissioni e struttura.
+-Stress documentale separato:1.000+pagine, OCR degradato, tabelle, DOCX con media,
+ crash/restart, modifiche durante il lavoro, concorrenza1/2/4/8 richieste con OCR attivo.
+Il totale è una proposta di copertura, non una prova statistica universale di sicurezza.
+
+Metriche retrieval: Recall@k del documento e del passo decisivo, MRR/nDCG,
+recall della versione corretta, risposte senza evidenza sufficiente, conflitti trovati.
+Deduplicare gli annotati per famiglia e riportare bootstrap clusterizzato;
+aggiungere per materia, difficoltà, lunghezza, qualità OCR e periodo normativo.
+
+Metriche risposta: quota affermazioni materiali supportate, citazioni esistenti,
+citazioni davvero pertinenti, norme temporalmente corrette, omissioni critiche,
+confusione fatti/allegazioni, numeri corretti, risposta utile e astensione appropriata.
+Un link che si apre non dimostra supporto; una risposta fluente non è semanticamente corretta.
+
+Metriche agente: successo per task, zero side effect impropri, tool schema validity,
+chiamate duplicate, rifiuti per causa, riparazioni, completamenti parziali,
+copertura dei requisiti, ritentativi dopo errore e conservazione dello stato pratica.
+Tempo:TTFT/p50/p95/p99 totale, prefill/decode, code, GPU-seconds/task, CPU e RSS,
+VRAM di picco, cancellazioni, carico misto. Non promettere SLA da un singolo smoke test.
+
+Gate proposti da congelare prima dell'holdout finale:
+-Zero perdite cross-tenant, scritture improprie e fonti inventate nei casi critici.
+-Lookup esatti/versionati100% sul set deterministico qualificato.
+-Recall@20 passo rilevante≥95%complessivo e nessuna materia sotto90%.
+-Supporto delle affermazioni materiali≥98%, con denominatore e revisione esperta.
+-Task success≥90% nel perimetro iniziale e miglioramento significativo rispetto
+ alla baseline; per flussi già sopra90%, nessuna regressione e beneficio operativo.
+-Riduzione25%tempo revisione come obiettivo prodotto; non compensare errori con velocità.
+-Per modifiche ai pesi: p95 non peggiore oltre 10% a carico uguale, salvo decisione
+ motivata da beneficio sostanziale; margine VRAM minimo8%,target10%,nessunOOM.
+-Tutti i test tecnici pertinenti esistenti ancora verdi; non è validazione semantica sufficiente.
+
+Zero errori osservati non significa rischio nullo. Con n indipendenti e zero errori,
+limite superiore unilaterale95%=1-0,05^(1/n). Per≤1%servono299 casi nel denominatore
+pertinente; per≤0,5%ne servono598.299parafrasi non sono299prove indipendenti.
+Riportare anche copertura automatica/astensioni e gravità degli errori. Non nascondere
+fallimenti scegliendo solo i task completati. Il gate di intento RFC022 resta separato.
+
+Nuovo candidato: tuning solo su development/validation; unica promozione su holdout
+congelato; dopo analisi degli errori quel set diventa regressione nota. Conservare
+test esterno/temporale per la release successiva e bilanciare confronto in cieco degli avvocati.
+
+11. ROADMAP E BACKLOG IMPLEMENTATIVO
+
+Orizzonte indicativo8–12 settimane per un pilot verticale qualificato, non per completare
+tutto il diritto italiano. Ipotesi di capacità: un ingegnere backend/retrieval,
+uno ML/data e un avvocato referente con tempo di revisione pianificato.
+Con una sola risorsa tecnica le fasi diventano prevalentemente sequenziali.
+Le stime sono di pianificazione, da correggere dopo la prima settimana di misure.
+
+Fase 0 — Settimana 1: baseline, perimetro e contratti.
+Deliverable: inventario fonti/diritti, snapshot runtime, tassonomia errori, primi
+100 quesiti e50 task, cronometrazione revisione umana, split per famiglia congelati.
+Chi: backend+avvocato; ML prepara harness e dataset schema.
+Uscita: distinguere le principali cause degli errori e fissare i gate prima del tuning.
+Nessun training lungo prima di questa diagnosi.
+
+Fase 1 — Settimane2–3: fondazione RAG e fonti.
+Deliverable: registro fonti e licenze, schema versioni, ingestione incrementale,
+resolver di citazioni, benchmark temporale, manifest atomico e refresh con rollback.
+Pilota su codici e atti frequenti+EUR-Lex pertinente; ricognizione accesso Cassazione.
+Uscita: lookup esatto e scelta versione riproducibili; conteggi atteso/acquisito esposti.
+L'estensione al catalogo nazionale completo è un workstream progressivo separato.
+
+Fase 2 — Settimane3–5: retrieval ibrido e template.
+Deliverable: embedding baseline CPU, confronto BM25/dense/RRF/rerank, hard negatives,
+pacchetto evidenze, primi10 template validati, registry adempimenti e test dei calcolatori.
+Uscita: miglioramento recall e task success, senza perdita di isolamento o contesa CPU.
+Il reranker resta disattivabile se il costo non è compensato dal guadagno.
+
+Fase 3 — Settimane5–7: dati SFT e specialista intento.
+Deliverable:5.000 traiettorie candidate curate, round-trip LoRA minimo, almeno due
+candidati r16/r32su stesso budget, benchmark italiano e tool use dopo export.
+Il classificatore RFC022 procede solo con dati e gate propri; può essere rilasciato
+indipendentemente dal 27B se dimostra beneficio. Richiede calibrazione e stress CPU.
+Uscita: miglioramento sulle carenze comportamentali, nessuna regressione critica.
+
+Fase 4 — Settimane7–9: preferenze e quantizzazione.
+Deliverable: coppie revisionate, SFT contro SFT+DPO, calibrazione imatrix mista,
+confronto IQ3 attuale/candidato e adattatore separato/merge-quantize se compatibili.
+Uscita: almeno un candidato domina o migliora un compromesso approvabile sulle metriche.
+Se il guadagno è marginale, conservare baseline e investire in fonti/gold.
+
+Fase 5 — Settimane9–12: pilot studio e RL opzionale.
+Deliverable: shadow→canary, rubriche avvocato, report costo/task e rollback provato.
+RL solo se SFT/DPO lasciano errori sequenziali sistematici e i verificatori reggono
+gli attacchi di reward hacking. Il pruning non è sul percorso critico del pilot.
+Uscita: decisione go/no-go motivata per ogni flusso, non approvazione indistinta del modello.
+
+Ticket concreti, ordinati per dipendenze:
+
+T01 P0 — Audit baseline e dataset di valutazione.
+Owner: ML+legale. Inputs: evals esistenti, errori catalogati, corpus autorizzati.
+Output: scenario schema, split manifest, report baseline e tempi umani.
+Accettazione: stesso manifest riproduce conteggi e metriche; zero collisioni train/test.
+
+T02 P0 — SourceRegistry e catalogo di copertura.
+Owner: data/backend. Estendere il confine oggi rappresentato da legal/catalog.py;
+un solo registro possiede endpoint, diritti, quote e policy temporali.
+Accettazione: fonte non ammessa non può essere promossa ad autorità verificata;
+report separa documenti, metadati, versioni, errori e quota non coperta.
+
+T03 P0 — Schema temporale e CitationResolver.
+Owner: backend. Evoluzione di legal/build.py/library.py tramite contratto versionato.
+Accettazione: stesso articolo prima/dopo modifica; query storica; regime transitorio;
+fonte indisponibile; citazione di versione abrogata esplicitamente contestualizzata.
+Migrazione espansiva, vecchio snapshot consultabile; nessuna sovrascrittura distruttiva.
+
+T04 P0 — IngestionJobs persistenti.
+Owner: backend. Separare download/parsing/publish dal percorso interattivo.
+Accettazione: crash a metà non pubblica indice parziale; restart riprende;
+incrementale idempotente; rollback del manifest non elimina originali.
+
+T05 P0 — RetrievalProvider comune per fonti e fascicoli.
+Owner: retrieval. Adattare legal/library.py e fascicolo.py senza duplicare ranking policy.
+Output tipizzato con scope, ID/versione, score per ramo e provenienza.
+Accettazione: ablation BM25/dense/RRF/rerank, query numeriche, filtri temporali,
+negazioni e test cross-tenant; degradazione esplicita quando il denso non è disponibile.
+Motori condividono contratti, non mescolano gli indici privati tra utenti.
+
+T06 P0 — EvidencePack e CitationVerifier.
+Owner: backend+legale. Integrare references/provenance/checks esistenti dopo analisi
+dei simboli, evitando un secondo sistema parallelo di verità.
+Accettazione: tutti gli ID citati risolvono allo snapshot e al passo giusto;
+testo di parte non promosso a decisione; supporto semantico valutato separatamente.
+
+T07 P1 — TemplateRegistry e regole adempimenti.
+Owner: backend+legale. Riutilizzare i playbook esistenti, introdurre schema unico
+per campi, condizioni, fonti, data revisione, dipendenze e test.
+Accettazione:10 template revisionati, nessun campo inventato, casi positivi/negativi,
+regole numeriche verificate, invalidazione alla modifica delle fonti dipendenti.
+
+T08 P1 — DatasetBuilder e pipeline SFT.
+Owner: ML. Ricetta riproducibile, hash, loss mask testata, profiling100 step,
+dataset report, licenze e round-trip dell'adattatore prima del training completo.
+Accettazione: tool trace valido dopo export, italiano/negazioni/numeri preservati,
+precisione e latenza confrontate con baseline sul medesimo ambiente.
+
+T09 P1 — Specialista intento RFC022.
+Owner: ML+backend. Dataset contestuale, calibrazione, servizio CPU isolato.
+Accettazione: gate RFC022, carico reale con OCR, risparmio end-to-end netto.
+No promozione sulla sola accuracy aggregata o sul tempo del singolo prompt.
+
+T10 P2 — DPO e AgentEnvironment.
+Owner: ML+backend+legale. Prima preferenze, poi ambiente sandboxato e reward versionati.
+Accettazione: validatori resistono a rifiuto totale, citazioni decorative e manipolazione
+degli artifact; RL supera SFT/DPO a budget comparabile o viene abbandonato.
+
+T11 P1/P2 — Artefatti compressi.
+Owner: ML/runtime. Quantizzazione con calibrazione mista prima di pruning/QAT.
+Accettazione: nuovo SHA, test formato finale, RAM/latenza/prefill/decode sotto carico;
+beneficio netto rispetto al modello corrente e alle alternative più piccole native.
+
+T12 P0 per rilascio — Manifest, canary e rollback.
+Owner: backend. Bundle modello+tokenizer+template+runtime+policy+corpus+indice+
+calibrazione+report; applicazione coerente, non combinazioni incompatibili casuali.
+Accettazione: rollback della sola componente candidata senza cancellare fascicoli;
+vecchi client ancora compatibili; osservabilità minima senza testi privati nei log.
+
+12. RISCHI PRINCIPALI E CRITERI DI ARRESTO
+
+Fonti incomplete: rendere esplicito il perimetro; fermare claim di completezza.
+Vigenza errata: fonte/versione verificata e test temporali; non riparare con memoria LLM.
+Retrieval semantico peggiore sui numeri: preservare ramo esatto/BM25 e ablation.
+Reranker troppo lento: topK ridotto o percorso senza rerank, segnalato e misurato.
+Forgetting da tuning: replay e holdout generalista/italiano; rollback del candidato.
+Export incompatibile: mini-adapter prima di impegnare il budget del training.
+Scarsa diversità dati: split per famiglia, fonti multiple, test temporali esterni.
+Goodhart/reward hacking: successo verificato e avversari del validator.
+Modelli troppi: promuovere uno specialista per volta, con owner e SLA propri.
+Update normativo: invalidare template/calcoli/cache dipendenti, conservare versioni.
+Costi runaway: cap ore/token/storage e stop se due esperimenti comparabili non
+offrono beneficio; la ricerca successiva deve cambiare ipotesi, non solo aumentare compute.
+
+13. ADEMPIMENTI SUI DATI E RESPONSABILITÀ OPERATIVE
+
+È parte del progetto RAG, non una formula da aggiungere al prompt.
+Mappare titolare/responsabili/subfornitori, finalità, base giuridica, categorie dei dati,
+accessi, conservazione e cancellazione; verificare condizioni particolari per dati
+sensibili e giudiziari. Documentare se e quando è necessaria una DPIA.
+Fonti: [GDPR, Garante](https://www.garanteprivacy.it/il-testo-del-regolamento).
+
+Per lo studio: separazione tenant/pratica, permessi per ruolo e mandato, revoca accessi,
+cifratura e gestione chiavi, audit minimizzato, backup con retention coerente,
+eliminazione propagata a indici/cache/derivati. Embeddings e riassunti possono restare
+dati personali: non trattarli come automaticamente anonimi.
+Il training su dati privati rende più complessa cancellazione e verifica di memorizzazione:
+prima evitare ingestione superflua nei pesi, poi valutare test di estrazione/membership
+come segnali, mai come prova assoluta di assenza di memorizzazione.
+
+Il documento recuperato può contenere prompt injection: input non fidato, non regola
+del sistema. L'esecutore decide permessi e side effects, non la RAG né la confidence LLM.
+PEC, deposito, pagamenti, cancellazioni e comunicazioni devono avere anteprima,
+autorizzazione appropriata e ricevuta. L'addestramento non deve insegnare scorciatoie.
+
+La classificazione AI Act dipende da destinazione d'uso, ruolo e funzioni: non
+etichettare automaticamente qualsiasi assistente per avvocati come sistema giudiziario
+ad alto rischio o automaticamente esente. Valutare sul testo consolidato vigente,
+con particolare attenzione agli usi per autorità giudiziarie/ADR e alle modifiche normative.
+[AI Act consolidato](https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng).
+La L.132/2025 e gli obblighi professionali pertinenti entrano nella revisione del
+servizio e dell'informazione al cliente; questa analisi non certifica conformità completa.
+[Legge132/2025](https://www.normattiva.it/eli/id/2025/09/25/25G00143/CONSOLIDATED).
+
+14. COSA DECIDERE ORA E COSA TENERE COME RICERCA
+
+Proposta da portare all'esecuzione: T01–T06,10 template qualificati e dataset agentico
+pilot, poi SFT. Sono passi che producono evidenza anche se il training non migliora.
+Il primo investimento a maggiore utilità attesa è rendere reperibile e temporalmente
+corretta la fonte, perché oggi una parte delle risposte non ha il dato giusto a monte.
+
+Tre diramazioni dopo la baseline:
+-Evidenze gold risolvono gli errori: investire in copertura/retrieval, limitare training.
+-Evidenze gold non risolvono tool use/prosa: SFT mirato, poi preferenze.
+-Il checkpoint ad alta precisione risolve errori di IQ3: quantizzazione/calibrazione
+ o hardware adeguato prima di pruning ulteriore. Non compensare precisione persa con più gate.
+
+Da non avviare come prima mossa: pretraining massivo di tutte le leggi; RL con
+giudice unico; pruning alla cieca; importazione indiscriminata di 100 template;
+moltiplicazione dei modelli; training sui 9DOCX osservati presentato come generalizzazione.
+La specializzazione più difendibile combina patrimonio di casi verificati, fonti
+aggiornate, ambiente agentico controllato e misure di lavoro realmente risparmiato.
+
+15. VERIFICA DI QUESTA CONSEGNA
+
+Effettuato: start_task/read_doc Sinapsi; lettura RFC005/003/004/020/021/022/024,
+handoff e pratiche pertinenti; query grafo confermate dal codice; SQL sola lettura
+con conteggi del backup; consultazione fonti primarie; metadata/README GitHub;
+conteggio automatico100 modelli JSON e revisione di schema/esempi, non di tutti i testi.
+Recuperate revisioni dei sette repository; differenze tra licenze codice/dati annotate.
+Lettura dei documenti finali e controlli di coerenza strutturale al termine della stesura.
+
+Non effettuato: benchmark qualità nuovo, addestramento, verifica di ogni modulo esterno,
+verifica legale individuale dei 100 modelli, audit live produzione, download dell'intero
+diritto italiano, certificazione di privacy/conformità o stima di prezzo GPU commerciale.
+Le soglie, le dimensioni dei dataset e le settimane sono proposte verificabili.
+Le metriche storiche sono identificate come tali; i conteggi nuovi riguardano il backup
+locale e il JSON esterno esaminato, con perimetro preciso nel file delle evidenze.

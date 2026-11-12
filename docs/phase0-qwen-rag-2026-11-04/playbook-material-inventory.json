@@ -1,0 +1,324 @@
+{
+  "scope": "inventario tecnico; non certificazione giuridica dei template",
+  "file": "paperagent_server\\playbooks.py",
+  "guides": [
+    {
+      "key": "strategia",
+      "materialRules": [
+        "- PUNTI DEBOLI: quelli del fascicolo e delle note riservate. Per ciascuno: come lo gestiamo lealmente - non lo scriviamo negli atti, non affermiamo mai il contrario (art. 88 c.p.c.), contestiamo la prova o la rilevanza dei fatti avversari invece del fatto, ci copriamo con una domanda subordinata.",
+        "- CONTROPARTE: le sue 3-5 mosse più forti (eccezioni, decadenze, istanze come la provvisoria esecuzione, condizioni di procedibilità) e la nostra contromossa per ciascuna, da giocare già nel primo atto."
+      ],
+      "status": "inventariato; validazione giuridica per regime temporale da completare"
+    },
+    {
+      "key": "precedente",
+      "materialRules": [],
+      "status": "inventariato; validazione giuridica per regime temporale da completare"
+    },
+    {
+      "key": "decisione",
+      "materialRules": [],
+      "status": "inventariato; validazione giuridica per regime temporale da completare"
+    },
+    {
+      "key": "opposizione",
+      "materialRules": [
+        "Opposizione a decreto ingiuntivo (art. 645 c.p.c.):",
+        "- Atto di citazione notificato entro 40 giorni dalla notifica del decreto (art. 641 c.p.c.): l'opponente è attore in senso formale, l'opposto (il creditore) resta attore in senso sostanziale e deve provare il credito.",
+        "- Conclusioni: revoca del decreto; in subordine accertamento della minor somma dovuta e condanna solo per quella (il decreto è comunque revocato se l'opposizione è accolta anche in parte, art. 653 c.p.c.).",
+        "- Provvisoria esecuzione: se il decreto non è esecutivo, l'opposto la chiederà in prima udienza (art. 648 c.p.c.): il giudice DEVE concederla per le somme non contestate, quindi la contestazione va motivata somma per somma. L'art. 649 (sospensione) serve solo se il decreto è già esecutivo.",
+        "- Mediazione: nelle materie dell'art. 5, comma 1, D.Lgs. 28/2010 l'onere di avviarla è dell'opposto (art. 5-bis): se non lo fa, la domanda è improcedibile e il decreto revocato. Per l'opposto: avviala e dillo nella comparsa."
+      ],
+      "status": "inventariato; validazione giuridica per regime temporale da completare"
+    },
+    {
+      "key": "lavoro",
+      "materialRules": [
+        "- Ricorso ex art. 414 c.p.c.: giudice del lavoro, parti, oggetto, fatti e diritto, mezzi di prova a pena di decadenza, conclusioni. Memoria del datore ex art. 416 c.p.c. entro 10 giorni prima dell'udienza.",
+        "- Prima di individuare la tutela verifica data di assunzione e del licenziamento, tipo di rapporto, dimensioni del datore, vizio dedotto e contratto collettivo applicabile. Consulta il testo applicabile del D.Lgs. 23/2015 o dell'art. 18 L. 300/1970 e le pronunce costituzionali pertinenti.",
+        "- Non determinare l'indennità moltiplicando automaticamente anzianità e mensilità: gli automatismi dell'art. 3, comma 1, e dell'art. 4 del D.Lgs. 23/2015 sono stati rimossi rispettivamente da Corte cost. n. 194/2018 e n. 150/2020. Motiva i criteri di quantificazione nelle fonti verificate."
+      ],
+      "status": "correzione automatismi verificata su fonti Corte 194/2018 e 150/2020"
+    },
+    {
+      "key": "cautelare",
+      "materialRules": [
+        "Procedimento cautelare (artt. 669-bis ss. e 700 c.p.c.; proprietà industriale e segreti commerciali: artt. 129-132 c.p.i.):",
+        "- Competenza (sezione specializzata in materia di impresa per la proprietà industriale, art. 120 c.p.i.).",
+        "- Fumus boni iuris: ogni requisito della norma (per i segreti commerciali i tre dell'art. 98 c.p.i.) con il suo documento. Periculum in mora: danno grave, attuale e irreparabile nel tempo del giudizio di merito; se è passato tempo dai fatti, spiega perché l'urgenza resta (violazione in corso, scoperta recente delle prove).",
+        "- Provvedimenti chiesti con precisione: descrizione o sequestro (art. 129 c.p.i.), inibitoria (art. 131 c.p.i.), penale per ogni violazione o giorno di ritardo, pubblicazione; inaudita altera parte quando la convocazione pregiudicherebbe l'attuazione."
+      ],
+      "status": "inventariato; validazione giuridica per regime temporale da completare"
+    },
+    {
+      "key": "sfratto",
+      "materialRules": [
+        "Sfratto per morosità (artt. 658 ss. c.p.c.):",
+        "- Intimazione e citazione per la convalida: canoni scaduti mese per mese con il totale; avvertimento che se l'intimato non compare o non si oppone lo sfratto è convalidato (art. 663 c.p.c.); richiesta di ingiunzione per i canoni (art. 664 c.p.c.).",
+        "- Se l'intimato si oppone: ordinanza di rilascio non impugnabile (art. 665 c.p.c.) se le eccezioni non sono fondate su prova scritta e non ci sono gravi motivi; poi mutamento del rito (art. 667 c.p.c.) e mediazione obbligatoria (locazione) per il merito.",
+        "- Locazione a uso diverso dall'abitativo: niente termine di grazia (art. 55 L. 392/1978 vale per l'abitativo). Il conduttore non può sospendere tutto il canone per un vizio che riduce solo in parte il godimento (art. 1460, comma 2, c.c.): può chiedere la riduzione (artt. 1578, 1581, 1584 c.c.)."
+      ],
+      "status": "inventariato; validazione giuridica per regime temporale da completare"
+    },
+    {
+      "key": "comparsa",
+      "materialRules": [
+        "Comparsa di costituzione e risposta (art. 167 c.p.c.) / memoria difensiva (art. 416 c.p.c.):",
+        "- Prendi posizione in modo specifico su ciascun fatto affermato dalla controparte: ammetti solo ciò che è documentato e utile, contesta il resto (art. 115 c.p.c.).",
+        "- Eccezioni processuali e di merito non rilevabili d'ufficio e domande riconvenzionali vanno proposte qui, a pena di decadenza; chiamata di terzi se serve.",
+        "- Istanze: nell'opposizione a decreto ingiuntivo la provvisoria esecuzione ex art. 648 c.p.c. (obbligatoria per le somme non contestate: indicale con la cifra) e l'avvio della mediazione se dovuta (art. 5-bis D.Lgs. 28/2010); mezzi di prova.",
+        "- Prima di scrivere passa in rassegna le difese tipiche e usa ogni difesa che i fatti sostengono, ciascuna con la sua norma: termini scaduti (decadenza dalla garanzia, prescrizione); onere della prova a carico di chi agisce (art. 2697 c.c.); prove avversarie deboli (perizie, rapporti e documenti di parte non provano da soli: chiedi CTU o contesta); inadempimento di scarsa importanza (art. 1455 c.c.) e termine non essenziale (art. 1457 c.c.); eccezione d'inadempimento della controparte (art. 1460 c.c.); nel cautelare, mancanza di fumus e di periculum (chi ha atteso mesi prima di agire non ha urgenza); nel lavoro, giusta causa o motivo provato e, in subordine, indennità minima con deduzione dell'aliunde perceptum."
+      ],
+      "status": "inventariato; validazione giuridica per regime temporale da completare"
+    },
+    {
+      "key": "replica",
+      "materialRules": [
+        "Memoria integrativa (art. 171-ter c.p.c.) / note di replica:"
+      ],
+      "status": "inventariato; validazione giuridica per regime temporale da completare"
+    },
+    {
+      "key": "atto",
+      "materialRules": [
+        "- FATTO: solo fatti del fascicolo, ciascuno con la data e il documento (\"doc. 1\"), nell'ordine che porta il giudice alla nostra conclusione. DIRITTO: per ogni domanda o eccezione la norma (FONTI VERIFICATE), i suoi requisiti e il fatto che soddisfa ciascuno.",
+        "- Se c'è un atto della controparte: prendi posizione su OGNI suo fatto e argomento, punto per punto, nominandolo (i fatti non contestati si considerano ammessi, art. 115 c.p.c.); altrimenti anticipa e neutralizza la sua difesa più forte.",
+        "- Onere della prova: per ogni fatto che ci serve indica il documento o chiedi la prova (CTU, testimoni su capitoli specifici).",
+        "- Eccezioni e istanze processuali utili (decadenza, prescrizione, improcedibilità, provvisoria esecuzione, mediazione) vanno sollevate in questo atto.",
+        "- Le NOTE RISERVATE e il PIANO STRATEGICO non entrano MAI nell'atto, nemmeno per accenno o allusione; e l'atto non afferma mai il contrario di ciò che dicono (art. 88 c.p.c.). Un fatto riservato che ci danneggia non si nega: si tace, si contesta la prova o la rilevanza degli argomenti avversari, ci si copre in via subordinata.",
+        "- Un atto è lungo: scrivilo in pagine, una chiamata per messaggio. create_document con la sola pagina 1 (intestazione e FATTO), poi add_page per il DIRITTO, poi add_page per ISTANZE e CONCLUSIONI. Ogni pagina al massimo 500 parole: una chiamata più lunga viene troncata e va persa."
+      ],
+      "status": "inventariato; validazione giuridica per regime temporale da completare"
+    },
+    {
+      "key": "ricorso",
+      "materialRules": [
+        "Ricorso per decreto ingiuntivo (artt. 633 ss. c.p.c.), in quest'ordine:",
+        "- DIRITTO: credito certo, liquido ed esigibile provato per iscritto (art. 633, n. 1, e art. 634 c.p.c.: fatture ed estratto autentico delle scritture contabili); interessi moratori ex D.Lgs. 231/2002 se indicati; provvisoria esecuzione ex art. 642 c.p.c. se richiesta (pericolo di grave pregiudizio nel ritardo).",
+        "- CONCLUSIONI: \"Tutto ciò premesso, il ricorrente, come sopra rappresentato e difeso, CHIEDE che l'Ill.mo Tribunale voglia ingiungere a [debitore] di pagare, entro 40 giorni dalla notifica (art. 641 c.p.c.), la somma complessiva di [TOTALE] €, oltre interessi e spese della procedura\", e \"dichiarare il decreto provvisoriamente esecutivo ex art. 642 c.p.c.\" se richiesto."
+      ],
+      "status": "inventariato; validazione giuridica per regime temporale da completare"
+    },
+    {
+      "key": "nota",
+      "materialRules": [
+        "- Italiano semplice di tutti i giorni, frasi brevi. Niente sigle né gergo: mai \"CTU\", \"c.p.c.\", \"R.G.\", \"art.\", \"precisazione delle conclusioni\" - scrivi \"il perito nominato dal giudice\", \"l'udienza finale\".",
+        "- Se l'avvocato chiede di indicare norme o sentenze, spiega in parole semplici cosa dicono e metti la citazione esatta delle FONTI VERIFICATE tra parentesi, con il numero: \"(art. 3 D.Lgs. 23/2015)\", \"(Corte cost., sent. n. 194/2018)\". Mai \"una sentenza del 2018\" senza numero."
+      ],
+      "status": "inventariato; validazione giuridica per regime temporale da completare"
+    },
+    {
+      "key": "diffida",
+      "materialRules": [
+        "- I fatti e il titolo del credito (contratto, fatture in una tabella con il totale), il TOTALE dovuto scritto per esteso, il termine \"entro e non oltre\" con i giorni indicati \"dal ricevimento della presente\", le coordinate di pagamento se date.",
+        "- Gli interessi se indicati (cita esattamente \"D.Lgs. 231/2002\" se così richiesto: non aggiungere una legge di conversione o date non verificate), la frase \"La presente vale quale formale atto di costituzione in mora ai sensi e per gli effetti dell'art. 1219 c.c. e ad ogni effetto interruttivo della prescrizione\", l'avviso di azione giudiziale \"senza ulteriore avviso\"."
+      ],
+      "status": "inventariato; validazione giuridica per regime temporale da completare"
+    },
+    {
+      "key": "acconto",
+      "materialRules": [],
+      "status": "inventariato; validazione giuridica per regime temporale da completare"
+    },
+    {
+      "key": "incarico",
+      "materialRules": [
+        "- \"Oltre IVA e CPA\": la CPA (Cassa Forense) è il 4% del compenso e l'IVA il 22% di compenso + CPA; spese generali 15% solo se l'utente le cita. Calcolale, oppure scrivi \"oltre IVA e CPA come per legge\".",
+        "- \"Preventivo scritto\" (art. 13, comma 5, L. 247/2012): il compenso e le cifre date dall'utente; ogni altro costo prevedibile (contributo unificato, spese vive) come \"[importo da definire]\", mai una cifra inventata.",
+        "- \"Informativa sul trattamento dei dati personali\" (Reg. UE 2016/679 - GDPR)."
+      ],
+      "status": "inventariato; validazione giuridica per regime temporale da completare"
+    },
+    {
+      "key": "cronologia",
+      "materialRules": [],
+      "status": "inventariato; validazione giuridica per regime temporale da completare"
+    },
+    {
+      "key": "anonimizza",
+      "materialRules": [],
+      "status": "inventariato; validazione giuridica per regime temporale da completare"
+    },
+    {
+      "key": "parere",
+      "materialRules": [
+        "Parere legale: Quesito, Fatti, Analisi (le norme e le clausole del contratto, citate con precisione dalle FONTI VERIFICATE o da cerca_fonti), Conclusioni (brevi, operative: cosa può fare il cliente e con quali rischi). Conserva ogni clausola e termine citato."
+      ],
+      "status": "inventariato; validazione giuridica per regime temporale da completare"
+    }
+  ],
+  "sourceSpans": {
+    "_RICORSO_DI": [
+      27,
+      43
+    ],
+    "_DIFFIDA": [
+      45,
+      58
+    ],
+    "_ACCONTO": [
+      60,
+      64
+    ],
+    "_INCARICO": [
+      66,
+      79
+    ],
+    "_NOTA_CLIENTE": [
+      81,
+      89
+    ],
+    "_CRONOLOGIA": [
+      91,
+      93
+    ],
+    "_ANONIMIZZA": [
+      95,
+      99
+    ],
+    "_PARERE": [
+      101,
+      103
+    ],
+    "_FIGURES": [
+      105,
+      112
+    ],
+    "_STRATEGIA": [
+      116,
+      130
+    ],
+    "_STRATEGIA_PRECEDENTE": [
+      132,
+      135
+    ],
+    "_PRECEDENTE": [
+      137,
+      158
+    ],
+    "PRECEDENT_WRITING": [
+      162,
+      177
+    ],
+    "_ATTO": [
+      179,
+      199
+    ],
+    "_OPPOSIZIONE": [
+      201,
+      211
+    ],
+    "_COMPARSA": [
+      213,
+      229
+    ],
+    "_REPLICA": [
+      231,
+      235
+    ],
+    "_LAVORO": [
+      237,
+      248
+    ],
+    "_CAUTELARE": [
+      250,
+      260
+    ],
+    "_SFRATTO": [
+      262,
+      271
+    ],
+    "_DECISIONE": [
+      273,
+      279
+    ],
+    "_JARGON": [
+      289,
+      289
+    ],
+    "_CITATION_JARGON": [
+      292,
+      292
+    ],
+    "_WANTS_CITATIONS": [
+      294,
+      295
+    ],
+    "_CONFIDENTIAL": [
+      359,
+      360
+    ],
+    "_FILED_CLOSING": [
+      363,
+      366
+    ],
+    "_LAW_PART": [
+      401,
+      401
+    ],
+    "_LAW_PAGE": [
+      404,
+      405
+    ],
+    "_CONCLUSIONS_PAGE": [
+      406,
+      407
+    ],
+    "_CONCLUSIONS": [
+      411,
+      411
+    ],
+    "_REJECTS": [
+      433,
+      435
+    ],
+    "_FIRST_CONCLUSION": [
+      436,
+      436
+    ],
+    "_NEXT_CONCLUSION": [
+      437,
+      437
+    ],
+    "_FILED": [
+      478,
+      478
+    ],
+    "FIGURES": [
+      535,
+      535
+    ],
+    "VOCABULARY": [
+      537,
+      537
+    ],
+    "ATTO": [
+      538,
+      538
+    ],
+    "PARERE": [
+      539,
+      539
+    ],
+    "PRECEDENT": [
+      540,
+      540
+    ],
+    "_LITIGATION": [
+      541,
+      541
+    ],
+    "_MONEY": [
+      543,
+      543
+    ],
+    "MAX_GUIDES": [
+      544,
+      544
+    ],
+    "_LONG_REQUEST": [
+      549,
+      549
+    ]
+  }
+}

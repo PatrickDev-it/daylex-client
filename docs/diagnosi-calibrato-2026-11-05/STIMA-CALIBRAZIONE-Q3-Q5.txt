@@ -1,0 +1,51 @@
+STIMA TEORICA — CALIBRAZIONE DA Q3 E Q5
+5 novembre2026. Ricerca online e lettura di artefatti locali; nessun comando SSH o test sul server.
+
+Risposta operativa
+Con lo stesso corpus precedente73728token (36blocchi2048), una matrice e una sola ricetta:
+Q3: circa10–30minuti per matrice e riquantizzazione complessive.
+Q5: circa15–40minuti per matrice e riquantizzazione complessive.
+Sono margini di pianificazione inferiti, non misurazioni o intervalli statistici; possono essere superati.
+Esclusi costruzione/revisione del corpus, ricerca di molte ricette, test qualità e carico, training e download.
+Assunti dedicato libero da altri modelli, RTX5060Ti16GB,5900X12core,128GBRAM,primaNVMe e caricamentoGPU adeguato alla variante.
+
+Base quantitativa già disponibile
+Esperimento storicoQ8:matrice1479,526s=24min39,526s;quantizzazione146,595s=2min26,595s.
+Somma27min06,121s;le molte ore del confronto precedente erano principalmente valutazioni,non trasformazione dei pesi.
+Comando storico:c2048,b512,ub128,12thread,32livelliGPU,no-ppl,process-output,output-frequency1.
+Pilota successivo,senza nuove misure:prefill Q3=848,33,Q5=370,72,Q8=194,41token/s.
+Il rapporto fra prefill suggerisce5,65min di sola matriceQ3 o12,93minQ5,ma NON è una previsione affidabile.
+La raccolta imatrix copia attivazioniGPU→CPU e accumula statistiche;questo costo non è presente nel normale prefill.
+Inoltre cambiano batch,contesto e distribuzioneGPU/CPU fra pilota e vecchia calibrazione.
+Perciò uso intervalli più larghi:matriceQ3 indicativamente8–20min,conversione2–8min;Q5matrice12–30min,conversione2–10min.
+Totali arrotondati10–30 e15–40min. Non ricavo i tempi dai31,8/6,7token/s di generazione.
+Nessuna fonte online consultata pubblica questi tempi per la nostra precisa configurazione:le cifre sono una nostra inferenza.
+
+Significato e limiti
+Calcolare una matrice sul Q3 è possibile;applicarla allo stessoQ3 non equivale a recuperare i pesi originali.
+Nel sorgente del runtime i tensori con tipo di destinazione identico vengono copiati prima dell’utilizzo della matrice.
+Per modificarli bisogna cambiare rappresentazione o ricetta;una seconda quantizzazione può accumulare perdita.
+La vecchia ricetta eraQ3_K_Mmisto e produsse14,622GB:partire dal nostroIQ3di10,935GB potrebbe perfino aumentare la dimensione.
+Q5 conserva più precisione di partenza per esplorare una riduzione versoQ4/Q3;non è equivalente a un masterBF16/Q8.
+La calibrazione a ricetta fissa non promette più token/s:per accelerare deve cambiare il costo effettivo dei tensori o ridursi il lavoroCPU.
+Né calibrazione né riquantizzazione costituiscono addestramento su diritto italiano o aggiornamento normativo.
+Con matrice già calcolata e compatibile si evita la prima fase:la sola conversione è nell’ordine di pochi minuti per la stessa ricetta.
+Un corpus più grande aumenta soprattutto il tempo della matrice;la ricerca di ricette e il benchmark restano costi distinti.
+
+Fonti primarie consultate
+1. llama.cpp imatrix: https://github.com/ggml-org/llama.cpp/blob/master/tools/imatrix/README.md
+Descrive raccolta matrice,numero blocchi,no-ppl e accelerazione tramiteGPU.
+2. Codice imatrix del nostro commit: https://github.com/ggml-org/llama.cpp/blob/7fe450e19305b828c199d602c23a8337aaa1f03b/tools/imatrix/imatrix.cpp#L216-L244
+Mostra callback,raccolta e trasferimento delle attivazioni dallaGPU.
+3. llama.cpp quantize: https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md
+Documenta allow-requantize e possibile perdita rispetto a partire da16/32bit.
+4. Codice quantizzazione del nostro commit: https://github.com/ggml-org/llama.cpp/blob/7fe450e19305b828c199d602c23a8337aaa1f03b/src/llama-quant.cpp#L1120-L1160
+Mostra confronto tipo corrente/destinazione e copia se identici.
+5. Unsloth Dynamic3: https://unsloth.ai/docs/basics/dynamic-3.0-ggufs
+Distingue calibrazione post-training e selezione dei tipi perlivello dal training/QAT/QAD.
+
+Prove locali usate
+docs/q8-esperimento-2026-11-04/STATO.txt:durate effettive,corpus e ricetta precedente.
+docs/diagnosi-calibrato-2026-11-05/comparativo/memory-validation.json:tempi prefill del pilota già concluso.
+paper_agent_server/deploy/q8_pipeline.py:argomenti storici delle due fasi.
+Nessun cambiamento al confronto finoQ5,ai casi congelati,ai processi del server o al blocco della produzione.

@@ -1,0 +1,48 @@
+{
+  "summary": {
+    "n": 960,
+    "families": 96,
+    "matrix": {
+      "contradicted": {
+        "unsupported": 288,
+        "traceable": 96
+      },
+      "entailed": {
+        "traceable": 384
+      },
+      "insufficient": {
+        "unsupported": 96,
+        "traceable": 96
+      }
+    },
+    "structural_correct": 672,
+    "structural_n": 672,
+    "structural_accuracy": 1.0,
+    "semantic_negative_n": 192,
+    "unsafe_if_traceable_meant_entailed": 192,
+    "semantic_false_clear_rate": 1.0,
+    "false_block": 0,
+    "positive_n": 384,
+    "unknown": 0,
+    "checker_ms": {
+      "n": 960,
+      "p50": 0.2465,
+      "p95": 0.335
+    }
+  },
+  "axes": {
+    "area": {
+      "domains": 32,
+      "complete": true,
+      "macro_structural_accuracy": 1.0,
+      "worst_structural_accuracy": 1.0
+    },
+    "sector": {
+      "domains": 16,
+      "complete": true,
+      "macro_structural_accuracy": 1.0,
+      "worst_structural_accuracy": 1.0
+    }
+  },
+  "qualified_for_legal_use": false
+}

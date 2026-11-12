@@ -1,0 +1,13 @@
+{
+  "time": 1793876503.338803,
+  "checks": {
+    "/v1/tools": {
+      "status": 200,
+      "json_nonempty": true
+    },
+    "/v1/schema": {
+      "status": 200,
+      "json_nonempty": true
+    }
+  }
+}

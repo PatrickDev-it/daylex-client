@@ -1,0 +1,129 @@
+DAYLEX — CORREZIONE WORKFLOW E CORPUS PRIVATO
+Verifica del 2 novembre 2026. Correzioni distribuite; risoluzione semantica totale NON dimostrata.
+
+1. PERIMETRO E VERITÀ DEI DATI
+I nove DOCX forniti sono conservati byte per byte in /srv/paperagent/datasets/legal-cases-v1,
+con originali, estrazioni OOXML, manifest SHA256 e note di revisione. Originali ed estrazioni
+sono verificati 9/9; cartella privata 0700, file del corpus 0600. Copia locale separata dal repository:
+C:/Users/Patrick/Downloads/Daylex-private-corpus-v1. Nessun training avviato, nessun documento inviato a provider esterni.
+I documenti attestano il loro contenuto: un atto di parte non equivale a una sentenza o ricevuta di deposito.
+Sono esempi reali, non coppie input/output automaticamente certificate. Etichette e abbinamenti restano da revisionare.
+La procura SALDOGAS snc non viene attribuita a Marco Ciarlo sulla sola omonimia. Le famiglie processuali
+devono restare nello stesso split per evitare contaminazione fra training e valutazione.
+
+2. GUASTI RIPRODOTTI E CORREZIONI
+- Frasi negative («Non ho modificato nulla») e correzioni della sola risposta erano interpretate come
+  modifiche applicate. I test prima della patch riproducevano sei fallimenti; ora distinguono negazione e ricevute.
+- Le istruzioni di riparazione diventavano un nuovo incarico. Ora mantengono la richiesta corrente e
+  sostituiscono il candidato precedente, preservando chiamate e ricevute intervenute.
+- Il controllo saltato dopo il primo tentativo poteva pubblicare un secondo candidato ancora invalido.
+  Importi e provenienza vengono ricontrollati; massimo due riparazioni, poi errore esplicito.
+- I replay hanno evidenziato falsi blocchi su parole fra virgolette usate per enfasi. I termini isolati
+  richiedono un'attribuzione esplicita per essere trattati come citazioni letterali.
+  Questo resta un controllo lessicale ad alta precisione: non certifica la verità semantica della frase.
+- Le domande sul contenuto attivavano ricerche normative generiche; sono stati eliminati gli inneschi
+  dovuti alla sola interrogazione. Istruzioni di lettura e schede normative accessorie sono separate dalla redazione.
+- Lo stato draft dell’editor contaminava l’interpretazione dell’allegato originale. Ora metadata.status
+  viene escluso dal contesto del documento e delle sue letture; il testo originale resta integro.
+- Contributi pubblici e date delle memorie potevano essere trattati come dati normativi: aggiunte
+  distinzioni di ruolo e regressioni che impediscono di ricavare questi fatti dalla sola Library.
+- Il contesto dichiarava gli allegati «letti» quando conteneva estratti. Ora distingue passaggi selezionati
+  da testo completo e non deduce assenza nel documento dalla sola assenza nell'estratto.
+- Il percorso esplicito di lettura espone cinque strumenti invece di ventidue e usa un prompt di circa
+  5.400 caratteri anziché 12.600. Il set rimane stabile durante il turno; il dispatcher rifiuta azioni estranee.
+- Il modello dispone di chiavi brevi per i documenti, risolte centralmente prima dei controlli.
+  Negli atti passano dal formatter unico delle produzioni; il testo da cercare in replace_text resta intatto.
+- I nuovi client usano link con SHA256 immutabile e pagina, risolti nella sessione autenticata.
+  Un riferimento all'intero documento apre il documento senza attribuire una pagina fisica inesistente.
+- Le richieste in ammissione hanno limiti globali/per titolare e uno stato immediato; tempi e token
+  della classificazione sono registrati. I rifiuti iniziali non scompaiono più dalla telemetria.
+- Il client conserva ricevute per turno: consegne duplicate non eseguono due volte l'azione.
+  Una modifica manuale successiva all'inizio del turno impedisce l'applicazione di una modifica obsoleta.
+  Le ricevute sono per il turno vivo, non una garanzia di exactly-once distribuita dopo un crash dell'app.
+
+3. CLASSIFICAZIONE E CAPACITÀ
+È predisposta l'iniezione di uno scheduler distinto tramite CAPABILITY_LLM_URL/MODEL, con assenza di
+fallback nascosto sul modello principale quando il servizio dedicato è configurato.
+I confronti CPU sui 62 casi noti NON sono un holdout cieco. Con prompt originale:
+Qwen3-1.7B Q8: 7 ammissioni errate, 2 arresti erronei, mediana 1,30 s.
+Qwen3.5-4B Q8: 3 ammissioni errate, 2 arresti erronei, mediana 3,67 s.
+Qwen3-8B Q4_K_M: 1 ammissione errata, 3 arresti erronei, mediana 4,26 s.
+Le varianti di prompt non hanno eliminato entrambi i tipi di errore. Nessuno di questi risultati
+giustifica la sostituzione in produzione del classificatore. I tempi sono del probe, non SLO certificati.
+Qwen3.5-9B Q4_K_M: sui 62 casi noti, 2 ammissioni errate e nessun arresto erroneo, mediana 4,89 s.
+Il controllo deterministico degli esecutori impedisce ora le due operazioni mancanti osservate (email/web completo).
+Su 25 nuovi casi preetichettati, eseguiti nel runtime: 0 ammissioni erronee, 0 arresti erronei, mediana 5,27 s;
+solo 17/25 etichette esatte e 22/25 scopi esatti. Un rifiuto al posto di una richiesta di chiarimento resta un difetto.
+Il successo di ammissione non equivale quindi a classificazione perfetta né a certificazione indipendente.
+Prova successiva su CPU, tre slot e contesti delle chat reali: 6/6 timeout a 25 s; warm-up iniziale 26,93 s.
+Il 9B NON è attivato in produzione. Servizi sperimentali arrestati; modelli conservati per prove future.
+Il classificatore di produzione resta sul 27B; non si dichiara risolto il suo costo di calcolo.
+RFC022, redatta nella conversazione parallela, tratta il classificatore dedicato da addestrare: qui non è avviato training.
+Modello 9B scaricato da revisione immutabile del publisher:
+https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/tree/3885219b6810b007914f3a7950a8d1b469d598a5
+La documentazione del publisher descrive l'esecuzione locale, non certifica la qualità su Daylex:
+https://unsloth.ai/docs/models/qwen3.5
+
+4. PROVE REALISTICHE E LIMITI DEL CONFRONTO
+Le conversazioni riproducono richieste lunghe, seguiti ripetuti, distinzione domanda/decisione,
+consegna al collega, esito non documentato, redazione della nota e successiva spiegazione senza modifiche.
+I log grezzi restano nel corpus privato, non in documentazione pubblica o pacchetti applicativi.
+La prima baseline Ciarlo usava 1400 token di output: il suo timeout in scrittura non è confrontabile
+con le successive prove a 4096. Le prove del motore con intento disattivato isolano il workflow e NON
+misurano la latenza completa della produzione con classificazione attiva.
+Il replay ha anche prodotto affermazioni non supportate (deposito, esiti, qualificazioni del rito):
+un controllo su stringhe, citazioni e numeri non le intercetta tutte. Non è dimostrata una «verità assoluta».
+Nel primo stress a tre chat tutti i task hanno superato 240 s; uno aveva già emesso la risposta e stava
+completando attività accessorie. Il server ha misurato circa 12–13 token/s per generazione concorrente.
+Il nuovo harness registra separatamente prima risposta, fine del turno e timeout, preservando i fallimenti.
+La prova successiva (final-concise3) completa 21 turni su tre famiglie: 6 timeout, nessuna scrittura non richiesta,
+3/3 note richieste create. Mediane: Villa Brasini 77,3 s; Champ Club 196,6 s; Montefibre 240 s.
+Queste prove condividono la GPU e non certificano uno SLO produttivo; gli esperimenti CPU sovrapposti sono un confondente.
+Ciarlo release-ciarlo: 7/7 turni conclusi, 0 timeout, sola scrittura richiesta al turno 6; mediana 26,9 s, massimo 76,8 s.
+La revisione rileva comunque deposito non dimostrato, contaminazione da draft e contraddizione sulla domanda cautelare.
+Il difetto draft è corretto dopo questo replay: non attribuire retroattivamente quella correzione ai sette risultati.
+Confronto successivo baseline-matched/release-matched, due turni identici, output 4096, intento off, stesso server:
+prima 54,35 + 28,05 s; dopo 52,64 + 29,10 s. Non dimostra un miglioramento di latenza: è un singolo confronto,
+ordine non controbilanciato, cache variabile. La prima risposta precedente riproduce il resoconto autoreferenziale
+«Non ho modificato... Quanto alle citazioni...»; quella nuova risponde alla domanda sull’istanza.
+Nei due turni dopo la rimozione del metadato non compare draft; resta necessaria la revisione semantica.
+La procura non assegnata è stata provata separatamente: SALDOGAS riconosciuta senza unirla al fascicolo Marco Ciarlo,
+risposta in 30,16 s, nessuna modifica. Tutte le nove fonti entrano così nelle prove per la rispettiva famiglia.
+Le generazioni sono conservate come valutazioni non curate, escluse dal training automatico; review-v1.json registra
+le anomalie osservate. Non è stata effettuata un’adjudication esperta esaustiva di ogni proposizione.
+
+5. RILASCIO E CRITERI DI CHIUSURA
+Grammatica deterministica: solo RFC018, non attivata. Giudice semantico: non attivato come blocco.
+API distribuita: fingerprint 3fd9c34728d3, READING_WORKFLOW=on, INTENT_GATE_MODE=enforce, intentIsolated=false.
+Backup: /opt/paperagent/api-backups/paperagent_server.20261102T190510Z e api.env.20261102T190510Z.
+Controlli locali: python -m pytest -q = 502 passed; Ruff senza errori. flutter test = 303 passed, 1 skipped;
+flutter analyze senza rilievi. Build Windows release riuscita da copia separata, sorgenti verificati
+(line ending soltanto per i tre file l10n generati). Le prove HTTP hanno individuato e corretto un errore
+nel momento di impostazione dell’header prima della pubblicazione.
+Il client comunica l’opt-in dei link tramite header opzionale: un’API precedente lo ignora e continua ad accettare
+la richiesta; non richiede un nuovo campo JSON obbligatorio. API aggiornata prima del client.
+App Windows 0.1.0+7 pubblicata con manifest firmato: 61.882.895 byte.
+python scripts/verify_production.py: 10/10 controlli passati; 58 file del package identici, fingerprint,
+configurazione, unità, processi, manifest firmato e archivio pubblico verificati.
+Lo smoke pubblico iniziale è fallito per timeout del classificatore durante il preriscaldamento; conservato come fallimento,
+non contato come risposta riuscita. Il vecchio warm-up lanciava otto richieste direttamente, fuori dai contatori.
+Ora scalda un solo prefisso di ammissione passando dallo scheduler. La prima richiesta dopo il successivo riavvio API
+ha completato in 6,98 s: upload originale, lettura per SHA, risposta con link stabile, zero scritture, eliminazione
+della sola sessione diagnostica verificata. Il modello LLM non è stato riavviato: non è una misura a GPU fredda.
+Backup immediatamente precedente al solo hotfix warm-up: paperagent_server.20261102T190923Z / api.env.20261102T190923Z.
+Il backup 190510Z sopra indicato rimane quello precedente all’intera implementazione.
+ZIP Mac: Daylex-mac.zip e paper_agent/dist/Daylex-mac-0.1.0-b7.zip, 158 file, 1.120.534 byte,
+SHA256 5c41c5c6687880112bea60ad188dd26a34e977afd1b296d73df415abaef8fd5c.
+Sono sorgenti per la build su Mac; non un binario Apple firmato o notarizzato.
+
+6. COSA RESTA APERTO
+- Qualità semantica: un importo/data/citazione rintracciabile non prova il significato complessivo della frase.
+  Deposito, notifica perfezionata, firma e accoglimento richiedono evidenza appropriata e revisione dei casi ambigui.
+- Capacità: tre fascicoli lunghi non rispettano un tempo interattivo affidabile sull’hardware attuale.
+  Né più slot né un altro revisore sul medesimo 27B eliminano il vincolo misurato.
+- Classificatore: servizio separato predisposto ma nessun candidato provato soddisfa insieme qualità e latenza.
+  Proseguire con RFC022 e holdout per famiglie; non riutilizzare questi casi come verifica cieca dopo il tuning.
+- Rilascio: rollback server indipendente, oppure READING_WORKFLOW=off per il solo prompt/strumenti di lettura.
+  Il rollback non modifica gli originali del corpus; i nuovi link storici basati su SHA richiedono il server compatibile.
+- Training: originali e note di revisione pronti, conversazioni gold e coppie input/output ancora da validare.
+Non è corretto dichiarare risoluzione totale, precisione legale perfetta o aumento certificato di capacità.

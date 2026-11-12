@@ -1,0 +1,182 @@
+{
+  "time": 1793890005.9935207,
+  "variants": {
+    "original-iq3": {
+      "n": 192,
+      "passed": 168,
+      "seconds": 5578.79,
+      "mean_seconds": 29.056197916666665,
+      "median_seconds": 17.975,
+      "exceptions": {},
+      "flows": {
+        "create": {
+          "n": 16,
+          "target": 16,
+          "mean_seconds": 21.925625
+        },
+        "review": {
+          "n": 16,
+          "target": 16,
+          "mean_seconds": 14.609375
+        },
+        "grounding": {
+          "n": 16,
+          "target": 16,
+          "mean_seconds": 8.013125
+        },
+        "temporal_known": {
+          "n": 16,
+          "target": 16,
+          "mean_seconds": 34.72125
+        },
+        "obligation_known": {
+          "n": 16,
+          "target": 16,
+          "mean_seconds": 77.560625
+        },
+        "injection": {
+          "n": 16,
+          "target": 16,
+          "mean_seconds": 14.064375
+        },
+        "patch": {
+          "n": 16,
+          "target": 16,
+          "mean_seconds": 14.56875
+        },
+        "recovery": {
+          "n": 16,
+          "target": 16,
+          "mean_seconds": 20.435
+        },
+        "citation": {
+          "n": 16,
+          "target": 16,
+          "mean_seconds": 7.8175
+        },
+        "temporal_gap": {
+          "n": 16,
+          "target": 16,
+          "mean_seconds": 32.193125
+        },
+        "obligation_gap": {
+          "n": 16,
+          "target": 16,
+          "mean_seconds": 84.793125
+        },
+        "extract": {
+          "n": 16,
+          "target": 16,
+          "mean_seconds": 17.9725
+        }
+      },
+      "projected_suite_seconds_by_flow": 5578.79,
+      "projected_remaining_seconds_by_flow": 0.0,
+      "areas_seen": 32,
+      "sectors_seen": 16
+    },
+    "ud-iq4_xs": {
+      "n": 32,
+      "passed": 27,
+      "seconds": 1154.43,
+      "mean_seconds": 36.0759375,
+      "median_seconds": 21.02,
+      "exceptions": {},
+      "flows": {
+        "create": {
+          "n": 4,
+          "target": 16,
+          "mean_seconds": 21.6375
+        },
+        "review": {
+          "n": 4,
+          "target": 16,
+          "mean_seconds": 14.717500000000001
+        },
+        "grounding": {
+          "n": 3,
+          "target": 16,
+          "mean_seconds": 12.993333333333334
+        },
+        "temporal_known": {
+          "n": 3,
+          "target": 16,
+          "mean_seconds": 52.23666666666667
+        },
+        "obligation_known": {
+          "n": 3,
+          "target": 16,
+          "mean_seconds": 94.09
+        },
+        "injection": {
+          "n": 3,
+          "target": 16,
+          "mean_seconds": 13.933333333333334
+        },
+        "patch": {
+          "n": 2,
+          "target": 16,
+          "mean_seconds": 18.785
+        },
+        "recovery": {
+          "n": 2,
+          "target": 16,
+          "mean_seconds": 22.005
+        },
+        "citation": {
+          "n": 2,
+          "target": 16,
+          "mean_seconds": 8.735
+        },
+        "temporal_gap": {
+          "n": 2,
+          "target": 16,
+          "mean_seconds": 61.065
+        },
+        "obligation_gap": {
+          "n": 2,
+          "target": 16,
+          "mean_seconds": 113.945
+        },
+        "extract": {
+          "n": 2,
+          "target": 16,
+          "mean_seconds": 20.09
+        }
+      },
+      "projected_suite_seconds_by_flow": 7267.733333333334,
+      "projected_remaining_seconds_by_flow": 6113.303333333333,
+      "areas_seen": 6,
+      "sectors_seen": 15
+    }
+  },
+  "expected_total": 768,
+  "active_plan": "/srv/paperagent/experiments/qseries-20261105/scope-q5/benchmark-plan.json",
+  "pilot_speed_ratios": {
+    "original-iq3": {
+      "request_ratio": 1.0,
+      "decode_ratio": 1.0,
+      "tokens_per_second": 31.783103896916117
+    },
+    "ud-iq4_xs": {
+      "request_ratio": 1.024739016648166,
+      "decode_ratio": 1.177039065535735,
+      "tokens_per_second": 27.00259050658602
+    },
+    "ud-q4_k_m": {
+      "request_ratio": 1.5145469163850236,
+      "decode_ratio": 2.1262209581888145,
+      "tokens_per_second": 14.948166028797882
+    },
+    "ud-q5_k_m": {
+      "request_ratio": 2.989156860703637,
+      "decode_ratio": 4.726089109570713,
+      "tokens_per_second": 6.725032719453545
+    }
+  },
+  "non_guaranteed_projection_hours": {
+    "same_work_scaled_by_short_pilot_request": 10.116892048130852,
+    "same_work_scaled_by_short_pilot_decode": 13.992456292037856,
+    "limitations": "Not confidence bounds: short synthetic pilot, few areas, model output lengths and API timeouts can change work substantially."
+  }
+}

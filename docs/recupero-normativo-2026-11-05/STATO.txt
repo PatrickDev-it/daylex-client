@@ -1,0 +1,110 @@
+DAYLEX — CONSOLIDAMENTO RECUPERO NORMATIVO, STORICO E VERIFICA SEMANTICA
+5 novembre 2026 — RFC034 / ADR016
+
+ESITO OPERATIVO
+Implementati e installati sul dedicato i miglioramenti al recupero e al corpus storico.
+Ricerca guidata collaudata: Recall@20 dal 83,33% al 98,48% sugli stessi 132 quesiti pubblici.
+La soglia del 95% è superata su questo insieme di regressione, già visto; non certifica tutte le aree.
+LEGAL_QUERY_PLANNING rimane off per default, pronto per una successiva attivazione qualificata.
+La verifica semantica non supera i criteri: resta off, disponibile solo in osservazione.
+Produzione API e LLM sempre bloccata spenta; tutti i servizi di laboratorio chiusi.
+Nessun fine-tuning, cambiamento dei pesi, cloud, dato riservato o servizio a pagamento.
+
+RECUPERO: MISURA E MODIFICA
+132 quesiti Caucus pubblici, stessi target e denominatori; soglie e giudizi non modificati.
+Dense precedente: Recall@20 110/132=83,33%; Recall@8 70,45%.
+Ricerca guidata: Recall@20 130/132=98,48%; Recall@8 93,18%; 20 recuperi e zero regressioni dal denso.
+Una chiamata Q3 produce massimo due riscritture e sei citazioni candidate, a temperatura zero.
+Il provider risolve queste indicazioni nel corpus e nello stesso perimetro temporale: non usa testo generato come fonte.
+Conserva la ricerca originale e combina i candidati; sorgenti, versioni, offset e rami degradati sono verificabili.
+Piano più recupero: mediana 2,606 s, percentile95 4,003 s; zero errori e zero degradazioni.
+Non è una misura di solo embedding né della latenza della risposta finale.
+Restano due mancate ricerche: cpp-335 e cpc-414. Riferimento esistente non significa pertinente al caso.
+Il riordinamento per passaggi migliora Recall@8 a 73,48%, ma @20=81,06% resta sotto dense: non promosso globalmente.
+Corretto il passaggio articolo→riordinatore: conserva finestre canoniche, fino a tre per candidato.
+Finestre di 1.100 caratteri non garantiscono da sole meno di 512 token: rimane un limite del riordinatore.
+
+FONTI EFFETTIVAMENTE INSERITE NEL CONTESTO
+Un audit aggiuntivo ha rilevato che recuperare il target non garantiva di inserirlo nel contesto.
+Il limite precedente di 5.000 caratteri rendeva visibili 118/132 target=89,39%.
+Con 8.000/12.000/16.000/24.000 caratteri: 93,18% / 97,73% / 98,48% / 98,48%.
+Scelto massimo 24.000 caratteri per preservare fino a venti finestre e relative identità, subordinato alla capacità reale.
+L'integrazione controlla i token disponibili; se il contesto non entra, conserva quello precedente e registra il motivo.
+Riproduzione dei piani registrati sul corpus ampliato: 130/132 sia recuperati sia presenti nelle fonti renderizzate.
+Non sono 132 nuove inferenze: questa prova isola corpus, recupero e renderizzazione dai cambiamenti generativi.
+Correzione dell'audit: la prima lettura spezzava intestazioni multilinea e sottostimava la presenza delle fonti.
+Il dato intermedio 84,85% è quindi superato dal controllo delle intestazioni complete: 89,39% a 5.000 caratteri.
+Intestazione e passaggio presenti non provano che quel passaggio contenga tutta la disciplina necessaria.
+Il set è di sviluppo/regressione; nessuna dichiarazione di generalizzazione o copertura paritaria delle 32 aree.
+
+STORICO E PROVENIENZE
+Piano: 192 richieste ufficiali, 32 aree × due articoli × tre date: 2020-01-01, 2023-07-01, 2026-11-05.
+Ogni area ha sei richieste; ogni settore dodici tramite abbinamento amministrativo delle quote.
+Questa parità numerica non certifica adeguatezza sostanziale del contenuto per ciascun settore.
+188 nuove osservazioni; totale 211 osservazioni su 74 articoli di 31 atti, contro 23/11/8 iniziali.
+Esiti del resolver sulle 192 richieste: 182 risolte, sei abrogate, quattro sconosciute.
+Quattro esclusioni: articoli 2 e 3 CCII e 1 e 94 nuovo codice contratti pubblici, per la data 2020-01-01.
+I relativi checkpoint ufficiali non forniscono un testo efficace per la data richiesta: nessun riempimento con testo corrente.
+Le sei osservazioni di abrogazione riguardano gli articoli 13 e 23 del codice privacy alle tre date selezionate.
+Disambiguata la pubblicazione ufficiale del DPR380; identità della Costituzione risolta attraverso la pubblicazione ufficiale.
+Conservati i tentativi precedenti, gli originali acquisiti, gli hash e i manifesti della generazione.
+Tabelle acts/articles/rulings/gaps invariate; tutte le osservazioni temporali precedenti conservate.
+64 controlli negativi sui confini temporali PASS; nessuna versione inventata per 1800 o 2030.
+Corretto il riconoscimento di domande esplicite sul testo vigente con data anteposta; date ordinarie dei fatti restano distinte.
+La copertura resta finita e parziale, per articoli e date selezionate; non equivale alla normativa italiana completa.
+
+VERIFICA SEMANTICA: RISULTATO NON QUALIFICATO
+Contratto condiviso tra runtime e valutazione: ID fonte distinto dalla descrizione, citazione letterale obbligatoria.
+Un conflitto richiede almeno due fonti distinte; la struttura valida non prova il giudizio semantico.
+Soglie tecniche: accuratezza almeno95%, zero false_clear, invalidi/errori massimo1%; dominio almeno90% per qualifica uniforme.
+Suite complessa: 65 esempi in due ordinamenti, 130 richieste; suite paritaria: 384 casi, 32 aree+16 settori, otto ciascuno.
+I casi paritari sono sintetici di sviluppo, con quattro etichette e due famiglie; non sono un gold professionale indipendente.
+Valutatore precedente: 117/130=90%; non è una misura identica del precedente prompt runtime.
+Tentativo1, ID descrittivi: 21/130 corretti, 104 invalidi; conservato e scartato.
+V2, scelta per il solo modo osservativo: 115/130=88,46%, due citazioni invalide, zero false_clear sui complessi.
+V2 paritaria: 377/384=98,18%, sei conflitti erroneamente dichiarati supportati e una contraddizione non riconosciuta.
+V3, selezione ID passaggi: 112/130=86,15%, zero invalidi, un false_clear sui complessi.
+V3 paritaria: 378/384=98,44%, cinque false_clear e una contraddizione non riconosciuta.
+V3 è più veloce e formalmente più pulita, ma peggiora i casi complessi: non adottata.
+Nessuna variante supera tutti i criteri. Il codice non può certificare pertinenza, applicabilità o correttezza giuridica.
+Risultati per classe e per tutti i 48 domini conservati nei JSON; non esclusi i fallimenti dal denominatore.
+
+COLLAUDO API E RIPRISTINO
+Prima prova: caso corrente riuscito, due domande storiche bloccate dal controllo di provenienza.
+Riprodotto il mancato riconoscimento della data anteposta: due test fallivano prima, passano dopo; controlli non indeboliti.
+Prova finale degli stessi tre quesiti: tutti conclusi senza errori; /v1/tools e /v1/schema autenticati restituiscono200.
+Il caso 2020 usa la fonte storica; il caso 1800 dichiara la lacuna, dopo una correzione richiesta dal verificatore invariato.
+Tempi completi 56,3 / 48,2 / 16,8 secondi: prova funzionale di tre quesiti, non benchmark generale di latenza o carico.
+Primo avvio del recupero CPU fallito con217/USER: dipendenza dall'identità temporanea dell'API inattiva.
+Corretto il servizio con DynamicUser=yes autonomo, mantenendo User/Group e isolamento esistenti; configurazione precedente salvata.
+Ciclo finale installazione→ripristino→installazione riuscito; DB e indice verificati a ogni passaggio.
+731 test locali PASS,19 saltati;130 test Linux PASS;Ruff sui file toccati PASS.
+Una segnalazione preesistente Starlette; escluso localmente test_qseries_place.py che richiede fcntl/Linux.
+29 verifiche finali tutte PASS: hash, integrità, identità runtime, conservazione dati, servizi, blocco produzione e pulizia.
+Protezione needrestart temporanea rimossa, nessun servizio laboratorio attivo, config_drift=[] e Q3 originale invariato.
+
+STATO INSTALLATO
+Corpus: /opt/paperagent/legal/legal.sqlite
+SHA256: abc4b704dc202a6a3be67ba09287765e70ad231295ba57a9ce8a1730af08d5f7
+Generazione: 90ee56df3841fa6bb3ca26b05cf37e26650da94818b4a8e0b4468877ec76b305
+Indice CPU: 42.218 passaggi; 122 atti,21.064 articoli,5.099 pronunce base conservati,211 osservazioni storiche.
+13 file API installati, tre moduli replicati nel servizio CPU; unità CPU aggiornata per l'identità autonoma.
+LEGAL_QUERY_PLANNING=off; SEMANTIC_AUDIT_MODE=off. Abilitazioni di laboratorio non trasferite implicitamente in produzione.
+API e LLM di produzione restano inattivi con blocco persistente; servizio CPU di recupero attivo e sano.
+Modello: Qwen3.8-27B-UD-IQ3_XXS.gguf, SHA c0b7c3038681ed2e3040456c1dd45f9858b6c2290bed172c70388a94874f3eee.
+Root esperimento: /srv/paperagent/experiments/retrieval-20261105
+Backup definitivo: release-backup-consolidated; sorgenti collaudati: source-final; grezzi: results.
+
+PASSAGGI ANCORA NECESSARI PRIMA DELLA QUALIFICA
+1. Congelare nuovi casi ciechi, uniformi per 32 aree e16 settori, separati da tutte le prove già consultate.
+2. Misurare riferimento recuperato, passaggio sufficiente, risposta fondata e latenza completa separatamente.
+3. Verificare carico e capacità con fascicoli lunghi; confrontare budget16.000/24.000 senza privilegiare le aree già riuscite.
+4. Estendere lo storico per lacune reali e intervalli mancanti, mantenendo gli esiti sconosciuti e le abrogazioni espliciti.
+5. Qualificare il giudizio semantico su conflitti e insufficienza; revisione professionale successiva, come richiesto dall'utente.
+
+ARTEFATTI DI VERIFICA
+planned.json; passages-ready.json; rendered-evidence-verified.json; history-validation.json; history-parity.json.
+semantic-v2.json; semantic-balanced-v2.json; semantic-v3.json; semantic-balanced-v3.json e grezzi V3.
+api-smoke.json conserva il primo fallimento; api-smoke-final.json e api-claim-diagnostics.jsonl documentano il collaudo finale.
+release-events.jsonl include anche gli avvii falliti; final-verification.json prova lo stato consolidato.
+source-delta.json e manifest-evidenze.json collegano codice, risultati e provenienze senza credenziali.

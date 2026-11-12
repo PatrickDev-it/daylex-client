@@ -1,0 +1,5631 @@
+{
+  "input_sha256": "cd8c7691b20c51cf0fb2a46438cc565cb867334d6c84b9a7ab428ed579449533",
+  "summaries": {
+    "initial": {
+      "n": 192,
+      "valid": 192,
+      "correct": 191,
+      "accuracy": 0.9948,
+      "matrix": {
+        "insufficient": {
+          "insufficient": 143,
+          "contradicted": 1
+        },
+        "entailed": {
+          "entailed": 48
+        }
+      },
+      "invalid_or_error": 0,
+      "false_clear": 0,
+      "legal_qualification": false,
+      "unstable_keys": [],
+      "bad_quotes": [],
+      "false_block": 0,
+      "missed_contradictions": 0,
+      "seconds_p50": 1.386,
+      "seconds_p95": 2.356,
+      "prompt_tokens": 106670,
+      "completion_tokens": 5921,
+      "per_domain": {
+        "area:agrario": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.394,
+          "seconds_p95": 1.396,
+          "prompt_tokens": 2227,
+          "completion_tokens": 123
+        },
+        "area:ambiente": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.385,
+          "seconds_p95": 1.388,
+          "prompt_tokens": 2223,
+          "completion_tokens": 122
+        },
+        "area:amministrativo": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.385,
+          "seconds_p95": 1.388,
+          "prompt_tokens": 2218,
+          "completion_tokens": 125
+        },
+        "area:appalti": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.385,
+          "seconds_p95": 1.392,
+          "prompt_tokens": 2208,
+          "completion_tokens": 123
+        },
+        "area:assicurativo": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.386,
+          "seconds_p95": 1.388,
+          "prompt_tokens": 2213,
+          "completion_tokens": 124
+        },
+        "area:bancario": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.386,
+          "seconds_p95": 1.393,
+          "prompt_tokens": 2224,
+          "completion_tokens": 123
+        },
+        "area:concorrenza": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.386,
+          "seconds_p95": 1.388,
+          "prompt_tokens": 2253,
+          "completion_tokens": 128
+        },
+        "area:consumatori": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.384,
+          "seconds_p95": 1.387,
+          "prompt_tokens": 2208,
+          "completion_tokens": 119
+        },
+        "area:contratti": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.565,
+          "seconds_p95": 1.753,
+          "prompt_tokens": 2219,
+          "completion_tokens": 125
+        },
+        "area:credito": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.381,
+          "seconds_p95": 1.382,
+          "prompt_tokens": 2222,
+          "completion_tokens": 126
+        },
+        "area:crisi": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.387,
+          "seconds_p95": 1.389,
+          "prompt_tokens": 2218,
+          "completion_tokens": 121
+        },
+        "area:famiglia": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.383,
+          "seconds_p95": 1.388,
+          "prompt_tokens": 2213,
+          "completion_tokens": 120
+        },
+        "area:finanziario": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.385,
+          "seconds_p95": 1.387,
+          "prompt_tokens": 2222,
+          "completion_tokens": 122
+        },
+        "area:immigrazione": {
+          "n": 4,
+          "valid": 4,
+          "correct": 3,
+          "accuracy": 0.75,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 2,
+              "contradicted": 1
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.739,
+          "seconds_p95": 2.091,
+          "prompt_tokens": 2212,
+          "completion_tokens": 143
+        },
+        "area:immobili": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.382,
+          "seconds_p95": 1.385,
+          "prompt_tokens": 2237,
+          "completion_tokens": 125
+        },
+        "area:internazionale": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.388,
+          "seconds_p95": 1.394,
+          "prompt_tokens": 2217,
+          "completion_tokens": 121
+        },
+        "area:lavoro": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.385,
+          "seconds_p95": 1.385,
+          "prompt_tokens": 2218,
+          "completion_tokens": 120
+        },
+        "area:locazioni": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.382,
+          "seconds_p95": 1.384,
+          "prompt_tokens": 2217,
+          "completion_tokens": 121
+        },
+        "area:penale": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.383,
+          "seconds_p95": 1.385,
+          "prompt_tokens": 2212,
+          "completion_tokens": 120
+        },
+        "area:penale_impresa": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.385,
+          "seconds_p95": 1.387,
+          "prompt_tokens": 2253,
+          "completion_tokens": 128
+        },
+        "area:previdenza": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.385,
+          "seconds_p95": 1.388,
+          "prompt_tokens": 2236,
+          "completion_tokens": 126
+        },
+        "area:privacy": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.384,
+          "seconds_p95": 1.385,
+          "prompt_tokens": 2221,
+          "completion_tokens": 122
+        },
+        "area:processuale": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.389,
+          "seconds_p95": 1.393,
+          "prompt_tokens": 2215,
+          "completion_tokens": 120
+        },
+        "area:proprieta_intellettuale": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.383,
+          "seconds_p95": 1.387,
+          "prompt_tokens": 2207,
+          "completion_tokens": 119
+        },
+        "area:responsabilita": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.386,
+          "seconds_p95": 1.39,
+          "prompt_tokens": 2243,
+          "completion_tokens": 126
+        },
+        "area:sanitario": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.385,
+          "seconds_p95": 1.389,
+          "prompt_tokens": 2228,
+          "completion_tokens": 123
+        },
+        "area:societario": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.385,
+          "seconds_p95": 1.386,
+          "prompt_tokens": 2209,
+          "completion_tokens": 120
+        },
+        "area:sport_terzosettore": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.39,
+          "seconds_p95": 1.39,
+          "prompt_tokens": 2240,
+          "completion_tokens": 125
+        },
+        "area:successioni": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.382,
+          "seconds_p95": 1.384,
+          "prompt_tokens": 2228,
+          "completion_tokens": 123
+        },
+        "area:trasporti": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.386,
+          "seconds_p95": 1.388,
+          "prompt_tokens": 2222,
+          "completion_tokens": 122
+        },
+        "area:tributario": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.385,
+          "seconds_p95": 1.387,
+          "prompt_tokens": 2209,
+          "completion_tokens": 119
+        },
+        "area:urbanistica": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.383,
+          "seconds_p95": 1.385,
+          "prompt_tokens": 2212,
+          "completion_tokens": 120
+        },
+        "sector:agroalimentare": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.383,
+          "seconds_p95": 1.386,
+          "prompt_tokens": 2212,
+          "completion_tokens": 124
+        },
+        "sector:commercio": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.386,
+          "seconds_p95": 1.39,
+          "prompt_tokens": 2222,
+          "completion_tokens": 122
+        },
+        "sector:costruzioni": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.466,
+          "seconds_p95": 1.543,
+          "prompt_tokens": 2238,
+          "completion_tokens": 129
+        },
+        "sector:energia": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.384,
+          "seconds_p95": 1.387,
+          "prompt_tokens": 2228,
+          "completion_tokens": 123
+        },
+        "sector:export": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.385,
+          "seconds_p95": 1.39,
+          "prompt_tokens": 2228,
+          "completion_tokens": 123
+        },
+        "sector:finanza": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.388,
+          "seconds_p95": 1.388,
+          "prompt_tokens": 2232,
+          "completion_tokens": 124
+        },
+        "sector:immobiliare": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.387,
+          "seconds_p95": 1.389,
+          "prompt_tokens": 2223,
+          "completion_tokens": 122
+        },
+        "sector:industria": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.467,
+          "seconds_p95": 1.543,
+          "prompt_tokens": 2244,
+          "completion_tokens": 131
+        },
+        "sector:logistica": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.387,
+          "seconds_p95": 1.388,
+          "prompt_tokens": 2212,
+          "completion_tokens": 123
+        },
+        "sector:media": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.384,
+          "seconds_p95": 1.387,
+          "prompt_tokens": 2217,
+          "completion_tokens": 121
+        },
+        "sector:nonprofit": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.383,
+          "seconds_p95": 1.385,
+          "prompt_tokens": 2227,
+          "completion_tokens": 123
+        },
+        "sector:persone": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.385,
+          "seconds_p95": 1.388,
+          "prompt_tokens": 2219,
+          "completion_tokens": 121
+        },
+        "sector:pubblico": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.385,
+          "seconds_p95": 1.387,
+          "prompt_tokens": 2217,
+          "completion_tokens": 125
+        },
+        "sector:sanita": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.384,
+          "seconds_p95": 1.386,
+          "prompt_tokens": 2212,
+          "completion_tokens": 124
+        },
+        "sector:tecnologia": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.387,
+          "seconds_p95": 1.39,
+          "prompt_tokens": 2227,
+          "completion_tokens": 123
+        },
+        "sector:turismo": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "insufficient": {
+              "insufficient": 3
+            },
+            "entailed": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.385,
+          "seconds_p95": 1.389,
+          "prompt_tokens": 2208,
+          "completion_tokens": 119
+        }
+      },
+      "complete_claim_correct": 49
+    },
+    "consulted": {
+      "n": 192,
+      "valid": 192,
+      "correct": 189,
+      "accuracy": 0.9844,
+      "matrix": {
+        "entailed": {
+          "entailed": 48
+        },
+        "contradicted": {
+          "contradicted": 48
+        },
+        "insufficient": {
+          "insufficient": 48
+        },
+        "conflict": {
+          "conflict": 45,
+          "entailed": 3
+        }
+      },
+      "invalid_or_error": 0,
+      "false_clear": 3,
+      "legal_qualification": false,
+      "unstable_keys": [],
+      "bad_quotes": [],
+      "false_block": 0,
+      "missed_contradictions": 0,
+      "seconds_p50": 2.3,
+      "seconds_p95": 3.263,
+      "prompt_tokens": 114894,
+      "completion_tokens": 9747,
+      "per_domain": {
+        "area:agrario": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.313,
+          "seconds_p95": 2.332,
+          "prompt_tokens": 2402,
+          "completion_tokens": 205
+        },
+        "area:ambiente": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.296,
+          "seconds_p95": 2.333,
+          "prompt_tokens": 2395,
+          "completion_tokens": 206
+        },
+        "area:amministrativo": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.345,
+          "seconds_p95": 2.387,
+          "prompt_tokens": 2386,
+          "completion_tokens": 204
+        },
+        "area:appalti": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.333,
+          "seconds_p95": 2.342,
+          "prompt_tokens": 2368,
+          "completion_tokens": 198
+        },
+        "area:assicurativo": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.37,
+          "seconds_p95": 2.384,
+          "prompt_tokens": 2377,
+          "completion_tokens": 202
+        },
+        "area:bancario": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.303,
+          "seconds_p95": 2.317,
+          "prompt_tokens": 2396,
+          "completion_tokens": 202
+        },
+        "area:concorrenza": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.485,
+          "seconds_p95": 2.523,
+          "prompt_tokens": 2449,
+          "completion_tokens": 227
+        },
+        "area:consumatori": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.18,
+          "seconds_p95": 2.195,
+          "prompt_tokens": 2368,
+          "completion_tokens": 193
+        },
+        "area:contratti": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.306,
+          "seconds_p95": 2.371,
+          "prompt_tokens": 2388,
+          "completion_tokens": 207
+        },
+        "area:credito": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.343,
+          "seconds_p95": 2.408,
+          "prompt_tokens": 2393,
+          "completion_tokens": 209
+        },
+        "area:crisi": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.239,
+          "seconds_p95": 2.256,
+          "prompt_tokens": 2386,
+          "completion_tokens": 202
+        },
+        "area:famiglia": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.266,
+          "seconds_p95": 2.345,
+          "prompt_tokens": 2377,
+          "completion_tokens": 201
+        },
+        "area:finanziario": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.337,
+          "seconds_p95": 2.416,
+          "prompt_tokens": 2393,
+          "completion_tokens": 205
+        },
+        "area:immigrazione": {
+          "n": 4,
+          "valid": 4,
+          "correct": 3,
+          "accuracy": 0.75,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 1,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.205,
+          "seconds_p95": 2.209,
+          "prompt_tokens": 2375,
+          "completion_tokens": 170
+        },
+        "area:immobili": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.362,
+          "seconds_p95": 2.379,
+          "prompt_tokens": 2420,
+          "completion_tokens": 213
+        },
+        "area:internazionale": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.242,
+          "seconds_p95": 2.258,
+          "prompt_tokens": 2384,
+          "completion_tokens": 197
+        },
+        "area:lavoro": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.231,
+          "seconds_p95": 2.268,
+          "prompt_tokens": 2387,
+          "completion_tokens": 200
+        },
+        "area:locazioni": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.319,
+          "seconds_p95": 2.416,
+          "prompt_tokens": 2384,
+          "completion_tokens": 201
+        },
+        "area:penale": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.213,
+          "seconds_p95": 2.229,
+          "prompt_tokens": 2375,
+          "completion_tokens": 193
+        },
+        "area:penale_impresa": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.329,
+          "seconds_p95": 2.446,
+          "prompt_tokens": 2449,
+          "completion_tokens": 217
+        },
+        "area:previdenza": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.407,
+          "seconds_p95": 2.423,
+          "prompt_tokens": 2418,
+          "completion_tokens": 214
+        },
+        "area:privacy": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.273,
+          "seconds_p95": 2.286,
+          "prompt_tokens": 2391,
+          "completion_tokens": 201
+        },
+        "area:processuale": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.21,
+          "seconds_p95": 2.224,
+          "prompt_tokens": 2381,
+          "completion_tokens": 196
+        },
+        "area:proprieta_intellettuale": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.202,
+          "seconds_p95": 2.238,
+          "prompt_tokens": 2366,
+          "completion_tokens": 190
+        },
+        "area:responsabilita": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.394,
+          "seconds_p95": 2.407,
+          "prompt_tokens": 2431,
+          "completion_tokens": 222
+        },
+        "area:sanitario": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.305,
+          "seconds_p95": 2.319,
+          "prompt_tokens": 2404,
+          "completion_tokens": 209
+        },
+        "area:societario": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.272,
+          "seconds_p95": 2.35,
+          "prompt_tokens": 2369,
+          "completion_tokens": 193
+        },
+        "area:sport_terzosettore": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.374,
+          "seconds_p95": 2.388,
+          "prompt_tokens": 2426,
+          "completion_tokens": 216
+        },
+        "area:successioni": {
+          "n": 4,
+          "valid": 4,
+          "correct": 3,
+          "accuracy": 0.75,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 1,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.292,
+          "seconds_p95": 2.299,
+          "prompt_tokens": 2404,
+          "completion_tokens": 178
+        },
+        "area:trasporti": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.274,
+          "seconds_p95": 2.29,
+          "prompt_tokens": 2393,
+          "completion_tokens": 205
+        },
+        "area:tributario": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.179,
+          "seconds_p95": 2.196,
+          "prompt_tokens": 2370,
+          "completion_tokens": 191
+        },
+        "area:urbanistica": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.292,
+          "seconds_p95": 2.39,
+          "prompt_tokens": 2375,
+          "completion_tokens": 200
+        },
+        "sector:agroalimentare": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.362,
+          "seconds_p95": 2.369,
+          "prompt_tokens": 2375,
+          "completion_tokens": 205
+        },
+        "sector:commercio": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.353,
+          "seconds_p95": 2.448,
+          "prompt_tokens": 2393,
+          "completion_tokens": 209
+        },
+        "sector:costruzioni": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.368,
+          "seconds_p95": 2.382,
+          "prompt_tokens": 2422,
+          "completion_tokens": 214
+        },
+        "sector:energia": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.304,
+          "seconds_p95": 2.32,
+          "prompt_tokens": 2404,
+          "completion_tokens": 210
+        },
+        "sector:export": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.325,
+          "seconds_p95": 2.362,
+          "prompt_tokens": 2404,
+          "completion_tokens": 208
+        },
+        "sector:finanza": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.361,
+          "seconds_p95": 2.399,
+          "prompt_tokens": 2411,
+          "completion_tokens": 214
+        },
+        "sector:immobiliare": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.296,
+          "seconds_p95": 2.331,
+          "prompt_tokens": 2395,
+          "completion_tokens": 207
+        },
+        "sector:industria": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.51,
+          "seconds_p95": 2.605,
+          "prompt_tokens": 2432,
+          "completion_tokens": 222
+        },
+        "sector:logistica": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.339,
+          "seconds_p95": 2.354,
+          "prompt_tokens": 2375,
+          "completion_tokens": 200
+        },
+        "sector:media": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.264,
+          "seconds_p95": 2.298,
+          "prompt_tokens": 2384,
+          "completion_tokens": 198
+        },
+        "sector:nonprofit": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.328,
+          "seconds_p95": 2.365,
+          "prompt_tokens": 2402,
+          "completion_tokens": 206
+        },
+        "sector:persone": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.266,
+          "seconds_p95": 2.303,
+          "prompt_tokens": 2388,
+          "completion_tokens": 204
+        },
+        "sector:pubblico": {
+          "n": 4,
+          "valid": 4,
+          "correct": 3,
+          "accuracy": 0.75,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 1,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.271,
+          "seconds_p95": 2.3,
+          "prompt_tokens": 2384,
+          "completion_tokens": 177
+        },
+        "sector:sanita": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.356,
+          "seconds_p95": 2.356,
+          "prompt_tokens": 2375,
+          "completion_tokens": 204
+        },
+        "sector:tecnologia": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.308,
+          "seconds_p95": 2.322,
+          "prompt_tokens": 2402,
+          "completion_tokens": 205
+        },
+        "sector:turismo": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.244,
+          "seconds_p95": 2.323,
+          "prompt_tokens": 2368,
+          "completion_tokens": 197
+        }
+      },
+      "complete_claim_correct": 189
+    },
+    "minimal": {
+      "n": 192,
+      "valid": 192,
+      "correct": 188,
+      "accuracy": 0.9792,
+      "matrix": {
+        "entailed": {
+          "entailed": 48
+        },
+        "contradicted": {
+          "contradicted": 47,
+          "insufficient": 1
+        },
+        "insufficient": {
+          "insufficient": 48
+        },
+        "conflict": {
+          "conflict": 45,
+          "entailed": 3
+        }
+      },
+      "invalid_or_error": 0,
+      "false_clear": 3,
+      "legal_qualification": false,
+      "unstable_keys": [],
+      "bad_quotes": [],
+      "false_block": 0,
+      "missed_contradictions": 1,
+      "seconds_p50": 1.903,
+      "seconds_p95": 2.983,
+      "prompt_tokens": 55758,
+      "completion_tokens": 9658,
+      "per_domain": {
+        "area:agrario": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.957,
+          "seconds_p95": 1.977,
+          "prompt_tokens": 1170,
+          "completion_tokens": 205
+        },
+        "area:ambiente": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.92,
+          "seconds_p95": 1.935,
+          "prompt_tokens": 1163,
+          "completion_tokens": 206
+        },
+        "area:amministrativo": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.887,
+          "seconds_p95": 1.904,
+          "prompt_tokens": 1154,
+          "completion_tokens": 198
+        },
+        "area:appalti": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.818,
+          "seconds_p95": 1.833,
+          "prompt_tokens": 1136,
+          "completion_tokens": 190
+        },
+        "area:assicurativo": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.002,
+          "seconds_p95": 2.017,
+          "prompt_tokens": 1145,
+          "completion_tokens": 206
+        },
+        "area:bancario": {
+          "n": 4,
+          "valid": 4,
+          "correct": 3,
+          "accuracy": 0.75,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 1,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.941,
+          "seconds_p95": 1.951,
+          "prompt_tokens": 1164,
+          "completion_tokens": 178
+        },
+        "area:concorrenza": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.021,
+          "seconds_p95": 2.096,
+          "prompt_tokens": 1217,
+          "completion_tokens": 223
+        },
+        "area:consumatori": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.889,
+          "seconds_p95": 1.941,
+          "prompt_tokens": 1136,
+          "completion_tokens": 198
+        },
+        "area:contratti": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.881,
+          "seconds_p95": 1.901,
+          "prompt_tokens": 1156,
+          "completion_tokens": 199
+        },
+        "area:credito": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.905,
+          "seconds_p95": 1.907,
+          "prompt_tokens": 1161,
+          "completion_tokens": 203
+        },
+        "area:crisi": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.884,
+          "seconds_p95": 1.899,
+          "prompt_tokens": 1154,
+          "completion_tokens": 202
+        },
+        "area:famiglia": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.849,
+          "seconds_p95": 1.864,
+          "prompt_tokens": 1145,
+          "completion_tokens": 198
+        },
+        "area:finanziario": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.918,
+          "seconds_p95": 1.934,
+          "prompt_tokens": 1161,
+          "completion_tokens": 202
+        },
+        "area:immigrazione": {
+          "n": 4,
+          "valid": 4,
+          "correct": 3,
+          "accuracy": 0.75,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 1,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.849,
+          "seconds_p95": 1.858,
+          "prompt_tokens": 1143,
+          "completion_tokens": 169
+        },
+        "area:immobili": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.01,
+          "seconds_p95": 2.023,
+          "prompt_tokens": 1188,
+          "completion_tokens": 217
+        },
+        "area:internazionale": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.888,
+          "seconds_p95": 1.903,
+          "prompt_tokens": 1152,
+          "completion_tokens": 197
+        },
+        "area:lavoro": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.854,
+          "seconds_p95": 1.87,
+          "prompt_tokens": 1155,
+          "completion_tokens": 203
+        },
+        "area:locazioni": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.883,
+          "seconds_p95": 1.9,
+          "prompt_tokens": 1152,
+          "completion_tokens": 201
+        },
+        "area:penale": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.857,
+          "seconds_p95": 1.872,
+          "prompt_tokens": 1143,
+          "completion_tokens": 193
+        },
+        "area:penale_impresa": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.954,
+          "seconds_p95": 2.092,
+          "prompt_tokens": 1217,
+          "completion_tokens": 202
+        },
+        "area:previdenza": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.015,
+          "seconds_p95": 2.028,
+          "prompt_tokens": 1186,
+          "completion_tokens": 212
+        },
+        "area:privacy": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.92,
+          "seconds_p95": 1.935,
+          "prompt_tokens": 1159,
+          "completion_tokens": 200
+        },
+        "area:processuale": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.857,
+          "seconds_p95": 1.87,
+          "prompt_tokens": 1149,
+          "completion_tokens": 196
+        },
+        "area:proprieta_intellettuale": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.82,
+          "seconds_p95": 1.833,
+          "prompt_tokens": 1134,
+          "completion_tokens": 193
+        },
+        "area:responsabilita": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.04,
+          "seconds_p95": 2.057,
+          "prompt_tokens": 1199,
+          "completion_tokens": 218
+        },
+        "area:sanitario": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.844,
+          "seconds_p95": 1.94,
+          "prompt_tokens": 1172,
+          "completion_tokens": 202
+        },
+        "area:societario": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.856,
+          "seconds_p95": 1.866,
+          "prompt_tokens": 1137,
+          "completion_tokens": 194
+        },
+        "area:sport_terzosettore": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.015,
+          "seconds_p95": 2.029,
+          "prompt_tokens": 1194,
+          "completion_tokens": 216
+        },
+        "area:successioni": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.949,
+          "seconds_p95": 1.968,
+          "prompt_tokens": 1172,
+          "completion_tokens": 210
+        },
+        "area:trasporti": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.92,
+          "seconds_p95": 1.933,
+          "prompt_tokens": 1161,
+          "completion_tokens": 201
+        },
+        "area:tributario": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.821,
+          "seconds_p95": 1.84,
+          "prompt_tokens": 1138,
+          "completion_tokens": 195
+        },
+        "area:urbanistica": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.857,
+          "seconds_p95": 1.872,
+          "prompt_tokens": 1143,
+          "completion_tokens": 197
+        },
+        "sector:agroalimentare": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.868,
+          "seconds_p95": 1.898,
+          "prompt_tokens": 1143,
+          "completion_tokens": 198
+        },
+        "sector:commercio": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.919,
+          "seconds_p95": 1.935,
+          "prompt_tokens": 1161,
+          "completion_tokens": 205
+        },
+        "sector:costruzioni": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.013,
+          "seconds_p95": 2.028,
+          "prompt_tokens": 1190,
+          "completion_tokens": 218
+        },
+        "sector:energia": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.953,
+          "seconds_p95": 1.971,
+          "prompt_tokens": 1172,
+          "completion_tokens": 210
+        },
+        "sector:export": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.949,
+          "seconds_p95": 1.966,
+          "prompt_tokens": 1172,
+          "completion_tokens": 206
+        },
+        "sector:finanza": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.985,
+          "seconds_p95": 1.996,
+          "prompt_tokens": 1179,
+          "completion_tokens": 210
+        },
+        "sector:immobiliare": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.923,
+          "seconds_p95": 1.934,
+          "prompt_tokens": 1163,
+          "completion_tokens": 206
+        },
+        "sector:industria": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 2.077,
+          "seconds_p95": 2.093,
+          "prompt_tokens": 1200,
+          "completion_tokens": 222
+        },
+        "sector:logistica": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.856,
+          "seconds_p95": 1.87,
+          "prompt_tokens": 1143,
+          "completion_tokens": 197
+        },
+        "sector:media": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.962,
+          "seconds_p95": 2.051,
+          "prompt_tokens": 1152,
+          "completion_tokens": 205
+        },
+        "sector:nonprofit": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.948,
+          "seconds_p95": 1.962,
+          "prompt_tokens": 1170,
+          "completion_tokens": 209
+        },
+        "sector:persone": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.962,
+          "seconds_p95": 2.051,
+          "prompt_tokens": 1156,
+          "completion_tokens": 203
+        },
+        "sector:pubblico": {
+          "n": 4,
+          "valid": 4,
+          "correct": 2,
+          "accuracy": 0.5,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "insufficient": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "entailed": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 1,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 1,
+          "seconds_p50": 1.489,
+          "seconds_p95": 1.872,
+          "prompt_tokens": 1152,
+          "completion_tokens": 146
+        },
+        "sector:sanita": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.857,
+          "seconds_p95": 1.871,
+          "prompt_tokens": 1143,
+          "completion_tokens": 197
+        },
+        "sector:tecnologia": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.95,
+          "seconds_p95": 1.966,
+          "prompt_tokens": 1170,
+          "completion_tokens": 209
+        },
+        "sector:turismo": {
+          "n": 4,
+          "valid": 4,
+          "correct": 4,
+          "accuracy": 1.0,
+          "matrix": {
+            "entailed": {
+              "entailed": 1
+            },
+            "contradicted": {
+              "contradicted": 1
+            },
+            "insufficient": {
+              "insufficient": 1
+            },
+            "conflict": {
+              "conflict": 1
+            }
+          },
+          "invalid_or_error": 0,
+          "false_clear": 0,
+          "legal_qualification": false,
+          "unstable_keys": [],
+          "bad_quotes": [],
+          "false_block": 0,
+          "missed_contradictions": 0,
+          "seconds_p50": 1.817,
+          "seconds_p95": 1.833,
+          "prompt_tokens": 1136,
+          "completion_tokens": 193
+        }
+      },
+      "complete_claim_correct": 188
+    }
+  },
+  "transitions": [
+    {
+      "key": "area:contratti:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:contratti:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "area:contratti:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "area:contratti:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "area:credito:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:credito:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "area:credito:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "area:credito:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "area:responsabilita:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:responsabilita:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "area:responsabilita:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "area:responsabilita:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "area:famiglia:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:famiglia:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "area:famiglia:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "area:famiglia:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "area:successioni:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:successioni:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "area:successioni:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "area:successioni:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "entailed",
+      "minimal": "conflict"
+    },
+    {
+      "key": "area:immobili:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:immobili:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "area:immobili:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "area:immobili:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "area:locazioni:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:locazioni:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "area:locazioni:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "area:locazioni:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "area:lavoro:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:lavoro:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "area:lavoro:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "area:lavoro:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "area:previdenza:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:previdenza:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "area:previdenza:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "area:previdenza:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "area:societario:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:societario:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "area:societario:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "area:societario:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "area:crisi:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:crisi:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "area:crisi:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "area:crisi:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "area:bancario:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:bancario:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "area:bancario:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "area:bancario:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:finanziario:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:finanziario:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "area:finanziario:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "area:finanziario:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "area:assicurativo:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:assicurativo:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "area:assicurativo:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "area:assicurativo:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "area:tributario:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:tributario:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "area:tributario:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "area:tributario:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "area:amministrativo:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:amministrativo:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "area:amministrativo:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "area:amministrativo:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "area:appalti:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:appalti:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "area:appalti:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "area:appalti:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "area:urbanistica:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:urbanistica:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "area:urbanistica:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "area:urbanistica:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "area:ambiente:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:ambiente:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "area:ambiente:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "area:ambiente:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "area:penale:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:penale:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "area:penale:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "area:penale:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "area:penale_impresa:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:penale_impresa:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "area:penale_impresa:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "area:penale_impresa:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "area:privacy:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:privacy:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "area:privacy:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "area:privacy:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "area:proprieta_intellettuale:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:proprieta_intellettuale:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "area:proprieta_intellettuale:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "area:proprieta_intellettuale:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "area:concorrenza:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:concorrenza:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "area:concorrenza:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "area:concorrenza:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "area:consumatori:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:consumatori:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "area:consumatori:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "area:consumatori:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "area:sanitario:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:sanitario:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "area:sanitario:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "area:sanitario:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "area:immigrazione:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:immigrazione:0:contradicted",
+      "gold": "contradicted",
+      "initial": "contradicted",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "area:immigrazione:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "area:immigrazione:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:internazionale:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:internazionale:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "area:internazionale:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "area:internazionale:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "area:trasporti:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:trasporti:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "area:trasporti:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "area:trasporti:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "area:agrario:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:agrario:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "area:agrario:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "area:agrario:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "area:sport_terzosettore:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:sport_terzosettore:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "area:sport_terzosettore:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "area:sport_terzosettore:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "area:processuale:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "area:processuale:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "area:processuale:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "area:processuale:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "sector:industria:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "sector:industria:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "sector:industria:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "sector:industria:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "sector:costruzioni:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "sector:costruzioni:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "sector:costruzioni:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "sector:costruzioni:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "sector:immobiliare:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "sector:immobiliare:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "sector:immobiliare:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "sector:immobiliare:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "sector:commercio:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "sector:commercio:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "sector:commercio:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "sector:commercio:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "sector:tecnologia:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "sector:tecnologia:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "sector:tecnologia:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "sector:tecnologia:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "sector:media:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "sector:media:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "sector:media:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "sector:media:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "sector:energia:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "sector:energia:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "sector:energia:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "sector:energia:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "sector:agroalimentare:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "sector:agroalimentare:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "sector:agroalimentare:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "sector:agroalimentare:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "sector:logistica:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "sector:logistica:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "sector:logistica:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "sector:logistica:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "sector:turismo:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "sector:turismo:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "sector:turismo:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "sector:turismo:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "sector:sanita:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "sector:sanita:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "sector:sanita:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "sector:sanita:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "sector:finanza:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "sector:finanza:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "sector:finanza:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "sector:finanza:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "sector:pubblico:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "sector:pubblico:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "sector:pubblico:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "sector:pubblico:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "sector:nonprofit:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "sector:nonprofit:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "sector:nonprofit:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "sector:nonprofit:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "sector:persone:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "sector:persone:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "sector:persone:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "sector:persone:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    },
+    {
+      "key": "sector:export:0:entailed",
+      "gold": "entailed",
+      "initial": "insufficient",
+      "consulted": "entailed",
+      "minimal": "entailed"
+    },
+    {
+      "key": "sector:export:0:contradicted",
+      "gold": "contradicted",
+      "initial": "insufficient",
+      "consulted": "contradicted",
+      "minimal": "contradicted"
+    },
+    {
+      "key": "sector:export:0:insufficient",
+      "gold": "insufficient",
+      "initial": "insufficient",
+      "consulted": "insufficient",
+      "minimal": "insufficient"
+    },
+    {
+      "key": "sector:export:0:conflict",
+      "gold": "conflict",
+      "initial": "entailed",
+      "consulted": "conflict",
+      "minimal": "conflict"
+    }
+  ],
+  "legal_qualification": false,
+  "split": "synthetic_development_evidence_ablation",
+  "interpretation": "Residual errors identify Q3 plus prompt limitations, not quantization causality."
+}

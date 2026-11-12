@@ -1,0 +1,197 @@
+[
+  {
+    "file": "diagnostics/admin-inspection.log",
+    "bytes": 29782,
+    "sha256": "f0b81d3d672cc249e0c9fbaf1f96a2073e0de1d11e8fcf6ebb45a443196373fd"
+  },
+  {
+    "file": "diagnostics/admin-visual/result.json",
+    "bytes": 363,
+    "sha256": "1d91592693ce33d7f2c5ad8286087642eb1da2c892091105b5193a9bf5d4e98a"
+  },
+  {
+    "file": "diagnostics/desktop-access-final.log",
+    "bytes": 1625,
+    "sha256": "33ad0ec5722e9ced6d9c095df2743f00e9d24a5d8cf9f8aac7ba55dce6328928"
+  },
+  {
+    "file": "diagnostics/desktop-analyze.log",
+    "bytes": 98,
+    "sha256": "2ab29209b77396e89e55c5a4ab4199aab79f3d35717b6ee963f03c579b61e926"
+  },
+  {
+    "file": "diagnostics/desktop-baseline-tests.log",
+    "bytes": 121519,
+    "sha256": "80cd6d3190b35371c9478923b016d0e1a88751865c045255f265779eb5dbb75b"
+  },
+  {
+    "file": "diagnostics/desktop-final-tests.log",
+    "bytes": 119107,
+    "sha256": "931c901ed6124051056d5f37bb8a79ae21f363d1859e6ca59b92282e45fe981f"
+  },
+  {
+    "file": "diagnostics/desktop-focused-final.log",
+    "bytes": 11119,
+    "sha256": "3bd8cf0d0149487e263c9b362fb9aa9c9d59c4c08c4f5df07b37082a66537e9c"
+  },
+  {
+    "file": "diagnostics/desktop-focused-tests.log",
+    "bytes": 10253,
+    "sha256": "0d9c024725c0575fdaf4f88bebee3dda374bbc83f75f8c4d39d0c1016b4f58e7"
+  },
+  {
+    "file": "diagnostics/desktop-installer-smoke.json",
+    "bytes": 1141,
+    "sha256": "282a99d386fb565be1ed0d268cd0ad91ab2eb701de20b6dab35a8b01c9cab03a"
+  },
+  {
+    "file": "diagnostics/desktop-installer-smoke.log",
+    "bytes": 311,
+    "sha256": "6798ac7968593aff83efad82caa7857487b85d36a9e1838528fe460f79164362"
+  },
+  {
+    "file": "diagnostics/desktop-macos-source.log",
+    "bytes": 98,
+    "sha256": "fd0e53b7cd5b3a0df8dafacf42508461881da481557d32163940972c55e98258"
+  },
+  {
+    "file": "diagnostics/desktop-native-vault.log",
+    "bytes": 374,
+    "sha256": "4ba2675189ffb4372109495641ba0aa3c9c6aa6e101afbc62cae3dc3c9d491c1"
+  },
+  {
+    "file": "diagnostics/desktop-npm-audit-after.json",
+    "bytes": 3196,
+    "sha256": "53efee46e433021838711b9b0af1d16215a770f709ac9049ba9cf94788adeadf"
+  },
+  {
+    "file": "diagnostics/desktop-npm-audit-before.json",
+    "bytes": 7271,
+    "sha256": "d5426559a290752afc66e7eea0aa9d486c83727ade5f4bc14320debc3dde91b2"
+  },
+  {
+    "file": "diagnostics/desktop-npm-final.log",
+    "bytes": 246,
+    "sha256": "5822e72120cd6a538ff08a571369563d653bdff44c589b436c4e2af534cb88cc"
+  },
+  {
+    "file": "diagnostics/desktop-npm-fix.log",
+    "bytes": 3660,
+    "sha256": "75ad5c9c438f31fb786ddf7a8f9782dae50059e493ea3ff1f2f97f56dd5d57c4"
+  },
+  {
+    "file": "diagnostics/desktop-npm-update.log",
+    "bytes": 679,
+    "sha256": "f53a5a9ec908fd3e80149acacf12ea234d4a3e6e5481397593a58b6b5ece0c1f"
+  },
+  {
+    "file": "diagnostics/desktop-npm.log",
+    "bytes": 1222,
+    "sha256": "4ba77e1f0e7ae30ab243dc90b02fc5fe9bca11a5411619f5e1db8005c6c7e3b3"
+  },
+  {
+    "file": "diagnostics/desktop-package.log",
+    "bytes": 81,
+    "sha256": "23144463a534ee0f61ae20bf956bffb23ae65344afcabebd479dbed3fdf1daad"
+  },
+  {
+    "file": "diagnostics/desktop-pub.log",
+    "bytes": 2683,
+    "sha256": "f589e5b665118c5a56f5b633600491f17b723374d1d91438ae7ff4c2f41ada88"
+  },
+  {
+    "file": "diagnostics/desktop-server-all.log",
+    "bytes": 1470,
+    "sha256": "501a8ce18073a5fb2694b4cdd7a637dddf523967ebc47948e8d0b78422915fc0"
+  },
+  {
+    "file": "diagnostics/desktop-server-contract-final.log",
+    "bytes": 646,
+    "sha256": "fb356c595a08b4acc193d0ff80a400037b5a370cb0a0a35c794592630704474d"
+  },
+  {
+    "file": "diagnostics/desktop-server-focused.log",
+    "bytes": 646,
+    "sha256": "5cbb4e17064c2560d3fbfdc62e4ca8cdf93090089cdd67689950dffb73106787"
+  },
+  {
+    "file": "diagnostics/desktop-storage-before.log",
+    "bytes": 2172,
+    "sha256": "6cc393c0dce71bc8338bcb02af96d6027d1f2ba42aed26915cffd7069f371ace"
+  },
+  {
+    "file": "diagnostics/desktop-storage-update-after.log",
+    "bytes": 22863,
+    "sha256": "c2f962b6bd495b39337ccfa14dede405b2fe3288cf15d3c2f45f8ab8dd361813"
+  },
+  {
+    "file": "diagnostics/desktop-visual-tests.log",
+    "bytes": 577,
+    "sha256": "3d71c2f441c49a3f4aead53b96947acaae9b910de216cdf62a42c1655c1f822c"
+  },
+  {
+    "file": "diagnostics/desktop-whatsapp-browser.log",
+    "bytes": 45,
+    "sha256": "bdec51096dc353817f7472e6951ada7a335ba52b5121d7f3bb151b1f606f76c3"
+  },
+  {
+    "file": "diagnostics/desktop-windows-build.log",
+    "bytes": 134,
+    "sha256": "5bdcc728301e229c509107b9ad1fe1d5a8ae032c1221d4399cb75a9054de68cd"
+  },
+  {
+    "file": "docs/desktop-readiness-2026-11-07/ESITO.txt",
+    "bytes": 14719,
+    "sha256": "be249db13ea958fb9d8577ce328c670a4690ac1c09d31a4451c37b88aff0d544"
+  },
+  {
+    "file": "paper_agent/lib/features/access/desktop_credentials.dart",
+    "bytes": 3952,
+    "sha256": "e86174e2d28531308e80c81f72b68bdefe24908b031b3ad02dc41bd6fb0e3520"
+  },
+  {
+    "file": "paper_agent/lib/features/access/operations_contract.g.dart",
+    "bytes": 488,
+    "sha256": "4a370efa80132734053263948f7e1b8c8845d8c7a90edc19d7f14b0b3d81abbb"
+  },
+  {
+    "file": "paper_agent/lib/features/access/service_status.dart",
+    "bytes": 4407,
+    "sha256": "33ccc617a9d0e9f4b63b32ef4740ce4464485570b27bf0c671254a8ae37130cf"
+  },
+  {
+    "file": "paper_agent/pubspec.lock",
+    "bytes": 32265,
+    "sha256": "0173dd7dff89dcbacdd07fcdfeedaa2c3432f313c64553efdc1d1064373153b1"
+  },
+  {
+    "file": "paper_agent/pubspec.yaml",
+    "bytes": 1631,
+    "sha256": "a65b3eaba132e8bee99c97920ec56003a3989b4a6b00a79e243a0d51965adcd2"
+  },
+  {
+    "file": "paper_agent/whatsapp_bridge/package-lock.json",
+    "bytes": 105228,
+    "sha256": "1af0ee7c5a8b932c776bfdc0a54c5995cdf3dec84cd94b1fd576f7122c4b9c0f"
+  },
+  {
+    "file": "paper_agent/whatsapp_bridge/package.json",
+    "bytes": 303,
+    "sha256": "83620f66003aed3d35f4340a7ad72501e396e9609186d206e7bd3aa1a8b923ab"
+  },
+  {
+    "file": "paper_agent_server/paperagent_server/operations.py",
+    "bytes": 8992,
+    "sha256": "a944591cce1a184cc153452521bfb2f00ecf87449c8bd797a63919b442008d0d"
+  },
+  {
+    "file": "paper_agent_server/paperagent_server/operations_api.py",
+    "bytes": 7161,
+    "sha256": "f4ebe2c0dd8ba4e5be1eb8b5f13d1d394ef662eef80f955c163f82bcc269f8cb"
+  },
+  {
+    "file": "paper_agent_server/paperagent_server/operations_contract.py",
+    "bytes": 817,
+    "sha256": "f23dc2420e0c30d37dc90a9353b901e77f30f0a3cdf3a76eaaf734a330ef16d4"
+  }
+]

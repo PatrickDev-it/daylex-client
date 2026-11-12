@@ -1,0 +1,47 @@
+{
+  "same_dataset": true,
+  "cases": 132,
+  "unchanged_queries": true,
+  "improved": [
+    "cpc-360",
+    "tui-13",
+    "tui-19",
+    "tue-10",
+    "tusl-17",
+    "tusl-37",
+    "cpriv-2undecies",
+    "cpriv-2quaterdecies",
+    "gdpr-17",
+    "nis2-21",
+    "dlgs33-5"
+  ],
+  "regressed": [],
+  "before": {
+    "n": 132,
+    "recall": 0.3712121212121212,
+    "mrr": 0.25936147186147185,
+    "ndcg": 0.28687318983372734,
+    "all_targets_available": 106,
+    "zero_recall": 83,
+    "search_ms": {
+      "n": 132,
+      "p50": 11.58439999926486,
+      "p95": 29.9990000003163
+    }
+  },
+  "after": {
+    "n": 132,
+    "recall": 0.45454545454545453,
+    "mrr": 0.28928571428571426,
+    "ndcg": 0.32932097685445977,
+    "all_targets_available": 132,
+    "zero_recall": 72,
+    "search_ms": {
+      "n": 132,
+      "p50": 11.79230000161624,
+      "p95": 26.845899999898393
+    }
+  },
+  "legal_qualification": false,
+  "end_to_end_rag": false
+}

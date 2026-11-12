@@ -1,0 +1,619 @@
+DAYLEX — AUDIT DEL CODICE E REVISIONE DEL PIANO QWEN 27B / RAG LEGALE
+Data: 4 novembre 2026. Stato: analisi completata; interventi applicativi proposti, non implementati.
+Riferimento: RFC025; integra il piano PIANO-QWEN-27B-RAG-LEGALE-2026-11-04.txt.
+Percorsi relativi alla radice C:/Users/Patrick/Downloads/Daylex.
+
+DECISIONE
+
+La priorità cambia: prima correggere i contratti fra fonti, verificatori e risultato consegnato.
+Ho riprodotto nove limiti con input sintetici; diversi operano indipendentemente dai pesi del modello.
+Addestrare o premiare oggi quelle stesse uscite potrebbe consolidare comportamenti erronei.
+
+Un ulteriore rilievo riguarda il diritto inserito nei prompt: il playbook lavoro prescrive automatismi
+indennitari colpiti da pronunce costituzionali. La contraddizione è già nelle istruzioni applicative.
+Una RAG più ricca non garantisce che il modello risolva correttamente istruzioni e fonti in conflitto.
+
+Obiettivo economico: più pratiche utilmente lavorate, meno minuti di revisione, errori materiali controllati.
+“Dedicare tutti i neuroni al diritto” non è una specifica misurabile né un risultato garantito da LoRA/pruning.
+La specializzazione utile è una politica di lavoro verificabile, sostenuta da fonti temporalmente corrette.
+
+1. PERIMETRO, METODO E FORZA DELLE CONCLUSIONI
+
+Lettura integrale dei 66 file Python del pacchetto paper_agent_server/paperagent_server: 14.701 righe.
+Lettura integrale di 19 file selezionati del client/bridge: 3.865 righe; 8 file deploy: 258 righe.
+Lettura integrale di 7 file selezionati eval/scripts: 943 righe. Totale: 100 file, 19.767 righe.
+
+Il registro read_ranges.json conserva intervalli e SHA256; coverage.json verifica copertura e stabilità.
+source-map.json contiene 847 record di simboli Python, import, espressioni di chiamata e catalogo dei test.
+Le chiamate AST sono sintattiche: non costituiscono un grafo dinamico o una risoluzione del compilatore.
+
+Ho usato start_task, documenti/pratiche, graph_stats, query_graph, get_node e get_neighbors di Sinapsi.
+Il grafo iniziale esponeva 4.265 nodi e 5.683 archi; include copie in evals/out/deployed-package.
+Ho distinto i simboli del sorgente attuale da quelle copie e verificato i collegamenti nei file effettivi.
+
+Le risposte Sinapsi segnalavano spesso RELEVANCE weak, COVERAGE partial e STRUCTURE absent per Python.
+Per Dart i simboli cercati non risultavano disponibili; l'indagine è quindi proseguita sul filesystem.
+“Watched” non garantisce che ogni span già restituito sia identico al file: i riferimenti finali sono ai sorgenti.
+
+La copertura dichiarata è integrale sul pacchetto backend; sul resto è una selezione esplicita.
+Non ho riletto ogni widget, dipendenza vendorizzata, test, fixture, archivio o repository GitHub esterno.
+Non ho eseguito Flutter, Qwen, GPU, OCR reale, messaggistica o deploy; non è una certificazione della produzione.
+
+Suite locale esistente: python -m pytest -q, in paper_agent_server: 528 passed, 1 warning, 7,66 s.
+Warning: deprecazione Starlette/httpx. Il numero di test non misura la correttezza giuridica del prodotto.
+Nove controesempi offline aggiuntivi sono riproducibili con probes.py; risultati in probe-results.json.
+
+I probe asseriscono il comportamento problematico attuale: il loro PASS conferma il limite.
+Dopo una correzione le aspettative vanno invertite e trasferite nella suite di regressione appropriata.
+Sono esempi costruiti per isolare un difetto, non una stima della frequenza degli errori nei casi reali.
+
+Nessun sorgente applicativo ispezionato è cambiato durante l'audit: verifica SHA finale.
+La radice non è un repository Git utilizzabile; non attribuisco a questo lavoro commit o diff inesistenti.
+Sono stati aggiunti solo artefatti di audit e aggiornati documenti di pianificazione/memoria.
+
+2. COME IL SISTEMA È COLLEGATO
+
+Flusso principale:
+Avvocato → AgentController → HttpAgentClient → app/access/protocol → RunManager.prepare
+→ Admission + IntentGate + Store/Library → Plan → RunManager.execute
+→ Phases / Scheduler / LlmClient → Dispatcher oppure risposta/card → controlli → client.
+
+Ramo documentale:
+ToolCall → normalizzazione argomenti → gate server → evento NDJSON → ToolRunner
+→ controllo revisione + ActionReceipts → DocumentToolExecutor → DocumentService → risultato al server.
+Il server ricostruisce lo stato con DocSim; il client possiede il documento effettivamente modificato.
+
+Ramo fonti pubbliche:
+catalog → build/raw → SQLite/FTS → Library → legal.router → contesto o tool di consultazione.
+Ramo fascicolo:
+upload → IngestionQueue → Store → estrazione PDF/OOXML/OCR → pagine/sezioni/indici → retrieval → evidenze.
+
+Ramo precedenti:
+outline/precedents → selezione passaggi → matrix → support/critique → gates/hooks.
+Ramo analisi:
+Phases.analysis → JSON strutturato → validate_analysis → scheda e digest → history.
+Quest'ultimo non attraversa automaticamente tutti i controlli della risposta libera.
+
+Ramo export:
+export_pdf → ThreadToolHost → ExportService → PDF effettivo → DocumentReview → salvataggio.
+Il simulatore Python restituisce un percorso fittizio: il suo successo non prova la produzione di un PDF reale.
+
+Mappa delle responsabilità attuali e del piano:
+- app.py/access.py/protocol.py: identità, trasporto, isolamento e compatibilità; T01/T04/T06/T12.
+- runs.py/runstate.py/dispatch.py/hooks.py/gates.py: orchestrazione, finalizzazione, autorizzazione; T01/T06/T10.
+- admission.py/context.py/scope.py/capability.py/workflow.py/intents.py: incarico, routing e budget; T01/T05/T09.
+- llm.py/scheduler.py/config.py/language.py/lexicon.py: runtime, coda, tokenizer e lingua; T08/T09/T11/T12.
+- fascicolo.py/ingestion.py/ocr.py/ocr_worker.py/ooxml.py/coverage.py: originali, estrazione e stato; T04/T05/T06.
+- legal/build.py/catalog.py/verify.py/library.py: corpus, provenienza, consistenza e lookup; T02/T03/T05.
+- legal/router.py/topics.py/citations.py/constants.py/terms.py: recupero, riferimenti e termini; T03/T05/T07.
+- provenance.py/references.py/source_review.py/textmatch.py: localizzatori e criteri di evidenza; T06/T08/T10.
+- outline.py/matrix.py/precedents.py/support.py/analysis.py/pipeline.py: attribuzione e ragionamento assistito; T05/T06/T08.
+- playbooks.py/checks.py/anchors.py/amounts.py/moneywords.py/dates.py/identifiers.py: guida e invarianti; T03/T06/T07.
+- critique.py/docsim.py/renumber.py/repair.py/rules.py/tools.py: azioni e verifica delle modifiche; T07/T08/T10.
+- document_review.py/text_quality.py: qualità estrazione/lingua/PDF; T04/T06/T12, senza certificazione semantica.
+- web_search.py: ricerca esterna, distinta dal corpus ufficiale; T02/T05/T06.
+- semantic_audit.py/client.py/capacity.py/limits.py e inizializzatori: osservazione, strumenti operativi, limiti; T01/T12.
+
+Il file source-map.json consente di risalire da ciascun simbolo al suo intervallo e ai nomi chiamati.
+La relazione operativa descritta sopra è stata verificata nei call site; l'AST è un indice di navigazione.
+Non serve un nuovo framework agentico generale: conviene estendere i proprietari già presenti.
+
+3. DIECI RILIEVI PRIORITARI
+
+C01 — Conoscenza giuridica obsoleta dentro il prompt. Priorità: prima di SFT e template.
+Evidenza: playbooks.py:237–246, guida lavoro: formula automatica di due mensilità per anno per art.3
+e una per anno per art.4 del d.lgs.23/2015, con istruzione di calcolarle.
+
+Corte cost.194/2018 ha eliminato il criterio rigido legato all'anzianità nell'art.3, comma1.
+Corte cost.150/2020 ha colpito l'analogo automatismo dell'art.4.
+Questo rilievo riguarda quelle formule; non pretende di ricostruire qui tutti i regimi del licenziamento.
+Fonti primarie: https://www.cortecostituzionale.it/scheda-pronuncia/2018/194
+e https://www.cortecostituzionale.it/scheda-pronuncia/2020/150.
+
+Connessione: selezione playbook → istruzione al modello → richiamo norme/calcolo → documento.
+Rimedio: regole materiali versionate e revisionate, con data/campo di applicazione e riferimento al resolver.
+Test: scenario contemporaneo e scenario storico; la guida non deve imporre automatismi espunti.
+
+Non sostituire quelle due frasi con un nuovo formulario universale improvvisato.
+Il controllo deve includere assunzione, evento, dimensioni d'impresa, disciplina applicabile e interventi successivi.
+Il referente legale approva il contenuto; il codice verifica che versione, fonti e condizioni siano dichiarate.
+
+C02 — Negazione aggiunta accettata come citazione. Priorità: prima di reward o etichette gold.
+Evidenza: textmatch.py:30–40; probe P09. quote_found accetta la frase “Il debitore non deve...”
+rispetto alla fonte “Il debitore deve...” quando la coda comune soddisfa la soglia.
+
+Il matcher è usato in analysis.py:460, matrix.py:286, critique.py:70/237 e support.py.
+quoted_span, nello stesso modulo, respinge il controesempio: esistono già due contratti differenti.
+Non ogni percorso usa il matcher permissivo; non attribuisco il difetto a tutti i gate indistintamente.
+
+Rimedio: contratto esplicito per citazione letterale, tolleranza OCR e similarità di ricerca.
+Negazioni, soggetti, quantità, condizioni e modalità non devono essere ignorati per provare una citazione.
+Test: inserimento/rimozione negazione, numero cambiato, soggetto scambiato; OCR innocuo ammesso separatamente.
+
+Non basta alzare 0,8 a 0,95: su frasi abbastanza lunghe un token decisivo resta una quota piccola.
+Non basta una lista di “non”: “può/deve”, “richiede/dispone” e condizioni cambiano il senso.
+Il matcher prova corrispondenza testuale; l'implicazione giuridica resta una verifica ulteriore.
+
+C03 — Perdita della pagina prima del controllo. Priorità: integrità della provenienza.
+Evidenza: dispatch.py:127–139 e :269–275 → fascicolo.py:1298–1336 → source_review/provenance.
+P04: un credito di 7.543 euro assente dalla pagina citata è unsupported prima della trasformazione,
+ma diventa traceable dopo la conversione in “(doc. 1)”, perché compare altrove nello stesso documento.
+
+La citazione pubblica per numero di produzione è legittima; il problema è perdere il localizzatore interno.
+Rimedio: conservare claim, sourceId, pagina/sezione, span e versione come dati tipizzati; rendere l'etichetta dopo.
+Test: stesso importo in pagina diversa, citazione a intervallo, allegato omonimo, documento riservato.
+
+Non risolvere imponendo nomi file e pagine in ogni atto: forma professionale e prova interna possono differire.
+Non trattare traceable come “tesi dimostrata”: oggi identifica soprattutto tracciabilità di alcuni elementi.
+La finalizzazione deve distinguere identità, fedeltà testuale, ruolo della fonte e supporto dell'affermazione.
+
+C04 — Risposta troncata pubblicabile senza alcuni controlli. Priorità: percorso di finalizzazione.
+Evidenza: hooks.py:73–108 e altri hook saltano finish_reason=length; runs.py:388–417 pubblica il testo.
+P01: risposta sintetica con importo non supportato, stato done, nessun tentativo di riparazione.
+
+Il parser gestisce separatamente chiamate tool troncate: non confondere quel controllo con la risposta libera.
+Rimedio: un contratto comune di consegna per output completi e parziali; validare le frasi complete consegnate.
+Un esito parziale non deve entrare automaticamente fra i successi del dataset o del reward.
+
+Test: identica affermazione falsa con stop normale e con length; stesso esito di verifica materiale.
+Conservare l'output utile se validabile, marcare l'incompletezza; non trasformare ogni troncamento in rifiuto totale.
+Misurare recupero, costo e latenza: una ripartenza indiscriminata può saturare i quattro slot.
+
+C05 — Scheda di analisi: validazione non uniforme dei campi. Priorità: superficie completa dell'output.
+Evidenza: runs.py:303–314; pipeline.py:76–121; analysis.py:433–513.
+P06: collegamenti con citazioni autentiche, ma strategia con credito inventato di 999.999 euro conservata.
+
+Il validatore controlla elementi, riferimenti e alcune incoerenze; non prova tutti i fatti di mossa/contromossa.
+La presenza di un link valido non trasferisce validità a ogni proposizione che lo richiama.
+Rimedio: enumerare tutti i campi user-facing e applicare invarianti materiali coerenti, prima di card e digest.
+
+Test: importo falso solo nella strategia; parte invertita solo nel riepilogo; termine falso nella contromossa.
+Anche la formula permissiva per date derivate richiede un verificatore di regola, non sola plausibilità calendaria.
+Il digest entra nella history: un errore nella card può altrimenti diventare contesto per il turno successivo.
+
+C06 — Cache di matrice dipendente dalla domanda ma chiave indipendente. Priorità: affidabilità multi-turno.
+Evidenza: pipeline.py:200–209; matrix.py:117–182. P03: due domande diverse, una sola estrazione.
+Le pagine sono selezionate/rankate e il prompt di estrazione include la domanda, ma la chiave non la rappresenta.
+
+Rimedio: cache documentale invariabile per struttura e attribuzioni; proiezione specifica per domanda separata.
+Versionare hash originali/estrazione, prompt, schema, modello e selezione; invalidazione mirata.
+Test: prima domanda su prescrizione, seconda su competenza nello stesso documento; fonti pertinenti diverse.
+
+Inserire solo l'intera domanda nella chiave corregge la contaminazione ma riduce il riuso fra domande equivalenti.
+Separare struttura e proiezione rende il riuso interpretabile e permette cache incrementalmente aggiornabili.
+Misurare qualità e hit rate insieme; il tasso di cache hit da solo premia anche risultati impropriamente riusati.
+
+C07 — Intestazioni arricchite non riconosciute dal parser delle evidenze. Priorità: contratto tool→provenienza.
+Evidenza: fascicolo.py:1062/1179/1213; provenance.py:92–93 e :153–175.
+P07: intestazione semplice produce un'evidenza; con “· DIRITTO – parla la Corte” ne produce zero.
+
+L'etichetta sulla voce è utile e deve restare; il difetto è usarne il testo come protocollo macchina.
+Rimedio: tool result con campi sourceId/unit/span/voice/text; rendering separato e adattatore legacy.
+Test: stessa evidenza con etichetta diversa, voce ignota, nome con punteggiatura, sezioni DOCX.
+
+Non ampliare soltanto una regex: oggi la semantica dipende dal formato destinato alla lettura umana.
+La correzione deve coprire anche analysis_pages e qualsiasi consumatore del riferimento, non un solo hook.
+Un JSON valido non prova il supporto: elimina però una perdita meccanica di provenienza.
+
+C08 — Budget strutturato non calcolato sul sistema effettivo. Priorità: stabilità dei percorsi specialistici.
+Evidenza: admission.py:142–159; chiamate strutturate di analisi/matrice/critica.
+P02: system da 120.000 caratteri e system corto danno entrambi 8.685 nel contatore di test; fits=true.
+
+Il test usa un tokenizer fittizio: prova l'omissione, non il numero reale di token Qwen o un overflow live.
+LlmClient.count_tokens aggiunge già overhead per messaggio; non è corretto affermare che l'overhead sia assente.
+Rimedio: contare il payload effettivo, includendo system reale e schema/template della specifica chiamata.
+
+Test: crescita monotona con system/schema/tool; confronto con tokenizer/server del checkpoint effettivo.
+Un margine empirico resta utile per il template; non sostituisce la contabilizzazione dei campi corretti.
+Prima di thinking adattivo o contesti più lunghi, rendere questa misura affidabile.
+
+C09 — Cancellazione durante estrazione può essere annullata dal worker. Priorità: ciclo di vita fascicoli.
+Evidenza: fascicolo.py:595–656 e :658 ss.; P08 forza l'interleaving con sincronizzazione controllata.
+La cancellazione dichiara un elemento rimosso; il worker conclude e il documento audit.txt ricompare.
+
+Il client ha già cancellazione delle selezioni e cleanup; ciò non sostituisce la validazione del commit server.
+Rimedio: generazione/tombstone o token del job verificato al commit; poi coda persistente/checkpoint.
+Test: delete file, delete fascicolo, scadenza e ri-upload durante OCR; crash prima/dopo commit.
+
+Non basta cancellare il Future: l'estrazione in thread/processo può continuare.
+Non è prova di un incidente avvenuto su dati reali; è prova locale di una corsa riproducibile.
+Prima di ampliare volume e parallelismo, definire chi può ancora pubblicare un risultato dopo una cancellazione.
+
+C10 — Verifica FTS può approvare un indice privo di postings. Priorità: affidabilità del corpus.
+Evidenza: legal/build.py schema external-content; legal/verify.py:38–41; P05.
+Una riga articolo presente, zero risultati di ricerca attesi, controllo corrente comunque superato.
+
+COUNT della tabella FTS external-content non dimostra la presenza dei termini nell'indice.
+Rimedio: controlli FTS specifici e query canary positive/negative con risultati attesi, prima dello swap atomico.
+Test: indice mai costruito, indice stantio dopo update, base integra ma indice rotto.
+
+Non ho dimostrato che il database di produzione sia corrotto: ho falsificato la sufficienza del verificatore.
+Hash del raw e conteggi restano utili per altri contratti; non sostituiscono la verifica della ricerca.
+La data di rebuild non deve diventare prova che tutte le fonti siano state aggiornate.
+
+4. LIMITI ARCHITETTURALI DELLA RAG
+
+4.1 Tempo: il vuoto principale non è la mancanza di embedding.
+Lo schema conserva una vigenza a livello atto, senza storico completo articolo/comma/intervallo.
+build.py raccoglie informazioni di decorrenza che non diventano un resolver completo per versioni.
+
+Library.article restituisce una corrispondenza senza parametro as_of; la ricerca filtra alcuni codici abrogati.
+Quel filtro favorisce domande attuali ma è inadeguato come regola universale per controversie storiche.
+Il lookup esatto resta possibile: non dire che ogni norma abrogata sia completamente irraggiungibile.
+
+Servono tre tempi distinti: validità del testo, applicabilità al caso e data di conoscenza nel sistema.
+fetched_at è una data tecnica, non l'entrata in vigore della disposizione.
+Corte costituzionale, regimi transitori e discipline speciali richiedono relazioni, non solo un intervallo SQL.
+
+Contratto candidato:
+NormRef = fonte + atto/parte + articolo/comma + versione + valid_from/valid_to + fetched_at.
+Applicability = fatti temporali del caso + regime + eccezioni + fonti + esito/questioni aperte.
+CitationResolver risolve il testo; il motore di applicabilità dichiara quali condizioni ha verificato.
+
+4.2 Copertura: “tutte le leggi” richiede un inventario verificabile.
+Il catalogo è una selezione: Codici formato V, EXTRAS con estremi e limiti, suffissi fino a decies.
+Le scansioni per articolo/suffisso con arresto al primo buco non provano completezza dell'atto.
+
+Il backup già contato nel piano ha 111 record atto, 18.512 articoli, 5.099 pronunce, anni2001–2026.
+Non è un nuovo conteggio live; 111 record possono includere parti dello stesso atto.
+Zero gap registrati significa zero gap rilevati da quel processo, non assenza di qualsiasi lacuna normativa.
+
+Proporre una matrice fonte×materia×periodo×territorio×tipo documento con stato e denominatore.
+Stati distinti: acquisito, aggiornato, incompleto, non accessibile, diritti non qualificati, versione assente.
+Una risposta “non trovato” deve riflettere questo stato, non dichiarare che la norma non esiste.
+
+4.3 Retrieval: preservare esatto e lessicale, poi aggiungere recupero semantico misurato.
+L'attuale combinazione di riferimenti, espansioni lessicali, cifre e BM25 ha valore nelle citazioni puntuali.
+Embedding e reranker sono candidati per sinonimi, formulazioni implicite e passaggi senza riferimento espresso.
+
+Percorso proposto: ACL e tempo → lookup esatto + BM25 + dense → fusione → rerank → espansione strutturale.
+Il filtro temporale deve precedere il ranking finale; il reranker non può rendere vigente un testo sbagliato.
+Mantenere un baseline lessicale: ablation necessaria per attribuire il miglioramento al componente giusto.
+
+No migrazione immediata a un grande database a grafo: iniziare da citazioni/modifiche esplicite e join verificabili.
+Espansione a un salto con origine dell'arco; inferenze separate da relazioni osservate.
+GraphRAG generico può aggiungere costo e proposizioni non provate prima di risolvere questi difetti concreti.
+
+4.4 Un estratto non coincide con la disposizione completa.
+router usa budget e prefissi: fonti complessive limitate, primi articoli più ampi, successivi più corti.
+lookup taglia il testo; per le pronunce può arrivare soltanto un dispositivo abbreviato.
+
+Un limite di caratteri può espellere eccezioni, rinvii o condizioni decisive.
+Servono fetch di articolo/comma/span completo, collegamenti contigui e metadato “estratto incompleto”.
+L'espansione deve essere selettiva: riempire il contesto di articoli integrali penalizza il problema effettivo.
+
+4.5 Fascicoli: lettura fisica, consegna e comprensione sono tre misure diverse.
+Sono già presenti originali, SHA, qualità per pagina, consegne registrate e limiti dichiarati.
+Il ledger dimostra quali unità sono state consegnate; non dimostra che ogni fatto sia stato compreso.
+
+Per lavori esaustivi: job persistente con elenco unità, estrazioni verificabili e riduzione finale basata su riferimenti.
+Separare estratto stabile per documento da selezione specifica della domanda; invalidare per hash/versione.
+Controllare copertura delle questioni: leggere1.000pagine non significa avere identificato tutti gli adempimenti.
+
+DOCX: le unità estratte sono sezioni, non pagine Word; immagini/altChunk non diventano testo per magia.
+IngestionQueue e OCR hanno già limiti di capacità; la persistenza è una responsabilità mancante da aggiungere.
+Prima di OCR multimodale, misurare errori su cifre, date, timbri, tabelle e note nelle scansioni reali.
+
+4.6 Budget: ciò che viene eliminato può essere la prova decisiva.
+Admission._give_way riduce fonti prima di alcune altre componenti, diversamente da una descrizione nel codice.
+Tracciare retrieved, selected, visible_now e checked: oggi non sono automaticamente lo stesso insieme.
+
+Un verificatore può legittimamente consultare l'originale non presente nel prompt finale.
+Il problema nasce se si dichiara che il modello lo aveva letto o se si costruisce un training record inesatto.
+Il pacchetto di evidenze deve preservare motivi di omissione e consentire un recupero mirato.
+
+4.7 Adempimenti: passare dalla risposta narrativa a oggetti di lavoro controllabili.
+Oggetto proposto: soggetto, azione, presupposti, evento iniziale, data nota/incerta, regola/versione,
+sospensioni/eccezioni, scadenza calcolata, documenti mancanti, stato, revisore e ricevuta.
+
+Gli eventi “atto formato”, “depositato”, “notificato”, “ricevuto” non sono intercambiabili.
+Se manca l'evento iniziale, produrre una richiesta di verifica o un intervallo condizionato, non una data inventata.
+Il calcolo deterministico deve esporre regola e passaggi; il modello propone qualificazioni da verificare.
+
+Le attuali legal/terms.py e dates.py sono punti d'integrazione, non un motore universale degli adempimenti.
+Non ho rilevato in questo audit un esecutore PCT/PEC: non attribuire depositi/notifiche al tool export_pdf.
+Invio, accettazione dal provider e ricevuta legalmente rilevante devono avere stati separati.
+
+5. COSA PRESERVARE E QUALI IPOTESI SCARTARE
+
+La separazione modello→tool proposto→esecutore è già corretta come direzione.
+tools.py e protocol.py generano Dart tramite scripts/gen_dart.py: ampliare lì i contratti, senza duplicare registri.
+DocSim e fixture condivise sono utili per replay; mantenerli allineati al DocumentToolExecutor reale.
+
+ToolRunner controlla il documento atteso prima di mutare; ActionReceipts deduplica per callId e contenuto nel turno.
+Sono protezioni esistenti, non funzionalità da riscrivere. Per job persistenti serve durata oltre il singolo turno.
+Le ricevute inviate al server possono essere estese con revisione/hash dell'artefatto e stato dell'azione.
+
+ThreadToolHost è legato alla chat; cambiare il documento visualizzato non dovrebbe spostare il bersaglio del tool.
+RunStream serializza gli eventi; errori di trasporto sono distinti da run completati.
+L'export ricontrolla documento e byte PDF prima di salvare: non sostituirlo con “il modello dice che è corretto”.
+
+DocumentReview tutela citazioni e nomi, controlla lingua con copertura limitata e alcuni difetti del PDF.
+Non verifica integralmente il merito giuridico né tutto il contenuto visuale; va mantenuta questa distinzione.
+Un documento grammaticalmente pulito può contenere la norma sbagliata o un fatto attribuito alla parte errata.
+
+Store gestisce già omonimie mediante nomi liberi e identità byte; non ho confermato una collisione generica di nomi.
+Il conteggio token ha già overhead: il difetto provato riguarda il system strutturato effettivo.
+La scelta di non reinterpretare “ieri” di una vecchia conversazione come ieri odierno è corretta.
+
+Le regole di provenienza/fatti/riservatezza non condividono tutte il budget dei controlli editoriali.
+Non applicare una politica unica “due tentativi e lascia passare tutto”; conservare la distinzione per rischio.
+Non aggiungere un revisore generale a ogni passaggio senza misurarne falsi blocchi e costo.
+
+Le euristiche sulle note private e sulle query web non sono un sistema completo di prevenzione della fuga di dati.
+Ampliare memoria/RAG esterna richiede permessi ed egress espliciti per pratica e finalità.
+Questo audit non afferma né un accesso abusivo avvenuto né una certificazione di conformità.
+
+WhatsApp ha un bridge reale: contatto cercato, ID e invio; non va incluso nell'ambiente RL con destinatari reali.
+La deduplica attuale dura un turno; timeout dopo un invio può lasciare un esito incerto da riconciliare.
+Per una futura policy agentica distinguere richiesta dell'utente, destinatario, contenuto, azione e ricevuta.
+
+6. CONSEGUENZE PER MODELLO, TRAINING E COMPRESSIONE
+
+Identità locale dichiarata: Qwen3.8-27B-UD-IQ3_XXS.gguf, alias qwen3.8-27b.
+deploy/llm.env fissa URL/revisione e SHA256 c0b7c3038681ed2e3040456c1dd45f9858b6c2290bed172c70388a94874f3eee.
+Questa è la configurazione nel repository; non è un nuovo checksum del modello in esecuzione.
+
+Configurazione:4slot×32768token, totale131072, KVq4_0,4thread, cacheRAM0, no-kv-unified.
+Hardware registrato nella memoria: RTX5060Ti16GB, Ryzen5900X,124GBRAM; non riprofilato qui.
+I numeri prestazionali nei commenti sono misure storiche, alcune singole osservazioni, non SLA del presente audit.
+
+Decisioni per tecnica:
+- Prompt e playbook: revisione immediata dei conflitti e dei contratti; evitare crescita indiscriminata.
+- RAG ibrida/multivigente: priorità alta dopo integrità delle evidenze; esperimenti a pesi congelati.
+- Template: struttura con condizioni/fonti/versioni; precedono raccolta di esempi e SFT.
+- SFT/QLoRA: candidato principale per comportamento agentico, dopo dataset e validator qualificati.
+- DPO: solo coppie revisionate che distinguono errori sostanziali; non eleganza o lunghezza.
+- RLVR/GRPO: dopo test di non aggirabilità dei verificatori e simulazione degli effetti.
+- Distillazione intento: compito circoscritto; il270M precedente non è promosso dai dati disponibili.
+- DAPT: solo se resta un deficit di comprensione con evidenze corrette e contesto sufficiente.
+- Quantizzazione calibrata/imatrix: confronto separato, prima di pruning; corpus misto per non perdere abilità.
+- QAT/pruning strutturato: ricerca condizionata a kernel, memoria, recupero qualità e vantaggio misurato.
+- Sparsità non strutturata: nessuna promessa di accelerazione sul runtime attuale.
+- Speculative decoding/MTP: compatibilità e costo memoria da provare sul modello effettivo.
+- Thinking adattivo: non un semplice interruttore; parser, stop, schema e budget oggi assumono non-thinking.
+- Tokenizer surgery/merging indiscriminato/upcycling MoE: nessuna evidenza locale che giustifichi la complessità.
+
+L'adapter si addestra sul checkpoint canonico compatibile, non sul GGUF già IQ3.
+Prima dell'investimento: verificare architettura, tokenizer, chat template, licenza, moduli target e conversione.
+Un mini-adapter deve completare il percorso training→merge/adapter→GGUF/runtime→tool call corretta.
+
+language.py costruisce bias su ID di token; il caricamento non completa una verifica di identità del modello.
+Cambiare tokenizer/checkpoint può rendere scorretto quel file anche se il JSON è leggibile.
+Nel bundle rendere obbligatoria la coerenza modello/tokenizer/template/bias/adapter/corpus/policy.
+
+L'italiano dell'assistente non richiede di distruggere capacità di copiare nomi o fonti in altre lingue.
+Misurare bias sul testo generato e sulle citazioni protette; non confondere controllo linguistico e capacità legale.
+Una risposta obbligatoriamente italiana può comunque citare fedelmente un nome o una disposizione straniera.
+
+Snellimento prioritario: meno estrazioni duplicate, meno riparazioni causate da falsi controlli,
+meno contesto irrilevante, lookup deterministici quando sufficienti, risultati stabili riutilizzabili.
+Il valore è tempo per pratica valida: un modello con più token/s può perdere se genera più errori da correggere.
+
+7. DATI, REPOSITORY E REWARD: CAMBIA IL MODO DI USARLI
+
+Le sette repository e le fonti già qualificate restano nel registro del piano precedente, con commit/licenze.
+Questo audit non certifica l'intero codice di terzi; ne ridefinisce i punti di inserimento in Daylex.
+Nessuna importazione automatica dei loro output come verità giuridica.
+
+mcp-legal-it: candidato catalogo di strumenti/modelli da normalizzare nel contratto tools/playbooks.
+I100record non sono100atti gold; separare metadati, testo, condizioni, fonti e qualità revisionata.
+Magistra/BetterCallClaude: pattern da confrontare con l'orchestrazione esistente, non riscrittura a priori.
+
+LexCausa e tutorial senza licenza qualificata restano riferimenti concettuali secondo il registro precedente.
+ITA-Bench serve a confronto con licenze dei singoli dati; un elenco GitHub di dataset non è una licenza unica.
+AGPL, CC BY-NC-ND e diritti delle fonti sottostanti non diventano Apache per effetto di una nuova pipeline.
+
+Fonti pubbliche:
+Normattiva con storico e struttura; Gazzetta per pubblicazione/rettifiche; EUR-Lex/CELLAR per diritto UE.
+Corte costituzionale va collegata alle disposizioni e agli effetti, non soltanto indicizzata per parole.
+Regioni/enti locali/autorità richiedono perimetri propri; “OpenGA metadati” non equivale a testo integrale.
+
+Per Cassazione e merito resta il vincolo di accesso/riuso del catalogo; uno scraper di terzi non lo elimina.
+Distinguere diritto di consultazione, indicizzazione, training e redistribuzione per ogni fonte.
+Il piano precedente contiene gli URL e la verifica delle licenze: evitare una seconda lista divergente qui.
+
+Dataset gratuiti:
+ToolACE/xLAM possono insegnare forme di tool use, previa qualificazione licenza e schema.
+MultiEURLEX/ITA-CASEHOLD sono utili per capacità specifiche; non misurano da soli pratiche italiane end-to-end.
+Nessuno sostituisce task gold su fonti/versioni, adempimenti e artefatti dello studio.
+
+L'attuale run log è telemetria a campi limitati, non un dataset di addestramento completo.
+TraceClient del replay registra prompt e candidati in area privata, ma non basta per un trainer riproducibile.
+Servono anche tools/schema, revisione dell'ambiente, evidenze visibili, trasformazioni e risultati delle azioni.
+
+Formato candidato del singolo episodio:
+task_id e case_family; diritti/provenienza; hash/versione fonti; domanda e incarico autorizzato;
+payload effettivo post-budget; candidato grezzo; candidato trasformato; gate; tool receipt; artefatto finale; label.
+
+Separare tre verità: ciò che il modello ha proposto, ciò che il server ha corretto, ciò che il client ha eseguito.
+SFT sul solo esito corretto può insegnare male se il contesto fornito non conteneva le prove necessarie.
+DPO su output filtrati può premiare il filtro, non il modello; registrare la trasformazione.
+
+Le nuove regressioni P01–P09 entrano nel development set; dopo averle studiate non sono più blind holdout.
+Creare famiglie analoghe mai usate nella progettazione e split per causa/documento/origine, non per singola frase.
+Nove documenti privati già disponibili non sono nove coppie gold né nove prove statisticamente indipendenti.
+
+Reward proposto, in ordine:
+1) integrità e autorizzazione dell'azione; nessun effetto fuori incarico;
+2) correttezza dei fatti/materiali e delle citazioni rispetto a fonti/ruoli/versioni;
+3) completamento del compito e artefatto realmente prodotto;
+4) chiarezza e costo, soltanto fra risultati ammissibili.
+
+Non sommare il numero di citazioni o di tool call come proxy del merito.
+Penalizzare l'omissione e l'astensione ingiustificata, altrimenti “non posso rispondere” vince sempre.
+Il sistema deve poter dichiarare esito incerto, conflitto o fonte mancante senza inventare una soluzione.
+
+Test avversariali del reward: negazione quasi identica, pagina sbagliata con numero presente altrove,
+norma corretta alla data sbagliata, card falsa con collegamento autentico, output troncato, ricevuta simulata.
+Aggiungere mutazioni di soggetto/ruolo, strategia non eseguita, risultato duplicato e messaggio inviato dopo timeout.
+
+semantic_judge.py distingue label, citazione e instabilità: preservare quei segnali.
+La sua accuracy è calcolata sulle label valide; per decisioni operative riportare anche errori/totale e bad_quotes.
+Non promuovere un judge sul solo valore di accuracy condizionato alla riuscita della chiamata.
+
+8. ESPERIMENTI CHE ATTRIBUISCONO LA CAUSA DEL MIGLIORAMENTO
+
+Esperimento A — Contratti a pesi fissi.
+Stessi input e candidati sintetici, cambiano soltanto trasformazioni/validator.
+Obiettivo: eliminare P01–P09 senza aumento dei falsi blocchi su citazioni/importi/azioni legittime.
+
+Esperimento B — “Evidenza ideale” prima di fine tuning.
+Fornire manualmente i passi decisivi, completi e temporalmente corretti al modello corrente.
+Se il risultato migliora molto rispetto al retrieval attuale, la priorità è RAG e selezione; non inferire percentuali ora.
+
+Esperimento C — “Generatore ideale” per diagnosticare la pipeline.
+Consegnare una risposta gold a controlli/esecutore/client e verificare che passi, mantenga le fonti e produca l'artefatto.
+Se fallisce, addestrare un modello più capace non risolve la barriera applicativa.
+
+Esperimento D — RAG candidata con stesso modello e stesso budget.
+Confrontare esatto+BM25, aggiunta dense, aggiunta reranker, aggiunta espansione e tempo.
+Misurare retrieval e task finale separatamente, includendo query fuori copertura.
+
+Esperimento E — SFT con stessa RAG qualificata.
+Baseline e adapter sugli stessi casi indipendenti; template/runtime identici ove tecnicamente possibile.
+Poi confrontare quantizzazioni del medesimo checkpoint per isolare la perdita introdotta dalla compressione.
+
+Esperimento F — Politica adattiva del costo.
+Lookup deterministico, risposta breve, estrazione strutturata o approfondimento in base al tipo di problema.
+La decisione usa incertezza osservabile delle fonti e risultati dei tool, non una “confidenza” inventata dal modello.
+
+Metriche obbligatorie:
+- esito per task e per famiglia, inclusi timeout/rifiuti/parziali;
+- fonte corretta, versione corretta, span corretto e attribuzione corretta come dimensioni separate;
+- recall dei passaggi decisivi e copertura delle questioni, non soltanto similarità;
+- precisione/recall dei gate su errori materiali e falsi blocchi;
+- minuti di revisione dell'avvocato, differenze nell'artefatto e adempimenti omessi;
+- p50/p95 per fase e per pratica, code, token, RAM/VRAM e throughput sotto carico.
+
+I target quantitativi del piano precedente restano proposte, non risultati ottenuti.
+Per “zero errori” riportare sempre n, indipendenza delle famiglie e incertezza statistica.
+Il confronto economico deve includere annotazione, mantenimento fonti e costo dei falsi blocchi.
+
+9. SEQUENZA RIVISTA, DIPENDENZE E PROVE DI ACCETTAZIONE
+
+Fase0 — Integrità prima dell'ampliamento; stima preliminare5–10giorni tecnici con revisore legale.
+T00A/C01: correggere guida lavoro e inventariare altre regole materiali nei playbook; owner legale+backend.
+Accettazione: formule obsolete assenti dal percorso contemporaneo; casi storici/condizionali revisionati.
+
+T00B/C02–C03–C07: contratto condiviso citazione/evidenza e presentazione separata; owner backend+client.
+Accettazione: negazioni, localizzatori e voce preservati attraverso tool, gate, card e rendering.
+Compatibilità: mantenere adattatore per client attuale, aggiornare protocollo e generazione solo se necessario.
+
+T00C/C04–C05: finalizzazione coerente per testo, card e output parziale; owner orchestrazione.
+Accettazione: importi/fatti non supportati intercettati in tutti i campi materiali; nessuna azione aggiunta da repair.
+Misurare false positive su bozza, ipotesi esplicita, richiesta condizionata e inferenza dichiarata.
+
+T00D/C06–C08: cache e contatore payload; owner runtime.
+Accettazione: secondo quesito non eredita proiezione incompatibile; budget cambia col system/schema effettivo.
+Benchmark: hit rate, latenza e recall su sequenze multi-turno.
+
+T00E/C09–C10: commit dei job e salute degli indici; owner ingestion/corpus.
+Accettazione: cancellazione non annullata da worker tardivo; canary FTS rileva indice mancante o stantio.
+Questi ticket possono essere separati; il numero di giorni è una stima, non una consegna garantita.
+
+T01 — Baseline riformulata.
+Aggiungere pipeline gold, counterfactual e benchmark per famiglia; mantenere regression/holdout separati.
+Artefatti: dataset manifest, versioni, validator report, dashboard costo per task valido.
+
+T02 — Registry delle fonti.
+Estendere catalog/build con fonte, diritti distinti, coverage attesa, frequenza, errori e cronologia acquisizione.
+Accettazione: tutte le righe del perimetro hanno origine/licenza/stato; 403/429 non classificati come assenza.
+
+T03 — Resolver temporale e adempimenti.
+Migrazione espansiva del corpus; lookup as_of con intervalli e applicabilità distinta; termini con regole versionate.
+Accettazione: set esperto su riforme/abrogazioni/transizioni; rollback dello snapshot senza perdita del raw.
+
+T04 — Jobs persistenti.
+Idempotenza per identità+versione, checkpoint, retry limitati, tombstone e commit atomico.
+Accettazione: crash/restart/delete/retry senza duplicazioni né riapparizioni; carico OCR separato dalla generazione.
+
+T05 — Retrieval ibrido.
+Interfaccia nel proprietario del recupero; lookup/BM25 preservati; embedding/reranker sperimentali.
+Accettazione: confronto per fonte/periodo/materia, ACL prima del ranking/cache, incremento netto sui casi difficili.
+
+T06 — Pacchetto evidenze e verificatore.
+Evolvere provenance/references/source_review; nessun secondo sistema parallelo di verità.
+Accettazione: ogni claim materiale risale a fonte/versione/unità; rendering non altera ciò che viene verificato.
+
+T07 — Template e strumenti.
+Evolvere playbooks/tools/terms e registry generato; template composto da struttura, condizioni, regole e fonti.
+Accettazione: un cambiamento normativo si corregge in un solo proprietario e invalida i template dipendenti.
+
+T08 — SFT.
+DatasetBuilder separato dal serving; mini-adapter end-to-end prima della raccolta massiva.
+Accettazione: miglioramento su holdout e invarianti preservate; niente regressioni su italiano/numeri/tool.
+
+T09 — Intento.
+Esperimento circoscritto dopo calibrazione; conservare fallback verso27B e casi difficili.
+Accettazione: soglie qualità/astensione/carico definite prima del test;270M storico non automaticamente riabilitato.
+
+T10 — DPO/RL.
+DPO con preferenze motivate; RL solo ambiente sandbox e validator qualificati.
+Accettazione: avversariali del reward superati; nessun invio reale; artefatto verificato con esecutore appropriato.
+
+T11 — Compressione.
+Quantizzazione controllata, poi eventuale pruning/distillazione; nessuna equivalenza “meno pesi=più veloce”.
+Accettazione: costo per task valido inferiore e regressioni entro soglie approvate, margine memoria misurato.
+
+T12 — Rilascio.
+Bundle immutabile modello/tokenizer/template/bias/policy/corpus/indice/client compatibile/eval report.
+Shadow→canary→rilascio, fallback e rollback dati/sorgenti distinti; evitare bootstrap generale distruttivo.
+
+La precedente stima8–12settimane riguardava un pilot verticale, non la copertura universale del diritto.
+Con Fase0 e dipendenze ora esplicite, va ricalibrata dopo baseline e scelta della prima materia.
+Impegno, costo GPU e calendario non sono determinabili con onestà dal solo numero27B.
+
+10. SCELTE MENO OVVIE CHE HANNO UNA GIUSTIFICAZIONE
+
+Prima togliere conoscenza materiale errata dai prompt, poi aggiungere fonti e training.
+Motivo: una regola sbagliata nel system può entrare in tutti gli esempi ed essere premiata dal verificatore.
+Prova contraria: se playbook versionato e fonti ideali non migliorano, cercare il deficit nel modello.
+
+Prima sfidare i verificatori con output intenzionalmente falsi, poi usarli come reward.
+Motivo: oggi citazioni quasi uguali, pagine perdute e strategie non verificate possono apparire conformi.
+Prova contraria: un validator che respinge tutto fallisce i controlli positivi e l'utilità per lo studio.
+
+Prima usare un generatore gold per collaudare la pipeline, poi confrontare modelli.
+Motivo: isola errori di normalizzazione, budget ed esecuzione dagli errori del linguaggio.
+Non è una simulazione della competenza di Qwen: è una prova del contratto dell'applicazione.
+
+Prima conservare struttura e provenance, poi comprimere il testo.
+Motivo: il numero di produzione può restare breve mentre la prova interna conserva pagina/span/hash.
+Comprimere indiscriminatamente le fonti elimina proprio le eccezioni su cui si gioca una pratica.
+
+Prima distillare compiti piccoli, poi considerare un modello legale più piccolo generale.
+Motivo: routing, classificazione, estrazione e ranking hanno obiettivi verificabili e costi circoscritti.
+Il beneficio va misurato sotto il carico reale: un servizio piccolo aggiuntivo può peggiorare la contesa.
+
+Prima scegliere una verticale ad alto volume dello studio, poi estendere materie e corpus.
+Motivo: diritti, fonti, formulari e metriche diventano controllabili; il valore emerge nei minuti di revisione.
+È una proposta di sequenza, non una scelta già concordata della materia.
+
+11. COSA RESTA DA MISURARE
+
+Frequenza reale dei nove casi, qualità del27B con evidenze ideali, qualità per materia e impatto sui revisori.
+VRAM/latenza di embedding o reranker co-residenti, costo100step QLoRA, compatibilità adapter dell'ibrido.
+Completezza temporale delle fonti acquisite, copertura dei formulari e affidabilità delle scansioni degradate.
+
+La disponibilità pubblica del nome di un modello non sostituisce il controllo del checkpoint effettivo.
+Un database pieno, un PDF esportabile e una suite verde sono condizioni utili, non prova di correttezza legale.
+Il risultato dell'audit è una diagnosi verificabile e un ordine di intervento, non un miglioramento già applicato.
+
+12. RIPRODUZIONE E ARTEFATTI
+
+Dalla radice:
+python docs/audit-qwen-rag-2026-11-04/probes.py
+python docs/audit-qwen-rag-2026-11-04/inventory.py
+Suite applicativa, dalla cartella paper_agent_server: python -m pytest -q.
+
+probes.py: input sintetici, modello fittizio dove necessario, nessuna rete/produzione, directory temporanee.
+probe-results.json: risultati osservati, scope e data; non etichette di correttezza attesa.
+coverage.json/read_ranges.json: perimetro e hash; source-map.json: simboli/import/call site sintattici.
+context-evidence.json: selezione risposte Sinapsi e verifica web; non una trascrizione completa.
+verification.json: verifiche documentali, sorgenti invariati e risultato della suite già eseguita.
+PIANO-QWEN-27B-RAG-LEGALE-2026-11-04.txt e relativo registro JSON: fonti, licenze, dataset e tecniche di base.
+
+Le linee richiamate fotografano questi hash: se il codice cambia, la posizione va riverificata.
+Le modifiche applicative rimangono lavoro futuro; non sono state introdotte correzioni opportunistiche durante l'audit.
+

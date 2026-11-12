@@ -1,0 +1,18 @@
+[
+  {
+    "file": "paper_agent/dist/daylex-windows-0.1.0-b14.zip",
+    "bytes": 61933221,
+    "sha256": "503ea498647eef2e9d9c3087af3990644d7b7dbb83f6f78c91feedb660d86605",
+    "entries": 5903,
+    "zipIntegrity": "pass",
+    "credentialFiles": []
+  },
+  {
+    "file": "paper_agent/dist/Daylex-mac-0.1.0-b14.zip",
+    "bytes": 1155933,
+    "sha256": "ef18bc8ecb23a149c7e3346b770381ad82a1498db9c4b26167201672e1899fb1",
+    "entries": 172,
+    "zipIntegrity": "pass",
+    "credentialFiles": []
+  }
+]

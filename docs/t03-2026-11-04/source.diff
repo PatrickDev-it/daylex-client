@@ -1,0 +1,1135 @@
+--- before/admission.py
++++ after/admission.py
+@@ -278,11 +278,8 @@
+ 
+     async def _plan(self, draft: _Draft, messages: list[dict[str, Any]], tokens: int, request: dict[str, Any]) -> Plan:
+         prompt, conversation, notices = draft.prompt, draft.conversation, draft.notices
+-        # The checks treat the server-computed deadlines as given, like the user's own dates.
++        # A conditional calculation is shown with its assumptions; it is not a verified case fact.
+         facts = "\n".join(p for p in (prompt, terms.computed(prompt, notices, draft.today)) if p)
+-        # The deadline of the case, from this request or an earlier one ("verifica le citazioni" two turns
+-        # after the facts): the document keeps it, unless the lawyer says the judge set another term.
+-        due = terms.computed_deadline(prompt, notices, draft.today) or terms.computed_deadline(conversation, notices)
+         asked = request_text(prompt)
+         cards = draft.cards or (await asyncio.to_thread(self.store.cards, draft.session_id) if draft.fascicolo else [])
+         return Plan(
+@@ -291,7 +288,8 @@
+             trimmed=draft.trimmed, degraded=tuple(draft.degraded), playbooks=draft.playbooks, prompt=facts,
+             request=prompt, document=draft.document,
+             today=draft.today, sources=draft.sources,
+-            deadlines=(due,) if due and not terms.TERM_SET_BY_JUDGE.search(conversation) else (),
++            # A default/conditional calculation is not a verified fact that can veto the lawyer's edits.
++            deadlines=(),
+             asked=None if asked == prompt else asked, evidence=draft.evidence, passages=draft.passages,
+             case_evidence=("\n".join(e.text for e in consultation_evidence(
+                 draft.passages, {c["index"]: c["name"] for c in cards}, frozenset(), draft.cited, attachment=True,
+--- before/analysis.py
++++ after/analysis.py
+@@ -94,7 +94,7 @@
+ 
+ 
+ def cited_norms(library: Library | None, text: str, origins: dict[tuple[str, str], str],
+-                explained: set[str] | frozenset[str] = frozenset()) -> list[Norm]:
++                explained: set[str] | frozenset[str] = frozenset(), as_of: str | None = None) -> list[Norm]:
+     """The articles the text cites that the library holds, in order, at most MAX_NORMS, without the ones the
+     conversation already explained."""
+     if library is None or not library.available or not text:
+@@ -102,7 +102,7 @@
+     norms: list[Norm] = []
+     seen: set[tuple[str, str]] = set()
+     for citation in library.citations(text):
+-        article = library.article(citation.act, citation.num)
++        article = library.article(citation.act, citation.num, as_of)
+         if article is None or (article.act, article.num) in seen or article.citation in explained:
+             continue
+         seen.add((article.act, article.num))
+@@ -112,13 +112,13 @@
+     return norms
+ 
+ 
+-def alternatives(library: Library, sources: str, cited: list[Norm]) -> list[Article]:
++def alternatives(library: Library, sources: str, cited: list[Norm], as_of: str | None = None) -> list[Article]:
+     """Neighbouring norms the answer did not use: the other verified sources of the request. Not a fresh search:
+     the words of a question find the procedura penale as readily as the norm next door."""
+     taken = {(n.article.act, n.article.num) for n in cited}
+     acts = {n.article.act for n in cited}  # the same code: a norm of the c.p.p. is no alternative to the c.c.
+     out: list[Article] = []
+-    for article in (library.article(c.act, c.num) for c in library.citations(sources)):
++    for article in (library.article(c.act, c.num, as_of) for c in library.citations(sources)):
+         if article is not None and article.act in acts and (article.act, article.num) not in taken:
+             taken.add((article.act, article.num))
+             out.append(article)
+@@ -200,7 +200,7 @@
+         parts.append(f"RISPOSTA DATA:\n{_clip(reply, _WRITTEN_CHARS)}")
+     if written.strip():
+         parts.append(f"TESTO SCRITTO NEL DOCUMENTO:\n{_clip(written, _WRITTEN_CHARS)}")
+-    parts.append("NORME DA SPIEGARE (testo ufficiale vigente):\n" + "\n\n".join(_article_block(n.article)
++    parts.append("NORME DA SPIEGARE (copie ufficiali; applicabilità e transitori da verificare):\n" + "\n\n".join(_article_block(n.article)
+                                                                                 for n in norms))
+     if others:
+         parts.append("NORME VICINE NON USATE:\n" + "\n\n".join(_article_block(a, _NEIGHBOUR_CHARS) for a in others))
+@@ -384,7 +384,8 @@
+     material_text = "\n".join(p[3] for p in pages)
+     cited = [(c.act, c.num) for c in library.citations(prompt)] if library is not None and library.available else []
+     return router.sources_for(library, "", material_text,
+-                              [*cited, *router.topic_anchors(prompt), *router.topic_anchors(material_text)])
++                              [*cited, *router.topic_anchors(prompt), *router.topic_anchors(material_text)],
++                              conversation=prompt)
+ 
+ 
+ def analysis_messages(prompt: str, pages: list[Page], sources: str, total_docs: int,
+--- before/app.py
++++ after/app.py
+@@ -29,6 +29,7 @@
+ 
+ from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Query, Request
+ from fastapi.responses import JSONResponse, Response, StreamingResponse
++from pydantic import Field
+ from starlette.datastructures import Headers
+ from starlette.types import ASGIApp, Message, Receive, Scope, Send
+ 
+@@ -41,6 +42,8 @@
+ from .fascicolo import AttachmentError, Store
+ from .ingestion import IngestionBusy
+ from .legal.library import Library
++from .legal.obligations import Obligation, StrictModel, evaluate
++from .legal.temporal import resolve
+ from .llm import LlmClient, model_server_props
+ from .protocol import (
+     ATTACHMENTS_PATH,
+@@ -243,6 +246,39 @@
+ router = APIRouter()
+ 
+ 
++class LegalResolution(StrictModel):
++    act: str = Field(min_length=1, max_length=100)
++    num: str = Field(min_length=1, max_length=40)
++    as_of: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
++
++
++@router.post("/v1/legal/resolve", dependencies=[Depends(caller)])
++def legal_resolve(body: LegalResolution, request: Request) -> dict:
++    if not _runs(request).library.available:
++        raise HTTPException(503, "Fonti normative non disponibili")
++    try:
++        return resolve(_runs(request).library, body.act, body.num, body.as_of)
++    except ValueError as exc:
++        raise HTTPException(422, str(exc)) from exc
++
++
++@router.post("/v1/legal/obligations/evaluate", dependencies=[Depends(caller)])
++def legal_obligation(body: Obligation, request: Request) -> dict:
++    if not _runs(request).library.available:
++        raise HTTPException(503, "Fonti normative non disponibili")
++    try:
++        return evaluate(_runs(request).library, body)
++    except ValueError as exc:
++        raise HTTPException(422, str(exc)) from exc
++
++
++@router.get("/v1/legal/schema", dependencies=[Depends(caller)])
++def legal_schema() -> dict:
++    return {"schema": 1, "resolve": LegalResolution.model_json_schema(),
++            "obligation": Obligation.model_json_schema(), "legal_qualification": False,
++            "scope": "motore comune a tutte le aree; regole dichiarate, non catalogo specialistico completo"}
++
++
+ @router.get(HEALTH_PATH)
+ async def health(request: Request) -> dict[str, Any]:
+     settings = _settings(request)
+--- before/dispatch.py
++++ after/dispatch.py
+@@ -18,7 +18,7 @@
+ from .document_review import DocumentReview
+ from .fascicolo import Store, as_productions
+ from .gates import IDLE, GateCall, Kind, Parsed, Refusal, final_refusal, first_refusal, parse_arguments
+-from .legal import router
++from .legal import router, temporal
+ from .legal.citations import UNVERIFIED
+ from .legal.library import Library
+ from .llm import Completion
+@@ -188,8 +188,10 @@
+                         supplied.setdefault(evidence.document, set()).add(evidence.page)
+                 return await asyncio.to_thread(self.store.coverage_tool, plan.session_id,
+                                                str(args.get("allegato") or ""), supplied)
++            explicit = str(args.get("data_vigenza") or "")
++            as_of = temporal.requested_date(plan.request, explicit) or temporal.requested_date(plan.conversation)
+             return await asyncio.to_thread(router.search, self.library, str(args.get("query", "")),
+-                                           str(args.get("fonte", "tutte")))
++                                           str(args.get("fonte", "tutte")), as_of or "")
+         except Exception:  # noqa: BLE001 - a broken library or case file must never end the run
+             return {"ok": False, "summary": "La consultazione non risponde: non citare ciò che non hai già."}
+ 
+--- before/legal/acquisition.py
++++ after/legal/acquisition.py
+@@ -14,10 +14,12 @@
+ from email.utils import parsedate_to_datetime
+ from xml.etree import ElementTree as ET
+ 
+-from .build import _codici, clean
++from .build import _codici, _split_heading, clean
+ from .catalog import NUMBER_PATTERN, AcquisitionAct, num_key
+ from .jobs import Jobs, RetryLater, canonical
+ from .registry import CELLAR, NORMATTIVA_API, admitted
++from .temporal import iso
++from .temporal import validate as validate_version
+ 
+ 
+ def https(url: str) -> str:
+@@ -240,11 +242,61 @@
+             "validity_certified": False}
+ 
+ 
++def normattiva_article(jobs: Jobs, job: str, spec: dict) -> dict:
++    """One official article observation with source-reported textual validity, never inferred applicability."""
++    as_of, number = iso(spec["as_of"]), num_key(spec["num"])
++    urn = spec["urn"]
++    identity = re.fullmatch(r"urn:nir:stato:[a-z.]+:(\d{4})-(\d{2})-(\d{2});(\d+)(?::[1-9]\d*)?", urn)
++    if not identity or not re.fullmatch(NUMBER_PATTERN, number):
++        raise ValueError("unsupported article identity")
++    endpoint = NORMATTIVA_API + "/atto/dettaglio-atto-urn"
++    body, metadata = request(jobs, job, "normattiva-api", "article", endpoint,
++                             payload={"urn": urn + "~art" + number + "!vig=" + as_of})
++    response = json.loads(body)
++    data = response.get("data") or {}
++    article = data.get("atto") or {}
++    if data.get("lista") and spec.get("published_on"):
++        published = tuple(map(int, iso(spec["published_on"]).split("-")))
++        candidates = [a for a in data["lista"]
++                      if tuple(a.get(k) for k in ("annoGU", "meseGU", "giornoGU")) == published]
++        article = candidates[0] if len(candidates) == 1 else {}
++    if response.get("success") is not True or not article.get("articoloHtml"):
++        raise ValueError("missing or ambiguous official article")
++    fields = ("annoProvvedimento", "meseProvvedimento", "giornoProvvedimento", "numeroProvvedimento")
++    if tuple(article.get(f) for f in fields) != tuple(map(int, identity.groups())):
++        raise ValueError("official act identity differs")
++    label, rubrica, text = _split_heading(clean(re.sub(r"<[^>]+>", "\n", article["articoloHtml"])))
++    if num_key(label) != number:
++        raise ValueError("official article number differs")
++
++    def stamp(value: str) -> str:
++        return iso(f"{value[:4]}-{value[4:6]}-{value[6:8]}")
++
++    end = article.get("articoloDataFineVigenza")
++    r = validate_version({"schema": 1, "act": spec["key"], "num": number, "label": label, "rubrica": rubrica,
++                          "title": article["titolo"], "urn": urn, "text": text, "as_of": as_of,
++                          "valid_from": stamp(article["articoloDataInizioVigenza"]),
++                          "valid_to": stamp(end) if end and end != "99999999" else None,
++                          "checked_on": metadata["retrieved_at"][:10], "retrieved_at": metadata["retrieved_at"],
++                          "source": "normattiva-api", "endpoint": endpoint,
++                          "source_sha256": hashlib.sha256(body).hexdigest(),
++                          "text_sha256": hashlib.sha256(text.encode()).hexdigest()})
++    return {"acts": [], "versions": [r], "version": as_of, "temporal_kind": "article_interval"}
++
++
+ def acquire(jobs: Jobs, job: str, source: str, spec: dict) -> dict:
+-    result = normattiva(jobs, job, source, spec) if source == "normattiva-export" else cellar(jobs, job, source, spec)
++    if source == "normattiva-api" and spec.get("mode") == "article":
++        result = normattiva_article(jobs, job, spec)
++    elif source == "normattiva-export":
++        result = normattiva(jobs, job, source, spec)
++    elif source == "eu-cellar":
++        result = cellar(jobs, job, source, spec)
++    else:
++        raise ValueError("unsupported acquisition source/mode")
+     jobs.put(job, "parsed", canonical(result), {"source": source, "parser": spec["parser"]})
+     return {"key": spec["key"], "version": result["version"], "temporal_kind": result["temporal_kind"],
+-            "articles": sum(len(articles) for _, articles in result["acts"])}
++            "articles": sum(len(articles) for _, articles in result["acts"]),
++            "versions": len(result.get("versions", []))}
+ 
+ 
+ def specification(act: AcquisitionAct, as_of: str) -> dict:
+--- before/legal/build.py
++++ after/legal/build.py
+@@ -34,6 +34,7 @@
+ from .catalog import CODES, EXTRAS, FOLDER_KIND, NUMBER_PATTERN, SUFFIXES, Extra, num_key
+ from .jobs import digest, sync_dir
+ from .registry import CODICI_URL, CORTE_URL, NORMATTIVA_API, RAW_FILES, admitted, record
++from .temporal import install as install_versions
+ 
+ AKN = "{http://docs.oasis-open.org/legaldocml/ns/akn/3.0}"
+ USER_AGENT = "PaperAgent-legal-library/1 (+studio legale; open data)"
+@@ -305,6 +306,8 @@
+             db.execute("INSERT OR REPLACE INTO rulings(ecli,kind,number,year,decided,filed,judge,epigrafe,dispositivo,text) "
+                        "VALUES(:ecli,:kind,:number,:year,:decided,:filed,:judge,:epigrafe,:dispositivo,:text)", ruling)
+             counts["rulings"] += 1
++        history = raw / "temporal.json"
++        install_versions(db, json.loads(history.read_text(encoding="utf-8")) if history.exists() else [])
+         db.execute("INSERT INTO articles_fts(articles_fts) VALUES('rebuild')")
+         db.execute("INSERT INTO rulings_fts(rulings_fts) VALUES('rebuild')")
+         sources = raw / "sources.json"
+@@ -315,7 +318,8 @@
+         manifest = {name: digest(raw / name) for name in names}
+         metadata = {"built_at": datetime.now(UTC).isoformat(timespec="seconds"),
+                     "manifest": json.dumps(manifest), "counts": json.dumps(counts),
+-                    "source_registry": json.dumps(record())}
++                    "source_registry": json.dumps(record()), "temporal_schema": "1",
++                    "temporal_observations": str(db.execute("SELECT count(*) FROM legal_versions").fetchone()[0])}
+         if source_records:
+             metadata.update(source_records=json.dumps(source_records), release_id=source_records["release_id"])
+         for key, value in metadata.items():
+--- before/legal/calendars.py
++++ after/legal/calendars.py
+@@ -0,0 +1,55 @@
++"""Versioned date arithmetic. Selecting the applicable legal regime remains explicit."""
++from datetime import date, timedelta
++
++
++def _easter(year: int) -> date:
++    a, b, c = year % 19, year // 100, year % 100
++    d, e = divmod(b, 4)
++    f = (b + 8) // 25
++    g = (b - f + 1) // 3
++    h = (19 * a + b - d - g + 15) % 30
++    i, k = divmod(c, 4)
++    ell = (32 + 2 * e + 2 * i - h - k) % 7
++    m = (a + 11 * h + 22 * ell) // 451
++    month, day = divmod(h + ell - 7 * m + 114, 31)
++    return date(year, month, day + 1)
++
++
++_FIXED_HOLIDAYS = {(1, 1), (1, 6), (4, 25), (5, 1), (6, 2), (8, 15), (11, 1), (12, 8), (12, 25), (12, 26)}
++
++
++def _holiday(day: date) -> bool:
++    return (day.month, day.day) in _FIXED_HOLIDAYS or (day.year >= 2026 and (day.month, day.day) == (10, 4)) or day == _easter(day.year) + timedelta(days=1)
++
++
++def ferial_label(year: int) -> str:
++    return "1 agosto-15 settembre" if year < 2015 else "1-31 agosto"
++
++
++def ferial(day: date) -> bool:
++    # D.L.132/2014 art.16(3): the reduced period applies from 2015, not on textual amendment day.
++    return day.month == 8 or (day.year < 2015 and day.month == 9 and day.day <= 15)
++
++
++def civil_days(start: date, days: int, *, suspended: bool) -> tuple[date, dict]:
++    if start < date(2009, 7, 4):
++        raise ValueError("calendario anteriore al 04/07/2009: regime del sabato da qualificare")
++    if type(days) is not int or not 1 <= days <= 3660 or start.year > 9990:
++        raise ValueError("termine fuori dai limiti di calcolo")
++    current, counted, skipped = start, 0, 0
++    while counted < days:
++        current += timedelta(days=1)
++        if suspended and ferial(current):
++            skipped += 1
++        else:
++            counted += 1
++    unadjusted = current
++    while current.weekday() >= 5 or _holiday(current):
++        current += timedelta(days=1)
++    return current, {"policy": "civil_it_forward_days_v2", "start_excluded": True,
++                     "ferial": suspended, "suspended_days": skipped, "unadjusted": unadjusted.isoformat(),
++                     "roll_days": (current - unadjusted).days,
++                     "sources": ["art. 155 c.p.c.", "artt. 1 e 3 L. 742/1969", "art. 16, c.3 D.L. 132/2014",
++                                 "art. 58 L. 69/2009", "L. 260/1949", "L. 151/2025"],
++                     "limitations": "solo giorni in avanti; sospensioni straordinarie ed eccezioni da verificare"}
++
+--- before/legal/library.py
++++ after/legal/library.py
+@@ -49,6 +49,8 @@
+     text: str
+     vigenza: str
+     urn: str
++    as_of: str = ""
++    temporal_status: str = "snapshot"
+ 
+     @property
+     def citation(self) -> str:
+@@ -57,7 +59,7 @@
+ 
+     @property
+     def url(self) -> str:
+-        return article_url(self.urn, self.num)
++        return article_url(self.urn, self.num) + ("!vig=" + self.as_of if self.as_of else "")
+ 
+ 
+ @dataclass(frozen=True)
+@@ -177,7 +179,15 @@
+ 
+     # -- lookup ------------------------------------------------------------------------------
+ 
+-    def article(self, act: str, num: str) -> Article | None:
++    def article(self, act: str, num: str, as_of: str | None = None) -> Article | None:
++        if as_of is not None:
++            from .temporal import resolve
++            result = resolve(self, act, num, as_of)
++            if result["evidence"] is None:
++                return None
++            e = result["evidence"]
++            return Article(act, e["title"], num_key(num), e["label"], e["rubrica"], e["text"], as_of,
++                           e["urn"], as_of, result["status"])
+         row = self._db().execute(
+             "SELECT a.key, a.title, r.num, r.label, r.rubrica, r.text, a.vigenza, a.urn FROM articles r "
+             "JOIN acts a ON a.id = r.act_id WHERE a.key = ? AND r.num = ? LIMIT 1", (act, num_key(num))).fetchone()
+@@ -240,6 +250,10 @@
+     def stats(self) -> dict[str, str]:
+         return dict(self._db().execute("SELECT key, value FROM meta").fetchall())
+ 
++    def release_id(self) -> str | None:
++        row = self._db().execute("SELECT value FROM meta WHERE key='release_id'").fetchone()
++        return row[0] if row else None
++
+ 
+ # Words every request about law has: searched, they match every article.
+ _LEGAL_WORDS = frozenset("norma norme articolo articoli legge codice prevede previsto".split())
+--- before/legal/obligations.py
++++ after/legal/obligations.py
+@@ -0,0 +1,146 @@
++"""Evaluate declared obligations against immutable sources; never invent applicability or execution."""
++from __future__ import annotations
++
++import calendar
++import hashlib
++from datetime import date, timedelta
++from typing import Literal
++
++from pydantic import BaseModel, ConfigDict, Field
++
++from .calendars import civil_days
++from .jobs import canonical
++from .temporal import resolve
++
++
++class StrictModel(BaseModel):
++    model_config = ConfigDict(extra="forbid")
++
++
++class Fact(StrictModel):
++    value: str = Field(default="", max_length=1000)
++    status: Literal["confirmed", "unknown", "disputed"] = "unknown"
++    evidence: str = Field(default="", max_length=500)
++
++
++class Applicability(Fact):
++    decision: Literal["applies", "not_applies", "unknown"] = "unknown"
++
++
++class Reference(StrictModel):
++    act: str = Field(min_length=1, max_length=100)
++    num: str = Field(min_length=1, max_length=40)
++    as_of: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
++    text_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
++    paragraph: str = Field(min_length=1, max_length=120)
++    quote: str = Field(min_length=10, max_length=2000)
++
++
++class Rule(StrictModel):
++    id: str = Field(min_length=1, max_length=120)
++    version: str = Field(min_length=1, max_length=80)
++    description: str = Field(min_length=1, max_length=1000)
++    jurisdiction: str = Field(min_length=1, max_length=120)
++    amount: int = Field(ge=1, le=3660, strict=True)
++    unit: Literal["days", "months", "years"] = "days"
++    calendar: Literal["elapsed", "civil_it"] = "elapsed"
++    ferial: bool | None = None
++    references: list[Reference] = Field(min_length=1, max_length=12)
++
++
++class Trigger(StrictModel):
++    kind: Literal["notification", "filing", "document", "knowledge", "service", "event"]
++    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
++    status: Literal["confirmed", "unknown", "disputed"] = "unknown"
++    evidence: str = Field(default="", max_length=500)
++
++
++class Completion(StrictModel):
++    kind: Literal["none", "draft", "reminder", "receipt"] = "none"
++    reference: str = Field(default="", max_length=500)
++    sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
++
++
++class Obligation(StrictModel):
++    obligation_id: str = Field(min_length=1, max_length=120)
++    area: str = Field(min_length=1, max_length=100)
++    sector: str = Field(min_length=1, max_length=100)
++    prerequisite: Fact
++    obligated_party: Fact
++    applicability: Applicability
++    transition: Fact
++    exceptions: Fact
++    trigger: Trigger
++    rule: Rule
++    documents_required: list[str] = Field(default_factory=list, max_length=30)
++    responsible: str = Field(default="", max_length=200)
++    completion: Completion = Field(default_factory=Completion)
++
++
++def evaluate(library, request: Obligation) -> dict:
++    """Equal semantics in every area/sector. Facts and legal selection are explicitly caller supplied."""
++    data = request.model_dump()
++    input_hash = hashlib.sha256(canonical(data)).hexdigest()
++    blockers, citations = [], []
++    for name in ("prerequisite", "obligated_party", "applicability", "transition", "exceptions"):
++        fact = getattr(request, name)
++        if fact.status != "confirmed" or not fact.value.strip() or not fact.evidence.strip():
++            blockers.append(name + ": " + (fact.status if fact.status != "confirmed" else "missing_evidence"))
++    if request.trigger.status != "confirmed" or not request.trigger.evidence.strip():
++        blockers.append("trigger: " + request.trigger.status)
++    if request.applicability.decision != "applies":
++        blockers.append("applicability: " + request.applicability.decision)
++    for reference in request.rule.references:
++        resolved = resolve(library, reference.act, reference.num, reference.as_of)
++        e = resolved.get("evidence")
++        if resolved["status"] not in ("resolved", "repealed") or not e:
++            blockers.append("source: " + resolved["status"])
++            continue
++        if e["text_sha256"] != reference.text_sha256:
++            blockers.append("source: version_hash_mismatch")
++            continue
++        start = e["text"].find(reference.quote)
++        if start < 0 or e["text"].count(reference.quote) != 1:
++            blockers.append("source: quote_missing_or_ambiguous")
++            continue
++        citations.append({"act": reference.act, "num": reference.num, "as_of": reference.as_of,
++                          "version_id": e["id"], "source_sha256": e["source_sha256"],
++                          "text_sha256": e["text_sha256"], "url": e["url"], "status": resolved["status"],
++                          "paragraph_declared": reference.paragraph, "paragraph_verified": False,
++                          "span": {"start": start, "end": start + len(reference.quote), "unit": "unicode_codepoints"},
++                          "quote": reference.quote, "entailment_verified": False})
++    due, calculation = None, None
++    # Invalid dates are input errors even when another fact is unknown.
++    start = date.fromisoformat(request.trigger.date)
++    rule = request.rule
++    if rule.calendar == "civil_it" and (rule.unit != "days" or rule.ferial is None):
++        blockers.append("calendar: civil_it requires days and explicit ferial policy")
++    if not blockers:
++        try:
++            if rule.calendar == "civil_it":
++                due_date, calculation = civil_days(start, rule.amount, suspended=rule.ferial)
++            elif rule.unit == "days":
++                due_date = start + timedelta(days=rule.amount)
++            else:
++                months = rule.amount * (12 if rule.unit == "years" else 1)
++                year, month = divmod(start.year * 12 + start.month - 1 + months, 12)
++                due_date = date(year, month + 1, min(start.day, calendar.monthrange(year, month + 1)[1]))
++            due = due_date.isoformat()
++            calculation = calculation or {"policy": "elapsed_calendar_v1", "start_excluded": True,
++                                           "roll_days": 0, "month_end": "clamp_to_last_day"}
++        except (ValueError, OverflowError):
++            blockers.append("calendar: unsupported date range or policy")
++    completion = "unproven"
++    if request.completion.kind == "receipt" and request.completion.reference and request.completion.sha256:
++        completion = "receipt_declared_unverified"
++    return {"schema": 1, "obligation_id": request.obligation_id, "area": request.area, "sector": request.sector,
++            "status": "blocked" if blockers else "calculated_conditional", "due_date": due,
++            "blockers": blockers, "calculation": calculation, "completion": completion,
++            "fulfilled": False, "input_sha256": input_hash, "rule_sha256": hashlib.sha256(canonical(data["rule"])).hexdigest(),
++            "rule_id": rule.id, "rule_version": rule.version, "trigger": data["trigger"],
++            "prerequisite": data["prerequisite"], "obligated_party": data["obligated_party"],
++            "applicability": data["applicability"], "transition": data["transition"], "exceptions": data["exceptions"],
++            "documents_required": request.documents_required, "responsible": request.responsible,
++            "citations": citations, "release_id": library.release_id(), "legal_qualification": False,
++            "note": "Calcolo sulla regola dichiarata: citazione letterale verificata, selezione giuridica e fatti "
++                    "non certificati. Bozza, promemoria o ricevuta dichiarata non provano l'adempimento."}
+--- before/legal/pipeline.py
++++ after/legal/pipeline.py
+@@ -48,7 +48,7 @@
+     identity = {"base_sha256": base_sha, "jobs": sorted(ids),
+                 "checkpoints": [(r["job"], r["name"], r["sha256"]) for r in checkpoints], "schema": 1,
+                 "builder": {name: digest(Path(__file__).with_name(name)) for name in
+-                            ("build.py", "catalog.py", "registry.py", "pipeline.py", "verify.py")}}
++                            ("build.py", "catalog.py", "registry.py", "pipeline.py", "verify.py", "temporal.py")}}
+     release = hashlib.sha256(canonical(identity)).hexdigest()
+     directory = jobs.root / "generations" / release
+     out = directory / "legal.sqlite"
+@@ -69,6 +69,8 @@
+                                     "retrieved_at": None, "base_built_at": baseline["built_at"],
+                                     "temporal_coverage": "legacy_snapshot_not_multiversion"})
+     extensions = {}
++    history = json.loads((base_raw / "temporal.json").read_text(encoding="utf-8")) \
++        if (base_raw / "temporal.json").exists() else []
+     if (base_raw / "extensions.json").exists():
+         extensions.update({a["key"]: (a, articles) for a, articles in
+                            json.loads((base_raw / "extensions.json").read_text())})
+@@ -76,7 +78,9 @@
+         parsed = jobs.get(job, "parsed")
+         if parsed is None:
+             raise ValueError("ready job without parsed checkpoint")
+-        extensions.update({a["key"]: (a, articles) for a, articles in json.loads(parsed[0])["acts"]})
++        result = json.loads(parsed[0])
++        extensions.update({a["key"]: (a, articles) for a, articles in result["acts"]})
++        history.extend(result.get("versions", []))
+     for item in checkpoints:
+         cached = jobs.get(item["job"], item["name"])  # verifies the immutable object's hash
+         name = f"responses/{item['job']}-{item['name']}.bin"
+@@ -87,6 +91,9 @@
+                            else "metadata"}
+     atomic_write(raw / "extensions.json", canonical(list(extensions.values())))
+     resources["extensions.json"] = {"role": "derived", "sha256": digest(raw / "extensions.json")}
++    history = [json.loads(value) for value in sorted({canonical(r) for r in history})]
++    atomic_write(raw / "temporal.json", canonical(history))
++    resources["temporal.json"] = {"role": "derived", "sha256": digest(raw / "temporal.json")}
+     sources = {"schema": 1, "release_id": release, "inputs": identity, "resources": resources,
+                "registry": record(), "jobs": [{"id": job, "spec": json.loads(rows[job]["spec"]),
+                                                 **json.loads(rows[job]["result"])} for job in sorted(ids)]}
+@@ -111,7 +118,8 @@
+                                 for role in ("document", "metadata", "derived", "legacy_snapshot")},
+             "uncovered_catalogue": [a.key for a in ACQUISITIONS if a.key not in present],
+             "universal_denominator": None, "universal_coverage": None,
+-            "historical_multiversion": False, "legal_qualification": False,
++            "historical_multiversion": checked["temporal_versions"] > 0,
++            "temporal_observations": checked["temporal_versions"], "legal_qualification": False,
+             "jobs": [{k: row[k] for k in ("id", "source", "status", "attempts", "next_at", "error")}
+                      for row in jobs.rows()] if jobs else []}
+ 
+@@ -158,6 +166,7 @@
+     parser.add_argument("command", choices=("run", "status", "stage", "publish", "retry"))
+     parser.add_argument("--state", type=Path, required=True)
+     parser.add_argument("--as-of")
++    parser.add_argument("--plan", type=Path, help="JSON list of explicit source/spec jobs, including historical articles")
+     parser.add_argument("--base", type=Path)
+     parser.add_argument("--base-raw", type=Path)
+     parser.add_argument("--out", type=Path)
+@@ -176,9 +185,13 @@
+                 candidate = args.state / "generations" / args.generation / "legal.sqlite"
+                 print(json.dumps(publish(jobs, candidate, args.out)))
+                 return
+-            if not args.as_of:
+-                parser.error("--as-of required")
+-            ids = {jobs.enqueue(act.source, specification(act, args.as_of)) for act in ACQUISITIONS}
++            if args.plan:
++                plan = json.loads(args.plan.read_text(encoding="utf-8"))
++                ids = {jobs.enqueue(row["source"], row["spec"]) for row in plan}
++            else:
++                if not args.as_of:
++                    parser.error("--as-of or --plan required")
++                ids = {jobs.enqueue(act.source, specification(act, args.as_of)) for act in ACQUISITIONS}
+             if args.command == "retry":
+                 with jobs.db:
+                     jobs.db.executemany("UPDATE jobs SET status='pending',next_at=0 WHERE id=? AND status='failed'",
+--- before/legal/router.py
++++ after/legal/router.py
+@@ -22,7 +22,7 @@
+ 
+ from ..language import not_italian
+ from ..rules import refusal
+-from . import terms, topics
++from . import temporal, terms, topics
+ from .citations import UNVERIFIABLE, UNVERIFIED
+ from .library import Article, Library, Ruling
+ 
+@@ -93,7 +93,9 @@
+ def article_head(article: Article, dated: bool = False) -> str:
+     """The "[citation - rubrica]" line an article's text is read under, with its vigenza date when `dated`."""
+     rubrica = f" - {article.rubrica}" if article.rubrica else ""
+-    vigenza = f" | testo vigente al {_date(article.vigenza)}" if dated and article.vigenza else ""
++    vigenza = f" | versione indicizzata al {_date(article.vigenza)}" if dated and article.vigenza else ""
++    if article.as_of:
++        vigenza = f" | versione al {article.as_of}; stato {article.temporal_status}; applicabilità da verificare"
+     return f"[{article.citation}{rubrica}{vigenza}]"
+ 
+ 
+@@ -122,6 +124,13 @@
+     turn stays in front of the model on the later ones, which recounted it from memory."""
+     if library is None or not library.available:
+         return ""
++    try:
++        as_of = temporal.requested_date(prompt) or temporal.requested_date(conversation)
++    except ValueError as exc:
++        return f"VIGENZA NON RISOLTA: {exc}. Non sostituire con norme attuali."
++    if as_of:
++        cited = [(c.act, c.num) for c in library.citations(document_text)]
++        return historical_sources(library, prompt, as_of, [*anchors, *cited])["summary"]
+     # Most wanted first, the budget cuts from the end: what the request names or is about, then the
+     # playbook's anchors, then search, and last what the document already cites (the model can read it there).
+     # Each entry is formatted once the count is known: a request touching many topics gets every norm,
+@@ -230,7 +239,22 @@
+     return "articolo non verificato nelle fonti disponibili, da controllare a mano"
+ 
+ 
+-def search(library: Library | None, query: str, fonte: str = "tutte") -> dict[str, Any]:
++def historical_sources(library: Library, query: str, as_of: str,
++                       anchors: list[tuple[str, str]] | None = None) -> dict[str, Any]:
++    targets = list(dict.fromkeys([*((c.act, c.num) for c in library.citations(query)), *(anchors or [])]))
++    results = [temporal.resolve(library, act, num, as_of) for act, num in targets[:8]]
++    if not results:
++        results = temporal.search(library, query, as_of)
++    header = (f"FONTI TEMPORALI al {as_of}. Copertura storica parziale; nessun fallback al testo attuale. "
++              + temporal.NOTE)
++    texts = _within(SEARCH_BUDGET - len(header), (temporal.render(r, 1200) for r in results))
++    if not texts:
++        texts = ["Nessuna versione pertinente verificata alla data richiesta; acquisire la fonte ufficiale."]
++    return {"ok": True, "as_of": as_of, "summary": header + "\n\n" + "\n\n".join(texts),
++            "resolutions": [{k: r[k] for k in ("act", "num", "status", "applicability")} for r in results]}
++
++
++def search(library: Library | None, query: str, fonte: str = "tutte", data_vigenza: str = "") -> dict[str, Any]:
+     """The `cerca_fonti` tool: an exact citation is looked up, anything else is searched."""
+     if library is None or not library.available:
+         return {"ok": False, "summary": "Le fonti verificate non sono disponibili su questo server: non citare "
+@@ -238,6 +262,12 @@
+     query = (query or "").strip()
+     if not query:
+         return {"ok": False, "summary": "query vuota: scrivi una citazione o le parole del tema."}
++    try:
++        as_of = temporal.requested_date(query, data_vigenza)
++    except ValueError as exc:
++        return {"ok": False, "summary": f"VIGENZA NON RISOLTA: {exc}. Non sostituire con norme attuali."}
++    if as_of:
++        return historical_sources(library, query, as_of)
+     texts: list[str] = []
+     missing: list[str] = []
+     for citation in library.citations(query):
+@@ -277,8 +307,8 @@
+ 
+ # The header of a source block copied into a document: "art. 642 c.p.c. - Esecuzione provvisoria | testo
+ # vigente al 25/09/2026" keeps only "art. 642 c.p.c.".
+-_SOURCE_HEADER = re.compile(r"[ \t]*-[ \t]*[^|\n\]\[]{1,160}?\|[ \t]*testo vigente al[ \t]*(?:\d{2}/\d{2}/\d{4}|\[[^\]]*\])"
+-                            r"|[ \t]*\|[ \t]*testo vigente al[ \t]*(?:\d{2}/\d{2}/\d{4}|\[[^\]]*\])", re.IGNORECASE)
++_SOURCE_HEADER = re.compile(r"[ \t]*-[ \t]*[^|\n\]\[]{1,160}?\|[ \t]*(?:testo vigente|versione indicizzata) al[ \t]*(?:\d{2}/\d{2}/\d{4}|\[[^\]]*\])"
++                            r"|[ \t]*\|[ \t]*(?:testo vigente|versione indicizzata) al[ \t]*(?:\d{2}/\d{2}/\d{4}|\[[^\]]*\])", re.IGNORECASE)
+ 
+ 
+ def strip_source_headers(text: str) -> str:
+--- before/legal/temporal.py
++++ after/legal/temporal.py
+@@ -0,0 +1,179 @@
++"""Immutable observations of legal text; textual validity is never case applicability."""
++from __future__ import annotations
++
++import hashlib
++import json
++import re
++import sqlite3
++from datetime import date
++
++from .catalog import num_key
++from .jobs import canonical
++from .registry import admitted, article_url
++
++SCHEMA = """
++CREATE TABLE legal_versions(id TEXT PRIMARY KEY, act TEXT NOT NULL, num TEXT NOT NULL,
++ valid_from TEXT NOT NULL, valid_to TEXT, checked_on TEXT NOT NULL, payload TEXT NOT NULL, text TEXT NOT NULL);
++CREATE INDEX legal_versions_lookup ON legal_versions(act,num,valid_from,valid_to);
++CREATE VIRTUAL TABLE legal_versions_fts USING fts5(text,content='legal_versions',content_rowid='rowid',
++ tokenize='unicode61 remove_diacritics 2');
++"""
++NOTE = "Vigenza del testo distinta dall'applicabilità al caso: verificare deroghe e disciplina transitoria."
++
++
++def iso(value: str) -> str:
++    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
++        raise ValueError("data richiesta in formato YYYY-MM-DD")
++    return date.fromisoformat(value).isoformat()
++
++
++def requested_date(text: str, explicit: str = "") -> str | None:
++    """Only explicit legal-time markers, never a notification or document date."""
++    marker = r"(?:vigente\s+(?:al|il)|vigenza\s+(?:al|del)|testo\s+(?:al|del)|normativa\s+(?:al|del))\s*"
++    values = []
++    for m in re.finditer(marker + r"(\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{4})\b", text, re.IGNORECASE):
++        raw = m[1]
++        values.append(iso(raw) if "-" in raw else date(*map(int, raw.split("/")[::-1])).isoformat())
++    if explicit:
++        values.append(iso(explicit))
++    if len(set(values)) > 1:
++        raise ValueError("più date di vigenza: risolvere separatamente ciascuna versione")
++    if not values and re.search(marker + r"\d|\b(?:testo\s+storico|normativa\s+storica)\b", text, re.IGNORECASE):
++        raise ValueError("indicare la data completa di vigenza")
++    return values[0] if values else None
++
++
++def validate(record: dict) -> dict:
++    """Validate one observation at both ingestion and release verification boundaries."""
++    r = dict(record)
++    if r.get("schema") != 1 or r.get("source") != "normattiva-api":
++        raise ValueError("unsupported temporal observation")
++    admitted(r["source"]).check_url(r["endpoint"])
++    for field in ("act", "title", "num", "label", "urn", "text", "retrieved_at"):
++        if not isinstance(r.get(field), str) or not r[field].strip():
++            raise ValueError(f"missing temporal {field}")
++    if not r["urn"].startswith("urn:nir:") or num_key(r["label"]) != r["num"]:
++        raise ValueError("temporal article identity differs")
++    for key in ("as_of", "valid_from", "checked_on"):
++        iso(r[key])
++    if r["valid_to"] is not None:
++        iso(r["valid_to"])
++    if not r["valid_from"] <= r["as_of"] <= min(r["valid_to"] or r["checked_on"], r["checked_on"]):
++        raise ValueError("source interval does not cover requested date")
++    if r["retrieved_at"][:10] != r["checked_on"]:
++        raise ValueError("observation timestamp differs")
++    if not re.fullmatch(r"[a-f0-9]{64}", r["source_sha256"]):
++        raise ValueError("missing original digest")
++    if r["text_sha256"] != hashlib.sha256(r["text"].encode()).hexdigest():
++        raise ValueError("temporal text digest differs")
++    return r
++
++
++def install(db: sqlite3.Connection, records: list[dict]) -> None:
++    db.executescript(SCHEMA)
++    for item in records:
++        r = validate(item)
++        encoded = canonical(r)
++        identity = hashlib.sha256(encoded).hexdigest()
++        db.execute("INSERT OR IGNORE INTO legal_versions VALUES(?,?,?,?,?,?,?,?)",
++                   (identity, r["act"], r["num"], r["valid_from"], r["valid_to"], r["checked_on"],
++                    encoded.decode(), r["text"]))
++    db.execute("INSERT INTO legal_versions_fts(legal_versions_fts) VALUES('rebuild')")
++
++
++def verify_versions(db: sqlite3.Connection, resources: dict) -> int:
++    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='legal_versions'").fetchone():
++        return 0
++    original_hashes = {r.get("sha256") for r in resources.values() if r.get("source") == "normattiva-api"
++                       and r.get("role") != "derived"}
++    count = 0
++    for identity, act, num, start, end, checked, payload, text in db.execute("SELECT * FROM legal_versions"):
++        r = validate(json.loads(payload))
++        if (identity != hashlib.sha256(canonical(r)).hexdigest() or text != r["text"]
++                or (act, num, start, end, checked) != (r["act"], r["num"], r["valid_from"],
++                                                     r["valid_to"], r["checked_on"])):
++            raise ValueError("temporal index differs from observation")
++        if r["source_sha256"] not in original_hashes:
++            raise ValueError("temporal original absent from manifest")
++        count += 1
++    db.execute("INSERT INTO legal_versions_fts(legal_versions_fts,rank) VALUES('integrity-check',1)")
++    db.rollback()
++    return count
++
++
++def resolve(library, act: str, num: str, as_of: str | None = None) -> dict:
++    """No latest-version fallback for an uncovered, conflicting or future date."""
++    if as_of is not None:
++        iso(as_of)
++    result = {"schema": 1, "act": act, "num": num_key(num), "as_of": as_of,
++              "status": "unknown", "applicability": "unknown", "note": NOTE, "evidence": None,
++              "release_id": library.release_id()}
++    if not as_of:
++        article = library.article(act, num)
++        if article:
++            result.update(status="snapshot", evidence={"text": article.text, "label": article.label,
++                          "title": article.title, "rubrica": article.rubrica, "urn": article.urn,
++                          "snapshot_date": article.vigenza or None, "url": article.url,
++                          "text_sha256": hashlib.sha256(article.text.encode()).hexdigest(),
++                          "valid_from": None, "valid_to": None})
++        return result
++    db = library._db()
++    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='legal_versions'").fetchone():
++        return result
++    rows = db.execute("SELECT id,payload FROM legal_versions WHERE act=? AND num=? AND valid_from<=? "
++                      "AND (valid_to IS NULL OR valid_to>=?) AND checked_on>=? ORDER BY checked_on DESC,id",
++                      (act, num_key(num), as_of, as_of, as_of)).fetchall()
++    observations = [(key, json.loads(payload)) for key, payload in rows]
++    if len({r["text_sha256"] for _, r in observations}) > 1:
++        return {**result, "status": "conflict", "candidates": [k for k, _ in observations]}
++    if observations:
++        key, r = observations[0]
++        url = article_url(r["urn"], r["num"]) + "!vig=" + as_of
++        # A repeal marker is a text observation, not proof that no transitional use remains.
++        repealed = bool(re.match(r"\s*(?:ARTICOLO|PROVVEDIMENTO|Art\.)[^\n]{0,40}\bABROGATO\b|\s*ABROGATO\b",
++                                 r["text"], re.IGNORECASE))
++        result.update(status="repealed" if repealed else "resolved", evidence={**r, "id": key, "url": url})
++    return result
++
++
++def search(library, query: str, as_of: str, limit: int = 4) -> list[dict]:
++    from .library import legal_query
++
++    iso(as_of)
++    db = library._db()
++    match = legal_query(query)
++    if not match or not db.execute("SELECT 1 FROM sqlite_master WHERE name='legal_versions'").fetchone():
++        return []
++    rows = db.execute("SELECT v.act,v.num FROM legal_versions_fts f JOIN legal_versions v ON v.rowid=f.rowid "
++                      "WHERE legal_versions_fts MATCH ? AND v.valid_from<=? "
++                      "AND (v.valid_to IS NULL OR v.valid_to>=?) AND v.checked_on>=? "
++                      "ORDER BY bm25(legal_versions_fts),v.id", (match, as_of, as_of, as_of))
++    out, seen = [], set()
++    for act, num in rows:
++        if (act, num) not in seen:
++            seen.add((act, num))
++            result = resolve(library, act, num, as_of)
++            if result["status"] == "resolved":
++                out.append(result)
++                if len(out) == limit:
++                    break
++    return out
++
++
++def render(result: dict, limit: int = 1800) -> str:
++    head = f"art. {result['num']} {result['act']}"
++    evidence = result.get("evidence")
++    if evidence is None:
++        return (f"{head}: vigenza al {result['as_of']} {result['status']}; non usare il testo attuale. "
++                "Per dichiarare la lacuna usa questa frase senza attribuire contenuti alla norma: "
++                + unavailable_statement(result["act"], result["num"], result["as_of"]))
++    status = "testo abrogato; possibile uso solo con disciplina transitoria verificata" if result["status"] == "repealed" \
++        else "versione del testo verificata"
++    return (f"[{head} | al {result['as_of']} | {status}]\n{evidence['text'][:limit]}\n"
++            f"Fonte: {evidence['url']} | SHA256 {evidence['text_sha256']}\n{NOTE}")
++
++
++def unavailable_statement(act: str, num: str, as_of: str) -> str:
++    """A narrow, deterministic acknowledgement that the provenance gate can verify without legal text."""
++    return (f"La versione dell'art. {num_key(num)} {act} al {date.fromisoformat(as_of):%d/%m/%Y} "
++            "non è verificata nelle fonti disponibili.")
+--- before/legal/terms.py
++++ after/legal/terms.py
+@@ -3,7 +3,7 @@
+ 
+ Rules applied:
+ - the day of notification is not counted (art. 155, primo comma, c.p.c.);
+-- terms are suspended from 1 to 31 August (L. 742/1969, art. 1) - not for labour cases, said in the note;
++- the versioned calendar owns ferial suspension and public holidays; applicability remains conditional;
+ - a deadline falling on a Sunday, a Saturday or a public holiday moves to the next working day
+   (art. 155, quarto e quinto comma, c.p.c.).
+ """
+@@ -17,6 +17,7 @@
+ from ..dates import DATE as _DATE
+ from ..dates import parse_date as _parse
+ from ..textmatch import sentence_spans
++from .calendars import civil_days, ferial_label
+ from .constants import OPPOSIZIONE_DI_GIORNI, OPPOSIZIONE_DI_MAX_GIORNI, OPPOSIZIONE_DI_MIN_GIORNI
+ 
+ _NOTIFIED = re.compile(r"notific\w*", re.IGNORECASE)
+@@ -38,37 +39,9 @@
+     return datetime.now(ROME).strftime("%d/%m/%Y")
+ 
+ 
+-def _easter(year: int) -> date:
+-    a, b, c = year % 19, year // 100, year % 100
+-    d, e = divmod(b, 4)
+-    f = (b + 8) // 25
+-    g = (b - f + 1) // 3
+-    h = (19 * a + b - d - g + 15) % 30
+-    i, k = divmod(c, 4)
+-    ell = (32 + 2 * e + 2 * i - h - k) % 7
+-    m = (a + 11 * h + 22 * ell) // 451
+-    month, day = divmod(h + ell - 7 * m + 114, 31)
+-    return date(year, month, day + 1)
+-
+-
+-_FIXED_HOLIDAYS = {(1, 1), (1, 6), (4, 25), (5, 1), (6, 2), (8, 15), (11, 1), (12, 8), (12, 25), (12, 26)}
+-
+-
+-def _holiday(day: date) -> bool:
+-    return (day.month, day.day) in _FIXED_HOLIDAYS or day == _easter(day.year) + timedelta(days=1)
+-
+-
+ def deadline(start: date, days: int, august: bool = False) -> date:
+-    """`days` days from `start`, skipping 1-31 August unless `august` counts it (labour cases), moved past Saturdays,
+-    Sundays and holidays."""
+-    current, counted = start, 0
+-    while counted < days:
+-        current += timedelta(days=1)
+-        if august or current.month != 8:
+-            counted += 1
+-    while current.weekday() >= 5 or _holiday(current):
+-        current += timedelta(days=1)
+-    return current
++    """Ordinary civil forward-day calculation, conditional on its applicability."""
++    return civil_days(start, days, suspended=not august)[0]
+ 
+ 
+ MAX_DATES = 8
+@@ -280,12 +253,13 @@
+     written, due, labour = found
+     applied = ("Già applicata la proroga al primo giorno non festivo (art. 155 c.p.c.); nessuna sospensione feriale: "
+                "materia di lavoro (art. 3 L. 742/1969)." if labour else
+-               "Già applicate la sospensione feriale 1-31 agosto (L. 742/1969; non vale nelle cause di lavoro) e la "
++               f"Già applicate la sospensione feriale {ferial_label(due.year)} (L. 742/1969; non vale nelle cause di lavoro) e la "
+                "proroga al primo giorno non festivo (art. 155 c.p.c.).")
+     return (f"TERMINI CALCOLATI (dal server, non ricalcolarli): opposizione a decreto ingiuntivo, "
+             f"{OPPOSIZIONE_DI_GIORNI} giorni dalla "
+             f"notifica del {written} (art. 641 c.p.c.) - scadenza {due:%d/%m/%Y}. {applied} Il giudice può aver "
+-            f"ridotto o aumentato il termine nel decreto.")
++            f"ridotto o aumentato il termine nel decreto. Calcolo condizionato: verificare notifica, "
++            "regime applicabile, eccezioni e sospensioni straordinarie; non è prova di deposito o notifica.")
+ 
+ 
+ def computed_deadline(prompt: str, notices: str = "", today: str = "") -> date | None:
+@@ -297,11 +271,24 @@
+     """The notification date as written, the deadline and whether it is a labour case; None without a date."""
+     if not DI_OPPOSITION.search(prompt):
+         return None
+-    found = _notification_date(prompt, today) or (_notification_date(notices) if notices else None)
+-    if found is None:
++    if TERM_SET_BY_JUDGE.search(prompt + "\n" + notices):
++        return None
++    first = _notification_date(prompt, today)
++    attached = _notification_date(notices) if notices else None
++    if first and attached and first[0] != attached[0]:
++        return None
++    found = first or attached
++    candidates = {c[0] for m in _NOTIFIED.finditer(prompt + "\n" + notices)
++                  if (c := _notification_date((prompt + "\n" + notices)[m.start():m.end() + 80], today))}
++    if len(candidates) > 1:
++        return None
++    if found is None or found[0] < date(2009, 7, 4):
+         return None
+     labour = bool(_LABOUR.search(prompt) or (notices and _LABOUR.search(notices)))
+-    return found[1], deadline(found[0], OPPOSIZIONE_DI_GIORNI, august=labour), labour
++    try:
++        return found[1], deadline(found[0], OPPOSIZIONE_DI_GIORNI, august=labour), labour
++    except ValueError:
++        return None
+ 
+ 
+ # The lawyer says the decree set another term: the server's forty days give way to the judge's.
+--- before/legal/verify.py
++++ after/legal/verify.py
+@@ -11,6 +11,7 @@
+ 
+ from .jobs import digest
+ from .registry import RAW_FILES, RAW_SOURCES, admitted
++from .temporal import verify_versions
+ 
+ TABLES = ("acts", "articles", "rulings", "gaps", "articles_fts", "rulings_fts", "meta")
+ 
+@@ -49,6 +50,11 @@
+         db.rollback()  # the verifier never publishes changes to the snapshot
+         for source, in db.execute("SELECT DISTINCT source FROM acts"):
+             admitted(source)
++        versions = verify_versions(db, json.loads(meta.get("source_records", "{}" )).get("resources", {}))
++        if meta.get("temporal_schema") == "1" and (
++                not {"legal_versions", "legal_versions_fts"} <= tables
++                or versions != int(meta["temporal_observations"])):
++            raise ValueError("temporal schema/count differs from manifest")
+     manifest = json.loads(meta["manifest"])
+     source_records = json.loads(meta.get("source_records", "null"))
+     expected_files = ({*source_records["resources"], "sources.json"} if source_records else set(RAW_FILES))
+@@ -79,7 +85,7 @@
+                 raise ValueError(f"legal source hash mismatch: {name}")
+         if source_records and json.loads((raw / "sources.json").read_text()) != source_records:
+             raise ValueError("source records differ from original manifest")
+-    return {"built_at": built_at.isoformat(), "counts": counts, "manifest": manifest,
++    return {"built_at": built_at.isoformat(), "counts": counts, "manifest": manifest, "temporal_versions": versions,
+             "release_id": meta.get("release_id"), "source_records": source_records}
+ 
+ 
+--- before/pipeline.py
++++ after/pipeline.py
+@@ -22,6 +22,7 @@
+ from .checks import Call, writes, written_text
+ from .fascicolo import Store
+ from .legal.library import Library
++from .legal.temporal import requested_date
+ from .llm import LlmError
+ from .protocol import Component, Step
+ from .runstate import Run
+@@ -343,13 +344,14 @@
+             return
+         written = written_text(calls)
+         try:
++            as_of = requested_date(plan.request) or requested_date(plan.conversation)
+             origins = await asyncio.to_thread(analysis.origins, self.library, plan.prompt, plan.passages,
+                                               [a for p in plan.playbooks for a in p.anchors], plan.sources)
+             norms = await asyncio.to_thread(analysis.cited_norms, self.library, f"{reply}\n{written}", origins,
+-                                            analysis.explained_in(plan.history))
++                                            analysis.explained_in(plan.history) if not as_of else frozenset(), as_of)
+             if not norms:
+                 return
+-            others = await asyncio.to_thread(analysis.alternatives, self.library, plan.sources, norms)
++            others = await asyncio.to_thread(analysis.alternatives, self.library, plan.sources, norms, as_of)
+             messages = analysis.norms_messages(plan.prompt, reply, written, plan.passages, norms, others)
+             yield protocol.status(Step.NORMS, "Spiego le norme usate")
+             data: dict[str, Any] = {}
+--- before/provenance.py
++++ after/provenance.py
+@@ -159,7 +159,8 @@
+         refs.append(match[0])
+         return f"REFSRC{len(refs) - 1}TOKEN"
+ 
+-    protected = _PAGE.sub(protect, text)
++    # A period inside a literal quotation must not detach its closing quote and disable quote validation.
++    protected = _PAGE.sub(protect, _QUOTE.sub(protect, text))
+     return [re.sub(r"REFSRC(\d+)TOKEN", lambda m: refs[int(m[1])], sentence)
+             for sentence in sentences(protected)]
+ 
+@@ -357,7 +358,7 @@
+ 
+ def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...] = (),
+                     library: Library | None = None,
+-                    aliases: dict[str, int] | None = None) -> list[ClaimResult]:
++                    aliases: dict[str, int] | None = None, as_of: str | None = None) -> list[ClaimResult]:
+     """Validate explicit references and exact values; return UNKNOWN for semantic claims not decidable here."""
+     results: list[ClaimResult] = []
+     case_pages = tuple(p for p in pages if p.origin == Origin.CASE_DOCUMENT)
+@@ -399,7 +400,15 @@
+         legal_articles = []
+         if library is not None and library.available:
+             for citation in library.citations(clean):
+-                article = library.article(citation.act, citation.num)
++                article = library.article(citation.act, citation.num, as_of)
++                if as_of and article is None:
++                    from .legal.temporal import unavailable_statement
++                    acknowledgement = unavailable_statement(citation.act, citation.num, as_of)
++                    if claim.strip().rstrip('.') == acknowledgement.rstrip('.'):
++                        break
++                    problem = (f"versione storica non verificata: {citation.text}. "
++                               f"Non attribuirle contenuti. Puoi rispondere esattamente: {acknowledgement}")
++                    break
+                 if article is None and library.has_act(citation.act) and not library.unknown(citation.act, citation.num):
+                     problem = f"{citation.text} non presente nella Library"
+                     break
+@@ -407,6 +416,10 @@
+                     legal_articles.append(article)
+         if problem:
+             results.append(ClaimResult(claim, origin, ClaimStatus.UNSUPPORTED, problem))
++            continue
++
++        if as_of and library is not None and not legal_articles and library.citations(clean):
++            results.append(ClaimResult(claim, origin, ClaimStatus.UNKNOWN, "lacuna temporale dichiarata"))
+             continue
+ 
+         claim_legal = _ValueIndex.of("\n".join(a.text for a in legal_articles)) if legal_articles else legal_basis
+--- before/source_review.py
++++ after/source_review.py
+@@ -7,7 +7,16 @@
+ from .coverage import attests_full_review, verdict
+ from .fascicolo import Store
+ from .legal.library import Library
+-from .provenance import ClaimResult, consultation_evidence, needs_pages, page_evidence, validate_claims
++from .legal.temporal import requested_date
++from .provenance import (
++    ClaimResult,
++    ClaimStatus,
++    Origin,
++    consultation_evidence,
++    needs_pages,
++    page_evidence,
++    validate_claims,
++)
+ from .runstate import Plan, RunState, read_in_sources
+ 
+ 
+@@ -18,8 +27,15 @@
+         pages = await asyncio.to_thread(store.cited_pages, plan.session_id, text) if plan.doc_names else []
+         evidence = page_evidence(pages, plan.internal, plan.precedents, plan.ocr_docs,
+                                  scope=plan.session_id, source_ids=plan.source_ids)
++    try:
++        as_of = requested_date(plan.request) or requested_date(plan.conversation)
++    except ValueError as exc:
++        if library is not None and library.available and await asyncio.to_thread(library.citations, text):
++            return [ClaimResult(text, Origin.LEGAL_AUTHORITY, ClaimStatus.UNSUPPORTED,
++                                f"Data di vigenza da chiarire: {exc}")]
++        as_of, library = None, None
+     results = await asyncio.to_thread(validate_claims, text, read_in_sources(plan, state),
+-                                      evidence, library, plan.aliases)
++                                      evidence, library, plan.aliases, as_of)
+     if plan.doc_names:
+         initial = consultation_evidence(plan.passages, plan.doc_names, plan.internal, plan.precedents,
+                                         attachment=True, ocr=plan.ocr_docs,
+--- before/tools.py
++++ after/tools.py
+@@ -220,13 +220,15 @@
+     # Run by the server itself: the legal library of verified sources, and the case file.
+     Tool(
+         "cerca_fonti",
+-        "Cerca nelle fonti verificate (Normattiva: codici e leggi vigenti; Corte costituzionale). "
++        "Cerca nelle fonti ufficiali indicizzate (Normattiva, EUR-Lex, Corte costituzionale). "
+         "Usala prima di citare una norma o una sentenza che non è già tra le FONTI VERIFICATE del messaggio. "
+-        "query: una citazione (\"art. 1453 c.c.\") o le parole del tema (\"risoluzione per inadempimento\").",
++        "query: citazione o tema. Per quesiti storici specificare data_vigenza YYYY-MM-DD; "
++        "vigenza del testo non prova applicabilità al caso. Nessun fallback alle norme attuali se manca lo storico.",
+         _object(
+             {
+                 "query": {"type": "string"},
+                 "fonte": {"type": "string", "enum": ["norme", "corte_costituzionale", "tutte"]},
++                "data_vigenza": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+             },
+             ["query"],
+         ),

@@ -1,0 +1,3048 @@
+{
+  "purpose": "four_independent_holders_capacity_not_accuracy",
+  "gpu": [
+    {
+      "time": 1793906459.1493654,
+      "values": "13682, 16311, 0"
+    },
+    {
+      "time": 1793906460.1755211,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906461.2003922,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906462.2262387,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906463.2517216,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906464.2769992,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906465.3013318,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906466.3285909,
+      "values": "13682, 16311, 51"
+    },
+    {
+      "time": 1793906467.3539443,
+      "values": "13682, 16311, 49"
+    },
+    {
+      "time": 1793906468.3768806,
+      "values": "13682, 16311, 33"
+    },
+    {
+      "time": 1793906469.403384,
+      "values": "13682, 16311, 82"
+    },
+    {
+      "time": 1793906470.429847,
+      "values": "13682, 16311, 98"
+    },
+    {
+      "time": 1793906471.460327,
+      "values": "13682, 16311, 88"
+    },
+    {
+      "time": 1793906472.4870577,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906473.5122683,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906474.5382335,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906475.5634987,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906476.5893874,
+      "values": "13682, 16311, 98"
+    },
+    {
+      "time": 1793906477.6148262,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906478.639682,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906479.6688385,
+      "values": "13682, 16311, 96"
+    },
+    {
+      "time": 1793906480.6940718,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906481.719603,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906482.745043,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906483.7698963,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906484.7972214,
+      "values": "13682, 16311, 98"
+    },
+    {
+      "time": 1793906485.8225098,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906486.847492,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906487.872813,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906488.8979614,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906489.9234228,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906490.948766,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906491.973636,
+      "values": "13682, 16311, 43"
+    },
+    {
+      "time": 1793906492.9983306,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906494.0237381,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906495.049838,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906496.0749497,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906497.1009302,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906498.1257322,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906499.1510549,
+      "values": "13682, 16311, 87"
+    },
+    {
+      "time": 1793906500.1764843,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906501.2021327,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906502.2285295,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906503.2551918,
+      "values": "13682, 16311, 88"
+    },
+    {
+      "time": 1793906504.280417,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906505.3053296,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906506.3315833,
+      "values": "13682, 16311, 96"
+    },
+    {
+      "time": 1793906507.3564637,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906508.3809748,
+      "values": "13682, 16311, 87"
+    },
+    {
+      "time": 1793906509.405956,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906510.4316785,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906511.4577937,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906512.482083,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906513.506397,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906514.5306509,
+      "values": "13682, 16311, 99"
+    },
+    {
+      "time": 1793906515.5567815,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906516.5825949,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906517.6082888,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906518.6345236,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906519.6601691,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906520.68519,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906521.7101676,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906522.736493,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906523.7635117,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906524.7905369,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906525.8169386,
+      "values": "13682, 16311, 94"
+    },
+    {
+      "time": 1793906526.8436775,
+      "values": "13682, 16311, 95"
+    },
+    {
+      "time": 1793906527.86904,
+      "values": "13682, 16311, 95"
+    },
+    {
+      "time": 1793906528.8962605,
+      "values": "13682, 16311, 95"
+    },
+    {
+      "time": 1793906529.923233,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906530.952616,
+      "values": "13682, 16311, 40"
+    },
+    {
+      "time": 1793906531.9785323,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906533.0052261,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906534.0310485,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906535.0595582,
+      "values": "13682, 16311, 95"
+    },
+    {
+      "time": 1793906536.0857294,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906537.1118152,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906538.1382453,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906539.1646378,
+      "values": "13682, 16311, 95"
+    },
+    {
+      "time": 1793906540.191407,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906541.2187653,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906542.2460897,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906543.2727358,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906544.2978332,
+      "values": "13682, 16311, 79"
+    },
+    {
+      "time": 1793906545.3244312,
+      "values": "13682, 16311, 95"
+    },
+    {
+      "time": 1793906546.3515217,
+      "values": "13682, 16311, 96"
+    },
+    {
+      "time": 1793906547.3804405,
+      "values": "13682, 16311, 99"
+    },
+    {
+      "time": 1793906548.406622,
+      "values": "13682, 16311, 99"
+    },
+    {
+      "time": 1793906549.433707,
+      "values": "13682, 16311, 99"
+    },
+    {
+      "time": 1793906550.459854,
+      "values": "13682, 16311, 99"
+    },
+    {
+      "time": 1793906551.4879951,
+      "values": "13682, 16311, 99"
+    },
+    {
+      "time": 1793906552.5154338,
+      "values": "13682, 16311, 99"
+    },
+    {
+      "time": 1793906553.5421298,
+      "values": "13682, 16311, 99"
+    },
+    {
+      "time": 1793906554.5686822,
+      "values": "13682, 16311, 99"
+    },
+    {
+      "time": 1793906555.5956044,
+      "values": "13682, 16311, 99"
+    },
+    {
+      "time": 1793906556.6240067,
+      "values": "13682, 16311, 99"
+    },
+    {
+      "time": 1793906557.6541486,
+      "values": "13682, 16311, 99"
+    },
+    {
+      "time": 1793906558.68082,
+      "values": "13682, 16311, 99"
+    },
+    {
+      "time": 1793906559.7074203,
+      "values": "13682, 16311, 98"
+    },
+    {
+      "time": 1793906560.7348933,
+      "values": "13682, 16311, 99"
+    },
+    {
+      "time": 1793906561.7614212,
+      "values": "13682, 16311, 99"
+    },
+    {
+      "time": 1793906562.7883277,
+      "values": "13682, 16311, 99"
+    },
+    {
+      "time": 1793906563.8166354,
+      "values": "13682, 16311, 99"
+    },
+    {
+      "time": 1793906564.8436022,
+      "values": "13682, 16311, 99"
+    },
+    {
+      "time": 1793906565.8701866,
+      "values": "13682, 16311, 98"
+    },
+    {
+      "time": 1793906566.8964908,
+      "values": "13682, 16311, 99"
+    },
+    {
+      "time": 1793906567.9237802,
+      "values": "13682, 16311, 99"
+    }
+  ],
+  "document": {
+    "chars": 60000,
+    "sha256": "d413833dd9aa3afb5eb7a48d08f8b9a3b3f1cda21683e44405471847db24744b",
+    "origin": "public_normative_capacity_fixture_not_client_file"
+  },
+  "runs": [
+    {
+      "i": 0,
+      "holder": "rfc035-load-accepted-0",
+      "question": "Quale disposizione del codice civile definisce la locazione? Indica il riferimento in due frasi, senza modificare il documento.",
+      "status_code": 200,
+      "text": "La locazione è definita dall’art. 1571 c.c., che la qualifica come il contratto col quale una parte si obbliga a far godere all’altra una cosa mobile o immobile per un dato tempo, verso un determinato corrispettivo.\n\nIl riferimento è dunque l’art. 1571 del codice civile (nozione della locazione).",
+      "statuses": [
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "consult_sources",
+          "label": "Consulto le fonti",
+          "detail": "",
+          "quiet": false
+        },
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "norms",
+          "label": "Preparo i riferimenti normativi",
+          "detail": "",
+          "quiet": false
+        }
+      ],
+      "ui": [
+        {
+          "type": "ui",
+          "component": "norms",
+          "props": {
+            "title": "Norme utilizzate",
+            "norms": [
+              {
+                "ref": "art. 1571 c.c.",
+                "rubrica": "Nozione",
+                "act": "Codice civile",
+                "origin": "trovata cercando nel codice le parole della richiesta",
+                "summary": "La locazione è il contratto col quale una parte si obbliga a far godere all'altra una cosa mobile o immobile per un dato tempo, verso un determinato corrispettivo.",
+                "link": "La norma definisce la fattispecie contrattuale in astratto; non vi sono fatti specifici (date, importi o documenti) nel caso concreto forniti per verificare la presenza dei requisiti (godimento, tempo, corrispettivo), ma la richiesta è puramente definitoria.",
+                "why": "È l'unica norma che fornisce la nozione legale della locazione. Le norme vicine (lavoro, mandato, assicurazione) regolano rapporti giuridici diversi e non definiscono la locazione.",
+                "fit": "full",
+                "text": "La locazione e' il contratto col quale una parte si obbliga a far godere all'altra una cosa mobile o immobile per un dato tempo, verso un determinato corrispettivo.",
+                "vigenza": "2026-10-30",
+                "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art1571"
+              }
+            ],
+            "discarded": [
+              {
+                "ref": "art. 2103 c.c.",
+                "rubrica": "",
+                "reason": "Regola le mansioni del lavoratore subordinato, non la locazione di beni.",
+                "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art2103"
+              },
+              {
+                "ref": "art. 1727 c.c.",
+                "rubrica": "Rinunzia del mandatario",
+                "reason": "Disciplina la rinuncia al mandato, un rapporto di obbligazioni diverso dalla locazione.",
+                "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art1727"
+              },
+              {
+                "ref": "art. 1913 c.c.",
+                "rubrica": "Avviso all'assicuratore in caso di sinistro",
+                "reason": "Regola l'obbligo di avviso del sinistro nei contratti di assicurazione, estraneo alla materia locatizia.",
+                "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art1913"
+              }
+            ],
+            "digest": "[Norme spiegate: art. 1571 c.c.]\n- art. 1571 c.c.: La norma definisce la fattispecie contrattuale in astratto; non vi sono fatti specifici (date, importi o documenti) nel caso concreto forniti per verificare la presenza dei requisiti (godimento, tempo, corrispettivo), ma la richiesta è puramente definitoria."
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "reviewed_text_sha256": "5f2bc3625509119fec055bf2b5e1e9557183e32615f25a2e43da46e070f9972d",
+          "claims": [
+            {
+              "claim": "La locazione è definita dall’art. 1571 c.c., che la qualifica come il contratto col quale una parte si obbliga a far godere all’altra una cosa mobile o immobile per un dato tempo, verso un determinato corrispettivo.",
+              "status": "traceable",
+              "source_ids": [
+                "legal_authority:91b20011d61d61a438d2670681429f2c1a9e663ec61bdd3e07ec527bc6575a8d:fb72ff0d095843384a57f7710339ff5a00b71abe8837a19d48627f998d8b12e5"
+              ],
+              "citation_ids": [
+                "citation:a6f6583de29762366cf6161296716d2dff36b83b25eacea983d60281cb4f4a6a"
+              ],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "Il riferimento è dunque l’art. 1571 del codice civile (nozione della locazione).",
+              "status": "traceable",
+              "source_ids": [
+                "legal_authority:91b20011d61d61a438d2670681429f2c1a9e663ec61bdd3e07ec527bc6575a8d:fb72ff0d095843384a57f7710339ff5a00b71abe8837a19d48627f998d8b12e5"
+              ],
+              "citation_ids": [
+                "citation:a6f6583de29762366cf6161296716d2dff36b83b25eacea983d60281cb4f4a6a"
+              ],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            }
+          ],
+          "pack": {
+            "schema": 1,
+            "sources": [
+              {
+                "schema_version": 2,
+                "source_id": "request:45cd2d41ef5775d866b75553d352efa16704b18d21af19f4d1618b4e4f78e92f:0c0fca0a96ae6c116bc83bfe25cceb65a0921d78a81eddcfb40850847e0e2a03",
+                "origin": "request",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "0c0fca0a96ae6c116bc83bfe25cceb65a0921d78a81eddcfb40850847e0e2a03",
+                "text_span": {
+                  "start": 0,
+                  "end": 127,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": false,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "open_document:c353b827b155735d51204919fee281c1cfa6989e3d63fb7143c66771db14034d:0168bad80f0dccbdb5dd45953708afec25de22a116e4bcf31b0e39995a36fb4a",
+                "origin": "open_document",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "0168bad80f0dccbdb5dd45953708afec25de22a116e4bcf31b0e39995a36fb4a",
+                "text_span": {
+                  "start": 0,
+                  "end": 60066,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": false,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:b951a3c204387cdf406c3bd291e640bc78bb97a53c087276bed6aa6fcea8ce0f:4eb42b2e17fd86feb4f45728e1421ed8f0ba81989b331290fb2c675cbe2f323c",
+                "origin": "legal_authority",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "4eb42b2e17fd86feb4f45728e1421ed8f0ba81989b331290fb2c675cbe2f323c",
+                "text_span": {
+                  "start": 0,
+                  "end": 4854,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:b951a3c204387cdf406c3bd291e640bc78bb97a53c087276bed6aa6fcea8ce0f:5608854fe17ef7d2e9e42f3956ac61f404120feba4a8ad99f95d80655e00a4de",
+                "origin": "legal_authority",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "5608854fe17ef7d2e9e42f3956ac61f404120feba4a8ad99f95d80655e00a4de",
+                "text_span": {
+                  "start": 0,
+                  "end": 9205,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:91b20011d61d61a438d2670681429f2c1a9e663ec61bdd3e07ec527bc6575a8d:fb72ff0d095843384a57f7710339ff5a00b71abe8837a19d48627f998d8b12e5",
+                "origin": "legal_authority",
+                "name": "art. 1571 c.c.",
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "fb72ff0d095843384a57f7710339ff5a00b71abe8837a19d48627f998d8b12e5",
+                "text_span": {
+                  "start": 0,
+                  "end": 164,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "article_text",
+                "scope_bound": true,
+                "voice": "legislatore",
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              }
+            ],
+            "citations": [
+              {
+                "id": "citation:a6f6583de29762366cf6161296716d2dff36b83b25eacea983d60281cb4f4a6a",
+                "source_id": "legal_authority:91b20011d61d61a438d2670681429f2c1a9e663ec61bdd3e07ec527bc6575a8d:fb72ff0d095843384a57f7710339ff5a00b71abe8837a19d48627f998d8b12e5",
+                "start": 0,
+                "end": 164,
+                "quote": "La locazione e' il contratto col quale una parte si obbliga a far godere all'altra una cosa mobile o immobile per un dato tempo, verso un determinato corrispettivo.",
+                "unit": "unicode_code_point",
+                "source": {
+                  "schema_version": 2,
+                  "source_id": "legal_authority:91b20011d61d61a438d2670681429f2c1a9e663ec61bdd3e07ec527bc6575a8d:fb72ff0d095843384a57f7710339ff5a00b71abe8837a19d48627f998d8b12e5",
+                  "origin": "legal_authority",
+                  "name": "art. 1571 c.c.",
+                  "document": null,
+                  "page": null,
+                  "original_sha256": null,
+                  "text_sha256": "fb72ff0d095843384a57f7710339ff5a00b71abe8837a19d48627f998d8b12e5",
+                  "text_span": {
+                    "start": 0,
+                    "end": 164,
+                    "unit": "unicode_code_point"
+                  },
+                  "source_span": null,
+                  "unit_kind": "article_text",
+                  "scope_bound": true,
+                  "voice": "legislatore",
+                  "effective_on": null,
+                  "confidential": false,
+                  "verified_ingress": true,
+                  "uncertain_transcription": false,
+                  "semantic_verdict": null
+                },
+                "structural_verdict": "verified",
+                "semantic_verdict": "not_evaluated",
+                "applicability": "unknown",
+                "locator_kind": "article_text",
+                "page_span": null,
+                "original_byte_span": null
+              }
+            ],
+            "snapshot_sha256": "298588f37cdf2900997e64d87d81627b4bd6a839aac11ca76a685978a58244e8",
+            "legal_qualification": false
+          },
+          "legal_qualification": false
+        }
+      ],
+      "tools": [],
+      "errors": [],
+      "timeline": [
+        [
+          0.03,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          7.78,
+          {
+            "type": "status",
+            "kind": "consult_sources",
+            "label": "Consulto le fonti",
+            "detail": "",
+            "quiet": false
+          }
+        ],
+        [
+          12.46,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          52.94,
+          {
+            "type": "status",
+            "kind": "norms",
+            "label": "Preparo i riferimenti normativi",
+            "detail": "",
+            "quiet": false
+          }
+        ],
+        [
+          83.78,
+          {
+            "type": "ui",
+            "component": "norms",
+            "props": {
+              "title": "Norme utilizzate",
+              "norms": [
+                {
+                  "ref": "art. 1571 c.c.",
+                  "rubrica": "Nozione",
+                  "act": "Codice civile",
+                  "origin": "trovata cercando nel codice le parole della richiesta",
+                  "summary": "La locazione è il contratto col quale una parte si obbliga a far godere all'altra una cosa mobile o immobile per un dato tempo, verso un determinato corrispettivo.",
+                  "link": "La norma definisce la fattispecie contrattuale in astratto; non vi sono fatti specifici (date, importi o documenti) nel caso concreto forniti per verificare la presenza dei requisiti (godimento, tempo, corrispettivo), ma la richiesta è puramente definitoria.",
+                  "why": "È l'unica norma che fornisce la nozione legale della locazione. Le norme vicine (lavoro, mandato, assicurazione) regolano rapporti giuridici diversi e non definiscono la locazione.",
+                  "fit": "full",
+                  "text": "La locazione e' il contratto col quale una parte si obbliga a far godere all'altra una cosa mobile o immobile per un dato tempo, verso un determinato corrispettivo.",
+                  "vigenza": "2026-10-30",
+                  "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art1571"
+                }
+              ],
+              "discarded": [
+                {
+                  "ref": "art. 2103 c.c.",
+                  "rubrica": "",
+                  "reason": "Regola le mansioni del lavoratore subordinato, non la locazione di beni.",
+                  "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art2103"
+                },
+                {
+                  "ref": "art. 1727 c.c.",
+                  "rubrica": "Rinunzia del mandatario",
+                  "reason": "Disciplina la rinuncia al mandato, un rapporto di obbligazioni diverso dalla locazione.",
+                  "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art1727"
+                },
+                {
+                  "ref": "art. 1913 c.c.",
+                  "rubrica": "Avviso all'assicuratore in caso di sinistro",
+                  "reason": "Regola l'obbligo di avviso del sinistro nei contratti di assicurazione, estraneo alla materia locatizia.",
+                  "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art1913"
+                }
+              ],
+              "digest": "[Norme spiegate: art. 1571 c.c.]\n- art. 1571 c.c.: La norma definisce la fattispecie contrattuale in astratto; non vi sono fatti specifici (date, importi o documenti) nel caso concreto forniti per verificare la presenza dei requisiti (godimento, tempo, corrispettivo), ma la richiesta è puramente definitoria."
+            }
+          }
+        ],
+        [
+          83.78,
+          {
+            "type": "evidence",
+            "audit": {
+              "reviewed_text_sha256": "5f2bc3625509119fec055bf2b5e1e9557183e32615f25a2e43da46e070f9972d",
+              "claims": [
+                {
+                  "claim": "La locazione è definita dall’art. 1571 c.c., che la qualifica come il contratto col quale una parte si obbliga a far godere all’altra una cosa mobile o immobile per un dato tempo, verso un determinato corrispettivo.",
+                  "status": "traceable",
+                  "source_ids": [
+                    "legal_authority:91b20011d61d61a438d2670681429f2c1a9e663ec61bdd3e07ec527bc6575a8d:fb72ff0d095843384a57f7710339ff5a00b71abe8837a19d48627f998d8b12e5"
+                  ],
+                  "citation_ids": [
+                    "citation:a6f6583de29762366cf6161296716d2dff36b83b25eacea983d60281cb4f4a6a"
+                  ],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "Il riferimento è dunque l’art. 1571 del codice civile (nozione della locazione).",
+                  "status": "traceable",
+                  "source_ids": [
+                    "legal_authority:91b20011d61d61a438d2670681429f2c1a9e663ec61bdd3e07ec527bc6575a8d:fb72ff0d095843384a57f7710339ff5a00b71abe8837a19d48627f998d8b12e5"
+                  ],
+                  "citation_ids": [
+                    "citation:a6f6583de29762366cf6161296716d2dff36b83b25eacea983d60281cb4f4a6a"
+                  ],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                }
+              ],
+              "pack": {
+                "schema": 1,
+                "sources": [
+                  {
+                    "schema_version": 2,
+                    "source_id": "request:45cd2d41ef5775d866b75553d352efa16704b18d21af19f4d1618b4e4f78e92f:0c0fca0a96ae6c116bc83bfe25cceb65a0921d78a81eddcfb40850847e0e2a03",
+                    "origin": "request",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "0c0fca0a96ae6c116bc83bfe25cceb65a0921d78a81eddcfb40850847e0e2a03",
+                    "text_span": {
+                      "start": 0,
+                      "end": 127,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": false,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "open_document:c353b827b155735d51204919fee281c1cfa6989e3d63fb7143c66771db14034d:0168bad80f0dccbdb5dd45953708afec25de22a116e4bcf31b0e39995a36fb4a",
+                    "origin": "open_document",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "0168bad80f0dccbdb5dd45953708afec25de22a116e4bcf31b0e39995a36fb4a",
+                    "text_span": {
+                      "start": 0,
+                      "end": 60066,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": false,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:b951a3c204387cdf406c3bd291e640bc78bb97a53c087276bed6aa6fcea8ce0f:4eb42b2e17fd86feb4f45728e1421ed8f0ba81989b331290fb2c675cbe2f323c",
+                    "origin": "legal_authority",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "4eb42b2e17fd86feb4f45728e1421ed8f0ba81989b331290fb2c675cbe2f323c",
+                    "text_span": {
+                      "start": 0,
+                      "end": 4854,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:b951a3c204387cdf406c3bd291e640bc78bb97a53c087276bed6aa6fcea8ce0f:5608854fe17ef7d2e9e42f3956ac61f404120feba4a8ad99f95d80655e00a4de",
+                    "origin": "legal_authority",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "5608854fe17ef7d2e9e42f3956ac61f404120feba4a8ad99f95d80655e00a4de",
+                    "text_span": {
+                      "start": 0,
+                      "end": 9205,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:91b20011d61d61a438d2670681429f2c1a9e663ec61bdd3e07ec527bc6575a8d:fb72ff0d095843384a57f7710339ff5a00b71abe8837a19d48627f998d8b12e5",
+                    "origin": "legal_authority",
+                    "name": "art. 1571 c.c.",
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "fb72ff0d095843384a57f7710339ff5a00b71abe8837a19d48627f998d8b12e5",
+                    "text_span": {
+                      "start": 0,
+                      "end": 164,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "article_text",
+                    "scope_bound": true,
+                    "voice": "legislatore",
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  }
+                ],
+                "citations": [
+                  {
+                    "id": "citation:a6f6583de29762366cf6161296716d2dff36b83b25eacea983d60281cb4f4a6a",
+                    "source_id": "legal_authority:91b20011d61d61a438d2670681429f2c1a9e663ec61bdd3e07ec527bc6575a8d:fb72ff0d095843384a57f7710339ff5a00b71abe8837a19d48627f998d8b12e5",
+                    "start": 0,
+                    "end": 164,
+                    "quote": "La locazione e' il contratto col quale una parte si obbliga a far godere all'altra una cosa mobile o immobile per un dato tempo, verso un determinato corrispettivo.",
+                    "unit": "unicode_code_point",
+                    "source": {
+                      "schema_version": 2,
+                      "source_id": "legal_authority:91b20011d61d61a438d2670681429f2c1a9e663ec61bdd3e07ec527bc6575a8d:fb72ff0d095843384a57f7710339ff5a00b71abe8837a19d48627f998d8b12e5",
+                      "origin": "legal_authority",
+                      "name": "art. 1571 c.c.",
+                      "document": null,
+                      "page": null,
+                      "original_sha256": null,
+                      "text_sha256": "fb72ff0d095843384a57f7710339ff5a00b71abe8837a19d48627f998d8b12e5",
+                      "text_span": {
+                        "start": 0,
+                        "end": 164,
+                        "unit": "unicode_code_point"
+                      },
+                      "source_span": null,
+                      "unit_kind": "article_text",
+                      "scope_bound": true,
+                      "voice": "legislatore",
+                      "effective_on": null,
+                      "confidential": false,
+                      "verified_ingress": true,
+                      "uncertain_transcription": false,
+                      "semantic_verdict": null
+                    },
+                    "structural_verdict": "verified",
+                    "semantic_verdict": "not_evaluated",
+                    "applicability": "unknown",
+                    "locator_kind": "article_text",
+                    "page_span": null,
+                    "original_byte_span": null
+                  }
+                ],
+                "snapshot_sha256": "298588f37cdf2900997e64d87d81627b4bd6a839aac11ca76a685978a58244e8",
+                "legal_qualification": false
+              },
+              "legal_qualification": false
+            }
+          }
+        ],
+        [
+          83.78,
+          {
+            "type": "done"
+          }
+        ]
+      ],
+      "first_event": 0.03,
+      "first_text": 52.93,
+      "seconds": 83.8
+    },
+    {
+      "i": 1,
+      "holder": "rfc035-load-accepted-1",
+      "question": "Quale disposizione della legge 24/2017 tratta la responsabilità della struttura sanitaria? Indica il riferimento in due frasi, senza modificare il documento.",
+      "status_code": 200,
+      "text": "La responsabilità della struttura sanitaria è disciplinata dall'**articolo 7, comma 1, della legge 8 marzo 2017, n. 24**, il quale stabilisce che la struttura pubblica o privata risponde, ai sensi degli articoli 1218 e 1228 c.c., delle condotte dolose o colpose degli esercenti la professione sanitaria di cui si avvale nell'adempimento della propria obbligazione, anche se scelti dal paziente e non dipendenti della struttura.\n\nLa stessa disposizione, al comma 2, estende tale responsabilità alle prestazioni svolte in regime di libera professione intramuraria, di sperimentazione e ricerca clinica, in convenzione con il Servizio sanitario nazionale e attraverso la telemedicina.",
+      "statuses": [
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "consult_sources",
+          "label": "Consulto le fonti",
+          "detail": "",
+          "quiet": false
+        },
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "norms",
+          "label": "Preparo i riferimenti normativi",
+          "detail": "",
+          "quiet": false
+        }
+      ],
+      "ui": [
+        {
+          "type": "ui",
+          "component": "norms",
+          "props": {
+            "title": "Norme utilizzate",
+            "norms": [
+              {
+                "ref": "art. 7 L. 24/2017",
+                "rubrica": "",
+                "act": "Disposizioni in materia di sicurezza delle cure e della persona assistita, nonche' in materia di responsabilita' professionale degli esercenti le professioni sanitarie. (17G00041)",
+                "origin": "trovata cercando nel codice le parole della richiesta",
+                "summary": "La struttura sanitaria o sociosanitaria pubblica o privata risponde, ai sensi degli articoli 1218 e 1228 del codice civile, delle condotte dolose o colpose degli esercenti la professione sanitaria di cui si avvale nell'adempimento della propria obbligazione, anche se scelti dal paziente e non dipendenti. La disposizione si applica anche alle prestazioni in regime di libera professione intramuraria, di sperimentazione, in convenzione con il SSN e tramite telemedicina.",
+                "link": "La norma fonda la responsabilità oggettiva della struttura per le condotte colpose del medico (esercente la professione sanitaria) che ha operato nell'adempimento dell'obbligazione sanitaria, indipendentemente dal rapporto di lavoro subordinato o dalla scelta del paziente.",
+                "why": "È la norma specifica che attribuisce alla struttura la responsabilità per il fatto degli ausiliari nel contesto sanitario, integrando gli articoli 1218 e 1228 c.c. con la presunzione di imputabilità della condotta del professionista alla struttura stessa.",
+                "fit": "full",
+                "text": "Responsabilita' civile della struttura e dell'esercente la professione sanitaria \n 1. \n La struttura sanitaria o sociosanitaria pubblica o privata che, nell'adempimento della propria obbligazione, si avvalga dell'opera di esercenti la professione sanitaria, anche se scelti dal paziente e ancorche' non dipendenti della struttura stessa, risponde, ai sensi degli articoli 1218 e 1228 del codice civile , delle loro condotte dolose o colpose. \n 2. \n La disposizione di cui al comma 1 si applica anche alle prestazioni sanitarie svolte in regime di libera professione intramuraria ovvero nell'ambito di attivita' di sperimentazione e di ricerca clinica ovvero in regime di convenzione con il Servizio sanitario nazionale nonche' attraverso la telemedicina. \n 3. \n L'esercente la professione sanitaria di cui ai commi 1 e 2 risponde del proprio operato ai sensi dell' articolo 2043 del codice civile , salvo che abbia agito nell'adempimento di obbligazione contrattuale assunta con il paziente. Il giudice, nella determinazione del risarcimento del danno, tiene conto della condotta dell'esercente la professione sanitaria ai sensi dell'articolo 5 della presente legge e dell' articolo 590-sexies del codice penale , introdotto dall'articolo 6 della presente legge. \n 4. \n Il danno conseguente all'attivita' della struttura sanitaria o sociosanitaria, pubblica o privata, e dell'esercente la professione sanitaria e' risarcito sulla base delle tabelle di cui agli articoli 138 e 139 del codice delle assicurazioni private , di cui al decreto legislativo 7 settembre 2005, n. 209 , integrate, ove necessario, con la procedura di cui al comma 1 del predetto articolo 138 e sulla base dei criteri di cui ai citati articoli, per tener conto delle fattispecie da esse non previste, afferenti alle attivita' di cui al presente articolo. \n 5. \n Le disposizioni del presente articolo costituiscono norme imperative ai sensi del codice civile . \n Note all'art. 7: \n - Si riporta il testo degli articoli 1218 e 1228 del codice civile : \n «Art. 1218 (Responsabilita' del debitore). - Il debitore che non esegue esattamente la prestazione dovuta e' tenuto al risarcimento del danno, se non prova che l'inadempimento o il ritardo e' stato determinato da impossibilita' della prestazione derivante da causa a lui non imputabile.». \n «Art. 1228 (Responsabilita' per fatto degli ausiliari).\n - Salva diversa volonta' …",
+                "vigenza": "2026-11-05",
+                "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:2017-03-08;24~art7"
+              },
+              {
+                "ref": "art. 1218 c.c.",
+                "rubrica": "Responsabilita' del debitore",
+                "act": "Codice civile",
+                "origin": "trovata cercando nel codice le parole della richiesta",
+                "summary": "Il debitore che non esegue esattamente la prestazione dovuta è tenuto al risarcimento del danno, se non prova che l'inadempimento o il ritardo è stato determinato da impossibilità della prestazione derivante da causa a lui non imputabile.",
+                "link": "Fornisce il fondamento generale della responsabilità contrattuale della struttura (debitore) per l'inadempimento dell'obbligazione di cura, richiamato espressamente dall'art. 7 l. 24/2017.",
+                "why": "È la norma cardine della responsabilità contrattuale che l'art. 7 l. 24/2017 richiama per stabilire che la struttura risponde come debitore principale dell'obbligazione di risultato o di mezzi, a seconda della natura della prestazione.",
+                "fit": "full",
+                "text": "Il debitore che non esegue esattamente la prestazione dovuta e' tenuto al risarcimento del danno, se non prova che l'inadempimento o il ritardo e' stato determinato da impossibilita' della prestazione derivante da causa a lui non imputabile.",
+                "vigenza": "2026-10-30",
+                "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art1218"
+              },
+              {
+                "ref": "art. 1228 c.c.",
+                "rubrica": "Responsabilita' per fatto degli ausiliari",
+                "act": "Codice civile",
+                "origin": "trovata cercando nel codice le parole della richiesta",
+                "summary": "Salva diversa volontà delle parti, il debitore che nell'adempimento dell'obbligazione si vale dell'opera di terzi, risponde anche dei fatti dolosi o colposi di costoro.",
+                "link": "Giustifica la responsabilità della struttura per le condotte colpose del medico (terzo/ausiliario) che ha eseguito la prestazione sanitaria, come specificato dall'art. 7 l. 24/2017.",
+                "why": "È la norma che estende la responsabilità del debitore (struttura) ai fatti dolosi o colposi dei terzi di cui si avvale per l'adempimento, norma specifica richiamata dall'art. 7 l. 24/2017 per coprire anche i medici non dipendenti o scelti dal paziente.",
+                "fit": "full",
+                "text": "Salva diversa volonta' delle parti, il debitore che nell'adempimento dell'obbligazione si vale dell'opera di terzi, risponde anche dei fatti dolosi o colposi di costoro.",
+                "vigenza": "2026-10-30",
+                "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art1228"
+              }
+            ],
+            "discarded": [
+              {
+                "ref": "art. 9 L. 24/2017",
+                "rubrica": "",
+                "reason": "Regola l'azione di rivalsa della struttura contro l'esercente la professione sanitaria, non la responsabilità verso il paziente.",
+                "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:2017-03-08;24~art9"
+              },
+              {
+                "ref": "art. 4 L. 24/2017",
+                "rubrica": "Trasparenza dei dati",
+                "reason": "Disciplina l'obbligo di trasparenza e la conservazione dei dati, non la responsabilità civile per il danno.",
+                "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:2017-03-08;24~art4"
+              },
+              {
+                "ref": "art. 10 L. 24/2017",
+                "rubrica": "Obbligo di assicurazione",
+                "reason": "Impone l'obbligo di copertura assicurativa, ma non definisce i presupposti della responsabilità civile.",
+                "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:2017-03-08;24~art10"
+              },
+              {
+                "ref": "art. 2103 c.c.",
+                "rubrica": "",
+                "reason": "Regola le mansioni del lavoratore subordinato, irrilevante per la responsabilità contrattuale della struttura verso il paziente.",
+                "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art2103"
+              },
+              {
+                "ref": "art. 1727 c.c.",
+                "rubrica": "Rinunzia del mandatario",
+                "reason": "Disciplina la rinuncia al mandato, fattispecie estranea alla responsabilità per fatto degli ausiliari in ambito sanitario.",
+                "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art1727"
+              }
+            ],
+            "digest": "[Norme spiegate: art. 7 L. 24/2017; art. 1218 c.c.; art. 1228 c.c.]\n- art. 7 L. 24/2017: La norma fonda la responsabilità oggettiva della struttura per le condotte colpose del medico (esercente la professione sanitaria) che ha operato nell'adempimento dell'obbligazione sanitaria, indipendentemente dal rapporto di lavoro subordinato o dalla scelta del paziente.\n- art. 1218 c.c.: Fornisce il fondamento generale della responsabilità contrattuale della struttura (debitore) per l'inadempimento dell'obbligazione di cura, richiamato espressamente dall'art. 7 l. 24/2017.\n- art. 1228 c.c.: Giustifica la responsabilità della struttura per le condotte colpose del medico (terzo/ausiliario) che ha eseguito la prestazione sanitaria, come specificato dall'art. 7 l. 24/2017."
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "reviewed_text_sha256": "b95c05bf1afcb7c9e788659982a1891a644a696069916a6163e9be51457441b3",
+          "claims": [
+            {
+              "claim": "La responsabilità della struttura sanitaria è disciplinata dall'**articolo 7, comma 1, della legge 8 marzo 2017, n. 24**, il quale stabilisce che la struttura pubblica o privata risponde, ai sensi degli articoli 1218 e 1228 c.c., delle condotte dolose o colpose degli esercenti la professione sanitaria di cui si avvale nell'adempimento della propria obbligazione, anche se scelti dal paziente e non dipendenti della struttura.",
+              "status": "traceable",
+              "source_ids": [
+                "legal_authority:4e4e08cbe0ee5aa9497fe70963ed4f1af756d0d8dbbac6c3695a61cba71d7131:93e7482622cb9e404cb03b73cd9b2d1bcb6f5706e56aa963017a684b0e7cd191",
+                "legal_authority:9a80f573ac1e7543035b2c7dc5c5b8cc50f53767dca103ee30c078181fa012f5:883b6203bf72463ce62e38ac843a8be669018061e148bf1c0df09de46166fbce",
+                "legal_authority:a975f8ff501e3b597629fae77620f7ec9f73dfdfb3e30ccfa0f3465463894af3:f746676ddd32442975ce3eee2b35b9b8ec6baac757fef54e567d45204da3f1c6"
+              ],
+              "citation_ids": [
+                "citation:6ae1fa4bbf014952dd6359abe61f894fffbbfe12323f414e024cfedf67ecb5f6",
+                "citation:51e504bed710a0a75b175b202a1a3274d6d6bbefeccac89d6678e9f8a618ad59",
+                "citation:7cdcc0c5b57ad12ccba7f46f4d0d4b0ccee4354dd01f6911c84ce4acca3082fc"
+              ],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "La stessa disposizione, al comma 2, estende tale responsabilità alle prestazioni svolte in regime di libera professione intramuraria, di sperimentazione e ricerca clinica, in convenzione con il Servizio sanitario nazionale e attraverso la telemedicina.",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            }
+          ],
+          "pack": {
+            "schema": 1,
+            "sources": [
+              {
+                "schema_version": 2,
+                "source_id": "request:e7164c2c58dd719db99fb2fa6fec8c4b9d86b27b65254c642a3ef0d2d6914541:4c520ed65bc0df75aa1e41e02a3e6b664670ef9743c7e9eeafe03dadf6476c75",
+                "origin": "request",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "4c520ed65bc0df75aa1e41e02a3e6b664670ef9743c7e9eeafe03dadf6476c75",
+                "text_span": {
+                  "start": 0,
+                  "end": 157,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": false,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "open_document:67f938c91e7258b3919f157789f887e7cb2c0a8ff4f74d18ac9b98214cc28ff6:0168bad80f0dccbdb5dd45953708afec25de22a116e4bcf31b0e39995a36fb4a",
+                "origin": "open_document",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "0168bad80f0dccbdb5dd45953708afec25de22a116e4bcf31b0e39995a36fb4a",
+                "text_span": {
+                  "start": 0,
+                  "end": 60066,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": false,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:6acaaf9a8ebe0beace4b9ecf16add3af3c021c68ce1a586fd8f4e9f1b029f782:e501bd370a8845f7db0193872dc8b2ec7893f4ba2da6603d7822b0680be24c87",
+                "origin": "legal_authority",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "e501bd370a8845f7db0193872dc8b2ec7893f4ba2da6603d7822b0680be24c87",
+                "text_span": {
+                  "start": 0,
+                  "end": 4955,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:6acaaf9a8ebe0beace4b9ecf16add3af3c021c68ce1a586fd8f4e9f1b029f782:936fc4259571a51e202eff7a2fea1099d5b3cd6c08a0bb5a1df49dde2392e854",
+                "origin": "legal_authority",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "936fc4259571a51e202eff7a2fea1099d5b3cd6c08a0bb5a1df49dde2392e854",
+                "text_span": {
+                  "start": 0,
+                  "end": 23317,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:4e4e08cbe0ee5aa9497fe70963ed4f1af756d0d8dbbac6c3695a61cba71d7131:93e7482622cb9e404cb03b73cd9b2d1bcb6f5706e56aa963017a684b0e7cd191",
+                "origin": "legal_authority",
+                "name": "art. 7 L. 24/2017",
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "93e7482622cb9e404cb03b73cd9b2d1bcb6f5706e56aa963017a684b0e7cd191",
+                "text_span": {
+                  "start": 0,
+                  "end": 9234,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "article_text",
+                "scope_bound": true,
+                "voice": "legislatore",
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:9a80f573ac1e7543035b2c7dc5c5b8cc50f53767dca103ee30c078181fa012f5:883b6203bf72463ce62e38ac843a8be669018061e148bf1c0df09de46166fbce",
+                "origin": "legal_authority",
+                "name": "art. 1218 c.c.",
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "883b6203bf72463ce62e38ac843a8be669018061e148bf1c0df09de46166fbce",
+                "text_span": {
+                  "start": 0,
+                  "end": 241,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "article_text",
+                "scope_bound": true,
+                "voice": "legislatore",
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:a975f8ff501e3b597629fae77620f7ec9f73dfdfb3e30ccfa0f3465463894af3:f746676ddd32442975ce3eee2b35b9b8ec6baac757fef54e567d45204da3f1c6",
+                "origin": "legal_authority",
+                "name": "art. 1228 c.c.",
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "f746676ddd32442975ce3eee2b35b9b8ec6baac757fef54e567d45204da3f1c6",
+                "text_span": {
+                  "start": 0,
+                  "end": 169,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "article_text",
+                "scope_bound": true,
+                "voice": "legislatore",
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              }
+            ],
+            "citations": [
+              {
+                "id": "citation:6ae1fa4bbf014952dd6359abe61f894fffbbfe12323f414e024cfedf67ecb5f6",
+                "source_id": "legal_authority:4e4e08cbe0ee5aa9497fe70963ed4f1af756d0d8dbbac6c3695a61cba71d7131:93e7482622cb9e404cb03b73cd9b2d1bcb6f5706e56aa963017a684b0e7cd191",
+                "start": 0,
+                "end": 9234,
+                "quote": "Responsabilita' civile della struttura e dell'esercente la professione sanitaria \n 1. \n La struttura sanitaria o sociosanitaria pubblica o privata che, nell'adempimento della propria obbligazione, si avvalga dell'opera di esercenti la professione sanitaria, anche se scelti dal paziente e ancorche' non dipendenti della struttura stessa, risponde, ai sensi degli articoli 1218 e 1228 del codice civile , delle loro condotte dolose o colpose. \n 2. \n La disposizione di cui al comma 1 si applica anche alle prestazioni sanitarie svolte in regime di libera professione intramuraria ovvero nell'ambito di attivita' di sperimentazione e di ricerca clinica ovvero in regime di convenzione con il Servizio sanitario nazionale nonche' attraverso la telemedicina. \n 3. \n L'esercente la professione sanitaria di cui ai commi 1 e 2 risponde del proprio operato ai sensi dell' articolo 2043 del codice civile , salvo che abbia agito nell'adempimento di obbligazione contrattuale assunta con il paziente. Il giudice, nella determinazione del risarcimento del danno, tiene conto della condotta dell'esercente la professione sanitaria ai sensi dell'articolo 5 della presente legge e dell' articolo 590-sexies del codice penale , introdotto dall'articolo 6 della presente legge. \n 4. \n Il danno conseguente all'attivita' della struttura sanitaria o sociosanitaria, pubblica o privata, e dell'esercente la professione sanitaria e' risarcito sulla base delle tabelle di cui agli articoli 138 e 139 del codice delle assicurazioni private , di cui al decreto legislativo 7 settembre 2005, n. 209 , integrate, ove necessario, con la procedura di cui al comma 1 del predetto articolo 138 e sulla base dei criteri di cui ai citati articoli, per tener conto delle fattispecie da esse non previste, afferenti alle attivita' di cui al presente articolo. \n 5. \n Le disposizioni del presente articolo costituiscono norme imperative ai sensi del codice civile . \n Note all'art. 7: \n - Si riporta il testo degli articoli 1218 e 1228 del codice civile : \n «Art. 1218 (Responsabilita' del debitore). - Il debitore che non esegue esattamente la prestazione dovuta e' tenuto al risarcimento del danno, se non prova che l'inadempimento o il ritardo e' stato determinato da impossibilita' della prestazione derivante da causa a lui non imputabile.». \n «Art. 1228 (Responsabilita' per fatto degli ausiliari).\n - Salva diversa volonta' delle parti, il debitore che nell'adempimento dell'obbligazione si vale dell'opera di terzi, risponde anche dei fatti dolosi o colposi di costoro.». \n - Si riporta il testo dell' art. 2043 del codice civile (Risarcimento per fatto illecito): \n «Art. 2043 (Risarcimento per fatto illecito). - Qualunque fatto doloso o colposo, che cagiona ad altri un danno ingiusto, obbliga colui che ha commesso il fatto a risarcire il danno.». \n - Si riportano gli articoli 138 e 139 del decreto legislativo 7 settembre 2005, n. 209 : \n «Art. 138 (Danno biologico per lesioni di non lieve entita'). - 1. Con decreto del Presidente della Repubblica, previa deliberazione del Consiglio dei ministri, su proposta del Ministro della salute, di concerto con il Ministro dello sviluppo economico, con il Ministro del lavoro e delle politiche sociali e con il Ministro della giustizia, si provvede alla predisposizione di una specifica tabella unica su tutto il territorio della Repubblica: \n a) delle menomazioni alla integrita' psicofisica comprese tra dieci e cento punti; \n b) del valore pecuniario da attribuire ad ogni singolo punto di invalidita' comprensiva dei coefficienti di variazione corrispondenti all'eta' del soggetto leso. \n 2. La tabella unica nazionale e' redatta secondo i seguenti principi e criteri: \n a) agli effetti della tabella per danno biologico si intende la lesione temporanea o permanente all'integrita' psico-fisica della persona suscettibile di accertamento medico-legale che esplica un'incidenza negativa sulle attivita' quotidiane e sugli aspetti dinamico-relazionali della vita del danneggiato, indipendentemente da eventuali ripercussioni sulla sua capacita' di produrre reddito; \n b) la tabella dei valori economici si fonda sul sistema a punto variabile in funzione dell'eta' e del grado di invalidita'; \n c) il valore economico del punto e' funzione crescente della percentuale di invalidita' e l'incidenza della menomazione sugli aspetti dinamico-relazionali della vita del danneggiato cresce in modo piu' che proporzionale rispetto all'aumento percentuale assegnato ai postumi; \n d) il valore economico del punto e' funzione decrescente dell'eta' del soggetto, sulla base delle tavole di mortalita' elaborate dall'ISTAT, al tasso di rivalutazione pari all'interesse legale; \n e) il danno biologico temporaneo inferiore al cento per cento e' determinato in misura corrispondente alla percentuale di inabilita' riconosciuta per ciascun giorno. \n 3. Qualora la menomazione accertata incida in maniera rilevante su specifici aspetti dinamico-relazionali personali, l'ammontare del danno determinato ai sensi della tabella unica nazionale puo' essere aumentato dal giudice sino al trenta per cento, con equo e motivato apprezzamento delle condizioni soggettive del danneggiato. \n 4. Gli importi stabiliti nella tabella unica nazionale sono aggiornati annualmente, con decreto del Ministro dello sviluppo economico, in misura corrispondente alla variazione dell'indice nazionale dei prezzi al consumo per le famiglie di operai ed impiegati accertata dall'ISTAT.». \n «Art. 139 (Danno biologico per lesioni di lieve entita'). - 1. Il risarcimento del danno biologico per lesioni di lieve entita', derivanti da sinistri conseguenti alla circolazione dei veicoli a motore e dei natanti, e' effettuato secondo i criteri e le misure seguenti: \n a) a titolo di danno biologico permanente, e' liquidato per i postumi da lesioni pari o inferiori al nove per cento un importo crescente in misura piu' che proporzionale in relazione ad ogni punto percentuale di invalidita'; tale importo e' calcolato in base all'applicazione a ciascun punto percentuale di invalidita' del relativo coefficiente secondo la correlazione esposta nel comma 6. L'importo cosi' determinato si riduce con il crescere dell'eta' del soggetto in ragione dello zero virgola cinque per cento per ogni anno di eta' a partire dall'undicesimo anno di eta'.\n Il valore del primo punto e' pari ad euro seicentosettantaquattro virgola settantotto; \n b) a titolo di danno biologico temporaneo, e' liquidato un importo di euro trentanove virgola trentasette per ogni giorno di inabilita' assoluta; in caso di inabilita' temporanea inferiore al cento per cento, la liquidazione avviene in misura corrispondente alla percentuale di inabilita' riconosciuta per ciascun giorno. \n 2. Agli effetti di cui al comma 1 per danno biologico si intende la lesione temporanea o permanente all'integrita' psico-fisica della persona suscettibile di accertamento medico-legale che esplica un'incidenza negativa sulle attivita' quotidiane e sugli aspetti dinamico-relazionali della vita del danneggiato, indipendentemente da eventuali ripercussioni sulla sua capacita' di produrre reddito. In ogni caso, le lesioni di lieve entita', che non siano suscettibili di accertamento clinico strumentale obiettivo, non potranno dar luogo a risarcimento per danno biologico permanente. \n 3. L'ammontare del danno biologico liquidato ai sensi del comma 1 puo' essere aumentato dal giudice in misura non superiore ad un quinto, con equo e motivato apprezzamento delle condizioni soggettive del danneggiato. \n 4. Con decreto del Presidente della Repubblica, previa deliberazione del Consiglio dei ministri, su proposta del Ministro della salute, di concerto con il Ministro del lavoro e delle politiche sociali, con il Ministro della giustizia e con il Ministro dello sviluppo economico, si provvede alla predisposizione di una specifica tabella delle menomazioni alla integrita' psicofisica comprese tra uno e nove punti di invalidita'. \n 5. Gli importi indicati nel comma 1 sono aggiornati annualmente con decreto del Ministro dello sviluppo economico, in misura corrispondente alla variazione dell'indice nazionale dei prezzi al consumo per le famiglie di operai ed impiegati accertata dall'ISTAT. \n 6. Ai fini del calcolo dell'importo di cui al comma 1, lettera a), per un punto percentuale di invalidita' pari a 1 si applica un coefficiente moltiplicatore pari a 1,0, per un punto percentuale di invalidita' pari a 2 si applica un coefficiente moltiplicatore pari a 1,1, per un punto percentuale di invalidita' pari a 3 si applica un coefficiente moltiplicatore pari a 1,2, per un punto percentuale di invalidita' pari a 4 si applica un coefficiente moltiplicatore pari a 1,3, per un punto percentuale di invalidita' pari a 5 si applica un coefficiente moltiplicatore pari a 1,5, per un punto percentuale di invalidita' pari a 6 si applica un coefficiente moltiplicatore pari a 1,7, per un punto percentuale di invalidita' pari a 7 si applica un coefficiente moltiplicatore pari a 1,9, per un punto percentuale di invalidita' pari a 8 si applica un coefficiente moltiplicatore pari a 2,1, per un punto percentuale di invalidita' pari a 9 si applica un coefficiente moltiplicatore pari a 2,3.\".",
+                "unit": "unicode_code_point",
+                "source": {
+                  "schema_version": 2,
+                  "source_id": "legal_authority:4e4e08cbe0ee5aa9497fe70963ed4f1af756d0d8dbbac6c3695a61cba71d7131:93e7482622cb9e404cb03b73cd9b2d1bcb6f5706e56aa963017a684b0e7cd191",
+                  "origin": "legal_authority",
+                  "name": "art. 7 L. 24/2017",
+                  "document": null,
+                  "page": null,
+                  "original_sha256": null,
+                  "text_sha256": "93e7482622cb9e404cb03b73cd9b2d1bcb6f5706e56aa963017a684b0e7cd191",
+                  "text_span": {
+                    "start": 0,
+                    "end": 9234,
+                    "unit": "unicode_code_point"
+                  },
+                  "source_span": null,
+                  "unit_kind": "article_text",
+                  "scope_bound": true,
+                  "voice": "legislatore",
+                  "effective_on": null,
+                  "confidential": false,
+                  "verified_ingress": true,
+                  "uncertain_transcription": false,
+                  "semantic_verdict": null
+                },
+                "structural_verdict": "verified",
+                "semantic_verdict": "not_evaluated",
+                "applicability": "unknown",
+                "locator_kind": "article_text",
+                "page_span": null,
+                "original_byte_span": null
+              },
+              {
+                "id": "citation:51e504bed710a0a75b175b202a1a3274d6d6bbefeccac89d6678e9f8a618ad59",
+                "source_id": "legal_authority:9a80f573ac1e7543035b2c7dc5c5b8cc50f53767dca103ee30c078181fa012f5:883b6203bf72463ce62e38ac843a8be669018061e148bf1c0df09de46166fbce",
+                "start": 0,
+                "end": 241,
+                "quote": "Il debitore che non esegue esattamente la prestazione dovuta e' tenuto al risarcimento del danno, se non prova che l'inadempimento o il ritardo e' stato determinato da impossibilita' della prestazione derivante da causa a lui non imputabile.",
+                "unit": "unicode_code_point",
+                "source": {
+                  "schema_version": 2,
+                  "source_id": "legal_authority:9a80f573ac1e7543035b2c7dc5c5b8cc50f53767dca103ee30c078181fa012f5:883b6203bf72463ce62e38ac843a8be669018061e148bf1c0df09de46166fbce",
+                  "origin": "legal_authority",
+                  "name": "art. 1218 c.c.",
+                  "document": null,
+                  "page": null,
+                  "original_sha256": null,
+                  "text_sha256": "883b6203bf72463ce62e38ac843a8be669018061e148bf1c0df09de46166fbce",
+                  "text_span": {
+                    "start": 0,
+                    "end": 241,
+                    "unit": "unicode_code_point"
+                  },
+                  "source_span": null,
+                  "unit_kind": "article_text",
+                  "scope_bound": true,
+                  "voice": "legislatore",
+                  "effective_on": null,
+                  "confidential": false,
+                  "verified_ingress": true,
+                  "uncertain_transcription": false,
+                  "semantic_verdict": null
+                },
+                "structural_verdict": "verified",
+                "semantic_verdict": "not_evaluated",
+                "applicability": "unknown",
+                "locator_kind": "article_text",
+                "page_span": null,
+                "original_byte_span": null
+              },
+              {
+                "id": "citation:7cdcc0c5b57ad12ccba7f46f4d0d4b0ccee4354dd01f6911c84ce4acca3082fc",
+                "source_id": "legal_authority:a975f8ff501e3b597629fae77620f7ec9f73dfdfb3e30ccfa0f3465463894af3:f746676ddd32442975ce3eee2b35b9b8ec6baac757fef54e567d45204da3f1c6",
+                "start": 0,
+                "end": 169,
+                "quote": "Salva diversa volonta' delle parti, il debitore che nell'adempimento dell'obbligazione si vale dell'opera di terzi, risponde anche dei fatti dolosi o colposi di costoro.",
+                "unit": "unicode_code_point",
+                "source": {
+                  "schema_version": 2,
+                  "source_id": "legal_authority:a975f8ff501e3b597629fae77620f7ec9f73dfdfb3e30ccfa0f3465463894af3:f746676ddd32442975ce3eee2b35b9b8ec6baac757fef54e567d45204da3f1c6",
+                  "origin": "legal_authority",
+                  "name": "art. 1228 c.c.",
+                  "document": null,
+                  "page": null,
+                  "original_sha256": null,
+                  "text_sha256": "f746676ddd32442975ce3eee2b35b9b8ec6baac757fef54e567d45204da3f1c6",
+                  "text_span": {
+                    "start": 0,
+                    "end": 169,
+                    "unit": "unicode_code_point"
+                  },
+                  "source_span": null,
+                  "unit_kind": "article_text",
+                  "scope_bound": true,
+                  "voice": "legislatore",
+                  "effective_on": null,
+                  "confidential": false,
+                  "verified_ingress": true,
+                  "uncertain_transcription": false,
+                  "semantic_verdict": null
+                },
+                "structural_verdict": "verified",
+                "semantic_verdict": "not_evaluated",
+                "applicability": "unknown",
+                "locator_kind": "article_text",
+                "page_span": null,
+                "original_byte_span": null
+              }
+            ],
+            "snapshot_sha256": "ee14cfdc712771c5d1f39690ab559d9a1c31443bcffc761d8405d933a6766b32",
+            "legal_qualification": false
+          },
+          "legal_qualification": false
+        }
+      ],
+      "tools": [],
+      "errors": [],
+      "timeline": [
+        [
+          0.02,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          7.64,
+          {
+            "type": "status",
+            "kind": "consult_sources",
+            "label": "Consulto le fonti",
+            "detail": "",
+            "quiet": false
+          }
+        ],
+        [
+          25.65,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          59.63,
+          {
+            "type": "status",
+            "kind": "norms",
+            "label": "Preparo i riferimenti normativi",
+            "detail": "",
+            "quiet": false
+          }
+        ],
+        [
+          109.03,
+          {
+            "type": "ui",
+            "component": "norms",
+            "props": {
+              "title": "Norme utilizzate",
+              "norms": [
+                {
+                  "ref": "art. 7 L. 24/2017",
+                  "rubrica": "",
+                  "act": "Disposizioni in materia di sicurezza delle cure e della persona assistita, nonche' in materia di responsabilita' professionale degli esercenti le professioni sanitarie. (17G00041)",
+                  "origin": "trovata cercando nel codice le parole della richiesta",
+                  "summary": "La struttura sanitaria o sociosanitaria pubblica o privata risponde, ai sensi degli articoli 1218 e 1228 del codice civile, delle condotte dolose o colpose degli esercenti la professione sanitaria di cui si avvale nell'adempimento della propria obbligazione, anche se scelti dal paziente e non dipendenti. La disposizione si applica anche alle prestazioni in regime di libera professione intramuraria, di sperimentazione, in convenzione con il SSN e tramite telemedicina.",
+                  "link": "La norma fonda la responsabilità oggettiva della struttura per le condotte colpose del medico (esercente la professione sanitaria) che ha operato nell'adempimento dell'obbligazione sanitaria, indipendentemente dal rapporto di lavoro subordinato o dalla scelta del paziente.",
+                  "why": "È la norma specifica che attribuisce alla struttura la responsabilità per il fatto degli ausiliari nel contesto sanitario, integrando gli articoli 1218 e 1228 c.c. con la presunzione di imputabilità della condotta del professionista alla struttura stessa.",
+                  "fit": "full",
+                  "text": "Responsabilita' civile della struttura e dell'esercente la professione sanitaria \n 1. \n La struttura sanitaria o sociosanitaria pubblica o privata che, nell'adempimento della propria obbligazione, si avvalga dell'opera di esercenti la professione sanitaria, anche se scelti dal paziente e ancorche' non dipendenti della struttura stessa, risponde, ai sensi degli articoli 1218 e 1228 del codice civile , delle loro condotte dolose o colpose. \n 2. \n La disposizione di cui al comma 1 si applica anche alle prestazioni sanitarie svolte in regime di libera professione intramuraria ovvero nell'ambito di attivita' di sperimentazione e di ricerca clinica ovvero in regime di convenzione con il Servizio sanitario nazionale nonche' attraverso la telemedicina. \n 3. \n L'esercente la professione sanitaria di cui ai commi 1 e 2 risponde del proprio operato ai sensi dell' articolo 2043 del codice civile , salvo che abbia agito nell'adempimento di obbligazione contrattuale assunta con il paziente. Il giudice, nella determinazione del risarcimento del danno, tiene conto della condotta dell'esercente la professione sanitaria ai sensi dell'articolo 5 della presente legge e dell' articolo 590-sexies del codice penale , introdotto dall'articolo 6 della presente legge. \n 4. \n Il danno conseguente all'attivita' della struttura sanitaria o sociosanitaria, pubblica o privata, e dell'esercente la professione sanitaria e' risarcito sulla base delle tabelle di cui agli articoli 138 e 139 del codice delle assicurazioni private , di cui al decreto legislativo 7 settembre 2005, n. 209 , integrate, ove necessario, con la procedura di cui al comma 1 del predetto articolo 138 e sulla base dei criteri di cui ai citati articoli, per tener conto delle fattispecie da esse non previste, afferenti alle attivita' di cui al presente articolo. \n 5. \n Le disposizioni del presente articolo costituiscono norme imperative ai sensi del codice civile . \n Note all'art. 7: \n - Si riporta il testo degli articoli 1218 e 1228 del codice civile : \n «Art. 1218 (Responsabilita' del debitore). - Il debitore che non esegue esattamente la prestazione dovuta e' tenuto al risarcimento del danno, se non prova che l'inadempimento o il ritardo e' stato determinato da impossibilita' della prestazione derivante da causa a lui non imputabile.». \n «Art. 1228 (Responsabilita' per fatto degli ausiliari).\n - Salva diversa volonta' …",
+                  "vigenza": "2026-11-05",
+                  "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:2017-03-08;24~art7"
+                },
+                {
+                  "ref": "art. 1218 c.c.",
+                  "rubrica": "Responsabilita' del debitore",
+                  "act": "Codice civile",
+                  "origin": "trovata cercando nel codice le parole della richiesta",
+                  "summary": "Il debitore che non esegue esattamente la prestazione dovuta è tenuto al risarcimento del danno, se non prova che l'inadempimento o il ritardo è stato determinato da impossibilità della prestazione derivante da causa a lui non imputabile.",
+                  "link": "Fornisce il fondamento generale della responsabilità contrattuale della struttura (debitore) per l'inadempimento dell'obbligazione di cura, richiamato espressamente dall'art. 7 l. 24/2017.",
+                  "why": "È la norma cardine della responsabilità contrattuale che l'art. 7 l. 24/2017 richiama per stabilire che la struttura risponde come debitore principale dell'obbligazione di risultato o di mezzi, a seconda della natura della prestazione.",
+                  "fit": "full",
+                  "text": "Il debitore che non esegue esattamente la prestazione dovuta e' tenuto al risarcimento del danno, se non prova che l'inadempimento o il ritardo e' stato determinato da impossibilita' della prestazione derivante da causa a lui non imputabile.",
+                  "vigenza": "2026-10-30",
+                  "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art1218"
+                },
+                {
+                  "ref": "art. 1228 c.c.",
+                  "rubrica": "Responsabilita' per fatto degli ausiliari",
+                  "act": "Codice civile",
+                  "origin": "trovata cercando nel codice le parole della richiesta",
+                  "summary": "Salva diversa volontà delle parti, il debitore che nell'adempimento dell'obbligazione si vale dell'opera di terzi, risponde anche dei fatti dolosi o colposi di costoro.",
+                  "link": "Giustifica la responsabilità della struttura per le condotte colpose del medico (terzo/ausiliario) che ha eseguito la prestazione sanitaria, come specificato dall'art. 7 l. 24/2017.",
+                  "why": "È la norma che estende la responsabilità del debitore (struttura) ai fatti dolosi o colposi dei terzi di cui si avvale per l'adempimento, norma specifica richiamata dall'art. 7 l. 24/2017 per coprire anche i medici non dipendenti o scelti dal paziente.",
+                  "fit": "full",
+                  "text": "Salva diversa volonta' delle parti, il debitore che nell'adempimento dell'obbligazione si vale dell'opera di terzi, risponde anche dei fatti dolosi o colposi di costoro.",
+                  "vigenza": "2026-10-30",
+                  "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art1228"
+                }
+              ],
+              "discarded": [
+                {
+                  "ref": "art. 9 L. 24/2017",
+                  "rubrica": "",
+                  "reason": "Regola l'azione di rivalsa della struttura contro l'esercente la professione sanitaria, non la responsabilità verso il paziente.",
+                  "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:2017-03-08;24~art9"
+                },
+                {
+                  "ref": "art. 4 L. 24/2017",
+                  "rubrica": "Trasparenza dei dati",
+                  "reason": "Disciplina l'obbligo di trasparenza e la conservazione dei dati, non la responsabilità civile per il danno.",
+                  "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:2017-03-08;24~art4"
+                },
+                {
+                  "ref": "art. 10 L. 24/2017",
+                  "rubrica": "Obbligo di assicurazione",
+                  "reason": "Impone l'obbligo di copertura assicurativa, ma non definisce i presupposti della responsabilità civile.",
+                  "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:2017-03-08;24~art10"
+                },
+                {
+                  "ref": "art. 2103 c.c.",
+                  "rubrica": "",
+                  "reason": "Regola le mansioni del lavoratore subordinato, irrilevante per la responsabilità contrattuale della struttura verso il paziente.",
+                  "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art2103"
+                },
+                {
+                  "ref": "art. 1727 c.c.",
+                  "rubrica": "Rinunzia del mandatario",
+                  "reason": "Disciplina la rinuncia al mandato, fattispecie estranea alla responsabilità per fatto degli ausiliari in ambito sanitario.",
+                  "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art1727"
+                }
+              ],
+              "digest": "[Norme spiegate: art. 7 L. 24/2017; art. 1218 c.c.; art. 1228 c.c.]\n- art. 7 L. 24/2017: La norma fonda la responsabilità oggettiva della struttura per le condotte colpose del medico (esercente la professione sanitaria) che ha operato nell'adempimento dell'obbligazione sanitaria, indipendentemente dal rapporto di lavoro subordinato o dalla scelta del paziente.\n- art. 1218 c.c.: Fornisce il fondamento generale della responsabilità contrattuale della struttura (debitore) per l'inadempimento dell'obbligazione di cura, richiamato espressamente dall'art. 7 l. 24/2017.\n- art. 1228 c.c.: Giustifica la responsabilità della struttura per le condotte colpose del medico (terzo/ausiliario) che ha eseguito la prestazione sanitaria, come specificato dall'art. 7 l. 24/2017."
+            }
+          }
+        ],
+        [
+          109.03,
+          {
+            "type": "evidence",
+            "audit": {
+              "reviewed_text_sha256": "b95c05bf1afcb7c9e788659982a1891a644a696069916a6163e9be51457441b3",
+              "claims": [
+                {
+                  "claim": "La responsabilità della struttura sanitaria è disciplinata dall'**articolo 7, comma 1, della legge 8 marzo 2017, n. 24**, il quale stabilisce che la struttura pubblica o privata risponde, ai sensi degli articoli 1218 e 1228 c.c., delle condotte dolose o colpose degli esercenti la professione sanitaria di cui si avvale nell'adempimento della propria obbligazione, anche se scelti dal paziente e non dipendenti della struttura.",
+                  "status": "traceable",
+                  "source_ids": [
+                    "legal_authority:4e4e08cbe0ee5aa9497fe70963ed4f1af756d0d8dbbac6c3695a61cba71d7131:93e7482622cb9e404cb03b73cd9b2d1bcb6f5706e56aa963017a684b0e7cd191",
+                    "legal_authority:9a80f573ac1e7543035b2c7dc5c5b8cc50f53767dca103ee30c078181fa012f5:883b6203bf72463ce62e38ac843a8be669018061e148bf1c0df09de46166fbce",
+                    "legal_authority:a975f8ff501e3b597629fae77620f7ec9f73dfdfb3e30ccfa0f3465463894af3:f746676ddd32442975ce3eee2b35b9b8ec6baac757fef54e567d45204da3f1c6"
+                  ],
+                  "citation_ids": [
+                    "citation:6ae1fa4bbf014952dd6359abe61f894fffbbfe12323f414e024cfedf67ecb5f6",
+                    "citation:51e504bed710a0a75b175b202a1a3274d6d6bbefeccac89d6678e9f8a618ad59",
+                    "citation:7cdcc0c5b57ad12ccba7f46f4d0d4b0ccee4354dd01f6911c84ce4acca3082fc"
+                  ],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "La stessa disposizione, al comma 2, estende tale responsabilità alle prestazioni svolte in regime di libera professione intramuraria, di sperimentazione e ricerca clinica, in convenzione con il Servizio sanitario nazionale e attraverso la telemedicina.",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                }
+              ],
+              "pack": {
+                "schema": 1,
+                "sources": [
+                  {
+                    "schema_version": 2,
+                    "source_id": "request:e7164c2c58dd719db99fb2fa6fec8c4b9d86b27b65254c642a3ef0d2d6914541:4c520ed65bc0df75aa1e41e02a3e6b664670ef9743c7e9eeafe03dadf6476c75",
+                    "origin": "request",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "4c520ed65bc0df75aa1e41e02a3e6b664670ef9743c7e9eeafe03dadf6476c75",
+                    "text_span": {
+                      "start": 0,
+                      "end": 157,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": false,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "open_document:67f938c91e7258b3919f157789f887e7cb2c0a8ff4f74d18ac9b98214cc28ff6:0168bad80f0dccbdb5dd45953708afec25de22a116e4bcf31b0e39995a36fb4a",
+                    "origin": "open_document",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "0168bad80f0dccbdb5dd45953708afec25de22a116e4bcf31b0e39995a36fb4a",
+                    "text_span": {
+                      "start": 0,
+                      "end": 60066,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": false,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:6acaaf9a8ebe0beace4b9ecf16add3af3c021c68ce1a586fd8f4e9f1b029f782:e501bd370a8845f7db0193872dc8b2ec7893f4ba2da6603d7822b0680be24c87",
+                    "origin": "legal_authority",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "e501bd370a8845f7db0193872dc8b2ec7893f4ba2da6603d7822b0680be24c87",
+                    "text_span": {
+                      "start": 0,
+                      "end": 4955,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:6acaaf9a8ebe0beace4b9ecf16add3af3c021c68ce1a586fd8f4e9f1b029f782:936fc4259571a51e202eff7a2fea1099d5b3cd6c08a0bb5a1df49dde2392e854",
+                    "origin": "legal_authority",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "936fc4259571a51e202eff7a2fea1099d5b3cd6c08a0bb5a1df49dde2392e854",
+                    "text_span": {
+                      "start": 0,
+                      "end": 23317,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:4e4e08cbe0ee5aa9497fe70963ed4f1af756d0d8dbbac6c3695a61cba71d7131:93e7482622cb9e404cb03b73cd9b2d1bcb6f5706e56aa963017a684b0e7cd191",
+                    "origin": "legal_authority",
+                    "name": "art. 7 L. 24/2017",
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "93e7482622cb9e404cb03b73cd9b2d1bcb6f5706e56aa963017a684b0e7cd191",
+                    "text_span": {
+                      "start": 0,
+                      "end": 9234,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "article_text",
+                    "scope_bound": true,
+                    "voice": "legislatore",
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:9a80f573ac1e7543035b2c7dc5c5b8cc50f53767dca103ee30c078181fa012f5:883b6203bf72463ce62e38ac843a8be669018061e148bf1c0df09de46166fbce",
+                    "origin": "legal_authority",
+                    "name": "art. 1218 c.c.",
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "883b6203bf72463ce62e38ac843a8be669018061e148bf1c0df09de46166fbce",
+                    "text_span": {
+                      "start": 0,
+                      "end": 241,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "article_text",
+                    "scope_bound": true,
+                    "voice": "legislatore",
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:a975f8ff501e3b597629fae77620f7ec9f73dfdfb3e30ccfa0f3465463894af3:f746676ddd32442975ce3eee2b35b9b8ec6baac757fef54e567d45204da3f1c6",
+                    "origin": "legal_authority",
+                    "name": "art. 1228 c.c.",
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "f746676ddd32442975ce3eee2b35b9b8ec6baac757fef54e567d45204da3f1c6",
+                    "text_span": {
+                      "start": 0,
+                      "end": 169,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "article_text",
+                    "scope_bound": true,
+                    "voice": "legislatore",
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  }
+                ],
+                "citations": [
+                  {
+                    "id": "citation:6ae1fa4bbf014952dd6359abe61f894fffbbfe12323f414e024cfedf67ecb5f6",
+                    "source_id": "legal_authority:4e4e08cbe0ee5aa9497fe70963ed4f1af756d0d8dbbac6c3695a61cba71d7131:93e7482622cb9e404cb03b73cd9b2d1bcb6f5706e56aa963017a684b0e7cd191",
+                    "start": 0,
+                    "end": 9234,
+                    "quote": "Responsabilita' civile della struttura e dell'esercente la professione sanitaria \n 1. \n La struttura sanitaria o sociosanitaria pubblica o privata che, nell'adempimento della propria obbligazione, si avvalga dell'opera di esercenti la professione sanitaria, anche se scelti dal paziente e ancorche' non dipendenti della struttura stessa, risponde, ai sensi degli articoli 1218 e 1228 del codice civile , delle loro condotte dolose o colpose. \n 2. \n La disposizione di cui al comma 1 si applica anche alle prestazioni sanitarie svolte in regime di libera professione intramuraria ovvero nell'ambito di attivita' di sperimentazione e di ricerca clinica ovvero in regime di convenzione con il Servizio sanitario nazionale nonche' attraverso la telemedicina. \n 3. \n L'esercente la professione sanitaria di cui ai commi 1 e 2 risponde del proprio operato ai sensi dell' articolo 2043 del codice civile , salvo che abbia agito nell'adempimento di obbligazione contrattuale assunta con il paziente. Il giudice, nella determinazione del risarcimento del danno, tiene conto della condotta dell'esercente la professione sanitaria ai sensi dell'articolo 5 della presente legge e dell' articolo 590-sexies del codice penale , introdotto dall'articolo 6 della presente legge. \n 4. \n Il danno conseguente all'attivita' della struttura sanitaria o sociosanitaria, pubblica o privata, e dell'esercente la professione sanitaria e' risarcito sulla base delle tabelle di cui agli articoli 138 e 139 del codice delle assicurazioni private , di cui al decreto legislativo 7 settembre 2005, n. 209 , integrate, ove necessario, con la procedura di cui al comma 1 del predetto articolo 138 e sulla base dei criteri di cui ai citati articoli, per tener conto delle fattispecie da esse non previste, afferenti alle attivita' di cui al presente articolo. \n 5. \n Le disposizioni del presente articolo costituiscono norme imperative ai sensi del codice civile . \n Note all'art. 7: \n - Si riporta il testo degli articoli 1218 e 1228 del codice civile : \n «Art. 1218 (Responsabilita' del debitore). - Il debitore che non esegue esattamente la prestazione dovuta e' tenuto al risarcimento del danno, se non prova che l'inadempimento o il ritardo e' stato determinato da impossibilita' della prestazione derivante da causa a lui non imputabile.». \n «Art. 1228 (Responsabilita' per fatto degli ausiliari).\n - Salva diversa volonta' delle parti, il debitore che nell'adempimento dell'obbligazione si vale dell'opera di terzi, risponde anche dei fatti dolosi o colposi di costoro.». \n - Si riporta il testo dell' art. 2043 del codice civile (Risarcimento per fatto illecito): \n «Art. 2043 (Risarcimento per fatto illecito). - Qualunque fatto doloso o colposo, che cagiona ad altri un danno ingiusto, obbliga colui che ha commesso il fatto a risarcire il danno.». \n - Si riportano gli articoli 138 e 139 del decreto legislativo 7 settembre 2005, n. 209 : \n «Art. 138 (Danno biologico per lesioni di non lieve entita'). - 1. Con decreto del Presidente della Repubblica, previa deliberazione del Consiglio dei ministri, su proposta del Ministro della salute, di concerto con il Ministro dello sviluppo economico, con il Ministro del lavoro e delle politiche sociali e con il Ministro della giustizia, si provvede alla predisposizione di una specifica tabella unica su tutto il territorio della Repubblica: \n a) delle menomazioni alla integrita' psicofisica comprese tra dieci e cento punti; \n b) del valore pecuniario da attribuire ad ogni singolo punto di invalidita' comprensiva dei coefficienti di variazione corrispondenti all'eta' del soggetto leso. \n 2. La tabella unica nazionale e' redatta secondo i seguenti principi e criteri: \n a) agli effetti della tabella per danno biologico si intende la lesione temporanea o permanente all'integrita' psico-fisica della persona suscettibile di accertamento medico-legale che esplica un'incidenza negativa sulle attivita' quotidiane e sugli aspetti dinamico-relazionali della vita del danneggiato, indipendentemente da eventuali ripercussioni sulla sua capacita' di produrre reddito; \n b) la tabella dei valori economici si fonda sul sistema a punto variabile in funzione dell'eta' e del grado di invalidita'; \n c) il valore economico del punto e' funzione crescente della percentuale di invalidita' e l'incidenza della menomazione sugli aspetti dinamico-relazionali della vita del danneggiato cresce in modo piu' che proporzionale rispetto all'aumento percentuale assegnato ai postumi; \n d) il valore economico del punto e' funzione decrescente dell'eta' del soggetto, sulla base delle tavole di mortalita' elaborate dall'ISTAT, al tasso di rivalutazione pari all'interesse legale; \n e) il danno biologico temporaneo inferiore al cento per cento e' determinato in misura corrispondente alla percentuale di inabilita' riconosciuta per ciascun giorno. \n 3. Qualora la menomazione accertata incida in maniera rilevante su specifici aspetti dinamico-relazionali personali, l'ammontare del danno determinato ai sensi della tabella unica nazionale puo' essere aumentato dal giudice sino al trenta per cento, con equo e motivato apprezzamento delle condizioni soggettive del danneggiato. \n 4. Gli importi stabiliti nella tabella unica nazionale sono aggiornati annualmente, con decreto del Ministro dello sviluppo economico, in misura corrispondente alla variazione dell'indice nazionale dei prezzi al consumo per le famiglie di operai ed impiegati accertata dall'ISTAT.». \n «Art. 139 (Danno biologico per lesioni di lieve entita'). - 1. Il risarcimento del danno biologico per lesioni di lieve entita', derivanti da sinistri conseguenti alla circolazione dei veicoli a motore e dei natanti, e' effettuato secondo i criteri e le misure seguenti: \n a) a titolo di danno biologico permanente, e' liquidato per i postumi da lesioni pari o inferiori al nove per cento un importo crescente in misura piu' che proporzionale in relazione ad ogni punto percentuale di invalidita'; tale importo e' calcolato in base all'applicazione a ciascun punto percentuale di invalidita' del relativo coefficiente secondo la correlazione esposta nel comma 6. L'importo cosi' determinato si riduce con il crescere dell'eta' del soggetto in ragione dello zero virgola cinque per cento per ogni anno di eta' a partire dall'undicesimo anno di eta'.\n Il valore del primo punto e' pari ad euro seicentosettantaquattro virgola settantotto; \n b) a titolo di danno biologico temporaneo, e' liquidato un importo di euro trentanove virgola trentasette per ogni giorno di inabilita' assoluta; in caso di inabilita' temporanea inferiore al cento per cento, la liquidazione avviene in misura corrispondente alla percentuale di inabilita' riconosciuta per ciascun giorno. \n 2. Agli effetti di cui al comma 1 per danno biologico si intende la lesione temporanea o permanente all'integrita' psico-fisica della persona suscettibile di accertamento medico-legale che esplica un'incidenza negativa sulle attivita' quotidiane e sugli aspetti dinamico-relazionali della vita del danneggiato, indipendentemente da eventuali ripercussioni sulla sua capacita' di produrre reddito. In ogni caso, le lesioni di lieve entita', che non siano suscettibili di accertamento clinico strumentale obiettivo, non potranno dar luogo a risarcimento per danno biologico permanente. \n 3. L'ammontare del danno biologico liquidato ai sensi del comma 1 puo' essere aumentato dal giudice in misura non superiore ad un quinto, con equo e motivato apprezzamento delle condizioni soggettive del danneggiato. \n 4. Con decreto del Presidente della Repubblica, previa deliberazione del Consiglio dei ministri, su proposta del Ministro della salute, di concerto con il Ministro del lavoro e delle politiche sociali, con il Ministro della giustizia e con il Ministro dello sviluppo economico, si provvede alla predisposizione di una specifica tabella delle menomazioni alla integrita' psicofisica comprese tra uno e nove punti di invalidita'. \n 5. Gli importi indicati nel comma 1 sono aggiornati annualmente con decreto del Ministro dello sviluppo economico, in misura corrispondente alla variazione dell'indice nazionale dei prezzi al consumo per le famiglie di operai ed impiegati accertata dall'ISTAT. \n 6. Ai fini del calcolo dell'importo di cui al comma 1, lettera a), per un punto percentuale di invalidita' pari a 1 si applica un coefficiente moltiplicatore pari a 1,0, per un punto percentuale di invalidita' pari a 2 si applica un coefficiente moltiplicatore pari a 1,1, per un punto percentuale di invalidita' pari a 3 si applica un coefficiente moltiplicatore pari a 1,2, per un punto percentuale di invalidita' pari a 4 si applica un coefficiente moltiplicatore pari a 1,3, per un punto percentuale di invalidita' pari a 5 si applica un coefficiente moltiplicatore pari a 1,5, per un punto percentuale di invalidita' pari a 6 si applica un coefficiente moltiplicatore pari a 1,7, per un punto percentuale di invalidita' pari a 7 si applica un coefficiente moltiplicatore pari a 1,9, per un punto percentuale di invalidita' pari a 8 si applica un coefficiente moltiplicatore pari a 2,1, per un punto percentuale di invalidita' pari a 9 si applica un coefficiente moltiplicatore pari a 2,3.\".",
+                    "unit": "unicode_code_point",
+                    "source": {
+                      "schema_version": 2,
+                      "source_id": "legal_authority:4e4e08cbe0ee5aa9497fe70963ed4f1af756d0d8dbbac6c3695a61cba71d7131:93e7482622cb9e404cb03b73cd9b2d1bcb6f5706e56aa963017a684b0e7cd191",
+                      "origin": "legal_authority",
+                      "name": "art. 7 L. 24/2017",
+                      "document": null,
+                      "page": null,
+                      "original_sha256": null,
+                      "text_sha256": "93e7482622cb9e404cb03b73cd9b2d1bcb6f5706e56aa963017a684b0e7cd191",
+                      "text_span": {
+                        "start": 0,
+                        "end": 9234,
+                        "unit": "unicode_code_point"
+                      },
+                      "source_span": null,
+                      "unit_kind": "article_text",
+                      "scope_bound": true,
+                      "voice": "legislatore",
+                      "effective_on": null,
+                      "confidential": false,
+                      "verified_ingress": true,
+                      "uncertain_transcription": false,
+                      "semantic_verdict": null
+                    },
+                    "structural_verdict": "verified",
+                    "semantic_verdict": "not_evaluated",
+                    "applicability": "unknown",
+                    "locator_kind": "article_text",
+                    "page_span": null,
+                    "original_byte_span": null
+                  },
+                  {
+                    "id": "citation:51e504bed710a0a75b175b202a1a3274d6d6bbefeccac89d6678e9f8a618ad59",
+                    "source_id": "legal_authority:9a80f573ac1e7543035b2c7dc5c5b8cc50f53767dca103ee30c078181fa012f5:883b6203bf72463ce62e38ac843a8be669018061e148bf1c0df09de46166fbce",
+                    "start": 0,
+                    "end": 241,
+                    "quote": "Il debitore che non esegue esattamente la prestazione dovuta e' tenuto al risarcimento del danno, se non prova che l'inadempimento o il ritardo e' stato determinato da impossibilita' della prestazione derivante da causa a lui non imputabile.",
+                    "unit": "unicode_code_point",
+                    "source": {
+                      "schema_version": 2,
+                      "source_id": "legal_authority:9a80f573ac1e7543035b2c7dc5c5b8cc50f53767dca103ee30c078181fa012f5:883b6203bf72463ce62e38ac843a8be669018061e148bf1c0df09de46166fbce",
+                      "origin": "legal_authority",
+                      "name": "art. 1218 c.c.",
+                      "document": null,
+                      "page": null,
+                      "original_sha256": null,
+                      "text_sha256": "883b6203bf72463ce62e38ac843a8be669018061e148bf1c0df09de46166fbce",
+                      "text_span": {
+                        "start": 0,
+                        "end": 241,
+                        "unit": "unicode_code_point"
+                      },
+                      "source_span": null,
+                      "unit_kind": "article_text",
+                      "scope_bound": true,
+                      "voice": "legislatore",
+                      "effective_on": null,
+                      "confidential": false,
+                      "verified_ingress": true,
+                      "uncertain_transcription": false,
+                      "semantic_verdict": null
+                    },
+                    "structural_verdict": "verified",
+                    "semantic_verdict": "not_evaluated",
+                    "applicability": "unknown",
+                    "locator_kind": "article_text",
+                    "page_span": null,
+                    "original_byte_span": null
+                  },
+                  {
+                    "id": "citation:7cdcc0c5b57ad12ccba7f46f4d0d4b0ccee4354dd01f6911c84ce4acca3082fc",
+                    "source_id": "legal_authority:a975f8ff501e3b597629fae77620f7ec9f73dfdfb3e30ccfa0f3465463894af3:f746676ddd32442975ce3eee2b35b9b8ec6baac757fef54e567d45204da3f1c6",
+                    "start": 0,
+                    "end": 169,
+                    "quote": "Salva diversa volonta' delle parti, il debitore che nell'adempimento dell'obbligazione si vale dell'opera di terzi, risponde anche dei fatti dolosi o colposi di costoro.",
+                    "unit": "unicode_code_point",
+                    "source": {
+                      "schema_version": 2,
+                      "source_id": "legal_authority:a975f8ff501e3b597629fae77620f7ec9f73dfdfb3e30ccfa0f3465463894af3:f746676ddd32442975ce3eee2b35b9b8ec6baac757fef54e567d45204da3f1c6",
+                      "origin": "legal_authority",
+                      "name": "art. 1228 c.c.",
+                      "document": null,
+                      "page": null,
+                      "original_sha256": null,
+                      "text_sha256": "f746676ddd32442975ce3eee2b35b9b8ec6baac757fef54e567d45204da3f1c6",
+                      "text_span": {
+                        "start": 0,
+                        "end": 169,
+                        "unit": "unicode_code_point"
+                      },
+                      "source_span": null,
+                      "unit_kind": "article_text",
+                      "scope_bound": true,
+                      "voice": "legislatore",
+                      "effective_on": null,
+                      "confidential": false,
+                      "verified_ingress": true,
+                      "uncertain_transcription": false,
+                      "semantic_verdict": null
+                    },
+                    "structural_verdict": "verified",
+                    "semantic_verdict": "not_evaluated",
+                    "applicability": "unknown",
+                    "locator_kind": "article_text",
+                    "page_span": null,
+                    "original_byte_span": null
+                  }
+                ],
+                "snapshot_sha256": "ee14cfdc712771c5d1f39690ab559d9a1c31443bcffc761d8405d933a6766b32",
+                "legal_qualification": false
+              },
+              "legal_qualification": false
+            }
+          }
+        ],
+        [
+          109.03,
+          {
+            "type": "done"
+          }
+        ]
+      ],
+      "first_event": 0.02,
+      "first_text": 59.63,
+      "seconds": 109.0
+    },
+    {
+      "i": 2,
+      "holder": "rfc035-load-accepted-2",
+      "question": "Alla data 2020-01-01 quale fonte è disponibile per art. 1325 c.c.? Rispondi brevemente, senza modificare il documento.",
+      "status_code": 200,
+      "text": "Alla data 2020-01-01, per l'art. 1325 c.c. è disponibile il testo ufficiale verificato dal corpus, con stato *resolved* e indicazione della versione vigente a tale data.\n\nIl testo recita:\n\n> «I requisiti del contratto sono: 1) l'accordo delle parti; 2) la causa; 3) l'oggetto; 4) la forma, quando risulta che è prescritta dalla legge sotto pena di nullità.»\n\nFonte: https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262:2~art1325!vig=2020-01-01 (SHA256 2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2).\n\nSi ricorda che la vigenza del testo è distinta dall'applicabilità al caso concreto: prima di citarlo in una pareristica o in un atto, va verificata l'eventuale deroga o disciplina transitoria pertinente.",
+      "statuses": [
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "consult_sources",
+          "label": "Consulto le fonti",
+          "detail": "",
+          "quiet": false
+        },
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "norms",
+          "label": "Preparo i riferimenti normativi",
+          "detail": "",
+          "quiet": false
+        }
+      ],
+      "ui": [
+        {
+          "type": "ui",
+          "component": "norms",
+          "props": {
+            "title": "Norme utilizzate",
+            "norms": [
+              {
+                "ref": "art. 1325 c.c.",
+                "rubrica": "Indicazione dei requisiti",
+                "act": "REGIO DECRETO 16 marzo 1942, n. 262",
+                "origin": "citata nella richiesta",
+                "summary": "L'articolo elenca i quattro requisiti essenziali per la validità del contratto: accordo delle parti, causa, oggetto e forma (ove prescritta a pena di nullità).",
+                "link": "La norma stabilisce il quadro generale di validità per qualsiasi contratto. Nel caso concreto, per valutarne la validità, è necessario verificare la presenza di ciascuno di questi quattro elementi (es. se le parti hanno raggiunto l'accordo, se l'oggetto è determinato, ecc.).",
+                "why": "È la norma fondamentale che definisce i requisiti di validità del contratto in generale. Non si applicano norme vicine specifiche (come quelle su vizi del consenso o nullità specifiche) finché non si è accertata la presenza o assenza di questi requisiti base.",
+                "fit": "full",
+                "text": "I requisiti del contratto sono: \n 1) l'accordo delle parti; \n 2) la causa; \n 3) l'oggetto; \n 4) la forma, quando risulta che è prescritta dalla legge sotto pena di nullità.",
+                "vigenza": "2020-01-01",
+                "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262:2~art1325!vig=2020-01-01"
+              }
+            ],
+            "discarded": [],
+            "digest": "[Norme spiegate: art. 1325 c.c.]\n- art. 1325 c.c.: La norma stabilisce il quadro generale di validità per qualsiasi contratto. Nel caso concreto, per valutarne la validità, è necessario verificare la presenza di ciascuno di questi quattro elementi (es. se le parti hanno raggiunto l'accordo, se l'oggetto è determinato, ecc.)."
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "reviewed_text_sha256": "909155adba6dd8e1373747f38a68ed35ca8b1ae66a50e26874910a57cd8fb8d3",
+          "claims": [
+            {
+              "claim": "Alla data 2020-01-01, per l'art. 1325 c.c. è disponibile il testo ufficiale verificato dal corpus, con stato *resolved* e indicazione della versione vigente a tale data.",
+              "status": "traceable",
+              "source_ids": [
+                "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2"
+              ],
+              "citation_ids": [
+                "citation:47e4e9b0b21b76f1c30ba776da1ccbc6238d5a6c70db75f601babfaeb85e5189"
+              ],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "Il testo recita:",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "> «I requisiti del contratto sono: 1) l'accordo delle parti; 2) la causa; 3) l'oggetto; 4) la forma, quando risulta che è prescritta dalla legge sotto pena di nullità.»",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "Fonte: https://www.",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "normattiva.",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "it/uri-res/N2Ls?",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "urn:nir:stato:regio.",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "decreto:1942-03-16;",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "262:2~art1325!",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "vig=2020-01-01 (SHA256 2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2).",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "Si ricorda che la vigenza del testo è distinta dall'applicabilità al caso concreto: prima di citarlo in una pareristica o in un atto, va verificata l'eventuale deroga o disciplina transitoria pertinente.",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            }
+          ],
+          "pack": {
+            "schema": 1,
+            "sources": [
+              {
+                "schema_version": 2,
+                "source_id": "request:82e98f05541321329ef7bba021b66c42aa37db0d5329ae1faf33fd6601487e18:ed3bd18c7f6c2c1f0a3dc9f300e55f5299c2ed9fc06c7f9bfd3c5462f0301ba1",
+                "origin": "request",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "ed3bd18c7f6c2c1f0a3dc9f300e55f5299c2ed9fc06c7f9bfd3c5462f0301ba1",
+                "text_span": {
+                  "start": 0,
+                  "end": 118,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": false,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "open_document:4a464d23ba3a95bd3beb30fd214933589e076b084cd223190d976bed9ce32b85:0168bad80f0dccbdb5dd45953708afec25de22a116e4bcf31b0e39995a36fb4a",
+                "origin": "open_document",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "0168bad80f0dccbdb5dd45953708afec25de22a116e4bcf31b0e39995a36fb4a",
+                "text_span": {
+                  "start": 0,
+                  "end": 60066,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": false,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:8ce18a61a45d0bd892e1518194bd4aab6bb54d249dffa0aef5a9b4a04d05a082:05d9aaeab5e42f08def4d70e916785d036b0d240f16cb647e45db41cd087cdc6",
+                "origin": "legal_authority",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "05d9aaeab5e42f08def4d70e916785d036b0d240f16cb647e45db41cd087cdc6",
+                "text_span": {
+                  "start": 0,
+                  "end": 2506,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:8ce18a61a45d0bd892e1518194bd4aab6bb54d249dffa0aef5a9b4a04d05a082:e8cb4df4b8a2baced46ae504481c2d9920647e1a9d89543c811802c9e6bd47fb",
+                "origin": "legal_authority",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "e8cb4df4b8a2baced46ae504481c2d9920647e1a9d89543c811802c9e6bd47fb",
+                "text_span": {
+                  "start": 0,
+                  "end": 18648,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                "origin": "legal_authority",
+                "name": "art. 1325 c.c.",
+                "document": null,
+                "page": null,
+                "original_sha256": "7ea4a8642f2a3c44a65fad056d68cc69eae71c16e184853d814c569ad092c2cf",
+                "text_sha256": "2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                "text_span": {
+                  "start": 0,
+                  "end": 172,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "article_text",
+                "scope_bound": true,
+                "voice": "legislatore",
+                "effective_on": "2020-01-01",
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              }
+            ],
+            "citations": [
+              {
+                "id": "citation:47e4e9b0b21b76f1c30ba776da1ccbc6238d5a6c70db75f601babfaeb85e5189",
+                "source_id": "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                "start": 0,
+                "end": 172,
+                "quote": "I requisiti del contratto sono: \n 1) l'accordo delle parti; \n 2) la causa; \n 3) l'oggetto; \n 4) la forma, quando risulta che è prescritta dalla legge sotto pena di nullità.",
+                "unit": "unicode_code_point",
+                "source": {
+                  "schema_version": 2,
+                  "source_id": "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                  "origin": "legal_authority",
+                  "name": "art. 1325 c.c.",
+                  "document": null,
+                  "page": null,
+                  "original_sha256": "7ea4a8642f2a3c44a65fad056d68cc69eae71c16e184853d814c569ad092c2cf",
+                  "text_sha256": "2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                  "text_span": {
+                    "start": 0,
+                    "end": 172,
+                    "unit": "unicode_code_point"
+                  },
+                  "source_span": null,
+                  "unit_kind": "article_text",
+                  "scope_bound": true,
+                  "voice": "legislatore",
+                  "effective_on": "2020-01-01",
+                  "confidential": false,
+                  "verified_ingress": true,
+                  "uncertain_transcription": false,
+                  "semantic_verdict": null
+                },
+                "structural_verdict": "verified",
+                "semantic_verdict": "not_evaluated",
+                "applicability": "unknown",
+                "locator_kind": "article_text",
+                "page_span": null,
+                "original_byte_span": null
+              }
+            ],
+            "snapshot_sha256": "fce3caacdd60f4c130c3c8dcdc10ab8cbece2640c82ce6527a8ba7ba0da44105",
+            "legal_qualification": false
+          },
+          "legal_qualification": false
+        }
+      ],
+      "tools": [],
+      "errors": [],
+      "timeline": [
+        [
+          0.01,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          7.67,
+          {
+            "type": "status",
+            "kind": "consult_sources",
+            "label": "Consulto le fonti",
+            "detail": "",
+            "quiet": false
+          }
+        ],
+        [
+          12.64,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          70.8,
+          {
+            "type": "status",
+            "kind": "norms",
+            "label": "Preparo i riferimenti normativi",
+            "detail": "",
+            "quiet": false
+          }
+        ],
+        [
+          87.54,
+          {
+            "type": "ui",
+            "component": "norms",
+            "props": {
+              "title": "Norme utilizzate",
+              "norms": [
+                {
+                  "ref": "art. 1325 c.c.",
+                  "rubrica": "Indicazione dei requisiti",
+                  "act": "REGIO DECRETO 16 marzo 1942, n. 262",
+                  "origin": "citata nella richiesta",
+                  "summary": "L'articolo elenca i quattro requisiti essenziali per la validità del contratto: accordo delle parti, causa, oggetto e forma (ove prescritta a pena di nullità).",
+                  "link": "La norma stabilisce il quadro generale di validità per qualsiasi contratto. Nel caso concreto, per valutarne la validità, è necessario verificare la presenza di ciascuno di questi quattro elementi (es. se le parti hanno raggiunto l'accordo, se l'oggetto è determinato, ecc.).",
+                  "why": "È la norma fondamentale che definisce i requisiti di validità del contratto in generale. Non si applicano norme vicine specifiche (come quelle su vizi del consenso o nullità specifiche) finché non si è accertata la presenza o assenza di questi requisiti base.",
+                  "fit": "full",
+                  "text": "I requisiti del contratto sono: \n 1) l'accordo delle parti; \n 2) la causa; \n 3) l'oggetto; \n 4) la forma, quando risulta che è prescritta dalla legge sotto pena di nullità.",
+                  "vigenza": "2020-01-01",
+                  "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262:2~art1325!vig=2020-01-01"
+                }
+              ],
+              "discarded": [],
+              "digest": "[Norme spiegate: art. 1325 c.c.]\n- art. 1325 c.c.: La norma stabilisce il quadro generale di validità per qualsiasi contratto. Nel caso concreto, per valutarne la validità, è necessario verificare la presenza di ciascuno di questi quattro elementi (es. se le parti hanno raggiunto l'accordo, se l'oggetto è determinato, ecc.)."
+            }
+          }
+        ],
+        [
+          87.54,
+          {
+            "type": "evidence",
+            "audit": {
+              "reviewed_text_sha256": "909155adba6dd8e1373747f38a68ed35ca8b1ae66a50e26874910a57cd8fb8d3",
+              "claims": [
+                {
+                  "claim": "Alla data 2020-01-01, per l'art. 1325 c.c. è disponibile il testo ufficiale verificato dal corpus, con stato *resolved* e indicazione della versione vigente a tale data.",
+                  "status": "traceable",
+                  "source_ids": [
+                    "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2"
+                  ],
+                  "citation_ids": [
+                    "citation:47e4e9b0b21b76f1c30ba776da1ccbc6238d5a6c70db75f601babfaeb85e5189"
+                  ],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "Il testo recita:",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "> «I requisiti del contratto sono: 1) l'accordo delle parti; 2) la causa; 3) l'oggetto; 4) la forma, quando risulta che è prescritta dalla legge sotto pena di nullità.»",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "Fonte: https://www.",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "normattiva.",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "it/uri-res/N2Ls?",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "urn:nir:stato:regio.",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "decreto:1942-03-16;",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "262:2~art1325!",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "vig=2020-01-01 (SHA256 2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2).",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "Si ricorda che la vigenza del testo è distinta dall'applicabilità al caso concreto: prima di citarlo in una pareristica o in un atto, va verificata l'eventuale deroga o disciplina transitoria pertinente.",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                }
+              ],
+              "pack": {
+                "schema": 1,
+                "sources": [
+                  {
+                    "schema_version": 2,
+                    "source_id": "request:82e98f05541321329ef7bba021b66c42aa37db0d5329ae1faf33fd6601487e18:ed3bd18c7f6c2c1f0a3dc9f300e55f5299c2ed9fc06c7f9bfd3c5462f0301ba1",
+                    "origin": "request",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "ed3bd18c7f6c2c1f0a3dc9f300e55f5299c2ed9fc06c7f9bfd3c5462f0301ba1",
+                    "text_span": {
+                      "start": 0,
+                      "end": 118,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": false,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "open_document:4a464d23ba3a95bd3beb30fd214933589e076b084cd223190d976bed9ce32b85:0168bad80f0dccbdb5dd45953708afec25de22a116e4bcf31b0e39995a36fb4a",
+                    "origin": "open_document",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "0168bad80f0dccbdb5dd45953708afec25de22a116e4bcf31b0e39995a36fb4a",
+                    "text_span": {
+                      "start": 0,
+                      "end": 60066,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": false,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:8ce18a61a45d0bd892e1518194bd4aab6bb54d249dffa0aef5a9b4a04d05a082:05d9aaeab5e42f08def4d70e916785d036b0d240f16cb647e45db41cd087cdc6",
+                    "origin": "legal_authority",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "05d9aaeab5e42f08def4d70e916785d036b0d240f16cb647e45db41cd087cdc6",
+                    "text_span": {
+                      "start": 0,
+                      "end": 2506,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:8ce18a61a45d0bd892e1518194bd4aab6bb54d249dffa0aef5a9b4a04d05a082:e8cb4df4b8a2baced46ae504481c2d9920647e1a9d89543c811802c9e6bd47fb",
+                    "origin": "legal_authority",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "e8cb4df4b8a2baced46ae504481c2d9920647e1a9d89543c811802c9e6bd47fb",
+                    "text_span": {
+                      "start": 0,
+                      "end": 18648,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                    "origin": "legal_authority",
+                    "name": "art. 1325 c.c.",
+                    "document": null,
+                    "page": null,
+                    "original_sha256": "7ea4a8642f2a3c44a65fad056d68cc69eae71c16e184853d814c569ad092c2cf",
+                    "text_sha256": "2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                    "text_span": {
+                      "start": 0,
+                      "end": 172,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "article_text",
+                    "scope_bound": true,
+                    "voice": "legislatore",
+                    "effective_on": "2020-01-01",
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  }
+                ],
+                "citations": [
+                  {
+                    "id": "citation:47e4e9b0b21b76f1c30ba776da1ccbc6238d5a6c70db75f601babfaeb85e5189",
+                    "source_id": "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                    "start": 0,
+                    "end": 172,
+                    "quote": "I requisiti del contratto sono: \n 1) l'accordo delle parti; \n 2) la causa; \n 3) l'oggetto; \n 4) la forma, quando risulta che è prescritta dalla legge sotto pena di nullità.",
+                    "unit": "unicode_code_point",
+                    "source": {
+                      "schema_version": 2,
+                      "source_id": "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                      "origin": "legal_authority",
+                      "name": "art. 1325 c.c.",
+                      "document": null,
+                      "page": null,
+                      "original_sha256": "7ea4a8642f2a3c44a65fad056d68cc69eae71c16e184853d814c569ad092c2cf",
+                      "text_sha256": "2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                      "text_span": {
+                        "start": 0,
+                        "end": 172,
+                        "unit": "unicode_code_point"
+                      },
+                      "source_span": null,
+                      "unit_kind": "article_text",
+                      "scope_bound": true,
+                      "voice": "legislatore",
+                      "effective_on": "2020-01-01",
+                      "confidential": false,
+                      "verified_ingress": true,
+                      "uncertain_transcription": false,
+                      "semantic_verdict": null
+                    },
+                    "structural_verdict": "verified",
+                    "semantic_verdict": "not_evaluated",
+                    "applicability": "unknown",
+                    "locator_kind": "article_text",
+                    "page_span": null,
+                    "original_byte_span": null
+                  }
+                ],
+                "snapshot_sha256": "fce3caacdd60f4c130c3c8dcdc10ab8cbece2640c82ce6527a8ba7ba0da44105",
+                "legal_qualification": false
+              },
+              "legal_qualification": false
+            }
+          }
+        ],
+        [
+          87.54,
+          {
+            "type": "done"
+          }
+        ]
+      ],
+      "first_event": 0.01,
+      "first_text": 70.8,
+      "seconds": 87.5
+    },
+    {
+      "i": 3,
+      "holder": "rfc035-load-accepted-3",
+      "question": "Alla data 1800-01-01 quale testo vigente risulta disponibile per art. 1325 c.c.? Non sostituirlo con quello corrente. Non modificare il documento.",
+      "status_code": 200,
+      "text": "La versione dell'art. 1325 c.c. al 01/01/1800 non è verificata nelle fonti disponibili.",
+      "statuses": [
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "consult_sources",
+          "label": "Consulto le fonti",
+          "detail": "",
+          "quiet": false
+        },
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "reply_check",
+          "label": "Controllo la risposta e le fonti",
+          "detail": "",
+          "quiet": false
+        },
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        }
+      ],
+      "ui": [],
+      "evidence": [
+        {
+          "reviewed_text_sha256": "f190ef84d10e286f7b46e5a542a17ad1874c6fd790b4cf5a0245c2d5a9c0eaf4",
+          "claims": [
+            {
+              "claim": "La versione dell'art. 1325 c.c. al 01/01/1800 non è verificata nelle fonti disponibili.",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            }
+          ],
+          "pack": {
+            "schema": 1,
+            "sources": [
+              {
+                "schema_version": 2,
+                "source_id": "request:d20a91fc2d0cbe684deb43e1be566f4dcd4b9efb7258bc4e52c3f0ebe7d6edac:06d027d9b2b0807f8e736b4216956e630d372b71f971cc7b364054f0d450a8f2",
+                "origin": "request",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "06d027d9b2b0807f8e736b4216956e630d372b71f971cc7b364054f0d450a8f2",
+                "text_span": {
+                  "start": 0,
+                  "end": 146,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": false,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "open_document:394f846288f86bef33c6b8544edbc019c6e7203b66ac65e0966e05cdd221a95c:0168bad80f0dccbdb5dd45953708afec25de22a116e4bcf31b0e39995a36fb4a",
+                "origin": "open_document",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "0168bad80f0dccbdb5dd45953708afec25de22a116e4bcf31b0e39995a36fb4a",
+                "text_span": {
+                  "start": 0,
+                  "end": 60066,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": false,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:6b2094c83e4f69f16b3a4f138c1f12b059009d8435d41f21628a6fe7209498c0:f85159ff9cb6322edcd1134fbe1348094aeb9fca48dcb1954c954d192d06e42b",
+                "origin": "legal_authority",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "f85159ff9cb6322edcd1134fbe1348094aeb9fca48dcb1954c954d192d06e42b",
+                "text_span": {
+                  "start": 0,
+                  "end": 2224,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              }
+            ],
+            "citations": [],
+            "snapshot_sha256": "2d16a1d6a5cca50e544784c1daa13c8b9bda46634592b9535e3b19a52884ce3d",
+            "legal_qualification": false
+          },
+          "legal_qualification": false
+        }
+      ],
+      "tools": [],
+      "errors": [],
+      "timeline": [
+        [
+          0.01,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          9.79,
+          {
+            "type": "status",
+            "kind": "consult_sources",
+            "label": "Consulto le fonti",
+            "detail": "",
+            "quiet": false
+          }
+        ],
+        [
+          44.64,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          57.52,
+          {
+            "type": "status",
+            "kind": "reply_check",
+            "label": "Controllo la risposta e le fonti",
+            "detail": "",
+            "quiet": false
+          }
+        ],
+        [
+          57.52,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          62.65,
+          {
+            "type": "evidence",
+            "audit": {
+              "reviewed_text_sha256": "f190ef84d10e286f7b46e5a542a17ad1874c6fd790b4cf5a0245c2d5a9c0eaf4",
+              "claims": [
+                {
+                  "claim": "La versione dell'art. 1325 c.c. al 01/01/1800 non è verificata nelle fonti disponibili.",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                }
+              ],
+              "pack": {
+                "schema": 1,
+                "sources": [
+                  {
+                    "schema_version": 2,
+                    "source_id": "request:d20a91fc2d0cbe684deb43e1be566f4dcd4b9efb7258bc4e52c3f0ebe7d6edac:06d027d9b2b0807f8e736b4216956e630d372b71f971cc7b364054f0d450a8f2",
+                    "origin": "request",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "06d027d9b2b0807f8e736b4216956e630d372b71f971cc7b364054f0d450a8f2",
+                    "text_span": {
+                      "start": 0,
+                      "end": 146,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": false,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "open_document:394f846288f86bef33c6b8544edbc019c6e7203b66ac65e0966e05cdd221a95c:0168bad80f0dccbdb5dd45953708afec25de22a116e4bcf31b0e39995a36fb4a",
+                    "origin": "open_document",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "0168bad80f0dccbdb5dd45953708afec25de22a116e4bcf31b0e39995a36fb4a",
+                    "text_span": {
+                      "start": 0,
+                      "end": 60066,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": false,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:6b2094c83e4f69f16b3a4f138c1f12b059009d8435d41f21628a6fe7209498c0:f85159ff9cb6322edcd1134fbe1348094aeb9fca48dcb1954c954d192d06e42b",
+                    "origin": "legal_authority",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "f85159ff9cb6322edcd1134fbe1348094aeb9fca48dcb1954c954d192d06e42b",
+                    "text_span": {
+                      "start": 0,
+                      "end": 2224,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  }
+                ],
+                "citations": [],
+                "snapshot_sha256": "2d16a1d6a5cca50e544784c1daa13c8b9bda46634592b9535e3b19a52884ce3d",
+                "legal_qualification": false
+              },
+              "legal_qualification": false
+            }
+          }
+        ],
+        [
+          62.65,
+          {
+            "type": "done"
+          }
+        ]
+      ],
+      "first_event": 0.01,
+      "first_text": 62.64,
+      "seconds": 62.6
+    }
+  ],
+  "metrics": [
+    {
+      "ts": "2026-11-05T19:22:01+00:00",
+      "session": "rfc035-load-accepted-3/four-load-accepted-3",
+      "run": "5c884c38ae3d",
+      "outcome": "done",
+      "durationS": 52.86,
+      "steps": 2,
+      "promptTokens": 7470,
+      "completionTokens": 223,
+      "searches": 0,
+      "resampled": 0,
+      "idle": 0,
+      "followUps": [
+        "reply_provenance"
+      ],
+      "repairAttempts": {
+        "reply_provenance": 1
+      },
+      "cachedTokens": 3412,
+      "sourceConflicts": 0,
+      "legalRetrieval": {
+        "branches": 3,
+        "resolvedHints": 0,
+        "unresolvedHints": 1,
+        "candidates": 0,
+        "degradedBranches": 0
+      },
+      "preflight": {
+        "intentMs": 9765,
+        "intentPromptTokens": 1550,
+        "intentCompletionTokens": 20,
+        "admissionMs": 9
+      },
+      "promptMs": 6432,
+      "predictedMs": 46125
+    },
+    {
+      "ts": "2026-11-05T19:22:22+00:00",
+      "session": "rfc035-load-accepted-0/four-load-accepted-0",
+      "run": "e4615de82b09",
+      "outcome": "done",
+      "durationS": 76.0,
+      "steps": 1,
+      "promptTokens": 7834,
+      "completionTokens": 494,
+      "searches": 0,
+      "resampled": 0,
+      "idle": 0,
+      "norms": 1,
+      "cachedTokens": 0,
+      "sourceConflicts": 0,
+      "legalRetrieval": {
+        "branches": 3,
+        "resolvedHints": 1,
+        "unresolvedHints": 0,
+        "candidates": 20,
+        "degradedBranches": 0
+      },
+      "preflight": {
+        "intentMs": 7669,
+        "intentPromptTokens": 1532,
+        "intentCompletionTokens": 10,
+        "admissionMs": 79
+      },
+      "promptMs": 34629,
+      "predictedMs": 40556
+    },
+    {
+      "ts": "2026-11-05T19:22:26+00:00",
+      "session": "rfc035-load-accepted-2/four-load-accepted-2",
+      "run": "974818034a80",
+      "outcome": "done",
+      "durationS": 79.87,
+      "steps": 1,
+      "promptTokens": 10533,
+      "completionTokens": 563,
+      "searches": 0,
+      "resampled": 0,
+      "idle": 0,
+      "norms": 1,
+      "cachedTokens": 0,
+      "sourceConflicts": 0,
+      "legalRetrieval": {
+        "branches": 3,
+        "resolvedHints": 1,
+        "unresolvedHints": 0,
+        "candidates": 20,
+        "degradedBranches": 0
+      },
+      "preflight": {
+        "intentMs": 7620,
+        "intentPromptTokens": 1547,
+        "intentCompletionTokens": 10,
+        "admissionMs": 29
+      },
+      "promptMs": 30599,
+      "predictedMs": 46406
+    },
+    {
+      "ts": "2026-11-05T19:22:48+00:00",
+      "session": "rfc035-load-accepted-1/four-load-accepted-1",
+      "run": "2ea199848d8d",
+      "outcome": "done",
+      "durationS": 101.39,
+      "steps": 1,
+      "promptTokens": 11620,
+      "completionTokens": 1252,
+      "searches": 0,
+      "resampled": 0,
+      "idle": 0,
+      "norms": 3,
+      "cachedTokens": 0,
+      "sourceConflicts": 0,
+      "legalRetrieval": {
+        "branches": 3,
+        "resolvedHints": 1,
+        "unresolvedHints": 0,
+        "candidates": 20,
+        "degradedBranches": 0
+      },
+      "preflight": {
+        "intentMs": 7527,
+        "intentPromptTokens": 1540,
+        "intentCompletionTokens": 10,
+        "admissionMs": 94
+      },
+      "promptMs": 20011,
+      "predictedMs": 78688
+    }
+  ],
+  "passed_transport": true,
+  "temporary_keys_revoked": true
+}

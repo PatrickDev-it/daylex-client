@@ -1,0 +1,937 @@
+{
+  "schema": 1,
+  "release_id": "c8b82bb838ec592311f6796042ff70a18a4ccb864374727c1e9585dfee70a653",
+  "counts": {
+    "acts": 122,
+    "articles": 21064,
+    "rulings": 5099,
+    "gaps": 0
+  },
+  "documents": [
+    {
+      "act": "AI Act",
+      "source": "eu-cellar",
+      "version": "2026-07-27",
+      "articles": 119
+    },
+    {
+      "act": "CAD",
+      "source": "normattiva-codici",
+      "version": "2026-05-09",
+      "articles": 123
+    },
+    {
+      "act": "CCII",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 415
+    },
+    {
+      "act": "Cost.",
+      "source": "normattiva-api",
+      "version": null,
+      "articles": 139
+    },
+    {
+      "act": "D.L. 132/2014",
+      "source": "normattiva-api",
+      "version": null,
+      "articles": 37
+    },
+    {
+      "act": "D.Lgs. 1/2018",
+      "source": "normattiva-codici",
+      "version": "2025-12-12",
+      "articles": 51
+    },
+    {
+      "act": "D.Lgs. 104/2010",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 2
+    },
+    {
+      "act": "D.Lgs. 104/2010 - Allegato 2 Norme di attuazione",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 19
+    },
+    {
+      "act": "D.Lgs. 104/2010 - Allegato 3 Norme transitorie",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 3
+    },
+    {
+      "act": "D.Lgs. 104/2010 - Allegato 4 Norme di coordinamento e abrogazioni",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 4
+    },
+    {
+      "act": "D.Lgs. 150/2011",
+      "source": "normattiva-api",
+      "version": null,
+      "articles": 39
+    },
+    {
+      "act": "D.Lgs. 163/2006",
+      "source": "normattiva-codici",
+      "version": "2025-12-12",
+      "articles": 274
+    },
+    {
+      "act": "D.Lgs. 171/2005",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 97
+    },
+    {
+      "act": "D.Lgs. 174/2016",
+      "source": "normattiva-codici",
+      "version": "2025-12-12",
+      "articles": 2
+    },
+    {
+      "act": "D.Lgs. 174/2016 - Allegato 2 Norme di attuazione del Codice della Giustizia contabile",
+      "source": "normattiva-codici",
+      "version": "2025-12-12",
+      "articles": 26
+    },
+    {
+      "act": "D.Lgs. 174/2016 - Allegato 3 Norme transitorie e abrogazioni",
+      "source": "normattiva-codici",
+      "version": "2025-12-12",
+      "articles": 4
+    },
+    {
+      "act": "D.Lgs. 184/2025",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 28
+    },
+    {
+      "act": "D.Lgs. 196/2003 - Allegato A.1 Regole deontologiche",
+      "source": "normattiva-codici",
+      "version": "2026-03-03",
+      "articles": 13
+    },
+    {
+      "act": "D.Lgs. 196/2003 - Allegato A.2 Regole deontologiche",
+      "source": "normattiva-codici",
+      "version": "2026-03-03",
+      "articles": 14
+    },
+    {
+      "act": "D.Lgs. 196/2003 - Allegato A.3 Regole deontologiche",
+      "source": "normattiva-codici",
+      "version": "2026-03-03",
+      "articles": 15
+    },
+    {
+      "act": "D.Lgs. 196/2003 - Allegato A.4 Regole deontologiche",
+      "source": "normattiva-codici",
+      "version": "2026-03-03",
+      "articles": 19
+    },
+    {
+      "act": "D.Lgs. 196/2003 - Allegato A.5 Codice di deontologia per i sistemi informativi",
+      "source": "normattiva-codici",
+      "version": "2026-03-03",
+      "articles": 14
+    },
+    {
+      "act": "D.Lgs. 196/2003 - Allegato A.6 Regole deontologiche",
+      "source": "normattiva-codici",
+      "version": "2026-03-03",
+      "articles": 13
+    },
+    {
+      "act": "D.Lgs. 196/2003 - Allegato A.7 Codice di deontologia a fini di informazione commerciale",
+      "source": "normattiva-codici",
+      "version": "2026-03-03",
+      "articles": 13
+    },
+    {
+      "act": "D.Lgs. 23/2015",
+      "source": "normattiva-api",
+      "version": null,
+      "articles": 12
+    },
+    {
+      "act": "D.Lgs. 231/2001",
+      "source": "normattiva-api",
+      "version": null,
+      "articles": 96
+    },
+    {
+      "act": "D.Lgs. 231/2002",
+      "source": "normattiva-api",
+      "version": null,
+      "articles": 13
+    },
+    {
+      "act": "D.Lgs. 259/2003",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 267
+    },
+    {
+      "act": "D.Lgs. 259/2003 - Allegato 10",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 1
+    },
+    {
+      "act": "D.Lgs. 259/2003 - Allegato 11",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 1
+    },
+    {
+      "act": "D.Lgs. 259/2003 - Allegato 12",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 7
+    },
+    {
+      "act": "D.Lgs. 259/2003 - Allegato n. 10",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 6
+    },
+    {
+      "act": "D.Lgs. 259/2003 - Allegato n. 11",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 5
+    },
+    {
+      "act": "D.Lgs. 259/2003 - Allegato n. 25 Contributi",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 42
+    },
+    {
+      "act": "D.Lgs. 259/2003 - Allegato n. 26 Adeguamento normativa attività radioamatoriale",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 1
+    },
+    {
+      "act": "D.Lgs. 259/2003 - Allegato n. 26 Adeguamento normativa radioamatoriale",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 19
+    },
+    {
+      "act": "D.Lgs. 259/2003 - Allegato n. 7",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 6
+    },
+    {
+      "act": "D.Lgs. 271/1989",
+      "source": "normattiva-codici",
+      "version": "2026-10-30",
+      "articles": 1
+    },
+    {
+      "act": "D.Lgs. 271/1989 - Norme di attuazione del Codice di Procedura Penale",
+      "source": "normattiva-codici",
+      "version": "2026-10-30",
+      "articles": 1
+    },
+    {
+      "act": "D.Lgs. 28/2010",
+      "source": "normattiva-api",
+      "version": null,
+      "articles": 43
+    },
+    {
+      "act": "D.Lgs. 286/1998",
+      "source": "normattiva-export",
+      "version": "2026-11-04",
+      "articles": 79
+    },
+    {
+      "act": "D.Lgs. 33/2013",
+      "source": "normattiva-export",
+      "version": "2026-11-04",
+      "articles": 62
+    },
+    {
+      "act": "D.Lgs. 36/2023 - Allegato I.1",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 3
+    },
+    {
+      "act": "D.Lgs. 36/2023 - Allegato I.11",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 8
+    },
+    {
+      "act": "D.Lgs. 36/2023 - Allegato I.12",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 5
+    },
+    {
+      "act": "D.Lgs. 36/2023 - Allegato I.13",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 3
+    },
+    {
+      "act": "D.Lgs. 36/2023 - Allegato I.14",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 6
+    },
+    {
+      "act": "D.Lgs. 36/2023 - Allegato I.2",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 9
+    },
+    {
+      "act": "D.Lgs. 36/2023 - Allegato I.5",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 10
+    },
+    {
+      "act": "D.Lgs. 36/2023 - Allegato I.6",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 7
+    },
+    {
+      "act": "D.Lgs. 36/2023 - Allegato I.7",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 50
+    },
+    {
+      "act": "D.Lgs. 36/2023 - Allegato II.1",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 3
+    },
+    {
+      "act": "D.Lgs. 36/2023 - Allegato II.10",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 4
+    },
+    {
+      "act": "D.Lgs. 36/2023 - Allegato II.12",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 46
+    },
+    {
+      "act": "D.Lgs. 36/2023 - Allegato II.14",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 40
+    },
+    {
+      "act": "D.Lgs. 36/2023 - Allegato II.15",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 3
+    },
+    {
+      "act": "D.Lgs. 36/2023 - Allegato II.17",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 6
+    },
+    {
+      "act": "D.Lgs. 36/2023 - Allegato II.18",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 25
+    },
+    {
+      "act": "D.Lgs. 36/2023 - Allegato II.20",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 9
+    },
+    {
+      "act": "D.Lgs. 36/2023 - Allegato II.4",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 15
+    },
+    {
+      "act": "D.Lgs. 36/2023 - Allegato V.1",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 2
+    },
+    {
+      "act": "D.Lgs. 36/2023 - Allegato V.2",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 8
+    },
+    {
+      "act": "D.Lgs. 36/2023 - Allegato V.3",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 5
+    },
+    {
+      "act": "D.Lgs. 385/1993",
+      "source": "normattiva-export",
+      "version": "2026-11-04",
+      "articles": 388
+    },
+    {
+      "act": "D.Lgs. 50/2016",
+      "source": "normattiva-codici",
+      "version": "2025-12-12",
+      "articles": 222
+    },
+    {
+      "act": "D.Lgs. 58/1998",
+      "source": "normattiva-export",
+      "version": "2026-11-04",
+      "articles": 572
+    },
+    {
+      "act": "D.Lgs. 66/2010",
+      "source": "normattiva-codici",
+      "version": "2026-10-30",
+      "articles": 2543
+    },
+    {
+      "act": "D.Lgs. 79/2011",
+      "source": "normattiva-codici",
+      "version": "2025-12-12",
+      "articles": 4
+    },
+    {
+      "act": "D.Lgs. 79/2011 - Allegato 1 Codice della normativa statale in tema di turismo",
+      "source": "normattiva-codici",
+      "version": "2025-12-12",
+      "articles": 77
+    },
+    {
+      "act": "D.Lgs. 81/2008",
+      "source": "normattiva-export",
+      "version": "2026-11-04",
+      "articles": 321
+    },
+    {
+      "act": "D.M. 33/2010",
+      "source": "normattiva-codici",
+      "version": "2025-12-12",
+      "articles": 83
+    },
+    {
+      "act": "D.M. 334/1989",
+      "source": "normattiva-codici",
+      "version": "2025-12-12",
+      "articles": 36
+    },
+    {
+      "act": "D.M. 55/2014",
+      "source": "normattiva-api",
+      "version": null,
+      "articles": 30
+    },
+    {
+      "act": "D.P.R. 115/2002",
+      "source": "normattiva-api",
+      "version": null,
+      "articles": 316
+    },
+    {
+      "act": "D.P.R. 156/1973",
+      "source": "normattiva-codici",
+      "version": "2026-02-10",
+      "articles": 3
+    },
+    {
+      "act": "D.P.R. 156/1973 - Codice postale e delle telecomunicazioni",
+      "source": "normattiva-codici",
+      "version": "2026-02-10",
+      "articles": 414
+    },
+    {
+      "act": "D.P.R. 207/2010",
+      "source": "normattiva-codici",
+      "version": "2025-12-12",
+      "articles": 359
+    },
+    {
+      "act": "D.P.R. 309/1990",
+      "source": "normattiva-export",
+      "version": "2026-11-04",
+      "articles": 145
+    },
+    {
+      "act": "D.P.R. 328/1952",
+      "source": "normattiva-codici",
+      "version": "2026-05-26",
+      "articles": 1
+    },
+    {
+      "act": "D.P.R. 328/1952 - Regolamento",
+      "source": "normattiva-codici",
+      "version": "2026-05-26",
+      "articles": 1
+    },
+    {
+      "act": "D.P.R. 380/2001",
+      "source": "normattiva-export",
+      "version": "2026-11-04",
+      "articles": 151
+    },
+    {
+      "act": "D.P.R. 495/1992",
+      "source": "normattiva-codici",
+      "version": "2026-10-30",
+      "articles": 409
+    },
+    {
+      "act": "D.P.R. 917/1986",
+      "source": "normattiva-export",
+      "version": "2026-11-04",
+      "articles": 236
+    },
+    {
+      "act": "GDPR",
+      "source": "eu-cellar",
+      "version": "2016-05-04",
+      "articles": 99
+    },
+    {
+      "act": "L. 241/1990",
+      "source": "normattiva-api",
+      "version": null,
+      "articles": 51
+    },
+    {
+      "act": "L. 247/2012",
+      "source": "normattiva-api",
+      "version": null,
+      "articles": 69
+    },
+    {
+      "act": "L. 300/1970",
+      "source": "normattiva-api",
+      "version": null,
+      "articles": 41
+    },
+    {
+      "act": "L. 392/1978",
+      "source": "normattiva-api",
+      "version": null,
+      "articles": 84
+    },
+    {
+      "act": "L. 431/1998",
+      "source": "normattiva-api",
+      "version": null,
+      "articles": 15
+    },
+    {
+      "act": "L. 689/1981",
+      "source": "normattiva-api",
+      "version": null,
+      "articles": 46
+    },
+    {
+      "act": "NIS2",
+      "source": "eu-cellar",
+      "version": "2022-12-27",
+      "articles": 46
+    },
+    {
+      "act": "R.D. 1023/1941",
+      "source": "normattiva-codici",
+      "version": "2025-12-12",
+      "articles": 58
+    },
+    {
+      "act": "R.D. 1368/1941",
+      "source": "normattiva-codici",
+      "version": "2026-02-10",
+      "articles": 1
+    },
+    {
+      "act": "R.D. 1398/1930",
+      "source": "normattiva-codici",
+      "version": "2026-10-30",
+      "articles": 3
+    },
+    {
+      "act": "R.D. 1443/1940",
+      "source": "normattiva-codici",
+      "version": "2026-03-05",
+      "articles": 3
+    },
+    {
+      "act": "R.D. 262/1942",
+      "source": "normattiva-codici",
+      "version": "2026-10-30",
+      "articles": 2
+    },
+    {
+      "act": "R.D. 303/1941",
+      "source": "normattiva-codici",
+      "version": "2025-12-12",
+      "articles": 3
+    },
+    {
+      "act": "R.D. 318/1942",
+      "source": "normattiva-codici",
+      "version": "2026-04-29",
+      "articles": 1
+    },
+    {
+      "act": "R.D. 327/1942",
+      "source": "normattiva-codici",
+      "version": "2026-05-13",
+      "articles": 2
+    },
+    {
+      "act": "c.c.",
+      "source": "normattiva-codici",
+      "version": "2026-10-30",
+      "articles": 3249
+    },
+    {
+      "act": "c.d.s.",
+      "source": "normattiva-codici",
+      "version": "2026-05-16",
+      "articles": 266
+    },
+    {
+      "act": "c.g.c.",
+      "source": "normattiva-codici",
+      "version": "2025-12-12",
+      "articles": 221
+    },
+    {
+      "act": "c.p.",
+      "source": "normattiva-codici",
+      "version": "2026-10-30",
+      "articles": 997
+    },
+    {
+      "act": "c.p.a.",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 139
+    },
+    {
+      "act": "c.p.c.",
+      "source": "normattiva-codici",
+      "version": "2026-03-05",
+      "articles": 1056
+    },
+    {
+      "act": "c.p.i.",
+      "source": "normattiva-codici",
+      "version": "2026-10-30",
+      "articles": 291
+    },
+    {
+      "act": "c.p.p.",
+      "source": "normattiva-codici",
+      "version": "2026-10-30",
+      "articles": 907
+    },
+    {
+      "act": "cod. ambiente",
+      "source": "normattiva-codici",
+      "version": "2026-10-30",
+      "articles": 443
+    },
+    {
+      "act": "cod. antimafia",
+      "source": "normattiva-codici",
+      "version": "2026-10-30",
+      "articles": 139
+    },
+    {
+      "act": "cod. ass.",
+      "source": "normattiva-codici",
+      "version": "2026-10-30",
+      "articles": 613
+    },
+    {
+      "act": "cod. beni culturali",
+      "source": "normattiva-codici",
+      "version": "2026-05-26",
+      "articles": 195
+    },
+    {
+      "act": "cod. consumo",
+      "source": "normattiva-codici",
+      "version": "2026-10-30",
+      "articles": 242
+    },
+    {
+      "act": "cod. contratti pubblici",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 233
+    },
+    {
+      "act": "cod. nav.",
+      "source": "normattiva-codici",
+      "version": "2026-05-13",
+      "articles": 1356
+    },
+    {
+      "act": "cod. pari opportunità",
+      "source": "normattiva-codici",
+      "version": "2026-06-11",
+      "articles": 74
+    },
+    {
+      "act": "cod. privacy",
+      "source": "normattiva-codici",
+      "version": "2026-03-03",
+      "articles": 221
+    },
+    {
+      "act": "cod. terzo settore",
+      "source": "normattiva-codici",
+      "version": "2026-09-23",
+      "articles": 106
+    },
+    {
+      "act": "disp. att. c.c.",
+      "source": "normattiva-codici",
+      "version": "2026-04-29",
+      "articles": 314
+    },
+    {
+      "act": "disp. att. c.p.c.",
+      "source": "normattiva-codici",
+      "version": "2026-02-10",
+      "articles": 307
+    },
+    {
+      "act": "disp. att. c.p.p.",
+      "source": "normattiva-codici",
+      "version": "2026-10-30",
+      "articles": 323
+    },
+    {
+      "act": "disp. prel. c.c.",
+      "source": "normattiva-codici",
+      "version": "2026-10-30",
+      "articles": 31
+    },
+    {
+      "act": "proc. trib.",
+      "source": "normattiva-codici",
+      "version": "2026-05-12",
+      "articles": 94
+    }
+  ],
+  "registry": [
+    {
+      "key": "normattiva-codici",
+      "publisher": "Normattiva / IPZS",
+      "prefixes": [
+        "https://api.normattiva.it/t/normattiva.api/bff-opendata/v1/api/v1/"
+      ],
+      "terms": "https://dati.normattiva.it/Dati-disponibili",
+      "licence": "CC-BY-4.0",
+      "attribution": "Normattiva – Istituto Poligrafico e Zecca dello Stato",
+      "temporal_policy": "explicit point-in-time request; verify returned version; fetched_at is not validity",
+      "index": true,
+      "training": "not_qualified",
+      "redistribute": "conditional_on_attribution_and_licence",
+      "provider_quota": null,
+      "min_interval_s": 1.0,
+      "max_bytes": 157286400,
+      "checked_on": "2026-11-04"
+    },
+    {
+      "key": "normattiva-api",
+      "publisher": "Normattiva / IPZS",
+      "prefixes": [
+        "https://api.normattiva.it/t/normattiva.api/bff-opendata/v1/api/v1/"
+      ],
+      "terms": "https://dati.normattiva.it/Dati-disponibili",
+      "licence": "CC-BY-4.0",
+      "attribution": "Normattiva – Istituto Poligrafico e Zecca dello Stato",
+      "temporal_policy": "explicit point-in-time request; verify returned version; fetched_at is not validity",
+      "index": true,
+      "training": "not_qualified",
+      "redistribute": "conditional_on_attribution_and_licence",
+      "provider_quota": null,
+      "min_interval_s": 1.0,
+      "max_bytes": 157286400,
+      "checked_on": "2026-11-04"
+    },
+    {
+      "key": "normattiva-export",
+      "publisher": "Normattiva / IPZS",
+      "prefixes": [
+        "https://api.normattiva.it/t/normattiva.api/bff-opendata/v1/api/v1/"
+      ],
+      "terms": "https://dati.normattiva.it/Dati-disponibili",
+      "licence": "CC-BY-4.0",
+      "attribution": "Normattiva – Istituto Poligrafico e Zecca dello Stato",
+      "temporal_policy": "explicit point-in-time request; verify returned version; fetched_at is not validity",
+      "index": true,
+      "training": "not_qualified",
+      "redistribute": "conditional_on_attribution_and_licence",
+      "provider_quota": null,
+      "min_interval_s": 1.0,
+      "max_bytes": 157286400,
+      "checked_on": "2026-11-04"
+    },
+    {
+      "key": "corte-costituzionale",
+      "publisher": "Corte costituzionale",
+      "prefixes": [
+        "https://dati.cortecostituzionale.it/opendata/"
+      ],
+      "terms": "https://dati.cortecostituzionale.it/Scarica_i_dati/Scarica_i_dati",
+      "licence": "CC-BY-SA-3.0",
+      "attribution": "Corte costituzionale – Open Data",
+      "temporal_policy": "decision and filing dates; no legislative validity",
+      "index": true,
+      "training": "not_qualified",
+      "redistribute": "attribution_sharealike_changes_disclosed",
+      "provider_quota": null,
+      "min_interval_s": 1.0,
+      "max_bytes": 157286400,
+      "checked_on": "2026-11-04"
+    },
+    {
+      "key": "eu-cellar",
+      "publisher": "Publications Office of the European Union",
+      "prefixes": [
+        "https://publications.europa.eu/resource/"
+      ],
+      "terms": "https://eur-lex.europa.eu/content/legal-notice/legal-notice.html?locale=en",
+      "licence": "CC-BY-4.0 consolidated texts; CC0-1.0 metadata; legal documents reuse with exceptions",
+      "attribution": "European Union, EUR-Lex / Publications Office; Italian text; extraction by Daylex",
+      "temporal_policy": "latest available consolidated date <= requested date, else original explicitly labelled",
+      "index": true,
+      "training": "not_qualified",
+      "redistribute": "conditional_on_attribution_and_licence",
+      "provider_quota": null,
+      "min_interval_s": 1.0,
+      "max_bytes": 157286400,
+      "checked_on": "2026-11-04"
+    }
+  ],
+  "resource_counts": {
+    "document": 10,
+    "metadata": 22,
+    "derived": 12,
+    "legacy_snapshot": 3
+  },
+  "uncovered_catalogue": [],
+  "universal_denominator": null,
+  "universal_coverage": null,
+  "historical_multiversion": false,
+  "legal_qualification": false,
+  "jobs": [
+    {
+      "id": "02d9c8889fa710302f0084d006c725d6d3b101998ec3d4905a8a05ee96543980",
+      "source": "normattiva-export",
+      "status": "ready",
+      "attempts": 2,
+      "next_at": 0.0,
+      "error": null
+    },
+    {
+      "id": "08d518a73012dd9b47d952aefb0bd86c6ac1790983bcaec040a2e2dd24751c34",
+      "source": "eu-cellar",
+      "status": "ready",
+      "attempts": 3,
+      "next_at": 0.0,
+      "error": null
+    },
+    {
+      "id": "2a8350a233d40e5fa4b262d6fae65ccfe0afa003e2d09e7fbf135133840cef90",
+      "source": "normattiva-export",
+      "status": "ready",
+      "attempts": 3,
+      "next_at": 0.0,
+      "error": null
+    },
+    {
+      "id": "36e4c3650d5df8146a2474785b458e049d58b3ba3e1d1eccd7affc447dc63be6",
+      "source": "normattiva-export",
+      "status": "ready",
+      "attempts": 3,
+      "next_at": 0.0,
+      "error": null
+    },
+    {
+      "id": "3bc7d8ceaee3c44b3541b3e1bd82882d24302219dffe36f2235f6e27da6585db",
+      "source": "eu-cellar",
+      "status": "ready",
+      "attempts": 4,
+      "next_at": 0.0,
+      "error": null
+    },
+    {
+      "id": "48f3c19c4e7a9987b1f94159ab24ca5879557fce639ff4a571018f058ba3c09a",
+      "source": "normattiva-export",
+      "status": "ready",
+      "attempts": 3,
+      "next_at": 0.0,
+      "error": null
+    },
+    {
+      "id": "6544e3a0a63a6fb1c5248680be44717e7c6e248ad220baae1ffcdd042a27ec5d",
+      "source": "eu-cellar",
+      "status": "ready",
+      "attempts": 1,
+      "next_at": 0.0,
+      "error": null
+    },
+    {
+      "id": "699121c9ada014116cbefdbfe58fc1a99ed67188eb64b20237c3dc51618cd43a",
+      "source": "normattiva-export",
+      "status": "ready",
+      "attempts": 2,
+      "next_at": 0.0,
+      "error": null
+    },
+    {
+      "id": "7f7461277d29cb6507e22a127bda960fd767ac4b9ac32f7db505d758ee281049",
+      "source": "normattiva-export",
+      "status": "ready",
+      "attempts": 2,
+      "next_at": 0.0,
+      "error": null
+    },
+    {
+      "id": "d2fdb0ed6008c8d2b7c6821c5425f441bac35098bd967375bc879409404c37f7",
+      "source": "normattiva-export",
+      "status": "ready",
+      "attempts": 3,
+      "next_at": 0.0,
+      "error": null
+    },
+    {
+      "id": "dc0915ea9a7af6b7b7588ea01256cc00d00c40e3a71a83da287834eda5413c78",
+      "source": "normattiva-export",
+      "status": "ready",
+      "attempts": 2,
+      "next_at": 0.0,
+      "error": null
+    }
+  ]
+}

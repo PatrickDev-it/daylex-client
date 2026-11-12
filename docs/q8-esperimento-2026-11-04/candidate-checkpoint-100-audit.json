@@ -1,0 +1,24 @@
+{
+  "variant": "candidate",
+  "threshold": 100,
+  "verified_at_utc": "2026-11-05T02:43:16.541Z",
+  "n": 104,
+  "passed": 78,
+  "failed": 26,
+  "last": "previdenza-temporal_gap",
+  "checks": {
+    "threshold_reached": true,
+    "unique_ids": true,
+    "frozen_cases": true,
+    "dimensions_match": true,
+    "candidate_variant": true,
+    "frozen_verifier": true,
+    "cases_hash": true,
+    "same_runtime": true,
+    "same_api": true,
+    "distinct_model": true
+  },
+  "snapshot_sha256": "a816cf26fe3efa70557445434202493ac937614c470767861e7fd5f254c81a4d",
+  "partial": true,
+  "scope": "Snapshot parziale non usato per modificare criteri o decidere promozione; grezzi originali intatti"
+}

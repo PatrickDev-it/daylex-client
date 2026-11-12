@@ -1,0 +1,20 @@
+{
+  "time": 1793911258.226807,
+  "authorization": "User explicitly requests production API start with implemented updates",
+  "units": {
+    "paperagent-llm": {
+      "active": "inactive",
+      "enabled": "disabled"
+    },
+    "paperagent-api": {
+      "active": "inactive",
+      "enabled": "disabled"
+    }
+  },
+  "hold_sha256": "7d292c665991aa219c51e8a86bd297c031bfe952b5222a55a60b6a00995831d7",
+  "model_path": "/srv/paperagent/models/Qwen3.8-27B-UD-IQ3_XXS.gguf",
+  "features": {
+    "LEGAL_QUERY_PLANNING": "on",
+    "SEMANTIC_AUDIT_MODE": "off"
+  }
+}

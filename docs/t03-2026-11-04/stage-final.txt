@@ -1,0 +1,1 @@
+{"candidate": "..\\paperagent-backup\\t03-state\\generations\\03e7ae31b200075a174522d7d1081bb4e4b1087b87f641024c63fa7b48fe1b0c\\legal.sqlite", "sha256": "58e8d8ee10297619f5077dd5399e86566f7378de105787ad06adbd2fede8fa3b"}

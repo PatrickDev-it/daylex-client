@@ -1,0 +1,60 @@
+{
+  "time": 1793887064.0446448,
+  "status": "complete",
+  "free_before": {
+    "/": 160202719232,
+    "/mnt/daylex-model-audit/daylex-qseries-20261105": 89553727488
+  },
+  "files": [
+    {
+      "path": "/srv/paperagent/experiments/qseries-20261105/Qwen3.8-27B-UD-Q6_K.gguf",
+      "bytes": 21983677344,
+      "inode": 1444699,
+      "device": 66307,
+      "mtime_ns": 1793880662349916017,
+      "deleted": true,
+      "sha256_from_prior_verified_plan": "c9c206812fbe4ac7b76a729e25928b63f2ae89d37f69da7a71c20aec763cd436"
+    },
+    {
+      "path": "/mnt/daylex-model-audit/daylex-qseries-20261105/Qwen3.8-27B-UD-Q6_K.gguf",
+      "bytes": 21983677344,
+      "inode": 14286856,
+      "device": 66309,
+      "mtime_ns": 1793879810534842030,
+      "deleted": true,
+      "sha256_from_prior_verified_plan": "c9c206812fbe4ac7b76a729e25928b63f2ae89d37f69da7a71c20aec763cd436"
+    },
+    {
+      "path": "/srv/paperagent/experiments/qseries-20261105/Qwen3.8-27B-UD-Q6_K_L.gguf",
+      "bytes": 24193919904,
+      "inode": 1444700,
+      "device": 66307,
+      "mtime_ns": 1793880749935627804,
+      "deleted": true,
+      "sha256_from_prior_verified_plan": "121355b4c7422771da25adc74090e3c90138f77ce5c92d348687d47824ec80f4"
+    },
+    {
+      "path": "/mnt/daylex-model-audit/daylex-qseries-20261105/Qwen3.8-27B-UD-Q6_K_L.gguf",
+      "bytes": 24193919904,
+      "inode": 14286853,
+      "device": 66309,
+      "mtime_ns": 1793880075234488777,
+      "deleted": true,
+      "sha256_from_prior_verified_plan": "121355b4c7422771da25adc74090e3c90138f77ce5c92d348687d47824ec80f4"
+    },
+    {
+      "path": "/srv/paperagent/experiments/q8-20261104/Qwen3.8-27B-Q8_0.gguf",
+      "bytes": 29047086048,
+      "inode": 1444115,
+      "device": 66307,
+      "mtime_ns": 1793829016691467830,
+      "deleted": true,
+      "sha256_from_prior_verified_plan": "a680f44a06920e5d689774823782006aa3acc8db95750323373b24139b67e348"
+    }
+  ],
+  "deleted_bytes": 121402280544,
+  "free_after": {
+    "/": 235427409920,
+    "/mnt/daylex-model-audit/daylex-qseries-20261105": 135731335168
+  }
+}

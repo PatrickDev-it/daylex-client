@@ -1,0 +1,26 @@
+{
+  "time": 1793887064.0444558,
+  "requested_by": "user",
+  "maximum_quantization": "Q5",
+  "reason": "Larger/slower variants cancelled; Q5 only exploratory for future calibrated compression.",
+  "retained": [
+    "original-iq3",
+    "ud-iq4_xs",
+    "ud-q4_k_m",
+    "ud-q5_k_m"
+  ],
+  "cancelled": [
+    "ud-q6_k",
+    "ud-q6_k_l",
+    "q8-reference"
+  ],
+  "quality_cases_per_variant": 192,
+  "quality_cases_total": 768,
+  "cases_verifier_runtime_api_limits_unchanged": true,
+  "original_plan_sha256": "0187e77cfc5cc033d6e8184f4a812dc738c64fa6187c69cc3a8b1af0be19be3f",
+  "original_execution_sha256": "c2dc336be232d5be48e4cc8a855b1445e26c0b9006e4882055d3fdf130fbedc9",
+  "subset_plan_sha256": "1baecd72b9264d082210130bf35ec688a08d6810e9f001a59708e4a2ab60ccc5",
+  "scope_controller_sha256": "1460b7fd6580795d79f83130c35dff770d7e881a95eba3223dd80116f173742a",
+  "original_controller_may_refuse_missing_cancelled_weights": true,
+  "promotion_allowed": false
+}

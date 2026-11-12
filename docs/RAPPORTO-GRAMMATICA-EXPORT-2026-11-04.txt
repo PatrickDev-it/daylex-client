@@ -1,0 +1,64 @@
+DAYLEX — CONTROLLO DELL’ITALIANO E DEI DOCUMENTI ESPORTATI
+Verifica conclusiva: 4 novembre 2026
+
+STATO DEL RILASCIO
+API di produzione aggiornata: 4b7971f2e76d, 66 file allineati al codice locale.
+App Windows 0.1.0+11 pubblicata sul canale firmato; archivio di 61.897.474 byte verificato.
+Daylex-mac.zip allineato alla build 11: 161 file, 1.128.668 byte.
+SHA-256 ZIP Mac: 7d8a7dfbd655b9c8686579793fb3b052b9dde41b25da43f580fe9ab83e147d62.
+Lo ZIP contiene i sorgenti: compilazione, firma e notarizzazione Apple richiedono ancora un Mac.
+Il controllo dell’export locale richiede l’app aggiornata: il solo aggiornamento API non modifica i vecchi eseguibili.
+
+COSA È ATTIVO
+Il server controlla il testo risultante dalle scritture dell’agente, non soltanto le parole sostituite.
+Nell’app ogni modifica registrata avvia la verifica: creazione, modifiche manuali o dell’agente, ripristino e annullamento.
+Anche modifiche consecutive, precedenti all’aggiornamento dell’interfaccia, avviano verifiche distinte.
+Il testo viene verificato prima del rendering; il PDF prodotto viene confrontato con il documento strutturato.
+Prima dell’export viene controllata la versione corrente e vengono verificati i byte destinati al salvataggio.
+Una modifica intervenuta durante il controllo o la scelta della destinazione richiede una nuova esportazione.
+Servizio indisponibile, verifica incompleta o difetti del PDF impediscono l’export.
+I rilievi linguistici rilevanti richiedono correzione o conferma esplicita del singolo passo nella stessa revisione.
+La conferma non aggira errori di impaginazione né autorizza un testo successivamente modificato.
+Nessuna sostituzione automatica: citazioni, dati, nomi e significato non vengono riscritti dal correttore.
+I rilievi restano consultabili per pagina; la bozza rimane modificabile anche quando il motore segnala dubbi linguistici.
+Le correzioni manuali utilizzano la normale cronologia del documento. Gli originali caricati restano inalterati.
+Copertina e mesi del PDF sono ora in italiano; risolte etichette inglesi osservate durante l’ispezione visiva.
+
+VERIFICA VISIVA E FEDELTÀ
+Controlli automatici su numero di pagine, presenza del testo e della punteggiatura, titolo completo,
+caratteri fuori pagina e regioni di testo non visibili nella resa grafica. Resta attivo il controllo di overflow del renderer.
+I quattro layout dell’app sono stati renderizzati e ispezionati visivamente; il confronto sul server non rileva omissioni.
+Provati anche testo mancante, testo fuori pagina e testo bianco invisibile: gli esiti impediscono l’esportazione.
+Questa verifica geometrica e grafica non comprende il significato giuridico e non equivale a una rilettura umana completa.
+
+RISULTATI MISURATI E LIMITI
+528 test server superati; 313 test app superati e uno escluso; analizzatori statici senza rilievi.
+Il test delle modifiche consecutive falliva prima del collegamento al salvataggio dello stato e passa dopo.
+13 verifiche di produzione superate: sorgenti, configurazione, servizi, capacità, firme e archivio pubblicato.
+Prova completa tramite agente: bozza creata in 5,9 secondi, HTTP 200, nessun errore; successivo controllo completato.
+Endpoint pubblico autenticato verificato. Controllo di un PDF sintetico di quattro pagine: circa 1,16 secondi.
+Diagnostica linguistica limitata: 3 errori rilevati su 7; nessun falso blocco sui 5 esempi corretti dopo la protezione dei latinismi.
+Questi dodici esempi non costituiscono una stima rappresentativa dell’accuratezza sull’italiano giuridico.
+Sui nove DOCX privati: 394 passaggi controllati in circa 25,35 secondi; 428 rilievi preliminari prima della calibrazione.
+Molti rilievi erano falsi positivi o preferenze stilistiche: per esempio «a seguito» contestato come «ha seguito».
+Il motore rileva «rilettuto» ma suggerisce «riflettuto»: applicare automaticamente il suggerimento cambierebbe il senso.
+Per questo le segnalazioni non impongono riscritture delle bozze e le preferenze stilistiche restano indicazioni conservative.
+Non è dimostrata, né promessa, una grammatica perfetta. RFC 018 rimane parzialmente implementata, non conclusa.
+Restano da sviluppare un lessico giuridico più completo, un benchmark indipendente validato da esperti e maggiore copertura grammaticale.
+La risposta testuale della chat non è coperta da questo controllo documentale: richiede un intervento dedicato.
+
+ARCHITETTURA E COSTI
+LanguageTool 6.6 locale, Java 21, quota massima di due CPU e 1 GiB di memoria; nessun documento inviato a correttori esterni.
+Il controllo non aggiunge una chiamata di revisione al 27B o a Gemma. Intent classification e pesi dei modelli restano invariati.
+Richieste del client serializzate; endpoint limitato a sei richieste complessive e due per utente.
+Cache limitata a 8.192 passaggi e 16 MiB. PDF verificabili fino a 40 MiB; singoli campi fino a 19.000 unità UTF-16.
+Oltre i limiti, il controllo restituisce un mancato completamento esplicito; non produce un esito positivo parziale.
+Il PDF viene ancora elaborato in memoria: non è stato introdotto un sistema di esportazione progressiva.
+Riferimenti tecnici del motore: https://dev.languagetool.org/http-server.html e https://dev.languagetool.org/roadmap.
+
+TRACCIABILITÀ E RIPRISTINO
+Decisione architetturale ADR 008; stato e residui documentati in RFC 018.
+Backup precedente all’integrazione: /opt/paperagent/api-backups/paperagent_server.20261104T103111Z.
+Backup precedente all’ultimo aggiornamento: /opt/paperagent/api-backups/paperagent_server.20261104T104218Z.
+Configurazione precedente: /opt/paperagent/api-backups/grammar-b10/.
+Nessuna migrazione o eliminazione dei fascicoli è necessaria per ripristinare il codice precedente.

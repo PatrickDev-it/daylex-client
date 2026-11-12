@@ -1,0 +1,62 @@
+{
+  "kind": "observed-limitations",
+  "network": false,
+  "production_access": false,
+  "checked_at": "2026-11-04T12:30:54.970524+00:00",
+  "results": {
+    "P01_truncated_reply": {
+      "unsubstantiated_text_published": true,
+      "outcome": "done",
+      "repair_attempts": {},
+      "model": "scripted, not Qwen"
+    },
+    "P02_structured_count": {
+      "short_count": 8685,
+      "long_count": 8685,
+      "long_system_chars": 120000,
+      "fits": true,
+      "counter": "test fake len/3; equality proves system omission, not real token estimate"
+    },
+    "P03_query_cache": {
+      "queries": 2,
+      "extractions": 1,
+      "same_cached_matrix": true
+    },
+    "P04_page_binding": {
+      "before": [
+        "unsupported"
+      ],
+      "after": [
+        "traceable"
+      ],
+      "rendered": "Il credito ammonta a 7.543,00 euro (doc. 1)."
+    },
+    "P05_fts_health": {
+      "verify_passes": true,
+      "base_articles": 1,
+      "matching_search_hits": 0,
+      "raw_hash_check": "not requested; independent from FTS defect"
+    },
+    "P06_analysis_strategy": {
+      "links_kept": 1,
+      "unsupported_strategy_kept": true,
+      "scope": "structured card validator, synthetic output"
+    },
+    "P07_voice_header": {
+      "plain_evidence_items": 1,
+      "voice_header_evidence_items": 0
+    },
+    "P08_delete_inflight": {
+      "delete_reported": 1,
+      "documents_after_worker_finishes": [
+        "audit.txt"
+      ]
+    },
+    "P09_negated_quote": {
+      "negation_added": true,
+      "quote_found_accepts": true,
+      "quoted_span_accepts": false,
+      "scope": "shared matcher used by analysis, matrix, critique and support; not every output lane"
+    }
+  }
+}

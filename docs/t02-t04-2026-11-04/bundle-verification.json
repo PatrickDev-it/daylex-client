@@ -1,0 +1,14 @@
+{
+  "engineering_checks_passed": true,
+  "legal_qualification": false,
+  "tests": 593,
+  "ready_jobs": 11,
+  "corpus_counts": {
+    "acts": 122,
+    "articles": 21064,
+    "rulings": 5099,
+    "gaps": 0
+  },
+  "recall_before": 0.3712121212121212,
+  "recall_after": 0.45454545454545453
+}

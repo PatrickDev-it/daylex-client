@@ -1,0 +1,10 @@
+{
+  "time": "2026-11-05T11:05:14.984Z",
+  "method": "sha256sum on dedicated server after restoration",
+  "models": {
+    "baseline": "c0b7c3038681ed2e3040456c1dd45f9858b6c2290bed172c70388a94874f3eee",
+    "candidate": "e6c2bed54d9e018f4445bb835f582a6eaf721b446f7f96684185fe086ca0736d",
+    "q8-reference": "a680f44a06920e5d689774823782006aa3acc8db95750323373b24139b67e348"
+  },
+  "originals_match_predeclared_manifests": true
+}

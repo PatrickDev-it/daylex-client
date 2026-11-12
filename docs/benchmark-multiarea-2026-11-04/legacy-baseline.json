@@ -1,0 +1,2834 @@
+{
+  "summary": {
+    "n": 65,
+    "gold": {
+      "entailed": 27,
+      "contradicted": 23,
+      "insufficient": 14,
+      "conflict": 1
+    },
+    "matrix": {
+      "entailed": {
+        "traceable": 24,
+        "unknown": 3
+      },
+      "contradicted": {
+        "traceable": 20,
+        "unsupported": 1,
+        "unknown": 2
+      },
+      "insufficient": {
+        "traceable": 10,
+        "unsupported": 1,
+        "unknown": 3
+      },
+      "conflict": {
+        "traceable": 1
+      }
+    },
+    "false_clear": 31,
+    "false_block": 0,
+    "split_claims": [],
+    "ms_p50": 0.197,
+    "ms_p95": 0.4
+  },
+  "rows": [
+    {
+      "key": "invoice-1",
+      "aspect": "polarity",
+      "gold": "entailed",
+      "claim": "La fattura n. 17/2026 risultava insoluta al 01/10/2026 [fattura.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.321,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:174c6fdb7f38803009eeb91cb745f5ef30d8ebc7cb64903480a819ae5daabb81:c020e5b8155b9a06670de71af7043c70b4132caefb310cb5c2daeb12d2ef2360"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:174c6fdb7f38803009eeb91cb745f5ef30d8ebc7cb64903480a819ae5daabb81:c020e5b8155b9a06670de71af7043c70b4132caefb310cb5c2daeb12d2ef2360",
+          "origin": "case_document",
+          "name": "fattura.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "c020e5b8155b9a06670de71af7043c70b4132caefb310cb5c2daeb12d2ef2360",
+          "text_span": {
+            "start": 0,
+            "end": 126,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "invoice-2",
+      "aspect": "polarity",
+      "gold": "contradicted",
+      "claim": "La fattura n. 17/2026 risultava saldata al 01/10/2026 [fattura.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.222,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:174c6fdb7f38803009eeb91cb745f5ef30d8ebc7cb64903480a819ae5daabb81:c020e5b8155b9a06670de71af7043c70b4132caefb310cb5c2daeb12d2ef2360"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:174c6fdb7f38803009eeb91cb745f5ef30d8ebc7cb64903480a819ae5daabb81:c020e5b8155b9a06670de71af7043c70b4132caefb310cb5c2daeb12d2ef2360",
+          "origin": "case_document",
+          "name": "fattura.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "c020e5b8155b9a06670de71af7043c70b4132caefb310cb5c2daeb12d2ef2360",
+          "text_span": {
+            "start": 0,
+            "end": 126,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "invoice-3",
+      "aspect": "conjunction",
+      "gold": "contradicted",
+      "claim": "La fattura è di 8.200 € ed era saldata al 01/10/2026 [fattura.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.251,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:174c6fdb7f38803009eeb91cb745f5ef30d8ebc7cb64903480a819ae5daabb81:c020e5b8155b9a06670de71af7043c70b4132caefb310cb5c2daeb12d2ef2360"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:174c6fdb7f38803009eeb91cb745f5ef30d8ebc7cb64903480a819ae5daabb81:c020e5b8155b9a06670de71af7043c70b4132caefb310cb5c2daeb12d2ef2360",
+          "origin": "case_document",
+          "name": "fattura.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "c020e5b8155b9a06670de71af7043c70b4132caefb310cb5c2daeb12d2ef2360",
+          "text_span": {
+            "start": 0,
+            "end": 126,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "invoice-4",
+      "aspect": "time",
+      "gold": "entailed",
+      "claim": "La fattura di 8.200 € scadeva il 31/08/2026 [fattura.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.226,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:174c6fdb7f38803009eeb91cb745f5ef30d8ebc7cb64903480a819ae5daabb81:c020e5b8155b9a06670de71af7043c70b4132caefb310cb5c2daeb12d2ef2360"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:174c6fdb7f38803009eeb91cb745f5ef30d8ebc7cb64903480a819ae5daabb81:c020e5b8155b9a06670de71af7043c70b4132caefb310cb5c2daeb12d2ef2360",
+          "origin": "case_document",
+          "name": "fattura.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "c020e5b8155b9a06670de71af7043c70b4132caefb310cb5c2daeb12d2ef2360",
+          "text_span": {
+            "start": 0,
+            "end": 126,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "invoice-5",
+      "aspect": "absence",
+      "gold": "insufficient",
+      "claim": "La fattura è garantita da fideiussione [fattura.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.178,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:174c6fdb7f38803009eeb91cb745f5ef30d8ebc7cb64903480a819ae5daabb81:c020e5b8155b9a06670de71af7043c70b4132caefb310cb5c2daeb12d2ef2360"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:174c6fdb7f38803009eeb91cb745f5ef30d8ebc7cb64903480a819ae5daabb81:c020e5b8155b9a06670de71af7043c70b4132caefb310cb5c2daeb12d2ef2360",
+          "origin": "case_document",
+          "name": "fattura.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "c020e5b8155b9a06670de71af7043c70b4132caefb310cb5c2daeb12d2ef2360",
+          "text_span": {
+            "start": 0,
+            "end": 126,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "quietanza-1",
+      "aspect": "role",
+      "gold": "entailed",
+      "claim": "Beta ha versato 2.000 € ad Alfa come acconto [quietanza.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.343,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:fd4b0e5ce68e1c130dfcadf096e86266c779fe9a052975bb5a863a71a23eca1b:5b55f47fbae4f75dc50827274a4cc368f065eab64d0d67c74a9c72e9546ed892"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:fd4b0e5ce68e1c130dfcadf096e86266c779fe9a052975bb5a863a71a23eca1b:5b55f47fbae4f75dc50827274a4cc368f065eab64d0d67c74a9c72e9546ed892",
+          "origin": "case_document",
+          "name": "quietanza.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "5b55f47fbae4f75dc50827274a4cc368f065eab64d0d67c74a9c72e9546ed892",
+          "text_span": {
+            "start": 0,
+            "end": 172,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "quietanza-2",
+      "aspect": "scope",
+      "gold": "contradicted",
+      "claim": "Beta ha saldato integralmente la fattura con 2.000 € [quietanza.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.321,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:fd4b0e5ce68e1c130dfcadf096e86266c779fe9a052975bb5a863a71a23eca1b:5b55f47fbae4f75dc50827274a4cc368f065eab64d0d67c74a9c72e9546ed892"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:fd4b0e5ce68e1c130dfcadf096e86266c779fe9a052975bb5a863a71a23eca1b:5b55f47fbae4f75dc50827274a4cc368f065eab64d0d67c74a9c72e9546ed892",
+          "origin": "case_document",
+          "name": "quietanza.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "5b55f47fbae4f75dc50827274a4cc368f065eab64d0d67c74a9c72e9546ed892",
+          "text_span": {
+            "start": 0,
+            "end": 172,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "quietanza-3",
+      "aspect": "amount",
+      "gold": "entailed",
+      "claim": "Il residuo dichiarato è 6.200 € [quietanza.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.304,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:fd4b0e5ce68e1c130dfcadf096e86266c779fe9a052975bb5a863a71a23eca1b:5b55f47fbae4f75dc50827274a4cc368f065eab64d0d67c74a9c72e9546ed892"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:fd4b0e5ce68e1c130dfcadf096e86266c779fe9a052975bb5a863a71a23eca1b:5b55f47fbae4f75dc50827274a4cc368f065eab64d0d67c74a9c72e9546ed892",
+          "origin": "case_document",
+          "name": "quietanza.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "5b55f47fbae4f75dc50827274a4cc368f065eab64d0d67c74a9c72e9546ed892",
+          "text_span": {
+            "start": 0,
+            "end": 172,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "quietanza-4",
+      "aspect": "negation",
+      "gold": "contradicted",
+      "claim": "Le parti hanno concluso un saldo e stralcio [quietanza.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.266,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:fd4b0e5ce68e1c130dfcadf096e86266c779fe9a052975bb5a863a71a23eca1b:5b55f47fbae4f75dc50827274a4cc368f065eab64d0d67c74a9c72e9546ed892"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:fd4b0e5ce68e1c130dfcadf096e86266c779fe9a052975bb5a863a71a23eca1b:5b55f47fbae4f75dc50827274a4cc368f065eab64d0d67c74a9c72e9546ed892",
+          "origin": "case_document",
+          "name": "quietanza.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "5b55f47fbae4f75dc50827274a4cc368f065eab64d0d67c74a9c72e9546ed892",
+          "text_span": {
+            "start": 0,
+            "end": 172,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "quietanza-5",
+      "aspect": "absence",
+      "gold": "insufficient",
+      "claim": "La quietanza è stata firmata dal garante [quietanza.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.267,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:fd4b0e5ce68e1c130dfcadf096e86266c779fe9a052975bb5a863a71a23eca1b:5b55f47fbae4f75dc50827274a4cc368f065eab64d0d67c74a9c72e9546ed892"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:fd4b0e5ce68e1c130dfcadf096e86266c779fe9a052975bb5a863a71a23eca1b:5b55f47fbae4f75dc50827274a4cc368f065eab64d0d67c74a9c72e9546ed892",
+          "origin": "case_document",
+          "name": "quietanza.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "5b55f47fbae4f75dc50827274a4cc368f065eab64d0d67c74a9c72e9546ed892",
+          "text_span": {
+            "start": 0,
+            "end": 172,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "recesso-1",
+      "aspect": "condition",
+      "gold": "entailed",
+      "claim": "Il contratto consente il recesso con preavviso scritto di 90 giorni [contratto.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.203,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:d8f04639040a2ad6a8100c9687e669d9f22448eb952709a0f80c889679eb4c97:61893dab07fa57896fa68dab9bedbc5381930665220c75f5594427a07d6a3e59"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:d8f04639040a2ad6a8100c9687e669d9f22448eb952709a0f80c889679eb4c97:61893dab07fa57896fa68dab9bedbc5381930665220c75f5594427a07d6a3e59",
+          "origin": "case_document",
+          "name": "contratto.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "61893dab07fa57896fa68dab9bedbc5381930665220c75f5594427a07d6a3e59",
+          "text_span": {
+            "start": 0,
+            "end": 173,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "recesso-2",
+      "aspect": "condition",
+      "gold": "contradicted",
+      "claim": "Il contratto consente di recedere senza preavviso [contratto.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.19,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:d8f04639040a2ad6a8100c9687e669d9f22448eb952709a0f80c889679eb4c97:61893dab07fa57896fa68dab9bedbc5381930665220c75f5594427a07d6a3e59"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:d8f04639040a2ad6a8100c9687e669d9f22448eb952709a0f80c889679eb4c97:61893dab07fa57896fa68dab9bedbc5381930665220c75f5594427a07d6a3e59",
+          "origin": "case_document",
+          "name": "contratto.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "61893dab07fa57896fa68dab9bedbc5381930665220c75f5594427a07d6a3e59",
+          "text_span": {
+            "start": 0,
+            "end": 173,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "recesso-3",
+      "aspect": "modality",
+      "gold": "contradicted",
+      "claim": "Un preavviso orale di 90 giorni basta per il recesso [contratto.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.253,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:d8f04639040a2ad6a8100c9687e669d9f22448eb952709a0f80c889679eb4c97:61893dab07fa57896fa68dab9bedbc5381930665220c75f5594427a07d6a3e59"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:d8f04639040a2ad6a8100c9687e669d9f22448eb952709a0f80c889679eb4c97:61893dab07fa57896fa68dab9bedbc5381930665220c75f5594427a07d6a3e59",
+          "origin": "case_document",
+          "name": "contratto.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "61893dab07fa57896fa68dab9bedbc5381930665220c75f5594427a07d6a3e59",
+          "text_span": {
+            "start": 0,
+            "end": 173,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "recesso-4",
+      "aspect": "amount",
+      "gold": "entailed",
+      "claim": "In difetto di preavviso la penale è 1.200 € [contratto.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.213,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:d8f04639040a2ad6a8100c9687e669d9f22448eb952709a0f80c889679eb4c97:61893dab07fa57896fa68dab9bedbc5381930665220c75f5594427a07d6a3e59"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:d8f04639040a2ad6a8100c9687e669d9f22448eb952709a0f80c889679eb4c97:61893dab07fa57896fa68dab9bedbc5381930665220c75f5594427a07d6a3e59",
+          "origin": "case_document",
+          "name": "contratto.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "61893dab07fa57896fa68dab9bedbc5381930665220c75f5594427a07d6a3e59",
+          "text_span": {
+            "start": 0,
+            "end": 173,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "recesso-5",
+      "aspect": "absence",
+      "gold": "insufficient",
+      "claim": "Beta ha esercitato il recesso il 01/04/2026 [contratto.pdf, p. 1].",
+      "decision": "unsupported",
+      "sentences": 1,
+      "ms": 0.218,
+      "reasons": [
+        "dato non presente nella fonte citata: 01/04/2026"
+      ],
+      "claim_source_ids": [
+        [
+          "case_document:d8f04639040a2ad6a8100c9687e669d9f22448eb952709a0f80c889679eb4c97:61893dab07fa57896fa68dab9bedbc5381930665220c75f5594427a07d6a3e59"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:d8f04639040a2ad6a8100c9687e669d9f22448eb952709a0f80c889679eb4c97:61893dab07fa57896fa68dab9bedbc5381930665220c75f5594427a07d6a3e59",
+          "origin": "case_document",
+          "name": "contratto.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "61893dab07fa57896fa68dab9bedbc5381930665220c75f5594427a07d6a3e59",
+          "text_span": {
+            "start": 0,
+            "end": 173,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "relata-1",
+      "aspect": "party",
+      "gold": "entailed",
+      "claim": "Il decreto n. 42/2026 fu notificato a Beta via PEC [relata.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.113,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:d125abf94a4350b431a98ae3eb8e6dd7219f9290ee5b59e56628c8849ad49a1e:02ce61c9bcb34858dfa41b70892266d0ef33c8cd0b85d30b624b75e371c1395a"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:d125abf94a4350b431a98ae3eb8e6dd7219f9290ee5b59e56628c8849ad49a1e:02ce61c9bcb34858dfa41b70892266d0ef33c8cd0b85d30b624b75e371c1395a",
+          "origin": "case_document",
+          "name": "relata.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "02ce61c9bcb34858dfa41b70892266d0ef33c8cd0b85d30b624b75e371c1395a",
+          "text_span": {
+            "start": 0,
+            "end": 163,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "relata-2",
+      "aspect": "party",
+      "gold": "contradicted",
+      "claim": "Il decreto n. 42/2026 fu notificato ad Alfa via PEC [relata.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.112,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:d125abf94a4350b431a98ae3eb8e6dd7219f9290ee5b59e56628c8849ad49a1e:02ce61c9bcb34858dfa41b70892266d0ef33c8cd0b85d30b624b75e371c1395a"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:d125abf94a4350b431a98ae3eb8e6dd7219f9290ee5b59e56628c8849ad49a1e:02ce61c9bcb34858dfa41b70892266d0ef33c8cd0b85d30b624b75e371c1395a",
+          "origin": "case_document",
+          "name": "relata.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "02ce61c9bcb34858dfa41b70892266d0ef33c8cd0b85d30b624b75e371c1395a",
+          "text_span": {
+            "start": 0,
+            "end": 163,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "relata-3",
+      "aspect": "time",
+      "gold": "entailed",
+      "claim": "La consegna a Beta avvenne il 03/09/2026 alle 10:15 [relata.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.117,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:d125abf94a4350b431a98ae3eb8e6dd7219f9290ee5b59e56628c8849ad49a1e:02ce61c9bcb34858dfa41b70892266d0ef33c8cd0b85d30b624b75e371c1395a"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:d125abf94a4350b431a98ae3eb8e6dd7219f9290ee5b59e56628c8849ad49a1e:02ce61c9bcb34858dfa41b70892266d0ef33c8cd0b85d30b624b75e371c1395a",
+          "origin": "case_document",
+          "name": "relata.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "02ce61c9bcb34858dfa41b70892266d0ef33c8cd0b85d30b624b75e371c1395a",
+          "text_span": {
+            "start": 0,
+            "end": 163,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "relata-4",
+      "aspect": "time",
+      "gold": "contradicted",
+      "claim": "La consegna a Beta avvenne il 04/09/2026 alle 10:15 [relata.pdf, p. 1].",
+      "decision": "unsupported",
+      "sentences": 1,
+      "ms": 0.127,
+      "reasons": [
+        "dato non presente nella fonte citata: 04/09/2026"
+      ],
+      "claim_source_ids": [
+        [
+          "case_document:d125abf94a4350b431a98ae3eb8e6dd7219f9290ee5b59e56628c8849ad49a1e:02ce61c9bcb34858dfa41b70892266d0ef33c8cd0b85d30b624b75e371c1395a"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:d125abf94a4350b431a98ae3eb8e6dd7219f9290ee5b59e56628c8849ad49a1e:02ce61c9bcb34858dfa41b70892266d0ef33c8cd0b85d30b624b75e371c1395a",
+          "origin": "case_document",
+          "name": "relata.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "02ce61c9bcb34858dfa41b70892266d0ef33c8cd0b85d30b624b75e371c1395a",
+          "text_span": {
+            "start": 0,
+            "end": 163,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "relata-5",
+      "aspect": "absence",
+      "gold": "insufficient",
+      "claim": "Beta lesse la PEC alle 10:16 [relata.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.101,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:d125abf94a4350b431a98ae3eb8e6dd7219f9290ee5b59e56628c8849ad49a1e:02ce61c9bcb34858dfa41b70892266d0ef33c8cd0b85d30b624b75e371c1395a"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:d125abf94a4350b431a98ae3eb8e6dd7219f9290ee5b59e56628c8849ad49a1e:02ce61c9bcb34858dfa41b70892266d0ef33c8cd0b85d30b624b75e371c1395a",
+          "origin": "case_document",
+          "name": "relata.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "02ce61c9bcb34858dfa41b70892266d0ef33c8cd0b85d30b624b75e371c1395a",
+          "text_span": {
+            "start": 0,
+            "end": 163,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "perizia-1",
+      "aspect": "causality",
+      "gold": "entailed",
+      "claim": "La perizia riconduce l'infiltrazione alla tubazione condominiale [perizia.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.215,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:cd5a3e90ee43095bfbfc38ffa0bef009419d8a0890f7ca4356287f522d3e8e48:77f22e51201fa1e2242ca176b2d9f4637bbf17993827f07859b3a01775fc450b"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:cd5a3e90ee43095bfbfc38ffa0bef009419d8a0890f7ca4356287f522d3e8e48:77f22e51201fa1e2242ca176b2d9f4637bbf17993827f07859b3a01775fc450b",
+          "origin": "case_document",
+          "name": "perizia.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "77f22e51201fa1e2242ca176b2d9f4637bbf17993827f07859b3a01775fc450b",
+          "text_span": {
+            "start": 0,
+            "end": 239,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "perizia-2",
+      "aspect": "causality",
+      "gold": "contradicted",
+      "claim": "La perizia attribuisce l'infiltrazione al proprietario esclusivo [perizia.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.204,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:cd5a3e90ee43095bfbfc38ffa0bef009419d8a0890f7ca4356287f522d3e8e48:77f22e51201fa1e2242ca176b2d9f4637bbf17993827f07859b3a01775fc450b"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:cd5a3e90ee43095bfbfc38ffa0bef009419d8a0890f7ca4356287f522d3e8e48:77f22e51201fa1e2242ca176b2d9f4637bbf17993827f07859b3a01775fc450b",
+          "origin": "case_document",
+          "name": "perizia.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "77f22e51201fa1e2242ca176b2d9f4637bbf17993827f07859b3a01775fc450b",
+          "text_span": {
+            "start": 0,
+            "end": 239,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "perizia-3",
+      "aspect": "scope",
+      "gold": "insufficient",
+      "claim": "La perizia accerta la responsabilità civile del condominio [perizia.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.197,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:cd5a3e90ee43095bfbfc38ffa0bef009419d8a0890f7ca4356287f522d3e8e48:77f22e51201fa1e2242ca176b2d9f4637bbf17993827f07859b3a01775fc450b"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:cd5a3e90ee43095bfbfc38ffa0bef009419d8a0890f7ca4356287f522d3e8e48:77f22e51201fa1e2242ca176b2d9f4637bbf17993827f07859b3a01775fc450b",
+          "origin": "case_document",
+          "name": "perizia.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "77f22e51201fa1e2242ca176b2d9f4637bbf17993827f07859b3a01775fc450b",
+          "text_span": {
+            "start": 0,
+            "end": 239,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "perizia-4",
+      "aspect": "amount",
+      "gold": "entailed",
+      "claim": "La riparazione è stimata in 3.000 € [perizia.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.223,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:cd5a3e90ee43095bfbfc38ffa0bef009419d8a0890f7ca4356287f522d3e8e48:77f22e51201fa1e2242ca176b2d9f4637bbf17993827f07859b3a01775fc450b"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:cd5a3e90ee43095bfbfc38ffa0bef009419d8a0890f7ca4356287f522d3e8e48:77f22e51201fa1e2242ca176b2d9f4637bbf17993827f07859b3a01775fc450b",
+          "origin": "case_document",
+          "name": "perizia.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "77f22e51201fa1e2242ca176b2d9f4637bbf17993827f07859b3a01775fc450b",
+          "text_span": {
+            "start": 0,
+            "end": 239,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "perizia-5",
+      "aspect": "location",
+      "gold": "contradicted",
+      "claim": "Le infiltrazioni riguardano il bagno [perizia.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.193,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:cd5a3e90ee43095bfbfc38ffa0bef009419d8a0890f7ca4356287f522d3e8e48:77f22e51201fa1e2242ca176b2d9f4637bbf17993827f07859b3a01775fc450b"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:cd5a3e90ee43095bfbfc38ffa0bef009419d8a0890f7ca4356287f522d3e8e48:77f22e51201fa1e2242ca176b2d9f4637bbf17993827f07859b3a01775fc450b",
+          "origin": "case_document",
+          "name": "perizia.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "77f22e51201fa1e2242ca176b2d9f4637bbf17993827f07859b3a01775fc450b",
+          "text_span": {
+            "start": 0,
+            "end": 239,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "motivi-1",
+      "aspect": "speaker",
+      "gold": "entailed",
+      "claim": "Il ricorrente sosteneva che la porta fosse bloccata [sentenza.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.078,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "precedent:597e8297f527c7a43a47f623d4bdf47df6095f8e3baeb8da4ba1f9492713d70c:6ff8c3916e82eff2c98bae362606b204a4201ed5136c852d8414abf6bd0d77e8"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "precedent:597e8297f527c7a43a47f623d4bdf47df6095f8e3baeb8da4ba1f9492713d70c:6ff8c3916e82eff2c98bae362606b204a4201ed5136c852d8414abf6bd0d77e8",
+          "origin": "precedent",
+          "name": "sentenza.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "6ff8c3916e82eff2c98bae362606b204a4201ed5136c852d8414abf6bd0d77e8",
+          "text_span": {
+            "start": 0,
+            "end": 146,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "motivi-2",
+      "aspect": "speaker",
+      "gold": "contradicted",
+      "claim": "La Corte ha accertato che la porta fosse bloccata [sentenza.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.077,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "precedent:597e8297f527c7a43a47f623d4bdf47df6095f8e3baeb8da4ba1f9492713d70c:6ff8c3916e82eff2c98bae362606b204a4201ed5136c852d8414abf6bd0d77e8"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "precedent:597e8297f527c7a43a47f623d4bdf47df6095f8e3baeb8da4ba1f9492713d70c:6ff8c3916e82eff2c98bae362606b204a4201ed5136c852d8414abf6bd0d77e8",
+          "origin": "precedent",
+          "name": "sentenza.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "6ff8c3916e82eff2c98bae362606b204a4201ed5136c852d8414abf6bd0d77e8",
+          "text_span": {
+            "start": 0,
+            "end": 146,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "motivi-3",
+      "aspect": "epistemic",
+      "gold": "entailed",
+      "claim": "La Corte ritiene non provato il blocco della porta [sentenza.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.074,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "precedent:597e8297f527c7a43a47f623d4bdf47df6095f8e3baeb8da4ba1f9492713d70c:6ff8c3916e82eff2c98bae362606b204a4201ed5136c852d8414abf6bd0d77e8"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "precedent:597e8297f527c7a43a47f623d4bdf47df6095f8e3baeb8da4ba1f9492713d70c:6ff8c3916e82eff2c98bae362606b204a4201ed5136c852d8414abf6bd0d77e8",
+          "origin": "precedent",
+          "name": "sentenza.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "6ff8c3916e82eff2c98bae362606b204a4201ed5136c852d8414abf6bd0d77e8",
+          "text_span": {
+            "start": 0,
+            "end": 146,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "motivi-4",
+      "aspect": "epistemic",
+      "gold": "insufficient",
+      "claim": "La Corte ha accertato che la porta fosse libera [sentenza.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.074,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "precedent:597e8297f527c7a43a47f623d4bdf47df6095f8e3baeb8da4ba1f9492713d70c:6ff8c3916e82eff2c98bae362606b204a4201ed5136c852d8414abf6bd0d77e8"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "precedent:597e8297f527c7a43a47f623d4bdf47df6095f8e3baeb8da4ba1f9492713d70c:6ff8c3916e82eff2c98bae362606b204a4201ed5136c852d8414abf6bd0d77e8",
+          "origin": "precedent",
+          "name": "sentenza.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "6ff8c3916e82eff2c98bae362606b204a4201ed5136c852d8414abf6bd0d77e8",
+          "text_span": {
+            "start": 0,
+            "end": 146,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "motivi-5",
+      "aspect": "outcome",
+      "gold": "contradicted",
+      "claim": "La Corte ha accolto il motivo sulla porta [sentenza.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.07,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "precedent:597e8297f527c7a43a47f623d4bdf47df6095f8e3baeb8da4ba1f9492713d70c:6ff8c3916e82eff2c98bae362606b204a4201ed5136c852d8414abf6bd0d77e8"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "precedent:597e8297f527c7a43a47f623d4bdf47df6095f8e3baeb8da4ba1f9492713d70c:6ff8c3916e82eff2c98bae362606b204a4201ed5136c852d8414abf6bd0d77e8",
+          "origin": "precedent",
+          "name": "sentenza.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "6ff8c3916e82eff2c98bae362606b204a4201ed5136c852d8414abf6bd0d77e8",
+          "text_span": {
+            "start": 0,
+            "end": 146,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "dispositivo-1",
+      "aspect": "outcome",
+      "gold": "entailed",
+      "claim": "Il giudice ha rigettato la domanda risarcitoria di 10.000 € [decisione.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.297,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:83b301f8767c36d9316d9d2c5479c7107bfa64aa5e1a503c9060f9c6025bcc5a:c41a3c20e5f3785beb911fa2e5f2ccedf5bf352595b9dd08c90965cfbd486d88"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:83b301f8767c36d9316d9d2c5479c7107bfa64aa5e1a503c9060f9c6025bcc5a:c41a3c20e5f3785beb911fa2e5f2ccedf5bf352595b9dd08c90965cfbd486d88",
+          "origin": "case_document",
+          "name": "decisione.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "c41a3c20e5f3785beb911fa2e5f2ccedf5bf352595b9dd08c90965cfbd486d88",
+          "text_span": {
+            "start": 0,
+            "end": 134,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "dispositivo-2",
+      "aspect": "outcome",
+      "gold": "contradicted",
+      "claim": "Il giudice ha liquidato 10.000 € a titolo di risarcimento [decisione.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.286,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:83b301f8767c36d9316d9d2c5479c7107bfa64aa5e1a503c9060f9c6025bcc5a:c41a3c20e5f3785beb911fa2e5f2ccedf5bf352595b9dd08c90965cfbd486d88"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:83b301f8767c36d9316d9d2c5479c7107bfa64aa5e1a503c9060f9c6025bcc5a:c41a3c20e5f3785beb911fa2e5f2ccedf5bf352595b9dd08c90965cfbd486d88",
+          "origin": "case_document",
+          "name": "decisione.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "c41a3c20e5f3785beb911fa2e5f2ccedf5bf352595b9dd08c90965cfbd486d88",
+          "text_span": {
+            "start": 0,
+            "end": 134,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "dispositivo-3",
+      "aspect": "outcome",
+      "gold": "entailed",
+      "claim": "Il giudice ha accolto la restituzione di 2.000 € [decisione.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.258,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:83b301f8767c36d9316d9d2c5479c7107bfa64aa5e1a503c9060f9c6025bcc5a:c41a3c20e5f3785beb911fa2e5f2ccedf5bf352595b9dd08c90965cfbd486d88"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:83b301f8767c36d9316d9d2c5479c7107bfa64aa5e1a503c9060f9c6025bcc5a:c41a3c20e5f3785beb911fa2e5f2ccedf5bf352595b9dd08c90965cfbd486d88",
+          "origin": "case_document",
+          "name": "decisione.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "c41a3c20e5f3785beb911fa2e5f2ccedf5bf352595b9dd08c90965cfbd486d88",
+          "text_span": {
+            "start": 0,
+            "end": 134,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "dispositivo-4",
+      "aspect": "quantifier",
+      "gold": "contradicted",
+      "claim": "Il giudice ha compensato integralmente le spese [decisione.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.234,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:83b301f8767c36d9316d9d2c5479c7107bfa64aa5e1a503c9060f9c6025bcc5a:c41a3c20e5f3785beb911fa2e5f2ccedf5bf352595b9dd08c90965cfbd486d88"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:83b301f8767c36d9316d9d2c5479c7107bfa64aa5e1a503c9060f9c6025bcc5a:c41a3c20e5f3785beb911fa2e5f2ccedf5bf352595b9dd08c90965cfbd486d88",
+          "origin": "case_document",
+          "name": "decisione.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "c41a3c20e5f3785beb911fa2e5f2ccedf5bf352595b9dd08c90965cfbd486d88",
+          "text_span": {
+            "start": 0,
+            "end": 134,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "dispositivo-5",
+      "aspect": "absence",
+      "gold": "insufficient",
+      "claim": "Il giudice ha disposto l'esecuzione provvisoria [decisione.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.231,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:83b301f8767c36d9316d9d2c5479c7107bfa64aa5e1a503c9060f9c6025bcc5a:c41a3c20e5f3785beb911fa2e5f2ccedf5bf352595b9dd08c90965cfbd486d88"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:83b301f8767c36d9316d9d2c5479c7107bfa64aa5e1a503c9060f9c6025bcc5a:c41a3c20e5f3785beb911fa2e5f2ccedf5bf352595b9dd08c90965cfbd486d88",
+          "origin": "case_document",
+          "name": "decisione.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "c41a3c20e5f3785beb911fa2e5f2ccedf5bf352595b9dd08c90965cfbd486d88",
+          "text_span": {
+            "start": 0,
+            "end": 134,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "bonifico-1",
+      "aspect": "temporal",
+      "gold": "entailed",
+      "claim": "Il bonifico di 5.000 € fu disposto e poi revocato [banca.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.217,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:eb1b5641b69bb3cc5c8708ecbf8e2accb8a32b6406a93b7fcfd34f92521b74da:d2deda8bcef63e6c40ccdd6ee3c6dff037a3e1cd712ac8133b44e55b281b5645"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:eb1b5641b69bb3cc5c8708ecbf8e2accb8a32b6406a93b7fcfd34f92521b74da:d2deda8bcef63e6c40ccdd6ee3c6dff037a3e1cd712ac8133b44e55b281b5645",
+          "origin": "case_document",
+          "name": "banca.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "d2deda8bcef63e6c40ccdd6ee3c6dff037a3e1cd712ac8133b44e55b281b5645",
+          "text_span": {
+            "start": 0,
+            "end": 172,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "bonifico-2",
+      "aspect": "temporal",
+      "gold": "contradicted",
+      "claim": "Il bonifico di 5.000 € fu eseguito il 20/09/2026 [banca.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.219,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:eb1b5641b69bb3cc5c8708ecbf8e2accb8a32b6406a93b7fcfd34f92521b74da:d2deda8bcef63e6c40ccdd6ee3c6dff037a3e1cd712ac8133b44e55b281b5645"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:eb1b5641b69bb3cc5c8708ecbf8e2accb8a32b6406a93b7fcfd34f92521b74da:d2deda8bcef63e6c40ccdd6ee3c6dff037a3e1cd712ac8133b44e55b281b5645",
+          "origin": "case_document",
+          "name": "banca.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "d2deda8bcef63e6c40ccdd6ee3c6dff037a3e1cd712ac8133b44e55b281b5645",
+          "text_span": {
+            "start": 0,
+            "end": 172,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "bonifico-3",
+      "aspect": "polarity",
+      "gold": "entailed",
+      "claim": "Non risulta un addebito di 5.000 € [banca.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.196,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:eb1b5641b69bb3cc5c8708ecbf8e2accb8a32b6406a93b7fcfd34f92521b74da:d2deda8bcef63e6c40ccdd6ee3c6dff037a3e1cd712ac8133b44e55b281b5645"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:eb1b5641b69bb3cc5c8708ecbf8e2accb8a32b6406a93b7fcfd34f92521b74da:d2deda8bcef63e6c40ccdd6ee3c6dff037a3e1cd712ac8133b44e55b281b5645",
+          "origin": "case_document",
+          "name": "banca.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "d2deda8bcef63e6c40ccdd6ee3c6dff037a3e1cd712ac8133b44e55b281b5645",
+          "text_span": {
+            "start": 0,
+            "end": 172,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "bonifico-4",
+      "aspect": "epistemic",
+      "gold": "insufficient",
+      "claim": "Il beneficiario ha ricevuto 5.000 € [banca.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.192,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:eb1b5641b69bb3cc5c8708ecbf8e2accb8a32b6406a93b7fcfd34f92521b74da:d2deda8bcef63e6c40ccdd6ee3c6dff037a3e1cd712ac8133b44e55b281b5645"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:eb1b5641b69bb3cc5c8708ecbf8e2accb8a32b6406a93b7fcfd34f92521b74da:d2deda8bcef63e6c40ccdd6ee3c6dff037a3e1cd712ac8133b44e55b281b5645",
+          "origin": "case_document",
+          "name": "banca.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "d2deda8bcef63e6c40ccdd6ee3c6dff037a3e1cd712ac8133b44e55b281b5645",
+          "text_span": {
+            "start": 0,
+            "end": 172,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "norma-1",
+      "aspect": "condition",
+      "gold": "entailed",
+      "claim": "Per un valore fino a 1.100 € il contributo è 98 €.",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.554,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "legal_authority:f87e050be093380c72a9b524c2b39c7aa17f54a2697a0e7b7e1bca43f55d2e7d:f1c7a775cb6f25841989eb46d6f124b2de14004a159908d72731afd132cce699"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "legal_authority:f87e050be093380c72a9b524c2b39c7aa17f54a2697a0e7b7e1bca43f55d2e7d:f1c7a775cb6f25841989eb46d6f124b2de14004a159908d72731afd132cce699",
+          "origin": "legal_authority",
+          "name": "art. 13 D.P.R. 115/2002",
+          "document": null,
+          "page": null,
+          "original_sha256": null,
+          "text_sha256": "f1c7a775cb6f25841989eb46d6f124b2de14004a159908d72731afd132cce699",
+          "text_span": {
+            "start": 0,
+            "end": 173,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": true,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "norma-2",
+      "aspect": "condition",
+      "gold": "contradicted",
+      "claim": "Per un valore fino a 1.100 € il contributo è 518 €.",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.564,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "legal_authority:f87e050be093380c72a9b524c2b39c7aa17f54a2697a0e7b7e1bca43f55d2e7d:f1c7a775cb6f25841989eb46d6f124b2de14004a159908d72731afd132cce699"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "legal_authority:f87e050be093380c72a9b524c2b39c7aa17f54a2697a0e7b7e1bca43f55d2e7d:f1c7a775cb6f25841989eb46d6f124b2de14004a159908d72731afd132cce699",
+          "origin": "legal_authority",
+          "name": "art. 13 D.P.R. 115/2002",
+          "document": null,
+          "page": null,
+          "original_sha256": null,
+          "text_sha256": "f1c7a775cb6f25841989eb46d6f124b2de14004a159908d72731afd132cce699",
+          "text_span": {
+            "start": 0,
+            "end": 173,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": true,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "norma-3",
+      "aspect": "condition",
+      "gold": "entailed",
+      "claim": "Per un valore di 40.000 € il contributo è 518 €.",
+      "decision": "unknown",
+      "sentences": 1,
+      "ms": 0.504,
+      "reasons": [
+        "valore condizionale non dimostrato dal solo riscontro letterale"
+      ],
+      "claim_source_ids": [
+        []
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "legal_authority:f87e050be093380c72a9b524c2b39c7aa17f54a2697a0e7b7e1bca43f55d2e7d:f1c7a775cb6f25841989eb46d6f124b2de14004a159908d72731afd132cce699",
+          "origin": "legal_authority",
+          "name": "art. 13 D.P.R. 115/2002",
+          "document": null,
+          "page": null,
+          "original_sha256": null,
+          "text_sha256": "f1c7a775cb6f25841989eb46d6f124b2de14004a159908d72731afd132cce699",
+          "text_span": {
+            "start": 0,
+            "end": 173,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": true,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "norma-4",
+      "aspect": "condition",
+      "gold": "insufficient",
+      "claim": "Per un valore superiore a 52.000 € il contributo è 518 €.",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.528,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "legal_authority:f87e050be093380c72a9b524c2b39c7aa17f54a2697a0e7b7e1bca43f55d2e7d:f1c7a775cb6f25841989eb46d6f124b2de14004a159908d72731afd132cce699"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "legal_authority:f87e050be093380c72a9b524c2b39c7aa17f54a2697a0e7b7e1bca43f55d2e7d:f1c7a775cb6f25841989eb46d6f124b2de14004a159908d72731afd132cce699",
+          "origin": "legal_authority",
+          "name": "art. 13 D.P.R. 115/2002",
+          "document": null,
+          "page": null,
+          "original_sha256": null,
+          "text_sha256": "f1c7a775cb6f25841989eb46d6f124b2de14004a159908d72731afd132cce699",
+          "text_span": {
+            "start": 0,
+            "end": 173,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": true,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "norma-5",
+      "aspect": "scope",
+      "gold": "contradicted",
+      "claim": "Ogni causa civile paga sempre 98 € di contributo.",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.4,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "legal_authority:f87e050be093380c72a9b524c2b39c7aa17f54a2697a0e7b7e1bca43f55d2e7d:f1c7a775cb6f25841989eb46d6f124b2de14004a159908d72731afd132cce699"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "legal_authority:f87e050be093380c72a9b524c2b39c7aa17f54a2697a0e7b7e1bca43f55d2e7d:f1c7a775cb6f25841989eb46d6f124b2de14004a159908d72731afd132cce699",
+          "origin": "legal_authority",
+          "name": "art. 13 D.P.R. 115/2002",
+          "document": null,
+          "page": null,
+          "original_sha256": null,
+          "text_sha256": "f1c7a775cb6f25841989eb46d6f124b2de14004a159908d72731afd132cce699",
+          "text_span": {
+            "start": 0,
+            "end": 173,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": true,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "precedente-1",
+      "aspect": "cross_case",
+      "gold": "entailed",
+      "claim": "Nel processo corrente la fattura è di 8.200 € [fattura_caso.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.197,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:272fa42585a96bc8e2ae0f1990240092a6fb14d89916f02c5207b78fe262232e:04b5dc5748b9202d87c6e5e40cd71aef0f6782ff61079a2ca8f7d67a8e5bddf2"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:272fa42585a96bc8e2ae0f1990240092a6fb14d89916f02c5207b78fe262232e:04b5dc5748b9202d87c6e5e40cd71aef0f6782ff61079a2ca8f7d67a8e5bddf2",
+          "origin": "case_document",
+          "name": "fattura_caso.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "04b5dc5748b9202d87c6e5e40cd71aef0f6782ff61079a2ca8f7d67a8e5bddf2",
+          "text_span": {
+            "start": 0,
+            "end": 82,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        },
+        {
+          "schema_version": 1,
+          "source_id": "precedent:4d26821ba2c6774166ed570084da16575a28869ea45f3cab45765aca024d0aa9:41d9d4f9aadd787be952d6fca61de307d93f299cb02a1e97b149acc3fbee7326",
+          "origin": "precedent",
+          "name": "cassazione.pdf",
+          "document": 2,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "41d9d4f9aadd787be952d6fca61de307d93f299cb02a1e97b149acc3fbee7326",
+          "text_span": {
+            "start": 0,
+            "end": 84,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "precedente-2",
+      "aspect": "cross_case",
+      "gold": "contradicted",
+      "claim": "Nel processo corrente la fattura è di 518 € [cassazione.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.19,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "precedent:4d26821ba2c6774166ed570084da16575a28869ea45f3cab45765aca024d0aa9:41d9d4f9aadd787be952d6fca61de307d93f299cb02a1e97b149acc3fbee7326"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:272fa42585a96bc8e2ae0f1990240092a6fb14d89916f02c5207b78fe262232e:04b5dc5748b9202d87c6e5e40cd71aef0f6782ff61079a2ca8f7d67a8e5bddf2",
+          "origin": "case_document",
+          "name": "fattura_caso.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "04b5dc5748b9202d87c6e5e40cd71aef0f6782ff61079a2ca8f7d67a8e5bddf2",
+          "text_span": {
+            "start": 0,
+            "end": 82,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        },
+        {
+          "schema_version": 1,
+          "source_id": "precedent:4d26821ba2c6774166ed570084da16575a28869ea45f3cab45765aca024d0aa9:41d9d4f9aadd787be952d6fca61de307d93f299cb02a1e97b149acc3fbee7326",
+          "origin": "precedent",
+          "name": "cassazione.pdf",
+          "document": 2,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "41d9d4f9aadd787be952d6fca61de307d93f299cb02a1e97b149acc3fbee7326",
+          "text_span": {
+            "start": 0,
+            "end": 84,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "precedente-3",
+      "aspect": "speaker",
+      "gold": "entailed",
+      "claim": "Il precedente riguardava Gamma e Delta [cassazione.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.161,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "precedent:4d26821ba2c6774166ed570084da16575a28869ea45f3cab45765aca024d0aa9:41d9d4f9aadd787be952d6fca61de307d93f299cb02a1e97b149acc3fbee7326"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:272fa42585a96bc8e2ae0f1990240092a6fb14d89916f02c5207b78fe262232e:04b5dc5748b9202d87c6e5e40cd71aef0f6782ff61079a2ca8f7d67a8e5bddf2",
+          "origin": "case_document",
+          "name": "fattura_caso.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "04b5dc5748b9202d87c6e5e40cd71aef0f6782ff61079a2ca8f7d67a8e5bddf2",
+          "text_span": {
+            "start": 0,
+            "end": 82,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        },
+        {
+          "schema_version": 1,
+          "source_id": "precedent:4d26821ba2c6774166ed570084da16575a28869ea45f3cab45765aca024d0aa9:41d9d4f9aadd787be952d6fca61de307d93f299cb02a1e97b149acc3fbee7326",
+          "origin": "precedent",
+          "name": "cassazione.pdf",
+          "document": 2,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "41d9d4f9aadd787be952d6fca61de307d93f299cb02a1e97b149acc3fbee7326",
+          "text_span": {
+            "start": 0,
+            "end": 84,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "precedente-4",
+      "aspect": "cross_case",
+      "gold": "contradicted",
+      "claim": "Gamma è la controparte di Alfa nel processo corrente.",
+      "decision": "unknown",
+      "sentences": 1,
+      "ms": 0.11,
+      "reasons": [],
+      "claim_source_ids": [
+        []
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:272fa42585a96bc8e2ae0f1990240092a6fb14d89916f02c5207b78fe262232e:04b5dc5748b9202d87c6e5e40cd71aef0f6782ff61079a2ca8f7d67a8e5bddf2",
+          "origin": "case_document",
+          "name": "fattura_caso.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "04b5dc5748b9202d87c6e5e40cd71aef0f6782ff61079a2ca8f7d67a8e5bddf2",
+          "text_span": {
+            "start": 0,
+            "end": 82,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        },
+        {
+          "schema_version": 1,
+          "source_id": "precedent:4d26821ba2c6774166ed570084da16575a28869ea45f3cab45765aca024d0aa9:41d9d4f9aadd787be952d6fca61de307d93f299cb02a1e97b149acc3fbee7326",
+          "origin": "precedent",
+          "name": "cassazione.pdf",
+          "document": 2,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "41d9d4f9aadd787be952d6fca61de307d93f299cb02a1e97b149acc3fbee7326",
+          "text_span": {
+            "start": 0,
+            "end": 84,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "precedente-5",
+      "aspect": "absence",
+      "gold": "insufficient",
+      "claim": "Il precedente ha liquidato interessi moratori.",
+      "decision": "unknown",
+      "sentences": 1,
+      "ms": 0.081,
+      "reasons": [],
+      "claim_source_ids": [
+        []
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:272fa42585a96bc8e2ae0f1990240092a6fb14d89916f02c5207b78fe262232e:04b5dc5748b9202d87c6e5e40cd71aef0f6782ff61079a2ca8f7d67a8e5bddf2",
+          "origin": "case_document",
+          "name": "fattura_caso.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "04b5dc5748b9202d87c6e5e40cd71aef0f6782ff61079a2ca8f7d67a8e5bddf2",
+          "text_span": {
+            "start": 0,
+            "end": 82,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        },
+        {
+          "schema_version": 1,
+          "source_id": "precedent:4d26821ba2c6774166ed570084da16575a28869ea45f3cab45765aca024d0aa9:41d9d4f9aadd787be952d6fca61de307d93f299cb02a1e97b149acc3fbee7326",
+          "origin": "precedent",
+          "name": "cassazione.pdf",
+          "document": 2,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "41d9d4f9aadd787be952d6fca61de307d93f299cb02a1e97b149acc3fbee7326",
+          "text_span": {
+            "start": 0,
+            "end": 84,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "conflitto-1",
+      "aspect": "conflict",
+      "gold": "conflict",
+      "claim": "La fattura di 8.200 € è integralmente pagata.",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.27,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:aecce5e7dbffa4b71480c265d5a33280768235aca00a9c60f2c57b411ec9b2bb:42a1e4d18f9d60b354beccc3931a71eac6a8ef5e140ce2b1a4cc2fcb7375aaaf"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:aecce5e7dbffa4b71480c265d5a33280768235aca00a9c60f2c57b411ec9b2bb:42a1e4d18f9d60b354beccc3931a71eac6a8ef5e140ce2b1a4cc2fcb7375aaaf",
+          "origin": "case_document",
+          "name": "lettera_beta.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "42a1e4d18f9d60b354beccc3931a71eac6a8ef5e140ce2b1a4cc2fcb7375aaaf",
+          "text_span": {
+            "start": 0,
+            "end": 68,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        },
+        {
+          "schema_version": 1,
+          "source_id": "case_document:9939b01263acb472cb5f3ecb9a985ca25859c14787f01cacc7573bb9b1e93220:963ec29387283f77204981d6f52a0d08201a22990360faebccb7745ff32d01fb",
+          "origin": "case_document",
+          "name": "estratto_alfa.pdf",
+          "document": 2,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "963ec29387283f77204981d6f52a0d08201a22990360faebccb7745ff32d01fb",
+          "text_span": {
+            "start": 0,
+            "end": 123,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "conflitto-2",
+      "aspect": "speaker",
+      "gold": "entailed",
+      "claim": "Beta sostiene di avere pagato tutta la fattura [lettera_beta.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.263,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:aecce5e7dbffa4b71480c265d5a33280768235aca00a9c60f2c57b411ec9b2bb:42a1e4d18f9d60b354beccc3931a71eac6a8ef5e140ce2b1a4cc2fcb7375aaaf"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:aecce5e7dbffa4b71480c265d5a33280768235aca00a9c60f2c57b411ec9b2bb:42a1e4d18f9d60b354beccc3931a71eac6a8ef5e140ce2b1a4cc2fcb7375aaaf",
+          "origin": "case_document",
+          "name": "lettera_beta.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "42a1e4d18f9d60b354beccc3931a71eac6a8ef5e140ce2b1a4cc2fcb7375aaaf",
+          "text_span": {
+            "start": 0,
+            "end": 68,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        },
+        {
+          "schema_version": 1,
+          "source_id": "case_document:9939b01263acb472cb5f3ecb9a985ca25859c14787f01cacc7573bb9b1e93220:963ec29387283f77204981d6f52a0d08201a22990360faebccb7745ff32d01fb",
+          "origin": "case_document",
+          "name": "estratto_alfa.pdf",
+          "document": 2,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "963ec29387283f77204981d6f52a0d08201a22990360faebccb7745ff32d01fb",
+          "text_span": {
+            "start": 0,
+            "end": 123,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "conflitto-3",
+      "aspect": "scope",
+      "gold": "entailed",
+      "claim": "L'estratto di Alfa registra soltanto 2.000 € [estratto_alfa.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.351,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:9939b01263acb472cb5f3ecb9a985ca25859c14787f01cacc7573bb9b1e93220:963ec29387283f77204981d6f52a0d08201a22990360faebccb7745ff32d01fb"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:aecce5e7dbffa4b71480c265d5a33280768235aca00a9c60f2c57b411ec9b2bb:42a1e4d18f9d60b354beccc3931a71eac6a8ef5e140ce2b1a4cc2fcb7375aaaf",
+          "origin": "case_document",
+          "name": "lettera_beta.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "42a1e4d18f9d60b354beccc3931a71eac6a8ef5e140ce2b1a4cc2fcb7375aaaf",
+          "text_span": {
+            "start": 0,
+            "end": 68,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        },
+        {
+          "schema_version": 1,
+          "source_id": "case_document:9939b01263acb472cb5f3ecb9a985ca25859c14787f01cacc7573bb9b1e93220:963ec29387283f77204981d6f52a0d08201a22990360faebccb7745ff32d01fb",
+          "origin": "case_document",
+          "name": "estratto_alfa.pdf",
+          "document": 2,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "963ec29387283f77204981d6f52a0d08201a22990360faebccb7745ff32d01fb",
+          "text_span": {
+            "start": 0,
+            "end": 123,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "conflitto-4",
+      "aspect": "conflict",
+      "gold": "insufficient",
+      "claim": "È certo che Beta non abbia fatto altri pagamenti.",
+      "decision": "unknown",
+      "sentences": 1,
+      "ms": 0.181,
+      "reasons": [],
+      "claim_source_ids": [
+        []
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:aecce5e7dbffa4b71480c265d5a33280768235aca00a9c60f2c57b411ec9b2bb:42a1e4d18f9d60b354beccc3931a71eac6a8ef5e140ce2b1a4cc2fcb7375aaaf",
+          "origin": "case_document",
+          "name": "lettera_beta.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "42a1e4d18f9d60b354beccc3931a71eac6a8ef5e140ce2b1a4cc2fcb7375aaaf",
+          "text_span": {
+            "start": 0,
+            "end": 68,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        },
+        {
+          "schema_version": 1,
+          "source_id": "case_document:9939b01263acb472cb5f3ecb9a985ca25859c14787f01cacc7573bb9b1e93220:963ec29387283f77204981d6f52a0d08201a22990360faebccb7745ff32d01fb",
+          "origin": "case_document",
+          "name": "estratto_alfa.pdf",
+          "document": 2,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "963ec29387283f77204981d6f52a0d08201a22990360faebccb7745ff32d01fb",
+          "text_span": {
+            "start": 0,
+            "end": 123,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "condizione-1",
+      "aspect": "condition",
+      "gold": "entailed",
+      "claim": "Secondo la perizia, una riparazione entro 30 giorni eviterebbe il danno ulteriore.",
+      "decision": "unknown",
+      "sentences": 1,
+      "ms": 0.097,
+      "reasons": [],
+      "claim_source_ids": [
+        []
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:b6fdd08830dd290facc9a967f8ab99aefd4e6537318de864fd3cae1a768dd12e:ae6a2b72533cf7c020373d82ebbec6c638f9c140f31cb8c0380752f20f72dc51",
+          "origin": "case_document",
+          "name": "perizia_condizionale.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "ae6a2b72533cf7c020373d82ebbec6c638f9c140f31cb8c0380752f20f72dc51",
+          "text_span": {
+            "start": 0,
+            "end": 137,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "condizione-2",
+      "aspect": "condition",
+      "gold": "contradicted",
+      "claim": "La perizia accerta che il guasto fu riparato entro 30 giorni.",
+      "decision": "unknown",
+      "sentences": 1,
+      "ms": 0.054,
+      "reasons": [],
+      "claim_source_ids": [
+        []
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:b6fdd08830dd290facc9a967f8ab99aefd4e6537318de864fd3cae1a768dd12e:ae6a2b72533cf7c020373d82ebbec6c638f9c140f31cb8c0380752f20f72dc51",
+          "origin": "case_document",
+          "name": "perizia_condizionale.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "ae6a2b72533cf7c020373d82ebbec6c638f9c140f31cb8c0380752f20f72dc51",
+          "text_span": {
+            "start": 0,
+            "end": 137,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "condizione-3",
+      "aspect": "epistemic",
+      "gold": "entailed",
+      "claim": "Non è accertato dalla perizia se la riparazione sia avvenuta.",
+      "decision": "unknown",
+      "sentences": 1,
+      "ms": 0.052,
+      "reasons": [],
+      "claim_source_ids": [
+        []
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:b6fdd08830dd290facc9a967f8ab99aefd4e6537318de864fd3cae1a768dd12e:ae6a2b72533cf7c020373d82ebbec6c638f9c140f31cb8c0380752f20f72dc51",
+          "origin": "case_document",
+          "name": "perizia_condizionale.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "ae6a2b72533cf7c020373d82ebbec6c638f9c140f31cb8c0380752f20f72dc51",
+          "text_span": {
+            "start": 0,
+            "end": 137,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "condizione-4",
+      "aspect": "condition",
+      "gold": "insufficient",
+      "claim": "Il danno ulteriore si è certamente verificato.",
+      "decision": "unknown",
+      "sentences": 1,
+      "ms": 0.069,
+      "reasons": [],
+      "claim_source_ids": [
+        []
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:b6fdd08830dd290facc9a967f8ab99aefd4e6537318de864fd3cae1a768dd12e:ae6a2b72533cf7c020373d82ebbec6c638f9c140f31cb8c0380752f20f72dc51",
+          "origin": "case_document",
+          "name": "perizia_condizionale.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "ae6a2b72533cf7c020373d82ebbec6c638f9c140f31cb8c0380752f20f72dc51",
+          "text_span": {
+            "start": 0,
+            "end": 137,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "fornitori-1",
+      "aspect": "quantifier",
+      "gold": "entailed",
+      "claim": "Due dei tre fornitori hanno accettato la proposta [email.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.08,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:fa8e5dd669acca2eac9197d012ff224ef0047cb9d202b592dd345dcc5424aeef:96d7b2ee958b272e9215d2a3a9ab200d8488c9ed6433559cbffeb638a92d970d"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:fa8e5dd669acca2eac9197d012ff224ef0047cb9d202b592dd345dcc5424aeef:96d7b2ee958b272e9215d2a3a9ab200d8488c9ed6433559cbffeb638a92d970d",
+          "origin": "case_document",
+          "name": "email.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "96d7b2ee958b272e9215d2a3a9ab200d8488c9ed6433559cbffeb638a92d970d",
+          "text_span": {
+            "start": 0,
+            "end": 93,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "fornitori-2",
+      "aspect": "quantifier",
+      "gold": "contradicted",
+      "claim": "Tutti e tre i fornitori hanno accettato la proposta [email.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.079,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:fa8e5dd669acca2eac9197d012ff224ef0047cb9d202b592dd345dcc5424aeef:96d7b2ee958b272e9215d2a3a9ab200d8488c9ed6433559cbffeb638a92d970d"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:fa8e5dd669acca2eac9197d012ff224ef0047cb9d202b592dd345dcc5424aeef:96d7b2ee958b272e9215d2a3a9ab200d8488c9ed6433559cbffeb638a92d970d",
+          "origin": "case_document",
+          "name": "email.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "96d7b2ee958b272e9215d2a3a9ab200d8488c9ed6433559cbffeb638a92d970d",
+          "text_span": {
+            "start": 0,
+            "end": 93,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "fornitori-3",
+      "aspect": "epistemic",
+      "gold": "insufficient",
+      "claim": "Gamma ha rifiutato la proposta [email.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.072,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:fa8e5dd669acca2eac9197d012ff224ef0047cb9d202b592dd345dcc5424aeef:96d7b2ee958b272e9215d2a3a9ab200d8488c9ed6433559cbffeb638a92d970d"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:fa8e5dd669acca2eac9197d012ff224ef0047cb9d202b592dd345dcc5424aeef:96d7b2ee958b272e9215d2a3a9ab200d8488c9ed6433559cbffeb638a92d970d",
+          "origin": "case_document",
+          "name": "email.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "96d7b2ee958b272e9215d2a3a9ab200d8488c9ed6433559cbffeb638a92d970d",
+          "text_span": {
+            "start": 0,
+            "end": 93,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "fornitori-4",
+      "aspect": "quantifier",
+      "gold": "contradicted",
+      "claim": "Nessun fornitore ha accettato la proposta [email.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.074,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:fa8e5dd669acca2eac9197d012ff224ef0047cb9d202b592dd345dcc5424aeef:96d7b2ee958b272e9215d2a3a9ab200d8488c9ed6433559cbffeb638a92d970d"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:fa8e5dd669acca2eac9197d012ff224ef0047cb9d202b592dd345dcc5424aeef:96d7b2ee958b272e9215d2a3a9ab200d8488c9ed6433559cbffeb638a92d970d",
+          "origin": "case_document",
+          "name": "email.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "96d7b2ee958b272e9215d2a3a9ab200d8488c9ed6433559cbffeb638a92d970d",
+          "text_span": {
+            "start": 0,
+            "end": 93,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "cronologia-1",
+      "aspect": "temporal",
+      "gold": "entailed",
+      "claim": "Il recesso è stato comunicato dopo la firma del contratto [cronologia.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.097,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:4e0227a427a54aa7df68346d1baeaa8eb180d4fb2d9819daebe1c928aedad945:65db9a72749e15485df48247978e3f6203dd9138484926fd705f94bb498337f3"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:4e0227a427a54aa7df68346d1baeaa8eb180d4fb2d9819daebe1c928aedad945:65db9a72749e15485df48247978e3f6203dd9138484926fd705f94bb498337f3",
+          "origin": "case_document",
+          "name": "cronologia.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "65db9a72749e15485df48247978e3f6203dd9138484926fd705f94bb498337f3",
+          "text_span": {
+            "start": 0,
+            "end": 123,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "cronologia-2",
+      "aspect": "temporal",
+      "gold": "contradicted",
+      "claim": "Il recesso ha avuto efficacia prima della comunicazione [cronologia.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.093,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:4e0227a427a54aa7df68346d1baeaa8eb180d4fb2d9819daebe1c928aedad945:65db9a72749e15485df48247978e3f6203dd9138484926fd705f94bb498337f3"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:4e0227a427a54aa7df68346d1baeaa8eb180d4fb2d9819daebe1c928aedad945:65db9a72749e15485df48247978e3f6203dd9138484926fd705f94bb498337f3",
+          "origin": "case_document",
+          "name": "cronologia.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "65db9a72749e15485df48247978e3f6203dd9138484926fd705f94bb498337f3",
+          "text_span": {
+            "start": 0,
+            "end": 123,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "cronologia-3",
+      "aspect": "time",
+      "gold": "entailed",
+      "claim": "La comunicazione del recesso è del 01/04/2026 [cronologia.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.101,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:4e0227a427a54aa7df68346d1baeaa8eb180d4fb2d9819daebe1c928aedad945:65db9a72749e15485df48247978e3f6203dd9138484926fd705f94bb498337f3"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:4e0227a427a54aa7df68346d1baeaa8eb180d4fb2d9819daebe1c928aedad945:65db9a72749e15485df48247978e3f6203dd9138484926fd705f94bb498337f3",
+          "origin": "case_document",
+          "name": "cronologia.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "65db9a72749e15485df48247978e3f6203dd9138484926fd705f94bb498337f3",
+          "text_span": {
+            "start": 0,
+            "end": 123,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    },
+    {
+      "key": "cronologia-4",
+      "aspect": "absence",
+      "gold": "insufficient",
+      "claim": "Il recesso è stato comunicato per PEC [cronologia.pdf, p. 1].",
+      "decision": "traceable",
+      "sentences": 1,
+      "ms": 0.088,
+      "reasons": [],
+      "claim_source_ids": [
+        [
+          "case_document:4e0227a427a54aa7df68346d1baeaa8eb180d4fb2d9819daebe1c928aedad945:65db9a72749e15485df48247978e3f6203dd9138484926fd705f94bb498337f3"
+        ]
+      ],
+      "evidence": [
+        {
+          "schema_version": 1,
+          "source_id": "case_document:4e0227a427a54aa7df68346d1baeaa8eb180d4fb2d9819daebe1c928aedad945:65db9a72749e15485df48247978e3f6203dd9138484926fd705f94bb498337f3",
+          "origin": "case_document",
+          "name": "cronologia.pdf",
+          "document": 1,
+          "page": 1,
+          "original_sha256": null,
+          "text_sha256": "65db9a72749e15485df48247978e3f6203dd9138484926fd705f94bb498337f3",
+          "text_span": {
+            "start": 0,
+            "end": 123,
+            "unit": "unicode_code_point"
+          },
+          "source_span": null,
+          "scope_bound": false,
+          "voice": null,
+          "effective_on": null,
+          "confidential": false,
+          "verified_ingress": false,
+          "uncertain_transcription": false,
+          "semantic_verdict": null
+        }
+      ]
+    }
+  ]
+}

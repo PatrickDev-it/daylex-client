@@ -1,0 +1,124 @@
+T02 / T04 — REGISTRO FONTI E ACQUISIZIONE PERSISTENTE
+Data: 4 novembre 2026. Implementazione, prove e rilascio sul server GPU.
+
+ESITO
+API a4f880c472bb; 70 file Python identici al workspace, health positivo dopo attivazione.
+Indice: 122 atti, 21.064 articoli, 5.099 pronunce; precedente: 111, 18.512, 5.099.
+Undici acquisizioni ufficiali completate; nessun job pendente o fallito alla chiusura.
+593 test passati, Ruff pulito. Nessuna modifica al modello, ai pesi o all'app beta.
+
+T02 — UN SOLO PROPRIETARIO DELLE REGOLE
+legal/registry.py possiede endpoint, ammissione, attribuzione, licenza e politica temporale.
+Normattiva: API articoli legacy, collezione Codici e export asincrono; Corte costituzionale; CELLAR UE.
+Fonti sconosciute o non ammesse bloccate sia dal verificatore sia dall'apertura della Library.
+Prima della patch, un indice con source=random-blog superava verify: regressione riprodotta.
+I diritti di indicizzazione non autorizzano training: training=not_qualified per tutte le fonti.
+Quote del fornitore non note restano null; limite client dichiarato separatamente, un secondo fra richieste.
+Ogni risposta completata dei nuovi job ha hash, fonte, URL richiesto, acquisizione, tipo MIME e richiesta.
+Gli originali precedenti sono importati con hash verificati; ricevuta HTTP/data acquisizione ignote restano tali.
+Manifest incorporato nello stesso SQLite dell'indice: una sola sostituzione atomica pubblica entrambi.
+Il report separa documenti, metadati, derivati, snapshot legacy, versioni ed errori correnti.
+Copertura universale e denominatore di tutte le leggi: sconosciuti, mai dichiarati al 100%.
+
+T04 — DOWNLOAD E PARSING FUORI DALLE RICHIESTE API
+legal/jobs.py: SQLite persistente con WAL e synchronous=FULL, identità deterministica del job.
+Un lock del sistema operativo impedisce writer concorrenti e viene liberato da crash/uscita del processo.
+Stati pending/running/ready/failed; tentativi, errore e prossimo tentativo persistiti.
+Checkpoint immutabili per richiesta, disponibilità export, archivio, metadati UE e testo normalizzato.
+Ripresa senza riscaricare risposte completate; HTTP 429/529/5xx rispettano Retry-After e attesa persistente.
+Errori permanenti richiedono retry esplicito; il budget temporale CLI limita la singola esecuzione.
+Acquisizione ripetuta dello stesso piano completato non produce nuove richieste né modifica i tentativi.
+legal/pipeline.py conserva generazioni, originali e manifest; import iniziale è anch'esso ripristinabile.
+Staging rifiutato se un job del piano è incompleto. Incrementale conserva gli atti delle generazioni precedenti.
+Build isolata; verifica SQLite, FTS effettivo, conteggi, ammissione e hash prima del commit.
+Pubblicazione idempotente: ripetuta sul server, changed=false, indice identico.
+Rollback seleziona una generazione verificata; nessuna cancellazione degli originali.
+Le connessioni API vengono riaperte con restart controllato dopo il cambio dell'indice.
+Questo rilascio riguarda la pipeline normativa: la coda dei fascicoli privati resta distinta/non persistente.
+Il bootstrap legacy delle fonti iniziali non è diventato un servizio universale di aggiornamento automatico.
+Non sono stati attivati timer o refresh giornalieri impliciti.
+
+ACQUISIZIONI E VERSIONI EFFETTIVE
+D.Lgs. 286/1998: 79 articoli; D.Lgs. 33/2013: 62; D.Lgs. 385/1993: 388.
+D.Lgs. 58/1998: 572; D.Lgs. 81/2008: 321; D.P.R. 309/1990: 145.
+D.P.R. 380/2001: 151; D.P.R. 917/1986: 236.
+Gli otto export Normattiva riportano VIGENZA_2026-11-04 e identità dell'atto controllate.
+GDPR: 99 articoli, consolidato 2016-05-04; NIS2: 46, consolidato 2022-12-27.
+AI Act: 119, consolidato 2026-07-27. Le date sono della versione, non della richiesta HTTP.
+Le manifestazioni italiane sono selezionate dai metadati ufficiali CELLAR entro la data richiesta.
+Formex e XHTML sono parser distinti; nessun contenuto recuperato da mirror non ufficiali.
+La vigenza degli extra legacy non viene più ricavata dal download o dal timestamp del file.
+Multivigenza completa, applicabilità transitoria, scadenze e adempimenti restano T03.
+
+DIFETTI SCOPERTI E CORRETTI
+Il parametro dataVigenza non bastava per l'export: veniva restituito ORIGINALE_V0.
+Il client ufficiale usa richiestaExport=V e parametriRicerca.vigenza; ora il file ricevuto deve confermarli.
+Il vecchio num_key accorpava 14.1 a 14 e suffissi come undecies al solo numero base.
+Corrette identità e riconoscimento citazioni, mantenendo suffissi composti e sottoparti decimali.
+Alcuni AKN ufficiali contengono il comma operativo dentro heading: il testo ora viene conservato.
+Esempi reali: artt. 97, 113 e 122-bis D.P.R. 309/1990; nessuna ricostruzione generativa del testo.
+CELLAR esponeva metadati Formex per documenti senza datastream disponibile: XHTML ufficiale risolve AI Act/NIS2.
+La versione importata resta esplicita; una risposta fallita non viene sostituita silenziosamente con testo originario.
+Windows non consente fsync sul descrittore aperto solo in lettura: staging corretto e verificato.
+
+BENCHMARK — STESSI CASI, QUERY E CRITERIO
+Caucus Bench 2.3: 171 casi MIT; 132 con target di recupero, 39 esclusi perché privi di target.
+Nessuna variazione delle domande o del gold per migliorare il risultato; ranking/BM25/CORE_BONUS invariati.
+Recall@8: 37,1212% -> 45,4545%, +8,3333 punti percentuali.
+MRR: 0,259361 -> 0,289286; nDCG: 0,286873 -> 0,329321.
+Macro Recall, uguale peso per ciascuna delle 47 categorie: 37,6486% -> 46,7621%.
+11 casi migliorano, 0 peggiorano; zero-recall: 83 -> 72. Tutti i 132 target ora presenti.
+La precedente disponibilità 108/132 era sovrastimata di due casi: 2-undecies e 2-quaterdecies erano letti come art. 2.
+Con identità corrette, disponibilità della vecchia base 106/132; nuova base 132/132.
+Host e locale: identico SHA dell'indice, medesime graduatorie e metriche per ogni caso.
+Host: p50 6,69 ms, p95 17,43 ms per search_articles, singolo passaggio; non prova di carico API.
+Misura del componente lessicale: non accuratezza delle risposte, non RAG end-to-end, non qualificazione giuridica.
+Le 47 categorie esterne non esauriscono i 32 ambiti/16 settori del benchmark professionale previsto.
+La parità è mantenuta nella rendicontazione; nessuna nuova materia viene aggiunta al bonus CORE.
+
+PROVE DI AFFIDABILITÀ
+24 test dedicati: fonte sconosciuta, URL non ammesso, diritti separati, identità articolo e parser.
+Inclusi: atto/versione errati, processo terminato dopo checkpoint con os._exit(23), ripresa senza nuovo download.
+Lock concorrente, Retry-After, corruzione di oggetto, ZIP troncato, crash prima del cambio dell'indice.
+Pubblicazione ripetuta, rollback reale in fixture e import incrementale conservativo verificati.
+Suite completa: python -m pytest -q -> 593 passed, un warning preesistente Starlette/httpx.
+Controllo: python -m ruff check paperagent_server tests evals/retrieval_baseline.py -> All checks passed.
+Test dedicati rieseguiti dopo estensione della verifica incrementale: 24 passed.
+Server: sei lookup mirati incluse sottoparti/suffissi, sorgenti70/70, health idle, nessuna acquisizione ripetuta.
+
+RILASCIO E RIPRISTINO
+API precedente: /opt/paperagent/api-backups/paperagent_server.20261104T144506Z.
+Stato persistente: /opt/paperagent/ingestion/t02-20261104.
+Generazione attiva: c8b82bb838ec592311f6796042ff70a18a4ccb864374727c1e9585dfee70a653.
+SHA indice: 8208d69b0bbbd273abb207690c53cc529c2434a9352c528ba4469e488fb90d66.
+Generazione precedente: 8e192a664c539bf2e3f570cb826a35dde5d621d9a7e994a94d037eec4af4287a.
+Script: deploy/rollout-api.sh e deploy/rollout-legal.sh; secondo script ripristina l'indice se l'attivazione fallisce.
+Primo tentativo fermato prima di modificare l'API: protezione Linux su file /tmp di altro proprietario.
+Script copiati nel percorso di staging del proprietario corretto; secondo rollout completato e verificato.
+Originali privati, modello, configurazione GPU e app invariati.
+
+RIPRODUZIONE
+Dal progetto paper_agent_server: python -m paperagent_server.legal.pipeline status --state STATE.
+Ripresa: python -m paperagent_server.legal.pipeline run --state STATE --as-of YYYY-MM-DD --max-seconds 1200.
+Retry dei falliti: stesso comando con retry; mai interpretare exit 2 come acquisizione completata.
+Staging: ... pipeline stage --state STATE --as-of YYYY-MM-DD --base OLD.sqlite --base-raw OLD_RAW.
+Publish/rollback: ... pipeline publish --state STATE --generation DIGEST --out LEGAL.sqlite; riaprire i lettori API.
+Rilascio operativo server: bash deploy/rollout-legal.sh STATE DIGEST.
+Benchmark: python -m evals.retrieval_baseline --db LEGAL.sqlite --output RESULT.json.
+State locale e originali: paperagent-backup/t02-state; archivio riproducibile deploy-corpus.tar.gz.
+Artefatti pubblici di lavoro e prove: docs/t02-t04-2026-11-04; hash nel manifest del bundle.
+
+PROVENIENZE PRIMARIE E DIRITTI
+Normattiva, condizioni: https://dati.normattiva.it/Dati-disponibili (pagina applicativa ufficiale, riletta 04/11/2026).
+Normattiva, API: https://dati.normattiva.it/assets/come_fare_per/API_Normattiva_OpenData.pdf.
+Normattiva dichiara CC BY 4.0 per gli atti dal 2026; codice pubblico del portale conservato come evidenza tecnica.
+Corte: https://dati.cortecostituzionale.it/Scarica_i_dati/Scarica_i_dati; CC BY SA 3.0, attribuzione/share-alike.
+UE: https://eur-lex.europa.eu/content/legal-notice/legal-notice.html?locale=en.
+Testi consolidati CC BY 4.0, metadati CC0; documenti giuridici riutilizzabili salvo eccezioni dichiarate.
+CELLAR: https://op.europa.eu/en/web/cellar/cellar-data e relative metadata notices.
+Le condizioni sono registrate, non convertite in un'autorizzazione automatica a training/RL.
+
+FASE SUCCESSIVA
+T03: intervalli temporali, abrogazioni/deroghe, applicabilità e adempimenti con verificatori deterministici.
+T05: retrieval ibrido/rerank, preservando questa baseline e misurando ogni area, per affrontare i 72 zero-recall.
+T06: collegamento completo claim-versione-localizzatore; gold indipendente revisionato da professionisti.

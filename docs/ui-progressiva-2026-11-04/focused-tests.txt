@@ -1,0 +1,86 @@
+00:00 +0: loading C:/Users/Patrick/Downloads/Daylex/paper_agent/test/progressive_work_test.dart
+00:00 +0: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/progressive_work_test.dart: observed steps update one card before done and stay isolated by conversation
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:00 +1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/progressive_work_test.dart: creation and page changes are visible before the final response
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:00 +2: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/progressive_work_test.dart: cancel closes partial text and progress; late events cannot contaminate a new turn
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:00 +3: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/progressive_work_test.dart: stream failure leaves progress failed and no active turn
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:00 +4: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/progressive_work_test.dart: restored running progress becomes interrupted without mutating the live card
+00:00 +5: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/protocol_test.dart: every card the server sends has a builder
+00:00 +6: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/protocol_test.dart: the app sends its protocol version and shows a refusal
+00:00 +7: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/protocol_test.dart: evidence audit survives HTTP parsing before completion
+00:00 +8: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/protocol_test.dart: a run that ends with done is a success
+00:00 +9: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/protocol_test.dart: a stream cut short before done is a failure, not a finished reply
+00:00 +10: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/protocol_test.dart: a line the app cannot read ends the run with a failure
+00:00 +11: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/protocol_test.dart: a client closed mid-run (a new access key) lets that run finish, tool results included
+00:00 +12: All tests passed!

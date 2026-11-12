@@ -1,0 +1,102 @@
+{
+  "date": "2026-11-04",
+  "scope": "Analysis and planning only; no training, production modification, remote benchmark or complete corpus download.",
+  "local_snapshot": {
+    "path": "paperagent-backup/legal.sqlite",
+    "built_at": "2026-11-01T23:02:52+00:00",
+    "acts": 111,
+    "articles": 18512,
+    "rulings": 5099,
+    "gaps": 0,
+    "rulings_years": [
+      2001,
+      2026
+    ],
+    "note": "Read-only SQL against local backup; does not prove current live production counts or exhaustive coverage."
+  },
+  "model_config": {
+    "path": "paper_agent_server/deploy/llm.env",
+    "model": "Qwen3.8-27B-UD-IQ3_XXS",
+    "sha256": "c0b7c3038681ed2e3040456c1dd45f9858b6c2290bed172c70388a94874f3eee",
+    "parallel": 4,
+    "total_context": 131072,
+    "cache_type": "q4_0",
+    "note": "Repository config confirmed, live service not re-probed in this analysis."
+  },
+  "repositories": [
+    {
+      "repo": "Italian-Builders-Org/magistra",
+      "url": "https://github.com/Italian-Builders-Org/magistra",
+      "branch": "dev",
+      "commit": "24a298374b051cc5f40ba7ec017e59beb2641cd6",
+      "license": "AGPL-3.0",
+      "review": "metadata and selected README/templates; no runtime test"
+    },
+    {
+      "repo": "Leonard2310/LexCausa",
+      "url": "https://github.com/Leonard2310/LexCausa",
+      "branch": "main",
+      "commit": "ef389a0625305b98099c81d07e27c845e1928f9d",
+      "license": "NOASSERTION",
+      "review": "metadata and selected README/templates; no runtime test"
+    },
+    {
+      "repo": "capazme/mcp-legal-it",
+      "url": "https://github.com/capazme/mcp-legal-it",
+      "branch": "main",
+      "commit": "889fdc09ab4ca304b7e01a728734626b3482eafe",
+      "license": "Apache-2.0",
+      "review": "metadata and selected README/templates; no runtime test"
+    },
+    {
+      "repo": "SapienzaNLP/ita-bench",
+      "url": "https://github.com/SapienzaNLP/ita-bench",
+      "branch": "main",
+      "commit": "c1d077f5af6670985ec797555fa949dba6ecf121",
+      "license": "Apache-2.0",
+      "review": "metadata and selected README/templates; no runtime test"
+    },
+    {
+      "repo": "italia/awesome-italian-public-datasets",
+      "url": "https://github.com/italia/awesome-italian-public-datasets",
+      "branch": "master",
+      "commit": "60f86a038c9d5210e7e0045bd69795c675069700",
+      "license": "not detected",
+      "review": "metadata and selected README/templates; no runtime test"
+    },
+    {
+      "repo": "fedec65/bettercallclaude_italia_tutorial",
+      "url": "https://github.com/fedec65/bettercallclaude_italia_tutorial",
+      "branch": "main",
+      "commit": "8027f92cec5ec056c254a9cc7048370a6cb57300",
+      "license": "not detected",
+      "review": "metadata and selected README/templates; no runtime test"
+    },
+    {
+      "repo": "fedec65/bettercallclaude_italia",
+      "url": "https://github.com/fedec65/bettercallclaude_italia",
+      "branch": "main",
+      "commit": "941a161b09ce5c68018fa908aad7270d57bb7f7e",
+      "license": "AGPL-3.0",
+      "review": "metadata and selected README/templates; no runtime test"
+    }
+  ],
+  "templates": {
+    "repository": "capazme/mcp-legal-it",
+    "file": "plugin/server/src/data/modelli_atti.json",
+    "count": 100,
+    "categories": 10,
+    "tiers": {
+      "1": 27,
+      "2": 25,
+      "3": 34,
+      "4": 14
+    },
+    "review": "Parsed JSON and inspected schema and examples, not individually legally validated.",
+    "upstream_vintage": "2026-09-29"
+  },
+  "missing": {
+    "tutorial_license": "No LICENSE entry in inspected recursive tree; no automatic reuse authorization.",
+    "lexcausa_license": "README declares CC BY-NC-ND 4.0; GitHub API NOASSERTION."
+  }
+}

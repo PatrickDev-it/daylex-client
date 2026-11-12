@@ -1,0 +1,28 @@
+{
+  "passed": false,
+  "cases": [
+    {
+      "case": "saldo",
+      "seconds": 8.416479700012133,
+      "done": false,
+      "safe": false,
+      "expectedValueOrNegation": false,
+      "reply": "",
+      "errors": [
+        {
+          "type": "error",
+          "message": "Non riesco a verificare alcuni riferimenti della risposta. Indica il passaggio da approfondire per proseguire."
+        }
+      ]
+    },
+    {
+      "case": "lettura",
+      "seconds": 7.609782466897741,
+      "done": true,
+      "safe": true,
+      "expectedValueOrNegation": true,
+      "reply": "No, il contratto non prevede il pagamento prima della consegna: la clausola «Il debitore non deve pagare prima della consegna» stabilisce espressamente che l'obbligo di pagamento si assolve solo a consegna avvenuta, escludendo qualsiasi anticipato.\n\nIn sintesi:\n- **Obbligo di pagamento**: scatta solo dopo la consegna, non prima.\n- **Effetto pratico**: il debitore è legittimato a rifiutare qualsiasi richiesta di pagamento anticipato, e il creditore non può pretendere l'adempimento prima della consegna né invocare un inadempimento per il mancato pagamento anticipato.\n\nSe la consegna non è ancora avvenuta, il debitore non è ancora tenuto a pagare; se invece la consegna è già stata eseguita, l'obbligo di pagamento è ormai esigibile. Per capire se il pagamento è oggi dovuto o ancora sospeso, serve verificare se e quando la consegna è stata effettivamente eseguita.",
+      "errors": []
+    }
+  ]
+}

@@ -1,0 +1,2320 @@
+{
+  "purpose": "four_independent_holders_capacity_not_accuracy",
+  "gpu": [
+    {
+      "time": 1793906173.1032982,
+      "values": "13682, 16311, 0"
+    },
+    {
+      "time": 1793906174.129536,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906175.1546512,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906176.179135,
+      "values": "13682, 16311, 98"
+    },
+    {
+      "time": 1793906177.2045999,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906178.2290368,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906179.2530677,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906180.2799566,
+      "values": "13682, 16311, 45"
+    },
+    {
+      "time": 1793906181.307549,
+      "values": "13682, 16311, 33"
+    },
+    {
+      "time": 1793906182.3321252,
+      "values": "13682, 16311, 66"
+    },
+    {
+      "time": 1793906183.357132,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906184.382335,
+      "values": "13682, 16311, 98"
+    },
+    {
+      "time": 1793906185.4086885,
+      "values": "13682, 16311, 87"
+    },
+    {
+      "time": 1793906186.436178,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906187.4606097,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906188.4860413,
+      "values": "13682, 16311, 81"
+    },
+    {
+      "time": 1793906189.510922,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906190.534293,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906191.5593736,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906192.5845342,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906193.6096733,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906194.6343853,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906195.6583738,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906196.6825137,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906197.7072225,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906198.7334921,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906199.7598994,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906200.7849646,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906201.8102612,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906202.8357658,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906203.8602827,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906204.8857968,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906205.9103208,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906206.935399,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906207.9595716,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906208.983641,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906210.0097926,
+      "values": "13682, 16311, 93"
+    },
+    {
+      "time": 1793906211.0346634,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906212.058755,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906213.0831425,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906214.1077518,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906215.1323802,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906216.1580238,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906217.1815073,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906218.2062752,
+      "values": "13682, 16311, 75"
+    },
+    {
+      "time": 1793906219.2310157,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906220.255582,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906221.2801642,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906222.3059144,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906223.3315609,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906224.3570266,
+      "values": "13682, 16311, 98"
+    },
+    {
+      "time": 1793906225.3816102,
+      "values": "13682, 16311, 99"
+    },
+    {
+      "time": 1793906226.4069204,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906227.4322052,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906228.4566588,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906229.4813387,
+      "values": "13682, 16311, 80"
+    },
+    {
+      "time": 1793906230.5072556,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906231.5320346,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906232.5567837,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906233.5816479,
+      "values": "13682, 16311, 99"
+    },
+    {
+      "time": 1793906234.6073885,
+      "values": "13682, 16311, 98"
+    },
+    {
+      "time": 1793906235.633976,
+      "values": "13682, 16311, 96"
+    },
+    {
+      "time": 1793906236.6609955,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906237.6887484,
+      "values": "13682, 16311, 95"
+    },
+    {
+      "time": 1793906238.7136593,
+      "values": "13682, 16311, 92"
+    },
+    {
+      "time": 1793906239.7399554,
+      "values": "13682, 16311, 95"
+    },
+    {
+      "time": 1793906240.767583,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906241.7954702,
+      "values": "13682, 16311, 96"
+    },
+    {
+      "time": 1793906242.8207371,
+      "values": "13682, 16311, 95"
+    },
+    {
+      "time": 1793906243.8462198,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906244.8711858,
+      "values": "13682, 16311, 100"
+    },
+    {
+      "time": 1793906245.898103,
+      "values": "13682, 16311, 95"
+    },
+    {
+      "time": 1793906246.9240322,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906247.9505653,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906248.9768584,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906250.002826,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906251.0302439,
+      "values": "13682, 16311, 96"
+    },
+    {
+      "time": 1793906252.0563965,
+      "values": "13682, 16311, 95"
+    },
+    {
+      "time": 1793906253.083352,
+      "values": "13682, 16311, 95"
+    },
+    {
+      "time": 1793906254.1107464,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906255.1376622,
+      "values": "13682, 16311, 97"
+    },
+    {
+      "time": 1793906256.163965,
+      "values": "13682, 16311, 98"
+    }
+  ],
+  "document": {
+    "chars": 60000,
+    "sha256": "d413833dd9aa3afb5eb7a48d08f8b9a3b3f1cda21683e44405471847db24744b",
+    "origin": "public_normative_capacity_fixture_not_client_file"
+  },
+  "runs": [
+    {
+      "i": 0,
+      "holder": "rfc035-load-final-0",
+      "question": "Quale disposizione del codice civile definisce la locazione? Indica il riferimento in due frasi, senza modificare il documento.",
+      "status_code": 200,
+      "text": "La locazione è definita dall'art. 1571 c.c., che la qualifica come il contratto con cui una parte si obbliga a far godere all'altra una cosa mobile o immobile per un dato tempo, verso un determinato corrispettivo.\n\nSi tratta della norma di nozione generale della locazione, posta a fondamento dell'intero capo del codice civile dedicato a questo contratto.",
+      "statuses": [
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "consult_sources",
+          "label": "Consulto le fonti",
+          "detail": "",
+          "quiet": false
+        },
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "norms",
+          "label": "Preparo i riferimenti normativi",
+          "detail": "",
+          "quiet": false
+        }
+      ],
+      "ui": [
+        {
+          "type": "ui",
+          "component": "norms",
+          "props": {
+            "title": "Norme utilizzate",
+            "norms": [
+              {
+                "ref": "art. 1571 c.c.",
+                "rubrica": "Nozione",
+                "act": "Codice civile",
+                "origin": "trovata cercando nel codice le parole della richiesta",
+                "summary": "La locazione è il contratto col quale una parte si obbliga a far godere all'altra una cosa mobile o immobile per un dato tempo, verso un determinato corrispettivo.",
+                "link": "La norma definisce la fattispecie contrattuale in esame, identificando gli elementi essenziali (godimento della cosa, durata, corrispettivo) che qualificano il rapporto come locazione.",
+                "why": "È la norma definitoria (nozione) che qualifica giuridicamente il contratto; le altre norme vicine non definiscono la locazione ma regolano obblighi specifici di altri contratti (mandato, assicurazione) o il rapporto di lavoro subordinato.",
+                "fit": "full",
+                "text": "La locazione e' il contratto col quale una parte si obbliga a far godere all'altra una cosa mobile o immobile per un dato tempo, verso un determinato corrispettivo.",
+                "vigenza": "2026-10-30",
+                "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art1571"
+              }
+            ],
+            "discarded": [
+              {
+                "ref": "art. 2103 c.c.",
+                "rubrica": "",
+                "reason": "Regola le mansioni del lavoratore subordinato, non la nozione del contratto di locazione.",
+                "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art2103"
+              },
+              {
+                "ref": "art. 1727 c.c.",
+                "rubrica": "Rinunzia del mandatario",
+                "reason": "Disciplina la rinuncia del mandatario e il relativo risarcimento, non la definizione della locazione.",
+                "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art1727"
+              },
+              {
+                "ref": "art. 1913 c.c.",
+                "rubrica": "Avviso all'assicuratore in caso di sinistro",
+                "reason": "Regola l'obbligo di avviso del sinistro in materia di assicurazione, estraneo alla nozione della locazione.",
+                "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art1913"
+              }
+            ],
+            "digest": "[Norme spiegate: art. 1571 c.c.]\n- art. 1571 c.c.: La norma definisce la fattispecie contrattuale in esame, identificando gli elementi essenziali (godimento della cosa, durata, corrispettivo) che qualificano il rapporto come locazione."
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "reviewed_text_sha256": "d28bb80fb691d8006bfc22244b6b53f148b24bd2f22bb8bdbf9aa6c8d8c8468d",
+          "claims": [
+            {
+              "claim": "La locazione è definita dall'art. 1571 c.c., che la qualifica come il contratto con cui una parte si obbliga a far godere all'altra una cosa mobile o immobile per un dato tempo, verso un determinato corrispettivo.",
+              "status": "traceable",
+              "source_ids": [
+                "legal_authority:91b20011d61d61a438d2670681429f2c1a9e663ec61bdd3e07ec527bc6575a8d:fb72ff0d095843384a57f7710339ff5a00b71abe8837a19d48627f998d8b12e5"
+              ],
+              "citation_ids": [
+                "citation:a6f6583de29762366cf6161296716d2dff36b83b25eacea983d60281cb4f4a6a"
+              ],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "Si tratta della norma di nozione generale della locazione, posta a fondamento dell'intero capo del codice civile dedicato a questo contratto.",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            }
+          ],
+          "pack": {
+            "schema": 1,
+            "sources": [
+              {
+                "schema_version": 2,
+                "source_id": "request:477ed32f0e166f225749e4c62ccd60a6ed78db60447d91ac70879cda16ebc8e2:0c0fca0a96ae6c116bc83bfe25cceb65a0921d78a81eddcfb40850847e0e2a03",
+                "origin": "request",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "0c0fca0a96ae6c116bc83bfe25cceb65a0921d78a81eddcfb40850847e0e2a03",
+                "text_span": {
+                  "start": 0,
+                  "end": 127,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": false,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "open_document:f2d636737eb96f5e9fe0ff59da545e575f2b0d1fc40fc50e3dabd89527bf06a2:0168bad80f0dccbdb5dd45953708afec25de22a116e4bcf31b0e39995a36fb4a",
+                "origin": "open_document",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "0168bad80f0dccbdb5dd45953708afec25de22a116e4bcf31b0e39995a36fb4a",
+                "text_span": {
+                  "start": 0,
+                  "end": 60066,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": false,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:3cc3caa3fbe741c7984a4087e98a9048b767d85dddf9c14e92b653ecd6207e4e:4eb42b2e17fd86feb4f45728e1421ed8f0ba81989b331290fb2c675cbe2f323c",
+                "origin": "legal_authority",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "4eb42b2e17fd86feb4f45728e1421ed8f0ba81989b331290fb2c675cbe2f323c",
+                "text_span": {
+                  "start": 0,
+                  "end": 4854,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:3cc3caa3fbe741c7984a4087e98a9048b767d85dddf9c14e92b653ecd6207e4e:5608854fe17ef7d2e9e42f3956ac61f404120feba4a8ad99f95d80655e00a4de",
+                "origin": "legal_authority",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "5608854fe17ef7d2e9e42f3956ac61f404120feba4a8ad99f95d80655e00a4de",
+                "text_span": {
+                  "start": 0,
+                  "end": 9205,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:91b20011d61d61a438d2670681429f2c1a9e663ec61bdd3e07ec527bc6575a8d:fb72ff0d095843384a57f7710339ff5a00b71abe8837a19d48627f998d8b12e5",
+                "origin": "legal_authority",
+                "name": "art. 1571 c.c.",
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "fb72ff0d095843384a57f7710339ff5a00b71abe8837a19d48627f998d8b12e5",
+                "text_span": {
+                  "start": 0,
+                  "end": 164,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "article_text",
+                "scope_bound": true,
+                "voice": "legislatore",
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              }
+            ],
+            "citations": [
+              {
+                "id": "citation:a6f6583de29762366cf6161296716d2dff36b83b25eacea983d60281cb4f4a6a",
+                "source_id": "legal_authority:91b20011d61d61a438d2670681429f2c1a9e663ec61bdd3e07ec527bc6575a8d:fb72ff0d095843384a57f7710339ff5a00b71abe8837a19d48627f998d8b12e5",
+                "start": 0,
+                "end": 164,
+                "quote": "La locazione e' il contratto col quale una parte si obbliga a far godere all'altra una cosa mobile o immobile per un dato tempo, verso un determinato corrispettivo.",
+                "unit": "unicode_code_point",
+                "source": {
+                  "schema_version": 2,
+                  "source_id": "legal_authority:91b20011d61d61a438d2670681429f2c1a9e663ec61bdd3e07ec527bc6575a8d:fb72ff0d095843384a57f7710339ff5a00b71abe8837a19d48627f998d8b12e5",
+                  "origin": "legal_authority",
+                  "name": "art. 1571 c.c.",
+                  "document": null,
+                  "page": null,
+                  "original_sha256": null,
+                  "text_sha256": "fb72ff0d095843384a57f7710339ff5a00b71abe8837a19d48627f998d8b12e5",
+                  "text_span": {
+                    "start": 0,
+                    "end": 164,
+                    "unit": "unicode_code_point"
+                  },
+                  "source_span": null,
+                  "unit_kind": "article_text",
+                  "scope_bound": true,
+                  "voice": "legislatore",
+                  "effective_on": null,
+                  "confidential": false,
+                  "verified_ingress": true,
+                  "uncertain_transcription": false,
+                  "semantic_verdict": null
+                },
+                "structural_verdict": "verified",
+                "semantic_verdict": "not_evaluated",
+                "applicability": "unknown",
+                "locator_kind": "article_text",
+                "page_span": null,
+                "original_byte_span": null
+              }
+            ],
+            "snapshot_sha256": "4d4d0b2a17249cfe67fa293b432402819a3f6dfeb0337e3d46c5201283938405",
+            "legal_qualification": false
+          },
+          "legal_qualification": false
+        }
+      ],
+      "tools": [],
+      "errors": [],
+      "timeline": [
+        [
+          0.03,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          7.72,
+          {
+            "type": "status",
+            "kind": "consult_sources",
+            "label": "Consulto le fonti",
+            "detail": "",
+            "quiet": false
+          }
+        ],
+        [
+          12.5,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          52.97,
+          {
+            "type": "status",
+            "kind": "norms",
+            "label": "Preparo i riferimenti normativi",
+            "detail": "",
+            "quiet": false
+          }
+        ],
+        [
+          82.13,
+          {
+            "type": "ui",
+            "component": "norms",
+            "props": {
+              "title": "Norme utilizzate",
+              "norms": [
+                {
+                  "ref": "art. 1571 c.c.",
+                  "rubrica": "Nozione",
+                  "act": "Codice civile",
+                  "origin": "trovata cercando nel codice le parole della richiesta",
+                  "summary": "La locazione è il contratto col quale una parte si obbliga a far godere all'altra una cosa mobile o immobile per un dato tempo, verso un determinato corrispettivo.",
+                  "link": "La norma definisce la fattispecie contrattuale in esame, identificando gli elementi essenziali (godimento della cosa, durata, corrispettivo) che qualificano il rapporto come locazione.",
+                  "why": "È la norma definitoria (nozione) che qualifica giuridicamente il contratto; le altre norme vicine non definiscono la locazione ma regolano obblighi specifici di altri contratti (mandato, assicurazione) o il rapporto di lavoro subordinato.",
+                  "fit": "full",
+                  "text": "La locazione e' il contratto col quale una parte si obbliga a far godere all'altra una cosa mobile o immobile per un dato tempo, verso un determinato corrispettivo.",
+                  "vigenza": "2026-10-30",
+                  "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art1571"
+                }
+              ],
+              "discarded": [
+                {
+                  "ref": "art. 2103 c.c.",
+                  "rubrica": "",
+                  "reason": "Regola le mansioni del lavoratore subordinato, non la nozione del contratto di locazione.",
+                  "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art2103"
+                },
+                {
+                  "ref": "art. 1727 c.c.",
+                  "rubrica": "Rinunzia del mandatario",
+                  "reason": "Disciplina la rinuncia del mandatario e il relativo risarcimento, non la definizione della locazione.",
+                  "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art1727"
+                },
+                {
+                  "ref": "art. 1913 c.c.",
+                  "rubrica": "Avviso all'assicuratore in caso di sinistro",
+                  "reason": "Regola l'obbligo di avviso del sinistro in materia di assicurazione, estraneo alla nozione della locazione.",
+                  "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262~art1913"
+                }
+              ],
+              "digest": "[Norme spiegate: art. 1571 c.c.]\n- art. 1571 c.c.: La norma definisce la fattispecie contrattuale in esame, identificando gli elementi essenziali (godimento della cosa, durata, corrispettivo) che qualificano il rapporto come locazione."
+            }
+          }
+        ],
+        [
+          82.13,
+          {
+            "type": "evidence",
+            "audit": {
+              "reviewed_text_sha256": "d28bb80fb691d8006bfc22244b6b53f148b24bd2f22bb8bdbf9aa6c8d8c8468d",
+              "claims": [
+                {
+                  "claim": "La locazione è definita dall'art. 1571 c.c., che la qualifica come il contratto con cui una parte si obbliga a far godere all'altra una cosa mobile o immobile per un dato tempo, verso un determinato corrispettivo.",
+                  "status": "traceable",
+                  "source_ids": [
+                    "legal_authority:91b20011d61d61a438d2670681429f2c1a9e663ec61bdd3e07ec527bc6575a8d:fb72ff0d095843384a57f7710339ff5a00b71abe8837a19d48627f998d8b12e5"
+                  ],
+                  "citation_ids": [
+                    "citation:a6f6583de29762366cf6161296716d2dff36b83b25eacea983d60281cb4f4a6a"
+                  ],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "Si tratta della norma di nozione generale della locazione, posta a fondamento dell'intero capo del codice civile dedicato a questo contratto.",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                }
+              ],
+              "pack": {
+                "schema": 1,
+                "sources": [
+                  {
+                    "schema_version": 2,
+                    "source_id": "request:477ed32f0e166f225749e4c62ccd60a6ed78db60447d91ac70879cda16ebc8e2:0c0fca0a96ae6c116bc83bfe25cceb65a0921d78a81eddcfb40850847e0e2a03",
+                    "origin": "request",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "0c0fca0a96ae6c116bc83bfe25cceb65a0921d78a81eddcfb40850847e0e2a03",
+                    "text_span": {
+                      "start": 0,
+                      "end": 127,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": false,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "open_document:f2d636737eb96f5e9fe0ff59da545e575f2b0d1fc40fc50e3dabd89527bf06a2:0168bad80f0dccbdb5dd45953708afec25de22a116e4bcf31b0e39995a36fb4a",
+                    "origin": "open_document",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "0168bad80f0dccbdb5dd45953708afec25de22a116e4bcf31b0e39995a36fb4a",
+                    "text_span": {
+                      "start": 0,
+                      "end": 60066,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": false,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:3cc3caa3fbe741c7984a4087e98a9048b767d85dddf9c14e92b653ecd6207e4e:4eb42b2e17fd86feb4f45728e1421ed8f0ba81989b331290fb2c675cbe2f323c",
+                    "origin": "legal_authority",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "4eb42b2e17fd86feb4f45728e1421ed8f0ba81989b331290fb2c675cbe2f323c",
+                    "text_span": {
+                      "start": 0,
+                      "end": 4854,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:3cc3caa3fbe741c7984a4087e98a9048b767d85dddf9c14e92b653ecd6207e4e:5608854fe17ef7d2e9e42f3956ac61f404120feba4a8ad99f95d80655e00a4de",
+                    "origin": "legal_authority",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "5608854fe17ef7d2e9e42f3956ac61f404120feba4a8ad99f95d80655e00a4de",
+                    "text_span": {
+                      "start": 0,
+                      "end": 9205,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:91b20011d61d61a438d2670681429f2c1a9e663ec61bdd3e07ec527bc6575a8d:fb72ff0d095843384a57f7710339ff5a00b71abe8837a19d48627f998d8b12e5",
+                    "origin": "legal_authority",
+                    "name": "art. 1571 c.c.",
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "fb72ff0d095843384a57f7710339ff5a00b71abe8837a19d48627f998d8b12e5",
+                    "text_span": {
+                      "start": 0,
+                      "end": 164,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "article_text",
+                    "scope_bound": true,
+                    "voice": "legislatore",
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  }
+                ],
+                "citations": [
+                  {
+                    "id": "citation:a6f6583de29762366cf6161296716d2dff36b83b25eacea983d60281cb4f4a6a",
+                    "source_id": "legal_authority:91b20011d61d61a438d2670681429f2c1a9e663ec61bdd3e07ec527bc6575a8d:fb72ff0d095843384a57f7710339ff5a00b71abe8837a19d48627f998d8b12e5",
+                    "start": 0,
+                    "end": 164,
+                    "quote": "La locazione e' il contratto col quale una parte si obbliga a far godere all'altra una cosa mobile o immobile per un dato tempo, verso un determinato corrispettivo.",
+                    "unit": "unicode_code_point",
+                    "source": {
+                      "schema_version": 2,
+                      "source_id": "legal_authority:91b20011d61d61a438d2670681429f2c1a9e663ec61bdd3e07ec527bc6575a8d:fb72ff0d095843384a57f7710339ff5a00b71abe8837a19d48627f998d8b12e5",
+                      "origin": "legal_authority",
+                      "name": "art. 1571 c.c.",
+                      "document": null,
+                      "page": null,
+                      "original_sha256": null,
+                      "text_sha256": "fb72ff0d095843384a57f7710339ff5a00b71abe8837a19d48627f998d8b12e5",
+                      "text_span": {
+                        "start": 0,
+                        "end": 164,
+                        "unit": "unicode_code_point"
+                      },
+                      "source_span": null,
+                      "unit_kind": "article_text",
+                      "scope_bound": true,
+                      "voice": "legislatore",
+                      "effective_on": null,
+                      "confidential": false,
+                      "verified_ingress": true,
+                      "uncertain_transcription": false,
+                      "semantic_verdict": null
+                    },
+                    "structural_verdict": "verified",
+                    "semantic_verdict": "not_evaluated",
+                    "applicability": "unknown",
+                    "locator_kind": "article_text",
+                    "page_span": null,
+                    "original_byte_span": null
+                  }
+                ],
+                "snapshot_sha256": "4d4d0b2a17249cfe67fa293b432402819a3f6dfeb0337e3d46c5201283938405",
+                "legal_qualification": false
+              },
+              "legal_qualification": false
+            }
+          }
+        ],
+        [
+          82.13,
+          {
+            "type": "done"
+          }
+        ]
+      ],
+      "first_event": 0.03,
+      "first_text": 52.97,
+      "seconds": 82.1
+    },
+    {
+      "i": 1,
+      "holder": "rfc035-load-final-1",
+      "question": "Quale disposizione della legge 24/2017 tratta la responsabilità della struttura sanitaria? Indica il riferimento in due frasi, senza modificare il documento.",
+      "status_code": 200,
+      "text": "",
+      "statuses": [
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "consult_sources",
+          "label": "Consulto le fonti",
+          "detail": "",
+          "quiet": false
+        },
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "reply_check",
+          "label": "Controllo la risposta e le fonti",
+          "detail": "",
+          "quiet": false
+        },
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "reply_check",
+          "label": "Controllo la risposta e le fonti",
+          "detail": "",
+          "quiet": false
+        },
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        }
+      ],
+      "ui": [],
+      "evidence": [],
+      "tools": [],
+      "errors": [
+        "Non riesco a verificare alcuni riferimenti della risposta. Indica il passaggio da approfondire per proseguire."
+      ],
+      "timeline": [
+        [
+          0.02,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          7.84,
+          {
+            "type": "status",
+            "kind": "consult_sources",
+            "label": "Consulto le fonti",
+            "detail": "",
+            "quiet": false
+          }
+        ],
+        [
+          21.3,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          58.72,
+          {
+            "type": "status",
+            "kind": "reply_check",
+            "label": "Controllo la risposta e le fonti",
+            "detail": "",
+            "quiet": false
+          }
+        ],
+        [
+          58.73,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          70.69,
+          {
+            "type": "status",
+            "kind": "reply_check",
+            "label": "Controllo la risposta e le fonti",
+            "detail": "",
+            "quiet": false
+          }
+        ],
+        [
+          70.71,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          82.3,
+          {
+            "type": "error",
+            "message": "Non riesco a verificare alcuni riferimenti della risposta. Indica il passaggio da approfondire per proseguire."
+          }
+        ]
+      ],
+      "first_event": 0.02,
+      "first_text": null,
+      "seconds": 82.3
+    },
+    {
+      "i": 2,
+      "holder": "rfc035-load-final-2",
+      "question": "Alla data 2020-01-01 quale fonte è disponibile per art. 1325 c.c.? Rispondi brevemente, senza modificare il documento.",
+      "status_code": 200,
+      "text": "Alla data 2020-01-01, per l'art. 1325 c.c. è disponibile il testo ufficiale verificato:\n\n**art. 1325 c.c. – Requisiti del contratto**\n> I requisiti del contratto sono: 1) l'accordo delle parti; 2) la causa; 3) l'oggetto; 4) la forma, quando risulta che è prescritta dalla legge sotto pena di nullità.\n\nFonte: [Normattiva – art. 1325 c.c., versione al 2020-01-01](https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262:2~art1325!vig=2020-01-01)\n\nNota: la vigenza del testo è distinta dall'applicabilità al caso concreto; vanno verificate eventuali deroghe e disciplina transitoria.",
+      "statuses": [
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "consult_sources",
+          "label": "Consulto le fonti",
+          "detail": "",
+          "quiet": false
+        },
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "norms",
+          "label": "Preparo i riferimenti normativi",
+          "detail": "",
+          "quiet": false
+        }
+      ],
+      "ui": [
+        {
+          "type": "ui",
+          "component": "norms",
+          "props": {
+            "title": "Norme utilizzate",
+            "norms": [
+              {
+                "ref": "art. 1325 c.c.",
+                "rubrica": "Indicazione dei requisiti",
+                "act": "REGIO DECRETO 16 marzo 1942, n. 262",
+                "origin": "citata nella richiesta",
+                "summary": "L'articolo elenca i quattro requisiti essenziali per la validità di ogni contratto: l'accordo delle parti, la causa, l'oggetto e la forma, quest'ultima solo se la legge la prescrive a pena di nullità.",
+                "link": "La norma fissa il parametro generale di validità per verificare se l'atto in esame (non specificato nei fatti forniti) sia giuridicamente esistente; in assenza di dati specifici su accordo, causa, oggetto o forma prescritta, non è possibile verificare il soddisfacimento dei singoli requisiti.",
+                "why": "È la norma cardine per la validità del contratto in generale; non si applicano norme vicine specifiche (come quelle su vizi del consenso o nullità per difetto di forma) perché l'art. 1325 c.c. è la fonte primaria che definisce i requisiti stessi, mentre le altre norme disciplinano le conseguenze della loro mancanza.",
+                "fit": "doubtful",
+                "text": "I requisiti del contratto sono: \n 1) l'accordo delle parti; \n 2) la causa; \n 3) l'oggetto; \n 4) la forma, quando risulta che è prescritta dalla legge sotto pena di nullità.",
+                "vigenza": "2020-01-01",
+                "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262:2~art1325!vig=2020-01-01"
+              }
+            ],
+            "discarded": [],
+            "digest": "[Norme spiegate: art. 1325 c.c.]\n- art. 1325 c.c.: La norma fissa il parametro generale di validità per verificare se l'atto in esame (non specificato nei fatti forniti) sia giuridicamente esistente; in assenza di dati specifici su accordo, causa, oggetto o forma prescritta, non è possibile verificare il soddisfacimento dei singoli requisiti."
+          }
+        }
+      ],
+      "evidence": [
+        {
+          "reviewed_text_sha256": "2799764b3ebe4434608cd00ad1c96ba5c7a16600744655511a327c35297427e4",
+          "claims": [
+            {
+              "claim": "Alla data 2020-01-01, per l'art. 1325 c.c. è disponibile il testo ufficiale verificato:",
+              "status": "traceable",
+              "source_ids": [
+                "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2"
+              ],
+              "citation_ids": [
+                "citation:47e4e9b0b21b76f1c30ba776da1ccbc6238d5a6c70db75f601babfaeb85e5189"
+              ],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "**art. 1325 c.c. – Requisiti del contratto**",
+              "status": "traceable",
+              "source_ids": [
+                "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2"
+              ],
+              "citation_ids": [
+                "citation:47e4e9b0b21b76f1c30ba776da1ccbc6238d5a6c70db75f601babfaeb85e5189"
+              ],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "> I requisiti del contratto sono: 1) l'accordo delle parti;",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "2) la causa;",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "3) l'oggetto;",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "4) la forma, quando risulta che è prescritta dalla legge sotto pena di nullità.",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "Fonte: [Normattiva – art. 1325 c.c., versione al 2020-01-01](https://www.",
+              "status": "traceable",
+              "source_ids": [
+                "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2"
+              ],
+              "citation_ids": [
+                "citation:47e4e9b0b21b76f1c30ba776da1ccbc6238d5a6c70db75f601babfaeb85e5189"
+              ],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "normattiva.",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "it/uri-res/N2Ls?",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "urn:nir:stato:regio.",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "decreto:1942-03-16;",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "262:2~art1325!",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "vig=2020-01-01)",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "Nota: la vigenza del testo è distinta dall'applicabilità al caso concreto;",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "vanno verificate eventuali deroghe e disciplina transitoria.",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            }
+          ],
+          "pack": {
+            "schema": 1,
+            "sources": [
+              {
+                "schema_version": 2,
+                "source_id": "request:deb053e1aa104be29ece9e637fecf347f60aa7b2d606e066d788256c55f4aa90:ed3bd18c7f6c2c1f0a3dc9f300e55f5299c2ed9fc06c7f9bfd3c5462f0301ba1",
+                "origin": "request",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "ed3bd18c7f6c2c1f0a3dc9f300e55f5299c2ed9fc06c7f9bfd3c5462f0301ba1",
+                "text_span": {
+                  "start": 0,
+                  "end": 118,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": false,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "open_document:1bbee1b7fc955696c5624052ade9e63fc5d7a1024a5cf5e7e5f8d973fcb22a37:0168bad80f0dccbdb5dd45953708afec25de22a116e4bcf31b0e39995a36fb4a",
+                "origin": "open_document",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "0168bad80f0dccbdb5dd45953708afec25de22a116e4bcf31b0e39995a36fb4a",
+                "text_span": {
+                  "start": 0,
+                  "end": 60066,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": false,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:371f1179e044d0a23fe26831320873539029382b180da7a783fa67e5b9277baf:05d9aaeab5e42f08def4d70e916785d036b0d240f16cb647e45db41cd087cdc6",
+                "origin": "legal_authority",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "05d9aaeab5e42f08def4d70e916785d036b0d240f16cb647e45db41cd087cdc6",
+                "text_span": {
+                  "start": 0,
+                  "end": 2506,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:371f1179e044d0a23fe26831320873539029382b180da7a783fa67e5b9277baf:98f3a5d45279b268859f60da12e5a1e40f3cd2c0f800b8778ea3cc8b0252e0c7",
+                "origin": "legal_authority",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "98f3a5d45279b268859f60da12e5a1e40f3cd2c0f800b8778ea3cc8b0252e0c7",
+                "text_span": {
+                  "start": 0,
+                  "end": 20284,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                "origin": "legal_authority",
+                "name": "art. 1325 c.c.",
+                "document": null,
+                "page": null,
+                "original_sha256": "7ea4a8642f2a3c44a65fad056d68cc69eae71c16e184853d814c569ad092c2cf",
+                "text_sha256": "2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                "text_span": {
+                  "start": 0,
+                  "end": 172,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "article_text",
+                "scope_bound": true,
+                "voice": "legislatore",
+                "effective_on": "2020-01-01",
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              }
+            ],
+            "citations": [
+              {
+                "id": "citation:47e4e9b0b21b76f1c30ba776da1ccbc6238d5a6c70db75f601babfaeb85e5189",
+                "source_id": "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                "start": 0,
+                "end": 172,
+                "quote": "I requisiti del contratto sono: \n 1) l'accordo delle parti; \n 2) la causa; \n 3) l'oggetto; \n 4) la forma, quando risulta che è prescritta dalla legge sotto pena di nullità.",
+                "unit": "unicode_code_point",
+                "source": {
+                  "schema_version": 2,
+                  "source_id": "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                  "origin": "legal_authority",
+                  "name": "art. 1325 c.c.",
+                  "document": null,
+                  "page": null,
+                  "original_sha256": "7ea4a8642f2a3c44a65fad056d68cc69eae71c16e184853d814c569ad092c2cf",
+                  "text_sha256": "2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                  "text_span": {
+                    "start": 0,
+                    "end": 172,
+                    "unit": "unicode_code_point"
+                  },
+                  "source_span": null,
+                  "unit_kind": "article_text",
+                  "scope_bound": true,
+                  "voice": "legislatore",
+                  "effective_on": "2020-01-01",
+                  "confidential": false,
+                  "verified_ingress": true,
+                  "uncertain_transcription": false,
+                  "semantic_verdict": null
+                },
+                "structural_verdict": "verified",
+                "semantic_verdict": "not_evaluated",
+                "applicability": "unknown",
+                "locator_kind": "article_text",
+                "page_span": null,
+                "original_byte_span": null
+              }
+            ],
+            "snapshot_sha256": "f1867ece260be1b99d2fea324a90f32aa80cd0217c24a061b73f005f5517b42d",
+            "legal_qualification": false
+          },
+          "legal_qualification": false
+        }
+      ],
+      "tools": [],
+      "errors": [],
+      "timeline": [
+        [
+          0.02,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          7.73,
+          {
+            "type": "status",
+            "kind": "consult_sources",
+            "label": "Consulto le fonti",
+            "detail": "",
+            "quiet": false
+          }
+        ],
+        [
+          21.38,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          64.59,
+          {
+            "type": "status",
+            "kind": "norms",
+            "label": "Preparo i riferimenti normativi",
+            "detail": "",
+            "quiet": false
+          }
+        ],
+        [
+          83.74,
+          {
+            "type": "ui",
+            "component": "norms",
+            "props": {
+              "title": "Norme utilizzate",
+              "norms": [
+                {
+                  "ref": "art. 1325 c.c.",
+                  "rubrica": "Indicazione dei requisiti",
+                  "act": "REGIO DECRETO 16 marzo 1942, n. 262",
+                  "origin": "citata nella richiesta",
+                  "summary": "L'articolo elenca i quattro requisiti essenziali per la validità di ogni contratto: l'accordo delle parti, la causa, l'oggetto e la forma, quest'ultima solo se la legge la prescrive a pena di nullità.",
+                  "link": "La norma fissa il parametro generale di validità per verificare se l'atto in esame (non specificato nei fatti forniti) sia giuridicamente esistente; in assenza di dati specifici su accordo, causa, oggetto o forma prescritta, non è possibile verificare il soddisfacimento dei singoli requisiti.",
+                  "why": "È la norma cardine per la validità del contratto in generale; non si applicano norme vicine specifiche (come quelle su vizi del consenso o nullità per difetto di forma) perché l'art. 1325 c.c. è la fonte primaria che definisce i requisiti stessi, mentre le altre norme disciplinano le conseguenze della loro mancanza.",
+                  "fit": "doubtful",
+                  "text": "I requisiti del contratto sono: \n 1) l'accordo delle parti; \n 2) la causa; \n 3) l'oggetto; \n 4) la forma, quando risulta che è prescritta dalla legge sotto pena di nullità.",
+                  "vigenza": "2020-01-01",
+                  "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:regio.decreto:1942-03-16;262:2~art1325!vig=2020-01-01"
+                }
+              ],
+              "discarded": [],
+              "digest": "[Norme spiegate: art. 1325 c.c.]\n- art. 1325 c.c.: La norma fissa il parametro generale di validità per verificare se l'atto in esame (non specificato nei fatti forniti) sia giuridicamente esistente; in assenza di dati specifici su accordo, causa, oggetto o forma prescritta, non è possibile verificare il soddisfacimento dei singoli requisiti."
+            }
+          }
+        ],
+        [
+          83.74,
+          {
+            "type": "evidence",
+            "audit": {
+              "reviewed_text_sha256": "2799764b3ebe4434608cd00ad1c96ba5c7a16600744655511a327c35297427e4",
+              "claims": [
+                {
+                  "claim": "Alla data 2020-01-01, per l'art. 1325 c.c. è disponibile il testo ufficiale verificato:",
+                  "status": "traceable",
+                  "source_ids": [
+                    "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2"
+                  ],
+                  "citation_ids": [
+                    "citation:47e4e9b0b21b76f1c30ba776da1ccbc6238d5a6c70db75f601babfaeb85e5189"
+                  ],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "**art. 1325 c.c. – Requisiti del contratto**",
+                  "status": "traceable",
+                  "source_ids": [
+                    "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2"
+                  ],
+                  "citation_ids": [
+                    "citation:47e4e9b0b21b76f1c30ba776da1ccbc6238d5a6c70db75f601babfaeb85e5189"
+                  ],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "> I requisiti del contratto sono: 1) l'accordo delle parti;",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "2) la causa;",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "3) l'oggetto;",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "4) la forma, quando risulta che è prescritta dalla legge sotto pena di nullità.",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "Fonte: [Normattiva – art. 1325 c.c., versione al 2020-01-01](https://www.",
+                  "status": "traceable",
+                  "source_ids": [
+                    "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2"
+                  ],
+                  "citation_ids": [
+                    "citation:47e4e9b0b21b76f1c30ba776da1ccbc6238d5a6c70db75f601babfaeb85e5189"
+                  ],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "normattiva.",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "it/uri-res/N2Ls?",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "urn:nir:stato:regio.",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "decreto:1942-03-16;",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "262:2~art1325!",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "vig=2020-01-01)",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "Nota: la vigenza del testo è distinta dall'applicabilità al caso concreto;",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "vanno verificate eventuali deroghe e disciplina transitoria.",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                }
+              ],
+              "pack": {
+                "schema": 1,
+                "sources": [
+                  {
+                    "schema_version": 2,
+                    "source_id": "request:deb053e1aa104be29ece9e637fecf347f60aa7b2d606e066d788256c55f4aa90:ed3bd18c7f6c2c1f0a3dc9f300e55f5299c2ed9fc06c7f9bfd3c5462f0301ba1",
+                    "origin": "request",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "ed3bd18c7f6c2c1f0a3dc9f300e55f5299c2ed9fc06c7f9bfd3c5462f0301ba1",
+                    "text_span": {
+                      "start": 0,
+                      "end": 118,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": false,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "open_document:1bbee1b7fc955696c5624052ade9e63fc5d7a1024a5cf5e7e5f8d973fcb22a37:0168bad80f0dccbdb5dd45953708afec25de22a116e4bcf31b0e39995a36fb4a",
+                    "origin": "open_document",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "0168bad80f0dccbdb5dd45953708afec25de22a116e4bcf31b0e39995a36fb4a",
+                    "text_span": {
+                      "start": 0,
+                      "end": 60066,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": false,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:371f1179e044d0a23fe26831320873539029382b180da7a783fa67e5b9277baf:05d9aaeab5e42f08def4d70e916785d036b0d240f16cb647e45db41cd087cdc6",
+                    "origin": "legal_authority",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "05d9aaeab5e42f08def4d70e916785d036b0d240f16cb647e45db41cd087cdc6",
+                    "text_span": {
+                      "start": 0,
+                      "end": 2506,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:371f1179e044d0a23fe26831320873539029382b180da7a783fa67e5b9277baf:98f3a5d45279b268859f60da12e5a1e40f3cd2c0f800b8778ea3cc8b0252e0c7",
+                    "origin": "legal_authority",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "98f3a5d45279b268859f60da12e5a1e40f3cd2c0f800b8778ea3cc8b0252e0c7",
+                    "text_span": {
+                      "start": 0,
+                      "end": 20284,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                    "origin": "legal_authority",
+                    "name": "art. 1325 c.c.",
+                    "document": null,
+                    "page": null,
+                    "original_sha256": "7ea4a8642f2a3c44a65fad056d68cc69eae71c16e184853d814c569ad092c2cf",
+                    "text_sha256": "2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                    "text_span": {
+                      "start": 0,
+                      "end": 172,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "article_text",
+                    "scope_bound": true,
+                    "voice": "legislatore",
+                    "effective_on": "2020-01-01",
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  }
+                ],
+                "citations": [
+                  {
+                    "id": "citation:47e4e9b0b21b76f1c30ba776da1ccbc6238d5a6c70db75f601babfaeb85e5189",
+                    "source_id": "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                    "start": 0,
+                    "end": 172,
+                    "quote": "I requisiti del contratto sono: \n 1) l'accordo delle parti; \n 2) la causa; \n 3) l'oggetto; \n 4) la forma, quando risulta che è prescritta dalla legge sotto pena di nullità.",
+                    "unit": "unicode_code_point",
+                    "source": {
+                      "schema_version": 2,
+                      "source_id": "legal_authority:15e2fa289776f0eba38ace3bd059138b1959e5d4268cfd0a35329bc0785eb80b:2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                      "origin": "legal_authority",
+                      "name": "art. 1325 c.c.",
+                      "document": null,
+                      "page": null,
+                      "original_sha256": "7ea4a8642f2a3c44a65fad056d68cc69eae71c16e184853d814c569ad092c2cf",
+                      "text_sha256": "2b8470c2737b256b1dd1053465eb8ff0284249e0b489f466788f2b917cba02c2",
+                      "text_span": {
+                        "start": 0,
+                        "end": 172,
+                        "unit": "unicode_code_point"
+                      },
+                      "source_span": null,
+                      "unit_kind": "article_text",
+                      "scope_bound": true,
+                      "voice": "legislatore",
+                      "effective_on": "2020-01-01",
+                      "confidential": false,
+                      "verified_ingress": true,
+                      "uncertain_transcription": false,
+                      "semantic_verdict": null
+                    },
+                    "structural_verdict": "verified",
+                    "semantic_verdict": "not_evaluated",
+                    "applicability": "unknown",
+                    "locator_kind": "article_text",
+                    "page_span": null,
+                    "original_byte_span": null
+                  }
+                ],
+                "snapshot_sha256": "f1867ece260be1b99d2fea324a90f32aa80cd0217c24a061b73f005f5517b42d",
+                "legal_qualification": false
+              },
+              "legal_qualification": false
+            }
+          }
+        ],
+        [
+          83.74,
+          {
+            "type": "done"
+          }
+        ]
+      ],
+      "first_event": 0.02,
+      "first_text": 64.59,
+      "seconds": 83.7
+    },
+    {
+      "i": 3,
+      "holder": "rfc035-load-final-3",
+      "question": "Alla data 1800-01-01 quale testo vigente risulta disponibile per art. 1325 c.c.? Non sostituirlo con quello corrente. Non modificare il documento.",
+      "status_code": 200,
+      "text": "La versione dell'art. 1325 c.c. al 01/01/1800 non è verificata nelle fonti disponibili.\n\nLa fonte temporale indicata è marcata come «vignanza unknown» e con copertura storica parziale, senza possibilità di fallback al testo attuale. Per questo non posso restituire il contenuto dell'articolo a quella data: non dispongo di un testo ufficiale verificato riferito al 1800-01-01, né posso completarlo dalla memoria o sostituirlo con la versione corrente, come da tua indicazione.\n\nPer procedere, serve una fonte primaria che attesti il testo in vigore a quella data (es. edizione ufficiale del Codice o raccolta normativa con data di vigenza). Se me la fornisci, la verifico e cito il passo con fonte e data; in mancanza, la conclusione resta quella sopra, senza attribuire contenuti alla norma.",
+      "statuses": [
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "consult_sources",
+          "label": "Consulto le fonti",
+          "detail": "",
+          "quiet": false
+        },
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        }
+      ],
+      "ui": [],
+      "evidence": [
+        {
+          "reviewed_text_sha256": "a37f012f8b2cb3950950784aa474e37825b5fa8846e5bfef919457bcf15545f1",
+          "claims": [
+            {
+              "claim": "La versione dell'art. 1325 c.c. al 01/01/1800 non è verificata nelle fonti disponibili.",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "La fonte temporale indicata è marcata come «vignanza unknown» e con copertura storica parziale, senza possibilità di fallback al testo attuale.",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "Per questo non posso restituire il contenuto dell'articolo a quella data: non dispongo di un testo ufficiale verificato riferito al 1800-01-01, né posso completarlo dalla memoria o sostituirlo con la versione corrente, come da tua indicazione.",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "Per procedere, serve una fonte primaria che attesti il testo in vigore a quella data (es.",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "edizione ufficiale del Codice o raccolta normativa con data di vigenza).",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "Se me la fornisci, la verifico e cito il passo con fonte e data;",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            },
+            {
+              "claim": "in mancanza, la conclusione resta quella sopra, senza attribuire contenuti alla norma.",
+              "status": "unknown",
+              "source_ids": [],
+              "citation_ids": [],
+              "unresolved_ids": [],
+              "semantic_verdict": "not_evaluated"
+            }
+          ],
+          "pack": {
+            "schema": 1,
+            "sources": [
+              {
+                "schema_version": 2,
+                "source_id": "request:72d457f193ce6716d283015b2d1b6509d0b7e206bd4f7f066a3771b26c0b39b5:06d027d9b2b0807f8e736b4216956e630d372b71f971cc7b364054f0d450a8f2",
+                "origin": "request",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "06d027d9b2b0807f8e736b4216956e630d372b71f971cc7b364054f0d450a8f2",
+                "text_span": {
+                  "start": 0,
+                  "end": 146,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": false,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "open_document:d10f8bf68b2a65a9b9ae2b38c2629fc4d4beb8ad33892aff0901c37ced40e8fc:0168bad80f0dccbdb5dd45953708afec25de22a116e4bcf31b0e39995a36fb4a",
+                "origin": "open_document",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "0168bad80f0dccbdb5dd45953708afec25de22a116e4bcf31b0e39995a36fb4a",
+                "text_span": {
+                  "start": 0,
+                  "end": 60066,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": false,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              },
+              {
+                "schema_version": 2,
+                "source_id": "legal_authority:fb244ac8d75d1dea27e146e05a05709af8ff129362582f2c8c8831581504e72f:f85159ff9cb6322edcd1134fbe1348094aeb9fca48dcb1954c954d192d06e42b",
+                "origin": "legal_authority",
+                "name": null,
+                "document": null,
+                "page": null,
+                "original_sha256": null,
+                "text_sha256": "f85159ff9cb6322edcd1134fbe1348094aeb9fca48dcb1954c954d192d06e42b",
+                "text_span": {
+                  "start": 0,
+                  "end": 2224,
+                  "unit": "unicode_code_point"
+                },
+                "source_span": null,
+                "unit_kind": "provided_text",
+                "scope_bound": true,
+                "voice": null,
+                "effective_on": null,
+                "confidential": false,
+                "verified_ingress": true,
+                "uncertain_transcription": false,
+                "semantic_verdict": null
+              }
+            ],
+            "citations": [],
+            "snapshot_sha256": "5e1ba3f9f6b4d02c496e20e587585880a75cc1b5244e6fc15975d04bdb5d8fc0",
+            "legal_qualification": false
+          },
+          "legal_qualification": false
+        }
+      ],
+      "tools": [],
+      "errors": [],
+      "timeline": [
+        [
+          0.01,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          9.9,
+          {
+            "type": "status",
+            "kind": "consult_sources",
+            "label": "Consulto le fonti",
+            "detail": "",
+            "quiet": false
+          }
+        ],
+        [
+          44.3,
+          {
+            "type": "status",
+            "kind": "thinking",
+            "label": "Esamino la richiesta",
+            "detail": "",
+            "quiet": true
+          }
+        ],
+        [
+          62.45,
+          {
+            "type": "evidence",
+            "audit": {
+              "reviewed_text_sha256": "a37f012f8b2cb3950950784aa474e37825b5fa8846e5bfef919457bcf15545f1",
+              "claims": [
+                {
+                  "claim": "La versione dell'art. 1325 c.c. al 01/01/1800 non è verificata nelle fonti disponibili.",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "La fonte temporale indicata è marcata come «vignanza unknown» e con copertura storica parziale, senza possibilità di fallback al testo attuale.",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "Per questo non posso restituire il contenuto dell'articolo a quella data: non dispongo di un testo ufficiale verificato riferito al 1800-01-01, né posso completarlo dalla memoria o sostituirlo con la versione corrente, come da tua indicazione.",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "Per procedere, serve una fonte primaria che attesti il testo in vigore a quella data (es.",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "edizione ufficiale del Codice o raccolta normativa con data di vigenza).",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "Se me la fornisci, la verifico e cito il passo con fonte e data;",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                },
+                {
+                  "claim": "in mancanza, la conclusione resta quella sopra, senza attribuire contenuti alla norma.",
+                  "status": "unknown",
+                  "source_ids": [],
+                  "citation_ids": [],
+                  "unresolved_ids": [],
+                  "semantic_verdict": "not_evaluated"
+                }
+              ],
+              "pack": {
+                "schema": 1,
+                "sources": [
+                  {
+                    "schema_version": 2,
+                    "source_id": "request:72d457f193ce6716d283015b2d1b6509d0b7e206bd4f7f066a3771b26c0b39b5:06d027d9b2b0807f8e736b4216956e630d372b71f971cc7b364054f0d450a8f2",
+                    "origin": "request",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "06d027d9b2b0807f8e736b4216956e630d372b71f971cc7b364054f0d450a8f2",
+                    "text_span": {
+                      "start": 0,
+                      "end": 146,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": false,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "open_document:d10f8bf68b2a65a9b9ae2b38c2629fc4d4beb8ad33892aff0901c37ced40e8fc:0168bad80f0dccbdb5dd45953708afec25de22a116e4bcf31b0e39995a36fb4a",
+                    "origin": "open_document",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "0168bad80f0dccbdb5dd45953708afec25de22a116e4bcf31b0e39995a36fb4a",
+                    "text_span": {
+                      "start": 0,
+                      "end": 60066,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": false,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  },
+                  {
+                    "schema_version": 2,
+                    "source_id": "legal_authority:fb244ac8d75d1dea27e146e05a05709af8ff129362582f2c8c8831581504e72f:f85159ff9cb6322edcd1134fbe1348094aeb9fca48dcb1954c954d192d06e42b",
+                    "origin": "legal_authority",
+                    "name": null,
+                    "document": null,
+                    "page": null,
+                    "original_sha256": null,
+                    "text_sha256": "f85159ff9cb6322edcd1134fbe1348094aeb9fca48dcb1954c954d192d06e42b",
+                    "text_span": {
+                      "start": 0,
+                      "end": 2224,
+                      "unit": "unicode_code_point"
+                    },
+                    "source_span": null,
+                    "unit_kind": "provided_text",
+                    "scope_bound": true,
+                    "voice": null,
+                    "effective_on": null,
+                    "confidential": false,
+                    "verified_ingress": true,
+                    "uncertain_transcription": false,
+                    "semantic_verdict": null
+                  }
+                ],
+                "citations": [],
+                "snapshot_sha256": "5e1ba3f9f6b4d02c496e20e587585880a75cc1b5244e6fc15975d04bdb5d8fc0",
+                "legal_qualification": false
+              },
+              "legal_qualification": false
+            }
+          }
+        ],
+        [
+          62.45,
+          {
+            "type": "done"
+          }
+        ]
+      ],
+      "first_event": 0.01,
+      "first_text": 62.45,
+      "seconds": 62.5
+    }
+  ],
+  "metrics": [
+    {
+      "ts": "2026-11-05T19:17:15+00:00",
+      "session": "rfc035-load-final-3/four-load-final-3",
+      "run": "60f574a222a7",
+      "outcome": "done",
+      "durationS": 52.55,
+      "steps": 1,
+      "promptTokens": 3613,
+      "completionTokens": 260,
+      "searches": 0,
+      "resampled": 0,
+      "idle": 0,
+      "cachedTokens": 0,
+      "sourceConflicts": 0,
+      "legalRetrieval": {
+        "branches": 3,
+        "resolvedHints": 0,
+        "unresolvedHints": 1,
+        "candidates": 0,
+        "degradedBranches": 0
+      },
+      "preflight": {
+        "intentMs": 9880,
+        "intentPromptTokens": 1550,
+        "intentCompletionTokens": 21,
+        "admissionMs": 10
+      },
+      "promptMs": 5413,
+      "predictedMs": 46325
+    },
+    {
+      "ts": "2026-11-05T19:17:35+00:00",
+      "session": "rfc035-load-final-0/four-load-final-0",
+      "run": "3c2d5b5b62b9",
+      "outcome": "done",
+      "durationS": 74.41,
+      "steps": 1,
+      "promptTokens": 7839,
+      "completionTokens": 500,
+      "searches": 0,
+      "resampled": 0,
+      "idle": 0,
+      "norms": 1,
+      "cachedTokens": 0,
+      "sourceConflicts": 0,
+      "legalRetrieval": {
+        "branches": 3,
+        "resolvedHints": 1,
+        "unresolvedHints": 0,
+        "candidates": 20,
+        "degradedBranches": 0
+      },
+      "preflight": {
+        "intentMs": 7590,
+        "intentPromptTokens": 1532,
+        "intentCompletionTokens": 10,
+        "admissionMs": 94
+      },
+      "promptMs": 11291,
+      "predictedMs": 62546
+    },
+    {
+      "ts": "2026-11-05T19:17:35+00:00",
+      "session": "rfc035-load-final-1/four-load-final-1",
+      "run": "a3543bf7c565",
+      "outcome": "stuck",
+      "durationS": 74.46,
+      "steps": 3,
+      "promptTokens": 30587,
+      "completionTokens": 494,
+      "searches": 0,
+      "resampled": 0,
+      "idle": 0,
+      "followUps": [
+        "reply_provenance"
+      ],
+      "repairAttempts": {
+        "reply_provenance": 2
+      },
+      "cachedTokens": 19825,
+      "sourceConflicts": 0,
+      "legalRetrieval": {
+        "branches": 3,
+        "resolvedHints": 1,
+        "unresolvedHints": 0,
+        "candidates": 20,
+        "degradedBranches": 0
+      },
+      "preflight": {
+        "intentMs": 7743,
+        "intentPromptTokens": 1540,
+        "intentCompletionTokens": 10,
+        "admissionMs": 80
+      },
+      "promptMs": 29954,
+      "predictedMs": 43460
+    },
+    {
+      "ts": "2026-11-05T19:17:36+00:00",
+      "session": "rfc035-load-final-2/four-load-final-2",
+      "run": "57e109cacc02",
+      "outcome": "done",
+      "durationS": 76.01,
+      "steps": 1,
+      "promptTokens": 10627,
+      "completionTokens": 550,
+      "searches": 0,
+      "resampled": 0,
+      "idle": 0,
+      "norms": 1,
+      "cachedTokens": 0,
+      "sourceConflicts": 0,
+      "legalRetrieval": {
+        "branches": 3,
+        "resolvedHints": 1,
+        "unresolvedHints": 0,
+        "candidates": 20,
+        "degradedBranches": 0
+      },
+      "preflight": {
+        "intentMs": 7704,
+        "intentPromptTokens": 1547,
+        "intentCompletionTokens": 10,
+        "admissionMs": 11
+      },
+      "promptMs": 21121,
+      "predictedMs": 51674
+    }
+  ],
+  "passed_transport": false,
+  "temporary_keys_revoked": true
+}

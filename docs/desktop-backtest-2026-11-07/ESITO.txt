@@ -1,0 +1,75 @@
+DAYLEX — BACKTEST DESKTOP E BUILD MULTIPIATTAFORMA
+Stato: collaudo concluso con evidenze; i gate residui impediscono una distribuzione definitiva.
+
+Repository privata: https://github.com/PatrickDev-it/Daylex
+Sorgenti esportati con allowlist: diagnostics/prepare_ci.py.
+Credenziali, dati utente, pesi e log operativi non inclusi nella repository.
+La copia Git locale e' diagnostics/github-source; la workspace originale non era un repository Git.
+
+TEST PRIMA SALTATI
+19 test Linux (flock, controller, recupero e perimetro filesystem): PASS su Ubuntu 24.04 GitHub.
+6 test aggiuntivi test_qseries_place.py, esclusi dalla raccolta Windows: PASS su Ubuntu 24.04.
+1 test Flutter opt-in contro il server Q3 reale: PASS; solo documento sintetico.
+Verificati modifica pagina 3, riquadro, ricevute strumenti, diff e avanzamento durante lo streaming.
+Evidenze: diagnostics/backtest/linux-final/server-linux.xml, recovered-tests.json e flutter-live.log.
+
+WINDOWS LOCALE
+Host reale: Windows 10 Pro 22H2, build 19045, x64; non Windows 11.
+App installata: %LOCALAPPDATA%/Programs/Daylex-QA-b14/paper_agent.exe.
+Windows b15 e' un candidato ipotetico locale: sorgenti e versione ufficiale restano 0.1.0+14.
+Aggiornamento b14 -> b15: PASS, versione risorsa verificata e processo riavviato.
+Motore updater reale avviato dal runner QA; il click interno e' coperto da widget test, non da login UI manuale.
+Dato sintetico nella directory dati isolata conservato: PASS.
+Fixture updater reale: sostituzione e rimozione DLL obsolete, SHA alterato, rollback per file bloccato,
+annullamento prima della chiusura: quattro scenari PASS.
+Ripristino finale b15 -> b14: PASS, riavvio e dato sintetico conservato; sessione di test chiusa.
+Accessibilita' nativa: schermata di accesso, chiave mascherata, informativa e comando attivazione presenti.
+Cattura screenshot nativa indisponibile (timeout); nessun accesso utente simulato tramite UI.
+Risolto il blocco accesso mostrato dall'utente: emessa una chiave dedicata Patrick-Windows-QA-20261107,
+verificata HTTP200 e salvata nel Credential Manager, senza stamparla o esportarla nella repository.
+Credenziale precedente conservata nel vault; device ID esistente mantenuto; informativa gia' accettata.
+App riaperta con i dati normali: workspace visibile, login assente, Agente pronto; documenti esistenti non editati.
+Il banner servizio resta visibile: /v1/client/status non e' ancora distribuito sul backend.
+I tentativi di Ctrl+N tramite automazione non hanno confermato una nuova chat: nessun prompt inviato a chat esistenti.
+Analisi Flutter locale dopo aggiunta harness: No issues found.
+
+GITHUB ACTIONS
+Pipeline: .github/workflows/desktop-qa.yml; Flutter 3.47.2 fissato, pubspec.lock verificato.
+Ubuntu 24.04: 782 test server PASS, zero saltati; ulteriori 4 regressioni packaging PASS.
+Windows Server 2022 x64: 343 test Flutter PASS; verifica nativa vault PASS.
+macOS 15 ARM e Intel: ciascuno 331 test PASS e 2 test lock solo-Windows saltati; vault nativo PASS.
+Baseline pixel Windows e test AI reale sono eseguiti nelle rispettive sessioni, non ripetuti su Mac.
+Windows 11 Enterprise ARM64 build26200: avvio archivio x64 in emulazione PASS nel run completo.
+Pacchetto corretto verificato anche su Windows 11 ARM64: avvio PASS e runtime app-local PASS.
+Non equivale a Windows 11 x64 nativo; prova limitata all'avvio e al runtime, non a tutti i flussi UI su quel sistema.
+Pacchetti CI: sviluppo, non firmati per distribuzione/notarizzati; non pubblicati nel canale aggiornamenti.
+Primo run: 42408844184. Difetti harness: PDF pubblico di fixture omesso; percorso Bash non valido in PowerShell.
+Run completo 42409647107, commit cc12594: SUCCESS, tutti i cinque job completati.
+Mac ARM e Intel: build release universali x86_64+arm64, DMG e ZIP, verifica firme ad-hoc dopo estrazione PASS.
+Runtime Windows corretto: run 42410990670, commit 1192a84: SUCCESS, inclusa verifica Windows 11.
+Questo run riesegue solo Windows: server/Mac invariati gia' verificati dal run completo.
+Bug packaging Mac riprodotto: otool su binario universale emette piu' intestazioni, scambiate per librerie.
+Guardia estratta in tool/check_macos_runtime.sh: 4 regressioni PASS; la guardia precedente ne fallisce 3.
+La guardia continua a rifiutare librerie esterne, ispezioni fallite e risultati vuoti.
+Difetto Windows riprodotto: archivio privo delle DLL VC++ richieste; la guardia rifiuta il vecchio pacchetto.
+CMake include InstallRequiredSystemLibraries e fallisce se il runtime non viene trovato.
+Build locale e installazione corrette: msvcp140, vcruntime140, vcruntime140_1 caricati dalla directory app.
+La verifica CI controlla sia presenza sia percorso effettivo dei moduli caricati, non solo l'avvio.
+Pacchetto locale corretto: paper_agent/dist/runtime-qa/daylex-windows-0.1.0-b14.zip.
+SHA256 a4ef48dfe8b305e430fe3e6c542c7636257650a0b5e846ccbced410e75aabdd4.
+I vecchi ZIP Windows in dist e nel run completo sono conservati come evidenza, non come ultima build.
+Pacchetto CI Windows corretto: paper_agent/dist/ci-42410990670/daylex-windows-qa/paper_agent/dist/daylex-windows-0.1.0-b14.zip.
+SHA256 fb4a4fad55d81acee8b6b771f4f0da80b0a25836df367ef540c254a1cc1e6087, uguale al pacchetto avviato in CI.
+Mac universale scaricato: paper_agent/dist/ci-42409647107/daylex-macos-arm64-qa/paper_agent/dist/Daylex.dmg.
+SHA256 f0274afefe84bd004437e4ba3a1a44d798f1f184fadbf07c2471166913b97302.
+Metadati CI e SHA256 delle evidenze vengono raccolti da collect_evidence.py in questa directory.
+
+GATE RESIDUI
+Endpoint pubblico /v1/client/status verificato: HTTP404. Il backend operativo desktop locale non e' distribuito.
+API e modello risultano attivi via SSH; nessun servizio riavviato e nessun deploy backend in questo collaudo.
+Unica modifica remota applicativa: emissione della chiave dedicata per sbloccare l'app locale.
+Il vincolo un dispositivo per chiave non e' ancora applicato dal backend attualmente installato.
+Il nuovo backend e le chiavi per utente devono precedere il rollout dei nuovi client con device enforcement.
+Restano firma Authenticode, Developer ID/notarizzazione, aggiornamento reale macOS e prova Windows 11 x64 nativa.
+Restano inoltre le dipendenze ZIP vulnerabili gia' censite, test assistive technology e account WhatsApp reali.
+I risultati sono una matrice verificata di scenari; non costituiscono una prova di tutti gli input possibili.

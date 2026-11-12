@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "sinapsi": {
+      "alwaysLoad": true,
+      "args": [
+        "serve",
+        ".sinapsi/graph.plasmai"
+      ],
+      "command": "C:\\Users\\Patrick\\.cargo\\bin\\sinapsi-mcp.exe"
+    }
+  }
+}

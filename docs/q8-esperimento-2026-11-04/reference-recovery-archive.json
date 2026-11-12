@@ -1,0 +1,19 @@
+{
+  "time": 1793866452.6771538,
+  "path": "/srv/paperagent/experiments/q8-20261104/reference-interrupted-needrestart",
+  "cause": "needrestart during unattended-upgrades",
+  "files": {
+    "evaluation-q8-reference.log": "5594628fc29bce366fb19e04b6126a2547e7d73352794f5f4974769d98c68b1e",
+    "progress.json": "6f7d79d3c715de858c1d323d950b20628d18ab5dcd363025e8397f1377767b36",
+    "paperagent-q8-api.log": "aa49c6d5c67ab7038564a7de11d9fc30f4ae34ef4e33949259faafbc62e1a1e5",
+    "resources.csv": "57f3d032062cf330e4b3ec8bd480839754f0b49a081cf216fc8ac89b53900118",
+    "comparison.json": "7ce9bb2196a0b87ab3e80044195eba58df23dedc015682f796e164724e9202a4",
+    "restored.json": "3871d134205306f37729007c5d67ff423a59ae2e9f58a6173480c78d6050f0ae",
+    "paperagent-q8-model.log": "ace5603b4ca866527649c825b536596132dedb594589992a66dc6a7face009f4",
+    "q8-reference/provenance.json": "a4ef7adb745a355ab40adbf6e240481d8648e47621aacc8601dea84cae7807f6",
+    "q8-reference/summary.json": "8cd4612ad5970826ca02ce11a69740531bf8e316e2e2363a7676fadc1769fddd",
+    "q8-reference/results.jsonl": "0683bd0e273171118437935bb6de54e433486abb6baf637d569a5bf8b85d5f32",
+    "q8-reference/graded.json": "62a29aa2045c662923bc09877b16a666811aba77071b90df5e35564aeb89d21c"
+  },
+  "policy": "Repeat all 96 unchanged cases once; never merge attempts or discard failed scores."
+}

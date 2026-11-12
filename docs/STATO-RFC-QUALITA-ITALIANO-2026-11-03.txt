@@ -1,0 +1,125 @@
+DAYLEX — RFC APERTE E QUALITÀ DELL'ITALIANO
+Verifica del 3 novembre 2026. Consultati i documenti Sinapsi, il codice e lo stato live.
+
+RISPOSTA OPERATIVA
+Il controllo grammaticale degli atti prima dell'esportazione NON è implementato.
+RFC018 è ancora PROPOSED ONLY: il vincolo precedente dell'utente era di predisporre soltanto la RFC.
+Nessun motore grammaticale italiano è stato selezionato, integrato o qualificato sul corpus Daylex.
+Non è corretto presentare i test PDF superati come prova di grammatica italiana corretta.
+Questa verifica non introduce modifiche al software né attiva nuovi modelli.
+
+RFC CON LAVORO SOSTANZIALE ANCORA APERTO
+
+005 — Calibrazione dell'uso degli strumenti e possibile LoRA del 27B.
+Stato: proposta; nessun adattatore addestrato e distribuito nell'ambito di questa RFC.
+Prima misurare chiamate inutili, riparazioni e qualità; poi decidere se serve training.
+I criteri storici riferiti a otto slot devono essere riallineati ai quattro slot attuali.
+
+007 — WhatsApp locale.
+Stato: implementato e incluso nei pacchetti; qualificazione funzionale non conclusa.
+Restano da documentare invio reale e ricerca con account associato, verifica della catena
+di dipendenze e collaudo Mac. Non confondere presenza del bridge con validazione completa.
+
+008 — Firma e distribuzione macOS.
+Stato: script e verifiche degli artefatti implementati; prove su Mac ancora pendenti.
+Lo ZIP b9 contiene sorgenti; build, firma, notarizzazione e installazione su altro Mac
+non sono state completate da questa postazione Windows.
+
+016 — Revisione semantica selettiva.
+Stato: esperimenti offline; giudice non attivato come blocco o riscrittura in produzione.
+Una variante più elaborata ha peggiorato la copertura nel test sintetico: non promossa.
+Restano valutazione indipendente di esperti, confronto end-to-end e misura dei falsi interventi.
+
+018 — Revisione grammaticale italiana conservativa.
+Stato: SOLA RFC. Nessuna implementazione, attivazione o misura di efficacia grammaticale.
+È la lacuna direttamente pertinente alla richiesta attuale.
+
+019 — Workflow legale, intento isolato e prestazioni.
+Stato: parzialmente implementato e distribuito.
+Sono attivi miglioramenti di contesto, riparazioni locali, evidenze e capacità del server.
+Restano un classificatore dedicato qualificato, regressioni semantiche delle conversazioni
+lunghe e misure rappresentative della qualità e del servizio sotto carico.
+
+020 — Ricerca esterna con API ufficiali gratuite e fonti primarie.
+Stato: proposta per le ulteriori integrazioni; non attivate le alternative descritte nella RFC.
+DuckDuckGo Instant Answer è attivo ma limitato; Brave è predisposto e privo di chiave.
+Restano scelta/qualificazione dei provider, quote, trattamento dei dati e prove sulle fonti.
+
+021 — Corpus privato e preparazione dei dati.
+Stato: archiviazione e valutazioni realizzate; preparazione del training incompleta.
+Nove originali verificati e separati; nessun dataset di conversazioni gold certificato.
+Restano annotazione esperta, partizioni indipendenti e valutazione prima del training.
+I documenti e le risposte generate non sono automaticamente esempi corretti input/output.
+
+022 — Classificatore di intento specializzato.
+Stato: proposta con baseline sperimentali; nessun modello addestrato o promosso.
+Servono corpus annotato, calibrazione, holdout indipendente, beneficio netto e prove di carico.
+Gemma270M non adattato: 23 false ammissioni su 62 casi noti, mediana 0,606 s.
+È un risultato sul routing, NON una misura della qualità grammaticale della famiglia Gemma.
+
+024 — Fascicoli estesi.
+Stato: parzialmente implementato e distribuito in b9.
+Restano impaginazione Word effettiva, OCR incorporato/degradato, uniformazione delle
+etichette delle schede, code persistenti, esame esaustivo a più passaggi,
+recall semantico giuridico, prestazioni rappresentative ed export PDF streaming.
+
+RESIDUI E STATI DOCUMENTALI DA NON CONFONDERE CON NUOVE PATCH
+009: migrazione del dominio attiva; la RFC registra ancora il residuo di un archivio
+storico Mac b1 e la mancata pubblicazione del binario Mac firmato. Non è un blocco dell'API attuale.
+012: l'intestazione "live evaluation pending" è precedente ai successivi rilasci P0/P1;
+la provenienza tipizzata è in produzione. L'affidabilità semantica generale resta materia della RFC016.
+006: contiene più revisioni storiche del routing, superate dalle decisioni successive;
+non va riapplicata letteralmente come progetto nuovo.
+001,002,003-parteA,010,011,013,014,015,017,023: implementate nei rispettivi perimetri.
+004 e 003-parteB: respinte, non backlog da implementare.
+Questa è una ricognizione del lavoro residuo: non sono state archiviate o riscritte decisioni storiche.
+
+COSA ESISTE OGGI PER L'ITALIANO E IL PDF
+language.py/not_italian rileva alcuni indizi di risposta in altra lingua;
+il language bias orienta la generazione. Nessuno dei due è un correttore di coniugazioni,
+concordanze, sintassi o registro giuridico. Una frase italiana sgrammaticata può superarli.
+L'esportatore passa dal documento strutturato al renderer e salva i byte: manca una fase
+di revisione grammaticale. Il renderer verifica gli ingombri per evitare testo tagliato.
+Le verifiche di provenienza, numeri e citazioni non equivalgono a verifiche grammaticali.
+Il caso «Ho rilettuto» è nella chat: un controllo solo all'esportazione non correggerebbe quel canale.
+
+27B E GEMMA: STATO E SEPARAZIONE DEGLI OBIETTIVI
+Health live: source8f4976748bc9, Qwen3.8-27B, quattro slot da32768 token.
+IntentModel=qwen3.8-27b, intentIsolated=false. Servizio Gemma candidato inattivo.
+Il 27B produce il lavoro giuridico; gli interventi recenti ne hanno modificato contesto,
+workflow e verifiche, non hanno specializzato i pesi tramite fine tuning.
+Nessun training/distillation avviato; nessun correttore Gemma qualificato per gli output.
+RFC022 riguarda il classificatore; RFC005 l'uso degli strumenti del modello principale;
+nessuna delle due dimostra un miglioramento generale dell'italiano degli atti.
+Usare Gemma per riscrivere tutte le risposte non è una soluzione già validata:
+introduce un secondo autore che può cambiare fatti, negazioni e conclusioni.
+
+SEQUENZA PROPOSTA PER RFC018 — NON ANCORA IMPLEMENTATA
+1. Definire un corpus italiano giuridico annotato: errori reali, casi corretti,
+   latinismi, citazioni, nomi, importi, date, negazioni e obblighi da preservare.
+2. Confrontare motori locali versionati e, separatamente, eventuali modelli specialisti.
+   Non scegliere il motore soltanto perché ripara «rilettuto» o perché è deterministico.
+3. Inserire una verifica comune sul testo strutturato, prima di renderizzare il PDF,
+   collegata alla revisione esatta dell'atto. Una modifica successiva invalida il controllo.
+4. Applicare solo correzioni locali non ambigue; proteggere dati, citazioni e qualificazioni.
+   Rendere visibili le modifiche dell'atto, con annullamento; i casi ambigui richiedono revisione.
+5. Controllare il PDF ottenuto per fedeltà al testo corretto e assenza di omissioni/overflow.
+6. Estendere il controllo linguistico alla chat con budget separato, misurando l'attesa aggiunta.
+7. Partire in osservazione e confrontare errori residui, falsi rilievi, alterazioni di significato,
+   tempi e costi prima di rendere obbligatorio il controllo all'esportazione.
+
+OBIETTIVO DI QUALITÀ
+«Italiano assolutamente perfetto» è un requisito desiderato, non una garanzia oggi ottenuta
+né una proprietà assicurata dall'uso di un correttore deterministico.
+Un controllo rigido può imporre il completamento della revisione e la risoluzione dei rilievi;
+non può dimostrare automaticamente che non esista alcun errore non rilevato.
+La soglia di rilascio deve includere zero alterazioni dei contenuti protetti nel benchmark
+e revisione umana dei passaggi ambigui. Zero errori nel campione non prova zero errori futuri.
+
+EVIDENZE CONSULTATE
+Sinapsi: RFC001–012,016,018–024; ADR001/002; handoff e istruzioni.
+paper_agent_server/paperagent_server/language.py:158; protocollo e configurazione attiva.
+paper_agent/lib/features/workspace/pdf_export.dart:80; renderer PdfLayoutException.
+Ricerca nei sorgenti runtime e dipendenze: nessuna integrazione di motore grammaticale trovata.
+SSH: health API attivo sulla medesima source b9; paperagent-intent-candidate inactive.
+Rapporto precedente: docs/RAPPORTO-FASCICOLI-ESTESI-2026-11-02.txt.

@@ -1,0 +1,40 @@
+{
+  "n": 96,
+  "reference_status": "INITIAL_ATTEMPT_INVALIDATED_BY_INFRASTRUCTURE_INTERRUPTION; FULL_RERUN_IN_PROGRESS",
+  "baseline": {
+    "n": 96,
+    "passed": 71,
+    "by_flow": {
+      "create": {
+        "n": 32,
+        "passed": 32
+      },
+      "grounding": {
+        "n": 32,
+        "passed": 11
+      },
+      "obligation_known": {
+        "n": 32,
+        "passed": 28
+      }
+    }
+  },
+  "candidate": {
+    "n": 96,
+    "passed": 59,
+    "by_flow": {
+      "create": {
+        "n": 32,
+        "passed": 31
+      },
+      "grounding": {
+        "n": 32,
+        "passed": 6
+      },
+      "obligation_known": {
+        "n": 32,
+        "passed": 22
+      }
+    }
+  }
+}

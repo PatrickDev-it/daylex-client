@@ -1,0 +1,27 @@
+{
+  "time": 1793862555.03123,
+  "health": {
+    "ok": true,
+    "model": "qwen3.8-27b",
+    "version": "0.1.0",
+    "source": "c02071dfa9b5",
+    "llmBuild": "b1-7fe450e",
+    "ctxPerSlot": 32768,
+    "protocolVersion": 1,
+    "inFlightRequests": 0,
+    "activeRuns": 0,
+    "generating": 0,
+    "queued": 0,
+    "slots": 4,
+    "legalSources": true,
+    "legalBuiltAt": "2026-11-04T15:17:29+00:00",
+    "languageBias": 106251,
+    "intentGate": "enforce",
+    "webSearch": "duckduckgo",
+    "documentReviewConfigured": true,
+    "intentModel": "qwen3.8-27b",
+    "intentIsolated": false,
+    "readingWorkflow": true
+  },
+  "config_drift": []
+}

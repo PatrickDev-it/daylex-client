@@ -1,0 +1,77 @@
+DAYLEX — VERIFICA CHAT E NAVIGAZIONE DELLE FONTI
+2 novembre 2026
+
+Risultato
+Le citazioni degli allegati diventano link celesti con etichette naturali,
+ad esempio “Quietanza, pagina 1”, senza parentesi quadre nel testo visibile.
+Il click apre la fonte nel pannello destro, nella conversazione corretta,
+senza cambiare il documento sul quale l'agente sta lavorando.
+Il passaggio letterale viene evidenziato solo quando presente nella pagina.
+Le conversazioni già salvate ricevono la stessa presentazione.
+
+Documenti
+I nuovi PDF conservano l'originale nel fascicolo privato, entro i limiti già previsti.
+La copia originale segue la stessa cancellazione e scadenza del fascicolo.
+Per gli allegati storici e gli altri formati si mostra il testo estratto della pagina,
+con l'indicazione esplicita che l'originale non è disponibile.
+Una fonte rimossa, scaduta o ambigua non viene sostituita con un altro documento.
+Le risposte HTTP sono autenticate, isolate per titolare e non memorizzabili nella cache.
+Le citazioni canoniche restano nella cronologia e nei controlli di provenienza.
+
+Semplificazione della chat
+Una sola attività concisa sostituisce compattazione, strumenti, tempi e dettagli tecnici.
+I preamboli degli strumenti e le bozze respinte non entrano nel testo pubblico.
+Restano visibili motivazione giuridica, fonti, limiti probatori, richieste di approvazione
+e risultati delle modifiche. La diagnostica resta accessibile separatamente.
+Il testo finale arriva dopo la generazione e i controlli: non si dimostra una riduzione
+dei tempi. Lo stato dell'attività continua ad arrivare durante l'elaborazione.
+La riduzione della prolissità tramite prompt resta probabilistica.
+
+Revisione grafica
+Applicate design-taste-frontend, impeccable e ui-ux-pro-max.
+Mantenute identità, Inter, barra laterale e struttura della chat.
+Riviste gerarchia domanda/risposta, spaziatura, contrasto e informazioni secondarie.
+Direzione taste: achromatic-ledger, seed 892056599; palette e caratteri esistenti mantenuti.
+Link: #087BA8 in chiaro, #65C8F0 in scuro; contrasto verificato 4,76:1 e 9,20:1.
+Riferimenti utilizzabili anche da tastiera, con sottolineatura e suggerimento di apertura.
+Ispezionate immagini effettivamente renderizzate da Flutter, comprese viste scure,
+strette, con testo ingrandito e pannello della fonte aperto.
+Il detector Impeccable non ha segnalato rilievi nelle aree analizzate.
+Il controllo web di taste non analizza Dart: non viene presentato come verifica superata.
+
+Verifiche
+python -m pytest -q: 415 test superati.
+python -m ruff check sulle aree modificate: nessun rilievo.
+flutter analyze --no-pub: nessun rilievo.
+flutter test --no-pub: 293 test superati, uno esistente escluso.
+Test dedicati: vecchie citazioni, tastiera, pannello destro, pagina corretta,
+riuso delle schede, persistenza e conservazione del documento in modifica.
+Verifica sull'API pubblica: pagina 2 corretta, PDF identico byte per byte,
+chiave obbligatoria, cache privata, pagina inesistente e fonte cancellata indisponibili.
+PDF sintetico SHA256: 499c17d2124c37c214ceccb9642773dfd529f02cc42063280b3b2e34ce6de985.
+Verifica nativa interrotta dall'utente con Escape; nessuna ulteriore automazione UI.
+Il rendering del viewer PDF nativo non è stato verificato in questa sessione.
+Nessuna build macOS prodotta.
+
+Rilascio
+API attiva: sorgente 89d4b6566dbb; servizi API e modello attivi.
+Windows 0.1.0+5 pubblicata nel canale firmato; 61.870.922 byte.
+SHA256 archivio: b0d2399b3dc30422f6977d484205da67d501e8222fa87d30b5d6d48dccff3aa7.
+Firma e corrispondenza fra manifesto pubblico e archivio locale verificate.
+Anche l'archivio scaricabile via HTTPS è stato verificato integralmente con SHA256.
+La finestra aperta non è stata riavviata: installare l'aggiornamento proposto dall'app.
+Rollback API precedente: /opt/paperagent/api-backups/paperagent_server.20261102T124928Z.
+Baseline prima delle modifiche UX: /opt/paperagent/api-backups/paperagent_server.20261102T121410Z.
+Manifesto Windows precedente conservato in paper_agent/dist/windows-b4.json.
+
+Evidenze locali
+paper_agent/build/ui-review/citations-desktop.png
+paper_agent/build/ui-review/citations-dark.png
+paper_agent/build/ui-review/citations-narrow.png
+paper_agent/build/ui-review/citations-large-text.png
+paper_agent/build/ui-review/source-panel.png
+paper_agent_server/evals/out/source-staged-canary.json
+paper_agent_server/evals/out/source-public-canary.json
+paper_agent_server/evals/out/windows-b5-verification.json
+paper_agent_server/evals/out/windows-b5-distribution.json
+paper_agent/dist/daylex-windows-0.1.0-b5.zip

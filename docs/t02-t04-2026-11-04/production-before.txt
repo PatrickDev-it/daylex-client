@@ -1,0 +1,2 @@
+corpus_sha 8e192a664c539bf2e3f570cb826a35dde5d621d9a7e994a94d037eec4af4287a
+health {'ok': True, 'model': 'qwen3.8-27b', 'version': '0.1.0', 'source': '5a5c09213bb3', 'llmBuild': 'b1-7fe450e', 'ctxPerSlot': 32768, 'protocolVersion': 1, 'inFlightRequests': 0, 'activeRuns': 0, 'generating': 0, 'queued': 0, 'slots': 4, 'legalSources': True, 'legalBuiltAt': '2026-11-01T23:02:52+00:00', 'languageBias': 106251, 'intentGate': 'enforce', 'webSearch': 'duckduckgo', 'documentReviewConfigured': True, 'intentModel': 'qwen3.8-27b', 'intentIsolated': False, 'readingWorkflow': True}

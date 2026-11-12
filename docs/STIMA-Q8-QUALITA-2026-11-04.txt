@@ -1,0 +1,83 @@
+DAYLEX — Q8, PRECISIONE MISTA E QUALITÀ SUI FLUSSI ATTUALI
+4 novembre 2026. Solo server dedicato; analisi, nessuna modifica ai pesi.
+
+AGGIORNAMENTO DEL VINCOLO UTENTE
+Le 12 ore erano un riferimento, non un limite rigido. Sono accettabili anche 16–24 ore.
+Prevale un miglioramento dimostrato sui casi d'uso aggiornati; il termine non giustifica tagliare le verifiche.
+Questa indicazione supera le soglie rigide alle ore 2/7/12 del precedente piano, che resta documentazione storica.
+API e llama-server possono essere temporaneamente spenti per dedicare tutta la GPU al lavoro.
+Non è stato avviato alcun esperimento o fermato il servizio.
+
+DIMENSIONI E UTILIZZO DEL Q8
+Qwen3.8-27B-Q8_0 pubblicato: circa 29 GB decimali, equivalenti a circa 27 GiB di soli pesi [S1].
+La memoria di esecuzione aggiunge cache del contesto, stato ricorrente e buffer; 29 GB di file non sono il consumo totale.
+Non entra interamente nella GPU da 16 GB; il server con circa 121,5 GiB RAM può ospitarlo con parte del calcolo su CPU.
+Questo lo rende candidato come riferimento di qualità e sorgente di calibrazione; la velocità resta da misurare.
+La quantizzazione mista finale ha una dimensione scelta dalla distribuzione dei bit, non dal formato iniziale Q8/BF16.
+
+Riferimenti e obiettivi:
+- Modello attuale: 10,935 GB di file; allocazione GPU osservata circa 13,37 GiB nella configurazione corrente.
+- Misto da 11,5 GB: circa 13,90 GiB di VRAM nella semplice estrapolazione descritta sotto.
+- Misto da 12,0 GB: circa 14,36 GiB di VRAM nella stessa estrapolazione.
+- Misto da 12,5 GB: circa 14,83 GiB; margine inferiore, candidato da qualificare con particolare attenzione.
+- File da 14,3 GB: circa 16,50 GiB nell'estrapolazione; richiede diversa collocazione dei tensori o modifica di contesto/concorrenza.
+Obiettivo iniziale: 11,5–12 GB di file, circa 14–14,4 GiB di VRAM stimata, conservando i quattro slot.
+Poiché la qualità prevale, confronterei anche un candidato da 13–14 GB con 1–2 slot o collocazione CPU selettiva, se entra in memoria.
+I quattro slot sono il riferimento del confronto, non un vincolo immutabile: maggiore qualità e minore capacità simultanea vanno riportate separatamente.
+Sono stime: assumono tutto l'incremento dei pesi sulla GPU e le altre allocazioni uguali alla baseline.
+Non sottraggo la vecchia API dal budget: confronto il consumo complessivo del NUOVO modello quando il servizio viene riavviato.
+Il picco effettivo va misurato; l'allocazione attuale non è una prova del picco massimo sotto ogni carico.
+
+COSA SI PUÒ OTTENERE
+Calibrare su italiano giuridico, citazioni, cifre, negazioni e dialoghi con strumenti può ridurre la perdita di capacità su quei dati.
+La precisione mista mantiene più bit nei tensori sensibili e comprime maggiormente quelli che tollerano meglio l'errore.
+Non esistono etichette affidabili di singoli neuroni “italiani” o “giuridici” da preservare automaticamente.
+La tecnica conserva capacità già presenti: non insegna nuove norme, nuove procedure o la semantica delle nuove API.
+Un Q8 migliore dell'attuale IQ3 su alcuni compiti non implica che un formato da 12 GB conserverà tutto quel vantaggio.
+L'artefatto UD corrente è già ottimizzato; una calibrazione locale può migliorarlo, pareggiarlo o peggiorarlo.
+Nessuna percentuale di guadagno è misurata in questa consegna.
+
+COME PUNTEREI A UN MIGLIORAMENTO SOSTANZIALE
+1. Confrontare IQ3 attuale e Q8 sullo stesso input, con identici prompt, strumenti, fonti e impostazioni di generazione.
+2. Ripetere i casi problematici con evidenze corrette controllate: separare errore del recupero, errore del modello ed errore di procedura.
+3. Se Q8 risolve difetti dell'IQ3, calibrare la compressione per conservare proprio quel vantaggio, usando dati di sviluppo separati.
+4. Se entrambi falliscono perché manca la fonte, intervenire sulla RAG; se falliscono con fonti corrette, valutare dati, strumenti o adattamento.
+5. Per l'artefatto finale preferire BF16→precisione mista: evita il primo arrotondamento già avvenuto nel Q8.
+Q8→misto è un'alternativa pratica con minore download, ma comporta una seconda quantizzazione; non è equivalente alla sorgente BF16 [S2].
+Il Q8 occupa circa 29 GB, il BF16 GGUF circa 54,7 GB: entrambi compatibili nominalmente con la RAM del server, da gestire sequenzialmente.
+Usare lo spazio temporaneo RAM già verificato per BF16; non fare affidamento su workstation, Mac o secondo SSD non verificato.
+Conservare un candidato per volta sul disco; il margine osservato di circa 50,9 GB non consente sorgenti e molte varianti contemporanee.
+
+ALLINEAMENTO ALLE FUNZIONI DAYLEX ATTUALI
+Dati di calibrazione e prove devono usare gli schemi degli strumenti realmente rilasciati, con revisioni e hash fissati.
+Includere: ricerca nei fascicoli, recupero normativo, vigenza, adempimenti, citazioni risolvibili, redazione/modifica, revisione e gestione degli errori.
+Misurare anche azioni effettivamente applicate e postcondizioni; risposta fluida, ricevuta e citazione presente non provano correttezza.
+32 aree e 16 settori mantengono uguale importanza; bilanciamento dei token oltre al numero di esempi, senza selezionare le sole materie facili.
+Per calibrazione: base 36.864 token, ampliabile per multipli bilanciati fino a 147.456 nel primo ciclo se i tempi misurati lo consentono.
+Per confronto finale: insieme distinto, con obiettivo iniziale 384 compiti, 12 per area e 24 per settore sugli stessi casi a doppia etichetta.
+Sono conteggi di progetto, non casi già preparati o revisionati da professionisti.
+Le novità normative rimangono aggiornamenti delle fonti/versioni RAG. L'allineamento alle nuove funzioni non equivale a sapere tutto il diritto vigente.
+La revisione professionale resta successiva, secondo l'indicazione già ricevuta.
+
+PRIMO CICLO INDICATIVO: 16–24 ORE
+Preparazione e acquisizione: 2–4 ore; confronto diagnostico Q8/IQ3: 2–4 ore; calibrazione: 4–8 ore.
+Quantizzazione: 1–3 ore; confronto finale e ripristino: 4–6 ore. Alcune attività preparatorie si sovrappongono.
+Le fasce non garantiscono di stare sempre entro 24 ore: l'inviluppo sequenziale è 13–25 ore e la rete può ampliarlo.
+Profilare prima pochi blocchi e aggiornare la previsione. Nessun abbandono automatico soltanto perché scadono le 12 ore.
+La qualità prevale sul termine indicativo; se occorre più lavoro, riportare il motivo e la nuova previsione.
+SFT completa e RL non sono implicitamente compresi nel ciclo di quantizzazione.
+
+CRITERIO PROPOSTO PER “NETTAMENTE SUPERIORE”
+Obiettivo sperimentale: almeno 20% di riduzione RELATIVA dei compiti falliti rispetto alla baseline, senza nuove regressioni critiche.
+Esempio puramente illustrativo: errori dal 20% al 16% significano -20% relativo, non venti punti percentuali.
+Confronto per famiglia e per area/settore, intervalli di incertezza e casi indipendenti: non accettare un punto percentuale fortunato.
+Conservare la configurazione a quattro slot nel confronto principale; eventuali compromessi di latenza/concorrenza devono essere espliciti.
+La soglia è una proposta decisionale, non un beneficio atteso già dimostrato o una certificazione professionale.
+Se la quantizzazione non raggiunge il vantaggio, mantenere il modello attuale e indirizzare il lavoro sul difetto diagnosticato.
+
+FONTI E PROVENIENZA
+[S1] https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/blob/main/Qwen3.8-27B-Q8_0.gguf
+[S2] https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md
+[S3] https://github.com/ggml-org/llama.cpp/blob/master/tools/imatrix/README.md
+Baseline hardware e modello: docs/training-compressione-2026-11-04/evidenze.json e solo-server-12h.json.
+Calcoli di estrapolazione e nuova preferenza temporale: docs/training-compressione-2026-11-04/q8-qualita.json.

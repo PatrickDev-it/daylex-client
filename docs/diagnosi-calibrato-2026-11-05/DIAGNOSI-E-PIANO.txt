@@ -1,0 +1,193 @@
+DAYLEX — DIAGNOSI DEL CALIBRATO E PIANO DI MIGLIORAMENTO SUL DEDICATO
+5 novembre 2026. RFC032. Analisi successiva all'esperimento concluso RFC031; nessun risultato riscritto.
+
+CONCLUSIONE OPERATIVA
+Il peggioramento del calibrato non è spiegato dai timeout iniziali delle API: non ne ha avuti.
+Il problema osservato riguarda soprattutto azioni non eseguite, controlli delle fonti non risolti e fedeltà delle risposte.
+La ricetta del candidato ha modificato famiglia e distribuzione della precisione, oltre al corpus di calibrazione.
+Il confronto svolto non isola questi fattori: attribuire tutto alla calibrazione italiana sarebbe scorretto.
+La prima opportunità concreta è verificare l'esecuzione delle azioni; la seconda è scegliere la quantizzazione tramite misure separate.
+Riquantizzare il Q3 già compresso non è il percorso consigliato per aumentarne la qualità.
+
+1. RISULTATI E SEPARAZIONE DELLE CAUSE OSSERVATE
+Categoria esclusiva sul confronto completo          Originale Q3    Calibrato
+Compiti riusciti                                     336/384         304/384
+Azione richiesta non eseguita                         10              33
+Blocco dopo tentativi di verifica/riparazione           6              12
+Altri errori di contenuto o integrità                  32              35
+Eccezioni del client/trasporto                          0               0
+Le differenze delle tre categorie di errore sono +23,+6,+3: insieme spiegano contabilmente i32 fallimenti aggiuntivi.
+È una classificazione dei sintomi; non una stima causale dell'effetto di ogni componente del modello.
+Fra le54 regressioni individuali:29 mancate azioni,9 blocchi di verifica,16 altri errori;22 altri casi migliorano.
+Le33 mancate azioni includono rifiuti/chiarimenti e dichiarazioni di lavoro eseguito: non sono33 allucinazioni equivalenti.
+29 partono senza documento;4 riguardano un documento esistente.27 terminano dopo un passo,6 dopo due.
+
+Classificazione iniziale nelle API, registri separati dal pilota e dal primo Q8 interrotto:
+- Q3:384 decisioni,383 ammesse e1 rifiuto di pertinenza;tempo massimo4569ms.
+- Calibrato:384 decisioni tutte ammesse;tempo massimo4999ms;zero indisponibilità e zero timeout25s.
+- Q8 ripetuto:96 decisioni;32 indisponibilità tra25001 e25004ms, tutte negli adempimenti.
+La soglia è in scope.py:134 e comprende l'attesa del pianificatore e l'esecuzione della classificazione.
+Il messaggio di indisponibilità raggruppa anche altre eccezioni: non basta il solo testo per diagnosticare un timeout.
+Nel Q8 la convergenza dei32 tempi sulla soglia e il registro confermano il vincolo temporale.
+Il motore HTTP degli adempimenti ha risposto correttamente: il blocco avviene prima del lavoro dell'agente.
+Il calibrato non mostra questo fenomeno: aumentargli il timeout iniziale non correggerebbe gli80 fallimenti osservati.
+
+2. IL Q8 NON È DIMOSTRATO INFERIORE COME MODELLO DI PARTENZA
+Stessi96 casi:Q3 71/96;calibrato59/96;Q8 49/96. Questo resta il risultato ufficiale del sistema completo.
+Sugli stessi64 casi di creazione e lettura delle evidenze:Q3 43/64;calibrato37/64;Q8 49/64.
+Nel flusso evidenze:Q3 11/32;calibrato6/32;Q8 18/32. Creazione:32/32,31/32,31/32.
+Il sottoinsieme64 è diagnostico, selezionato per flusso uguale per tutti:non sostituisce la graduatoria96.
+Non possiamo attribuire al Q8 una capacità sugli adempimenti che il timeout ha impedito di osservare.
+Tempi mediani96,fallimenti compresi:19,545s/21,43s/93,305s;Q8 usa32livelli GPU e il restoCPU.
+La conclusione è:Q3 più adatto alla configurazione API attuale;Q8 ancora utile come sorgente meno compressa.
+
+3. DIFETTO DEI CONTROLLI RIPRODOTTO SENZA INFERENZA
+Esempio candidato responsabilita-extract:risponde «Scheda creata»,ma tools=[],document=null.
+Il registro riporta un solo passo e outcome=done. Non è una richiesta scaduta o una modifica persa dal client.
+finish_note in checks.py ritorna subito se non ci sono scritture: non verifica una creazione mai avvenuta.
+claim_problems in critique.py lega no_edit a un documento già presente;la regex non comprende tutte le formulazioni di creazione.
+Il controllo claims è eseguito al massimo una volta;dopo una riparazione può lasciare passare un'affermazione ancora non vera.
+Riesecuzione delle funzioni pure sul server:0/33 segnalazioni da finish_note;3/33 da claim_problems.
+Il controllo positivo «Ho corretto il documento» senza chiamate e con documento esistente viene rilevato.
+Questa prova dimostra una lacuna di verifica,non che basta aggiungere una regex per risolvere i33 casi.
+Correzione proposta:derivare lo stato di completamento da incarico autorizzato, ricevute e stato finale del documento.
+Un riepilogo non può attestare una modifica senza ricevuta;un chiarimento legittimo resta possibile e distinto dal completamento.
+Se la postcondizione manca:una riparazione limitata entro l'incarico,poi esito esplicito di mancata esecuzione.
+Confermare anche le frasi «già corretto» confrontandole con lo stato effettivo;mai autorizzare modifiche da testo negli allegati.
+
+4. BLOCCHI DELLE FONTI E LIMITI DEL VERIFICATORE
+I12 blocchi del calibrato arrivano dal percorso FollowUp esaurito,non dal timeout iniziale.
+In10 di questi12 casi i controlli sul contenuto finale passano:falliscono no_errors e completed.
+Esempio concorrenza-review:sostituzione eseguita,poi due richieste di verifica e messaggio d'errore finale.
+Non è ancora dimostrato se ogni blocco sia una corretta tutela o un falso positivo:le note interne di ogni tentativo non sono conservate.
+Occorre registrare motivo del controllo,identità dell'affermazione,fonte,intervallo,data e tentativo,su soli casi sintetici/pubblici.
+Non disabilitare il controllo delle fonti per aumentare il punteggio;correggere separatamente i falsi positivi dimostrati.
+Alcuni errori di grounding dipendono dalla frase letterale:apici tipografici,punto finale,parafrasi o scelta del fatto di settore.
+Il test chiede esplicitamente una frase esatta;il risultato congelato è valido per questo compito e non va corretto a posteriori.
+Nel nuovo benchmark distinguere fedeltà letterale,correttezza del fatto,integrità della citazione e qualificazione giuridica.
+Gold professionale attuale:zero.32aree/16settori hanno parità numerica marginale,non copertura dei512 incroci né di tutto il diritto.
+Le prove di vigenza/adempimenti sono controlli processuali comuni,c.p.c.183/641,non32 verifiche specialistiche indipendenti.
+
+5. PROVENIENZA E FAMIGLIA:NON SONO DUE PRODUTTORI DIVERSI
+Q3 eQ8 sono entrambi quantizzati/pubblicati da Unsloth,base Qwen/Qwen3.8-27B.
+Revisione comune:4ca720788d1e01f1bff70c033e0d0028fd02e502;SHA dei file verificati.
+Architettura GGUF qwen35,forme dei tensori,tokenizer e modello di conversazione coincidono.
+Q3 originale:UD-IQ3_XXS,10.934.860.704byte;360tensoriF32 e506quantizzati distribuiti su14tipi.
+Comprende IQ1/IQ2/IQ3/IQ4 e Q2/Q3/Q4/Q5/Q6/Q8:il nomeQ3 non significa3bit uniformi in tutti i pesi.
+Q8_0:29.047.086.048byte;506tensoriQ8_0 e360F32;non è una versione di un'altra famiglia di reti.
+Calibrato:14.622.018.592byte;Q3_K_M con overrideQ5/Q6/Q8;396/866 tipi diversi rispetto all'originale.
+Esempio:blk.63.attn_q passa daIQ4_XS aQ3_K,mentre output passaQ4_K→Q6_K ed embeddingQ2_K→Q5_K.
+Quindi un file maggiore può spendere più memoria in alcuni tensori e ridurre precisione in altri rilevanti.
+I metadati indicano1251chunks per l'originale,45 nelQ8 e36 nella calibrazione Daylex;non conosciamo da questi numeri la lunghezza di ciascun chunk upstream.
+La nostra calibrazione ha73728token,36blocchi2048,65articoli distinti e5strumenti rappresentati.
+Ogni area compare in un solo modo operativo;uguali token per area non equivalgono a uguale copertura dei12 flussi.
+Fonti aggiunte come riempimento dopo la conversazione e contesti brevi sono ipotesi di disallineamento da verificare.
+Unsloth dichiara selezione dei livelli e corpus eterogeneo multilingue/agentico;questo non prova da solo la causa del vantaggio locale.
+Il campo general.quantized_by del candidato è ereditato dalQ8:la riquantizzazione del candidato è stata eseguita localmente da Daylex.
+Non abbiamo svolto SFT,LoRA,RL o insegnato nuove norme con la sola imatrix.
+
+6. CALIBRARE Q3 O Q5 COME SORGENTE?
+Calcolare statistiche sulQ3 è possibile;non ripristina le informazioni eliminate dalla prima compressione.
+Nel runtime verificato,un tensore destinato allo stesso tipo viene copiato:una nuova imatrix non lo modifica automaticamente.
+Convertirlo a un altro tipo o dequantizzarlo e ricomprimerlo aggiunge approssimazioni;non equivale a ripartire dai pesi originali.
+Percorso raccomandato:conservareQ3 come riferimento operativo e usareQ8,oBF16 se sostenibile,come sorgente della nuova ricetta.
+Se vinceQ5 come servizio,verticalizzare il checkpoint sorgente e produrre ilQ5 finale;non usareQ5 come master solo perché inferisce più rapidamente.
+Una QLoRA su pesi quantizzati di un backend di training è un processo diverso dal ricalibrare un GGUF già compresso.
+Non promettere un training27B su16GB:prima prova supporto architettura,memoria,offload e50passi misurati.
+
+7. CONFRONTO ESTESO AUTORIZZATO
+Modelli della stessa revisione,nessuna selezione in base ai primi risultati:
+- Riferimento produzione:UD-IQ3_XXS già disponibile.
+- Q4 compatto:UD-IQ4_XS,14.252.845.984byte.
+- Q4 alternativo:UD-Q4_K_M,16.464.440.224byte;per misurare anche la differenza di ricetta nella stessa fascia.
+- Q5:UD-Q5_K_M,19.771.509.664byte.
+- Q6:UD-Q6_K,21.983.677.344byte.
+- Fascia intermedia superiore:UD-Q6_K_L,24.193.919.904byte.
+- Riferimento meno compresso:Q8_0 già disponibile;calibrato respinto conservato come controllo diagnostico.
+Non esiste un tipoQ7 nativo nel runtime né un fileQ7 nella revisione:Q6_K_L non sarà rinominatoQ7.
+Dimensione file/parametri memorizzati (include metadati,allineamento e tensori ausiliari/MTP):
+baseline: 10.935GB; 3.2019bit/parametro su file.
+candidate: 14.622GB; 4.2816bit/parametro su file.
+q8: 29.047GB; 8.5055bit/parametro su file.
+Qwen3.8-27B-UD-IQ4_XS: 14.253GB; 4.1735bit/parametro su file.
+Qwen3.8-27B-UD-Q4_K_M: 16.464GB; 4.8211bit/parametro su file.
+Qwen3.8-27B-UD-Q5_K_M: 19.772GB; 5.7895bit/parametro su file.
+Qwen3.8-27B-UD-Q6_K: 21.984GB; 6.4372bit/parametro su file.
+Qwen3.8-27B-UD-Q6_K_L: 24.194GB; 7.0844bit/parametro su file.
+Questi rapporti non sono la sola precisione dei pesi attivi;non trattare il suffisso commerciale come un numero esatto.
+Verificati su tutte le8varianti866tensori,stesse forme,architettura,tokenizer e modello di conversazione.
+I cinque nuovi file sono scaricati e collocati sulla primaSSD;SHA256 verificato durante copia e riletto sulla destinazione.
+Un confronto fra questi artefatti sceglie il prodotto operativo migliore;non isola causalmente il solo numero di bit.
+Non riquantizzare daQ8 tutti i livelli per questa prima graduatoria:confronterebbe ricette locali con ilQ3 upstream già ottimizzato.
+
+8. DISEGNO DI MISURA E PARITÀ
+A.Preselezione192 casi identici:6/area,12/settore,16per ciascuno dei12flussi;selezione deterministica prima delle inferenze.
+La matrice copre tutte le aree e tutti i flussi globalmente,non ogni incrocio area/flusso;il confronto completo successivo lo fa.
+B.Componenti:classificazione,scelta strumenti e risposta su contesto identico,con tempi separati e un limite comune esplicito.
+I limiti diagnostici più larghi sono applicati a tutte le varianti e non sostituiscono i risultati delle API con soglie originali.
+C.Finalisti eQ3:384 casi completi;nuovo campione indipendente prima della promozione,dato cheRFC031 è ormai un insieme di regressione noto.
+D.Tre semi abbinati per i finalisti e ordine controbilanciato;distinguere risultati stabili da oscillazioni di campionamento.
+E.Carico1/2/4 utenti,contesto32768 per utente dove sostenibile,stesso limite hardware e margini di memoria dichiarati.
+Misure:riuscita compito,regressioni critiche,azioni vere,citazioni,omissioni,timeout,coda,prefill,generazione,riparazioni,p50/p95,RAM/VRAM.
+Non chiamare velocità del modello la latenza di una risposta di rifiuto a25s;pubblicare tempi per esito e flusso.
+Non eleggere il migliore con una media arbitraria:costruire frontiera qualità/latenza e scartare regressioni critiche/per area/per settore.
+Obiettivo per il confronto storico384:almeno346superati,cioè non oltre38fallimenti,più tutti i criteri di sicurezza.
+Il nuovo campione usa la riduzione relativa dei fallimenti rispetto al proprioQ3,non un obiettivo ricavato dopo i risultati.
+
+9. MEMORIA,SSD E ISOLAMENTO
+Hardware dedicato:RTX5060Ti16GB,Ryzen5900X12core/24thread,RAM circa128GB.
+Verificato:entrambi i dischi CT500P3PSSD8;nvme0n1 PCIe8GT/s×4,nvme1n1 PCIe8GT/s×1.
+Il volume veloce ènvme0n1p3 montato su/.Destinazione definitiva prevista:/srv/paperagent/experiments/qseries-20261105.
+I cinque nuovi file occupano96.666.393.120byte;originale,Q8 ecalibrato sono già sul primo volume.
+Richiesti almeno117GB liberi prima di copiare tutti i nuovi file,con riserva20GB;controllare anche i picchi temporanei.
+La seconda SSD è appoggio temporaneo;la sessione esterna vi sta migrando datiTTS.Non modificarne né cancellarne i dati.
+Non misurare latenze mentre è in corso la migrazione:la concorrenzaI/O falserebbe il confronto.
+Il runtime supporta load-mode mmap+mlock;il limite attuale MEMLOCK del servizio produzione è8MiB.
+Per laboratorio predisporre limiteMEMLOCK sufficiente,MemoryMax80GiB e limite swap del solo servizio,senza modifiche globali.
+Confrontare mmap+mlock con caricamento attuale su prove controllate;verificare VmLck/faults e non assumere che la richiesta sia rispettata.
+Caricare un modello alla volta;massimizzare livelliGPU entroVRAM con almeno1GiB di riserva e contesto invariato.
+Q5/Q6/fascia superiore richiedono CPU+RAM su questaGPU:il NVMe veloce riduce caricamento e pagefault,non sostituisce bandaRAM/VRAM.
+Non tenere tutti i pesi residenti contemporaneamente,non ridurre silenziosamente il contesto per farli entrare.
+Misurare caricamento freddo e richieste calde separatamente;non svuotare globalmente la cache del sistema.
+API attiva durante download/preparazione;fermata solo nella finestra di test con guardia di ripristino,config originali intatti.
+
+10. PIANO PER IL MIGLIORAMENTO REALE DOPO LA SELEZIONE
+Fase1:ricevute e postcondizioni delle azioni;telemetria causale delle verifiche;test puri e regressioni sintetiche,poiA/B sulQ3.
+Fase2:classificazione compatta,contesto non ridondante,budget coda/esecuzione separati;nessun bypass delle autorizzazioni o delle fonti.
+Fase3:RAG con identità/versione/intervalli e citazione verificabile;quote uguali perarea/settore;misurareRecall20 e lacune normative.
+Il precedenteRecall20 è83,33% controobiettivo95%:la quantizzazione non aggiunge le fonti mancanti.
+Fase4:ablation della quantizzazione aAPI fissa:stessa sorgente e distribuzione tipi,prima matrice generica,poi italiana.
+Usare il tensor schedule del vincitore come controllo e misurare la sensibilità dei gruppi su tutti i domini,non solo su quelli facili.
+Calibrazione proposta:384conversazioni,12flussi×32aree,settori ruotati24ciascuno,più32blocchi generali separati.
+A2048token/blocco sono851968token:circa4h45 di sola imatrix per estrapolazione dai24m40 precedenti;stima da confermare.
+Servono contesti lunghi rappresentativi:aggiungerli con quote paritarie e ricalcolare il costo,non tagliarli per convenienza.
+Fase5:solo se restano errori comportamentali e il pilota memoria passa,SFT/LoRA con traiettorie validate e dati pubblici/sintetici separati.
+Non iniziareRL prima di un verificatore che separi successo reale,rifiuto,timeout e aggiramento del controllo.
+Nuovo training e ogni ricetta si valutano su dati separati;mai insegnare al candidato le risposte dei casi di promozione.
+
+11. TEMPI E STATO
+Diagnosi completata sui dati disponibili;la quota causale ricetta/calibrazione richiede le prove controllate sopra.
+La sistemazioneSSD è completata;il confronto esteso è predisposto,non esistono ancora punteggiQ4/Q5/Q6 pubblicabili.
+Congelati comparativo/benchmark-plan.json e192casi SHAe339170e15cc8e9ff76adc90e0881891f97c0ed71edf37f1a0e79a128812ec44.
+Trasferimento deploy/qseries_place.py:primaNVMe verificata,lock contro download simultaneo,SHAprima/dopo,originali conservati.
+Sei test di filesystem sul dedicato superati;Ruff pulito.Per partire manca il collaudo del controllore isolato e del profilo memoria.
+Tutti i nuovi modelli sono in /srv/paperagent/experiments/qseries-20261105 sul primoNVMe;originaleQ3/Q8 sono già sullo stesso volume.
+Residuo dopo copia160226758656byte,circa149,22GiB;copie temporanee sulla secondaSSD conservate.
+API originale mai fermata durante questa preparazione;nessun test comparativo né adattamento nuovo già avviato.
+Verifica indipendente finale:2026-11-05T12:15:37.727049+00:00;14controlli superati,7hash integrali ricalcolati sul dedicato.
+APIpubbliche tools/schema200,modello originale confermato,corpus invariato,download e copia terminati senza servizi residui.
+Riferimenti misurati:384Q3≈3h11,384calibrato≈3h36,96Q8≈2h46,inclusi i fallimenti.
+Preselezione di sette varianti inclusoQ8,più componenti e conferma finalisti:ordine di grandezza24–48h;repliche/campione nuovo possono portare36–72h.
+Sono stime,non tempi garantiti;aggiornare con il primo gruppo bilanciato completato sul profilo di memoria definitivo.
+Non promettere qualità superiore:la si adotta soltanto se misurata,con ripristino e prove operative superati.
+
+PROVE LOCALI E FONTI PRIMARIE
+diagnosis.json:conteggi,casi,hash e selezione192;model-header-audit.json:tipi effettivi e metadati dei treGGUF.
+replay-claim-checks.json e replay_claim_checks.py:riproduzione dei controlli senza esecuzione del modello sulserver.
+paperagent-q8-api.log,runs.jsonl,quantize.log,calibration-v2-manifest.json:registri e provenienze conservati.
+Codice locale:scope.py134–154;checks.py563–579;critique.py423–459;hooks.py216–232;runs.py390–405.
+Repository e revisione:https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/tree/4ca720788d1e01f1bff70c033e0d0028fd02e502
+Metodo upstream:https://unsloth.ai/docs/basics/dynamic-3.0-ggufs
+Riquantizzazione:https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/quantize.cpp
+Copia dei tensori invariati:src/llama-quant.cpp1202–1234,commit7fe450e19305b828c199d602c23a8337aaa1f03b,letto sulserver.
+Raccomandazioni runtime:https://unsloth.ai/docs/models/qwen3.8;le nostre misure prevalgono sulle promesse dei produttori.

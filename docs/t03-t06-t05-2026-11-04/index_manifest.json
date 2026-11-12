@@ -1,0 +1,64 @@
+{
+  "release_id": "03e7ae31b200075a174522d7d1081bb4e4b1087b87f641024c63fa7b48fe1b0c",
+  "models": {
+    "embedding": {
+      "repository": "intfloat/multilingual-e5-small",
+      "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+      "license": "mit",
+      "files": {
+        "model.onnx": {
+          "sha256": "ca456c06b3a9505ddfd9131408916dd79290368331e7d76bb621f1cba6bc8665",
+          "bytes": 470268510,
+          "remote": "onnx/model.onnx"
+        },
+        "tokenizer.json": {
+          "sha256": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39",
+          "bytes": 17082730,
+          "remote": "tokenizer.json"
+        },
+        "config.json": {
+          "sha256": "69137736cab8b8903a07fe8afaafdda25aac55415a12a55d1bffa9f581abf959",
+          "bytes": 655,
+          "remote": "config.json"
+        },
+        "modelcard.txt": {
+          "sha256": "0038de97aee16258cecbad7ffda4b4febd6953e747a00e0ddbc8e6ed241e9c1c",
+          "bytes": 497538,
+          "remote": "README.md"
+        }
+      }
+    },
+    "reranker": {
+      "repository": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "revision": "1427fd652930e4ba29e8149678df786c240d8825",
+      "license": "apache-2.0",
+      "files": {
+        "model.onnx": {
+          "sha256": "6c2513767fb63d008a4377bef7a7a3555433d9436342bb53e35a3a72ffc52d4b",
+          "bytes": 118620016,
+          "remote": "onnx/model_quint8_avx2.onnx"
+        },
+        "tokenizer.json": {
+          "sha256": "62c24cdc13d4c9952d63718d6c9fa4c287974249e16b7ade6d5a85e7bbb75626",
+          "bytes": 17082660,
+          "remote": "tokenizer.json"
+        },
+        "config.json": {
+          "sha256": "cc2cfe51aa3fd759d21d21acf5dfd6994aa67a3c9210636d22e143699d336c77",
+          "bytes": 891,
+          "remote": "config.json"
+        },
+        "modelcard.txt": {
+          "sha256": "474736a65d6393a060119a8dc304563af67af4d8d86ccfee4a05dd0df107fc11",
+          "bytes": 2278,
+          "remote": "README.md"
+        }
+      }
+    }
+  },
+  "files": {
+    "vectors.npy": "18099e50fe43951a23c444c372e28b8162651c253d576f0a7a670b2ceb936eb5",
+    "records.json": "d33396912fe29fef3fd45c2a4ec1071355c5dcb2f7fa03bd05c6383cf44f529b"
+  },
+  "chunks": 41583
+}

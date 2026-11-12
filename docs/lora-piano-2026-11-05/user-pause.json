@@ -1,0 +1,36 @@
+{
+  "requested_at": 1793890508.2606676,
+  "reason": "User sets quantization comparison aside; requests fine-tuning, LoRA and activation-control planning.",
+  "status": "paused_by_user",
+  "automatic_resume": false,
+  "partial_variants_not_ranked": true,
+  "completed_at": 1793890509.212991,
+  "production_stays_off": true,
+  "temporary_protection_removed": true,
+  "variants": {
+    "original-iq3": {
+      "n": 192,
+      "unique": 192,
+      "passed": 168,
+      "raw_sha256": "298cd22e2454b5146657bd4a9d9f47c967fbbdb7e5d7902bd9b527fa9a1441b2",
+      "incomplete_tail": false,
+      "complete_suite": true
+    },
+    "ud-iq4_xs": {
+      "n": 46,
+      "unique": 46,
+      "passed": 38,
+      "raw_sha256": "f7b4ff8a90a9db916d32061f625ceafd63f86d1fc47b854196b0b7cfb48eb49c",
+      "incomplete_tail": false,
+      "complete_suite": false
+    }
+  },
+  "restoration": {
+    "time": 1793890509.124064,
+    "health": {
+      "production_held_off": true
+    },
+    "config_drift": [],
+    "production_held_off": true
+  }
+}

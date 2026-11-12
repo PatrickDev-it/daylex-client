@@ -1,0 +1,169 @@
+VALUTAZIONE DEL BRAINSTORMING SULL'ARCHITETTURA DAYLEX
+5 novembre 2026 — valutazione documentale e del codice, senza nuove prove sul server
+
+Il brainstorming contiene principi utili, ma non costituisce una configurazione pronta per Daylex. Diverse funzioni sono già implementate; alcune raccomandazioni contraddicono le misure raccolte o presentano come garantiti risultati che non lo sono.
+Non abbiamo elementi per dichiarare l'architettura interamente massimizzata. Abbiamo una base tecnica strutturata e limiti esplicitamente misurati, sui quali concentrare il prossimo investimento.
+
+PERIMETRO E FORZA DELLE EVIDENZE
+Sono stati confrontati Sinapsi, sorgenti mirati, risultati archiviati T03/T05/T06, diagnosi Q3 e collaudo memoria delle quantizzazioni. La lettura riguarda i componenti pertinenti: non è una certificazione di ogni riga dell'intero prodotto.
+Sinapsi ha restituito anche risultati deboli/parziali; le relazioni non indicizzate non sono state interpretate come assenza di collegamenti. Le conclusioni sul comportamento sono state confrontate con i sorgenti.
+Le misure riportate sono storiche del 4–5 novembre, non nuove verifiche dell'ambiente attivo. Nessun SSH, training, inferenza, download di pesi o modifica del server in questa valutazione.
+Produzione deliberatamente spenta; confronto quantizzazioni sospeso su richiesta. Il rapporto non autorizza la loro riattivazione. Calcolo futuro esclusivamente sul dedicato, senza cloud, servizi a pagamento o documenti riservati per addestramento.
+
+1. COSA ABBIAMO GIÀ, E DOVE FINISCE LA GARANZIA
+
+Ricerca ibrida: PRESENTE.
+retrieval.py centralizza candidati, identità, versione, perimetro, fusione RRF, riordinamento e ripiego esplicito in caso di errore. legal/retrieval.py applica versione normativa e filtri prima di ammettere i risultati.
+Il servizio ONNX lavora sulla CPU con multilingual-e5-small e mmarco-mMiniLMv2-L12-H384-v1; non serve introdurre questi componenti da zero. L'indice registrato contiene 41.583 segmenti.
+Limite: il profilo normativo selezionato è dense; l'ibrido è disponibile, non significa che ogni richiesta usi simultaneamente tutti gli stadi. La giurisprudenza resta sulla ricerca lessicale nel rilascio esaminato.
+
+Vigenza e adempimenti: PRESENTI, COPERTURA PARZIALE.
+legal/temporal.py:121 risolve la versione richiesta senza sostituire automaticamente una data sconosciuta con il testo corrente. Distingue versione del testo e applicabilità al caso.
+legal/obligations.py:81 calcola su fatti e regole dichiarati. Verifica fonte, versione e citazione; restituisce calculated_conditional oppure blocked.
+Limiti espliciti nel codice: paragraph_verified=false, entailment_verified=false, legal_qualification=false; una ricevuta dichiarata non dimostra esecuzione. L'importo del termine è positivo e i calendari disponibili sono circoscritti: non equivale a un motore universale dei termini, anche a ritroso, per ogni procedimento.
+Corpus registrato: 122 atti, 21.064 articoli, 5.099 pronunce. Le osservazioni storiche sono 23, relative a 11 articoli di 8 atti. Questa è una lacuna di copertura sostanziale, non risolvibile cambiando quantizzazione.
+
+Provenienza e citazioni: PRESENTI.
+EvidencePack lega fonte, testo e intervallo; cite estrae il passaggio dalla fonte. Sono già disponibili versioni, impronte e controlli delle citazioni.
+Limite: verificare che un periodo esista non dimostra che sostenga la conclusione, né che la norma sia applicabile ai fatti. La corrispondenza al comma e all'originale binario non è sempre qualificata.
+
+Produzione strutturata: PRESENTE.
+llm.py:221 invia JSON Schema. Le guide per attività esistono in playbooks.py.
+Limite: una struttura valida non assicura scelta corretta dello strumento, valori corretti, autorizzazione, completezza dell'atto o successo della scrittura. Non emerge una banca dinamica di esempi stilistici nei componenti esaminati.
+
+Controlli e correzioni: PRESENTI, NON COMPLETI.
+hooks.py integra verifiche e tentativi limitati di riparazione; critique.py confronta dichiarazioni di modifica e operazioni effettive.
+Limite puntuale: checks.finish_note termina quando non esistono scritture; critique.claim_problems controlla no_edit quando rileva una dichiarazione affermativa e un documento preesistente. Queste funzioni, da sole, non sono una postcondizione generale di completamento.
+semantic_audit.py osserva al massimo tre affermazioni; config.py imposta modalità off, con shadow opzionale. Non è un verificatore semantico qualificato che blocca ogni errore giuridico. La causa specifica dei quattro blocchi Q3 resta da ricostruire.
+
+Infrastruttura e gestione: BASI VERIFICATE, OTTIMO GLOBALE NON DIMOSTRATO.
+Rilascio e indici versionati, impronte, servizio di recupero isolato sulla CPU, limiti di risorse e ripiego dichiarato sono elementi concreti di pulizia. Il blocco persistente della produzione ha un proprietario condiviso in deploy/production_hold.py.
+I collaudi memoria/ripristino e le prove API sono archiviati. Non dimostrano stabilità con più utenti, contesti lunghi effettivi, espansione del corpus o ogni possibile carico. Non emerge una ragione misurata per sostituire l'orchestratore con LangGraph o migrare subito a Neo4j/Qdrant.
+
+2. LE MISURE CHE IMPEDISCONO DI DIRE “ABBIAMO MASSIMIZZATO”
+
+Recupero normativo, insieme di 132 quesiti con bersaglio noto:
+Profilo                Recall@8     MRR@8      nDCG@8    Recall@20
+BM25 precedente          45,45%      0,2893     0,3293       n.m.
+BM25 neutro              43,18%      0,2829     0,3198      57,58%
+Dense                    70,45%      0,4856     0,5388      83,33%
+RRF                      65,91%      0,4129     0,4726      78,79%
+Rerank                   72,73%      0,4659     0,5292      81,06%
+
+Recall@20 dense è sotto l'obiettivo del 95%; 22 quesiti hanno recupero nullo nei primi 20 risultati. Le quattro regressioni rispetto al vecchio BM25 sono cp-62bis, cp-624, cp-314 e prof-elementi-truffa; RRF le recupera tutte nei primi 8. Questo giustifica studiare la selezione del percorso di ricerca, non attivare RRF indiscriminatamente: nella media già misurata è peggiore di dense.
+Il riordinamento migliora Recall@8 ma perde su altre metriche e costa più tempo. “Aggiungere sempre il reranker” non è una conclusione sostenuta dai nostri risultati.
+Ottimizzazione già ottenuta: 132 ordinamenti dense invariati, zero ripieghi, p50 30,86 ms e p95 41,57 ms del fornitore di recupero. Sono tempi del recupero, non del modello o della risposta completa.
+Limiti del campione: insieme già usato per selezionare il profilo, 47 categorie non coincidenti con le 32 aree e 16 settori, 39 casi senza bersaglio esclusi dal calcolo, revisione professionale assente. Non è un test indipendente di competenza giuridica.
+
+Q3, confronto agentico sospeso:
+192 casi unici, 168 superati; sei casi per area e dodici per settore. È conformità tecnica, non “87,5% di accuratezza giuridica”.
+I 24 insuccessi comprendono 11 riproduzioni con parole corrette ma punto finale mancante, 2 parafrasi, 2 selezioni del fatto secondario, 5 rifiuti di creare una scheda tecnica e 4 blocchi del verificatore. Nessuna eccezione di trasporto.
+Undici errori di letteralità non sono prova di undici ragionamenti giuridici sbagliati; non vanno però cancellati dal risultato ufficiale. I blocchi dopo una scrittura non sono automaticamente falsi positivi.
+Nel precedente esperimento il Q8 aveva 32 timeout dell'intento a 25 secondi; il calibrato non aveva quei timeout. La lentezza del Q8 non spiega da sola la regressione del calibrato. Nessuno di questi dati consente di proclamare il Q3 intrinsecamente superiore al Q8 in ogni compito.
+
+Hardware, prova breve archiviata sul dedicato:
+Variante             Livelli GPU     Generazione token/s
+Q3 originale             66/66                 31,78
+IQ4_XS                   66/66                 27,00
+Q4_K_M                   61/66                 14,95
+Q5_K_M                   49/66                  6,73
+
+Condizioni: un solo slot, 2.048 token di ingresso e 32 generati, 32.768 di contesto allocato; non una conversazione piena di 32k token né carico concorrente. Q3 conservava almeno 4.833 MiB liberi durante questo pilota; quel margine non è una promessa per training o secondo modello.
+Q3 completo; IQ4 solo 46 casi; Q4/Q5 senza confronto di qualità completato. Q3 è la base operativa di riferimento, non il vincitore di un confronto completo fra tutte le varianti.
+Fonti locali: report.txt, profile-decision.json, retrieval-deficits.json, profile-optimized.json, q3-audit.json e memory-validation.json elencati in evidenze.json.
+
+3. CORREZIONI TECNICHE AL BRAINSTORMING
+
+Memoria e training.
+54 GB è la stima aritmetica di 27 miliardi di pesi a 16 bit: FP16/BF16 sono mezza precisione rispetto a FP32, che richiederebbe circa 108 GB per i soli pesi. Quattro bit ideali sono 13,5 GB prima di metadati, tensori non quantizzati, attivazioni e spazi di lavoro. Dimensione del GGUF, memoria residente e memoria del training non sono intercambiabili.
+“16 GB causano inevitabilmente OOM in qualsiasi soluzione” è troppo assoluto; “QLoRA standard con contesto lungo non è una configurazione dimostrata qui” è corretto. La guida specifica Qwen3.8 indica 24 GB per QLoRA: 2.048 token, rank 16 e checkpointing non garantiscono che bastino 16 GB.
+[Fonte primaria: guida Unsloth Qwen3.8](https://unsloth.ai/docs/models/qwen3.8/train)
+
+PagedAdamW8bit gestisce pagine degli stati dell'ottimizzatore tramite memoria unificata; non scarica automaticamente l'intera base e tutte le attivazioni sulla CPU. In LoRA gli stati allenabili sono relativamente piccoli: il problema della base rimane. FSDP distribuisce memoria fra processi; con una sola GPU non aggiunge la memoria di altre GPU. L'offload è una scelta distinta, con compatibilità e trasferimenti da verificare.
+[Bitsandbytes](https://huggingface.co/docs/bitsandbytes/explanations/optimizers) — [PEFT/FSDP](https://huggingface.co/docs/peft/accelerate/fsdp)
+
+Il nostro modello è Qwen3.8-27B, architettura qwen3_5; la tabella con Gemma-2, Command-R o Qwen-2.5-32B cambia il problema. Non applicare alla cieca q_proj/k_proj/v_proj/o_proj a tutti i livelli di un'architettura ibrida. Per addestrare serve una base compatibile con il percorso di training, non rinominare il GGUF Q3 in NF4.
+La ricetta cloud è fuori dal vincolo operativo vigente. Resta sensato il piano RFC033: prova di memoria ed esportazione, poi adattamento selettivo solo se fattibile e utile. Nessun training è stato già eseguito.
+
+Inferenza.
+L'80–85% dei livelli sulla GPU è una regola generica che non riflette le nostre prove: Q3 e IQ4 erano interamente sulla GPU. Il caricamento parziale ha coinciso con un forte rallentamento delle varianti più grandi.
+La collocazione della cache va verificata per il runtime e l'architettura effettivi, non dedotta dalla percentuale di livelli. vLLM non richiede esclusivamente AWQ: documenta diversi formati, con supporto dipendente da hardware e modello.
+[Formati vLLM](https://docs.vllm.ai/en/latest/features/quantization/)
+La prima NVMe aiuta caricamento e accesso ai dati; non trasforma la RAM host in VRAM e non elimina il costo della parte di modello elaborata sulla CPU.
+
+GraphRAG.
+È una possibilità per domande con più collegamenti, non una prova di riduzione universale del 90% delle allucinazioni. Microsoft distingue ricerca globale, locale e di base; la costruzione comprende estrazione di entità/relazioni e sintesi. Le relazioni generate possono richiedere verifica e l'indicizzazione ha un costo.
+[Documentazione GraphRAG](https://microsoft.github.io/graphrag/)
+Per Daylex partirei da collegamenti documentati e versionati tra fonti, riusando identità e provenienze esistenti. “Cita” è diverso da “interpreta”, “deroga” o “abroga”: una co-occorrenza o un'estrazione del modello non dimostra questi ultimi rapporti.
+Un piccolo indice di collegamenti può essere realizzato sullo storage esistente, con limiti di espansione e prova su quesiti a più passaggi. Neo4j/Memgraph diventano una scelta motivata solo se il carico e le interrogazioni lo richiedono. La RAM disponibile non rende automaticamente corretti o convenienti tutti i grafi.
+
+Recupero contestuale e riordinamento.
+Un prefisso con atto, numero e rubrica è già presente. Il Contextual Retrieval descritto da Anthropic aggiunge contesto specifico del segmento ricavato dal documento: non è semplicemente un'etichetta di area. I benefici del loro esperimento non sono percentuali trasferibili al nostro diritto italiano.
+[Contextual Retrieval](https://www.anthropic.com/research/contextual-retrieval)
+Prima di generare nuovi riassunti con il 27B, migliorare confini di articolo/comma e trasporto del segmento pertinente. Nel percorso esaminato il recupero denso trova segmenti, LegalProvider ricostruisce l'articolo intero e il reranker tronca la coppia a 512 token. Un passaggio decisivo tardivo può quindi non essere valutato adeguatamente: è un rischio dedotto dal codice, da riprodurre; non la causa già dimostrata delle quattro regressioni.
+bge-reranker-large non è automaticamente la scelta migliore per italiano: la scheda lo presenta per inglese/cinese; dimensione dei pesi e memoria di esecuzione non sono la stessa cosa. Abbiamo già un riordinatore multilingue compatto sulla CPU.
+[Scheda BAAI](https://huggingface.co/BAAI/bge-reranker-large)
+Un limite fisso di 3–4 estratti può eliminare eccezioni o fonti contrarie: il budget deve dipendere dalla copertura delle questioni, mantenendo misurabili token e latenza.
+
+Router a secondo modello.
+L'instradamento tra modelli è un'architettura applicativa; non converte il Qwen in una rete MoE. I 60+ token/s e i 4–5 GB del router non sono risultati misurati qui.
+Un 3B/8B co-residente occupa il margine necessario al Q3, alla cache e ai buffer; potrebbe spostare livelli del 27B sulla CPU. Valutarlo solo dopo aver provato un percorso deterministico per operazioni esplicite e un rinvio al Q3 nei casi ambigui, misurando errori di instradamento e latenza totale.
+La scelta dello strumento non deve poter ampliare da sola le autorizzazioni. Per compiti complessi il Q3 può dover intervenire anche prima della stesura finale.
+
+Grammatiche.
+La generazione vincolata tutela la struttura supportata e completata, non correttezza dei valori, autorità o esecuzione. Troncamenti e parti di JSON Schema non supportate richiedono comunque validazione al confine. Non azzera la necessità di migliorare comportamento e selezione delle azioni.
+[Grammatiche llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/grammars/README.md)
+Per gli atti è più controllabile produrre campi strutturati, validarli e renderli con un modello documentale versionato che costringere tutta la prosa in una grammatica. I contenuti giuridici e la completezza restano da verificare.
+
+Esempi dinamici e verifica.
+Gli esempi italiani sono una buona priorità, ma devono insegnare forma e procedura senza diventare autorità normativa. Un vecchio atto può contenere dati riservati e regole superate. Nel primo pacchetto usare esempi pubblici o sintetici ammessi; una futura memoria di studio richiede isolamento per studio/fascicolo e controllo della provenienza. Non usare i documenti riservati per calibrazione o training.
+Il ciclo critico deve separare integrità della citazione, sostegno dell'affermazione, applicabilità e prova dell'esecuzione. Non può sostituire automaticamente una norma con un'altra soltanto perché la seconda esiste.
+Un secondo giudizio dello stesso modello non costituisce verifica indipendente; può ripetere l'errore e allungare l'attesa. Mantenere riparazioni limitate, motivi leggibili e controlli deterministici dove disponibili.
+LoRA per comportamento agentico e italiano rimane complementare al recupero. Il fine-tuning non causa necessariamente allucinazioni, né un sistema RAG le elimina: contano dati, obiettivo, integrazione e verifiche.
+
+4. PRIORITÀ OPERATIVE PROPOSTE, SENZA RIAPRIRE ORA IL LABORATORIO
+
+P0 — Attribuire gli insuccessi.
+Ricostruire i quattro blocchi e i cinque rifiuti distinguendo politica, verifica, scelta del modello e azione effettiva. Conservare 192 casi e risultato ufficiale; le categorie diagnostiche aggiungono informazione, non cambiano retroattivamente il voto.
+Uscita: ogni errore con ingresso, fase, fonte e controllo responsabile; cause ancora ignote dichiarate.
+
+P1 — Rendere deterministici gli elementi letterali e il completamento.
+Estendere EvidencePack per la selezione di passaggi tramite identità/intervalli e riusare le postcondizioni esistenti. Per ogni richiesta autorizzata: risultato verificato oppure blocco/chiarimento esplicito, senza dichiarazioni di lavoro non eseguito.
+Uscita: riproduzione esatta quando richiesta, nessuna scrittura non autorizzata e nessun aggiramento dei verificatori. I rifiuti legittimi devono restare possibili.
+
+P2 — Correggere il percorso RAG con prove per componente.
+Riprodurre il rischio dei 512 token; valutare segmenti con contesto e riferimenti originali, interrogazione esatta quando l'identità è nota, combinazione lessicale/densa quando il caso lo richiede. Estendere il recupero semantico alle pronunce solo con provenienze e misure dedicate.
+Uscita: nuovi casi non usati per scegliere il profilo, miglioramento del recupero e nessuna regressione critica nascosta nella media; misurare anche il costo del riordinamento.
+
+P3 — Ampliare copertura e qualificazione.
+Estendere versioni storiche, disciplina transitoria, calendari, mappatura dei commi e supporto probatorio delle affermazioni. Le relazioni documentate tra fonti possono essere un esperimento circoscritto di questa fase.
+Uscita: matrice di copertura esplicita e astensione quando la versione o l'applicabilità non sono dimostrate. La revisione professionale resta successiva come richiesto; finché manca, niente certificazione di correttezza giuridica.
+
+P4 — Adattamento comportamentale, poi LoRA se serve ancora.
+Prima esempi italiani selezionati per attività e istruzioni valutate sullo stesso Q3; poi separare gli errori residui realmente attribuibili al modello.
+Per micro-LoRA seguire RFC033: base compatibile, prova di memoria di 100 passi, verifica di esportazione e confronto sullo stesso runtime. Non promettere fattibilità o aumento di token/s prima delle prove.
+Uscita: incremento dei compiti corretti e riduzione del lavoro di revisione, con memoria e latenza sostenibili.
+
+P5 — Valutazione paritaria e decisione di rilascio.
+Stesse quote e stesso peso per tutte le 32 aree e 16 settori; metriche per area, settore e flusso oltre alla media. Quote marginali paritarie non significano coprire tutte le 512 combinazioni area×settore.
+Un nuovo insieme riservato di 384 casi può avere 12 casi per area e 24 per settore, ma resta un primo controllo: non dimostra competenza in ogni sottocaso professionale. Casi vecchi e loro parafrasi esclusi dall'addestramento.
+Separare: correttezza delle azioni, fedeltà delle citazioni, pertinenza, versione temporale, astensione, errori del trasporto e latenza totale. Cambiare un componente alla volta e mantenere verificatori congelati.
+Confermare dopo il vantaggio qualitativo memoria, concorrenza, contesti effettivi e recupero da errore. Nessuna promozione o riattivazione automatica.
+
+CRITERIO ECONOMICO DEL PROSSIMO CICLO
+Misurare pratiche completate correttamente, minuti di revisione e p95 della risposta completa; token/s è una metrica di supporto.
+La scelta proposta è investire prima nei passaggi verificabili già vicini al codice esistente. Grafo generale, secondo LLM, migrazione di database e offload complesso devono giustificare il loro costo con un vantaggio riproducibile sul dedicato.
+Nessuna percentuale di miglioramento o risparmio è stata attribuita a queste proposte: non sono ancora state sperimentate.
+
+RIFERIMENTI LOCALI
+docs/t03-t06-t05-2026-11-04/report.txt
+docs/t03-t06-t05-2026-11-04/profile-decision.json
+docs/t03-t06-t05-2026-11-04/retrieval-deficits.json
+docs/t03-t06-t05-2026-11-04/profile-optimized.json
+docs/t03-t06-t05-2026-11-04/index_manifest.json
+docs/lora-piano-2026-11-05/q3-audit.json
+docs/lora-piano-2026-11-05/PIANO.txt
+docs/lora-piano-2026-11-05/ALTERNATIVE-IMMEDIATE.txt
+docs/diagnosi-calibrato-2026-11-05/comparativo/memory-validation.json
+Memoria Sinapsi: RFC029, RFC032 sospesa, RFC033 proposta; consultazione tramite chiavi.
+Impronte dei file e verifiche di consistenza della presente valutazione: evidenze.json.

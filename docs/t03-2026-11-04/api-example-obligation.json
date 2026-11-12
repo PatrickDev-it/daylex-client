@@ -1,0 +1,56 @@
+{
+  "obligation_id": "conformance",
+  "area": "civile",
+  "sector": "persone",
+  "prerequisite": {
+    "value": "ipotesi della prova tecnica, non qualificazione del caso",
+    "status": "confirmed",
+    "evidence": "benchmark:synthetic-declaration"
+  },
+  "obligated_party": {
+    "value": "ipotesi della prova tecnica, non qualificazione del caso",
+    "status": "confirmed",
+    "evidence": "benchmark:synthetic-declaration"
+  },
+  "transition": {
+    "value": "ipotesi della prova tecnica, non qualificazione del caso",
+    "status": "confirmed",
+    "evidence": "benchmark:synthetic-declaration"
+  },
+  "exceptions": {
+    "value": "ipotesi della prova tecnica, non qualificazione del caso",
+    "status": "confirmed",
+    "evidence": "benchmark:synthetic-declaration"
+  },
+  "applicability": {
+    "value": "ipotesi della prova tecnica, non qualificazione del caso",
+    "status": "confirmed",
+    "evidence": "benchmark:synthetic-declaration",
+    "decision": "applies"
+  },
+  "trigger": {
+    "kind": "notification",
+    "date": "2026-01-02",
+    "status": "confirmed",
+    "evidence": "benchmark:synthetic-notification"
+  },
+  "rule": {
+    "id": "declared-conformance",
+    "version": "1",
+    "description": "test tecnico del motore",
+    "jurisdiction": "IT",
+    "amount": 40,
+    "unit": "days",
+    "calendar": "elapsed",
+    "references": [
+      {
+        "act": "c.p.c.",
+        "num": "641",
+        "as_of": "2026-11-04",
+        "text_sha256": "6660ef610fa04cae6de35c847b1c98d3a7561db077caaa1b99f99a01bff7dea4",
+        "paragraph": "1",
+        "quote": "Se esistono le condizioni previste nell'articolo 633, il giudice, con decreto motivato \nda emettere entro trenta giorni dal deposito del ricorso\n , ingiunge all'altra parte di pagare la somma o di con"
+      }
+    ]
+  }
+}

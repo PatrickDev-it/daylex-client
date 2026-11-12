@@ -1,0 +1,3 @@
+API idle; source before: 4b7971f2e76d
+API source installed; rollback directory: /opt/paperagent/api-backups/paperagent_server.20261104T131035Z
+{"ok":true,"model":"qwen3.8-27b","version":"0.1.0","source":"214f7ca42363","llmBuild":"b1-7fe450e","ctxPerSlot":32768,"protocolVersion":1,"activeRuns":0,"generating":0,"queued":0,"slots":4,"legalSources":true,"languageBias":106251}

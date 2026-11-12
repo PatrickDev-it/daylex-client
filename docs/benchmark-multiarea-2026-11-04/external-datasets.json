@@ -1,0 +1,44 @@
+{
+  "checked_on": "2026-11-04",
+  "training_performed": false,
+  "sources": [
+    {
+      "name": "Caucus Bench",
+      "url": "https://github.com/gral-digital/caucus/tree/main/benchmark",
+      "version": "2.3",
+      "cases_observed": 171,
+      "case_file_git_blob": "b789229be3e5488baa1cb4ec7af4bb6796d2c9cd",
+      "case_file_sha256": "f16381a6f2a8706547c2d016abe0d8e696e21cb3a3ce9794daaab6c0590c8c4c",
+      "license": "MIT for benchmark; application AGPL is separate",
+      "license_url": "https://github.com/gral-digital/caucus/blob/main/benchmark/LICENSE",
+      "imported": true,
+      "scope": "external author-labelled Italian legal questions; lexical retrieval component baseline",
+      "limits": ["not reviewed by Daylex lawyers", "not a blind holdout", "not balanced by all Daylex areas", "not evidence of current-law correctness"]
+    },
+    {
+      "name": "JuriFindIT",
+      "url": "https://huggingface.co/datasets/jurifindit/JuriFindIT",
+      "paper": "https://aclanthology.org/2026.findings-eacl.221/",
+      "declared_license": "CC-BY-NC-SA-4.0",
+      "imported": false,
+      "scope": "article retrieval; paper reports four macro-areas and 895 expert-authored queries",
+      "limits": ["noncommercial restriction requires resolution before commercial-product use", "does not cover all legal areas", "generated and expert-authored queries must remain separate"]
+    },
+    {
+      "name": "ReDiX-Benchmark-Legal-ita",
+      "url": "https://huggingface.co/datasets/ReDiX/ReDiX-Benchmark-Legal-ita",
+      "access": "gated: sharing account information and accepting conditions required",
+      "imported": false,
+      "scope": "low-overlap Italian retrieval",
+      "limits": ["no terms accepted", "rights not qualified", "dataset card alone does not prove gold correctness"]
+    },
+    {
+      "name": "LEXTREME",
+      "url": "https://github.com/JoelNiklaus/LEXTREME",
+      "card": "https://huggingface.co/datasets/joelniklaus/lextreme/blob/main/README.md",
+      "imported": false,
+      "scope": "multilingual legal NLU, classification and extraction",
+      "limits": ["Italian language does not imply Italian jurisdiction", "verify rights for each underlying dataset", "cannot substitute procedural and current-law qualification"]
+    }
+  ]
+}

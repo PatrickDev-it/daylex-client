@@ -1,0 +1,86 @@
+DAYLEX — RILASCIO OCR, COPERTURA DOCUMENTALE E CAPACITA
+2 novembre 2026
+
+ESITO OPERATIVO
+API api.daylex.it aggiornata: fingerprint 553ec1b143d8, 61 file del pacchetto verificati.
+27B: quattro slot reali da 32.768 token, totale 131.072 invariato.
+Windows 0.1.0+8 firmato e pubblicato sul canale aggiornamenti.
+Daylex-mac.zip aggiornato ai sorgenti b8; compilazione/firma/notarizzazione Apple da eseguire sul Mac.
+Gemma 270M predisposto come candidato isolato, NON attivato per classificare le richieste di produzione.
+
+FASCICOLO E OCR
+Gli originali di tutti i formati vengono archiviati per sessione e SHA256 prima dell'estrazione.
+Le varianti con testo equivalente mantengono i propri byte originali; restano deduplicate nell'indice testuale.
+Archiviazione runtime separata dal corpus privato di training già esistente: cancellazione e TTL di sessione si applicano.
+Le vecchie sessioni non ricevono originali o metriche che il server non aveva conservato: copertura legacy dichiarata ignota.
+Metadati per pagina/unità: metodo, stato, caratteri, motivo di errore, confidence Tesseract quando effettivamente disponibile.
+La confidence misura il riconoscimento OCR, non la verità del contenuto né la correttezza dell'interpretazione legale.
+Pagine omesse, fallite, prive di testo e unità DOCX senza paginazione sono rappresentate distintamente.
+FTS esistente riutilizzato per documento/passaggio/argomento; nessun nuovo indice vettoriale ridondante.
+Il tool copertura_fascicolo riporta omissioni e unità senza passaggi forniti nel turno corrente.
+Un passaggio fornito non equivale alla pagina intera e non certifica comprensione o verifica semantica.
+leggi_allegato restituisce un offset di continuazione quando una singola pagina supera il budget.
+Le statistiche di copertura non vengono ammesse come evidenze di fatti del caso.
+
+RISORSE E RECUPERO
+Estrazione: massimo due lavori attivi, otto ammessi complessivamente; saturazione HTTP 429 con Retry-After.
+La cancellazione di un upload non libera prematuramente la capacità se il thread sta ancora lavorando.
+OCR: unità paperagent-ocr, socket Unix privato, due esecutori, massimo dodici richieste ammesse, deadline esplicita.
+Quota OCR 200% CPU, affinità 8,9,20,21; MemoryMax 2 GiB.
+Candidato Gemma: quota 200%, affinità 10,11,22,23, MemoryMax 2 GiB; GPU esclusa e servizio inattivo.
+Se il worker OCR configurato non risponde, il lavoro non ricade silenziosamente dentro l'API.
+Una nuova presentazione dello stesso file può ripetere un OCR fallito senza cambiare SHA o numero del documento.
+Le code sono limitate in memoria, non un broker persistente: dopo un riavvio il lavoro interrotto va ripresentato.
+Gli originali già archiviati restano disponibili; nessuna promessa di esecuzione exactly-once.
+
+APP E PDF
+Stati prodotti dal server: Esamino il fascicolo, Confronto i documenti, Preparo l'atto, Verifico i riferimenti.
+La preparazione generica di una chiamata a uno strumento non viene più presentata come scrittura di un atto.
+Gli stati restano eventi di trasporto, fuori dalla cronologia conversazionale inviata al modello.
+Il renderer misura il contenuto prima di esportare: overflow blocca il PDF e indica la pagina da suddividere.
+Eliminato il taglio silenzioso del corpo; copertura e colonne sottoposte allo stesso controllo.
+Intestazioni e piè di pagina ora dispongono di larghezze vincolate e vanno a capo.
+Preservata corrispondenza 1:1 tra pagina editor e pagina PDF; nessuna riduzione automatica dei caratteri.
+Non è stata introdotta ripaginazione automatica né correzione grammaticale: questa resta RFC018.
+
+MISURE
+Confronto sintetico, stessi pesi e parametri, richieste contemporanee 1/3/4/8:
+8 slot: 2,735 / 6,238 / 7,212 / 14,259 secondi per completare il gruppo.
+4 slot: 2,690 / 5,713 / 6,708 / 11,309 secondi per completare il gruppo.
+Una sola osservazione per gruppo, ordine non controbilanciato e cache condivisa: non sono p95 o SLA.
+Prova estesa: quattro prompt simultanei da 21.624 token, tutti HTTP 200, completati in 89,3–91,5 secondi.
+Picco GPU osservato nella prova estesa: 13.686 MiB. Il test non satura l'intera finestra di 32k.
+Tre utenti tramite API pubblica con istanza reale: 17,56 / 18,85 / 19,58 secondi, tre esiti regolari.
+Nessuna scrittura richiesta/eseguita, citazioni navigabili per SHA, sessioni diagnostiche poi cancellate.
+Smoke singolo 9,71 secondi; smoke dopo ultimo hotfix 6,60 secondi. Cache/stato caldo impediscono inferenze generali.
+Risposta ispezionata: distingue richiesta di fissazione da provvedimento già emesso.
+OCR attraverso API pubblica: 198 caratteri estratti, score medio reale 95,46, circa 0,39 secondi sul campione sintetico.
+
+GEMMA: GATE QUALITATIVO NON SUPERATO
+ggml-org/gemma-3-270m-it-GGUF, revisione e7647be17ae1108f2f605ed061ca0608b171afff, Q8_0.
+SHA256 0ef57d2c838458a1952664260dcba38e5bdda37494f3af732f06e4add24068e3.
+62 casi noti di regressione: 6 etichette congiunte esatte, 31 purpose esatti, 23 ammissioni errate, mediana 0,606 s.
+Non è un holdout cieco e non è un modello addestrato sul compito. La velocità non giustifica la promozione.
+Intento di produzione ancora sul 27B; il costo di quel passaggio non è stato eliminato.
+RFC022 resta il percorso per un classificatore dedicato, dati revisionati e valutazione indipendente.
+
+VERIFICHE E ROLLBACK
+Python: 510 test superati; Ruff senza rilievi. Flutter: 304 superati, 1 saltato; analyze senza rilievi.
+Test contro il vecchio taglio PDF prima fallito, poi superato; verifica overflow su tutti i layout.
+Sei pagine PDF renderizzate e ispezionate visivamente; nessun taglio osservato nel campione.
+Build Windows release riuscita; codice Dart e lock/versione della copia di build confrontati con i sorgenti.
+verify_production.py: 12/12, inclusi pacchetto, configurazione, capacità reale, unità OCR, manifest firmato e archivio pubblico.
+Backup completo pre-OCR: /opt/paperagent/api-backups/capacity-ocr-20261102T202105Z.
+Backup pre-mappa: /opt/paperagent/api-backups/coverage-map-20261102T202600Z.
+Backup pre-retry: /opt/paperagent/api-backups/fascicolo-before-ocr-retry-20261102.py.
+Config precedente 8 slot: /etc/paperagent/llm.env.before-four-slots-20261102.
+Per rollback capacità ripristinare llm.env, riavviare LLM e API e verificare /props e /health; prima attendere inattività.
+Per rollback API ripristinare pacchetto, api.env e unità API dal backup completo; fermare OCR e daemon-reload.
+Le nuove tabelle sono additive; il vecchio codice le ignora. Non cancellare fascicoli o corpus nel rollback.
+
+LIMITI RESIDUI
+Le prove non dimostrano assenza generale di errori giuridici o risoluzione dei timeout nelle conversazioni lunghe.
+La finestra maggiore aumenta capacità, ma leggere decine di migliaia di token resta oneroso.
+Non è stato introdotto un secondo modello che riscrive risposte legali o un giudice semantico bloccante.
+Risultati grezzi tecnici: paper_agent_server/evals/out/daylex-capacity-*.json, daylex-three-users-real.json,
+daylex-ocr-api-validation.json, production-verification.json; tracce con testo reale solo nel corpus privato.

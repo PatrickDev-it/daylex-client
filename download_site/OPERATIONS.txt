@@ -1,0 +1,74 @@
+DAYLEX DOWNLOAD SITE — 7 November 2026
+
+Public preview: https://api.daylex.it/updates/app/
+Production: https://daylex.it/ (DNS and HTTPS verified 7 November,20:33UTC).
+Current DNS A apex: 45.155.175.129; updated by the owner.
+www is already a CNAME to daylex.it. No AAAA address found.
+MX/TXT records were not changed by this task. No registrar credentials were used.
+Caddy issued valid certificates for apex and www after a forced reload of the same configuration.
+HTTPS apex200, www301, installer200/71164547bytes and complete download SHA verified.
+Browser tests pass at1440/768/390 on the production domain with its CSP and valid TLS.
+
+SOURCES
+release.json is the pinned desktop release input; macos:null means no Mac installer.
+build.py checks source ZIP SHA256, compiles setup and generates public release.json/page/hash file.
+setup.iss is the guided Inno Setup installer; Italian default, English available.
+index.template.html, style.css, app.js form a dependency-free static site with local Inter fonts.
+site.caddy is separate from the API; backend Caddy template retains an optional sites-enabled import.
+No backend code/model service was deployed by this task.
+
+REBUILD WINDOWS
+Update version/build/archive/SHA in release.json to a verified release.
+Run: python download_site/build.py
+Compiler: tools/inno/ISCC.exe, Inno Setup 6.7.4 portable.
+Compiler source: https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe
+Downloaded compiler signature verified Valid / Pyrsys B.V.
+Prerequisite: https://aka.ms/vc14/vc_redist.x64.exe, version14.51.36247.0, signature Valid / Microsoft Corporation.
+Recheck upstream signatures when replacing these tools. Do not publish altered bytes under an existing URL.
+Setup installs into LocalAppData/Programs/Daylex/app; uninstall metadata stays in parent Daylex.
+This separation preserves the uninstaller when the app updater mirrors its executable directory.
+AppData/PaperAgent is outside the installer tree and is preserved on uninstall.
+Runtime x64>=14.50.35719 is detected; if absent, official bundled prerequisite requests UAC.
+Minimum verified against CMake toolchain MSVC14.50.35717; values live in release.json.
+The missing-runtime/UAC/reboot path was inspected but NOT executed on a clean Windows VM.
+
+DEPLOY
+Copy site.caddy into build/public/site.caddy, tar build/public, scp archive and deploy.sh to gpu:/tmp.
+Run sudo bash /tmp/deploy-daylex-site.sh /tmp/site-b14-r2.tar.gz NEW-UNIQUE-RELEASE-ID.
+The deploy validates SHA/length, Caddy configuration and static HTTPS preview; it reloads Caddy only.
+Current release: /srv/daylex-site/releases/b14-r2-20261107, reached through /srv/daylex-site/current.
+Rollback backup: /srv/daylex-site/rollback-b14-r2-20261107.
+To roll back, restore backup Caddyfile and previous daylex.caddy if present; otherwise remove only that site config.
+Restore current to previous-target and backend-Caddyfile.in to its original path, validate Caddy, reload.
+Remote template: /opt/paperagent/src/paper_agent_server/deploy/Caddyfile.in (only static-sites import added).
+First deployment b14-20261107 had no previous target; its backup is retained separately.
+Preview /opt/paperagent/updates/app points to /srv/daylex-site/current.
+Future macOS package must be a signed/notarized runnable installer, not the existing sources ZIP.
+When it arrives, extend platform metadata/rendering and verify target architectures before enabling the button.
+
+VERIFICATION
+verify-installer.ps1: PASS, 5903 installed files match source hashes; install/uninstall exit0.
+Simulated updater /MIR removes obsolete fixture and preserves uninstaller; registry/test install removed.
+verify-browser.mjs: PASS at1440/768/390 locally and on HTTPS preview, no horizontal overflow or JS exceptions.
+OS selection, macOS unavailability, FAQ and keyboard Enter tested. Screenshots in build/.
+Lint:0FAIL/0WARN. Visual inspector page mode:2FAIL (few-pictures, still-page),1WARN(no-footage).
+These are marketing-style criteria; the download utility intentionally carries no decorative photography/video.
+No claim of a fully passing visual-style gate. Functional/browser checks pass independently.
+Setup revision2:71,164,547 bytes; SHA256 e27ffa6d6ec36c654dffd0af582ed8bd80148a09a83cb7fdc1b12442a81e1971.
+Full public HTTPS response fetched on server and SHA256 matched revision2; HEAD from workstation200.
+An external full-download trial of revision1 was stopped at the60-second test limit after19.6MB.
+Do not describe that trial as a successful complete workstation download; network throughput was about326KB/s.
+Windows installer is NotSigned and labelled preview on site/setup. Clean-machine and Authenticode gates remain.
+Desktop audit dependency risks remain in docs/desktop-readiness-2026-11-07/ESITO.txt.
+
+DESIGN REVIEW — ROUND 1
+Seen in one second: Daylex desktop download with Windows as the available platform.
+Idea: a release desk with explicit package facts and a short installation procedure.
+Direction: borrowed-category, seed371680463, brand palette/type retained; no redraw.
+Live thing: OS selector exposes availability without pretending a Mac package exists.
+Layout: hero=split release desk / guide=three ordered steps / FAQ=expandable answers / footer=return link.
+Scores: design6.5, usability8.5, creativity6.0, content8.5; overall6.0 capped by inspector FAIL.
+Caps: fewer than4 pictures and no detected motion; no placeholder assets or invented claims.
+Top findings: no product screenshots (all widths); minimal motion; long prerequisite text on tablet.
+Deliberate scope: installer utility remains readable and lightweight, without decorative media.
+All6 final inspector screenshots opened and reviewed; no overflow, clipping or missing information observed.

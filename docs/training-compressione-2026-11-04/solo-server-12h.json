@@ -1,0 +1,72 @@
+{
+  "date": "2026-11-04",
+  "planning_only": true,
+  "scope": "Dedicated server only; API and llama-server stopped during proposed GPU work.",
+  "max_experiment_hours": 12,
+  "final_service_restore_reserved_hours": 0.5,
+  "source_bf16_gb_rounded": 54.7,
+  "observed_shm_bytes": 65207476224,
+  "observed_root_available_bytes": 50923286528,
+  "nominal_bf16_shm_headroom_gb": 10.507476224,
+  "this_does_not_prove_process_memory_fit": true,
+  "source_download_megabytes_per_second_for_1h": 15.194444444444445,
+  "min_calibration_tokens": 36864,
+  "calibration_hours_budget": 3,
+  "min_calibration_tokens_per_second_excluding_setup": 3.4133333333333336,
+  "observations": [
+    {
+      "chunk_id": "0211da",
+      "wall_time_seconds": 1.1361539999999999,
+      "exit_code": 0,
+      "original_token_count": 632,
+      "output": "NVIDIA GeForce RTX 5060 Ti, 16311 MiB\n               total        used        free      shared  buff/cache   available\nMem:     130414952448 10521108480  4125868032  1751019520 118641524736 119893843968\nSwap:     8589930496   313237504  8276692992\nFilesystem        1B-blocks         Used   Available Use% Mounted on\n/dev/nvme0n1p3 490537172992 414620766208 50923286528  90% /\ntotal 87M\n-rwxr-xr-x 1 root root 6.2K Oct 28 08:40 daylex\n-rwxr-xr-x 1 root root 4.5K Oct 28 08:40 gpu-priority\nlrwxrwxrwx 1 root root   17 Oct 28 08:40 libggml-base.so -> libggml-base.so.0\nlrwxrwxrwx 1 root root   22 Oct 28 08:40 libggml-base.so.0 -> libggml-base.so.0.25.1\n-rwxr-xr-x 1 root root 936K Oct 28 08:40 libggml-base.so.0.25.1\nlrwxrwxrwx 1 root root   16 Oct 28 08:40 libggml-cpu.so -> libggml-cpu.so.0\nlrwxrwxrwx 1 root root   21 Oct 28 08:40 libggml-cpu.so.0 -> libggml-cpu.so.0.25.1\n-rwxr-xr-x 1 root root 1.2M Oct 28 08:40 libggml-cpu.so.0.25.1\nlrwxrwxrwx 1 root root   17 Oct 28 08:40 libggml-cuda.so -> libggml-cuda.so.0\nlrwxrwxrwx 1 root root   22 Oct 28 08:40 libggml-cuda.so.0 -> libggml-cuda.so.0.25.1\n-rwxr-xr-x 1 root root  65M Oct 28 08:40 libggml-cuda.so.0.25.1\nlrwxrwxrwx 1 root root   12 Oct 28 08:40 libggml.so -> libggml.so.0\nlrwxrwxrwx 1 root root   17 Oct 28 08:40 libggml.so.0 -> libggml.so.0.25.1\n-rwxr-xr-x 1 root root  59K Oct 28 08:40 libggml.so.0.25.1\nlrwxrwxrwx 1 root root   20 Oct 28 08:40 libllama-common.so -> libllama-common.so.0\nlrwxrwxrwx 1 root root   24 Oct 28 08:40 libllama-common.so.0 -> libllama-common.so.0.5.0\n-rwxr-xr-x 1 root root 6.0M Oct 28 08:40 libllama-common.so.0.5.0\n-rwxr-xr-x 1 root root 6.8M Oct 28 08:40 libllama-server-impl.so\nlrwxrwxrwx 1 root root   13 Oct 28 08:40 libllama.so -> libllama.so.0\nlrwxrwxrwx 1 root root   17 Oct 28 08:40 libllama.so.0 -> libllama.so.0.5.0\n-rwxr-xr-x 1 root root 4.6M Oct 28 08:40 libllama.so.0.5.0\nlrwxrwxrwx 1 root root   12 Oct 28 08:40 libmtmd.so -> libmtmd.so.0\nlrwxrwxrwx 1 root root   16 Oct 28 08:40 libmtmd.so.0 -> libmtmd.so.0.5.0\n-rwxr-xr-x 1 root root 2.0M Oct 28 08:40 libmtmd.so.0.5.0\n-rwxr-xr-x 1 root root  18K Oct 28 08:40 llama-server\ntotal 27G\n-rw-r--r-- 1 root root 1.8G Nov  2 17:20 Qwen3-1.7B-Q8_0.gguf\n-rw-r--r-- 1 root root 4.7G Nov  2 17:44 Qwen3-8B-Q4_K_M.gguf\n-rw-r--r-- 1 root root 4.2G Nov  2 17:29 Qwen3.5-4B-Q8_0.gguf\n-rw-r--r-- 1 root root 5.3G Nov  2 18:31 Qwen3.5-9B-Q4_K_M.gguf\n-rw-r--r-- 1 root root  11G Oct 15 17:12 Qwen3.8-27B-UD-IQ3_XXS.gguf\n-rw-r--r-- 1 root root 279M Nov  2 20:06 gemma-3-270m-it-Q8_0.gguf\n"
+    },
+    {
+      "chunk_id": "e0af8a",
+      "wall_time_seconds": 1.0898783,
+      "exit_code": 0,
+      "original_token_count": 37,
+      "output": "Filesystem       1B-blocks  Used   Available Use% Mounted on\ntmpfs          65207476224     0 65207476224   0% /dev/shm\n/usr/bin/cmake\n/usr/bin/g++\n"
+    },
+    {
+      "chunk_id": "3bbcc1",
+      "wall_time_seconds": 1.1938967,
+      "exit_code": 0,
+      "original_token_count": 522,
+      "output": "-ot,   --override-tensor <tensor name pattern>=<buffer type>,...\n                                        override tensor buffer type\n                                        (env: LLAMA_ARG_OVERRIDE_TENSOR)\n--\n--lora FNAME                            path to LoRA adapter (use comma-separated values to load multiple\n                                        adapters)\n--lora-scaled FNAME:SCALE,...           path to LoRA adapter with user defined scaling (format:\n                                        FNAME:SCALE,...)\n                                        note: use comma-separated values\n--control-vector FNAME                  add a control vector\n                                        note: use comma-separated values to add multiple control vectors\n--control-vector-scaled FNAME:SCALE,...\n                                        add a control vector with user defined scaling SCALE\n                                        note: use comma-separated values (format: FNAME:SCALE,...)\n--control-vector-layer-range START END\n                                        layer range to apply the control vector(s) to, start and end inclusive\n-m,    --model FNAME                    model path to load\n--\n--spec-draft-override-tensor, -otd, --override-tensor-draft <tensor name pattern>=<buffer type>,...\n                                        override tensor buffer type for draft model\n--spec-draft-cpu-moe, -cmoed, --cpu-moe-draft\n--\n--spec-type none,draft-simple,draft-eagle3,draft-mtp,draft-dflash,draft-dspark,ngram-simple,ngram-map-k,ngram-map-k4v,ngram-mod,ngram-cache\n                                        comma-separated list of types of speculative decoding to use (default:\n                                        none)\n--\n--lora-init-without-apply               load LoRA adapters without applying them (apply later via POST\n                                        /lora-adapters) (default: disabled)\n--sleep-idle-seconds SECONDS            number of seconds of idleness after which the server will sleep\n                                        (default: -1; -1 = disabled)\n"
+    }
+  ],
+  "measured_training_speed": null,
+  "measured_calibration_speed": null,
+  "production_modified": false,
+  "experiment_executed": false,
+  "sources": [
+    "https://github.com/ggml-org/llama.cpp/blob/master/tools/imatrix/README.md",
+    "https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/quantize.cpp",
+    "https://github.com/ggml-org/llama.cpp/blob/master/tools/cvector-generator/README.md",
+    "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/tree/main/BF16",
+    "https://huggingface.co/docs/peft/package_reference/lora"
+  ],
+  "cuda_compiler_check": {
+    "command": "ssh gpu 'ls -ld /usr/local/cuda/bin/nvcc'",
+    "verified_path": "/usr/local/cuda/bin/nvcc",
+    "observed_file_bytes": 37426800,
+    "note": "Initially absent from PATH; absolute executable subsequently verified read-only."
+  },
+  "phase_hours": [
+    2,
+    3,
+    2,
+    3.5,
+    1,
+    0.5
+  ],
+  "verification": {
+    "deadline_sum": true,
+    "calibration_balance": true,
+    "evaluation_balance": true,
+    "nominal_tmpfs_capacity": true,
+    "model_or_memory_benchmark_performed": false,
+    "report_sha256": "a266502a90352d79f937043d12078811f1c4196c3a5eb70ae2edfd35f68b3433"
+  }
+}

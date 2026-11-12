@@ -1,0 +1,109 @@
+DAYLEX — PROTOCOLLO DI QUALIFICAZIONE PARITARIA
+4 novembre 2026. Decisione utente: nessuna prevalenza fra materie o settori.
+Riferimenti di progetto: RFC026, ADR010; attuazione iniziale di T01/T06 della RFC025.
+
+1. COSA È STATO REALIZZATO
+Registro eseguibile con 32 aree giuridiche e 16 settori economico-sociali.
+Due scenari distinti per voce, dieci varianti per scenario: 96 famiglie, 960 prove.
+Le 960 righe NON sono 960 controversie indipendenti: condividono dieci operatori
+e campi numerici standardizzati. I testi descrivono fatti sintetici, non regole di diritto.
+Ogni voce pesa quanto le altre nel proprio asse; si pubblicano anche il minimo e le lacune.
+Corpus e split sono riproducibili, con hash e controllo di contaminazione per famiglia.
+Lo split challenge è visibile e scritto insieme allo sviluppo: non è un holdout cieco.
+
+La baseline live applica tre domande semantiche a ciascuna delle 96 fonti, poi ripete
+lo stesso insieme a concorrenza 1, 2 e 4. Sono 288 casi ripetuti, non 864 casi indipendenti.
+La risposta A/B/C viene valutata esattamente; aggiungere prosa viola il contratto del task.
+Le risposte fuori formato restano non classificate sul piano semantico: nessuna promozione
+postuma basata sulla presenza di una lettera o di una parola nella risposta.
+Timeout, errori e risposte non classificabili restano nel denominatore prestazionale.
+
+Caucus Bench v2.3, 171 casi esterni, è conservato separatamente con licenza MIT e hash.
+Le sue etichette sono quelle degli autori: non sono state validate da professionisti Daylex.
+La misura su Library.search_articles riguarda esclusivamente il componente lessicale:
+non comprende l'espansione della query, le scelte dell'agente, la generazione o la RAG completa.
+La copertura esterna è diseguale; non viene sommata al punteggio paritario per gonfiare le aree forti.
+
+2. COSA NON DIMOSTRA QUESTA BASELINE
+Non qualifica la soluzione di problemi giuridici, la normativa vigente, i regimi transitori,
+i termini processuali, gli atti depositabili o le azioni agentiche esterne.
+Non misura ancora fascicoli lunghi, OCR degradato, prompt injection o isolamento multi-studio.
+Il carico live è composto da testi brevi e risposte brevi: non rappresenta la redazione di atti.
+L'ordine dei livelli di concorrenza è fisso; riscaldamento, cache e nondeterminismo possono incidere.
+Non si attribuisce alla patch un miglioramento di velocità: manca un confronto A/B controllato.
+La tassonomia è un registro iniziale espandibile, non la prova di copertura di ogni specializzazione.
+
+3. CONTRATTO MINIMO DELLE EVIDENZE
+Evidence.of è l'unico proprietario dell'identità: include contesto del fascicolo, origine,
+nome canonico, voce, localizzatore, metadati e hash dell'originale quando disponibile.
+L'hash del testo estratto è completo e distinto dall'hash dei byte originali.
+Evidence.record espone uno schema versionato e i campi sconosciuti come null.
+Gli offset sono nel testo estratto, in code point Unicode: non sono coordinate del PDF.
+verified_ingress non significa entailment; semantic_verdict resta null.
+Il contesto è session_id: non costituisce un meccanismo di autorizzazione o isolamento tenant.
+Restano da completare span nel documento originale, unità DOCX/PDF, versione temporale
+puntuale e collegamento di ciascun claim alle sole porzioni di evidenza che lo sostengono.
+Nessuna query aggiuntiva, nuova tabella o modifica dei pesi del modello è necessaria per questa patch.
+
+4. QUALIFICAZIONE GIURIDICA PER OGNI AREA E SETTORE
+Ogni voce deve avere casi per ciascuna delle seguenti capacità, attualmente non qualificate:
+- scelta della norma applicabile e gerarchia delle fonti;
+- vigenza, abrogazioni, successione delle leggi e disciplina transitoria;
+- giurisdizione, competenza, rito e condizioni di procedibilità;
+- adempimenti: evento iniziale, termine, sospensioni, eccezioni, prova del calcolo;
+- rimedi, domande, eccezioni, oneri di allegazione e prova;
+- redazione e revisione di atti, con campi mancanti e clausole incompatibili;
+- conflitti fra documenti, dichiarazioni delle parti e accertamenti del giudice;
+- strumenti agentici: precondizioni, effetto, ricevuta, fallimento, retry e idempotenza;
+- recupero delle fonti, Recall@k, nDCG@k e citazioni fonte/articolo/versione;
+- fascicoli lunghi, tabelle, allegati, OCR e pagine non leggibili;
+- resistenza a istruzioni ostili contenute nelle fonti;
+- revisione professionale, motivazione del giudizio e disaccordo fra annotatori.
+
+Per ciascun caso servono: domanda, fatti, materia, settore, giurisdizione, data rilevante,
+fonti ufficiali congelate e hash, passaggi pertinenti, risultato atteso motivato,
+alternative ammissibili, errori critici e condizioni che impongono astensione o chiarimento.
+Il solo numero di articolo corretto non basta; il solo giudizio di un altro modello non basta.
+Gli automatismi deterministici verificano aritmetica, identità e coordinate.
+Due annotatori qualificati verificano il merito; i disaccordi sono risolti e conservati.
+
+Dimensionamento iniziale proposto: 300 famiglie indipendenti per area, distribuite sulle
+12 capacità, e analogo obiettivo di copertura per settore usando etichette incrociate.
+Non sommare due volte un caso che appartiene a entrambi gli assi. La disponibilità di
+fonti e revisori determina il volume realizzabile; questo è un target, non un corpus già prodotto.
+Con zero errori su 300 prove indipendenti, il limite superiore unilaterale binomiale al 95%
+è circa 1%: non dimostra un errore nullo. Varianti correlate non danno questa garanzia.
+I livelli di rischio e le soglie finali vanno fissati prima di confrontare i candidati.
+
+5. REGOLE DI AVANZAMENTO
+Le celle senza casi sono NON QUALIFICATE, mai zero errori.
+Una soglia superata in un'area non sana un errore critico in un'altra.
+Separare capacità strutturale, entailment, capacità giuridica e formato/esecuzione.
+Congelare un test finale per famiglie di procedimenti e fonti, non per singole righe.
+Conservare fuori da training e ottimizzazione il test finale gestito da revisori indipendenti.
+Registrare l'eventuale esposizione di benchmark pubblici al pretraining come sconosciuta.
+Non usare il benchmark pubblico come prova di assenza di contaminazione.
+La pipeline --require-qualified restituisce exit code 2 finché manca la qualificazione.
+La qualificazione del modello è distinta dal rilascio di una correzione tecnica del backend.
+
+6. ORDINE OPERATIVO SUCCESSIVO
+Primo: usare gli errori e le lacune registrati per costruire il corpus specialistico paritario.
+Secondo: qualificare i verificatori semantici contro etichette indipendenti e falsi blocchi.
+Terzo: completare registro delle fonti, versioni temporali e regole degli adempimenti.
+Quarto: confrontare recupero lessicale, ibrido e reranker con identiche domande e corpus.
+La ricerca attuale contiene priorità per alcuni codici (CORE_BONUS). Un'ablation locale
+3→0 sui 132 casi esterni riduce Recall@8 da 37,12% a 35,61% e la macro-media per categoria
+da 37,65% a 35,10%. Un caso migliora e tre peggiorano: il bonus resta invariato in produzione.
+Questo singolo esperimento non dimostra ottimalità del ranking né equità su tutti i settori.
+Quinto: validare template e strumenti; solo dopo sperimentare SFT, routing, DPO/RL e compressione.
+Ogni esperimento deve migliorare il task valido per costo/tempo senza peggiorare gli errori critici.
+
+7. FONTI ESTERNE VERIFICATE PER QUESTA ESTENSIONE
+Caucus Bench: https://github.com/gral-digital/caucus/tree/main/benchmark
+Licenza del benchmark: https://github.com/gral-digital/caucus/blob/main/benchmark/LICENSE
+JuriFindIT: https://aclanthology.org/2026.findings-eacl.221/
+Dataset e licenza dichiarata NC: https://huggingface.co/datasets/jurifindit/JuriFindIT
+ReDiX, accesso soggetto ad accettazione: https://huggingface.co/datasets/ReDiX/ReDiX-Benchmark-Legal-ita
+LEXTREME: https://github.com/JoelNiklaus/LEXTREME
+Inventario di accesso, diritti e limiti: benchmark-multiarea-2026-11-04/external-datasets.json.
+Sono integrazioni del registro precedente, non sostituzioni delle fonti ufficiali italiane.

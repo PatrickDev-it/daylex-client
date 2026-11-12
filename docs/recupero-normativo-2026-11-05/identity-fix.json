@@ -1,0 +1,1 @@
+{"diagnosis": "217/USER: retrieval relied on API DynamicUser while API is held off", "fix": "retrieval declares DynamicUser=yes independently; original User/Group and sandbox retained", "backup": "/srv/paperagent/experiments/retrieval-20261105/retrieval-service-before-identity.conf"}

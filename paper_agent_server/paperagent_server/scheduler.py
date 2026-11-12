@@ -1,0 +1,256 @@
+"""The model's slots: who waits for one, who generates in one, and the pings that keep a stream alive meanwhile.
+
+Every generation of a run - the tool loop's steps and the structured calls of the cards and checks - takes a slot
+through `slot()`, so the queue, the counters in /health and the token accounting are one policy, here.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import re
+import time
+from collections.abc import AsyncIterator, Iterator
+from contextlib import aclosing, asynccontextmanager
+from typing import Any
+
+from . import protocol
+from .config import Settings
+from .llm import (
+    STEP_MARGIN_TOKENS,
+    STRUCTURED_SAMPLING,
+    Completion,
+    LlmClient,
+    LlmError,
+    ToolArgs,
+    ToolStart,
+    structured_tokens,
+)
+from .protocol import Step
+from .runstate import RunMetrics, RunState
+from .tools import LLM_TOOLS, READ_LLM_TOOLS
+
+HEARTBEAT_S = 15.0
+MAX_CALLS_PER_STEP = 8  # more in one message is a repetition loop, not a plan
+# A resample follows a degenerate step (usually a repetition loop): penalise repeats then only, since exact copies
+# of names and figures are what edits normally need. Not after a split: a long legitimate JSON repeats its keys.
+RESAMPLE_SAMPLING = {"presence_penalty": 1.5}
+WORDS_PER_PROGRESS_LINE = 50  # measured draft growth, never a fabricated percentage or a committed edit
+# What the model server's refusal of a tool call says, and the word that tells a repetition loop (ours) from it:
+# runs.py samples the step again on either.
+TOOL_CALL_ERROR = "tool call"
+FLOOD_MARK = "flood"
+
+# Structured generations run at once (_gather), one slot each: one job's events and result.
+Job = tuple[list[dict[str, Any]], dict[str, Any], int]
+
+_TITLE = re.compile(r'"title"\s*:\s*"((?:[^"\\]|\\.){2,90})"')
+_WORDS_SO_FAR = re.compile(r'"text"\s*:\s*"((?:[^"\\]|\\.)*)')
+_VERB = {"create_document": "Scrivo", "add_page": "Aggiungo una pagina a", "update_block": "Riscrivo un blocco di",
+         "insert_block": "Aggiungo un blocco a"}
+
+
+def flood_error(calls: int) -> LlmError:
+    return LlmError(f"{TOOL_CALL_ERROR} {FLOOD_MARK}: {calls} calls in one step")
+
+
+def is_flood(error: LlmError) -> bool:
+    return FLOOD_MARK in str(error)
+
+
+def writing(item: ToolArgs, state: RunState) -> dict[str, Any] | None:
+    """What the model is writing right now, from the tool call's arguments so far: the document, the page it is on
+    and about how many words. A status when that changed, else None."""
+    titles = [t.replace('\\"', '"') for t in _TITLE.findall(item.arguments)]
+    words = sum(len(t.split()) for t in _WORDS_SO_FAR.findall(item.arguments))
+    if item.name == "create_document" and titles:
+        label = f"Scrivo «{titles[0]}»"
+        detail = (f"pagina {len(titles) - 1}: «{titles[-1]}»" if len(titles) > 1 else "intestazione")
+    elif titles:
+        label, detail = f"{_VERB.get(item.name, 'Preparo')} il documento", f"«{titles[-1]}»"
+    else:
+        label, detail = f"{_VERB.get(item.name, 'Preparo')} il documento", ""
+    detail = f"{detail} · circa {words} parole finora" if detail else f"circa {words} parole finora"
+    key = (label, detail.split(" · ")[0], words // WORDS_PER_PROGRESS_LINE)
+    if state.writing == key:
+        return None
+    state.writing = key
+    return protocol.status(Step.WRITING, label, detail)
+
+
+class Scheduler:
+    def __init__(self, settings: Settings, llm: LlmClient) -> None:
+        self.settings = settings
+        self.llm = llm
+        self._slots = asyncio.Semaphore(settings.parallel)
+        self.active = 0  # runs between run_started and run_ended
+        self.generating = 0
+        self.queued = 0
+
+    def run_started(self) -> None:
+        self.active += 1
+
+    def run_ended(self) -> None:
+        self.active -= 1
+
+    def status(self) -> dict[str, int]:
+        return {
+            "activeRuns": self.active,
+            "generating": self.generating,
+            "queued": self.queued,
+            "slots": self.settings.parallel,
+        }
+
+    def waiting(self) -> Iterator[dict[str, Any]]:
+        """The status a generation shows before `slot()` when every slot is taken."""
+        if self._slots.locked():
+            yield protocol.status(Step.QUEUED, "In attesa di uno slot libero del modello")
+
+    async def _until_free(self) -> AsyncIterator[dict[str, Any]]:
+        """What a generation shows before it takes a slot: the queued status, then pings while it waits."""
+        for event in self.waiting():
+            yield event
+        async for ping in self.queue():
+            yield ping
+
+    async def queue(self) -> AsyncIterator[dict[str, Any]]:
+        """Pings while every slot is taken, so the app's stream stays alive in the queue; `slot()` follows."""
+        while self._slots.locked():
+            free = asyncio.ensure_future(self._free())
+            try:
+                done, _ = await asyncio.wait({free}, timeout=HEARTBEAT_S)
+            finally:
+                free.cancel()
+            if not done:
+                yield protocol.PING
+
+    async def _free(self) -> None:
+        # Waits for a slot without taking it: the queue's pings must not hold one.
+        await self._slots.acquire()
+        self._slots.release()
+
+    @asynccontextmanager
+    async def slot(self) -> AsyncIterator[None]:
+        self.queued += 1
+        try:
+            await self._slots.acquire()
+        finally:
+            self.queued -= 1
+        self.generating += 1
+        try:
+            yield
+        finally:
+            self.generating -= 1
+            self._slots.release()
+
+    async def generate(self, messages: list[dict[str, Any]], state: RunState, metrics: RunMetrics,
+                       max_tokens: int | None = None) -> AsyncIterator[Any]:
+        """One step of the tool loop: statuses and text as they come, then the Completion. `max_tokens` is what
+        the slot has left for the step (admission.fit), the whole reserve when None."""
+        async for event in self._until_free():
+            yield event
+        async with self.slot():
+            # A heartbeat for the activity line (quiet), not a step of the progress card.
+            yield protocol.status(Step.THINKING, "Sto elaborando")
+            sampling = RESAMPLE_SAMPLING if state.resampled and not state.split else None
+            # Stable throughout a run; the reading lane never exposes writes, exports or external sends.
+            tools = READ_LLM_TOOLS if state.reading else LLM_TOOLS
+            stream = self.llm.stream(messages, tools, max_tokens or self.settings.max_output_tokens, sampling)
+            started = 0
+            try:
+                async for item in stream:
+                    if isinstance(item, Completion):
+                        metrics.account(item)
+                        yield item
+                    elif isinstance(item, ToolStart):
+                        started += 1
+                        if started > MAX_CALLS_PER_STEP:
+                            # A repetition loop (the same replace_text a hundred times) runs into the output
+                            # limit and comes back as one unparseable call: stop it now, not 4096 tokens later.
+                            raise flood_error(started)
+                        yield protocol.status(Step.TOOL_PREP, f"Preparo {item.name}")
+                    elif isinstance(item, ToolArgs):
+                        if (shown := writing(item, state)) is not None:
+                            yield shown
+                    else:
+                        yield protocol.text(item)
+            finally:
+                await stream.aclose()
+
+    async def structured(self, messages: list[dict[str, Any]], schema: dict[str, Any], max_tokens: int,
+                         metrics: RunMetrics, sampling: dict[str, Any] | None = None) -> AsyncIterator[dict[str, Any]]:
+        """One schema-constrained generation in a model slot: pings while it writes, then {"type": "json", ...}.
+        Raises LlmError when the output is cut or does not parse."""
+        if await structured_tokens(self.llm, messages, schema) + max_tokens > self.settings.ctx_per_slot - STEP_MARGIN_TOKENS:
+            raise LlmError("structured request exceeds the context budget")
+        async for event in self._until_free():
+            yield event
+        async with self.slot():
+            completion = Completion()
+            beat = time.monotonic()
+            stream = self.llm.stream(messages, [], max_tokens, sampling or STRUCTURED_SAMPLING, schema)
+            try:
+                async for item in stream:
+                    if isinstance(item, Completion):
+                        completion = item
+                    elif time.monotonic() - beat > HEARTBEAT_S:
+                        beat = time.monotonic()
+                        yield protocol.PING
+            finally:
+                await stream.aclose()
+            metrics.account(completion)
+        if completion.finish_reason == "length":
+            raise LlmError("structured output cut at the length limit")
+        try:
+            yield {"type": "json", "data": json.loads(completion.text)}
+        except json.JSONDecodeError as e:
+            raise LlmError(f"structured output is not JSON: {e}") from e
+
+    async def gather(self, jobs: list[Job], metrics: RunMetrics) -> AsyncIterator[dict[str, Any]]:
+        """Several structured generations at once, one model slot each: pings while they run and, as each ends,
+        {"type": "part", "index": i, "data": its JSON or None when it failed}."""
+        async def one(messages: list[dict[str, Any]], schema: dict[str, Any], tokens: int) -> Any:
+            async with aclosing(self.structured(messages, schema, tokens, metrics)) as events:
+                async for event in events:
+                    if event["type"] == "json":
+                        return event["data"]
+            return None
+
+        tasks = [asyncio.create_task(one(*job)) for job in jobs]
+        try:
+            pending: set[asyncio.Task[Any]] = set(tasks)
+            while pending:
+                done, pending = await asyncio.wait(pending, timeout=HEARTBEAT_S)
+                for task in sorted(done, key=tasks.index):
+                    error = task.exception()
+                    if error is not None:
+                        logging.getLogger(__name__).error("structured part failed: %s", error)
+                    yield {"type": "part", "index": tasks.index(task), "data": None if error else task.result()}
+                if pending:
+                    yield protocol.PING
+        finally:
+            for task in tasks:
+                task.cancel()
+
+
+def background(events: AsyncIterator[dict[str, Any]]) -> asyncio.Task[list[dict[str, Any]]]:
+    """A step whose cards are wanted later, run now in its own slot: its events, without the pings and
+    statuses, when it ends."""
+    async def run() -> list[dict[str, Any]]:
+        out: list[dict[str, Any]] = []
+        async with aclosing(events) as it:
+            async for event in it:
+                if event["type"] not in ("ping", "status"):
+                    out.append(event)
+        return out
+
+    return asyncio.create_task(run())
+
+
+async def pinging(task: asyncio.Task[Any]) -> AsyncIterator[dict[str, Any]]:
+    """Pings until the task ends."""
+    while not task.done():
+        await asyncio.wait({task}, timeout=HEARTBEAT_S)
+        if not task.done():
+            yield protocol.PING

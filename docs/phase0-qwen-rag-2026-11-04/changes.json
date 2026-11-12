@@ -1,0 +1,77 @@
+[
+  {
+    "file": "paper_agent_server/paperagent_server/admission.py",
+    "added": 14,
+    "removed": 7
+  },
+  {
+    "file": "paper_agent_server/paperagent_server/amounts.py",
+    "added": 19,
+    "removed": 8
+  },
+  {
+    "file": "paper_agent_server/paperagent_server/analysis.py",
+    "added": 29,
+    "removed": 36
+  },
+  {
+    "file": "paper_agent_server/paperagent_server/dispatch.py",
+    "added": 11,
+    "removed": 8
+  },
+  {
+    "file": "paper_agent_server/paperagent_server/fascicolo.py",
+    "added": 34,
+    "removed": 12
+  },
+  {
+    "file": "paper_agent_server/paperagent_server/gates.py",
+    "added": 3,
+    "removed": 1
+  },
+  {
+    "file": "paper_agent_server/paperagent_server/hooks.py",
+    "added": 2,
+    "removed": 2
+  },
+  {
+    "file": "paper_agent_server/paperagent_server/legal/verify.py",
+    "added": 7,
+    "removed": 0
+  },
+  {
+    "file": "paper_agent_server/paperagent_server/llm.py",
+    "added": 32,
+    "removed": 4
+  },
+  {
+    "file": "paper_agent_server/paperagent_server/pipeline.py",
+    "added": 12,
+    "removed": 9
+  },
+  {
+    "file": "paper_agent_server/paperagent_server/playbooks.py",
+    "added": 9,
+    "removed": 7
+  },
+  {
+    "file": "paper_agent_server/paperagent_server/provenance.py",
+    "added": 34,
+    "removed": 10
+  },
+  {
+    "file": "paper_agent_server/paperagent_server/runs.py",
+    "added": 2,
+    "removed": 1
+  },
+  {
+    "file": "paper_agent_server/paperagent_server/scheduler.py",
+    "added": 3,
+    "removed": 1
+  },
+  {
+    "file": "paper_agent_server/paperagent_server/textmatch.py",
+    "added": 5,
+    "removed": 8
+  }
+]

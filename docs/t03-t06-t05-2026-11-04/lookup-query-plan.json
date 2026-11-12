@@ -1,0 +1,56 @@
+{
+  "before_plan": [
+    [
+      4,
+      0,
+      0,
+      "SCAN r"
+    ],
+    [
+      8,
+      0,
+      0,
+      "SEARCH a USING INTEGER PRIMARY KEY (rowid=?)"
+    ]
+  ],
+  "before_500_ms": 5670.2287000007345,
+  "after_plan": [
+    [
+      5,
+      0,
+      0,
+      "SEARCH a USING INTEGER PRIMARY KEY (rowid=?)"
+    ],
+    [
+      8,
+      0,
+      0,
+      "SCALAR SUBQUERY 1"
+    ],
+    [
+      16,
+      8,
+      0,
+      "SCAN acts"
+    ],
+    [
+      26,
+      0,
+      0,
+      "REUSE SUBQUERY 1"
+    ],
+    [
+      29,
+      0,
+      0,
+      "SEARCH r USING INDEX articles_num (act_id=? AND num=?)"
+    ],
+    [
+      30,
+      0,
+      0,
+      "REUSE SUBQUERY 1"
+    ]
+  ],
+  "after_500_ms": 28.82339999996475
+}

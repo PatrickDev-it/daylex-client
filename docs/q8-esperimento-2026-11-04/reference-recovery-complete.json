@@ -1,0 +1,8 @@
+{
+  "time": 1793876452.4546442,
+  "n": 96,
+  "passed": 49,
+  "sha256": "503b21ffb76157723d3662e917d4671234ae0dd316faafcd1e7aed177b0da592",
+  "original_attempt": "/srv/paperagent/experiments/q8-20261104/reference-interrupted-needrestart",
+  "automatic_promotion": false
+}

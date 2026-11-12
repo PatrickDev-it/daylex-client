@@ -1,0 +1,90 @@
+Unpacking bind9-host (1:9.20.24-1ubuntu0.5) over (1:9.20.24-1ubuntu0.4)…
+Preparing to unpack …/bind9-libs_1%3a9.20.24-1ubuntu0.5_amd64.deb…
+Unpacking bind9-libs:amd64 (1:9.20.24-1ubuntu0.5) over (1:9.20.24-1ubuntu0.4)…
+Setting up bind9-libs:amd64 (1:9.20.24-1ubuntu0.5)…
+Setting up bind9-host (1:9.20.24-1ubuntu0.5)…
+Setting up bind9-dnsutils (1:9.20.24-1ubuntu0.5)…
+Processing triggers for man-db (2.13.1-1build1)…
+Processing triggers for libc-bin (2.43-2ubuntu2.4)…
+
+The processor microcode seems to be up-to-date.
+
+Restarting services...
+
+Service restarts being deferred:
+ systemctl restart networkd-dispatcher.service
+ systemctl restart systemd-logind.service
+ systemctl restart unattended-upgrades.service
+
+No containers need to be restarted.
+
+User sessions running outdated binaries:
+ trainer @ user manager: (sd-pam)[86143]
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+Log ended: 2026-11-05  06:54:04
+
+Log started: 2026-11-05  06:54:05
+(Reading database… (Reading database… 5%(Reading database… 10%(Reading database… 15%(Reading database… 20%(Reading database… 25%(Reading database… 30%(Reading database… 35%(Reading database… 40%(Reading database… 45%(Reading database… 50%(Reading database… 55%(Reading database… 60%(Reading database… 65%(Reading database… 70%(Reading database… 75%(Reading database… 80%(Reading database… 85%(Reading database… 90%(Reading database… 95%(Reading database… 100%(Reading database… 158627 files and directories currently installed.)
+Preparing to unpack …/libpcre2-8-0_10.46-1ubuntu0.1_amd64.deb…
+Unpacking libpcre2-8-0:amd64 (10.46-1ubuntu0.1) over (10.46-1build1)…
+Setting up libpcre2-8-0:amd64 (10.46-1ubuntu0.1)…
+Processing triggers for libselinux1:amd64 (3.9-4build1)…
+Processing triggers for libc-bin (2.43-2ubuntu2.4)…
+
+The processor microcode seems to be up-to-date.
+
+Restarting services...
+ /etc/needrestart/restart.d/systemd-manager
+ /etc/needrestart/restart.d/systemd-user
+ systemctl restart cron.service fwupd.service multipathd.service packagekit.service paperagent-priority.service paperagent-q8-guard.service polkit.service systemd-journald.service systemd-networkd.service systemd-resolved.service systemd-udevd.service udisks2.service upower.service
+
+Service restarts being deferred:
+ systemctl restart ModemManager.service
+ systemctl restart apt-daily-upgrade.service
+ /etc/needrestart/restart.d/dbus.service
+ systemctl restart networkd-dispatcher.service
+ systemctl restart systemd-logind.service
+ systemctl restart unattended-upgrades.service
+
+No containers need to be restarted.
+
+User sessions running outdated binaries:
+ trainer @ session #2163: bash[455713]
+ trainer @ session #2203: bash[504067]
+ trainer @ session #2218: bash[514337]
+ trainer @ session #2822: bash[857360]
+ trainer @ session #448: bash[3660096]
+ trainer @ user manager: (sd-pam)[86143]
+ trainer @ user service: dbus.service[273222]
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+Log ended: 2026-11-05  07:09:09
+
+Log started: 2026-11-05  07:09:09
+(Reading database… (Reading database… 5%(Reading database… 10%(Reading database… 15%(Reading database… 20%(Reading database… 25%(Reading database… 30%(Reading database… 35%(Reading database… 40%(Reading database… 45%(Reading database… 50%(Reading database… 55%(Reading database… 60%(Reading database… 65%(Reading database… 70%(Reading database… 75%(Reading database… 80%(Reading database… 85%(Reading database… 90%(Reading database… 95%(Reading database… 100%(Reading database… 158627 files and directories currently installed.)
+Preparing to unpack …/libmspack0t64_0.11-1.1ubuntu0.26.04.1_amd64.deb…
+Unpacking libmspack0t64:amd64 (0.11-1.1ubuntu0.26.04.1) over (0.11-1.1build2)…
+Setting up libmspack0t64:amd64 (0.11-1.1ubuntu0.26.04.1)…
+Processing triggers for libc-bin (2.43-2ubuntu2.4)…
+
+The processor microcode seems to be up-to-date.
+
+Restarting services...
+
+Service restarts being deferred:
+ systemctl restart apt-daily-upgrade.service
+ /etc/needrestart/restart.d/dbus.service
+ systemctl restart networkd-dispatcher.service
+ systemctl restart systemd-logind.service
+ systemctl restart unattended-upgrades.service
+
+No containers need to be restarted.
+
+User sessions running outdated binaries:
+ trainer @ user manager: (sd-pam)[86143]
+ trainer @ user service: dbus.service[273222]
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+Log ended: 2026-11-05  07:09:11
+

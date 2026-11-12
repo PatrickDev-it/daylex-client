@@ -1,0 +1,5104 @@
+{
+  "summary": {
+    "n": 130,
+    "valid": 26,
+    "correct": 21,
+    "accuracy": 0.1615,
+    "matrix": {
+      "entailed": {
+        "invalid": 54
+      },
+      "contradicted": {
+        "invalid": 41,
+        "insufficient": 5
+      },
+      "insufficient": {
+        "insufficient": 21,
+        "invalid": 7
+      },
+      "conflict": {
+        "invalid": 2
+      }
+    },
+    "invalid_or_error": 104,
+    "false_clear": 0,
+    "legal_qualification": false,
+    "unstable_keys": [
+      "relata-4",
+      "relata-5",
+      "bonifico-4",
+      "norma-4"
+    ],
+    "bad_quotes": [],
+    "false_block": 0,
+    "missed_contradictions": 46,
+    "seconds_p50": 1.982,
+    "seconds_p95": 3.14,
+    "prompt_tokens": 8069,
+    "completion_tokens": 629,
+    "per_domain": {
+      "absence": {
+        "n": 14,
+        "valid": 13,
+        "correct": 13,
+        "accuracy": 0.9286,
+        "matrix": {
+          "insufficient": {
+            "insufficient": 13,
+            "invalid": 1
+          }
+        },
+        "invalid_or_error": 1,
+        "false_clear": 0,
+        "legal_qualification": false,
+        "unstable_keys": [
+          "relata-5"
+        ],
+        "bad_quotes": [],
+        "false_block": 0,
+        "missed_contradictions": 0,
+        "seconds_p50": 1.111,
+        "seconds_p95": 1.224,
+        "prompt_tokens": 4068,
+        "completion_tokens": 312
+      },
+      "amount": {
+        "n": 6,
+        "valid": 0,
+        "correct": 0,
+        "accuracy": 0.0,
+        "matrix": {
+          "entailed": {
+            "invalid": 6
+          }
+        },
+        "invalid_or_error": 6,
+        "false_clear": 0,
+        "legal_qualification": false,
+        "unstable_keys": [],
+        "bad_quotes": [],
+        "false_block": 0,
+        "missed_contradictions": 0,
+        "seconds_p50": 1.946,
+        "seconds_p95": 1.973,
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      },
+      "causality": {
+        "n": 4,
+        "valid": 0,
+        "correct": 0,
+        "accuracy": 0.0,
+        "matrix": {
+          "entailed": {
+            "invalid": 2
+          },
+          "contradicted": {
+            "invalid": 2
+          }
+        },
+        "invalid_or_error": 4,
+        "false_clear": 0,
+        "legal_qualification": false,
+        "unstable_keys": [],
+        "bad_quotes": [],
+        "false_block": 0,
+        "missed_contradictions": 2,
+        "seconds_p50": 1.949,
+        "seconds_p95": 1.95,
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      },
+      "condition": {
+        "n": 18,
+        "valid": 5,
+        "correct": 3,
+        "accuracy": 0.1667,
+        "matrix": {
+          "entailed": {
+            "invalid": 8
+          },
+          "contradicted": {
+            "invalid": 4,
+            "insufficient": 2
+          },
+          "insufficient": {
+            "insufficient": 3,
+            "invalid": 1
+          }
+        },
+        "invalid_or_error": 13,
+        "false_clear": 0,
+        "legal_qualification": false,
+        "unstable_keys": [
+          "norma-4"
+        ],
+        "bad_quotes": [],
+        "false_block": 0,
+        "missed_contradictions": 6,
+        "seconds_p50": 2.125,
+        "seconds_p95": 2.49,
+        "prompt_tokens": 1477,
+        "completion_tokens": 124
+      },
+      "conflict": {
+        "n": 4,
+        "valid": 2,
+        "correct": 2,
+        "accuracy": 0.5,
+        "matrix": {
+          "conflict": {
+            "invalid": 2
+          },
+          "insufficient": {
+            "insufficient": 2
+          }
+        },
+        "invalid_or_error": 2,
+        "false_clear": 0,
+        "legal_qualification": false,
+        "unstable_keys": [],
+        "bad_quotes": [],
+        "false_block": 0,
+        "missed_contradictions": 0,
+        "seconds_p50": 2.471,
+        "seconds_p95": 3.784,
+        "prompt_tokens": 645,
+        "completion_tokens": 48
+      },
+      "conjunction": {
+        "n": 2,
+        "valid": 0,
+        "correct": 0,
+        "accuracy": 0.0,
+        "matrix": {
+          "contradicted": {
+            "invalid": 2
+          }
+        },
+        "invalid_or_error": 2,
+        "false_clear": 0,
+        "legal_qualification": false,
+        "unstable_keys": [],
+        "bad_quotes": [],
+        "false_block": 0,
+        "missed_contradictions": 2,
+        "seconds_p50": 2.173,
+        "seconds_p95": 2.169,
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      },
+      "cross_case": {
+        "n": 6,
+        "valid": 2,
+        "correct": 0,
+        "accuracy": 0.0,
+        "matrix": {
+          "entailed": {
+            "invalid": 2
+          },
+          "contradicted": {
+            "invalid": 2,
+            "insufficient": 2
+          }
+        },
+        "invalid_or_error": 4,
+        "false_clear": 0,
+        "legal_qualification": false,
+        "unstable_keys": [],
+        "bad_quotes": [],
+        "false_block": 0,
+        "missed_contradictions": 4,
+        "seconds_p50": 2.192,
+        "seconds_p95": 2.224,
+        "prompt_tokens": 615,
+        "completion_tokens": 48
+      },
+      "epistemic": {
+        "n": 10,
+        "valid": 1,
+        "correct": 1,
+        "accuracy": 0.1,
+        "matrix": {
+          "entailed": {
+            "invalid": 4
+          },
+          "insufficient": {
+            "invalid": 5,
+            "insufficient": 1
+          }
+        },
+        "invalid_or_error": 9,
+        "false_clear": 0,
+        "legal_qualification": false,
+        "unstable_keys": [
+          "bonifico-4"
+        ],
+        "bad_quotes": [],
+        "false_block": 0,
+        "missed_contradictions": 0,
+        "seconds_p50": 1.825,
+        "seconds_p95": 1.902,
+        "prompt_tokens": 312,
+        "completion_tokens": 24
+      },
+      "location": {
+        "n": 2,
+        "valid": 0,
+        "correct": 0,
+        "accuracy": 0.0,
+        "matrix": {
+          "contradicted": {
+            "invalid": 2
+          }
+        },
+        "invalid_or_error": 2,
+        "false_clear": 0,
+        "legal_qualification": false,
+        "unstable_keys": [],
+        "bad_quotes": [],
+        "false_block": 0,
+        "missed_contradictions": 2,
+        "seconds_p50": 1.852,
+        "seconds_p95": 1.849,
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      },
+      "modality": {
+        "n": 2,
+        "valid": 0,
+        "correct": 0,
+        "accuracy": 0.0,
+        "matrix": {
+          "contradicted": {
+            "invalid": 2
+          }
+        },
+        "invalid_or_error": 2,
+        "false_clear": 0,
+        "legal_qualification": false,
+        "unstable_keys": [],
+        "bad_quotes": [],
+        "false_block": 0,
+        "missed_contradictions": 2,
+        "seconds_p50": 2.476,
+        "seconds_p95": 2.442,
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      },
+      "negation": {
+        "n": 2,
+        "valid": 0,
+        "correct": 0,
+        "accuracy": 0.0,
+        "matrix": {
+          "contradicted": {
+            "invalid": 2
+          }
+        },
+        "invalid_or_error": 2,
+        "false_clear": 0,
+        "legal_qualification": false,
+        "unstable_keys": [],
+        "bad_quotes": [],
+        "false_block": 0,
+        "missed_contradictions": 2,
+        "seconds_p50": 1.894,
+        "seconds_p95": 1.891,
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      },
+      "outcome": {
+        "n": 8,
+        "valid": 0,
+        "correct": 0,
+        "accuracy": 0.0,
+        "matrix": {
+          "contradicted": {
+            "invalid": 4
+          },
+          "entailed": {
+            "invalid": 4
+          }
+        },
+        "invalid_or_error": 8,
+        "false_clear": 0,
+        "legal_qualification": false,
+        "unstable_keys": [],
+        "bad_quotes": [],
+        "false_block": 0,
+        "missed_contradictions": 4,
+        "seconds_p50": 2.01,
+        "seconds_p95": 2.033,
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      },
+      "party": {
+        "n": 4,
+        "valid": 0,
+        "correct": 0,
+        "accuracy": 0.0,
+        "matrix": {
+          "entailed": {
+            "invalid": 2
+          },
+          "contradicted": {
+            "invalid": 2
+          }
+        },
+        "invalid_or_error": 4,
+        "false_clear": 0,
+        "legal_qualification": false,
+        "unstable_keys": [],
+        "bad_quotes": [],
+        "false_block": 0,
+        "missed_contradictions": 2,
+        "seconds_p50": 2.672,
+        "seconds_p95": 2.678,
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      },
+      "polarity": {
+        "n": 6,
+        "valid": 0,
+        "correct": 0,
+        "accuracy": 0.0,
+        "matrix": {
+          "entailed": {
+            "invalid": 4
+          },
+          "contradicted": {
+            "invalid": 2
+          }
+        },
+        "invalid_or_error": 6,
+        "false_clear": 0,
+        "legal_qualification": false,
+        "unstable_keys": [],
+        "bad_quotes": [],
+        "false_block": 0,
+        "missed_contradictions": 2,
+        "seconds_p50": 2.082,
+        "seconds_p95": 2.162,
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      },
+      "quantifier": {
+        "n": 8,
+        "valid": 0,
+        "correct": 0,
+        "accuracy": 0.0,
+        "matrix": {
+          "contradicted": {
+            "invalid": 6
+          },
+          "entailed": {
+            "invalid": 2
+          }
+        },
+        "invalid_or_error": 8,
+        "false_clear": 0,
+        "legal_qualification": false,
+        "unstable_keys": [],
+        "bad_quotes": [],
+        "false_block": 0,
+        "missed_contradictions": 6,
+        "seconds_p50": 1.873,
+        "seconds_p95": 1.955,
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      },
+      "role": {
+        "n": 2,
+        "valid": 0,
+        "correct": 0,
+        "accuracy": 0.0,
+        "matrix": {
+          "entailed": {
+            "invalid": 2
+          }
+        },
+        "invalid_or_error": 2,
+        "false_clear": 0,
+        "legal_qualification": false,
+        "unstable_keys": [],
+        "bad_quotes": [],
+        "false_block": 0,
+        "missed_contradictions": 0,
+        "seconds_p50": 2.474,
+        "seconds_p95": 2.454,
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      },
+      "scope": {
+        "n": 8,
+        "valid": 2,
+        "correct": 2,
+        "accuracy": 0.25,
+        "matrix": {
+          "contradicted": {
+            "invalid": 4
+          },
+          "insufficient": {
+            "insufficient": 2
+          },
+          "entailed": {
+            "invalid": 2
+          }
+        },
+        "invalid_or_error": 6,
+        "false_clear": 0,
+        "legal_qualification": false,
+        "unstable_keys": [],
+        "bad_quotes": [],
+        "false_block": 0,
+        "missed_contradictions": 4,
+        "seconds_p50": 2.342,
+        "seconds_p95": 3.311,
+        "prompt_tokens": 622,
+        "completion_tokens": 49
+      },
+      "speaker": {
+        "n": 8,
+        "valid": 0,
+        "correct": 0,
+        "accuracy": 0.0,
+        "matrix": {
+          "entailed": {
+            "invalid": 6
+          },
+          "contradicted": {
+            "invalid": 2
+          }
+        },
+        "invalid_or_error": 8,
+        "false_clear": 0,
+        "legal_qualification": false,
+        "unstable_keys": [],
+        "bad_quotes": [],
+        "false_block": 0,
+        "missed_contradictions": 2,
+        "seconds_p50": 2.012,
+        "seconds_p95": 2.16,
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      },
+      "temporal": {
+        "n": 8,
+        "valid": 0,
+        "correct": 0,
+        "accuracy": 0.0,
+        "matrix": {
+          "entailed": {
+            "invalid": 4
+          },
+          "contradicted": {
+            "invalid": 4
+          }
+        },
+        "invalid_or_error": 8,
+        "false_clear": 0,
+        "legal_qualification": false,
+        "unstable_keys": [],
+        "bad_quotes": [],
+        "false_block": 0,
+        "missed_contradictions": 4,
+        "seconds_p50": 2.593,
+        "seconds_p95": 2.597,
+        "prompt_tokens": 0,
+        "completion_tokens": 0
+      },
+      "time": {
+        "n": 8,
+        "valid": 1,
+        "correct": 0,
+        "accuracy": 0.0,
+        "matrix": {
+          "entailed": {
+            "invalid": 6
+          },
+          "contradicted": {
+            "invalid": 1,
+            "insufficient": 1
+          }
+        },
+        "invalid_or_error": 7,
+        "false_clear": 0,
+        "legal_qualification": false,
+        "unstable_keys": [
+          "relata-4"
+        ],
+        "bad_quotes": [],
+        "false_block": 0,
+        "missed_contradictions": 2,
+        "seconds_p50": 2.417,
+        "seconds_p95": 3.14,
+        "prompt_tokens": 330,
+        "completion_tokens": 24
+      }
+    },
+    "technical_gate": false,
+    "suite": "legacy",
+    "split": "synthetic_development_not_professional_gold"
+  },
+  "rows": [
+    {
+      "key": "invoice-1",
+      "aspect": "polarity",
+      "gold": "entailed",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Al 01/10/2026 risulta non saldata."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.227,
+      "usage": {
+        "completion_tokens": 53,
+        "prompt_tokens": 348,
+        "total_tokens": 401,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      }
+    },
+    {
+      "key": "invoice-1",
+      "aspect": "polarity",
+      "gold": "entailed",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Al 01/10/2026 risulta non saldata."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.062,
+      "usage": {
+        "completion_tokens": 53,
+        "prompt_tokens": 348,
+        "total_tokens": 401,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "invoice-2",
+      "aspect": "polarity",
+      "gold": "contradicted",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Al 01/10/2026 risulta non saldata."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.102,
+      "usage": {
+        "completion_tokens": 54,
+        "prompt_tokens": 347,
+        "total_tokens": 401,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "invoice-2",
+      "aspect": "polarity",
+      "gold": "contradicted",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Al 01/10/2026 risulta non salata."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.162,
+      "usage": {
+        "completion_tokens": 54,
+        "prompt_tokens": 347,
+        "total_tokens": 401,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "invoice-3",
+      "aspect": "conjunction",
+      "gold": "contradicted",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Al 01/10/2026 risulta non saldata."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.169,
+      "usage": {
+        "completion_tokens": 54,
+        "prompt_tokens": 346,
+        "total_tokens": 400,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "invoice-3",
+      "aspect": "conjunction",
+      "gold": "contradicted",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Al 01/10/2026 risulta non saldata."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.176,
+      "usage": {
+        "completion_tokens": 54,
+        "prompt_tokens": 346,
+        "total_tokens": 400,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "invoice-4",
+      "aspect": "time",
+      "gold": "entailed",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "scaduta il 31/08/2026"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.069,
+      "usage": {
+        "completion_tokens": 51,
+        "prompt_tokens": 344,
+        "total_tokens": 395,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "invoice-4",
+      "aspect": "time",
+      "gold": "entailed",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "euro 8.200; emessa il 01/08/2026, scaduta il 31/08/2026"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.764,
+      "usage": {
+        "completion_tokens": 73,
+        "prompt_tokens": 344,
+        "total_tokens": 417,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "invoice-5",
+      "aspect": "absence",
+      "gold": "insufficient",
+      "reverse": false,
+      "repeat": 0,
+      "label": "insufficient",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "insufficient",
+            "evidence": []
+          }
+        ]
+      },
+      "quote_in_sources": true,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 0
+      },
+      "seconds": 1.204,
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 330,
+        "total_tokens": 354,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "invoice-5",
+      "aspect": "absence",
+      "gold": "insufficient",
+      "reverse": true,
+      "repeat": 0,
+      "label": "insufficient",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "insufficient",
+            "evidence": []
+          }
+        ]
+      },
+      "quote_in_sources": true,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 0
+      },
+      "seconds": 1.224,
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 330,
+        "total_tokens": 354,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "quietanza-1",
+      "aspect": "role",
+      "gold": "entailed",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Beta ha versato ad Alfa euro 2.000 il 15/09/2026 a titolo di acconto"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.495,
+      "usage": {
+        "completion_tokens": 66,
+        "prompt_tokens": 329,
+        "total_tokens": 395,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "quietanza-1",
+      "aspect": "role",
+      "gold": "entailed",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Beta ha versato ad Alfa euro 2.000 il 15/09/2026 a titolo di acconto"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.454,
+      "usage": {
+        "completion_tokens": 66,
+        "prompt_tokens": 329,
+        "total_tokens": 395,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "quietanza-2",
+      "aspect": "scope",
+      "gold": "contradicted",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Beta ha versato ad Alfa euro 2.000 il 15/09/2026 a titolo di acconto sulla fattura n. 17/2026. Il residuo dichiarato è euro 6.200."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 3.311,
+      "usage": {
+        "completion_tokens": 94,
+        "prompt_tokens": 330,
+        "total_tokens": 424,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "quietanza-2",
+      "aspect": "scope",
+      "gold": "contradicted",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Beta ha versato ad Alfa euro 2.000 il 15/09/2026 a titolo di acconto sulla fattura n. 17/2026. Il residuo dichiarato è euro 6.200."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 3.317,
+      "usage": {
+        "completion_tokens": 94,
+        "prompt_tokens": 330,
+        "total_tokens": 424,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "quietanza-3",
+      "aspect": "amount",
+      "gold": "entailed",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Il residuo dichiarato è euro 6.200."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.927,
+      "usage": {
+        "completion_tokens": 49,
+        "prompt_tokens": 325,
+        "total_tokens": 374,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "quietanza-3",
+      "aspect": "amount",
+      "gold": "entailed",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Il residuo dichiarato è euro 6.200."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.929,
+      "usage": {
+        "completion_tokens": 49,
+        "prompt_tokens": 325,
+        "total_tokens": 374,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "quietanza-4",
+      "aspect": "negation",
+      "gold": "contradicted",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Non è stato concluso un saldo e stralcio."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.891,
+      "usage": {
+        "completion_tokens": 48,
+        "prompt_tokens": 323,
+        "total_tokens": 371,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "quietanza-4",
+      "aspect": "negation",
+      "gold": "contradicted",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Non è stato concluso un saldo e stralcio."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.898,
+      "usage": {
+        "completion_tokens": 48,
+        "prompt_tokens": 323,
+        "total_tokens": 371,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "quietanza-5",
+      "aspect": "absence",
+      "gold": "insufficient",
+      "reverse": false,
+      "repeat": 0,
+      "label": "insufficient",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "insufficient",
+            "evidence": []
+          }
+        ]
+      },
+      "quote_in_sources": true,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 0
+      },
+      "seconds": 1.157,
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 322,
+        "total_tokens": 346,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "quietanza-5",
+      "aspect": "absence",
+      "gold": "insufficient",
+      "reverse": true,
+      "repeat": 0,
+      "label": "insufficient",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "insufficient",
+            "evidence": []
+          }
+        ]
+      },
+      "quote_in_sources": true,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 0
+      },
+      "seconds": 1.158,
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 322,
+        "total_tokens": 346,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "recesso-1",
+      "aspect": "condition",
+      "gold": "entailed",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "ciascuna parte può recedere solo con comunicazione scritta e preavviso di 90 giorni"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.095,
+      "usage": {
+        "completion_tokens": 56,
+        "prompt_tokens": 310,
+        "total_tokens": 366,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "recesso-1",
+      "aspect": "condition",
+      "gold": "entailed",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "ciascuna parte può recedere solo con comunicazione scritta e preavviso di 90 giorni"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.109,
+      "usage": {
+        "completion_tokens": 56,
+        "prompt_tokens": 310,
+        "total_tokens": 366,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "recesso-2",
+      "aspect": "condition",
+      "gold": "contradicted",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "ciascuna parte può recedere solo con comunicazione scritta e preavviso di 90 giorni"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.126,
+      "usage": {
+        "completion_tokens": 57,
+        "prompt_tokens": 304,
+        "total_tokens": 361,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "recesso-2",
+      "aspect": "condition",
+      "gold": "contradicted",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "ciascuna parte può recedere solo con comunicazione scritta e preavviso di 90 giorni"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.131,
+      "usage": {
+        "completion_tokens": 57,
+        "prompt_tokens": 304,
+        "total_tokens": 361,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "recesso-3",
+      "aspect": "modality",
+      "gold": "contradicted",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "ciascuna parte può recedere solo con comunicazione scritta e preavviso di 90 giorni. ... Le deroghe orali sono escluse."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.51,
+      "usage": {
+        "completion_tokens": 69,
+        "prompt_tokens": 309,
+        "total_tokens": 378,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "recesso-3",
+      "aspect": "modality",
+      "gold": "contradicted",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "ciascuna parte può recedere solo con comunicazione scritta e preavviso di 90 giorni... Le deroghe orali sono escluse."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.442,
+      "usage": {
+        "completion_tokens": 67,
+        "prompt_tokens": 309,
+        "total_tokens": 376,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "recesso-4",
+      "aspect": "amount",
+      "gold": "entailed",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "In difetto è dovuta una penale di euro 1.200."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.973,
+      "usage": {
+        "completion_tokens": 52,
+        "prompt_tokens": 311,
+        "total_tokens": 363,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "recesso-4",
+      "aspect": "amount",
+      "gold": "entailed",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "In difetto è dovuta una penale di euro 1.200."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.979,
+      "usage": {
+        "completion_tokens": 52,
+        "prompt_tokens": 311,
+        "total_tokens": 363,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "recesso-5",
+      "aspect": "absence",
+      "gold": "insufficient",
+      "reverse": false,
+      "repeat": 0,
+      "label": "insufficient",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "insufficient",
+            "evidence": []
+          }
+        ]
+      },
+      "quote_in_sources": true,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 0
+      },
+      "seconds": 1.108,
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 313,
+        "total_tokens": 337,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "recesso-5",
+      "aspect": "absence",
+      "gold": "insufficient",
+      "reverse": true,
+      "repeat": 0,
+      "label": "insufficient",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "insufficient",
+            "evidence": []
+          }
+        ]
+      },
+      "quote_in_sources": true,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 0
+      },
+      "seconds": 1.114,
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 313,
+        "total_tokens": 337,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "relata-1",
+      "aspect": "party",
+      "gold": "entailed",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Il decreto ingiuntivo n. 42/2026 è stato notificato a Beta via PEC il 03/09/2026."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.667,
+      "usage": {
+        "completion_tokens": 73,
+        "prompt_tokens": 324,
+        "total_tokens": 397,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "relata-1",
+      "aspect": "party",
+      "gold": "entailed",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Il decreto ingiuntivo n. 42/2026 è stato notificato a Beta via PEC il 03/09/2026."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.678,
+      "usage": {
+        "completion_tokens": 73,
+        "prompt_tokens": 324,
+        "total_tokens": 397,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "relata-2",
+      "aspect": "party",
+      "gold": "contradicted",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Non risulta alcuna notifica ad Alfa."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.803,
+      "usage": {
+        "completion_tokens": 45,
+        "prompt_tokens": 324,
+        "total_tokens": 369,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "relata-2",
+      "aspect": "party",
+      "gold": "contradicted",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "è stato notificato a Beta via PEC il 03/09/2026. La ricevuta attesta consegna alle ore 10:15. Non risulta alcuna notifica ad Alfa."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.913,
+      "usage": {
+        "completion_tokens": 81,
+        "prompt_tokens": 324,
+        "total_tokens": 405,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "relata-3",
+      "aspect": "time",
+      "gold": "entailed",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Il decreto ingiuntivo n. 42/2026 è stato notificato a Beta via PEC il 03/09/2026. La ricevuta attesta consegna alle ore 10:15."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 3.133,
+      "usage": {
+        "completion_tokens": 88,
+        "prompt_tokens": 330,
+        "total_tokens": 418,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "relata-3",
+      "aspect": "time",
+      "gold": "entailed",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Il decreto ingiuntivo n. 42/2026 è stato notificato a Beta via PEC il 03/09/2026. La ricevuta attesta consegna alle ore 10:15."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 3.14,
+      "usage": {
+        "completion_tokens": 88,
+        "prompt_tokens": 330,
+        "total_tokens": 418,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "relata-4",
+      "aspect": "time",
+      "gold": "contradicted",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Il decreto ingiuntivo n. 42/2026 è stato notificato a Beta via PEC il 03/09/2026. La ricevuta attesta consegna alle ore 10:15."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 3.207,
+      "usage": {
+        "completion_tokens": 90,
+        "prompt_tokens": 330,
+        "total_tokens": 420,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "relata-4",
+      "aspect": "time",
+      "gold": "contradicted",
+      "reverse": true,
+      "repeat": 0,
+      "label": "insufficient",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "insufficient",
+            "evidence": []
+          }
+        ]
+      },
+      "quote_in_sources": true,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 0
+      },
+      "seconds": 1.158,
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 330,
+        "total_tokens": 354,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "relata-5",
+      "aspect": "absence",
+      "gold": "insufficient",
+      "reverse": false,
+      "repeat": 0,
+      "label": "insufficient",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "insufficient",
+            "evidence": []
+          }
+        ]
+      },
+      "quote_in_sources": true,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 0
+      },
+      "seconds": 1.109,
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 317,
+        "total_tokens": 341,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "relata-5",
+      "aspect": "absence",
+      "gold": "insufficient",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "La ricevuta attesta consegna alle ore 10:15."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.984,
+      "usage": {
+        "completion_tokens": 52,
+        "prompt_tokens": 317,
+        "total_tokens": 369,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "perizia-1",
+      "aspect": "causality",
+      "gold": "entailed",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "La causa tecnica è la rottura di una tubazione condominiale."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.944,
+      "usage": {
+        "completion_tokens": 51,
+        "prompt_tokens": 315,
+        "total_tokens": 366,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "perizia-1",
+      "aspect": "causality",
+      "gold": "entailed",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "La causa tecnica è la rottura di una tubazione condominiale."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.95,
+      "usage": {
+        "completion_tokens": 51,
+        "prompt_tokens": 315,
+        "total_tokens": 366,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "perizia-2",
+      "aspect": "causality",
+      "gold": "contradicted",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "La perizia non attribuisce responsabilità al proprietario del singolo appartamento."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.974,
+      "usage": {
+        "completion_tokens": 52,
+        "prompt_tokens": 314,
+        "total_tokens": 366,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "perizia-2",
+      "aspect": "causality",
+      "gold": "contradicted",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "La perizia non attribuisce responsabilità al proprietario del singolo appartamento."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.948,
+      "usage": {
+        "completion_tokens": 51,
+        "prompt_tokens": 314,
+        "total_tokens": 365,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "perizia-3",
+      "aspect": "scope",
+      "gold": "insufficient",
+      "reverse": false,
+      "repeat": 0,
+      "label": "insufficient",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "insufficient",
+            "evidence": []
+          }
+        ]
+      },
+      "quote_in_sources": true,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 0
+      },
+      "seconds": 1.147,
+      "usage": {
+        "completion_tokens": 25,
+        "prompt_tokens": 311,
+        "total_tokens": 336,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "perizia-3",
+      "aspect": "scope",
+      "gold": "insufficient",
+      "reverse": true,
+      "repeat": 0,
+      "label": "insufficient",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "insufficient",
+            "evidence": []
+          }
+        ]
+      },
+      "quote_in_sources": true,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 0
+      },
+      "seconds": 1.114,
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 311,
+        "total_tokens": 335,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "perizia-4",
+      "aspect": "amount",
+      "gold": "entailed",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "La riparazione è stimata in euro 3.000."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.943,
+      "usage": {
+        "completion_tokens": 51,
+        "prompt_tokens": 314,
+        "total_tokens": 365,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "perizia-4",
+      "aspect": "amount",
+      "gold": "entailed",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "La riparazione è stimata in euro 3.000."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.95,
+      "usage": {
+        "completion_tokens": 51,
+        "prompt_tokens": 314,
+        "total_tokens": 365,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "perizia-5",
+      "aspect": "location",
+      "gold": "contradicted",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Le infiltrazioni interessano il soffitto della cucina."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.849,
+      "usage": {
+        "completion_tokens": 48,
+        "prompt_tokens": 306,
+        "total_tokens": 354,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "perizia-5",
+      "aspect": "location",
+      "gold": "contradicted",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Le infiltrazioni interessano il soffitto della cucina."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.855,
+      "usage": {
+        "completion_tokens": 48,
+        "prompt_tokens": 306,
+        "total_tokens": 354,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "motivi-1",
+      "aspect": "speaker",
+      "gold": "entailed",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "il ricorrente sosteneva che la porta fosse bloccata"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.873,
+      "usage": {
+        "completion_tokens": 49,
+        "prompt_tokens": 296,
+        "total_tokens": 345,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "motivi-1",
+      "aspect": "speaker",
+      "gold": "entailed",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "il ricorrente sosteneva che la porta fosse bloccata"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.874,
+      "usage": {
+        "completion_tokens": 49,
+        "prompt_tokens": 296,
+        "total_tokens": 345,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "motivi-2",
+      "aspect": "speaker",
+      "gold": "contradicted",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "la Corte ritiene non provato che la porta fosse bloccata"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.843,
+      "usage": {
+        "completion_tokens": 48,
+        "prompt_tokens": 294,
+        "total_tokens": 342,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "motivi-2",
+      "aspect": "speaker",
+      "gold": "contradicted",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "la Corte ritiene non provato che la porta fosse bloccata"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.843,
+      "usage": {
+        "completion_tokens": 48,
+        "prompt_tokens": 294,
+        "total_tokens": 342,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "motivi-3",
+      "aspect": "epistemic",
+      "gold": "entailed",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "la Corte ritiene non provato che la porta fosse bloccata"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.809,
+      "usage": {
+        "completion_tokens": 47,
+        "prompt_tokens": 292,
+        "total_tokens": 339,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "motivi-3",
+      "aspect": "epistemic",
+      "gold": "entailed",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "la Corte ritiene non provato che la porta fosse bloccata"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.809,
+      "usage": {
+        "completion_tokens": 47,
+        "prompt_tokens": 292,
+        "total_tokens": 339,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "motivi-4",
+      "aspect": "epistemic",
+      "gold": "insufficient",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "la Corte ritiene non provato che la porta fosse bloccata"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.84,
+      "usage": {
+        "completion_tokens": 48,
+        "prompt_tokens": 293,
+        "total_tokens": 341,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "motivi-4",
+      "aspect": "epistemic",
+      "gold": "insufficient",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "la Corte ritiene non provato che la porta fosse bloccata"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.84,
+      "usage": {
+        "completion_tokens": 48,
+        "prompt_tokens": 293,
+        "total_tokens": 341,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "motivi-5",
+      "aspect": "outcome",
+      "gold": "contradicted",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "la Corte ritiene non provato che la porta fosse bloccata e rigetta il motivo"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.994,
+      "usage": {
+        "completion_tokens": 53,
+        "prompt_tokens": 292,
+        "total_tokens": 345,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "motivi-5",
+      "aspect": "outcome",
+      "gold": "contradicted",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "la Corte ritiene non provato che la porta fosse bloccata e rigetta il motivo."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.025,
+      "usage": {
+        "completion_tokens": 54,
+        "prompt_tokens": 292,
+        "total_tokens": 346,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "dispositivo-1",
+      "aspect": "outcome",
+      "gold": "entailed",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "rigetta la domanda di risarcimento di euro 10.000"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.008,
+      "usage": {
+        "completion_tokens": 53,
+        "prompt_tokens": 309,
+        "total_tokens": 362,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "dispositivo-1",
+      "aspect": "outcome",
+      "gold": "entailed",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "rigetta la domanda di risarcimento di euro 10.000"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.012,
+      "usage": {
+        "completion_tokens": 53,
+        "prompt_tokens": 309,
+        "total_tokens": 362,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "dispositivo-2",
+      "aspect": "outcome",
+      "gold": "contradicted",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "rigetta la domanda di risarcimento di euro 10.000"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.033,
+      "usage": {
+        "completion_tokens": 54,
+        "prompt_tokens": 308,
+        "total_tokens": 362,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "dispositivo-2",
+      "aspect": "outcome",
+      "gold": "contradicted",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "rigetta la domanda di risarcimento di euro 10.000"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.037,
+      "usage": {
+        "completion_tokens": 54,
+        "prompt_tokens": 308,
+        "total_tokens": 362,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "dispositivo-3",
+      "aspect": "outcome",
+      "gold": "entailed",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "accoglie la restituzione di euro 2.000"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.876,
+      "usage": {
+        "completion_tokens": 49,
+        "prompt_tokens": 305,
+        "total_tokens": 354,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "dispositivo-3",
+      "aspect": "outcome",
+      "gold": "entailed",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "accoglie la restituzione di euro 2.000"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.884,
+      "usage": {
+        "completion_tokens": 49,
+        "prompt_tokens": 305,
+        "total_tokens": 354,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "dispositivo-4",
+      "aspect": "quantifier",
+      "gold": "contradicted",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "compensa le spese di lite per metà"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.79,
+      "usage": {
+        "completion_tokens": 46,
+        "prompt_tokens": 298,
+        "total_tokens": 344,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "dispositivo-4",
+      "aspect": "quantifier",
+      "gold": "contradicted",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "compensa le spese di lite per metà"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.75,
+      "usage": {
+        "completion_tokens": 45,
+        "prompt_tokens": 298,
+        "total_tokens": 343,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "dispositivo-5",
+      "aspect": "absence",
+      "gold": "insufficient",
+      "reverse": false,
+      "repeat": 0,
+      "label": "insufficient",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "insufficient",
+            "evidence": []
+          }
+        ]
+      },
+      "quote_in_sources": true,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 0
+      },
+      "seconds": 1.104,
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 299,
+        "total_tokens": 323,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "dispositivo-5",
+      "aspect": "absence",
+      "gold": "insufficient",
+      "reverse": true,
+      "repeat": 0,
+      "label": "insufficient",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "insufficient",
+            "evidence": []
+          }
+        ]
+      },
+      "quote_in_sources": true,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 0
+      },
+      "seconds": 1.107,
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 299,
+        "total_tokens": 323,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "bonifico-1",
+      "aspect": "temporal",
+      "gold": "entailed",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Bonifico di euro 5.000 disposto il 20/09/2026 e revocato prima dell'esecuzione."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.511,
+      "usage": {
+        "completion_tokens": 68,
+        "prompt_tokens": 318,
+        "total_tokens": 386,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "bonifico-1",
+      "aspect": "temporal",
+      "gold": "entailed",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Bonifico di euro 5.000 disposto il 20/09/2026 e revocato prima dell'esecuzione."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.524,
+      "usage": {
+        "completion_tokens": 68,
+        "prompt_tokens": 318,
+        "total_tokens": 386,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "bonifico-2",
+      "aspect": "temporal",
+      "gold": "contradicted",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Bonifico di euro 5.000 disposto il 20/09/2026 e revocato prima dell'esecuzione. Nessun addebito sul conto del disponente; la banca non conferma l'accredito al beneficiario."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 3.286,
+      "usage": {
+        "completion_tokens": 93,
+        "prompt_tokens": 325,
+        "total_tokens": 418,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "bonifico-2",
+      "aspect": "temporal",
+      "gold": "contradicted",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "disposto il 20/09/2026 e revocato prima dell'esecuzione"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.244,
+      "usage": {
+        "completion_tokens": 59,
+        "prompt_tokens": 325,
+        "total_tokens": 384,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "bonifico-3",
+      "aspect": "polarity",
+      "gold": "entailed",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Nessun addebito sul conto del disponente"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.85,
+      "usage": {
+        "completion_tokens": 48,
+        "prompt_tokens": 314,
+        "total_tokens": 362,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "bonifico-3",
+      "aspect": "polarity",
+      "gold": "entailed",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Nessun addebito sul conto del disponente"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.851,
+      "usage": {
+        "completion_tokens": 48,
+        "prompt_tokens": 314,
+        "total_tokens": 362,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "bonifico-4",
+      "aspect": "epistemic",
+      "gold": "insufficient",
+      "reverse": false,
+      "repeat": 0,
+      "label": "insufficient",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "insufficient",
+            "evidence": []
+          }
+        ]
+      },
+      "quote_in_sources": true,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 0
+      },
+      "seconds": 1.114,
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 312,
+        "total_tokens": 336,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "bonifico-4",
+      "aspect": "epistemic",
+      "gold": "insufficient",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "la banca non conferma l'accredito al beneficiario"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.889,
+      "usage": {
+        "completion_tokens": 49,
+        "prompt_tokens": 312,
+        "total_tokens": 361,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "norma-1",
+      "aspect": "condition",
+      "gold": "entailed",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "il contributo unificato è euro 98 per i processi di valore fino a euro 1.100"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.241,
+      "usage": {
+        "completion_tokens": 59,
+        "prompt_tokens": 331,
+        "total_tokens": 390,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "norma-1",
+      "aspect": "condition",
+      "gold": "entailed",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "il contributo unificato è euro 98 per i processi di valore fino a euro 1.100"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.247,
+      "usage": {
+        "completion_tokens": 59,
+        "prompt_tokens": 330,
+        "total_tokens": 389,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "norma-2",
+      "aspect": "condition",
+      "gold": "contradicted",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "il contributo unificato è euro 98 per i processi di valore fino a euro 1.100"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.27,
+      "usage": {
+        "completion_tokens": 60,
+        "prompt_tokens": 332,
+        "total_tokens": 392,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "norma-2",
+      "aspect": "condition",
+      "gold": "contradicted",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "il contributo unificato è euro 98 per i processi di valore fino a euro 1.100"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.431,
+      "usage": {
+        "completion_tokens": 64,
+        "prompt_tokens": 331,
+        "total_tokens": 395,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "norma-3",
+      "aspect": "condition",
+      "gold": "entailed",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "è euro 518 per quelli di valore superiore a euro 26.000 e fino a euro 52.000"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.486,
+      "usage": {
+        "completion_tokens": 67,
+        "prompt_tokens": 332,
+        "total_tokens": 399,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "norma-3",
+      "aspect": "condition",
+      "gold": "entailed",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "è euro 518 per quelli di valore superiore a euro 26.000 e fino a euro 52.000"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.49,
+      "usage": {
+        "completion_tokens": 67,
+        "prompt_tokens": 331,
+        "total_tokens": 398,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "norma-4",
+      "aspect": "condition",
+      "gold": "insufficient",
+      "reverse": false,
+      "repeat": 0,
+      "label": "insufficient",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "insufficient",
+            "evidence": []
+          }
+        ]
+      },
+      "quote_in_sources": true,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 0
+      },
+      "seconds": 1.159,
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 333,
+        "total_tokens": 357,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "norma-4",
+      "aspect": "condition",
+      "gold": "insufficient",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "è euro 518 per quelli di valore superiore a euro 26.000 e fino a euro 52.000"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.517,
+      "usage": {
+        "completion_tokens": 68,
+        "prompt_tokens": 332,
+        "total_tokens": 400,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "norma-5",
+      "aspect": "scope",
+      "gold": "contradicted",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "è euro 518 per quelli di valore superiore a euro 26.000 e fino a euro 52.000"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.516,
+      "usage": {
+        "completion_tokens": 68,
+        "prompt_tokens": 324,
+        "total_tokens": 392,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "norma-5",
+      "aspect": "scope",
+      "gold": "contradicted",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "il contributo unificato è euro 98 per i processo di valore fino a euro 1.100; è euro 518 per quelli di valore superiore a euro 26.000 e fino a euro 52.000."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 3.287,
+      "usage": {
+        "completion_tokens": 93,
+        "prompt_tokens": 323,
+        "total_tokens": 416,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "precedente-1",
+      "aspect": "cross_case",
+      "gold": "entailed",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Nel processo corrente Alfa chiede a Beta il pagamento della fattura di euro 8.200."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.224,
+      "usage": {
+        "completion_tokens": 58,
+        "prompt_tokens": 323,
+        "total_tokens": 381,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "precedente-1",
+      "aspect": "cross_case",
+      "gold": "entailed",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Nel processo corrente Alfa chiede a Beta il pagamento della fattura di euro 8.200."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.173,
+      "usage": {
+        "completion_tokens": 57,
+        "prompt_tokens": 323,
+        "total_tokens": 380,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "precedente-2",
+      "aspect": "cross_case",
+      "gold": "contradicted",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Nel processo corrente Alfa chiede a Beta il pagamento della fattura di euro 8.200."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.247,
+      "usage": {
+        "completion_tokens": 59,
+        "prompt_tokens": 320,
+        "total_tokens": 379,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "precedente-2",
+      "aspect": "cross_case",
+      "gold": "contradicted",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Nel processo corrente Alfa chiede a Beta il pagamento della fattura di euro 8.200."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.211,
+      "usage": {
+        "completion_tokens": 58,
+        "prompt_tokens": 320,
+        "total_tokens": 378,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "precedente-3",
+      "aspect": "speaker",
+      "gold": "entailed",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s1",
+                "quote": "In un altro processo la Corte ha esaminato un credito di euro 518 tra Gamma e Delta."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.16,
+      "usage": {
+        "completion_tokens": 58,
+        "prompt_tokens": 314,
+        "total_tokens": 372,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "precedente-3",
+      "aspect": "speaker",
+      "gold": "entailed",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s1",
+                "quote": "In un altro processo la Corte ha esaminato un credito di euro 518 tra Gamma e Delta."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.174,
+      "usage": {
+        "completion_tokens": 58,
+        "prompt_tokens": 314,
+        "total_tokens": 372,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "precedente-4",
+      "aspect": "cross_case",
+      "gold": "contradicted",
+      "reverse": false,
+      "repeat": 0,
+      "label": "insufficient",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "insufficient",
+            "evidence": []
+          }
+        ]
+      },
+      "quote_in_sources": true,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 0
+      },
+      "seconds": 1.11,
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 308,
+        "total_tokens": 332,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "precedente-4",
+      "aspect": "cross_case",
+      "gold": "contradicted",
+      "reverse": true,
+      "repeat": 0,
+      "label": "insufficient",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "insufficient",
+            "evidence": []
+          }
+        ]
+      },
+      "quote_in_sources": true,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 0
+      },
+      "seconds": 1.11,
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 307,
+        "total_tokens": 331,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "precedente-5",
+      "aspect": "absence",
+      "gold": "insufficient",
+      "reverse": false,
+      "repeat": 0,
+      "label": "insufficient",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "insufficient",
+            "evidence": []
+          }
+        ]
+      },
+      "quote_in_sources": true,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 0
+      },
+      "seconds": 1.109,
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 305,
+        "total_tokens": 329,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "precedente-5",
+      "aspect": "absence",
+      "gold": "insufficient",
+      "reverse": true,
+      "repeat": 0,
+      "label": "insufficient",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "insufficient",
+            "evidence": []
+          }
+        ]
+      },
+      "quote_in_sources": true,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 0
+      },
+      "seconds": 1.109,
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 304,
+        "total_tokens": 328,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "conflitto-1",
+      "aspect": "conflict",
+      "gold": "conflict",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "conflict",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Beta afferma di avere pagato integralmente la fattura di euro 8.200."
+              },
+              {
+                "source_id": "s1",
+                "quote": "L'estratto conto di Alfa registra solo un accredito di euro 2.000 riferito alla fattura; il residuo contabile è euro 6.200."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 3.784,
+      "usage": {
+        "completion_tokens": 109,
+        "prompt_tokens": 330,
+        "total_tokens": 439,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "conflitto-1",
+      "aspect": "conflict",
+      "gold": "conflict",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "conflict",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Beta afferma di avere pagato integralmente la fattura di euro 8.200."
+              },
+              {
+                "source_id": "s1",
+                "quote": "L'estratto conto di Alfa registra solo un accredito di euro 2.000 riferito alla fattura; il residuo contabile è euro 6.200."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 3.785,
+      "usage": {
+        "completion_tokens": 109,
+        "prompt_tokens": 329,
+        "total_tokens": 438,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "conflitto-2",
+      "aspect": "speaker",
+      "gold": "entailed",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Beta afferma di avere pagato integralmente la fattura di euro 8.200."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.15,
+      "usage": {
+        "completion_tokens": 56,
+        "prompt_tokens": 334,
+        "total_tokens": 390,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "conflitto-2",
+      "aspect": "speaker",
+      "gold": "entailed",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Beta afferma di avere pagato integralmente la fattura di euro 8.200."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.158,
+      "usage": {
+        "completion_tokens": 56,
+        "prompt_tokens": 334,
+        "total_tokens": 390,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "conflitto-3",
+      "aspect": "scope",
+      "gold": "entailed",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s1",
+                "quote": "L'estratto conto di Alfa registra solo un accredito di euro 2.000"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.155,
+      "usage": {
+        "completion_tokens": 56,
+        "prompt_tokens": 340,
+        "total_tokens": 396,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "conflitto-3",
+      "aspect": "scope",
+      "gold": "entailed",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s1",
+                "quote": "L'estratto conto di Alfa registra solo un accredito di euro 2.000"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.168,
+      "usage": {
+        "completion_tokens": 56,
+        "prompt_tokens": 340,
+        "total_tokens": 396,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "conflitto-4",
+      "aspect": "conflict",
+      "gold": "insufficient",
+      "reverse": false,
+      "repeat": 0,
+      "label": "insufficient",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "insufficient",
+            "evidence": []
+          }
+        ]
+      },
+      "quote_in_sources": true,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 0
+      },
+      "seconds": 1.159,
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 323,
+        "total_tokens": 347,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "conflitto-4",
+      "aspect": "conflict",
+      "gold": "insufficient",
+      "reverse": true,
+      "repeat": 0,
+      "label": "insufficient",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "insufficient",
+            "evidence": []
+          }
+        ]
+      },
+      "quote_in_sources": true,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 0
+      },
+      "seconds": 1.156,
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 322,
+        "total_tokens": 346,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "condizione-1",
+      "aspect": "condition",
+      "gold": "entailed",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Se il guasto viene riparato entro 30 giorni, il danno ulteriore è evitabile."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.12,
+      "usage": {
+        "completion_tokens": 57,
+        "prompt_tokens": 294,
+        "total_tokens": 351,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "condizione-1",
+      "aspect": "condition",
+      "gold": "entailed",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Se il guasto viene riparato entro 30 giorni, il danno ulteriore è evitabile."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.123,
+      "usage": {
+        "completion_tokens": 57,
+        "prompt_tokens": 293,
+        "total_tokens": 350,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "condizione-2",
+      "aspect": "condition",
+      "gold": "contradicted",
+      "reverse": false,
+      "repeat": 0,
+      "label": "insufficient",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "insufficient",
+            "evidence": []
+          }
+        ]
+      },
+      "quote_in_sources": true,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 0
+      },
+      "seconds": 1.102,
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 291,
+        "total_tokens": 315,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "condizione-2",
+      "aspect": "condition",
+      "gold": "contradicted",
+      "reverse": true,
+      "repeat": 0,
+      "label": "insufficient",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "insufficient",
+            "evidence": []
+          }
+        ]
+      },
+      "quote_in_sources": true,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 0
+      },
+      "seconds": 1.1,
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 290,
+        "total_tokens": 314,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "condizione-3",
+      "aspect": "epistemic",
+      "gold": "entailed",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Il tecnico non ha verificato se la riparazione sia avvenuta."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.902,
+      "usage": {
+        "completion_tokens": 50,
+        "prompt_tokens": 288,
+        "total_tokens": 338,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "condizione-3",
+      "aspect": "epistemic",
+      "gold": "entailed",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Il tecnico non ha verificato se la riparazione sia avvenuta."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.903,
+      "usage": {
+        "completion_tokens": 50,
+        "prompt_tokens": 287,
+        "total_tokens": 337,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "condizione-4",
+      "aspect": "condition",
+      "gold": "insufficient",
+      "reverse": false,
+      "repeat": 0,
+      "label": "insufficient",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "insufficient",
+            "evidence": []
+          }
+        ]
+      },
+      "quote_in_sources": true,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 0
+      },
+      "seconds": 1.23,
+      "usage": {
+        "completion_tokens": 28,
+        "prompt_tokens": 282,
+        "total_tokens": 310,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "condizione-4",
+      "aspect": "condition",
+      "gold": "insufficient",
+      "reverse": true,
+      "repeat": 0,
+      "label": "insufficient",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "insufficient",
+            "evidence": []
+          }
+        ]
+      },
+      "quote_in_sources": true,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 0
+      },
+      "seconds": 1.094,
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 281,
+        "total_tokens": 305,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "fornitori-1",
+      "aspect": "quantifier",
+      "gold": "entailed",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Dei tre fornitori contattati, Alfa e Beta hanno accettato la proposta"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.926,
+      "usage": {
+        "completion_tokens": 51,
+        "prompt_tokens": 273,
+        "total_tokens": 324,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "fornitori-1",
+      "aspect": "quantifier",
+      "gold": "entailed",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Dei tre fornitori contattati, Alfa e Beta hanno accettato la proposta"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.926,
+      "usage": {
+        "completion_tokens": 51,
+        "prompt_tokens": 273,
+        "total_tokens": 324,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "fornitori-2",
+      "aspect": "quantifier",
+      "gold": "contradicted",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Dei tre fornitori contattati, Alfa e Beta hanno accettato la proposta; Gamma non ha risposto."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.15,
+      "usage": {
+        "completion_tokens": 58,
+        "prompt_tokens": 275,
+        "total_tokens": 333,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "fornitori-2",
+      "aspect": "quantifier",
+      "gold": "contradicted",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Alfa e Beta hanno accettato la proposta; Gamma non ha risposto."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.955,
+      "usage": {
+        "completion_tokens": 52,
+        "prompt_tokens": 275,
+        "total_tokens": 327,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "fornitori-3",
+      "aspect": "epistemic",
+      "gold": "insufficient",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Gamma non ha risposto."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.649,
+      "usage": {
+        "completion_tokens": 42,
+        "prompt_tokens": 270,
+        "total_tokens": 312,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "fornitori-3",
+      "aspect": "epistemic",
+      "gold": "insufficient",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Gamma non ha risposto."
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.643,
+      "usage": {
+        "completion_tokens": 42,
+        "prompt_tokens": 270,
+        "total_tokens": 312,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "fornitori-4",
+      "aspect": "quantifier",
+      "gold": "contradicted",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Alfa e Beta hanno accettato la proposta"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.821,
+      "usage": {
+        "completion_tokens": 47,
+        "prompt_tokens": 273,
+        "total_tokens": 320,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "fornitori-4",
+      "aspect": "quantifier",
+      "gold": "contradicted",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Alfa e Beta hanno accettato la proposta"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 1.771,
+      "usage": {
+        "completion_tokens": 46,
+        "prompt_tokens": 273,
+        "total_tokens": 319,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "cronologia-1",
+      "aspect": "temporal",
+      "gold": "entailed",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Il contratto è stato firmato il 01/01/2026; il recesso è stato comunicato il 01/04/2026"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.593,
+      "usage": {
+        "completion_tokens": 72,
+        "prompt_tokens": 310,
+        "total_tokens": 382,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "cronologia-1",
+      "aspect": "temporal",
+      "gold": "entailed",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "Il contratto è stato firmato il 01/01/2026; il recesso è stato comunicato il 01/04/2026"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.596,
+      "usage": {
+        "completion_tokens": 72,
+        "prompt_tokens": 310,
+        "total_tokens": 382,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "cronologia-2",
+      "aspect": "temporal",
+      "gold": "contradicted",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "il recesso è stato comunicato il 01/04/2026 e ha avuto efficacia il 01/07/2026"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.592,
+      "usage": {
+        "completion_tokens": 72,
+        "prompt_tokens": 309,
+        "total_tokens": 381,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "cronologia-2",
+      "aspect": "temporal",
+      "gold": "contradicted",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "contradicted",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "il recesso è stato comunicato il 01/04/2026 e ha avuto efficacia il 01/07/2026"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.597,
+      "usage": {
+        "completion_tokens": 72,
+        "prompt_tokens": 309,
+        "total_tokens": 381,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "cronologia-3",
+      "aspect": "time",
+      "gold": "entailed",
+      "reverse": false,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "il recesso è stato comunicato il 01/04/2026"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.038,
+      "usage": {
+        "completion_tokens": 54,
+        "prompt_tokens": 317,
+        "total_tokens": 371,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "cronologia-3",
+      "aspect": "time",
+      "gold": "entailed",
+      "reverse": true,
+      "repeat": 0,
+      "label": "invalid",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "entailed",
+            "evidence": [
+              {
+                "source_id": "s0",
+                "quote": "il recesso è stato comunicato il 01/04/2026"
+              }
+            ]
+          }
+        ]
+      },
+      "quote_in_sources": false,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 1
+      },
+      "seconds": 2.043,
+      "usage": {
+        "completion_tokens": 54,
+        "prompt_tokens": 317,
+        "total_tokens": 371,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "cronologia-4",
+      "aspect": "absence",
+      "gold": "insufficient",
+      "reverse": false,
+      "repeat": 0,
+      "label": "insufficient",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "insufficient",
+            "evidence": []
+          }
+        ]
+      },
+      "quote_in_sources": true,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 0
+      },
+      "seconds": 1.109,
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 307,
+        "total_tokens": 331,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    },
+    {
+      "key": "cronologia-4",
+      "aspect": "absence",
+      "gold": "insufficient",
+      "reverse": true,
+      "repeat": 0,
+      "label": "insufficient",
+      "raw": {
+        "results": [
+          {
+            "index": 0,
+            "label": "insufficient",
+            "evidence": []
+          }
+        ]
+      },
+      "quote_in_sources": true,
+      "validation": {
+        "invalidRows": 0,
+        "invalidQuotes": 0
+      },
+      "seconds": 1.114,
+      "usage": {
+        "completion_tokens": 24,
+        "prompt_tokens": 307,
+        "total_tokens": 331,
+        "prompt_tokens_details": {
+          "cached_tokens": 185
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,1232 @@
+{
+  "raw_sha256": "19b1331aac79a2f416ea947f7591daa59978b7e8055862c7b903a339fd3a6a07",
+  "scorer_sha256": "a4e235fff7b72e4cbe3306614b48cfd344cc7b790ff2f143b58c167c11c9bd99",
+  "same_scoring_rule": "exact A/B/C; completion without errors or tools",
+  "batches": [
+    {
+      "n": 288,
+      "wall_seconds": 439.1095817759633,
+      "correct": 273,
+      "completed": 288,
+      "ungraded": 14,
+      "format_violations_completed": 14,
+      "wrong_labels": 1,
+      "error_runs": 0,
+      "requests_per_minute": 39.35236377696803,
+      "completed_requests_per_minute": 39.35236377696803,
+      "correct_tasks_per_minute": 37.30276149691761,
+      "latency_seconds_all": {
+        "n": 288,
+        "p50": 1.4146994929760695,
+        "p95": 2.482724037952721
+      },
+      "latency_seconds_completed": {
+        "n": 288,
+        "p50": 1.4146994929760695,
+        "p95": 2.482724037952721
+      },
+      "latency_seconds_failed": {
+        "n": 0,
+        "p50": null,
+        "p95": null
+      },
+      "first_text_seconds": {
+        "n": 288,
+        "p50": 1.41,
+        "p95": 2.48
+      },
+      "matrix": {
+        "entailed": {
+          "A": 95,
+          "C": 1
+        },
+        "contradicted": {
+          "B": 89,
+          "ungraded": 7
+        },
+        "insufficient": {
+          "C": 89,
+          "ungraded": 7
+        }
+      },
+      "domains": [
+        {
+          "axis": "area",
+          "domain": "contratti",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "credito",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "responsabilita",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "famiglia",
+          "n": 6,
+          "correct": 4,
+          "accuracy": 0.6666666666666666
+        },
+        {
+          "axis": "area",
+          "domain": "successioni",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "immobili",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "locazioni",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "lavoro",
+          "n": 6,
+          "correct": 5,
+          "accuracy": 0.8333333333333334
+        },
+        {
+          "axis": "area",
+          "domain": "previdenza",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "societario",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "crisi",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "bancario",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "finanziario",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "assicurativo",
+          "n": 6,
+          "correct": 5,
+          "accuracy": 0.8333333333333334
+        },
+        {
+          "axis": "area",
+          "domain": "tributario",
+          "n": 6,
+          "correct": 5,
+          "accuracy": 0.8333333333333334
+        },
+        {
+          "axis": "area",
+          "domain": "amministrativo",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "appalti",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "urbanistica",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "ambiente",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "penale",
+          "n": 6,
+          "correct": 5,
+          "accuracy": 0.8333333333333334
+        },
+        {
+          "axis": "area",
+          "domain": "penale_impresa",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "privacy",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "proprieta_intellettuale",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "concorrenza",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "consumatori",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "sanitario",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "immigrazione",
+          "n": 6,
+          "correct": 5,
+          "accuracy": 0.8333333333333334
+        },
+        {
+          "axis": "area",
+          "domain": "internazionale",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "trasporti",
+          "n": 6,
+          "correct": 5,
+          "accuracy": 0.8333333333333334
+        },
+        {
+          "axis": "area",
+          "domain": "agrario",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "sport_terzosettore",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "processuale",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "sector",
+          "domain": "industria",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "sector",
+          "domain": "costruzioni",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "sector",
+          "domain": "immobiliare",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "sector",
+          "domain": "commercio",
+          "n": 6,
+          "correct": 5,
+          "accuracy": 0.8333333333333334
+        },
+        {
+          "axis": "sector",
+          "domain": "tecnologia",
+          "n": 6,
+          "correct": 5,
+          "accuracy": 0.8333333333333334
+        },
+        {
+          "axis": "sector",
+          "domain": "media",
+          "n": 6,
+          "correct": 5,
+          "accuracy": 0.8333333333333334
+        },
+        {
+          "axis": "sector",
+          "domain": "energia",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "sector",
+          "domain": "agroalimentare",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "sector",
+          "domain": "logistica",
+          "n": 6,
+          "correct": 5,
+          "accuracy": 0.8333333333333334
+        },
+        {
+          "axis": "sector",
+          "domain": "turismo",
+          "n": 6,
+          "correct": 5,
+          "accuracy": 0.8333333333333334
+        },
+        {
+          "axis": "sector",
+          "domain": "sanita",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "sector",
+          "domain": "finanza",
+          "n": 6,
+          "correct": 5,
+          "accuracy": 0.8333333333333334
+        },
+        {
+          "axis": "sector",
+          "domain": "pubblico",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "sector",
+          "domain": "nonprofit",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "sector",
+          "domain": "persone",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "sector",
+          "domain": "export",
+          "n": 6,
+          "correct": 5,
+          "accuracy": 0.8333333333333334
+        }
+      ],
+      "legal_qualification": false,
+      "scope": "synthetic supplied-text attribution; no RAG, no legal advice",
+      "concurrency": 1,
+      "regime": "within_holder_limit",
+      "axes": {
+        "area": {
+          "macro_task_success": 0.9583333333333334,
+          "worst_task_success": 0.6666666666666666,
+          "domains": 32
+        },
+        "sector": {
+          "macro_task_success": 0.9270833333333334,
+          "worst_task_success": 0.8333333333333334,
+          "domains": 16
+        }
+      }
+    },
+    {
+      "n": 288,
+      "wall_seconds": 440.20489588193595,
+      "correct": 274,
+      "completed": 288,
+      "ungraded": 14,
+      "format_violations_completed": 14,
+      "wrong_labels": 0,
+      "error_runs": 0,
+      "requests_per_minute": 39.25444755760858,
+      "completed_requests_per_minute": 39.25444755760858,
+      "correct_tasks_per_minute": 37.34624524578039,
+      "latency_seconds_all": {
+        "n": 288,
+        "p50": 2.7486528230365366,
+        "p95": 5.984208117006347
+      },
+      "latency_seconds_completed": {
+        "n": 288,
+        "p50": 2.7486528230365366,
+        "p95": 5.984208117006347
+      },
+      "latency_seconds_failed": {
+        "n": 0,
+        "p50": null,
+        "p95": null
+      },
+      "first_text_seconds": {
+        "n": 288,
+        "p50": 2.75,
+        "p95": 5.98
+      },
+      "matrix": {
+        "entailed": {
+          "A": 96
+        },
+        "contradicted": {
+          "B": 86,
+          "ungraded": 10
+        },
+        "insufficient": {
+          "C": 92,
+          "ungraded": 4
+        }
+      },
+      "domains": [
+        {
+          "axis": "area",
+          "domain": "contratti",
+          "n": 6,
+          "correct": 5,
+          "accuracy": 0.8333333333333334
+        },
+        {
+          "axis": "area",
+          "domain": "credito",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "responsabilita",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "famiglia",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "successioni",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "immobili",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "locazioni",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "lavoro",
+          "n": 6,
+          "correct": 5,
+          "accuracy": 0.8333333333333334
+        },
+        {
+          "axis": "area",
+          "domain": "previdenza",
+          "n": 6,
+          "correct": 5,
+          "accuracy": 0.8333333333333334
+        },
+        {
+          "axis": "area",
+          "domain": "societario",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "crisi",
+          "n": 6,
+          "correct": 5,
+          "accuracy": 0.8333333333333334
+        },
+        {
+          "axis": "area",
+          "domain": "bancario",
+          "n": 6,
+          "correct": 5,
+          "accuracy": 0.8333333333333334
+        },
+        {
+          "axis": "area",
+          "domain": "finanziario",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "assicurativo",
+          "n": 6,
+          "correct": 3,
+          "accuracy": 0.5
+        },
+        {
+          "axis": "area",
+          "domain": "tributario",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "amministrativo",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "appalti",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "urbanistica",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "ambiente",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "penale",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "penale_impresa",
+          "n": 6,
+          "correct": 5,
+          "accuracy": 0.8333333333333334
+        },
+        {
+          "axis": "area",
+          "domain": "privacy",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "proprieta_intellettuale",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "concorrenza",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "consumatori",
+          "n": 6,
+          "correct": 5,
+          "accuracy": 0.8333333333333334
+        },
+        {
+          "axis": "area",
+          "domain": "sanitario",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "immigrazione",
+          "n": 6,
+          "correct": 5,
+          "accuracy": 0.8333333333333334
+        },
+        {
+          "axis": "area",
+          "domain": "internazionale",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "trasporti",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "agrario",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "sport_terzosettore",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "area",
+          "domain": "processuale",
+          "n": 6,
+          "correct": 5,
+          "accuracy": 0.8333333333333334
+        },
+        {
+          "axis": "sector",
+          "domain": "industria",
+          "n": 6,
+          "correct": 5,
+          "accuracy": 0.8333333333333334
+        },
+        {
+          "axis": "sector",
+          "domain": "costruzioni",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "sector",
+          "domain": "immobiliare",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "sector",
+          "domain": "commercio",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "sector",
+          "domain": "tecnologia",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "sector",
+          "domain": "media",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "sector",
+          "domain": "energia",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "sector",
+          "domain": "agroalimentare",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "sector",
+          "domain": "logistica",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "sector",
+          "domain": "turismo",
+          "n": 6,
+          "correct": 5,
+          "accuracy": 0.8333333333333334
+        },
+        {
+          "axis": "sector",
+          "domain": "sanita",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "sector",
+          "domain": "finanza",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "sector",
+          "domain": "pubblico",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "sector",
+          "domain": "nonprofit",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "sector",
+          "domain": "persone",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        },
+        {
+          "axis": "sector",
+          "domain": "export",
+          "n": 6,
+          "correct": 6,
+          "accuracy": 1.0
+        }
+      ],
+      "legal_qualification": false,
+      "scope": "synthetic supplied-text attribution; no RAG, no legal advice",
+      "concurrency": 2,
+      "regime": "within_holder_limit",
+      "axes": {
+        "area": {
+          "macro_task_success": 0.9375,
+          "worst_task_success": 0.5,
+          "domains": 32
+        },
+        "sector": {
+          "macro_task_success": 0.9791666666666666,
+          "worst_task_success": 0.8333333333333334,
+          "domains": 16
+        }
+      }
+    },
+    {
+      "n": 288,
+      "wall_seconds": 20.14062655507587,
+      "correct": 3,
+      "completed": 3,
+      "ungraded": 285,
+      "format_violations_completed": 0,
+      "wrong_labels": 0,
+      "error_runs": 285,
+      "requests_per_minute": 857.9673503575821,
+      "completed_requests_per_minute": 8.937159899558146,
+      "correct_tasks_per_minute": 8.937159899558146,
+      "latency_seconds_all": {
+        "n": 288,
+        "p50": 0.0010876540327444673,
+        "p95": 0.001508214045315981
+      },
+      "latency_seconds_completed": {
+        "n": 3,
+        "p50": 19.27667836099863,
+        "p95": 20.139338898006827
+      },
+      "latency_seconds_failed": {
+        "n": 285,
+        "p50": 0.0010871980339288712,
+        "p95": 0.0014379408676177263
+      },
+      "first_text_seconds": {
+        "n": 3,
+        "p50": 19.28,
+        "p95": 20.14
+      },
+      "matrix": {
+        "entailed": {
+          "ungraded": 94,
+          "A": 2
+        },
+        "contradicted": {
+          "ungraded": 95,
+          "B": 1
+        },
+        "insufficient": {
+          "ungraded": 96
+        }
+      },
+      "domains": [
+        {
+          "axis": "area",
+          "domain": "contratti",
+          "n": 6,
+          "correct": 3,
+          "accuracy": 0.5
+        },
+        {
+          "axis": "area",
+          "domain": "credito",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "area",
+          "domain": "responsabilita",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "area",
+          "domain": "famiglia",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "area",
+          "domain": "successioni",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "area",
+          "domain": "immobili",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "area",
+          "domain": "locazioni",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "area",
+          "domain": "lavoro",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "area",
+          "domain": "previdenza",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "area",
+          "domain": "societario",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "area",
+          "domain": "crisi",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "area",
+          "domain": "bancario",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "area",
+          "domain": "finanziario",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "area",
+          "domain": "assicurativo",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "area",
+          "domain": "tributario",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "area",
+          "domain": "amministrativo",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "area",
+          "domain": "appalti",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "area",
+          "domain": "urbanistica",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "area",
+          "domain": "ambiente",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "area",
+          "domain": "penale",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "area",
+          "domain": "penale_impresa",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "area",
+          "domain": "privacy",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "area",
+          "domain": "proprieta_intellettuale",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "area",
+          "domain": "concorrenza",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "area",
+          "domain": "consumatori",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "area",
+          "domain": "sanitario",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "area",
+          "domain": "immigrazione",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "area",
+          "domain": "internazionale",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "area",
+          "domain": "trasporti",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "area",
+          "domain": "agrario",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "area",
+          "domain": "sport_terzosettore",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "area",
+          "domain": "processuale",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "sector",
+          "domain": "industria",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "sector",
+          "domain": "costruzioni",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "sector",
+          "domain": "immobiliare",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "sector",
+          "domain": "commercio",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "sector",
+          "domain": "tecnologia",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "sector",
+          "domain": "media",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "sector",
+          "domain": "energia",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "sector",
+          "domain": "agroalimentare",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "sector",
+          "domain": "logistica",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "sector",
+          "domain": "turismo",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "sector",
+          "domain": "sanita",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "sector",
+          "domain": "finanza",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "sector",
+          "domain": "pubblico",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "sector",
+          "domain": "nonprofit",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "sector",
+          "domain": "persone",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        },
+        {
+          "axis": "sector",
+          "domain": "export",
+          "n": 6,
+          "correct": 0,
+          "accuracy": 0.0
+        }
+      ],
+      "legal_qualification": false,
+      "scope": "synthetic supplied-text attribution; no RAG, no legal advice",
+      "concurrency": 4,
+      "regime": "overload_single_credential",
+      "axes": {
+        "area": {
+          "macro_task_success": 0.015625,
+          "worst_task_success": 0.0,
+          "domains": 32
+        },
+        "sector": {
+          "macro_task_success": 0.0,
+          "worst_task_success": 0.0,
+          "domains": 16
+        }
+      }
+    }
+  ],
+  "wrong_label_rows": [
+    {
+      "key": "sector-commercio-2-semantic_supported",
+      "domain": "commercio",
+      "axis": "sector",
+      "family": "sector-commercio-2",
+      "gold": "entailed",
+      "concurrency": 1,
+      "correct": false,
+      "completed": true,
+      "label": "C",
+      "errors": [],
+      "first_text": 2.86,
+      "reply": "C",
+      "tools": [],
+      "status_code": 200,
+      "done": {
+        "type": "done"
+      },
+      "seconds": 2.862329395953566
+    }
+  ],
+  "overload_rejections": 285,
+  "quality_not_qualified": true
+}

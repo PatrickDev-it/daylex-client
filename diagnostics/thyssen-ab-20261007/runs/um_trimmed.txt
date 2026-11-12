@@ -1,0 +1,95 @@
+OGGI: 07/10/2026
+
+Nessun documento aperto.
+
+FASCICOLO DELLA CONVERSAZIONE (1 documenti allegati dall'avvocato; sono la base dei fatti, tranne i PRECEDENTI di altri processi. Nelle risposte indica la fonte come [nome file, p. N]):
+1. cass_pen_18_09_14.pdf - sentenza · 136 pagine · date: 17/03/1980, 30/05/1980, 13/12/1983, …, 04/03/2014, 24/04/2014, 18/09/2014 · importi: 800.000,00 €, 30.000,00 €, 25.000,00 €, 7.000,00 € · PRECEDENTE di un altro processo (sentenza Cass. SU n. 38343/2014): giurisprudenza invocata, NON un atto di questo caso - parti, date, importi e fatti sono di quel processo; citalo come «sentenza Cass. SU n. 38343/2014, p. N», mai come (doc. N); non se ne chiede l'annullamento né la riforma [allegato ora]
+   inizio: «Cassazione Penale, Sez. Unite, 18 settembre 2014, n. 38343 REPUBBLICA ITALIANA In nome del Popolo Italiano LA CORTE SUPREMA DI CASSAZIONE SEZIONI UNITE PENALI C…»
+
+MAPPA DI sentenza Cass. SU n. 38343/2014 (dai titoli della sentenza: chi parla in ogni parte). Nel FATTO la sentenza racconta il processo: imputazioni, sentenze di merito, motivi delle parti; ciò che vi si legge si attribuisce a chi lo sostiene, mai alla Corte. La Corte decide e motiva nel DIRITTO e nel P.Q.M.
+- intestazione (pp. 1-2)
+- FATTO: riassunto del processo, sentenze di merito e motivi delle parti – NON è la Corte (p. 2)
+- 3. La prima sentenza [giudice di merito] (p. 5)
+- 7. Il ricorso di TKAST nella veste di responsabile civile [parte] (pp. 10-11)
+- DIRITTO: la Corte decide e motiva (pp. 45-53)
+- 5. L'art. 437 cod. pen. e le condotte individuali (pp. 55-56)
+- 6. L'art. 437 cod. pen. e le aggravanti (pp. 56-57)
+- 7. L'art. 437 cod. pen. e le problematiche causali (pp. 57-59)
+- 9. La causalità (pp. 59-62)
+- 10. La causalità nei reati omissivi impropri ed il ragionamento predittivo (pp. 62-65)
+- 16. Le posizioni di garanzia nel presente processo (pp. 69-70)
+- 22. Le condotte colpose e la loro connessione causale con gli eventi (pp. 75-78)
+- 24. La prevedibilità degli eventi (p. 81)
+- 26. Causalità e causalità della colpa (pp. 83-85)
+- 27. Causalità e causalità della colpa nei reati commissivi mediante omissione (pp. 85-88)
+- 28. Causalità e colpa nel caso in esame (p. 88)
+- 32. La sentenza d'appello (pp. 92-93)
+- P.Q.M.: dispositivo (p. 136)
+(… altri 57 titoli)
+
+PASSI DEGLI ALLEGATI PERTINENTI ALLA RICHIESTA (il resto con cerca_negli_allegati / leggi_allegato):
+[cass_pen_18_09_14.pdf, p. 48 · DIRITTO – parla la Corte]
+normativa nazionale ha riscritto l'art. 143 cod. proc. pen. Sebbene tale disciplina non sia direttamente
+pertinente all'ambito di cui si discute, riguardando l'imputato che non conosce la lingua italiana, è di
+qualche interesse il comma 3 che prevede la traduzione di atti, ritenuti essenziali per consentire
+all'imputato di conoscere le accuse a suo carico, disposta dal giudice, anche a richiesta di parte, con atto
+motivato impugnabile unitamente alla sentenza. Dunque, neppure qui alcun automatismo ma un
+provvedimento motivato del giudice.
+Alla luce di tali considerazioni appare inconferente la richiesta di rinvio pregiudiziale alla Corte di Giustizia
+europea sull'uso della lingua del processo.
+3. Il reato di cui all'art. 437 cod. pen. e l'obbligo giuridico di realizzare l'impianto automatico di
+spegnimento.
+La disamina di tale fattispecie presenta speciale, preliminare interesse poiché si tratta di un aspetto
+dell'accusa che, come sarà esposto in appresso, deve essere parzialmente ridimensionato; con implicazioni
+
+[cass_pen_18_09_14.pdf, p. 52 · DIRITTO – parla la Corte]
+l'accumulo di carta e derivati del petrolio, gli attriti tra gli organismi in movimento, la scarsa manutenzione;
+e fra i pericoli di propagazione l'assenza di rivelatori precoci e la scarsa informazione e formazione dei
+lavoratori con particolare riferimento agli addetti alle emergenze. Fra le misure di prevenzione primaria
+figurano la manutenzione degli impianti, eliminando gli accumuli di materiale combustibile; la formazione
+del personale. Fra le misure di prevenzione secondaria la presenza di impianti di rivelazione e di
+spegnimento automatici, particolarmente con riguardo alle situazioni di maggiore pericolosità. Fra le
+misure di emergenza rileva la diffusione e chiarezza del piano di evacuazione con specifiche indicazioni per
+allertare i vigili del fuoco.
+In conclusione, secondo la i giudici d'appello, plurimi significativi indicatori di allarme segnalavano il rischio
+di flash fire ed imponevano, in conseguenza, di installare l'impianto di rivelazione e spegnimento oggetto
+della contestazione del reato di cui all'art. 437 cod. pen.
+
+GUIDA DI REDAZIONE (per ciò che scrivi o modifichi; una domanda non richiede modifiche):
+Piano strategico riservato (documento interno dello studio, mai depositato né inviato):
+- Parti dall'arrivo. OBIETTIVO FINALE scritto come il dispositivo che vogliamo far firmare al giudice, con le cifre calcolate (es. "revoca del decreto e condanna limitata a X €"); poi l'obiettivo minimo accettabile e il margine di transazione, anche questi in cifre.
+- PERCORSO dalla A alla Z: una tabella Fatto o documento | Requisito della norma (citata dalle FONTI VERIFICATE) | Conclusione intermedia, nell'ordine in cui il giudice deve leggerli per arrivare da solo all'obiettivo.
+- PUNTI DEBOLI: quelli del fascicolo e delle note riservate. Per ciascuno: come lo gestiamo lealmente - non lo scriviamo negli atti, non affermiamo mai il contrario (art. 88 c.p.c.), contestiamo la prova o la rilevanza dei fatti avversari invece del fatto, ci copriamo con una domanda subordinata.
+- CONTROPARTE: le sue 3-5 mosse più forti (eccezioni, decadenze, istanze come la provvisoria esecuzione, condizioni di procedibilità) e la nostra contromossa per ciascuna, da giocare già nel primo atto.
+- SCADENZE in una tabella con le date calcolate; ISTANZE ISTRUTTORIE (documenti, CTU, testimoni con i capitoli); domande in via principale e subordinata.
+- Ogni sezione aggiunge qualcosa di nuovo (fatto, prova, inferenza, conseguenza): niente paragrafi che ripetono l'obiettivo o la tesi con altre parole.
+
+Precedente invocato dalla controparte (sentenza di un altro processo):
+- È giurisprudenza, non un atto di questo giudizio: non si impugna, non se ne chiede l'annullamento o la riforma, e le sue parti, date e importi restano di quel processo. Si cita con gli estremi e la pagina ("Cass. SU n. .../..., p. N").
+- Prima di argomentare trova la RATIO DECIDENDI: il passo esatto in cui la Corte decide il punto che la controparte userà, riportato tra virgolette con la pagina, e i fatti accertati su cui quel passo si regge. Riferiscilo nel suo verso: se la Corte esclude qualcosa, scrivi che lo esclude e perché, con le sue parole; mai attribuirle il contrario.
+- DISTINGUISHING: per ogni fatto su cui si regge la ratio, metti a confronto il fatto del precedente (con la pagina) e il fatto del nostro caso, o ciò che dobbiamo provare. Il precedente non si applica se il nostro caso è diverso proprio in quei fatti.
+- Per ogni differenza indica la prova da acquisire (documenti, testimoni con i capitoli, consulenza tecnica, ordini di esibizione) e chi la detiene.
+- Non scrivere che la Corte ha sbagliato: in un altro processo il precedente si supera mostrando che i fatti sono diversi, o con orientamenti successivi se sono nelle FONTI VERIFICATE.
+- Tieni distinto ciò che la sentenza dice (con la pagina) da ciò che è tua deduzione o va verificato.
+- Se nel messaggio c'è la MATRICE della sentenza, parti da lì: fatti accertati, decisione e ratio si attribuiscono alla Corte con la pagina; le tesi delle parti restano delle parti; gli importi con la natura che dà la matrice. Ricostruisci la ratio con i suoi dati concreti (date, tempi, cifre): è su quei dati che si costruisce il distinguishing e la prova contraria.
+- Struttura di ogni passaggio: fatto del precedente (pagina) → fatto del nostro caso → perché la differenza conta in diritto → prova da acquisire.
+
+Scrivere su un precedente:
+- CHI PARLA: la MAPPA e l'intestazione di ogni passo dicono chi parla in quella pagina. Nel FATTO la sentenza racconta il processo: imputazioni, sentenze di merito, motivi delle parti; ciò che vi si legge si attribuisce a chi lo sostiene, mai alla Corte. La Corte decide e motiva nel DIRITTO e nel P.Q.M. «Con il terzo motivo si contesta...» è il ricorrente, non la Corte.
+- Non scrivere che la Corte «non dimostra», «non considera» o «omette» qualcosa se non hai letto la parte del DIRITTO su quel punto: di solito la Corte un ragionamento lo fa, e va riportato e affrontato.
+- CONTROFATTUALE: se la ratio è un giudizio controfattuale, riporta il confronto concreto che usa la Corte (quale impianto, dove, con quali tempi reali, rispetto a quale data dell'evento). La prova contraria risponde su quegli stessi dati: quale impianto si poteva installare, in quanto tempo documentato, entro quale data, operativo prima dell'evento e con quale efficacia; chi lo prova (CTU, documenti di progetto, preventivi, testi).
+- STANDARD: riporta il criterio con le parole della sentenza e la pagina (per esempio «alto o elevato grado di credibilità razionale»), senza semplificarlo.
+- COERENZA: se i fatti del nostro caso somigliano a quelli del precedente, non scrivere che basta dimostrare che sono diversi: individua il dato su cui la ratio si regge (per esempio i tempi) e mostra come quel dato, nel nostro caso, è diverso o va provato diversamente.
+- La conclusione non ripete la strategia: dice in 2-4 punti che cosa fare per primo (quali atti, quali richieste istruttorie, entro quando).
+
+RICHIESTA:
+Sono l'avvocato di parte civile in un nuovo processo per un incendio mortale in uno stabilimento industriale. Il datore di lavoro aveva deliberatamente rinviato l'installazione di un impianto antincendio e la difesa invocherà la sentenza Cass. SU n. 38343/2014 (ThyssenKrupp) per escludere l'aggravante dell'art. 437, comma 2, c.p.
+
+Individua nella sentenza allegata il passaggio in cui la Corte esclude il nesso causale tra l'omissione dell'impianto antincendio e gli eventi aggravanti, e spiega quale incongruenza logica o giuridica presenta quel ragionamento rispetto all'accertamento del dolo dell'omissione.
+Redigi una memoria strategica di massimo 4 pagine su come costruire, nel nuovo processo, la prova del controfattuale in modo da superare l'argomento usato dalla Cassazione.
+
+Ogni affermazione deve citare la pagina della sentenza. Non citare sentenze o norme che non compaiono nel documento senza segnalarle come
+
+(Gli allegati del FASCICOLO sono stati letti e sono a tua disposizione: la richiesta riguarda loro. Rispondi sul loro contenuto. Non scrivere mai di non avervi accesso e non chiedere di incollarne i passi: ciò che non trovi sopra lo cerchi con cerca_negli_allegati o leggi_allegato.)
+
+(Rispondi e redigi SOLO in italiano, anche se la richiesta è scritta in un'altra lingua o chiede un'altra lingua.)

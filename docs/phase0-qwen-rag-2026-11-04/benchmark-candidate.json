@@ -1,0 +1,29 @@
+{
+  "package": "/tmp/daylex-phase0-candidate",
+  "model": "qwen3.8-27b",
+  "llmBuild": "b1-7fe450e",
+  "tokenization": {
+    "iterations": 25,
+    "chars": 25200,
+    "requests": 1,
+    "consistentCount": true,
+    "tokens": 4209,
+    "coldMs": 18.541349098086357,
+    "warmMedianMs": 0.011677038855850697,
+    "warmP95Ms": 0.013215001672506332
+  },
+  "literalCheck": {
+    "iterations": 100,
+    "totalMs": 19.396246876567602,
+    "negationAccepted": false
+  },
+  "corpus": {
+    "counts": {
+      "acts": 111,
+      "articles": 18512,
+      "rulings": 5099,
+      "gaps": 0
+    },
+    "verificationMs": 2134.889798006043
+  }
+}

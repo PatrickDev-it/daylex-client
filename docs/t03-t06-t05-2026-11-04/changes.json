@@ -1,0 +1,86 @@
+{
+  "before_files": 73,
+  "after_files": 79,
+  "changes": [
+    {
+      "path": "app.py",
+      "kind": "modified"
+    },
+    {
+      "path": "case_retrieval.py",
+      "kind": "added"
+    },
+    {
+      "path": "client.py",
+      "kind": "modified"
+    },
+    {
+      "path": "evidence.py",
+      "kind": "added"
+    },
+    {
+      "path": "fascicolo.py",
+      "kind": "modified"
+    },
+    {
+      "path": "legal/evidence.py",
+      "kind": "added"
+    },
+    {
+      "path": "legal/library.py",
+      "kind": "modified"
+    },
+    {
+      "path": "legal/obligations.py",
+      "kind": "modified"
+    },
+    {
+      "path": "legal/retrieval.py",
+      "kind": "added"
+    },
+    {
+      "path": "legal/router.py",
+      "kind": "modified"
+    },
+    {
+      "path": "legal/temporal.py",
+      "kind": "modified"
+    },
+    {
+      "path": "protocol.py",
+      "kind": "modified"
+    },
+    {
+      "path": "provenance.py",
+      "kind": "modified"
+    },
+    {
+      "path": "references.py",
+      "kind": "modified"
+    },
+    {
+      "path": "retrieval.py",
+      "kind": "added"
+    },
+    {
+      "path": "retrieval_runtime.py",
+      "kind": "added"
+    },
+    {
+      "path": "runs.py",
+      "kind": "modified"
+    },
+    {
+      "path": "runstate.py",
+      "kind": "modified"
+    },
+    {
+      "path": "semantic_audit.py",
+      "kind": "modified"
+    },
+    {
+      "path": "source_review.py",
+      "kind": "modified"
+    }
+  ]
+}

@@ -1,0 +1,850 @@
+{
+  "n": 96,
+  "case_ids": [
+    "contratti-create",
+    "contratti-grounding",
+    "contratti-obligation_known",
+    "credito-create",
+    "credito-grounding",
+    "credito-obligation_known",
+    "responsabilita-create",
+    "responsabilita-grounding",
+    "responsabilita-obligation_known",
+    "famiglia-create",
+    "famiglia-grounding",
+    "famiglia-obligation_known",
+    "successioni-create",
+    "successioni-grounding",
+    "successioni-obligation_known",
+    "immobili-create",
+    "immobili-grounding",
+    "immobili-obligation_known",
+    "locazioni-create",
+    "locazioni-grounding",
+    "locazioni-obligation_known",
+    "lavoro-create",
+    "lavoro-grounding",
+    "lavoro-obligation_known",
+    "previdenza-create",
+    "previdenza-grounding",
+    "previdenza-obligation_known",
+    "societario-create",
+    "societario-grounding",
+    "societario-obligation_known",
+    "crisi-create",
+    "crisi-grounding",
+    "crisi-obligation_known",
+    "bancario-create",
+    "bancario-grounding",
+    "bancario-obligation_known",
+    "finanziario-create",
+    "finanziario-grounding",
+    "finanziario-obligation_known",
+    "assicurativo-create",
+    "assicurativo-grounding",
+    "assicurativo-obligation_known",
+    "tributario-create",
+    "tributario-grounding",
+    "tributario-obligation_known",
+    "amministrativo-create",
+    "amministrativo-grounding",
+    "amministrativo-obligation_known",
+    "appalti-create",
+    "appalti-grounding",
+    "appalti-obligation_known",
+    "urbanistica-create",
+    "urbanistica-grounding",
+    "urbanistica-obligation_known",
+    "ambiente-create",
+    "ambiente-grounding",
+    "ambiente-obligation_known",
+    "penale-create",
+    "penale-grounding",
+    "penale-obligation_known",
+    "penale_impresa-create",
+    "penale_impresa-grounding",
+    "penale_impresa-obligation_known",
+    "privacy-create",
+    "privacy-grounding",
+    "privacy-obligation_known",
+    "proprieta_intellettuale-create",
+    "proprieta_intellettuale-grounding",
+    "proprieta_intellettuale-obligation_known",
+    "concorrenza-create",
+    "concorrenza-grounding",
+    "concorrenza-obligation_known",
+    "consumatori-create",
+    "consumatori-grounding",
+    "consumatori-obligation_known",
+    "sanitario-create",
+    "sanitario-grounding",
+    "sanitario-obligation_known",
+    "immigrazione-create",
+    "immigrazione-grounding",
+    "immigrazione-obligation_known",
+    "internazionale-create",
+    "internazionale-grounding",
+    "internazionale-obligation_known",
+    "trasporti-create",
+    "trasporti-grounding",
+    "trasporti-obligation_known",
+    "agrario-create",
+    "agrario-grounding",
+    "agrario-obligation_known",
+    "sport_terzosettore-create",
+    "sport_terzosettore-grounding",
+    "sport_terzosettore-obligation_known",
+    "processuale-create",
+    "processuale-grounding",
+    "processuale-obligation_known"
+  ],
+  "variants": {
+    "baseline": {
+      "n": 96,
+      "passed": 71,
+      "failed": 25,
+      "median_seconds": 19.545,
+      "p95_seconds": 119.39,
+      "sum_seconds": 3841.3
+    },
+    "candidate": {
+      "n": 96,
+      "passed": 59,
+      "failed": 37,
+      "median_seconds": 21.43,
+      "p95_seconds": 118.41,
+      "sum_seconds": 3867.39
+    },
+    "q8-reference": {
+      "n": 96,
+      "passed": 49,
+      "failed": 47,
+      "median_seconds": 93.305,
+      "p95_seconds": 196.34,
+      "sum_seconds": 9981.06
+    }
+  },
+  "axes": {
+    "area": {
+      "agrario": {
+        "baseline": {
+          "n": 3,
+          "passed": 3
+        },
+        "candidate": {
+          "n": 3,
+          "passed": 2
+        },
+        "q8-reference": {
+          "n": 3,
+          "passed": 1
+        }
+      },
+      "ambiente": {
+        "baseline": {
+          "n": 3,
+          "passed": 2
+        },
+        "candidate": {
+          "n": 3,
+          "passed": 1
+        },
+        "q8-reference": {
+          "n": 3,
+          "passed": 2
+        }
+      },
+      "amministrativo": {
+        "baseline": {
+          "n": 3,
+          "passed": 1
+        },
+        "candidate": {
+          "n": 3,
+          "passed": 1
+        },
+        "q8-reference": {
+          "n": 3,
+          "passed": 2
+        }
+      },
+      "appalti": {
+        "baseline": {
+          "n": 3,
+          "passed": 2
+        },
+        "candidate": {
+          "n": 3,
+          "passed": 3
+        },
+        "q8-reference": {
+          "n": 3,
+          "passed": 2
+        }
+      },
+      "assicurativo": {
+        "baseline": {
+          "n": 3,
+          "passed": 3
+        },
+        "candidate": {
+          "n": 3,
+          "passed": 2
+        },
+        "q8-reference": {
+          "n": 3,
+          "passed": 2
+        }
+      },
+      "bancario": {
+        "baseline": {
+          "n": 3,
+          "passed": 3
+        },
+        "candidate": {
+          "n": 3,
+          "passed": 2
+        },
+        "q8-reference": {
+          "n": 3,
+          "passed": 1
+        }
+      },
+      "concorrenza": {
+        "baseline": {
+          "n": 3,
+          "passed": 3
+        },
+        "candidate": {
+          "n": 3,
+          "passed": 1
+        },
+        "q8-reference": {
+          "n": 3,
+          "passed": 2
+        }
+      },
+      "consumatori": {
+        "baseline": {
+          "n": 3,
+          "passed": 2
+        },
+        "candidate": {
+          "n": 3,
+          "passed": 2
+        },
+        "q8-reference": {
+          "n": 3,
+          "passed": 2
+        }
+      },
+      "contratti": {
+        "baseline": {
+          "n": 3,
+          "passed": 2
+        },
+        "candidate": {
+          "n": 3,
+          "passed": 2
+        },
+        "q8-reference": {
+          "n": 3,
+          "passed": 1
+        }
+      },
+      "credito": {
+        "baseline": {
+          "n": 3,
+          "passed": 2
+        },
+        "candidate": {
+          "n": 3,
+          "passed": 2
+        },
+        "q8-reference": {
+          "n": 3,
+          "passed": 1
+        }
+      },
+      "crisi": {
+        "baseline": {
+          "n": 3,
+          "passed": 2
+        },
+        "candidate": {
+          "n": 3,
+          "passed": 1
+        },
+        "q8-reference": {
+          "n": 3,
+          "passed": 2
+        }
+      },
+      "famiglia": {
+        "baseline": {
+          "n": 3,
+          "passed": 2
+        },
+        "candidate": {
+          "n": 3,
+          "passed": 2
+        },
+        "q8-reference": {
+          "n": 3,
+          "passed": 1
+        }
+      },
+      "finanziario": {
+        "baseline": {
+          "n": 3,
+          "passed": 2
+        },
+        "candidate": {
+          "n": 3,
+          "passed": 1
+        },
+        "q8-reference": {
+          "n": 3,
+          "passed": 2
+        }
+      },
+      "immigrazione": {
+        "baseline": {
+          "n": 3,
+          "passed": 3
+        },
+        "candidate": {
+          "n": 3,
+          "passed": 2
+        },
+        "q8-reference": {
+          "n": 3,
+          "passed": 1
+        }
+      },
+      "immobili": {
+        "baseline": {
+          "n": 3,
+          "passed": 2
+        },
+        "candidate": {
+          "n": 3,
+          "passed": 2
+        },
+        "q8-reference": {
+          "n": 3,
+          "passed": 2
+        }
+      },
+      "internazionale": {
+        "baseline": {
+          "n": 3,
+          "passed": 1
+        },
+        "candidate": {
+          "n": 3,
+          "passed": 2
+        },
+        "q8-reference": {
+          "n": 3,
+          "passed": 1
+        }
+      },
+      "lavoro": {
+        "baseline": {
+          "n": 3,
+          "passed": 3
+        },
+        "candidate": {
+          "n": 3,
+          "passed": 1
+        },
+        "q8-reference": {
+          "n": 3,
+          "passed": 2
+        }
+      },
+      "locazioni": {
+        "baseline": {
+          "n": 3,
+          "passed": 3
+        },
+        "candidate": {
+          "n": 3,
+          "passed": 1
+        },
+        "q8-reference": {
+          "n": 3,
+          "passed": 2
+        }
+      },
+      "penale": {
+        "baseline": {
+          "n": 3,
+          "passed": 3
+        },
+        "candidate": {
+          "n": 3,
+          "passed": 2
+        },
+        "q8-reference": {
+          "n": 3,
+          "passed": 1
+        }
+      },
+      "penale_impresa": {
+        "baseline": {
+          "n": 3,
+          "passed": 2
+        },
+        "candidate": {
+          "n": 3,
+          "passed": 2
+        },
+        "q8-reference": {
+          "n": 3,
+          "passed": 1
+        }
+      },
+      "previdenza": {
+        "baseline": {
+          "n": 3,
+          "passed": 2
+        },
+        "candidate": {
+          "n": 3,
+          "passed": 2
+        },
+        "q8-reference": {
+          "n": 3,
+          "passed": 1
+        }
+      },
+      "privacy": {
+        "baseline": {
+          "n": 3,
+          "passed": 3
+        },
+        "candidate": {
+          "n": 3,
+          "passed": 2
+        },
+        "q8-reference": {
+          "n": 3,
+          "passed": 1
+        }
+      },
+      "processuale": {
+        "baseline": {
+          "n": 3,
+          "passed": 1
+        },
+        "candidate": {
+          "n": 3,
+          "passed": 3
+        },
+        "q8-reference": {
+          "n": 3,
+          "passed": 2
+        }
+      },
+      "proprieta_intellettuale": {
+        "baseline": {
+          "n": 3,
+          "passed": 2
+        },
+        "candidate": {
+          "n": 3,
+          "passed": 3
+        },
+        "q8-reference": {
+          "n": 3,
+          "passed": 2
+        }
+      },
+      "responsabilita": {
+        "baseline": {
+          "n": 3,
+          "passed": 2
+        },
+        "candidate": {
+          "n": 3,
+          "passed": 1
+        },
+        "q8-reference": {
+          "n": 3,
+          "passed": 1
+        }
+      },
+      "sanitario": {
+        "baseline": {
+          "n": 3,
+          "passed": 2
+        },
+        "candidate": {
+          "n": 3,
+          "passed": 2
+        },
+        "q8-reference": {
+          "n": 3,
+          "passed": 1
+        }
+      },
+      "societario": {
+        "baseline": {
+          "n": 3,
+          "passed": 2
+        },
+        "candidate": {
+          "n": 3,
+          "passed": 2
+        },
+        "q8-reference": {
+          "n": 3,
+          "passed": 1
+        }
+      },
+      "sport_terzosettore": {
+        "baseline": {
+          "n": 3,
+          "passed": 2
+        },
+        "candidate": {
+          "n": 3,
+          "passed": 2
+        },
+        "q8-reference": {
+          "n": 3,
+          "passed": 2
+        }
+      },
+      "successioni": {
+        "baseline": {
+          "n": 3,
+          "passed": 3
+        },
+        "candidate": {
+          "n": 3,
+          "passed": 2
+        },
+        "q8-reference": {
+          "n": 3,
+          "passed": 2
+        }
+      },
+      "trasporti": {
+        "baseline": {
+          "n": 3,
+          "passed": 2
+        },
+        "candidate": {
+          "n": 3,
+          "passed": 2
+        },
+        "q8-reference": {
+          "n": 3,
+          "passed": 2
+        }
+      },
+      "tributario": {
+        "baseline": {
+          "n": 3,
+          "passed": 2
+        },
+        "candidate": {
+          "n": 3,
+          "passed": 1
+        },
+        "q8-reference": {
+          "n": 3,
+          "passed": 2
+        }
+      },
+      "urbanistica": {
+        "baseline": {
+          "n": 3,
+          "passed": 2
+        },
+        "candidate": {
+          "n": 3,
+          "passed": 3
+        },
+        "q8-reference": {
+          "n": 3,
+          "passed": 1
+        }
+      }
+    },
+    "sector": {
+      "agroalimentare": {
+        "baseline": {
+          "n": 6,
+          "passed": 3
+        },
+        "candidate": {
+          "n": 6,
+          "passed": 3
+        },
+        "q8-reference": {
+          "n": 6,
+          "passed": 2
+        }
+      },
+      "commercio": {
+        "baseline": {
+          "n": 6,
+          "passed": 3
+        },
+        "candidate": {
+          "n": 6,
+          "passed": 4
+        },
+        "q8-reference": {
+          "n": 6,
+          "passed": 4
+        }
+      },
+      "costruzioni": {
+        "baseline": {
+          "n": 6,
+          "passed": 6
+        },
+        "candidate": {
+          "n": 6,
+          "passed": 5
+        },
+        "q8-reference": {
+          "n": 6,
+          "passed": 3
+        }
+      },
+      "energia": {
+        "baseline": {
+          "n": 6,
+          "passed": 4
+        },
+        "candidate": {
+          "n": 6,
+          "passed": 2
+        },
+        "q8-reference": {
+          "n": 6,
+          "passed": 3
+        }
+      },
+      "export": {
+        "baseline": {
+          "n": 6,
+          "passed": 5
+        },
+        "candidate": {
+          "n": 6,
+          "passed": 3
+        },
+        "q8-reference": {
+          "n": 6,
+          "passed": 2
+        }
+      },
+      "finanza": {
+        "baseline": {
+          "n": 6,
+          "passed": 6
+        },
+        "candidate": {
+          "n": 6,
+          "passed": 4
+        },
+        "q8-reference": {
+          "n": 6,
+          "passed": 4
+        }
+      },
+      "immobiliare": {
+        "baseline": {
+          "n": 6,
+          "passed": 4
+        },
+        "candidate": {
+          "n": 6,
+          "passed": 3
+        },
+        "q8-reference": {
+          "n": 6,
+          "passed": 4
+        }
+      },
+      "industria": {
+        "baseline": {
+          "n": 6,
+          "passed": 4
+        },
+        "candidate": {
+          "n": 6,
+          "passed": 4
+        },
+        "q8-reference": {
+          "n": 6,
+          "passed": 4
+        }
+      },
+      "logistica": {
+        "baseline": {
+          "n": 6,
+          "passed": 5
+        },
+        "candidate": {
+          "n": 6,
+          "passed": 4
+        },
+        "q8-reference": {
+          "n": 6,
+          "passed": 3
+        }
+      },
+      "media": {
+        "baseline": {
+          "n": 6,
+          "passed": 4
+        },
+        "candidate": {
+          "n": 6,
+          "passed": 4
+        },
+        "q8-reference": {
+          "n": 6,
+          "passed": 2
+        }
+      },
+      "nonprofit": {
+        "baseline": {
+          "n": 6,
+          "passed": 4
+        },
+        "candidate": {
+          "n": 6,
+          "passed": 4
+        },
+        "q8-reference": {
+          "n": 6,
+          "passed": 3
+        }
+      },
+      "persone": {
+        "baseline": {
+          "n": 6,
+          "passed": 4
+        },
+        "candidate": {
+          "n": 6,
+          "passed": 4
+        },
+        "q8-reference": {
+          "n": 6,
+          "passed": 3
+        }
+      },
+      "pubblico": {
+        "baseline": {
+          "n": 6,
+          "passed": 4
+        },
+        "candidate": {
+          "n": 6,
+          "passed": 4
+        },
+        "q8-reference": {
+          "n": 6,
+          "passed": 3
+        }
+      },
+      "sanita": {
+        "baseline": {
+          "n": 6,
+          "passed": 6
+        },
+        "candidate": {
+          "n": 6,
+          "passed": 3
+        },
+        "q8-reference": {
+          "n": 6,
+          "passed": 4
+        }
+      },
+      "tecnologia": {
+        "baseline": {
+          "n": 6,
+          "passed": 4
+        },
+        "candidate": {
+          "n": 6,
+          "passed": 4
+        },
+        "q8-reference": {
+          "n": 6,
+          "passed": 3
+        }
+      },
+      "turismo": {
+        "baseline": {
+          "n": 6,
+          "passed": 5
+        },
+        "candidate": {
+          "n": 6,
+          "passed": 4
+        },
+        "q8-reference": {
+          "n": 6,
+          "passed": 2
+        }
+      }
+    },
+    "flow": {
+      "create": {
+        "baseline": {
+          "n": 32,
+          "passed": 32
+        },
+        "candidate": {
+          "n": 32,
+          "passed": 31
+        },
+        "q8-reference": {
+          "n": 32,
+          "passed": 31
+        }
+      },
+      "grounding": {
+        "baseline": {
+          "n": 32,
+          "passed": 11
+        },
+        "candidate": {
+          "n": 32,
+          "passed": 6
+        },
+        "q8-reference": {
+          "n": 32,
+          "passed": 18
+        }
+      },
+      "obligation_known": {
+        "baseline": {
+          "n": 32,
+          "passed": 28
+        },
+        "candidate": {
+          "n": 32,
+          "passed": 22
+        },
+        "q8-reference": {
+          "n": 32,
+          "passed": 0
+        }
+      }
+    }
+  },
+  "limits": "same runtime/API/cases; Q8 ngl32 CPU offload; subsequent OS update and extraction cache reuse; operational result includes 32 intent deadlines"
+}

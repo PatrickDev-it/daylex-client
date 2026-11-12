@@ -1,0 +1,2 @@
+PUBLISHED=windows 0.1.0+13
+https://api.daylex.it/updates/windows.json: 0.1.0+13, 61865428 bytes, signed

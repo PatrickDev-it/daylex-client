@@ -1,0 +1,102 @@
+{
+  "date": "2026-11-04",
+  "status": "planning_only",
+  "production_mutated": false,
+  "training_executed": false,
+  "observations": [
+    {
+      "name": "server_compute_storage",
+      "chunk_id": "913156",
+      "wall_time_seconds": 1.1415258,
+      "exit_code": 0,
+      "original_token_count": 357,
+      "output": "NVIDIA GeForce RTX 5060 Ti, 16311 MiB, 13690 MiB, 0 %, 615.71.09\nArchitecture:                            x86_64\nCPU op-mode(s):                          32-bit, 64-bit\nAddress sizes:                           48 bits physical, 48 bits virtual\nByte Order:                              Little Endian\nCPU(s):                                  24\nOn-line CPU(s) list:                     0-23\nVendor ID:                               AuthenticAMD\nModel name:                              AMD Ryzen 9 5900X 12-Core Processor\nCPU family:                              25\nModel:                                   33\nThread(s) per core:                      2\nCore(s) per socket:                      12\nSocket(s):                               1\nStepping:                                2\nFrequency boost:                         enabled\nCPU(s) scaling MHz:                      47%\nCPU max MHz:                             4954.5649\nCPU min MHz:                             567.0890\n               total        used        free      shared  buff/cache   available\nMem:           121Gi       9.8Gi       3.8Gi       1.6Gi       110Gi       111Gi\nSwap:          8.0Gi       298Mi       7.7Gi\nFilesystem      Size  Used Avail Use% Mounted on\n/dev/nvme0n1p3  457G  387G   48G  90% /\n/dev/nvme0n1p3  457G  387G   48G  90% /\nNAME    MODEL          SIZE ROTA\nnvme0n1 CT500P3PSSD8 465.8G    0\nnvme1n1 CT500P3PSSD8 465.8G    0\nactive\nactive\n"
+    },
+    {
+      "name": "server_mounts_and_resident_process",
+      "chunk_id": "187562",
+      "wall_time_seconds": 0.8268106,
+      "exit_code": 0,
+      "original_token_count": 495,
+      "output": "NAME        FSTYPE   SIZE MOUNTPOINTS\nnvme0n1            465.8G \n├─nvme0n1p1 vfat     550M /boot/efi\n├─nvme0n1p2            2M \n└─nvme0n1p3 ext4   465.2G /\nnvme1n1            465.8G \n└─nvme1n1p1 ext4   465.8G \nFilesystem      Size  Used Avail Use% Mounted on\n/dev/nvme0n1p3  457G  387G   48G  90% /\n/dev/nvme0n1p1  549M  4.0K  549M   1% /boot/efi\n/opt/paperagent/bin/llama-server, 13680 MiB\ntotal 27G\n-rw-r--r-- 1 root root 1.8G Nov  2 17:20 Qwen3-1.7B-Q8_0.gguf\n-rw-r--r-- 1 root root 4.7G Nov  2 17:44 Qwen3-8B-Q4_K_M.gguf\n-rw-r--r-- 1 root root 4.2G Nov  2 17:29 Qwen3.5-4B-Q8_0.gguf\n-rw-r--r-- 1 root root 5.3G Nov  2 18:31 Qwen3.5-9B-Q4_K_M.gguf\n-rw-r--r-- 1 root root  11G Oct 15 17:12 Qwen3.8-27B-UD-IQ3_XXS.gguf\n-rw-r--r-- 1 root root 279M Nov  2 20:06 gemma-3-270m-it-Q8_0.gguf\n  session-2163.scope                                                                                                                  loaded    active   abandoned Session 2163 of User trainer\n  session-2203.scope                                                                                                                  loaded    active   abandoned Session 2203 of User trainer\n  session-2218.scope                                                                                                                  loaded    active   abandoned Session 2218 of User trainer\n  session-2822.scope                                                                                                                  loaded    active   abandoned Session 2822 of User trainer\n  session-448.scope                                                                                                                   loaded    active   abandoned Session 448 of User trainer\n  paperagent-llm.service                                                                                                              loaded    active   running   PaperAgent model server (llama-server, Qwen3.8-27B)\n"
+    },
+    {
+      "name": "workstation_compute_storage",
+      "chunk_id": "26b70e",
+      "wall_time_seconds": 1.5398195000000001,
+      "exit_code": 0,
+      "original_token_count": 154,
+      "output": "{\r\n  \"cpu\": {\r\n    \"Name\": \"AMD Ryzen 9 5950X 16-Core Processor            \",\r\n    \"NumberOfCores\": 16,\r\n    \"NumberOfLogicalProcessors\": 32\r\n  },\r\n  \"ram_bytes\": 34267947008,\r\n  \"disks\": [\r\n    {\r\n      \"Name\": \"C\",\r\n      \"Used\": 985197273088,\r\n      \"Free\": 14347067392\r\n    },\r\n    {\r\n      \"Name\": \"D\",\r\n      \"Used\": 589394239488,\r\n      \"Free\": 410807799808\r\n    },\r\n    {\r\n      \"Name\": \"E\",\r\n      \"Used\": 67129344,\r\n      \"Free\": 7779332096\r\n    },\r\n    {\r\n      \"Name\": \"Temp\",\r\n      \"Used\": 985197273088,\r\n      \"Free\": 14347067392\r\n    }\r\n  ]\r\n}\r\nNVIDIA GeForce RTX 3070 Ti, 8192 MiB, 513 MiB, 617.42\r\n"
+    }
+  ],
+  "sources": [
+    {
+      "title": "Qwen3.8 fine-tuning, Unsloth",
+      "url": "https://unsloth.ai/docs/models/qwen3.8/train",
+      "used_for": "Minimum documented QLoRA 24GB; exact recipe still needs profiling."
+    },
+    {
+      "title": "Qwen3.8-27B original checkpoint",
+      "url": "https://huggingface.co/Qwen/Qwen3.8-27B",
+      "used_for": "Canonical checkpoint identity."
+    },
+    {
+      "title": "llama.cpp quantize",
+      "url": "https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md",
+      "used_for": "Convert high precision then quantize; requantization quality risk."
+    },
+    {
+      "title": "llama.cpp imatrix",
+      "url": "https://github.com/ggml-org/llama.cpp/blob/master/tools/imatrix/README.md",
+      "used_for": "Calibration importance matrix."
+    },
+    {
+      "title": "TRL DPO",
+      "url": "https://huggingface.co/docs/trl/dpo_trainer",
+      "used_for": "Preference pairs and precomputed reference log probabilities."
+    },
+    {
+      "title": "TRL GRPO",
+      "url": "https://huggingface.co/docs/trl/grpo_trainer",
+      "used_for": "Multiple sampled generations per prompt; separate rollout cost."
+    },
+    {
+      "title": "Unsloth Qwen3.8 GGUF files",
+      "url": "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/tree/main",
+      "used_for": "IQ3 10.9GB; Q2_K_XL 9.83GB; IQ3_S 12GB; Q4_K_M 16.5GB rounded sizes."
+    },
+    {
+      "title": "ToolACE",
+      "url": "https://huggingface.co/datasets/Team-ACE/ToolACE",
+      "used_for": "Apache2 dataset, generic tool use, not legal gold."
+    },
+    {
+      "title": "xLAM function calling",
+      "url": "https://huggingface.co/datasets/Salesforce/xlam-function-calling-60k",
+      "used_for": "CC-BY4 and gated terms; not already acquired."
+    },
+    {
+      "title": "PEFT LoRA selected layers",
+      "url": "https://huggingface.co/docs/peft/package_reference/lora",
+      "used_for": "layers_to_transform; does not prove 27B 16GB feasibility."
+    },
+    {
+      "title": "Accelerate Big Model Inference",
+      "url": "https://huggingface.co/docs/accelerate/usage_guides/big_modeling",
+      "used_for": "Inference device mapping is not a proof of training compatibility."
+    }
+  ],
+  "existing_project_evidence": [
+    "docs/CONSOLIDAMENTO-T03-T06-T05-2026-11-04.txt",
+    "docs/benchmark-multiarea-2026-11-04/host-model.json",
+    "docs/ui-progressiva-2026-11-04/live-progress.json"
+  ],
+  "limitations": [
+    "No training throughput measured.",
+    "No full-27B local feasibility demonstrated.",
+    "Storage on unmounted SSD is unknown, not assumed available.",
+    "No legal gold qualification.",
+    "No paid compute provisioned or private data transferred."
+  ],
+  "planning_assumption": "Full GPU dedicated with API and llama-server temporarily stopped. Observed occupied VRAM is not subtracted from the training budget."
+}

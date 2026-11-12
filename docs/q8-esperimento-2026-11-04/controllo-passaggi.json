@@ -1,0 +1,64 @@
+{
+  "schema_version": 2,
+  "automation_id": "conclusione-esperimento-q8-daylex",
+  "step_definition": "Caso completato con ID univoco per variante, riuscito o fallito; escluso pilot-verifier",
+  "step_interval": 100,
+  "scope": "per_variant",
+  "last_full_check_utc": "2026-11-05T11:07:09.954Z",
+  "last_phase": "restored_after_reference_recovery",
+  "checked_milestones": {
+    "baseline": 300,
+    "candidate": 300,
+    "q8-reference": 0,
+    "q8-reference-recovery": 0
+  },
+  "observed_completed": {
+    "baseline": 384,
+    "candidate": 384,
+    "q8-reference": 96,
+    "q8-reference-recovery": 96
+  },
+  "completed_variants": [
+    "baseline",
+    "candidate",
+    "q8-reference-recovery"
+  ],
+  "last_current_error": null,
+  "last_restored": {
+    "time_utc": "2026-11-05T11:00:59.027Z",
+    "production_active": true,
+    "original_model_verified": true,
+    "config_drift": [],
+    "public_health_verified": true,
+    "needrestart_protection_removed": true
+  },
+  "current_controller": null,
+  "archived_attempts": {
+    "q8-reference": {
+      "completed": 96,
+      "passed": 28,
+      "connect_errors": 38,
+      "status": "infrastructure_interrupted",
+      "archive": "reference-interrupted-needrestart",
+      "sha256": "0683bd0e273171118437935bb6de54e433486abb6baf637d569a5bf8b85d5f32"
+    }
+  },
+  "current_attempts": {
+    "q8-reference": "q8-reference-recovery"
+  },
+  "note": "Non azzerati i contatori storici. q8_status q8-reference ora identifica il secondo tentativo, da aggiornare sotto q8-reference-recovery; chiusura a96 sempre verificata.",
+  "final_result": {
+    "candidate_adopted": false,
+    "baseline_pass": 336,
+    "candidate_pass": 304,
+    "reference_pass": 49,
+    "paired96": {
+      "baseline": 71,
+      "candidate": 59,
+      "q8-reference": 49
+    },
+    "audit_complete": true
+  },
+  "automation_status": "deleted",
+  "automation_deleted_utc": "2026-11-05T11:09:41.959Z"
+}

@@ -1,0 +1,22 @@
+{
+  "before": {
+    "entailed": 1,
+    "contradicted": 0,
+    "insufficient": 0,
+    "conflict": 0,
+    "sampled": 1,
+    "invalidQuotes": 1,
+    "invalidRows": 0,
+    "latencyMs": 0
+  },
+  "after": {
+    "entailed": 0,
+    "contradicted": 0,
+    "insufficient": 0,
+    "conflict": 0,
+    "sampled": 1,
+    "invalidQuotes": 1,
+    "invalidRows": 0,
+    "latencyMs": 0
+  }
+}

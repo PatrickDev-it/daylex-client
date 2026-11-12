@@ -1,0 +1,27 @@
+{
+  "calculation_checks": true,
+  "parity_counts_checks": true,
+  "read_only_hardware_commands_succeeded": true,
+  "exclusive_16gb_assumption": true,
+  "training_benchmark_performed": false,
+  "training_memory_feasibility_verified": false,
+  "legal_quality_verified": false,
+  "production_changed": false,
+  "files": [
+    {
+      "path": "docs/PIANO-TRAINING-COMPRESSIONE-2026-11-04.txt",
+      "bytes": 17294,
+      "sha256": "c873d6398469c966c43401e516ca4a2dd399a30924256b0c406989a901f6cb42"
+    },
+    {
+      "path": "docs/training-compressione-2026-11-04/stime.json",
+      "bytes": 3331,
+      "sha256": "677522dddb6b86f45816f0388d21c313f6c3fcb68834ba8104e585c2f4407a93"
+    },
+    {
+      "path": "docs/training-compressione-2026-11-04/evidenze.json",
+      "bytes": 7901,
+      "sha256": "be28277d5ee2f39f97c157a07c9c785cf7e5ba80deb3cfef2ab6c0c1bf1b37dd"
+    }
+  ]
+}

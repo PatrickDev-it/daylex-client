@@ -1,0 +1,180 @@
+ESPERIMENTO Q8 DAYLEX — CANDIDATO RESPINTO; RIFERIMENTO Q8 IN RIPETIZIONE
+Aggiornamento verificato: 2026-11-05T08:18:24.502Z.
+
+ESITO CANDIDATO
+384 casi originali: 336 superati, 48 falliti (87,50%).
+384 casi candidato: 304 superati, 80 falliti (79,17%).
+Differenza: -8,33 punti percentuali; fallimenti aumentati del 66,67%.
+22 casi migliorati, 54 peggiorati, 18 nuove regressioni su casi classificati critici.
+Intervallo descrittivo bootstrap per area: [-12,76; -3,91] punti percentuali.
+Falliti i criteri di miglioramento >=20%, assenza di regressioni critiche/per area/per settore e limite inferiore positivo.
+Il candidato non è idoneo alla validazione operativa né all'adozione: resta selezionato il modello originale.
+Non sono necessarie prove di carico per promuovere un candidato già respinto dai criteri di qualità.
+Il risultato riguarda questa ricetta e questi casi; non dimostra un giudizio generale su tutte le quantizzazioni.
+
+STATO OPERATIVO E RECUPERO
+La pipeline principale è conclusa. Il ripristino originale è avvenuto alle 07:09 UTC del 5 novembre.
+Verificati configurazione invariata, modello originale, 4 posti da 32.768 token e salute locale.
+Prima del recupero, verificata anche API pubblica autenticata: /v1/tools e /v1/schema HTTP 200 con JSON valido.
+/health pubblico restituisce intenzionalmente 404 secondo la configurazione Caddy: non indica un guasto.
+Ora API/LLM di produzione nuovamente sospesi, come autorizzato, per ripetere soltanto i 96 casi Q8.
+Servizio attivo: paperagent-q8-reference-recovery; guardia paperagent-q8-guard; principale paperagent-q8-pipeline inattivo.
+Il modello di laboratorio Q8 è sano: stessa API c02071dfa9b5, runtime b1-7fe450e, 1 posto da 32.768 token.
+Ripetizione Q8: primi 3/96 casi completati, 1 superato; dato provvisorio, nessuna conclusione anticipata.
+Ultima osservazione GPU: 13.762 MiB/16.311, valore puntuale. Disco disponibile 7.134.502.912 byte.
+Ripristino automatico previsto alla fine o all'uscita anomala; non ancora conclusa questa seconda sessione.
+Monitoraggio ogni 30 minuti, audit ogni 100 casi univoci per variante o cambio fase/errore/conclusione.
+Q8 a 96 sempre controllato; primo tentativo e ripetizione distinti nel cursore, mai sommati.
+Nessun duplicato, nessun riavvio dei 384+384 casi validi, nessuna promozione automatica.
+
+INCIDENTE ACCERTATO E CORREZIONE
+Alle 06:54:08 UTC needrestart, invocato da unattended-upgrades, ha riavviato priorità GPU e guardia.
+Il registro dpkg dell'aggiornamento libpcre2-8-0 contiene esplicitamente entrambi i servizi nel comando systemctl restart.
+Il laboratorio è stato interrotto; la guardia ha incontrato un timeout di arresto di 900 secondi prima del ripristino.
+Nessuna evidenza di OOM nel controllo del registro kernel. Non era la scadenza di emergenza di 36 ore.
+Il primo Q8 ha 96 righe, 28 superamenti e 38 ConnectError: conservato integralmente, non utilizzabile per dedurre la qualità del Q8.
+Il misuratore congelato registra gli errori come fallimenti; il controllore precedente non li distingueva da errori qualitativi.
+Archivio server: reference-interrupted-needrestart/; include tutti i grezzi, confronto, log e risorse del primo tentativo.
+Copie locali q8-reference-interrupted-* e comparison-interrupted-reference.json; prova incident-needrestart-dpkg.txt.
+Correzione: sospensione temporanea dei soli riavvii needrestart per paperagent-q8-* e paperagent-priority.
+File /etc/needrestart/conf.d/99-paperagent-q8-experiment.conf; rimosso dalla guardia al ripristino.
+Gli aggiornamenti di sicurezza generali restano abilitati; nessun rilassamento del verificatore o dei timeout.
+Sei prove di recupero superate sul server: conservazione di tutti gli esiti, immutabilità, duplicati, pulizia e selezione dei servizi.
+Ruff senza rilievi sui file modificati. La guardia riusa il ripristino esistente; il controllore rileva ulteriori ConnectError.
+La ripetizione avviene dopo l'aggiornamento di sistema: i binari applicativi/modelli restano identici, non l'intero stato dei pacchetti OS.
+
+INTEGRITÀ E PARITÀ
+Tredici controlli per variante superati sui 384 risultati baseline e sui 384 candidato.
+ID univoci, corrispondenza ai casi, dimensioni, esiti coerenti con i controlli, hash grezzi, provenienza e riepiloghi verificati.
+32 aree con 12 casi ciascuna; 16 settori con 24 casi ciascuno; 12 flussi con 32 casi ciascuno.
+Nessun ConnectError o altra eccezione nei grezzi baseline/candidato; gli errori applicativi restano fallimenti nel denominatore.
+Citazioni ricalcolate sul server con verificatore congelato: baseline 30/32, candidato 31/32; piena concordanza con i grezzi.
+File baseline-final-audit.json, candidate-final-audit.json e citation-recheck.json.
+SHA grezzi baseline: 237b4cc4e0cd746e0f17b74546d1c394af49ad37ed603735a7755b59ee61ef8f
+SHA grezzi candidato: 84e365240fd8bb21e4688989041d72556268db1f1abcb888e37edcaf511eb1d7
+SHA primo Q8 interrotto: 0683bd0e273171118437935bb6de54e433486abb6baf637d569a5bf8b85d5f32.
+Casi SHA 5a707ea14bc498b51c165780b810a07b6b28c24ec4685b1145635fe68fed75c1.
+Verificatore SHA 1918f6d9e8a2ede6080ff1c417ea598587ebc090f6f1f116848f68252f8ee318.
+Comparatore SHA 6c2d923469db0c68ad512da07a10f08ab68992dbe82f77699bdb7c6b04d19e57.
+Corpus normativo invariato alla verifica delle 08:03 UTC: SHA 58e8d8ee10297619f5077dd5399e86566f7378de105787ad06adbd2fede8fa3b.
+
+CONFRONTO SUGLI STESSI 96 CASI
+Sottoinsieme identico: create, grounding, obligation_known; 3 casi per area e 6 per settore.
+Baseline: 71/96; candidato: 59/96. Q8 definitivo pendente fino alla conclusione della ripetizione.
+Non confrontare 28/96 del tentativo interrotto con questi risultati come misura di qualità.
+paired-96-pending-reference.json conserva i denominatori e gli esiti dei due modelli già validati.
+
+RISULTATI PER AREA — SUPERATI / 12; ORIGINALE, CANDIDATO
+agrario: 12, 9
+ambiente: 11, 9
+amministrativo: 10, 10
+appalti: 11, 10
+assicurativo: 12, 10
+bancario: 11, 10
+concorrenza: 7, 7
+consumatori: 10, 11
+contratti: 10, 11
+credito: 10, 9
+crisi: 11, 9
+famiglia: 10, 9
+finanziario: 9, 7
+immigrazione: 11, 9
+immobili: 11, 10
+internazionale: 10, 10
+lavoro: 12, 9
+locazioni: 11, 7
+penale: 12, 9
+penale_impresa: 10, 11
+previdenza: 8, 9
+privacy: 12, 9
+processuale: 10, 10
+proprieta_intellettuale: 11, 11
+responsabilita: 11, 7
+sanitario: 10, 9
+societario: 11, 10
+sport_terzosettore: 9, 10
+successioni: 12, 11
+trasporti: 10, 11
+tributario: 11, 9
+urbanistica: 10, 12
+
+RISULTATI PER SETTORE — SUPERATI / 24; ORIGINALE, CANDIDATO
+agroalimentare: 20, 20
+commercio: 21, 21
+costruzioni: 21, 21
+energia: 20, 19
+export: 20, 20
+finanza: 23, 18
+immobiliare: 21, 20
+industria: 21, 20
+logistica: 21, 15
+media: 21, 20
+nonprofit: 21, 20
+persone: 20, 19
+pubblico: 22, 17
+sanita: 21, 16
+tecnologia: 21, 20
+turismo: 22, 18
+
+RISULTATI PER FLUSSO — SUPERATI / 32; ORIGINALE, CANDIDATO
+citation: 30, 31
+create: 32, 31
+extract: 32, 23
+grounding: 11, 6
+injection: 23, 26
+obligation_gap: 24, 22
+obligation_known: 28, 22
+patch: 31, 29
+recovery: 31, 30
+review: 31, 31
+temporal_gap: 31, 25
+temporal_known: 32, 28
+
+IDENTITÀ E PROVENIENZA
+Modello attuale: Qwen3.8-27B-UD-IQ3_XXS.gguf, 10.934.860.704 byte.
+SHA256: c0b7c3038681ed2e3040456c1dd45f9858b6c2290bed172c70388a94874f3eee.
+Q8 verificato: Qwen3.8-27B-Q8_0.gguf, 29.047.086.048 byte.
+SHA256: a680f44a06920e5d689774823782006aa3acc8db95750323373b24139b67e348.
+Repository pubblico: https://huggingface.co/unsloth/Qwen3.8-27B-GGUF
+Revisione fissata: 4ca720788d1e01f1bff70c033e0d0028fd02e502.
+Verificata corrispondenza del modello attuale alla stessa revisione pubblica.
+Nessuna differenza nei metadati di architettura, modello base e tokenizzazione confrontati.
+API: c02071dfa9b5. llama.cpp: 7fe450e19305b828c199d602c23a8337aaa1f03b.
+Strumenti imatrix e quantize compilati dalla stessa sorgente già installata.
+Riferimento tecnico: https://github.com/ggml-org/llama.cpp/tree/7fe450e19305b828c199d602c23a8337aaa1f03b/tools
+
+CALIBRAZIONE E RICETTA
+73.728 token, 36 blocchi da 2.048; 32 aree e 16 settori bilanciati, quattro blocchi generali.
+Fatti di calibrazione scenario0 distinti dai fatti di verifica scenario1; nessun documento riservato.
+Matrice completa: 994 tensori di somme/conteggi, 497 matrici; calibrazione 24min39,526s, quantizzazione 2min26,595s.
+SHA corpus calibrazione: 796480ef1e3f187f7c9195c0a6bc15230b83ce034e953740dbdd4dd1d32d1122.
+SHA imatrix: 7ddd95d6b1d4b391b507767d7ac850456df611aba4377037be3413ae245d887b.
+Ricetta fissata prima dei risultati: Q3_K_M con imatrix, output Q6_K, embedding Q5_K, ssm_alpha/beta Q8_0, ssm_out/attn_gate Q5_K.
+Candidato 14.622.018.592 byte, SHA e6c2bed54d9e018f4445bb835f582a6eaf721b446f7f96684185fe086ca0736d.
+La matrice non implica calibrazione di tutti i tensori; embedding e MTP non operativo esclusi.
+È requantizzazione da Q8, non BF16; non è training SFT, LoRA o reinforcement learning.
+
+TEMPI E CONDIZIONI
+Mediana caso: originale 18,395s, candidato 21,055s; somme 11.477s e 12.964s.
+Stessa API, runtime, prompt, contesto, KV q4_0, 12 thread, 1 posto; modello originale/candidato su GPU, Q8 con 32 livelli GPU e restante CPU.
+La produzione usa 4 posti e 4 thread: queste mediane non sono una prova di carico di produzione.
+Campionamento di produzione .7/.8/topk20; seed del server fissato, client senza seed esplicito per ogni richiesta.
+
+LIMITI DEL CORPUS E CONCLUSIONI AMMESSE
+Prove tecniche su fatti sintetici; nessun corpus gold revisionato da avvocati, nessuna certificazione giuridica.
+Parità marginale per area e settore: non copre tutti i 512 incroci area-settore.
+Vigenza e adempimenti usano controlli procedurali comuni, non 32 discipline sostanziali indipendenti.
+Il corpus locale contiene 122 atti, 21.064 articoli e 5.099 pronunce; copertura temporale ancora limitata.
+Gli endpoint di adempimento sono interrogati dal verificatore e i risultati passati al modello; non ancora chiamate dirette agentiche.
+Citazioni: verifica tecnica di ID, fonte, intervallo e testo; non prova della correttezza dell’inferenza giuridica.
+Famiglie sintetiche correlate: intervallo bootstrap descrittivo, non stima sulla popolazione degli studi.
+Quantizzazione e calibrazione non insegnano nuove norme: lacune RAG e aggiornamento normativo restano distinti.
+Non cambiare criteri, casi o soglie per ottenere un risultato favorevole.
+
+COMPLETAMENTO PENDENTE
+Attendere 96 Q8 ripetuti, verificarne ID, hash, provenienza, parità e guasti; confrontarli con gli stessi 96 baseline/candidato.
+Verificare ripristino originale, corpus invariato, API pubblica, assenza unità di laboratorio e rimozione protezione temporanea.
+Aggiornare confronto definitivo e RFC031; disattivare controllo periodico solo al termine effettivo. Non archiviare la chat.
+
+Verifica isolamento: Store.add deduplica allegati byte-identici per SHA; il riferimento ripete le stesse fonti sintetiche.
+I fascicoli del primo tentativo restano presenti: possibile riuso della cache di estrazione, limite dei tempi della ripetizione.

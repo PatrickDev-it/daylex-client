@@ -1,0 +1,60 @@
+FFFFF                                                                    [100%]
+================================== FAILURES ===================================
+_________ test_equal_text_in_different_sources_has_distinct_identity __________
+
+    def test_equal_text_in_different_sources_has_distinct_identity():
+        first = Evidence.of(Origin.CASE_DOCUMENT, "Il saldo è contestato.", name="prima.pdf", voice="parte")
+        renamed = Evidence.of(Origin.CASE_DOCUMENT, first.text, name="seconda.pdf", voice="parte")
+        court = Evidence.of(Origin.CASE_DOCUMENT, first.text, name="prima.pdf", voice="giudice")
+>       assert len({first.source_id, renamed.source_id, court.source_id}) == 3
+E       AssertionError: assert 1 == 3
+E        +  where 1 = len({'case_document:0:0:26beefa0206c28db'})
+
+tests\test_evidence_contract.py:14: AssertionError
+______________ test_evidence_is_bound_to_case_and_original_bytes ______________
+
+    def test_evidence_is_bound_to_case_and_original_bytes():
+        args = dict(name="atto.pdf", page=2, source_sha256="a" * 64)
+>       first = Evidence.of(Origin.CASE_DOCUMENT, "Testo", scope="case-a", **args)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Evidence.of() got an unexpected keyword argument 'scope'
+
+tests\test_evidence_contract.py:20: TypeError
+________________ test_ingress_preserves_case_hash_and_unknowns ________________
+
+    def test_ingress_preserves_case_hash_and_unknowns():
+        args = dict(scope="case-a", source_ids={"atto.pdf": "a" * 64})
+>       page = page_evidence([(1, "atto.pdf", 2, "Testo")], **args)[0]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: page_evidence() got an unexpected keyword argument 'scope'
+
+tests\test_evidence_contract.py:37: TypeError
+________________ test_invalid_original_hash_is_rejected[short] ________________
+
+digest = 'short'
+
+    @pytest.mark.parametrize("digest", ["short", "z" * 64])
+    def test_invalid_original_hash_is_rejected(digest):
+        with pytest.raises(ValueError, match="SHA-256"):
+>           Evidence.of(Origin.CASE_DOCUMENT, "Testo", source_sha256=digest)
+E           TypeError: Evidence.of() got an unexpected keyword argument 'source_sha256'
+
+tests\test_evidence_contract.py:53: TypeError
+_ test_invalid_original_hash_is_rejected[zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz] _
+
+digest = 'zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz'
+
+    @pytest.mark.parametrize("digest", ["short", "z" * 64])
+    def test_invalid_original_hash_is_rejected(digest):
+        with pytest.raises(ValueError, match="SHA-256"):
+>           Evidence.of(Origin.CASE_DOCUMENT, "Testo", source_sha256=digest)
+E           TypeError: Evidence.of() got an unexpected keyword argument 'source_sha256'
+
+tests\test_evidence_contract.py:53: TypeError
+=========================== short test summary info ===========================
+FAILED tests/test_evidence_contract.py::test_equal_text_in_different_sources_has_distinct_identity
+FAILED tests/test_evidence_contract.py::test_evidence_is_bound_to_case_and_original_bytes
+FAILED tests/test_evidence_contract.py::test_ingress_preserves_case_hash_and_unknowns
+FAILED tests/test_evidence_contract.py::test_invalid_original_hash_is_rejected[short]
+FAILED tests/test_evidence_contract.py::test_invalid_original_hash_is_rejected[zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz]
+5 failed in 0.40s

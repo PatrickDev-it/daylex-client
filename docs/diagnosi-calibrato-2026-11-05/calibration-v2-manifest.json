@@ -1,0 +1,1236 @@
+{
+  "schema": 1,
+  "tokens": 73728,
+  "chunks": 36,
+  "context": 2048,
+  "private_data": false,
+  "method": "imatrix activation calibration, not gradient training",
+  "corpus_sha256": "796480ef1e3f187f7c9195c0a6bc15230b83ce034e953740dbdd4dd1d32d1122",
+  "heldout_sha256": "5a707ea14bc498b51c165780b810a07b6b28c24ec4685b1145635fe68fed75c1",
+  "records": [
+    {
+      "area": "contratti",
+      "sector": "industria",
+      "tokens": 2048,
+      "text_sha256": "8d33678594966bea9ad544ce66edc575c3cc371e6cfbe8e268e1dc7abf36fe56",
+      "sources": [
+        {
+          "act": "c.c.",
+          "title": "Codice civile",
+          "num": "1468",
+          "label": "Art. 1468",
+          "rubrica": "Contratto con obbligazioni di una sola parte",
+          "text": "Nell'ipotesi prevista dall'articolo precedente, se si tratta di un contratto nel quale una sola delle parti ha assunto obbligazioni, questa puo' chiedere una riduzione della sua prestazione ovvero una modificazione nelle modalita' di esecuzione, sufficienti per ricondurla ad equita'.",
+          "vigenza": "2026-10-30",
+          "urn": "urn:nir:stato:regio.decreto:1942-03-16;262",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "c.c.",
+          "title": "Codice civile",
+          "num": "1333",
+          "label": "Art. 1333",
+          "rubrica": "Contratto con obbligazioni del solo proponente",
+          "text": "La proposta diretta a concludere un contratto da cui derivino obbligazioni solo per il proponente e' irrevocabile appena giunge a conoscenza della parte alla quale e' destinata. \n Il destinatario puo' rifiutare la proposta nel termine richiesto dalla natura dell'affare o dagli usi. In mancanza di tale rifiuto il contratto e' concluso.",
+          "vigenza": "2026-10-30",
+          "urn": "urn:nir:stato:regio.decreto:1942-03-16;262",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "create_document",
+      "validation": "executed_with_DocSim"
+    },
+    {
+      "area": "credito",
+      "sector": "costruzioni",
+      "tokens": 2048,
+      "text_sha256": "ccbf53b558e80e1795c4ca66d3fe008ced6f45388f15750aa28bb63bd8516a03",
+      "sources": [
+        {
+          "act": "D.Lgs. 231/2002",
+          "title": "Ritardi di pagamento nelle transazioni commerciali",
+          "num": "6",
+          "label": "Art. 6",
+          "rubrica": "Risarcimento delle spese di recupero",
+          "text": "1. \nNei casi previsti dall'articolo 3, il creditore ha diritto anche al rimborso dei costi sostenuti per il recupero delle somme non tempestivamente corrisposte. \n 2. Al creditore spetta, senza che sia necessaria la costituzione in mora, un importo forfettario di 40 euro a titolo di risarcimento del danno. È fatta salva la prova del maggior danno, che può comprendere i costi di assistenza per il recupero del credito.\n2\n-------------\nAGGIORNAMENTO (2)\n Il \nD.Lgs. 9 novembre 2012, n. 192\n ha disposto (con l'art. 3, comma 1) che \"Le disposizioni di cui al presente decreto legislativo si applicano alle transazioni commerciali concluse a decorrere dal 1° gennaio 2013\".",
+          "vigenza": "",
+          "urn": "urn:nir:stato:decreto.legislativo:2002-10-09;231",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "c.g.c.",
+          "title": "Codice di giustizia contabile",
+          "num": "215",
+          "label": "Art. 215",
+          "rubrica": "Recupero del credito erariale in via amministrativa",
+          "text": "1. Il recupero in via amministrativa del credito erariale derivante da condanna e' effettuato mediante ritenuta, nei limiti consentiti dalla normativa in vigore, su tutte le somme a qualsiasi titolo dovute all'agente pubblico in base al rapporto di lavoro, di impiego o di servizio, compresi il trattamento di fine rapporto e quello di quiescenza, comunque denominati. \n 2. Il recupero e' effettuato su tempestiva richiesta dell'ufficio che ha in carico il credito, alla quale l'ufficio o l'ente erogatore da' esecuzione immediata. \n 3. Nell'ambito della procedura amministrativa di recupero, l'ufficio che ha in carico il credito erariale puo' chiedere l'iscrizione di ipoteca sui beni del debitore per un importo pari a quello liquidato nella decisione della Corte dei conti, nonche' alle spese di iscrizione di ipoteca e con l'espressa indicazione della misura degli interessi legali, ai sensi dell' articolo 2855, secondo comma, del codice civile . \n 4. Il debitore puo' chiedere di procedere al versamento diretto in Tesoreria delle somme da lui dovute, con imputazione all'apposita voce di entrata del bilancio indicata dall'ufficio di cui all'articolo 214, comma 1. \n 5. A richiesta del debitore, il pagamento o il recupero possono essere effettuati a mezzo di un piano di rateizzazione. Il piano di rateizzazione e' determinato dall'ufficio designato di cui all'articolo 214, comma 1, tenuto conto dell'ammontare del credito e delle condizioni economiche e patrimoniali del debitore ed e' sottoposto alla previa approvazione del pubblico ministero territorialmente competente. \n 6. Il mancato versamento di cinque rate anche non consecutive determina la decadenza dal beneficio della rateizzazione.",
+          "vigenza": "2025-12-12",
+          "urn": "urn:nir:stato:decreto.legislativo:2016-08-26;174",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "replace_text",
+      "validation": "executed_with_DocSim"
+    },
+    {
+      "area": "responsabilita",
+      "sector": "immobiliare",
+      "tokens": 2048,
+      "text_sha256": "b1698e8c8073625fa841f5a7ea3e14abdb239191553330e0fcc0aad751504017",
+      "sources": [
+        {
+          "act": "c.p.p.",
+          "title": "Codice di procedura penale",
+          "num": "88",
+          "label": "Art. 88.",
+          "rubrica": "Effetti dell'ammissione o dell'esclusione della parte civile o del responsabile civile",
+          "text": "1. \n L'ammissione della parte civile o del responsabile civile non pregiudica la successiva decisione sul diritto alle restituzioni e al risarcimento del danno. \n 2. \n L'esclusione della parte civile o del responsabile civile non pregiudica l'esercizio in sede civile dell'azione per le restituzioni e il risarcimento del danno. Tuttavia se il responsabile civile e' stato escluso su richiesta della parte civile, questa non puo' esercitare l'azione davanti al giudice civile per il medesimo fatto. \n 3. \n Nel caso di esclusione della parte civile non si applica la disposizione dell'articolo 75 comma 3.",
+          "vigenza": "2026-10-30",
+          "urn": "urn:nir:stato:decreto.del.presidente.della.repubblica:1988-09-22;447",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "c.p.p.",
+          "title": "Codice di procedura penale",
+          "num": "575",
+          "label": "Art. 575.",
+          "rubrica": "Impugnazione del responsabile civile e della persona civilmente obbligata per la pena pecuniaria",
+          "text": "1. \n Il responsabile civile puo' proporre impugnazione contro le disposizioni della sentenza riguardanti la responsabilita' dell'imputato e contro quelle relative alla condanna di questi e del responsabile civile alle restituzioni, al risarcimento del danno e alla rifusione delle spese processuali. L'impugnazione e' proposta col mezzo che la legge attribuisce all'imputato. \n 2. \n Lo stesso diritto spetta alla persona civilmente obbligata per la pena pecuniaria nel caso in cui sia stata condannata. \n 3. \n Il responsabile civile puo' altresi' proporre impugnazione contro le disposizioni della sentenza di assoluzione relative alle domande proposte per il risarcimento del danno e per la rifusione delle spese processuali.",
+          "vigenza": "2026-10-30",
+          "urn": "urn:nir:stato:decreto.del.presidente.della.repubblica:1988-09-22;447",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "cerca_fonti",
+      "validation": "canonical_schema_required_fields_and_types; public_or_synthetic_tool_result"
+    },
+    {
+      "area": "famiglia",
+      "sector": "commercio",
+      "tokens": 2048,
+      "text_sha256": "b8668f1e39fbcec34062cf7051635e30b06bb78b3a03e073cc0c6ac801639762",
+      "sources": [
+        {
+          "act": "c.p.",
+          "title": "Codice penale",
+          "num": "570",
+          "label": "Art. 570",
+          "rubrica": "Violazione degli obblighi di assistenza famigliare",
+          "text": "Chiunque, abbandonando il domicilio domestico, o comunque serbando una condotta contraria all'ordine o alla morale delle famiglie, si sottrae agli obblighi di assistenza inerenti alla responsabilita' genitoriale , alla tutela legale, o alla qualita' di coniuge, e' punito con la reclusione fino a un anno o con la multa da lire mille a diecimila. \n Le dette pene si applicano congiuntamente a chi: \n 1° malversa o dilapida i beni del figlio minore o del pupillo o del coniuge; \n 2° fa mancare i mezzi di sussistenza ai discendenti di eta' minore, ovvero inabili al lavoro, agli ascendenti o al coniuge, il quale non sia legalmente separato per sua colpa. \n Il delitto e' punibile a querela della persona offesa salvo nei casi previsti dal numero 1 e, quando il reato e' commesso nei confronti dei minori, dal numero 2 del precedente comma. \n Le disposizioni di questo articolo non si applicano se il fatto e' preveduto come piu' grave reato da un'altra disposizione di legge.",
+          "vigenza": "2026-10-30",
+          "urn": "urn:nir:stato:regio.decreto:1930-10-19;1398",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "c.c.",
+          "title": "Codice civile",
+          "num": "382",
+          "label": "Art. 382",
+          "rubrica": "Responsabilita' del tutore e del protutore",
+          "text": "Il tutore deve amministrare il patrimonio del minore con la diligenza del buon padre di famiglia. Egli risponde verso il minore di ogni danno a lui cagionato violando i propri doveri. \n Nella stessa responsabilita' incorre il protutore per cio' che riguarda i doveri del proprio ufficio.",
+          "vigenza": "2026-10-30",
+          "urn": "urn:nir:stato:regio.decreto:1942-03-16;262",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "leggi_allegato",
+      "validation": "canonical_schema_required_fields_and_types; public_or_synthetic_tool_result"
+    },
+    {
+      "area": "successioni",
+      "sector": "tecnologia",
+      "tokens": 2048,
+      "text_sha256": "5a9a2237faebe036c2be594724591cd111c21e753de0400d99a5ad140e02ab35",
+      "sources": [
+        {
+          "act": "c.c.",
+          "title": "Codice civile",
+          "num": "477",
+          "label": "Art. 477",
+          "rubrica": "Donazione, vendita e cessione dei diritti di successione",
+          "text": "La donazione, la vendita o la cessione, che il chiamato all'eredita' faccia dei suoi diritti di successione a un estraneo o a tutti gli altri chiamati o ad alcuno di questi, importa accettazione dell'eredita'.",
+          "vigenza": "2026-10-30",
+          "urn": "urn:nir:stato:regio.decreto:1942-03-16;262",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "c.c.",
+          "title": "Codice civile",
+          "num": "771",
+          "label": "Art. 771",
+          "rubrica": "Donazione di beni futuri",
+          "text": "La donazione non puo' comprendere che i beni presenti del donante.\nSe comprende beni futuri, e' nulla rispetto a questi, salvo che si tratti di frutti non ancora separati. \n Qualora oggetto della donazione sia un'universalita' di cose e il donante ne conservi il godimento trattenendola presso di se', si considerano comprese nella donazione anche le cose che vi si aggiungono successivamente, salvo che dall'atto risulti una diversa volonta'.",
+          "vigenza": "2026-10-30",
+          "urn": "urn:nir:stato:regio.decreto:1942-03-16;262",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "cerca_negli_allegati",
+      "validation": "canonical_schema_required_fields_and_types; public_or_synthetic_tool_result"
+    },
+    {
+      "area": "immobili",
+      "sector": "media",
+      "tokens": 2048,
+      "text_sha256": "21b68599700b27acf91ace4380fbd29fabd77e29efe89b10ac8848794726e335",
+      "sources": [
+        {
+          "act": "c.c.",
+          "title": "Codice civile",
+          "num": "1130bis",
+          "label": "Art. 1130-bis",
+          "rubrica": "Rendiconto condominiale",
+          "text": "Il rendiconto condominiale contiene le voci di entrata e di uscita ed ogni altro dato inerente alla situazione patrimoniale del condominio, ai fondi disponibili ed alle eventuali riserve, che devono essere espressi in modo da consentire l'immediata verifica. Si compone di un registro di contabilita', di un riepilogo finanziario, nonche' di una nota sintetica esplicativa della gestione con l'indicazione anche dei rapporti in corso e delle questioni pendenti.\nL'assemblea condominiale puo', in qualsiasi momento o per piu' annualita' specificamente identificate, nominare un revisore che verifichi la contabilita' del condominio. La deliberazione e' assunta con la maggioranza prevista per la nomina dell'amministratore e la relativa spesa e' ripartita fra tutti i condomini sulla base dei millesimi di proprieta'. I condomini e i titolari di diritti reali o di godimento sulle unita' immobiliari possono prendere visione dei documenti giustificativi di spesa in ogni tempo ed estrarne copia a proprie spese. Le scritture e i documenti giustificativi devono essere conservati per dieci anni dalla data della relativa registrazione. \n L'assemblea puo' anche nominare, oltre all'amministratore, un consiglio di condominio composto da almeno tre condomini negli edifici di almeno dodici unita' immobiliari. Il consiglio ha funzioni consultive e di controllo .",
+          "vigenza": "2026-10-30",
+          "urn": "urn:nir:stato:regio.decreto:1942-03-16;262",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "L. 392/1978",
+          "title": "Disciplina delle locazioni di immobili urbani",
+          "num": "10",
+          "label": "Art. 10",
+          "rubrica": "Partecipazione del conduttore all'assemblea dei condomini",
+          "text": "Il conduttore ha diritto di voto, in luogo del proprietario dell'appartamento locatogli, nelle delibere dell'assemblea condominiale relative alle spese e alle modalità di gestione dei servizi di riscaldamento e di condizionamento d'aria.\n Egli ha inoltre diritto di intervenire, senza diritto di voto, sulle delibere relative alla modificazione degli altri servizi comuni.\n La disciplina di cui al primo comma si applica anche qualora si tratti di edificio non in condominio.\n In tale ipotesi i conduttori si riuniscono in apposita assemblea convocati dal proprietario dell'edificio o da almeno tre conduttori.\n Si osservano, in quanto applicabili, le disposizioni del \ncodice civile\n sull'assemblea dei condomini.",
+          "vigenza": "",
+          "urn": "urn:nir:stato:legge:1978-07-27;392",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "cerca_fonti",
+      "validation": "canonical_schema_required_fields_and_types; public_or_synthetic_tool_result"
+    },
+    {
+      "area": "locazioni",
+      "sector": "energia",
+      "tokens": 2048,
+      "text_sha256": "ff4e8f7aaf50a56c6aafd90a0cdad393a8de0a312779870d2a7d3569b1ce6530",
+      "sources": [
+        {
+          "act": "L. 431/1998",
+          "title": "Disciplina delle locazioni e del rilascio degli immobili adibiti ad uso abitativo",
+          "num": "5",
+          "label": "Art. 5",
+          "rubrica": "Contratti di locazione di natura transitoria",
+          "text": "1. \nIl decreto di cui al comma 2 dell'articolo 4 definisce le condizioni e le modalità per la stipula di contratti di locazione di natura transitoria anche di durata inferiore ai limiti previsti dalla presente legge per soddisfare particolari esigenze delle parti.\n2. \nIn alternativa a quanto previsto dal comma 1, possono essere stipulati contratti di locazione per soddisfare le esigenze abitative di studenti universitari sulla base \ndei tipi di contratto di cui all'articolo 4-bis\n .\n3. \nÈ facoltà dei comuni sede di università o di corsi universitari distaccati, eventualmente d'intesa con comuni limitrofi, promuovere specifici accordi locali per la definizione, sulla base dei criteri stabiliti ai sensi del comma 2 dell'articolo 4, \ndei canoni di\n locazione di immobili ad uso abitativo per studenti universitari. Agli accordi partecipano, oltre alle organizzazioni di cui al comma 3 dell'articolo 2, le aziende per il diritto allo studio e le associazioni degli studenti, nonchè cooperative ed enti non lucrativi operanti nel settore.",
+          "vigenza": "",
+          "urn": "urn:nir:stato:legge:1998-12-09;431",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "L. 392/1978",
+          "title": "Disciplina delle locazioni di immobili urbani",
+          "num": "1",
+          "label": "Art. 1",
+          "rubrica": "Durata della locazione",
+          "text": "La durata della locazione avente per oggetto immobili urbani per uso abitazione non può essere inferiore a quattro anni. Se le parti hanno determinato una durata inferiore o hanno convenuto una locazione senza determinazione di tempo la durata si intende convenuta per quattro anni.\n Il disposto del comma precedente non si applica quando si tratti di locazioni stipulate per soddisfare esigenze abitative di natura transitoria. \n25\n---------------\nAGGIORNAMENTO (25)\n La \nL. 9 dicembre 1998, n. 431\n ha disposto (con l'art. 14 comma 4) l'abrogazione del presente articolo \"limitatamente alle locazioni abitative\".",
+          "vigenza": "",
+          "urn": "urn:nir:stato:legge:1978-07-27;392",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "create_document",
+      "validation": "executed_with_DocSim"
+    },
+    {
+      "area": "lavoro",
+      "sector": "agroalimentare",
+      "tokens": 2048,
+      "text_sha256": "b506317fe2471e18f66e8a42d48178651af55524639fd4ec981d41b3a27e11d1",
+      "sources": [
+        {
+          "act": "c.p.",
+          "title": "Codice penale",
+          "num": "506",
+          "label": "Art. 506",
+          "rubrica": "Serrata di esercenti di piccole industrie o commerci",
+          "text": "Gli esercenti di aziende industriali o commerciali, i quali, non avendo lavoratori alla loro dipendenza, in numero di tre o piu' sospendono collettivamente il lavoro per uno degli scopi indicati nei tre articoli precedenti, soggiacciono alle pene ivi rispettivamente stabilite per i datori di lavoro, ridotte alla meta'. \n 69 \n -------------- \n AGGIORNAMENTO (69) \n La Corte Costituzionale, con sentenza 8 - 17 luglio 1975, n. 222 (in G.U. 1ª s.s. 23/07/1975, n. 195), ha dichiarato l'illegittimita' costituzionale del presente articolo \"in relazione all' art. 505, del codice penale , nella parte in cui punisce la sospensione del lavoro effettuata per protesta dagli esercenti di piccole aziende industriali o commerciali che non hanno lavoratori alla loro dipendenza\".",
+          "vigenza": "2026-10-30",
+          "urn": "urn:nir:stato:regio.decreto:1930-10-19;1398",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "c.p.",
+          "title": "Codice penale",
+          "num": "508",
+          "label": "Art. 508",
+          "rubrica": "Arbitraria invasione e occupazione di aziende agricole o industriali. Sabotaggio",
+          "text": "Chiunque, col solo scopo d'impedire o turbare il normale svolgimento del lavoro, invade od occupa l'altrui azienda agricola o industriale, ovvero dispone di altrui macchine, scorte, apparecchi o strumenti destinati alla produzione agricola o industriale, e' punito con la reclusione fino a tre anni e con la multa non inferiore a lire mille. \n Soggiace alla reclusione da sei mesi a quattro anni e alla multa non inferiore a lire cinquemila, qualora il fatto non costituisca un piu' grave reato, chi danneggia gli edifici adibiti ad azienda agricola o industriale, ovvero un'altra delle cose indicate nella disposizione precedente. \n 36 \n ------------- \n AGGIORNAMENTO (36) \n Il D.P.R. 4 giugno 1966, n. 332 ha disposto (con l'art. 2, comma 1, lettera d che e' concessa amnistia \"per i reati previsti negli articoli 330, primo capoverso, 337, 340, 341, 414, 415, 507, 508 - anche in relazione all' art. 510 - 610 e 635 del Codice penale e dal decreto legislativo 22 gennaio 1948, n. 66 , se commessi per motivi ed in occasione di manifestazioni sindacali\". \n Ha inoltre disposto (con l'art. 16, comma 1) che l'amnistia ha efficacia per i reati commessi fino a tutto il giorno 31 gennaio 1966.",
+          "vigenza": "2026-10-30",
+          "urn": "urn:nir:stato:regio.decreto:1930-10-19;1398",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "replace_text",
+      "validation": "executed_with_DocSim"
+    },
+    {
+      "area": "previdenza",
+      "sector": "logistica",
+      "tokens": 2048,
+      "text_sha256": "c2df2eddfe1bd5e10d4a5b2540efceadcc602c4b2b6f342df45d56d3739650f7",
+      "sources": [
+        {
+          "act": "c.p.c.",
+          "title": "Codice di procedura civile",
+          "num": "442",
+          "label": "Art. 442",
+          "rubrica": "Controversie in materia di previdenza e di assistenza obbligatorie",
+          "text": "Nei procedimenti relativi a controversie derivanti dall'applicazione delle norme riguardanti le assicurazioni sociali, gli infortuni sul lavoro, le malattie professionali, gli assegni familiari nonche' ogni altra forma di previdenza e di assistenza obbligatorie, si osservano le disposizioni di cui al capo primo di questo titolo. \n Anche per le controversie relative alla inosservanza degli obblighi di assistenza e di previdenza derivanti da contratti e accordi collettivi si osservano le disposizioni di cui al capo primo di questo titolo. \n Per le controversie di cui all'articolo 7, terzo comma, numero 3-bis), non si osservano le disposizioni di questo capo, ne' quelle di cui al capo primo di questo titolo . \n (59) (69) \n -------------- \n AGGIORNAMENTO (59) \n La Corte Costituzionale, con sentenza 8 - 12 aprile 1991, n. 156 (in G.U. 1a s.s. 17/4/1991, n. 16), ha dichiarato \"l'illegittimita' costituzionale dell' art. 442 cod. proc. civ. nella parte in cui non prevede che il giudice, quando pronuncia sentenza di condanna al pagamento di somme di denaro per crediti relativi a prestazioni di previdenza sociale, deve determinare, oltre gli interessi nella misura legale, il maggior danno eventualmente subito dal titolare per la diminuzione del valore del suo credito, applicando l'indice dei prezzi calcolato dall'ISTAT per la scala mo- bile nel settore dell'industria e condannando al pagamento della somma relativa con decorrenza dal giorno in cui si sono verificate le condizioni legali di responsabilita' dell'istituto o ente debitore per il ritardo dell'adempimento\". \n -------------- \n AGGIORNAMENTO (69) \n La Corte Costituzionale, con sentenza 19 - 27 aprile 1993, n. 196 (in G.U. 1a s.s. 5/5/1993, n. 19), ha dichiarato \"l'illegittimita' costituzionale dell' art. 442 cod. proc. civ. nella parte in cui non prevede, quando il giudice pronuncia sentenza di condanna al pagamento di somme di denaro per crediti relativi a prestazioni di assistenza sociale obbligatoria, il medesimo trattamento dei crediti relativi a prestazioni di previdenza sociale in ordine agli interessi legali e al risarcimento del maggior danno sofferto dal titolare per la diminuzione di valore del suo credito\".",
+          "vigenza": "2026-03-05",
+          "urn": "urn:nir:stato:regio.decreto:1940-10-28;1443",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "L. 300/1970",
+          "title": "Statuto dei lavoratori",
+          "num": "12",
+          "label": "Art. 12",
+          "rubrica": "Istituti di patronato",
+          "text": "Gli istituti di patronato e di assistenza sociale, riconosciuti dal Ministero del lavoro e della previdenza sociale, per l'adempimento dei compiti di cui al \ndecreto legislativo del Capo provvisorio dello Stato 29 luglio 1947, n. 804\n, hanno diritto di svolgere, su un piano di parità, la loro attività all'interno dell'azienda, secondo le modalità da stabilirsi con accordi aziendali.",
+          "vigenza": "",
+          "urn": "urn:nir:stato:legge:1970-05-20;300",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "create_document",
+      "validation": "executed_with_DocSim"
+    },
+    {
+      "area": "societario",
+      "sector": "turismo",
+      "tokens": 2048,
+      "text_sha256": "56f6f2e0fbef12965ae98b1b5843eccd502845d57deb5c1bc26ffd29a9abcc5e",
+      "sources": [
+        {
+          "act": "c.c.",
+          "title": "Codice civile",
+          "num": "2358",
+          "label": "Art. 2358",
+          "rubrica": "",
+          "text": "Altre operazioni sulle proprie azioni \n La societa' non puo', direttamente o indirettamente, accordare prestiti, ne' fornire garanzie per l'acquisto o la sottoscrizione delle proprie azioni, se non alle condizioni previste dal presente articolo. \n Tali operazioni sono preventivamente autorizzate dall'assemblea straordinaria. \n Gli amministratori della societa' predispongono una relazione che illustri, sotto il profilo giuridico ed economico, l'operazione, descrivendone le condizioni, evidenziando le ragioni e gli obiettivi imprenditoriali che la giustificano, lo specifico interesse che l'operazione presenta per la societa', i rischi che essa comporta per la liquidita' e la solvibilita' della societa' ed indicando il prezzo al quale il terzo acquisira' le azioni. Nella relazione gli amministratori attestano altresi' che l'operazione ha luogo a condizioni di mercato, in particolare per quanto riguarda le garanzie prestate e il tasso di interesse praticato per il rimborso del finanziamento, e che il merito di credito della controparte e' stato debitamente valutato. La relazione e' depositata presso la sede della societa' durante i trenta giorni che precedono l'assemblea. Il verbale dell'assemblea, corredato dalla relazione degli amministratori, e' depositato entro trenta giorni per l'iscrizione nel registro delle imprese. \n In deroga all'articolo 2357-ter, quando le somme o le garanzie fornite ai sensi del presente articolo sono utilizzate per l'acquisto di azioni detenute dalla societa' ai sensi dell'articolo 2357 e 2357-bis l'assemblea straordinaria autorizza gli amministratori a disporre di tali azioni con la delibera di cui al secondo comma. Il prezzo di acquisto delle azioni e' determinato secondo i criteri di cui all'articolo 2437-ter, secondo comma. Nel caso di azioni negoziate in un mercato regolamentato il prezzo di acquisto e' pari almeno al prezzo medio ponderato al quale le azioni sono state negoziate nei sei mesi che precedono la pubblicazione dell'avviso di convocazione dell'assemblea. \n Qualora la societa' accordi prestiti o fornisca garanzie per l'acquisto o la sottoscrizione delle azioni proprie a singoli amministratori della societa' o della controllante o alla stessa controllante ovvero a terzi che agiscono in nome proprio e per conto dei predetti soggetti, la relazione di cui al terzo comma attesta altresi' che l'operazione realizza al meglio l'interesse della societa'. \n L'importo complessivo delle somme impiegate e delle garanzie fornite ai sensi del presente articolo non puo' eccedere il limite degli utili distribuibili e delle riserve disponibili risultanti dall'ultimo bilancio regolarmente approvato, tenuto conto anche dell'eventuale acquisto di proprie azioni ai sensi dell'articolo 2357. Una riserva indisponibile pari all'importo complessivo delle somme impiegate e delle garanzie fornite e' iscritta al passivo del bilancio. \n La societa' non puo', neppure per tramite di societa' fiduciaria, o per interposta persona, accettare azioni proprie in garanzia. \n Salvo quanto previsto dal comma sesto, le disposizioni del presente articolo non si applicano alle operazioni effettuate per favorire l'acquisto di azioni da parte di dipendenti della societa' o di quelli di societa' controllanti o controllate. \n Resta salvo quanto previsto dagli articoli 2391-bis e 2501-bis.",
+          "vigenza": "2026-10-30",
+          "urn": "urn:nir:stato:regio.decreto:1942-03-16;262",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "c.c.",
+          "title": "Codice civile",
+          "num": "2418",
+          "label": "Art. 2418",
+          "rubrica": "Obblighi e poteri del rappresentante comune",
+          "text": "Il rappresentante comune deve provvedere all'esecuzione delle deliberazioni dell'assemblea degli obbligazionisti, tutelare gli interessi comuni di questi nei rapporti con la societa' e assistere alle operazioni di sorteggio delle obbligazioni. Egli ha diritto di assistere all'assemblea dei soci. \n Per la tutela degli interessi comuni ha la rappresentanza processuale degli obbligazionisti anche nell'amministrazione controllata, nel concordato preventivo, nel fallimento, nella liquidazione coatta amministrativa e nell'amministrazione straordinaria della societa' debitrice.",
+          "vigenza": "2026-10-30",
+          "urn": "urn:nir:stato:regio.decreto:1942-03-16;262",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "replace_text",
+      "validation": "executed_with_DocSim"
+    },
+    {
+      "area": "crisi",
+      "sector": "sanita",
+      "tokens": 2048,
+      "text_sha256": "8e27db5a01106fc5b428520048808c53768c9463b62cdf3292b29417332f1876",
+      "sources": [
+        {
+          "act": "CCII",
+          "title": "Codice della crisi d'impresa e dell'insolvenza",
+          "num": "37",
+          "label": "Art. 37.",
+          "rubrica": "Iniziativa per l'accesso agli strumenti di regolazione della crisi e dell'insolvenza e alla liquidazione giudiziale",
+          "text": "1. \n La domanda di accesso agli strumenti di regolazione della crisi e dell'insolvenza e' proposta con ricorso del debitore. In deroga a quanto previsto dall'articolo 31 del decreto-legge 18 ottobre 2012, n. 179, convertito, con modificazioni, dalla legge 17 dicembre 2012, n. 221, le start-up innovative diverse dalle imprese minori possono richiedere, con domanda proposta esclusivamente dal debitore, l'accesso agli altri strumenti di regolazione della crisi e dell'insolvenza previsti dal presente codice nonche' l'apertura della liquidazione giudiziale. \n 2. \n La domanda di apertura della liquidazione giudiziale e' proposta con ricorso del debitore, degli organi e delle autorita' amministrative che hanno funzioni di controllo e di vigilanza sull'impresa, di uno o piu' creditori o del pubblico ministero.",
+          "vigenza": "2026-09-23",
+          "urn": "urn:nir:stato:decreto.legislativo:2019-01-12;14",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "CCII",
+          "title": "Codice della crisi d'impresa e dell'insolvenza",
+          "num": "376",
+          "label": "Art. 376.",
+          "rubrica": "Crisi dell'impresa e rapporti di lavoro",
+          "text": "1. \n All' articolo 2119 del codice civile , il secondo comma e' sostituito dal seguente: «Non costituisce giusta causa di risoluzione del contratto la liquidazione coatta amministrativa dell'impresa. Gli effetti della liquidazione giudiziale sui rapporti di lavoro sono regolati dal codice della crisi e dell'insolvenza.». \n Note all'art. 376: \n - Si riporta il testo dell' articolo 2119 del codice civile , cosi' come modificato dal presente decreto legislativo: \n \"Art. 2119. Recesso per giusta causa. \n Ciascuno dei contraenti puo' recedere dal contratto prima della scadenza del termine, se il contratto e' a tempo determinato, o senza preavviso, se il contratto e' a tempo indeterminato, qualora si verifichi una causa che non consenta la prosecuzione anche provvisoria, del rapporto.\n Se il contratto e' a tempo indeterminato, al prestatore di lavoro che recede per giusta causa compete l'indennita' indicata nel secondo comma dell'articolo precedente. \n Non costituisce giusta causa di risoluzione del contratto la liquidazione coatta amministrativa dell'impresa. Gli effetti della liquidazione giudiziale sui rapporti di lavoro sono regolati dal codice della crisi e dell'insolvenza.\".",
+          "vigenza": "2026-09-23",
+          "urn": "urn:nir:stato:decreto.legislativo:2019-01-12;14",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "cerca_fonti",
+      "validation": "canonical_schema_required_fields_and_types; public_or_synthetic_tool_result"
+    },
+    {
+      "area": "bancario",
+      "sector": "finanza",
+      "tokens": 2048,
+      "text_sha256": "85d35790ed1148f628225ce7c764798722ba38c60671240bdeb8bc7fc6bf96e0",
+      "sources": [
+        {
+          "act": "D.P.R. 115/2002",
+          "title": "Testo unico in materia di spese di giustizia",
+          "num": "179",
+          "label": "Art. 179",
+          "rubrica": "Adempimenti comuni al concessionario e all'ufficio postale",
+          "text": "1. \nL'ufficio che esegue il pagamento accerta la regolarità formale del modello, verificando la presenza dei dati indicati all'articolo 177, comma 1, e rifiuta il pagamento qualora il modello sia privo di uno o più di essi.\n2. \nL'ufficio che esegue il pagamento identifica il soggetto che richiede il pagamento in contanti, acquisisce la firma di quietanza, acquisisce l'eventuale delega per il pagamento a soggetto diverso dal beneficiario, o annota gli estremi dell'accreditamento sul conto corrente bancario o postale sul modello di pagamento; ordina cronologicamente per giornata i modelli di pagamento pervenuti ed esegue l'accreditamento sul conto corrente bancario o postale, rispettando l'ordine cronologico e l'ordine crescente d'importo.\n3. \nSe non è possibile eseguire il pagamento in contanti per inutile decorso del termine di decadenza, o l'accreditamento sul conto corrente bancario o postale, per cessazione del rapporto, per errata indicazione del numero di conto o per qualsiasi altra causa, l'ufficio restituisce il modello di pagamento all'ufficio che lo ha inviato ed effettua apposita annotazione nel prospetto riepilogativo di cui all'articolo 182.",
+          "vigenza": "",
+          "urn": "urn:nir:stato:decreto.del.presidente.della.repubblica:2002-05-30;115",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "disp. att. c.p.c.",
+          "title": "Disposizioni di attuazione del codice di procedura civile",
+          "num": "169quater",
+          "label": "Art. 169-quater",
+          "rubrica": "Ulteriori modalita' del pagamento del prezzo di acquisto",
+          "text": "Il prezzo di acquisto puo' essere versato con sistemi telematici di pagamento ovvero con carte di debito, di credito o prepagate o con altri mezzi di pagamento con moneta elettronica disponibili nei circuiti bancario e postale .",
+          "vigenza": "2026-02-10",
+          "urn": "urn:nir:stato:regio.decreto:1941-12-18;1368",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "leggi_allegato",
+      "validation": "canonical_schema_required_fields_and_types; public_or_synthetic_tool_result"
+    },
+    {
+      "area": "finanziario",
+      "sector": "pubblico",
+      "tokens": 2048,
+      "text_sha256": "14be06dc66bdd120dda6bd84cc4c438758c2ecb03e53ed4866774db73352ae76",
+      "sources": [
+        {
+          "act": "D.Lgs. 58/1998",
+          "title": "Testo unico delle disposizioni in materia di intermediazione finanziaria, ai sensi degli articoli 8 e 21 della legge 6 febbraio 1996, n. 52.",
+          "num": "39bis",
+          "label": "Art. 39-bis.",
+          "rubrica": "(Oggetto dell'investimento degli Oicr).",
+          "text": "1. \n Il patrimonio dell'Oicr puo' essere investito in una o piu' delle categorie dei seguenti beni: \n a) strumenti finanziari negoziati in un mercato regolamentato; \nb) strumenti finanziari non negoziati in un mercato regolamentato; \nc) depositi bancari di denaro; \nd) beni immobili, diritti reali immobiliari, ivi compresi quelli derivanti da contratti di leasing immobiliare con natura traslativa e da rapporti concessori, e partecipazioni in societa' immobiliari, parti di altri FIA immobiliari, anche esteri; \ne) crediti e titoli rappresentativi di crediti, ivi inclusi i crediti erogati a valere sul patrimonio dell'Oicr; \nf) altri beni per i quali esiste un mercato e che abbiano un valore determinabile con certezza con una periodicita' almeno semestrale. \n 2. \n Il patrimonio dell'Oicr e' investito nelle categorie di beni di cui al comma 1 nel rispetto delle disposizioni della presente sezione e del regolamento di cui all'articolo 39, nonche' dei criteri, dei divieti e delle norme prudenziali di contenimento e di frazionamento del rischio e delle altre disposizioni stabilite dalla Banca d'Italia ai sensi dell'articolo 6, comma 1, lettera c) . \n 133 \n ---------------- \n AGGIORNAMENTO (133) \n Il D.Lgs. 27 marzo 2026, n. 47 ha disposto (con l'art. 11, comma 3) che \"Le disposizioni modificative della parte II, titoli II e III, del testo unico di cui al decreto legislativo n. 58 del 1998 , e le disposizioni modificative delle relative definizioni, si applicano a partire da nove mesi successivi all'entrata in vigore del presente decreto\".",
+          "vigenza": "2026-11-04",
+          "urn": "urn:nir:stato:decreto.legislativo:1998-02-24;58",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "D.Lgs. 58/1998",
+          "title": "Testo unico delle disposizioni in materia di intermediazione finanziaria, ai sensi degli articoli 8 e 21 della legge 6 febbraio 1996, n. 52.",
+          "num": "90quinquies",
+          "label": "Art. 90-quinquies.",
+          "rubrica": "(Accesso ai servizi di regolamento delle operazioni su strumenti finanziari su base transfrontaliera)",
+          "text": "1. \n Fatto salvo l'articolo 33 del regolamento (UE) n. 909/2014, le imprese di investimento UE e le banche UE autorizzate all'esercizio dei servizi o delle attivita' di investimento hanno il diritto di accedere direttamente e indirettamente ai servizi di regolamento gestiti da depositari centrali stabiliti nel territorio della Repubblica, per finalizzare o per disporre la finalizzazione delle operazioni su strumenti finanziari. (73) \n 2. \n I gestori dei mercati assicurano ai partecipanti ai mercati da esse gestiti il diritto di designare un sistema di regolamento delle operazioni su strumenti finanziari effettuate su tali mercati, diverso da quello designato dal mercato stesso, qualora risultino rispettate le seguenti condizioni: \n a) \n la presenza di collegamenti e dispositivi fra il sistema di regolamento designato e i sistemi e la struttura del mercato regolamentato per garantire il regolamento efficace ed economico delle operazioni; \n b) \n il riconoscimento da parte della Consob che le condizioni tecniche di regolamento delle operazioni concluse nel mercato regolamentato tramite un sistema diverso da quello designato dal mercato stesso siano tali da consentire il regolare e ordinato funzionamento dei mercati. Nei casi di gestori di mercati regolamentati all'ingrosso di titoli di Stato il riconoscimento e' effettuato dalla Banca d'Italia. \n 3. \n I gestori dei mercati comunicano alla Consob le designazioni effettuate dai partecipanti al mercato ai sensi del comma 2. Tali comunicazioni sono effettuate alla Banca d'Italia nel caso dei mercati all'ingrosso dei titoli di Stato. \n 4. \n Il riconoscimento di cui al comma 2, lettera b), e' effettuato sentita la Banca d'Italia, nei casi di gestori di mercati regolamentati all'ingrosso di titoli obbligazionari privati e pubblici, diversi da titoli di Stato, nonche' di gestori di mercati regolamentati di strumenti del mercato monetario e di strumenti finanziari derivati su titoli pubblici, su tassi di interesse e su valute. \n ----------- \n AGGIORNAMENTO (73) \n Il D.Lgs. 3 agosto 2017, n. 129 ha disposto (con l'art. 10, comma 2) che \"Le disposizioni del decreto legislativo 24 febbraio 1998, n. 58 , modificate dal presente decreto, si applicano dal 3 gennaio 2018, fatto salvo quanto diversamente previsto dall' articolo 93 della direttiva 2014/65/UE , con riferimento dell'articolo 65, paragrafo 2, della direttiva medesima, le cui disposizioni attuative si applicano dal 3 settembre 2019, e dall'articolo 55 del regolamento (UE) n. 600/2014, e successive modificazioni, nonche' dal comma 3. [...] Fermo restando quanto previsto dalle disposizioni dell'Unione europea direttamente applicabili, le disposizioni emanate dalla Banca d'Italia e dalla Consob, anche congiuntamente, ai sensi di disposizioni del decreto legislativo 24 febbraio 1998, n. 58 , abrogate o modificate dal presente decreto, continuano a essere applicate fino alla data di entrata in vigore dei provvedimenti emanati dalla Banca d'Italia o dalla Consob nelle corrispondenti materie\".",
+          "vigenza": "2026-11-04",
+          "urn": "urn:nir:stato:decreto.legislativo:1998-02-24;58",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "cerca_negli_allegati",
+      "validation": "canonical_schema_required_fields_and_types; public_or_synthetic_tool_result"
+    },
+    {
+      "area": "assicurativo",
+      "sector": "nonprofit",
+      "tokens": 2048,
+      "text_sha256": "04e937003bc4a2c0a753b3dc83db9a1d92215cce54dd2bfd90ca4f1931bf9958",
+      "sources": [
+        {
+          "act": "c.c.",
+          "title": "Codice civile",
+          "num": "1904",
+          "label": "Art. 1904",
+          "rubrica": "Interesse all'assicurazione",
+          "text": "Il contratto di assicurazione contro i danni e' nullo se, nel momento in cui l'assicurazione deve avere inizio, non esiste un interesse dell'assicurato al risarcimento del danno.",
+          "vigenza": "2026-10-30",
+          "urn": "urn:nir:stato:regio.decreto:1942-03-16;262",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "c.c.",
+          "title": "Codice civile",
+          "num": "1847",
+          "label": "Art. 1847",
+          "rubrica": "Assicurazione delle merci",
+          "text": "La banca deve provvedere per conto del contraente all'assicurazione delle merci date in pegno, se, per la natura, il valore o l'ubicazione di esse, l'assicurazione risponde alle cautele d'uso.",
+          "vigenza": "2026-10-30",
+          "urn": "urn:nir:stato:regio.decreto:1942-03-16;262",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "cerca_fonti",
+      "validation": "canonical_schema_required_fields_and_types; public_or_synthetic_tool_result"
+    },
+    {
+      "area": "tributario",
+      "sector": "persone",
+      "tokens": 2048,
+      "text_sha256": "0ff671ba72c0e7b10060f106d75a48f1fa26c12ff2f69fe702673774d5ea01b1",
+      "sources": [
+        {
+          "act": "proc. trib.",
+          "title": "Disposizioni sul processo tributario",
+          "num": "77",
+          "label": "Art. 77.",
+          "rubrica": "Procedimento contenzioso amministrativo davanti all'intendenza di finanza o al Ministero delle finanze",
+          "text": "1. \n Le controversie relative ai tributi comunali e locali indicati nell'art. 2, lettera h), per le quali era previsto il ricorso all'intendente di finanza o al Ministro delle finanze, se non ancora definite alla data di insediamento delle nuove commissioni, continuano ad essere decise in sede amministrativa dai suddetti organi secondo le relative disposizioni, ancorche' abrogate ai sensi dell'art. 71.",
+          "vigenza": "2026-05-12",
+          "urn": "urn:nir:stato:decreto.legislativo:1992-12-31;546",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "CCII",
+          "title": "Codice della crisi d'impresa e dell'insolvenza",
+          "num": "284bis",
+          "label": "Art. 284-bis.",
+          "rubrica": "(Trattamento dei crediti tributari e contributivi)",
+          "text": "1. \n Le imprese di cui al comma 1 dell'articolo 284 possono presentare unitariamente le proposte di cui agli articoli 63, 64-bis, comma 1-bis e 88. \n 2. \n Se, a causa del diverso domicilio fiscale delle imprese del gruppo, gli uffici delle agenzie fiscali e degli enti gestori di forme di previdenza, assistenza e assicurazione obbligatorie competenti a ricevere le proposte di cui al comma 1, in base alle disposizioni previste dagli articoli ivi richiamati, sono differenti, la proposta unitaria di cui al comma 1 deve essere presentata agli uffici delle agenzie fiscali e degli enti gestori di forme di previdenza, assistenza e assicurazioni obbligatorie competenti in relazione al domicilio fiscale della societa', ente o persona fisica che, in base alla pubblicita' prevista dall' articolo 2497-bis del codice civile , esercita l'attivita' di direzione e coordinamento oppure, in mancanza, dell'impresa che, alla data di presentazione della proposta unitaria, presenta la maggiore esposizione debitoria nei confronti di ciascuno degli uffici delle agenzie fiscali e degli enti gestori di forme di previdenza, assistenza e assicurazioni obbligatorie distintamente competenti ai sensi delle ordinarie disposizioni di legge. \n 3. \n Alla proposta unitaria di cui al comma 1 devono essere allegati, oltre ai documenti indicati negli articoli ivi indicati, anche quelli indicati dall'articolo 284, comma 4, e con la proposta devono essere fornite le informazioni richieste nei commi 5 e 6 del medesimo articolo 284. \n 4. \n Resta in ogni caso ferma, anche ai fini del trattamento dei crediti tributari, l'autonomia delle masse attive e passive prevista dall'articolo 284. \n 4-bis. \n Relativamente ai tributi delle regioni e degli enti locali, le proposte di cui al comma 1 sono in ogni caso presentate ai comuni, alle province, alle citta' metropolitane e alle regioni cui il pagamento di tali tributi e' dovuto indipendentemente dal domicilio fiscale del debitore.",
+          "vigenza": "2026-09-23",
+          "urn": "urn:nir:stato:decreto.legislativo:2019-01-12;14",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "create_document",
+      "validation": "executed_with_DocSim"
+    },
+    {
+      "area": "amministrativo",
+      "sector": "export",
+      "tokens": 2048,
+      "text_sha256": "4e4c7f4326809be47069c0ca76a5750fb82979ffd5525fdf860c615d03fc5b8c",
+      "sources": [
+        {
+          "act": "Cost.",
+          "title": "Costituzione della Repubblica italiana",
+          "num": "103",
+          "label": "Art. 103",
+          "rubrica": "",
+          "text": "Il Consiglio di Stato e gli altri organi di giustizia amministrativa hanno giurisdizione per la tutela nei confronti della pubblica amministrazione degli interessi legittimi e, in particolari materie indicate dalla legge, anche dei diritti soggettivi.\n La Corte dei conti ha giurisdizione nelle materie di contabilità pubblica e nelle altre specificate dalla legge.\n I tribunali militari in tempo di guerra hanno la giurisdizione stabilita dalla legge. In tempo di pace hanno giurisdizione soltanto per i reati militari commessi da appartenenti alle Forze armate.",
+          "vigenza": "",
+          "urn": "urn:nir:stato:costituzione:1947-12-27",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "D.P.R. 115/2002",
+          "title": "Testo unico in materia di spese di giustizia",
+          "num": "198",
+          "label": "Art. 198",
+          "rubrica": "Determinazione delle regole tecniche telematiche",
+          "text": "1. \nPer le spettanze degli ufficiali giudiziari relative alle notifiche a richiesta di parte nel processo penale, civile, amministrativo, contabile, e tributario, le regole tecniche telematiche per l'anticipo, il versamento, l'eventuale rimborso delle somme, sono stabilite con decreto dirigenziale del Ministero della giustizia, tenendo conto del \ndecreto del Presidente della Repubblica 13 febbraio 2001, n. 123\n.\n Nota all'art. 198:\n - Per il \ndecreto del Presidente della Repubblica n. 123/2001\n, vedi nota all'art. 190.",
+          "vigenza": "",
+          "urn": "urn:nir:stato:decreto.del.presidente.della.repubblica:2002-05-30;115",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "replace_text",
+      "validation": "executed_with_DocSim"
+    },
+    {
+      "area": "appalti",
+      "sector": "industria",
+      "tokens": 2048,
+      "text_sha256": "248a3728cbf7943973e1e56f8fbc00fa0259ccc75f024c9c6244a7cd71db5db6",
+      "sources": [
+        {
+          "act": "L. 300/1970",
+          "title": "Statuto dei lavoratori",
+          "num": "36",
+          "label": "Art. 36",
+          "rubrica": "Obblighi dei titolari di benefici accordati dallo Stato e degli appaltatori di opere pubbliche",
+          "text": "Nei provvedimenti di concessione di benefici accordati ai sensi delle vigenti leggi dallo Stato a favore di imprenditori che esercitano professionalmente un'attività economica organizzata e nei capitolati di appalto attinenti all'esecuzione di opere pubbliche, deve essere inserita la clausola esplicita determinante l'obbligo per il beneficiario o appaltatore di applicare o di far applicare nei confronti dei lavoratori dipendenti condizioni non inferiori a quelle risultanti dai contratti collettivi di lavoro della categoria e della zona. \n Tale obbligo deve essere osservato sia nella fase di realizzazione degli impianti o delle opere che in quella successiva, per tutto il tempo in cui l'imprenditore beneficia delle agevolazioni finanziarie e creditizie concesse dallo Stato ai sensi delle vigenti disposizioni di legge. \n Ogni infrazione al suddetto obbligo che sia accertata dall'Ispettorato del lavoro viene comunicata immediatamente ai Ministri nella cui amministrazione sia stata disposta la concessione del beneficio o dell'appalto. Questi adotteranno le opportune determinazioni, fino alla revoca del beneficio, e nei casi più gravi o nel caso di recidiva potranno decidere l'esclusione del responsabile, per un tempo fino a cinque anni, da qualsiasi ulteriore concessione di agevolazioni finanziarie o creditizie ovvero da qualsiasi appalto. \n Le disposizioni di cui ai commi precedenti si applicano anche quando si tratti di agevolazioni finanziarie o creditizie ovvero di appalti concessi da enti pubblici, ai quali l'Ispettorato del lavoro comunica direttamente le infrazioni per l'adozione delle sanzioni. \n18\n---------------\nAGGIORNAMENTO (18)\n La Corte Costituzionale, con sentenza 1-19 giugno 1998, n. 226 (in G.U. 1a s.s. 24/06/1998, n. 25), ha dichiarato \"l'illegittimità costituzionale dell'\nart. 36 della legge 20 maggio 1970, n. 300\n (Norme sulla tutela della libertà e dignità dei lavoratori, della libertà sindacale e dell'attività sindacale nei luoghi di lavoro e norme sul collocamento), nella parte in cui non prevede che, nelle concessioni di pubblico servizio, deve essere inserita la clausola esplicita determinante l'obbligo per il concessionario di applicare o di far applicare nei confronti dei lavoratori dipendenti condizioni non inferiori a quelle risultanti dai contratti collettivi di lavoro della categoria e della zona\".",
+          "vigenza": "",
+          "urn": "urn:nir:stato:legge:1970-05-20;300",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "cod. contratti pubblici",
+          "title": "Codice dei contratti pubblici",
+          "num": "69",
+          "label": "Articolo 69.",
+          "rubrica": "Accordo sugli Appalti Pubblici (AAP) e altri accordi internazionali",
+          "text": "1. \n Se sono contemplati dagli allegati 1, 2, 4 e 5 e dalle note generali dell'appendice 1 dell'Unione europea dell'Accordo sugli Appalti Pubblici (AAP) e dagli altri accordi internazionali cui l'Unione e' vincolata, le stazioni appaltanti applicano ai lavori, alle forniture, ai servizi e agli operatori economici dei Paesi terzi firmatari di tali accordi un trattamento non meno favorevole di quello concesso ai sensi del codice.",
+          "vigenza": "2026-09-23",
+          "urn": "urn:nir:stato:decreto.legislativo:2023-03-31;36",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "create_document",
+      "validation": "executed_with_DocSim"
+    },
+    {
+      "area": "urbanistica",
+      "sector": "costruzioni",
+      "tokens": 2048,
+      "text_sha256": "52eb5b1bbcee364cbe7b15d1ce75c6bea8181beafc4561a150ccdecbf297c063",
+      "sources": [
+        {
+          "act": "D.P.R. 380/2001",
+          "title": "Testo unico delle disposizioni legislative e regolamentari in materia edilizia. (Testo A)",
+          "num": "9",
+          "label": "Art. 9.",
+          "rubrica": "(L) \n Attivita' edilizia in assenza di pianificazione urbanistica \n (legge n. 10 del 1977, art. 4, ultimo comma; \n legge n. 457 del 1978, art. 27, ultimo comma)",
+          "text": "1. \n Salvi i piu' restrittivi limiti fissati dalle leggi regionali e nel rispetto delle norme previste dal decreto legislativo 29 ottobre 1999, n. 490 , nei comuni sprovvisti di strumenti urbanistici sono consentiti: \n a) \n gli interventi previsti dalle lettere a), \n b) \n e \n c) \n del primo comma dell'articolo 3 che riguardino singole unita' immobiliari o parti di esse; \n b) fuori dal perimetro dei centri abitati, gli interventi di nuova edificazione nel limite della densita' massima fondiaria di 0,03 metri cubi per metro quadro; in caso di interventi a destinazione produttiva, la superficie coperta non puo' comunque superare un decimo dell'area di proprieta'. \n 2. \n Nelle aree nelle quali non siano stati approvati gli strumenti urbanistici attuativi previsti dagli strumenti urbanistici generali come presupposto per l'edificazione, oltre agli interventi indicati al comma 1, lettera a), sono consentiti gli interventi di cui alla lettera d) del primo comma dell'articolo 3 del presente testo unico che riguardino singole unita' immobiliari o parti di esse. Tali ultimi interventi sono consentiti anche se riguardino globalmente uno o piu' edifici e modifichino fino al 25 per cento delle destinazioni preesistenti, purche' il titolare del permesso si impegni, con atto trascritto a favore del comune e a cura e spese dell'interessato, a praticare, limitatamente alla percentuale mantenuta ad uso residenziale, prezzi di vendita e canoni di locazione concordati con il comune ed a concorrere negli oneri di urbanizzazione di cui alla sezione II del capo II del presente titolo.",
+          "vigenza": "2026-11-04",
+          "urn": "urn:nir:stato:decreto.del.presidente.della.repubblica:2001-06-06;380",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "D.P.R. 380/2001",
+          "title": "Testo unico delle disposizioni legislative e regolamentari in materia edilizia. (Testo A)",
+          "num": "3",
+          "label": "Art. 3.",
+          "rubrica": "(L) \n Definizioni degli interventi edilizi \n (legge 5 agosto 1978, n. 457, art. 31)",
+          "text": "1. \n Ai fini del presente testo unico si intendono per: \n a) \n \"interventi di manutenzione ordinaria\", gli interventi edilizi che riguardano le opere di riparazione, rinnovamento e sostituzione delle finiture degli edifici e quelle necessarie ad integrare o mantenere in efficienza gli impianti tecnologici esistenti; \n b) \n \"interventi di manutenzione straordinaria\", le opere e le modifiche necessarie per rinnovare e sostituire parti anche strutturali degli edifici, nonche' per realizzare ed integrare i servizi igienico-sanitari e tecnologici, sempre che non alterino la volumetria complessiva degli edifici e non comportino mutamenti urbanisticamente rilevanti delle destinazioni d'uso implicanti incremento del carico urbanistico. Nell'ambito degli interventi di manutenzione straordinaria sono ricompresi anche quelli consistenti nel frazionamento o accorpamento delle unita' immobiliari con esecuzione di opere anche se comportanti la variazione delle superfici delle singole unita' immobiliari nonche' del carico urbanistico purche' non sia modificata la volumetria complessiva degli edifici e si mantenga l'originaria destinazione d' uso.\nNell'ambito degli interventi di manutenzione straordinaria sono comprese anche le modifiche ai prospetti degli edifici legittimamente realizzati necessarie per mantenere o acquisire l'agibilita' dell'edificio ovvero per l'accesso allo stesso, che non pregiudichino il decoro architettonico dell'edificio, purche' l'intervento risulti conforme alla vigente disciplina urbanistica ed edilizia e non abbia ad oggetto immobili sottoposti a tutela ai sensi del Codice dei beni culturali e del paesaggio di cui al decreto legislativo 22 gennaio 2004, n. 42 ; \n c) \n \"interventi di restauro e di risanamento conservativo\", gli interventi edilizi rivolti a conservare l'organismo edilizio e ad assicurarne la funzionalita' mediante un insieme sistematico di opere che, nel rispetto degli elementi tipologici, formali e strutturali dell'organismo stesso, ne consentano anche il mutamento delle destinazioni d'uso purche' con tali elementi compatibili, nonche' conformi a quelle previste dallo strumento urbanistico generale e dai relativi piani attuativi. Tali interventi comprendono il consolidamento, il ripristino e il rinnovo degli elementi costitutivi dell'edificio, l'inserimento degli elementi accessori e degli impianti richiesti dalle esigenze dell'uso, l'eliminazione degli elementi estranei all'organismo edilizio; \n d) \n \"interventi di ristrutturazione edilizia\", gli interventi rivolti a trasformare gli organismi edilizi mediante un insieme sistematico di opere che possono portare ad un organismo edilizio in tutto o in parte diverso dal precedente. Tali interventi comprendono il ripristino o la sostituzione di alcuni elementi costitutivi dell'edificio, l'eliminazione, la modifica e l'inserimento di nuovi elementi ed impianti. Nell'ambito degli interventi di ristrutturazione edilizia sono ricompresi altresi' gli interventi di demolizione e ricostruzione di edifici esistenti con diversi sagoma, prospetti, sedime e caratteristiche planivolumetriche e tipologiche, con le innovazioni necessarie per l'adeguamento alla normativa antisismica, per l'applicazione della normativa sull'accessibilita', per l'istallazione di impianti tecnologici e per l'efficientamento energetico. L'intervento puo' prevedere altresi', nei soli casi espressamente previsti dalla legislazione vigente o dagli strumenti urbanistici comunali, incrementi di volumetria anche per promuovere interventi di rigenerazione urbana. Costituiscono inoltre ristrutturazione edilizia gli interventi volti al ripristino di edifici, o parti di essi, eventualmente crollati o demoliti, attraverso la loro ricostruzione, purche' sia possibile accertarne la preesistente consistenza. Rimane fermo che, con riferimento agli immobili sottoposti a tutela ai sensi del codice dei beni culturali e del paesaggio , di cui al decreto legislativo 22 gennaio 2004, n. 42 , ad eccezione degli edifici situati in aree tutelate ai sensi degli articoli 136, comma 1, lettere c) e d), e 142 del medesimo codice, nonche', fatte salve le previsioni legislative e degli strumenti urbanistici, a quelli ubicati nelle zone omogenee A di cui al decreto del Ministro per i lavori pubblici 2 aprile 1968, n. 1444, o in zone a queste assimilabili in base alla normativa regionale e ai piani urbanistici comunali, nei centri e nuclei storici consolidati e negli ulteriori ambiti di particolare pregio storico e architettonico, gli interventi di demolizione e ricostruzione e gli interventi di ripristino di edifici crollati o demoliti costituiscono interventi di ristrutturazione edilizia soltanto ove siano mantenuti sagoma, prospetti, sedime e caratteristiche planivolumetriche e tipologiche dell'edificio preesistente e non siano previsti incrementi di volumetria; \n e) \n \"interventi di nuova costruzione\", quelli di trasformazione edilizia e urbanistica del territorio non rientranti nelle categorie definite alle lettere precedenti. Sono comunque da considerarsi tali: \n e.1) la costruzione di manufatti edilizi fuori terra o interrati, ovvero l'ampliamento di quelli esistenti all'esterno della sagoma esistente, fermo restando, per gli interventi pertinenziali, quanto previsto alla lettera e.6); \n e.2) gli interventi di urbanizzazione primaria e secondaria realizzati da soggetti diversi dal comune; \n e.3) la realizzazione di infrastrutture e di impianti, anche per pubblici servizi, che comporti la trasformazione in via permanente di suolo inedificato; \n e.4) l'installazione di torri e tralicci per impianti radio-ricetrasmittenti e di ripetitori per i servizi di telecomunicazione; \n e.5) l'installazione di manufatti leggeri, anche prefabbricati, e di strutture di qualsiasi genere, quali roulotte, camper, case mobili, imbarcazioni, che siano utilizzati come abitazioni, ambienti di lavoro, oppure come depositi, magazzini e simili, ad eccezione di quelli che siano diretti a soddisfare esigenze meramente temporanee o delle tende e delle unita' abitative mobili con meccanismi di rotazione in funzione, e loro pertinenze e accessori, che siano collocate, anche in via continuativa, in strutture ricettive all'aperto per la sosta e il soggiorno dei turisti previamente autorizzate sotto il profilo urbanistico, edilizio e, ove previsto, paesaggistico, che non posseggano alcun collegamento di natura permanente al terreno e presentino le caratteristiche dimensionali e tecnico-costruttive previste dalle normative regionali di settore ove esistenti; (27) \n e.6) gli interventi pertinenziali che le norme tecniche degli strumenti urbanistici, in relazione alla zonizzazione e al pregio ambientale e paesaggistico delle aree, qualifichino come interventi di nuova costruzione, ovvero che comportino la realizzazione di un volume superiore al 20% del volume dell'edificio principale; \n e.7) la realizzazione di depositi di merci o di materiali, la realizzazione di impianti per attivita' produttive all'aperto ove comportino l'esecuzione di lavori cui consegua la trasformazione permanente del suolo inedificato; \n f) \n gli \"interventi di ristrutturazione urbanistica\", quelli rivolti a sostituire l'esistente tessuto urbanistico-edilizio con altro diverso, mediante un insieme sistematico di interventi edilizi, anche con la modificazione del disegno dei lotti, degli isolati e della rete stradale. \n 2. \n Le definizioni di cui al comma 1 prevalgono sulle disposizioni degli strumenti urbanistici generali e dei regolamenti edilizi. Resta ferma la definizione di restauro prevista dall' articolo 34 del decreto legislativo 29 ottobre 1999, n. 490 . \n --------------- \n AGGIORNAMENTO (27) \n Successivamente la Corte Costituzionale, con sentenza 9 giugno - 24 luglio 2015, n. 189 (in G.U. 1ª s.s. 29/7/2015, n. 30), ha dichiarato l'illegittimita' costituzionale dell' art. 41, comma 4, del decreto-legge 21 giugno 2013, n. 69 (Disposizioni urgenti per il rilancio dell'economia), convertito, con modificazioni, dall' art. 1, comma 1, della legge 9 agosto 2013, n. 98 (che ha modificato la lettera e.5), comma 1, del presente articolo).",
+          "vigenza": "2026-11-04",
+          "urn": "urn:nir:stato:decreto.del.presidente.della.repubblica:2001-06-06;380",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "replace_text",
+      "validation": "executed_with_DocSim"
+    },
+    {
+      "area": "ambiente",
+      "sector": "immobiliare",
+      "tokens": 2048,
+      "text_sha256": "691e04d5de99d0dc7fbac6ec1e7370f72306bd8283b475fe611c5d1a71c0079a",
+      "sources": [
+        {
+          "act": "D.Lgs. 66/2010",
+          "title": "Codice dell'ordinamento militare. (10G0089)",
+          "num": "2131",
+          "label": "Art. 2131.",
+          "rubrica": "Norma di coordinamento in materia di energia",
+          "text": "1. \n Nella rubrica dell' articolo 39 della legge 23 luglio 2009, n. 99 , sono soppresse le parole <<militari e>>.\n Nota all'art. 2131:\n - Si riporta il testo della rubrica dell' art. 39 della legge 23 luglio 2009, n. 99 (Disposizioni per lo sviluppo e l'internazionalizzazione delle imprese, nonche' in materia di energia), pubblicata nel supplemento ordinario della Gazzetta Ufficiale del 31 luglio 2009, n. 176, come modificato dal presente decreto:\n «Art. 39 (Valorizzazione ambientale degli immobili penitenziari).».",
+          "vigenza": "2026-10-30",
+          "urn": "urn:nir:stato:decreto.legislativo:2010-03-15;66",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "c.c.",
+          "title": "Codice civile",
+          "num": "814",
+          "label": "Art. 814",
+          "rubrica": "Energie",
+          "text": "Si considerano beni mobili le energie naturali che hanno valore economico.",
+          "vigenza": "2026-10-30",
+          "urn": "urn:nir:stato:regio.decreto:1942-03-16;262",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "cerca_fonti",
+      "validation": "canonical_schema_required_fields_and_types; public_or_synthetic_tool_result"
+    },
+    {
+      "area": "penale",
+      "sector": "commercio",
+      "tokens": 2048,
+      "text_sha256": "a7abd0fbaf6f4a2e2410780e4a8be13bd8d4347ef01e18c339e1a3c70984b570",
+      "sources": [
+        {
+          "act": "D.P.R. 115/2002",
+          "title": "Testo unico in materia di spese di giustizia",
+          "num": "200",
+          "label": "Art. 200",
+          "rubrica": "Applicabilità della procedura nel processo penale",
+          "text": "1. \nSecondo le disposizioni di questa parte sono recuperate le spese processuali penali, \n...\n le sanzioni amministrative pecuniarie e le spese di mantenimento dei detenuti, nonchè le spese nei casi di ammissione al patrocinio a spese dello Stato.",
+          "vigenza": "",
+          "urn": "urn:nir:stato:decreto.del.presidente.della.repubblica:2002-05-30;115",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "D.Lgs. 231/2001",
+          "title": "Responsabilità amministrativa degli enti",
+          "num": "63",
+          "label": "Art. 63",
+          "rubrica": "Applicazione della sanzione su richiesta",
+          "text": "1. \nL'applicazione all'ente della sanzione su richiesta è ammessa se il giudizio nei confronti dell'imputato è definito ovvero definibile a norma dell'\narticolo 444 del codice di procedura penale\n nonchè in tutti i casi in cui per l'illecito amministrativo è prevista la sola sanzione pecuniaria. Si osservano le disposizioni di cui al titolo II del libro sesto del \ncodice di procedura penale\n, in quanto applicabili.\n2. \nNei casi in cui è applicabile la sanzione su richiesta, la riduzione di cui all'\narticolo 444, comma 1, del codice di procedura penale\n è operata sulla durata della sanzione interdittiva e sull'ammontare della sanzione pecuniaria.\n3. \nIl giudice, se ritiene che debba essere applicata una sanzione interdittiva in via definitiva, rigetta la richiesta.\n Note all'art. 63:\n - Per il testo dell'\nart. 444 del codice di procedura penale\n si vedranno le note dell'art. 38.\n - Il titolo II del libro sesto del \ncodice di procedura penale\n, reca: \"Applicazione della pena su richiesta delle parti\".",
+          "vigenza": "",
+          "urn": "urn:nir:stato:decreto.legislativo:2001-06-08;231",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "leggi_allegato",
+      "validation": "canonical_schema_required_fields_and_types; public_or_synthetic_tool_result"
+    },
+    {
+      "area": "penale_impresa",
+      "sector": "tecnologia",
+      "tokens": 2048,
+      "text_sha256": "414fe90821512dd486db5e5a2c138bf9718c4ffa16a68f0c5a9ed4aff2a106d6",
+      "sources": [
+        {
+          "act": "c.c.",
+          "title": "Codice civile",
+          "num": "2093",
+          "label": "Art. 2093",
+          "rubrica": "Imprese esercitate da enti pubblici",
+          "text": "Le disposizioni di questo libro si applicano agli enti pubblici inquadrati nelle associazioni professionali. \n Agli enti pubblici non inquadrati si applicano le disposizioni di questo libro, limitatamente alle imprese da essi esercitate. \n Sono salve le diverse disposizioni della legge.",
+          "vigenza": "2026-10-30",
+          "urn": "urn:nir:stato:regio.decreto:1942-03-16;262",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "c.c.",
+          "title": "Codice civile",
+          "num": "2201",
+          "label": "Art. 2201",
+          "rubrica": "Enti pubblici",
+          "text": "Gli enti pubblici che hanno per oggetto esclusivo o principale un'attivita' commerciale sono soggetti all'obbligo dell'iscrizione nel registro delle imprese.",
+          "vigenza": "2026-10-30",
+          "urn": "urn:nir:stato:regio.decreto:1942-03-16;262",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "cerca_negli_allegati",
+      "validation": "canonical_schema_required_fields_and_types; public_or_synthetic_tool_result"
+    },
+    {
+      "area": "privacy",
+      "sector": "media",
+      "tokens": 2048,
+      "text_sha256": "50a4df5ac33cb5e67c061627cf07f7f01065a86e4c3e940bacf3b4acd3ee8ce5",
+      "sources": [
+        {
+          "act": "D.Lgs. 259/2003",
+          "title": "Codice delle comunicazioni elettroniche.",
+          "num": "10",
+          "label": "Art. 10.",
+          "rubrica": "(Protocolli d'intesa, convenzioni ed accordi)",
+          "text": "1. \n Per la stipula di accordi internazionali e di intese tecniche con amministrazioni di altri Stati, restano ferme le competenze del Ministero degli affari esteri e della cooperazione internazionale. \n 2. \n Restano ferme le competenze dell'Agenzia per la cybersicurezza nazionale in materia di stipula di protocolli d'intesa, convenzioni ed accordi in materia di cybersicurezza.",
+          "vigenza": "2026-09-23",
+          "urn": "urn:nir:stato:decreto.legislativo:2003-08-01;259",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "cod. contratti pubblici",
+          "title": "Codice dei contratti pubblici",
+          "num": "26",
+          "label": "Articolo 26.",
+          "rubrica": "Regole tecniche",
+          "text": "1. \n Le modalita' di certificazione dei requisiti tecnici delle piattaforme di approvvigionamento digitale sulla base dei criteri di cui al comma 2, nonche' la conformita' di dette piattaforme a quanto disposto dall'articolo 22, comma 2, sono stabilite dall'AGID di intesa con l'ANAC, la Presidenza del Consiglio dei ministri, Dipartimento per la trasformazione digitale e l'Agenzia per la cybersicurezza nazionale. \n 2. \n Con il medesimo provvedimento di cui al comma 1, tenuto conto degli standard internazionali di settore, sono individuati i requisiti e i titoli richiesti alle piattaforme di approvvigionamento digitale al fine di dimostrare la conformita' delle suddette piattaforme all'ecosistema nazionale di approvvigionamento digitale, nonche' della sicurezza delle informazioni. \n 3. \n La certificazione delle piattaforme di approvvigionamento digitale, rilasciata dall'AGID alle piattaforme in possesso dei requisiti e dei titoli di cui al comma 2 , consente l'integrazione con i servizi della Banca dati nazionale dei contratti pubblici.\nL'ANAC cura e gestisce il registro delle piattaforme certificate.",
+          "vigenza": "2026-09-23",
+          "urn": "urn:nir:stato:decreto.legislativo:2023-03-31;36",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "cerca_fonti",
+      "validation": "canonical_schema_required_fields_and_types; public_or_synthetic_tool_result"
+    },
+    {
+      "area": "proprieta_intellettuale",
+      "sector": "energia",
+      "tokens": 2048,
+      "text_sha256": "0ad9fab4a229376f86ed7548603ca3c4d01daa7844b57f9f41ef6f0c5d1e4997",
+      "sources": [
+        {
+          "act": "c.p.",
+          "title": "Codice penale",
+          "num": "517ter",
+          "label": "Art. 517-ter",
+          "rubrica": "Fabbricazione e commercio di beni realizzati usurpando titoli di proprieta' industriale",
+          "text": "Salva l'applicazione degli articoli 473 e 474 chiunque, potendo conoscere dell'esistenza del titolo di proprieta' industriale, fabbrica o adopera industrialmente oggetti o altri beni realizzati usurpando un titolo di proprieta' industriale o in violazione dello stesso e' punito, a querela della persona offesa, con la reclusione fino a due anni e con la multa fino a euro 20.000. \n Alla stessa pena soggiace chi, al fine di trarne profitto, introduce nel territorio dello Stato, detiene per la vendita, pone in vendita con offerta diretta ai consumatori o mette comunque in circolazione i beni di cui al primo comma. \n Si applicano le disposizioni di cui agli articoli 474-bis, 474-ter, secondo comma, e 517-bis, secondo comma. \n I delitti previsti dai commi primo e secondo sono punibili sempre che siano state osservate le norme delle leggi interne, dei regolamenti comunitari e delle convenzioni internazionali sulla tutela della proprieta' intellettuale o industriale.",
+          "vigenza": "2026-10-30",
+          "urn": "urn:nir:stato:regio.decreto:1930-10-19;1398",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "c.p.",
+          "title": "Codice penale",
+          "num": "473",
+          "label": "Art. 473",
+          "rubrica": "Contraffazione, alterazione o uso di marchi o segni distintivi ovvero di brevetti, modelli e disegni",
+          "text": "Chiunque, potendo conoscere dell'esistenza del titolo di proprieta' industriale, contraffa' o altera marchi o segni distintivi, nazionali o esteri, di prodotti industriali, ovvero chiunque, senza essere concorso nella contraffazione o alterazione, fa uso di tali marchi o segni contraffatti o alterati, e' punito con la reclusione da sei mesi a tre anni e con la multa da euro 2.500 a euro 25.000. \n Soggiace alla pena della reclusione da uno a quattro anni e della multa da euro 3.500 a euro 35.000 chiunque contraffa' o altera brevetti, disegni o modelli industriali, nazionali o esteri, ovvero, senza essere concorso nella contraffazione o alterazione, fa uso di tali brevetti, disegni o modelli contraffatti o alterati. \n I delitti previsti dai commi primo e secondo sono punibili a condizione che siano state osservate le norme delle leggi interne, dei regolamenti comunitari e delle convenzioni internazionali sulla tutela della proprieta' intellettuale o industriale . \n --------------- \n AGGIORNAMENTO (16) \n Il D.P.R. 5 febbraio 1953, n. 39 ha disposto (con l'art. 36, comma 1) che \"Le disposizioni del libro II, titolo VII, capo II, del Codice penale sono estese alla contraffazione dei contrassegni indicati nel presente Testo Unico, all'uso e messa in vendita e detenzione dei contrassegni contraffatti ed alla detenzione degli strumenti destinati alla contraffazione\".",
+          "vigenza": "2026-10-30",
+          "urn": "urn:nir:stato:regio.decreto:1930-10-19;1398",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "create_document",
+      "validation": "executed_with_DocSim"
+    },
+    {
+      "area": "concorrenza",
+      "sector": "agroalimentare",
+      "tokens": 2048,
+      "text_sha256": "9ea99f80cbc9c7253694ee3a95b9110b99ab7ed7ebf711cb916e46286cb2bd0a",
+      "sources": [
+        {
+          "act": "D.Lgs. 259/2003",
+          "title": "Codice delle comunicazioni elettroniche.",
+          "num": "9",
+          "label": "Art. 9.",
+          "rubrica": "",
+          "text": "(Misure di garanzia) \n (art. 6 Codice 2003) \n 1. \n Lo Stato, le Regioni e gli Enti locali, o loro associazioni, non possono fornire reti o servizi di comunicazione elettronica accessibili al pubblico, se non attraverso societa' controllate o collegate. \n 2. \n Ai fini del presente articolo il controllo sussiste, anche con riferimento a soggetti diversi dalle societa', nei casi previsti dall' articolo 2359, commi primo e secondo del Codice civile . Il controllo si considera esistente nella forma dell'influenza dominante, salvo prova contraria, allorche' ricorra una delle situazioni previste dall' articolo 51, comma 10, del decreto legislativo 8 novembre 2021, n. 208 . \n 3. \n Non sono consentite sovvenzioni o altre forme anche indirette di agevolazioni alle imprese, da parte dello Stato, delle Regioni, degli Enti locali e di altri Enti pubblici, tali da distorcere le condizioni di concorrenza e configurare aiuti di Stato ai sensi del titolo V del trattato sull'Unione europea, se non nei limiti e alle condizioni di cui al medesimo titolo V.",
+          "vigenza": "2026-09-23",
+          "urn": "urn:nir:stato:decreto.legislativo:2003-08-01;259",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "D.Lgs. 184/2025",
+          "title": "Codice degli incentivi, in attuazione dell'articolo 3, commi 1 e 2, lettera b), della legge 27 ottobre 2023, n. 160. (25G00192)",
+          "num": "22",
+          "label": "Art. 22.",
+          "rubrica": "",
+          "text": "Conoscibilita', pubblicita' e trasparenza degli incentivi \n 1. \n Il sistema Incentivi Italia, oltre ai servizi implementati nelle varie fasi del ciclo di vita degli incentivi ai sensi dell'articolo 3, costituisce il punto di accesso nazionale per la consultazione dell'offerta degli incentivi, nel cui ambito i potenziali beneficiari possono: \n a) \n ricercare gli incentivi piu' idonei alle relative particolari esigenze di sostegno, utilizzando il sistema di catalogazione e le soluzioni tecnologiche, anche basate sull'intelligenza artificiale, definiti per il funzionamento della piattaforma «Incentivi.gov.it», volti a favorire l'incontro fra la domanda e l'offerta di incentivi; \n b) \n consultare gli atti di programmazione resi disponibili ai sensi dell'articolo 4, con il cronoprogramma degli interventi ivi contenuto, nonche' gli esiti delle valutazioni di cui all'articolo 21. \n 2. \n Le amministrazioni responsabili centrali definiscono ulteriori iniziative per la comunicazione degli interventi di propria competenza, coinvolgendo, anche attraverso la stipula di appositi protocolli d'intesa, le associazioni di categoria comparativamente piu' rappresentative a livello nazionale, al fine di promuovere azioni di informazione sull'offerta di incentivi e azioni di accompagnamento all'accesso ai medesimi incentivi da parte del numero piu' ampio possibile delle imprese potenzialmente beneficiarie. \n 3. \n Ai sensi dell'articolo 8, comma 3, della legge delega, ai fini di pubblicita' legale, le amministrazioni responsabili provvedono alla pubblicazione dei bandi nei propri siti internet istituzionali e alla pubblicazione delle relative informazioni rilevanti nella piattaforma «Incentivi.gov.it». Nella Gazzetta Ufficiale ovvero, nel caso di amministrazioni responsabili regionali o provinciali, nel Bollettino Ufficiale regionale ovvero provinciale sono pubblicati avvisi sintetici sui provvedimenti generali adottati per la disciplina e l'accesso agli incentivi, nonche' avvisi sulle relative modificazioni. \n 4. \n Gli atti di concessione degli incentivi sono soggetti alla pubblicazione di cui all' articolo 26, comma 2, del decreto legislativo 14 marzo 2013, n. 33 . Si applicano, altresi', gli obblighi di pubblicazione delle informazioni relative alle erogazioni pubbliche di cui all' articolo 1, commi 125 e 125-bis, della legge 4 agosto 2017, n. 124 . Sono esclusi da entrambi i predetti obblighi di pubblicazione gli atti riferiti ad aiuti registrati nel RNA, rispetto ai quali la registrazione nel medesimo registro, nelle forme previste dalla disciplina che regola lo stesso registro, assolve ai predetti obblighi, ai sensi di quanto disposto dall'articolo 8, comma 2, della legge delega e dall' articolo 1, comma 125-quinquies, della legge n. 124 del 2017 . \n 5. \n Attraverso il RNA sono assolti, altresi', per gli aiuti ivi registrati, gli obblighi di pubblicazione e informazione previsti dalla disciplina europea in materia di aiuti di Stato, ai sensi dell'articolo 16 del regolamento di cui al decreto del Ministro dello sviluppo economico 31 maggio 2017, n. 115 . \n 6. \n Per gli incentivi cofinanziati con risorse europee, si applicano gli ulteriori obblighi di pubblicita' previsti dalla specifica normativa di riferimento. \n Note all'art. 22: \n - Per i riferimenti all' articolo 8 della legge 27 ottobre 2023, n. 160 si vedano le note alle premesse. \n - Si riporta il testo dell' articolo 26 del decreto legislativo 14 marzo 2013, n. 33 , recante «Riordino della disciplina riguardante il diritto di accesso civico e gli obblighi di pubblicita', trasparenza e diffusione di informazioni da parte delle pubbliche amministrazioni»: \n «Art. 26 (Obblighi di pubblicazione degli atti di concessione di sovvenzioni, contributi, sussidi e attribuzione di vantaggi economici a persone fisiche ed enti pubblici e privati). - 1. Le pubbliche amministrazioni pubblicano gli atti con i quali sono determinati, ai sensi dell' articolo 12 della legge 7 agosto 1990, n. 241 , i criteri e le modalita' cui le amministrazioni stesse devono attenersi per la concessione di sovvenzioni, contributi, sussidi ed ausili finanziari e per l'attribuzione di vantaggi economici di qualunque genere a persone ed enti pubblici e privati. \n 2. Le pubbliche amministrazioni pubblicano gli atti di concessione delle sovvenzioni, contributi, sussidi ed ausili finanziari alle imprese, e comunque di vantaggi economici di qualunque genere a persone ed enti pubblici e privati ai sensi del citato articolo 12 della legge n. 241 del 1990 , di importo superiore a mille euro. Ove i soggetti beneficiari siano controllati di diritto o di fatto dalla stessa persona fisica o giuridica ovvero dagli stessi gruppi di persone fisiche o giuridiche, vengono altresi' pubblicati i dati consolidati di gruppo. \n 3. La pubblicazione ai sensi del presente articolo costituisce condizione legale di efficacia dei provvedimenti che dispongano concessioni e attribuzioni di importo complessivo superiore a mille euro nel corso dell'anno solare al medesimo beneficiario. La mancata, incompleta o ritardata pubblicazione rilevata d'ufficio dagli organi di controllo e' altresi' rilevabile dal destinatario della prevista concessione o attribuzione e da chiunque altro abbia interesse, anche ai fini del risarcimento del danno da ritardo da parte dell'amministrazione, ai sensi dell' articolo 30 del decreto legislativo 2 luglio 2010, n. 104 . \n 4. E' esclusa la pubblicazione dei dati identificativi delle persone fisiche destinatarie dei provvedimenti di cui al presente articolo, qualora da tali dati sia possibile ricavare informazioni relative allo stato di salute ovvero alla situazione di disagio economico-sociale degli interessati.». \n - Si riporta il testo dei commi 125 , 125-bis , 125-quinquies, dell'articolo 1, della legge 4 agosto 2017, n. 124 , recante: «Legge annuale per il mercato e la concorrenza»: \n «125. A partire dall'esercizio finanziario 2018, i soggetti di cui al secondo periodo sono tenuti a pubblicare nei propri siti internet o analoghi portali digitali, entro il 30 giugno di ogni anno, le informazioni relative a sovvenzioni, sussidi, vantaggi, contributi o aiuti, in denaro o in natura, non aventi carattere generale e privi di natura corrispettiva, retributiva o risarcitoria, agli stessi effettivamente erogati nell'esercizio finanziario precedente dalle pubbliche amministrazioni di cui all' articolo 1, comma 2, del decreto legislativo 30 marzo 2001, n. 165 e dai soggetti di cui all' articolo 2-bis del decreto legislativo 14 marzo 2013, n. 33 . Il presente comma si applica: \n a) ai soggetti di cui all' articolo 13 della legge 8 luglio 1986, n. 349 ; \n b) ai soggetti di cui all' articolo 137 del decreto legislativo 6 settembre 2005, n. 206 ; \n c) alle associazioni, Onlus e fondazioni; \n d) alle cooperative sociali che svolgono attivita' a favore degli stranieri di cui al decreto legislativo 25 luglio 1998, n. 286 . \n 125-bis. I soggetti che esercitano le attivita' di cui all' articolo 2195 del codice civile pubblicano nelle note integrative del bilancio di esercizio e dell'eventuale bilancio consolidato gli importi e le informazioni relativi a sovvenzioni, sussidi, vantaggi, contributi o aiuti, in denaro o in natura, non aventi carattere generale e privi di natura corrispettiva, retributiva o risarcitoria, agli stessi effettivamente erogati dalle pubbliche amministrazioni di cui all' articolo 1, comma 2, del decreto legislativo 30 marzo 2001, n. 165 e dai soggetti di cui all' articolo 2-bis del decreto legislativo 14 marzo 2013, n. 33 . I soggetti che redigono il bilancio ai sensi dell' articolo 2435-bis del codice civile e quelli comunque non tenuti alla redazione della nota integrativa assolvono all'obbligo di cui al primo periodo mediante pubblicazione delle medesime informazioni e importi, entro il 30 giugno di ogni anno, su propri siti internet, secondo modalita' liberamente accessibili al pubblico o, in mancanza di questi ultimi, sui portali digitali delle associazioni di categoria di appartenenza.». \n «125-quinquies. Per gli aiuti di Stato e gli aiuti de minimis contenuti nel Registro nazionale degli aiuti di Stato di cui all' articolo 52 della legge 24 dicembre 2012, n. 234 , la registrazione degli aiuti nel predetto sistema, con conseguente pubblicazione nella sezione trasparenza ivi prevista, operata dai soggetti che concedono o gestiscono gli aiuti medesimi ai sensi della relativa disciplina, tiene luogo degli obblighi di pubblicazione posti a carico dei soggetti di cui ai commi 125 e 125-bis.». \n - Si riporta il testo dell'articolo 16 del citato decreto 31 maggio 2017, n. 115: \n «Art. 16 (Funzionalita' del Registro nazionale aiuti in materia di trasparenza). - 1. Gli obblighi di pubblicazione e informazione previsti in materia di aiuti di Stato dall'articolo 9 del regolamento (UE) n. 651/2014 della Commissione del 17 giugno 2014 e dalle decisioni della Commissione europea per gli aiuti notificati ai sensi dell'articolo 108 del TFUE, ad eccezione di quelle relative agli aiuti nei settori agricoltura e pesca, sono assolti attraverso il Registro nazionale aiuti, sulla base delle informazioni inserite nel registro stesso, ai sensi del presente decreto, dalle singole Autorita' responsabili e dai Soggetti concedenti. \n 2. Le informazioni di cui al comma 1 sono rese disponibili nell'apposita sezione trasparenza del Registro nazionale aiuti. Nella medesima sezione sono resi disponibili i collegamenti con le sezioni trasparenza dei siti web predisposti, ai fini del rispetto degli obblighi di trasparenza previsti dalla normativa nazionale, dalle singole amministrazioni pubbliche che concedono gli aiuti individuali, inseriti nel Registro nazionale aiuti. \n 3. Per gli aiuti nei settori agricoltura e pesca provvedono, in analogia con il presente articolo, i registri SIAN e SIPA.».",
+          "vigenza": "2026-09-23",
+          "urn": "urn:nir:stato:decreto.legislativo:2025-11-27;184",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "replace_text",
+      "validation": "executed_with_DocSim"
+    },
+    {
+      "area": "consumatori",
+      "sector": "logistica",
+      "tokens": 2048,
+      "text_sha256": "b1b0455405c5f93929eb64922731fb8f94d7c2e5484e6324587b8d343a647738",
+      "sources": [
+        {
+          "act": "cod. consumo",
+          "title": "Codice del consumo",
+          "num": "26",
+          "label": "Art. 26.",
+          "rubrica": "Pratiche commerciali considerate in ogni caso aggressive",
+          "text": "1. \n Sono considerate in ogni caso aggressive le seguenti pratiche commerciali: \n a) \n creare l'impressione che il consumatore non possa lasciare i locali commerciali fino alla conclusione del contratto; \n b) \n effettuare visite presso l'abitazione del consumatore, ignorando gli inviti del consumatore a lasciare la sua residenza o a non ritornarvi, fuorche' nelle circostanze e nella misura in cui siano giustificate dalla legge nazionale ai fini dell'esecuzione di un'obbligazione contrattuale; \n c) \n effettuare ripetute e non richieste sollecitazioni commerciali per telefono, via fax, per posta elettronica o mediante altro mezzo di comunicazione a distanza, fuorche' nelle circostanze e nella misura in cui siano giustificate dalla legge nazionale ai fini dell'esecuzione di un'obbligazione contrattuale, fatti salvi l' articolo 58 e l' articolo 130 del decreto legislativo 30 giugno 2003, n. 196 ; \n d) \n imporre al consumatore che intenda presentare una richiesta di risarcimento del danno in virtu' di una polizza di assicurazione di esibire documenti che non possono ragionevolmente essere considerati pertinenti per stabilire la fondatezza della richiesta, o omettere sistematicamente di rispondere alla relativa corrispondenza, al fine di dissuadere un consumatore dall'esercizio dei suoi diritti contrattuali; \n e) \n salvo quanto previsto dal decreto legislativo 31 luglio 2005, n. 177 , e successive modificazioni, includere in un messaggio pubblicitario un'esortazione diretta ai bambini affinche' acquistino o convincano i genitori o altri adulti ad acquistare loro i prodotti reclamizzati; \n f) \n esigere il pagamento immediato o differito o la restituzione o la custodia di prodotti che il professionista ha fornito, ma che il consumatore non ha richiesto, salvo quanto previsto dall'articolo 66-sexies, comma 2 ; 24 \n g) \n informare esplicitamente il consumatore che, se non acquista il prodotto o il servizio saranno in pericolo il lavoro o la sussistenza del professionista; \n h) \n lasciare intendere, contrariamente al vero, che il consumatore abbia gia' vinto, vincera' o potra' vincere compiendo una determinata azione un premio o una vincita equivalente, mentre in effetti non esiste alcun premio ne' vincita equivalente oppure che qualsiasi azione volta a reclamare il premio o altra vincita equivalente e' subordinata al versamento di denaro o al sostenimento di costi da parte del consumatore. \n ------------- \n AGGIORNAMENTO (24) \n Il D.Lgs. 21 febbraio 2014, n. 21 ha disposto (con l'art. 2, comma 1) che le modifiche apportate al presente articolo si applicano ai contratti conclusi dopo il 13 giugno 2014.",
+          "vigenza": "2026-10-30",
+          "urn": "urn:nir:stato:decreto.legislativo:2005-09-06;206",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "cod. consumo",
+          "title": "Codice del consumo",
+          "num": "68",
+          "label": "Art. 68.",
+          "rubrica": "Rinvio",
+          "text": "1. \n Alle offerte di servizi della societa' dell'informazione, effettuate ai consumatori per via elettronica, si applicano, per gli aspetti non disciplinati dal presente codice, le disposizioni di cui al decreto legislativo 9 aprile 2003, n. 70 , recante attuazione della direttiva 2000/31/CE del Parlamento europeo e del Consiglio, dell'8 giugno 2000 , relativa a taluni aspetti giuridici dei servizi della societa' dell'informazione, in particolare il commercio elettronico, nel mercato interno.\n Note all' art. 68:\n - Per il decreto legislativo 9 aprile 2003, n. 70 , vedi le note all'art. 52.",
+          "vigenza": "2026-10-30",
+          "urn": "urn:nir:stato:decreto.legislativo:2005-09-06;206",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "create_document",
+      "validation": "executed_with_DocSim"
+    },
+    {
+      "area": "sanitario",
+      "sector": "turismo",
+      "tokens": 2048,
+      "text_sha256": "e253f2345a4972a78b2aa4b97dcc57b2cc751181c72d9a1f7125cf3ba7dcd186",
+      "sources": [
+        {
+          "act": "D.P.R. 309/1990",
+          "title": "Testo unico delle leggi in materia di disciplina degli stupefacenti\ne sostanze psicotrope, prevenzione, cura e riabilitazione dei\nrelativi stati di tossicodipendenza.",
+          "num": "60",
+          "label": "Art. 60.",
+          "rubrica": "(Registro di entrata e uscita).",
+          "text": "1. \n Ogni acquisto o cessione, anche a titolo gratuito, di sostanze e di medicinali di cui alle tabelle previste dall'articolo 14, e' iscritto in un registro speciale nel quale, senza alcuna lacuna, abrasione o aggiunta, in ordine cronologico, secondo una progressione numerica unica per ogni sostanza o medicinale, e' tenuto in evidenza il movimento di entrata e di uscita delle stesse sostanze o medicinali. Tale registro e' numerato e firmato in ogni pagina dal responsabile dell'azienda unita' sanitaria locale o da un suo delegato che riporta nella prima pagina gli estremi della autorizzazione ministeriale e dichiara nell'ultima il numero delle pagine di cui il registro e' costituito. Il registro e' conservato da parte degli enti e delle imprese autorizzati alla fabbricazione, per la durata di dieci anni dal giorno dell'ultima registrazione. Detto termine e' ridotto a cinque anni per le officine autorizzate all'impiego e per le imprese autorizzate al commercio all'ingrosso.\nLo stesso termine e' ridotto a due anni per le farmacie aperte al pubblico e per le farmacie ospedaliere. I direttori sanitari e i titolari di gabinetto di cui all'articolo 42, comma 1, conservano il registro di cui al presente comma per due anni dal giorno dell'ultima registrazione. \n 2. \n I responsabili delle farmacie aperte al pubblico e delle farmacie ospedaliere nonche' delle aziende autorizzate al commercio all'ingrosso riportano sul registro il movimento dei medicinali di cui alla tabella dei medicinali, sezioni A, B e C, secondo le modalita' indicate al comma 1 e nel termine di quarantotto ore dalla dispensazione. \n 3. \n Le unita' operative delle strutture sanitarie pubbliche e private, nonche' le unita' operative dei servizi territoriali delle aziende sanitarie locali sono dotate di registro di carico e scarico dei medicinali di cui alla tabella dei medicinali, sezioni A, B e C, prevista dall'articolo 14. \n 4. \n I registri di cui ai commi 1 e 3 sono conformi ai modelli predisposti dal Ministero della salute e possono essere composti da un numero di pagine adeguato alla quantita' di stupefacenti normalmente detenuti e movimentati. \n 5. \n In alternativa ai registri di cui ai commi 1 e 3, il Ministero della salute stabilisce con proprio decreto le modalita' di registrazione su supporto informatico della movimentazione delle sostanze e dei medicinali di cui alle tabelle previste dall'articolo 14. \n 6. \n Il registro di cui al comma 3 e' vidimato dal direttore sanitario, o da un suo delegato, che provvede alla sua distribuzione.\nIl registro e' conservato, in ciascuna unita' operativa, dal responsabile dell'assistenza infermieristica per due anni dalla data dell'ultima registrazione. \n 7. \n Il dirigente medico preposto all'unita' operativa e' responsabile della effettiva corrispondenza tra la giacenza contabile e quella reale dei medicinali di cui alla tabella dei medicinali, sezioni A, B e C, prevista dall'articolo 14. \n 8. Il direttore responsabile del servizio farmaceutico compie periodiche ispezioni per accertare la corretta tenuta dei registri di reparto di cui al comma 3 e redige apposito verbale da trasmettere alla direzione sanitaria. \n ------------- \n AGGIORNAMENTO (34) \n Successivamente la Corte Costituzionale, con sentenza 12 - 25 febbraio 2014, n. 32 (in G.U. 1a s.s. 5/3/2014, n. 11), ha dichiarato l'illegittimita' costituzionale dell' art. 4-vicies ter del decreto-legge 30 dicembre 2005, n. 272 (che ha disposto la modifica del presente articolo).",
+          "vigenza": "2026-11-04",
+          "urn": "urn:nir:stato:decreto.del.presidente.della.repubblica:1990-10-09;309",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "D.Lgs. 81/2008",
+          "title": "Attuazione dell'articolo 1 della legge 3 agosto 2007, n. 123, in\nmateria di tutela della salute e della sicurezza nei luoghi di\nlavoro.",
+          "num": "286ter",
+          "label": "Art. 286-ter.",
+          "rubrica": "Definizioni",
+          "text": "1. \n Ai fini ed agli effetti delle disposizioni del presente titolo si intende per: \n a) \n luoghi di lavoro interessati: strutture o servizi sanitari del settore pubblico e privato in cui si svolgono attivita' e servizi sanitari sottoposti alla responsabilita' organizzativa e decisionale del datore di lavoro; \n b) \n dispositivi medici taglienti: oggetti o strumenti necessari all'esercizio di attivita' specifiche nel quadro dell'assistenza sanitaria, che possono tagliare, pungere o infettare. Gli oggetti taglienti o acuminati sono considerati, ai sensi del presente decreto, attrezzature di lavoro; \n c) \n misure di prevenzione specifiche: misure adottate per prevenire le ferite e la trasmissione di infezioni nel quadro della prestazione di servizi e dello svolgimento delle attivita' direttamente connesse all'assistenza ospedaliera e sanitaria, incluso l'impiego di attrezzature ritenute tecnicamente piu' sicure in relazione ai rischi e ai metodi di smaltimento dei dispositivi medici taglienti, quali i dispositivi medici taglienti dotati di meccanismo di protezione e di sicurezza, in grado di proteggere le mani dell'operatore durante e al termine della procedura per la quale il dispositivo stesso e' utilizzato e di assicurare una azione protettiva permanente nelle fasi di raccolta e smaltimento definitivo; \n d) \n subfornitore: ogni persona che operi in attivita' e servizi direttamente legati all'assistenza ospedaliera e sanitaria nel quadro di rapporti contrattuali di lavoro con il datore di lavoro.",
+          "vigenza": "2026-11-04",
+          "urn": "urn:nir:stato:decreto.legislativo:2008-04-09;81",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "replace_text",
+      "validation": "executed_with_DocSim"
+    },
+    {
+      "area": "immigrazione",
+      "sector": "sanita",
+      "tokens": 2048,
+      "text_sha256": "6f156a6360e6c8ac79073a8ec20a1602829b46ee9be835dc6ffe1e0bc0510326",
+      "sources": [
+        {
+          "act": "cod. nav.",
+          "title": "Codice della navigazione",
+          "num": "198",
+          "label": "Art. 198",
+          "rubrica": "Divieto di asilo",
+          "text": "Il comandante della nave non puo' in paese estero concedere asilo a bordo a persone, anche se cittadini o sudditi italiani, ricercate dalla competente autorita' per aver commesso un reato comune.",
+          "vigenza": "2026-05-13",
+          "urn": "urn:nir:stato:regio.decreto:1942-03-30;327",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "cod. nav.",
+          "title": "Codice della navigazione",
+          "num": "1210",
+          "label": "Art. 1210",
+          "rubrica": "Inosservanza del divieto di asilo",
+          "text": "Il comandante della nave nazionale che in paese estero concede asilo a bordo a persone, anche se cittadini o sudditi italiani, ricercate dalla competente autorita' per aver commesso un reato comune, e' punito con l'ammenda fino a lire cinquemila.",
+          "vigenza": "2026-05-13",
+          "urn": "urn:nir:stato:regio.decreto:1942-03-30;327",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "cerca_fonti",
+      "validation": "canonical_schema_required_fields_and_types; public_or_synthetic_tool_result"
+    },
+    {
+      "area": "internazionale",
+      "sector": "finanza",
+      "tokens": 2048,
+      "text_sha256": "ed5479815f4cfd1b5a6eaed7341c5b1bbada835262dd2e7fc25d65d1086b56ad",
+      "sources": [
+        {
+          "act": "c.p.p.",
+          "title": "Codice di procedura penale",
+          "num": "696ter",
+          "label": "Art. 696-ter.",
+          "rubrica": "(Tutela dei diritti fondamentali della persona nel mutuo riconoscimento).",
+          "text": "1. \n L'autorita' giudiziaria provvede al riconoscimento e all'esecuzione se non sussistono fondate ragioni per ritenere che l'imputato o il condannato verra' sottoposto ad atti che configurano una grave violazione dei principi fondamentali dell'ordinamento giuridico dello Stato, dei diritti fondamentali della persona riconosciuti dall'articolo 6 del Trattato sull'Unione europea o dei diritti, delle liberta' e dei principi sanciti nella Carta dei diritti fondamentali dell'Unione europea.",
+          "vigenza": "2026-10-30",
+          "urn": "urn:nir:stato:decreto.del.presidente.della.repubblica:1988-09-22;447",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "c.p.p.",
+          "title": "Codice di procedura penale",
+          "num": "696",
+          "label": "Art. 696.",
+          "rubrica": "(Prevalenza del diritto dell'Unione europea, delle convenzioni e del diritto internazionale generale).",
+          "text": "1. \n Nei rapporti con gli Stati membri dell'Unione europea le estradizioni, le domande di assistenza giudiziaria internazionali, gli effetti delle sentenze penali straniere, l'esecuzione all'estero delle sentenze penali italiane e gli altri rapporti con le autorita' straniere, relativi all'amministrazione della giustizia in materia penale, sono disciplinati dalle norme del Trattato sull'Unione europea e del Trattato sul funzionamento dell'Unione europea, nonche' dagli atti normativi adottati in attuazione dei medesimi. Se tali norme mancano o non dispongono diversamente, si applicano le norme delle convenzioni internazionali in vigore per lo Stato e le norme di diritto internazionale generale. \n 2. \n Nei rapporti con Stati diversi da quelli membri dell'Unione europea le estradizioni, le domande di assistenza giudiziaria internazionali, gli effetti delle sentenze penali straniere, l'esecuzione all'estero delle sentenze penali italiane e gli altri rapporti con le autorita' straniere, relativi all'amministrazione della giustizia in materia penale, sono disciplinati dalle norme delle convenzioni internazionali in vigore per lo Stato e dalle norme di diritto internazionale generale. \n 3. \n Se le norme indicate ai commi 1 e 2 mancano o non dispongono diversamente, si applicano le norme del presente libro. \n 4. \n Il Ministro della giustizia puo', in ogni caso, non dare corso alle domande di cooperazione giudiziaria quando lo Stato richiedente non dia idonee garanzie di reciprocita'.",
+          "vigenza": "2026-10-30",
+          "urn": "urn:nir:stato:decreto.del.presidente.della.repubblica:1988-09-22;447",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "leggi_allegato",
+      "validation": "canonical_schema_required_fields_and_types; public_or_synthetic_tool_result"
+    },
+    {
+      "area": "trasporti",
+      "sector": "pubblico",
+      "tokens": 2048,
+      "text_sha256": "5553f907de39af9dfb50316003165570c1846502876c1d9aaf446360e6b9966d",
+      "sources": [
+        {
+          "act": "c.c.",
+          "title": "Codice civile",
+          "num": "2750",
+          "label": "Art. 2750",
+          "rubrica": "Privilegi marittimi, aeronautici e privilegi stabiliti da leggi speciali",
+          "text": "I privilegi sulla nave, sul nolo e sulle cose caricate e i privilegi sull'aeromobile, sul nolo e sulle cose caricate sono regolati dal codice della navigazione . \n Ai privilegi previsti da leggi speciali si applicano le norme di questo capo, se non e' diversamente disposto.",
+          "vigenza": "2026-10-30",
+          "urn": "urn:nir:stato:regio.decreto:1942-03-16;262",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "cod. nav.",
+          "title": "Codice della navigazione",
+          "num": "1254",
+          "label": "Art. 1254",
+          "rubrica": "Pene disciplinari per gli altri appartenenti al personale marittimo, al personale della navigazione interna e alla personale aeronautico",
+          "text": "Le pene disciplinari per gli altri appartenenti al personale marittimo e al personale della navigazione interna sono: \n 1) la ritenuta di una quota di salario da venti a trecento lire; \n 2) l'inibizione dall'esercizio della professione fino a tre mesi; \n 3) la cancellazione dai registri professionali. \n Le pene indicate nei nn. 1 e 2 sono applicate dal comandante del porto e, per i lavoratori portuali, dall'autorita' preposta alla disciplina del lavoro portuale. La pena indicata nel n. 3 e' applicata dal ministro per le comunicazioni. \n Le pene disciplinari per gli altri appartenenti alla personale aeronautico sono: \n 1) l'inibizione dall'esercizio della professione fino a tre mesi; \n 2) la cancellazione dai registri professionali. \n Dette pene sono applicate dal direttorio dell'ENAC.",
+          "vigenza": "2026-05-13",
+          "urn": "urn:nir:stato:regio.decreto:1942-03-30;327",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "cerca_negli_allegati",
+      "validation": "canonical_schema_required_fields_and_types; public_or_synthetic_tool_result"
+    },
+    {
+      "area": "agrario",
+      "sector": "nonprofit",
+      "tokens": 2048,
+      "text_sha256": "2b31ff7e28ff36c76deb4516eb9a0481a3ab9155df738ec731e4bd70a0eb3add",
+      "sources": [
+        {
+          "act": "c.c.",
+          "title": "Codice civile",
+          "num": "2079",
+          "label": "Art. 2079",
+          "rubrica": "Rapporti di associazione agraria e di affitto a coltivatore diretto",
+          "text": "La disciplina del contratto collettivo di lavoro si applica anche ai rapporti di associazione agraria regolati dal capo II del titolo II ed a quelli di affitto a coltivatore diretto del fondo. \n Tuttavia in questi rapporti il contratto collettivo non deve contenere norme relative al salario, all'orario di lavoro, alle ferie, al periodo di prova, od altre che contrastino con la natura dei rapporti medesimi.",
+          "vigenza": "2026-10-30",
+          "urn": "urn:nir:stato:regio.decreto:1942-03-16;262",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "D.P.R. 115/2002",
+          "title": "Testo unico in materia di spese di giustizia",
+          "num": "68",
+          "label": "Art. 68",
+          "rubrica": "Indennità degli esperti delle sezioni agrarie",
+          "text": "1. \nAgli esperti delle sezioni agrarie è dovuta, per ogni udienza, l'indennità di euro 1,55.\n2. \nNel caso in cui l'udienza si svolge in luogo diverso da quello in cui l'esperto risiede, sono dovute le spese di viaggio e le indennità di trasferta nella misura prevista per i dipendenti statali aventi qualifica di dirigente di seconda fascia del ruolo unico, ai sensi dell'\narticolo 15, del decreto legislativo 30 marzo 2001, n. 165\n.\n Nota all'art. 68:\n - Per il testo dell'\nart. 15 del decreto legislativo n. 165/2001\n vedi la nota all'art. 55.",
+          "vigenza": "",
+          "urn": "urn:nir:stato:decreto.del.presidente.della.repubblica:2002-05-30;115",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "cerca_fonti",
+      "validation": "canonical_schema_required_fields_and_types; public_or_synthetic_tool_result"
+    },
+    {
+      "area": "sport_terzosettore",
+      "sector": "persone",
+      "tokens": 2048,
+      "text_sha256": "1326f98309549b18b430fbd0d43dfc57dc037523fbf07dc7d334cecba6f491e7",
+      "sources": [
+        {
+          "act": "cod. terzo settore",
+          "title": "Codice del Terzo settore",
+          "num": "4",
+          "label": "Art. 4.",
+          "rubrica": "Enti del Terzo settore",
+          "text": "1. \n Sono enti del Terzo settore le organizzazioni di volontariato, le associazioni di promozione sociale, gli enti filantropici, le imprese sociali, incluse le cooperative sociali, le reti associative, le societa' di mutuo soccorso, le associazioni, riconosciute o non riconosciute, le fondazioni e gli altri enti di carattere privato diversi dalle societa' costituiti per il perseguimento, senza scopo di lucro, di finalita' civiche, solidaristiche e di utilita' sociale mediante lo svolgimento, in via esclusiva o principale, di una o piu' attivita' di interesse generale in forma di azione volontaria o di erogazione gratuita di denaro, beni o servizi, o di mutualita' o di produzione o scambio di beni o servizi, ed iscritti nel registro unico nazionale del Terzo settore. \n 2. \n Non sono enti del Terzo settore le amministrazioni pubbliche di cui all' articolo 1, comma 2, del decreto legislativo 30 marzo 2001, n. 165 , le formazioni e le associazioni politiche, i sindacati, le associazioni professionali e di rappresentanza di categorie economiche, le associazioni di datori di lavoro, nonche' gli enti sottoposti a direzione e coordinamento o controllati dai suddetti enti, ad esclusione dei soggetti operanti nel settore della protezione civile alla cui disciplina si provvede ai sensi dell'articolo 32, comma 4. Sono esclusi dall'ambito di applicazione del presente comma i corpi volontari dei vigili del fuoco delle Province autonome di Trento e di Bolzano e della Regione autonoma della Valle d'Aosta. Sono altresi' escluse dall'ambito di applicazione del presente comma le associazioni o fondazioni di diritto privato ex Ipab derivanti dai processi di trasformazione delle istituzioni pubbliche di assistenza o beneficenza, ai sensi del decreto del Presidente del Consiglio dei ministri 16 febbraio 1990, pubblicato nella Gazzetta Ufficiale n. 45 del 23 febbraio 1990, e del decreto legislativo 4 maggio 2001, n. 207 , in quanto la nomina da parte della pubblica amministrazione degli amministratori di tali enti si configura come mera designazione, intesa come espressione della rappresentanza della cittadinanza, e non si configura quindi mandato fiduciario con rappresentanza, sicche' e' sempre esclusa qualsiasi forma di controllo da parte di quest'ultima. \n 3. \n Agli enti religiosi civilmente riconosciuti e alle fabbricerie di cui all'articolo 72 della legge 20 maggio 1985, n. 222, le norme del presente decreto si applicano limitatamente allo svolgimento delle attivita' di cui all'articolo 5, nonche' delle eventuali attivita' diverse di cui all'articolo 6 a condizione che per tali attivita' adottino un regolamento, in forma di atto pubblico o scrittura privata autenticata, che, ove non diversamente previsto ed in ogni caso nel rispetto della struttura e della finalita' di tali enti, recepisca le norme del presente Codice e sia depositato nel Registro unico nazionale del Terzo settore. Per lo svolgimento di tali attivita' deve essere costituito un patrimonio destinato e devono essere tenute separatamente le scritture contabili di cui all'articolo 13. I beni che compongono il patrimonio destinato sono indicati nel regolamento, anche con atto distinto ad esso allegato.\nPer le obbligazioni contratte in relazione alle attivita' di cui agli articoli 5 e 6, gli enti religiosi civilmente riconosciuti e le fabbricerie di cui all'articolo 72 della legge n. 222 del 1985 rispondono nei limiti del patrimonio destinato. Gli altri creditori dell'ente religioso civilmente riconosciuto o della fabbriceria non possono far valere alcun diritto sul patrimonio destinato allo svolgimento delle attivita' di cui ai citati articoli 5 e 6.",
+          "vigenza": "2026-09-23",
+          "urn": "urn:nir:stato:decreto.legislativo:2017-07-03;117",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "cod. terzo settore",
+          "title": "Codice del Terzo settore",
+          "num": "59",
+          "label": "Art. 59.",
+          "rubrica": "Composizione",
+          "text": "1. \n Il Consiglio nazionale del Terzo settore e' composto da: \n a) \n dieci rappresentanti designati dall'associazione di enti del Terzo settore piu' rappresentativa sul territorio nazionale, in ragione del numero di enti del Terzo settore ad essa aderenti, tra persone che siano espressione delle diverse tipologie organizzative del Terzo settore; \n b) \n quindici rappresentanti di reti associative, di cui otto di reti associative nazionali, che siano espressione delle diverse tipologie organizzative del Terzo settore; \n c) \n cinque esperti di comprovata esperienza professionale in materia di Terzo settore, che abbiano svolto attivita' in organismi ed enti pubblici o privati o aziende pubbliche e private ovvero che abbiano conseguito una particolare specializzazione professionale, culturale e scientifica desumibile dalla formazione universitaria e post-universitaria; \n d) \n tre rappresentanti delle autonomie regionali e locali, di cui due designati dalla Conferenza Stato-Regioni di cui al decreto legislativo 28 agosto 1997, n. 281 , ed uno designato dall'Associazione nazionale dei comuni italiani (ANCI). \n d-bis) \n un rappresentante designato dall'associazione dei CSV piu' rappresentativa sul territorio nazionale in ragione del numero di CSV ad essa aderenti. \n 2. \n Del Consiglio nazionale del Terzo settore fanno altresi' parte, senza diritto di voto: \n a) \n un rappresentante designato dal presidente dell'ISTAT con comprovata esperienza in materia di Terzo settore; \n b) \n un rappresentante designato dal presidente dell'INAPP con comprovata esperienza in materia di Terzo settore; \n c) \n il direttore generale del Terzo settore e della responsabilita' sociale delle imprese del Ministero del lavoro e delle politiche sociali. \n 3. \n I componenti del Consiglio nazionale del Terzo settore sono nominati con decreto del Ministro del lavoro e delle politiche sociali e rimangono in carica per tre anni. Per ogni componente effettivo del Consiglio e' nominato un supplente. I componenti del Consiglio aventi diritto di voto non possono essere nominati per piu' di due mandati consecutivi. La partecipazione al Consiglio dei componenti effettivi e supplenti e' gratuita e non da' diritto alla corresponsione di alcun compenso, indennita', rimborso od emolumento comunque denominato.",
+          "vigenza": "2026-09-23",
+          "urn": "urn:nir:stato:decreto.legislativo:2017-07-03;117",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "create_document",
+      "validation": "executed_with_DocSim"
+    },
+    {
+      "area": "processuale",
+      "sector": "export",
+      "tokens": 2048,
+      "text_sha256": "814a068e52b58cb3f9720cf0999641a56d4612b23e6488b860a40e7ceaf97737",
+      "sources": [
+        {
+          "act": "c.p.c.",
+          "title": "Codice di procedura civile",
+          "num": "412",
+          "label": "Art. 412",
+          "rubrica": "Risoluzione arbitrale della controversia",
+          "text": "In qualunque fase del tentativo di conciliazione, o al suo termine in caso di mancata riuscita, le parti possono indicare la soluzione, anche parziale, sulla quale concordano, riconoscendo, quando e' possibile, il credito che spetta al lavoratore, e possono accordarsi per la risoluzione della lite, affidando alla commissione di conciliazione il mandato a risolvere in via arbitrale la controversia. \n Nel conferire il mandato per la risoluzione arbitrale della controversia, le parti devono indicare: \n 1) il termine per l'emanazione del lodo, che non puo' comunque superare i sessanta giorni dal conferimento del mandato, spirato il quale l'incarico deve intendersi revocato; \n 2) le norme invocate dalle parti a sostegno delle loro pretese e l'eventuale richiesta di decidere secondo equita', nel rispetto dei principi generali dell'ordinamento e dei principi regolatori della materia, anche derivanti da obblighi comunitari. \n Il lodo emanato a conclusione dell'arbitrato, sottoscritto dagli arbitri e autenticato, produce tra le parti gli effetti di cui all'articolo 1372 e all'articolo 2113, quarto comma, del codice civile. \n Il lodo e' impugnabile ai sensi dell'articolo 808-ter. Sulle controversie aventi ad oggetto la validita' del lodo arbitrale irrituale, ai sensi dell'articolo 808-ter, decide in unico grado il tribunale, in funzione di giudice del lavoro, nella cui circoscrizione e' la sede dell'arbitrato. Il ricorso e' depositato entro il termine di trenta giorni dalla notificazione del lodo.\nDecorso tale termine, o se le parti hanno comunque dichiarato per iscritto di accettare la decisione arbitrale, ovverso se il ricorso e' stato respinto dal tribunale, il lodo e' depositato nella cancelleria del tribunale nella cui circoscrizione e' la sede dell'arbitrato. Il giudice, su istanza della parte interessata, accertata la regolarita' formale del lodo arbitrale, lo dichiara esecutivo con decreto .",
+          "vigenza": "2026-03-05",
+          "urn": "urn:nir:stato:regio.decreto:1940-10-28;1443",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "cod. pari opportunità",
+          "title": "Codice delle pari opportunità",
+          "num": "39bis",
+          "label": "Art. 39-bis.",
+          "rubrica": "(Risoluzione alternativa delle controversie).",
+          "text": "1. \n 1. Nel caso in cui la violazione delle disposizioni di cui al libro III, titolo I, capo II sia ascritta ad una pubblica amministrazione di cui all'articolo 1, comma 2, del decreto legislativo 30 marzo 2001, n. 165, l'Organismo per la parita' e' tenuto a promuovere un tentativo di conciliazione, a norma dell'articolo 410 del codice di procedura civile, nel corso del quale all'amministrazione convenuta puo' essere richiesto di presentare un piano per la rimozione delle discriminazioni vincolante, da attuare entro un termine non superiore a centoventi giorni. \n 2. \n L' Organismo per la parita' puo' svolgere attivita' di mediazione, ai sensi del decreto legislativo 4 marzo 2010, n. 28. La mediazione e' gratuita per il ricorrente. \n 18 \n --------------- \n AGGIORNAMENTO (18) \n Il D.Lgs. 7 maggio 2026, n. 91 ha disposto (con l'art. 7, comma 5, alinea) che \"A decorrere dalla data di insediamento di cui all' articolo 3, comma 7, al codice delle pari opportunita' tra uomo e donna , di cui al decreto legislativo 11 aprile 2006, n. 198 , sono apportate le seguenti modificazioni\".",
+          "vigenza": "2026-06-11",
+          "urn": "urn:nir:stato:decreto.legislativo:2006-04-11;198",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "replace_text",
+      "validation": "executed_with_DocSim"
+    },
+    {
+      "area": "general",
+      "sector": "general",
+      "tokens": 2048,
+      "text_sha256": "a24c9dd2f1862b19298c115365aaa8b0d49e4f5914aca428c21c92d55f98b2c7",
+      "sources": [
+        {
+          "act": "L. 247/2012",
+          "title": "Nuova disciplina dell'ordinamento della professione forense",
+          "num": "10",
+          "label": "Art. 10",
+          "rubrica": "Informazioni sull'esercizio della professione",
+          "text": "1. \nÈ consentita all'avvocato la pubblicità informativa sulla propria attività professionale, sull'organizzazione e struttura dello studio e sulle eventuali specializzazioni e titoli scientifici e professionali posseduti. \n2. \nLa pubblicità e tutte le informazioni diffuse pubblicamente con qualunque mezzo, anche informatico, debbono essere trasparenti, veritiere, corrette e non devono essere comparative con altri professionisti, equivoche, ingannevoli, denigratorie o suggestive. \n3. \nIn ogni caso le informazioni offerte devono fare riferimento alla natura e ai limiti dell'obbligazione professionale. \n4. \nL'inosservanza delle disposizioni del presente articolo costituisce illecito disciplinare.",
+          "vigenza": "",
+          "urn": "urn:nir:stato:legge:2012-12-31;247",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "L. 431/1998",
+          "title": "Disciplina delle locazioni e del rilascio degli immobili adibiti ad uso abitativo",
+          "num": "5",
+          "label": "Art. 5",
+          "rubrica": "Contratti di locazione di natura transitoria",
+          "text": "1. \nIl decreto di cui al comma 2 dell'articolo 4 definisce le condizioni e le modalità per la stipula di contratti di locazione di natura transitoria anche di durata inferiore ai limiti previsti dalla presente legge per soddisfare particolari esigenze delle parti.\n2. \nIn alternativa a quanto previsto dal comma 1, possono essere stipulati contratti di locazione per soddisfare le esigenze abitative di studenti universitari sulla base \ndei tipi di contratto di cui all'articolo 4-bis\n .\n3. \nÈ facoltà dei comuni sede di università o di corsi universitari distaccati, eventualmente d'intesa con comuni limitrofi, promuovere specifici accordi locali per la definizione, sulla base dei criteri stabiliti ai sensi del comma 2 dell'articolo 4, \ndei canoni di\n locazione di immobili ad uso abitativo per studenti universitari. Agli accordi partecipano, oltre alle organizzazioni di cui al comma 3 dell'articolo 2, le aziende per il diritto allo studio e le associazioni degli studenti, nonchè cooperative ed enti non lucrativi operanti nel settore.",
+          "vigenza": "",
+          "urn": "urn:nir:stato:legge:1998-12-09;431",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "create_document",
+      "validation": "executed_with_DocSim"
+    },
+    {
+      "area": "general",
+      "sector": "general",
+      "tokens": 2048,
+      "text_sha256": "1edc19889128fc728daed3ea09bf5c5b770d189e31a24bff711e5e477946026d",
+      "sources": [
+        {
+          "act": "L. 247/2012",
+          "title": "Nuova disciplina dell'ordinamento della professione forense",
+          "num": "10",
+          "label": "Art. 10",
+          "rubrica": "Informazioni sull'esercizio della professione",
+          "text": "1. \nÈ consentita all'avvocato la pubblicità informativa sulla propria attività professionale, sull'organizzazione e struttura dello studio e sulle eventuali specializzazioni e titoli scientifici e professionali posseduti. \n2. \nLa pubblicità e tutte le informazioni diffuse pubblicamente con qualunque mezzo, anche informatico, debbono essere trasparenti, veritiere, corrette e non devono essere comparative con altri professionisti, equivoche, ingannevoli, denigratorie o suggestive. \n3. \nIn ogni caso le informazioni offerte devono fare riferimento alla natura e ai limiti dell'obbligazione professionale. \n4. \nL'inosservanza delle disposizioni del presente articolo costituisce illecito disciplinare.",
+          "vigenza": "",
+          "urn": "urn:nir:stato:legge:2012-12-31;247",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "L. 431/1998",
+          "title": "Disciplina delle locazioni e del rilascio degli immobili adibiti ad uso abitativo",
+          "num": "5",
+          "label": "Art. 5",
+          "rubrica": "Contratti di locazione di natura transitoria",
+          "text": "1. \nIl decreto di cui al comma 2 dell'articolo 4 definisce le condizioni e le modalità per la stipula di contratti di locazione di natura transitoria anche di durata inferiore ai limiti previsti dalla presente legge per soddisfare particolari esigenze delle parti.\n2. \nIn alternativa a quanto previsto dal comma 1, possono essere stipulati contratti di locazione per soddisfare le esigenze abitative di studenti universitari sulla base \ndei tipi di contratto di cui all'articolo 4-bis\n .\n3. \nÈ facoltà dei comuni sede di università o di corsi universitari distaccati, eventualmente d'intesa con comuni limitrofi, promuovere specifici accordi locali per la definizione, sulla base dei criteri stabiliti ai sensi del comma 2 dell'articolo 4, \ndei canoni di\n locazione di immobili ad uso abitativo per studenti universitari. Agli accordi partecipano, oltre alle organizzazioni di cui al comma 3 dell'articolo 2, le aziende per il diritto allo studio e le associazioni degli studenti, nonchè cooperative ed enti non lucrativi operanti nel settore.",
+          "vigenza": "",
+          "urn": "urn:nir:stato:legge:1998-12-09;431",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "replace_text",
+      "validation": "executed_with_DocSim"
+    },
+    {
+      "area": "general",
+      "sector": "general",
+      "tokens": 2048,
+      "text_sha256": "ebeebf7adbdde9d7d011ddf4d03cd4daf49e35b2a9e518febf461d844bb1ea6b",
+      "sources": [
+        {
+          "act": "L. 247/2012",
+          "title": "Nuova disciplina dell'ordinamento della professione forense",
+          "num": "10",
+          "label": "Art. 10",
+          "rubrica": "Informazioni sull'esercizio della professione",
+          "text": "1. \nÈ consentita all'avvocato la pubblicità informativa sulla propria attività professionale, sull'organizzazione e struttura dello studio e sulle eventuali specializzazioni e titoli scientifici e professionali posseduti. \n2. \nLa pubblicità e tutte le informazioni diffuse pubblicamente con qualunque mezzo, anche informatico, debbono essere trasparenti, veritiere, corrette e non devono essere comparative con altri professionisti, equivoche, ingannevoli, denigratorie o suggestive. \n3. \nIn ogni caso le informazioni offerte devono fare riferimento alla natura e ai limiti dell'obbligazione professionale. \n4. \nL'inosservanza delle disposizioni del presente articolo costituisce illecito disciplinare.",
+          "vigenza": "",
+          "urn": "urn:nir:stato:legge:2012-12-31;247",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "L. 431/1998",
+          "title": "Disciplina delle locazioni e del rilascio degli immobili adibiti ad uso abitativo",
+          "num": "5",
+          "label": "Art. 5",
+          "rubrica": "Contratti di locazione di natura transitoria",
+          "text": "1. \nIl decreto di cui al comma 2 dell'articolo 4 definisce le condizioni e le modalità per la stipula di contratti di locazione di natura transitoria anche di durata inferiore ai limiti previsti dalla presente legge per soddisfare particolari esigenze delle parti.\n2. \nIn alternativa a quanto previsto dal comma 1, possono essere stipulati contratti di locazione per soddisfare le esigenze abitative di studenti universitari sulla base \ndei tipi di contratto di cui all'articolo 4-bis\n .\n3. \nÈ facoltà dei comuni sede di università o di corsi universitari distaccati, eventualmente d'intesa con comuni limitrofi, promuovere specifici accordi locali per la definizione, sulla base dei criteri stabiliti ai sensi del comma 2 dell'articolo 4, \ndei canoni di\n locazione di immobili ad uso abitativo per studenti universitari. Agli accordi partecipano, oltre alle organizzazioni di cui al comma 3 dell'articolo 2, le aziende per il diritto allo studio e le associazioni degli studenti, nonchè cooperative ed enti non lucrativi operanti nel settore.",
+          "vigenza": "",
+          "urn": "urn:nir:stato:legge:1998-12-09;431",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "cerca_fonti",
+      "validation": "canonical_schema_required_fields_and_types; public_or_synthetic_tool_result"
+    },
+    {
+      "area": "general",
+      "sector": "general",
+      "tokens": 2048,
+      "text_sha256": "b0cef66044a15eb77598bba54f18c15d23689ceec4637133c9b7a11f4230c952",
+      "sources": [
+        {
+          "act": "L. 247/2012",
+          "title": "Nuova disciplina dell'ordinamento della professione forense",
+          "num": "10",
+          "label": "Art. 10",
+          "rubrica": "Informazioni sull'esercizio della professione",
+          "text": "1. \nÈ consentita all'avvocato la pubblicità informativa sulla propria attività professionale, sull'organizzazione e struttura dello studio e sulle eventuali specializzazioni e titoli scientifici e professionali posseduti. \n2. \nLa pubblicità e tutte le informazioni diffuse pubblicamente con qualunque mezzo, anche informatico, debbono essere trasparenti, veritiere, corrette e non devono essere comparative con altri professionisti, equivoche, ingannevoli, denigratorie o suggestive. \n3. \nIn ogni caso le informazioni offerte devono fare riferimento alla natura e ai limiti dell'obbligazione professionale. \n4. \nL'inosservanza delle disposizioni del presente articolo costituisce illecito disciplinare.",
+          "vigenza": "",
+          "urn": "urn:nir:stato:legge:2012-12-31;247",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        },
+        {
+          "act": "L. 431/1998",
+          "title": "Disciplina delle locazioni e del rilascio degli immobili adibiti ad uso abitativo",
+          "num": "5",
+          "label": "Art. 5",
+          "rubrica": "Contratti di locazione di natura transitoria",
+          "text": "1. \nIl decreto di cui al comma 2 dell'articolo 4 definisce le condizioni e le modalità per la stipula di contratti di locazione di natura transitoria anche di durata inferiore ai limiti previsti dalla presente legge per soddisfare particolari esigenze delle parti.\n2. \nIn alternativa a quanto previsto dal comma 1, possono essere stipulati contratti di locazione per soddisfare le esigenze abitative di studenti universitari sulla base \ndei tipi di contratto di cui all'articolo 4-bis\n .\n3. \nÈ facoltà dei comuni sede di università o di corsi universitari distaccati, eventualmente d'intesa con comuni limitrofi, promuovere specifici accordi locali per la definizione, sulla base dei criteri stabiliti ai sensi del comma 2 dell'articolo 4, \ndei canoni di\n locazione di immobili ad uso abitativo per studenti universitari. Agli accordi partecipano, oltre alle organizzazioni di cui al comma 3 dell'articolo 2, le aziende per il diritto allo studio e le associazioni degli studenti, nonchè cooperative ed enti non lucrativi operanti nel settore.",
+          "vigenza": "",
+          "urn": "urn:nir:stato:legge:1998-12-09;431",
+          "as_of": "",
+          "temporal_status": "snapshot"
+        }
+      ],
+      "tool": "leggi_allegato",
+      "validation": "canonical_schema_required_fields_and_types; public_or_synthetic_tool_result"
+    }
+  ]
+}

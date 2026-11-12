@@ -1,0 +1,122 @@
+{
+  "passed": true,
+  "checks": {
+    "suite": true,
+    "source": true,
+    "package66Matches": true,
+    "smoke": true,
+    "healthy": true,
+    "idle": true,
+    "countsUnchanged": true,
+    "configuredServices": true
+  },
+  "tests": {
+    "name": "pytest",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "tests": "549",
+    "time": "5.633",
+    "timestamp": "2026-11-04T14:10:05.512408+01:00",
+    "hostname": "MsNobody"
+  },
+  "health": {
+    "ok": true,
+    "model": "qwen3.8-27b",
+    "version": "0.1.0",
+    "source": "0ef64338baee",
+    "llmBuild": "b1-7fe450e",
+    "ctxPerSlot": 32768,
+    "protocolVersion": 1,
+    "inFlightRequests": 0,
+    "activeRuns": 0,
+    "generating": 0,
+    "queued": 0,
+    "slots": 4,
+    "legalSources": true,
+    "legalBuiltAt": "2026-11-01T23:02:52+00:00",
+    "languageBias": 106251,
+    "intentGate": "enforce",
+    "webSearch": "duckduckgo",
+    "documentReviewConfigured": true,
+    "intentModel": "qwen3.8-27b",
+    "intentIsolated": false,
+    "readingWorkflow": true
+  },
+  "newRegressionCases": 21,
+  "baselineFailed": 20,
+  "baselinePassed": 1,
+  "modifiedApiModules": 15,
+  "commands": [
+    "python -m pytest -q --tb=short",
+    "python -m ruff check paperagent_server tests",
+    "baseline replay against source-before.zip",
+    "server_probe.py on GPU host",
+    "live_api_smoke.py before and after",
+    "rollout-api.sh under umask077; expected live fingerprint"
+  ],
+  "benchmark": {
+    "before": {
+      "package": "/opt/paperagent/api",
+      "model": "qwen3.8-27b",
+      "llmBuild": "b1-7fe450e",
+      "tokenization": {
+        "iterations": 25,
+        "chars": 25200,
+        "requests": 25,
+        "consistentCount": true,
+        "tokens": 4209,
+        "coldMs": 18.258603988215327,
+        "warmMedianMs": 6.95874891243875,
+        "warmP95Ms": 7.203422021120787
+      },
+      "literalCheck": {
+        "iterations": 100,
+        "totalMs": 27.965073008090258,
+        "negationAccepted": true
+      },
+      "corpus": {
+        "counts": {
+          "acts": 111,
+          "articles": 18512,
+          "rulings": 5099,
+          "gaps": 0
+        },
+        "verificationMs": 3598.611541092396
+      }
+    },
+    "candidate": {
+      "package": "/tmp/daylex-phase0-candidate",
+      "model": "qwen3.8-27b",
+      "llmBuild": "b1-7fe450e",
+      "tokenization": {
+        "iterations": 25,
+        "chars": 25200,
+        "requests": 1,
+        "consistentCount": true,
+        "tokens": 4209,
+        "coldMs": 18.541349098086357,
+        "warmMedianMs": 0.011677038855850697,
+        "warmP95Ms": 0.013215001672506332
+      },
+      "literalCheck": {
+        "iterations": 100,
+        "totalMs": 19.396246876567602,
+        "negationAccepted": false
+      },
+      "corpus": {
+        "counts": {
+          "acts": 111,
+          "articles": 18512,
+          "rulings": 5099,
+          "gaps": 0
+        },
+        "verificationMs": 2134.889798006043
+      }
+    }
+  },
+  "limitations": [
+    "Tokenizer microbenchmark only; no end-to-end p95 claim",
+    "Legal template review, temporal RAG and model training remain separate RFC025 phases"
+  ]
+}

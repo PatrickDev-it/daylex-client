@@ -1,0 +1,26 @@
+{
+  "passed": true,
+  "checks": [
+    "invalid key",
+    "login",
+    "prompt",
+    "maintenance on/off",
+    "revoke/restore",
+    "area filter",
+    "logout race"
+  ],
+  "viewports": [
+    {
+      "width": 1440,
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "overflow": false
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+Building Windows application...                                    65.1s
+√ Built build\windows\x64\runner\Release\paper_agent.exe

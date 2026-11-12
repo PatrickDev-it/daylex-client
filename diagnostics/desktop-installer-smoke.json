@@ -1,0 +1,25 @@
+[
+  {
+    "log": "2026-11-07T21:02:29.1121870+01:00 installer: waiting for the app (4624) to quit\r\n2026-11-07T21:02:29.6977211+01:00 installer: installed C:\\Users\\Patrick\\Downloads\\Daylex\\diagnostics\\installer-smoke-8aed476afdbe47478345a5ec0fe371ba\\valid/update.zip into C:\\Users\\Patrick\\Downloads\\Daylex\\diagnostics\\installer-smoke-8aed476afdbe47478345a5ec0fe371ba\\valid\\app\r\n",
+    "version": "new",
+    "restarted": true,
+    "mode": "valid"
+  },
+  {
+    "log": "2026-11-07T21:02:31.2786623+01:00 installer: waiting for the app (15896) to quit\r\n2026-11-07T21:02:31.4562327+01:00 installer: failed: archive integrity check failed\r\n",
+    "version": "old",
+    "restarted": true,
+    "mode": "tampered"
+  },
+  {
+    "log": "2026-11-07T21:02:32.8538162+01:00 installer: waiting for the app (12796) to quit\r\n2026-11-07T21:02:38.3092776+01:00 installer: failed: could not copy the new version (robocopy 11): the previous one is back\r\n",
+    "version": "old",
+    "restarted": true,
+    "mode": "rollback"
+  },
+  {
+    "version": "old",
+    "restarted": false,
+    "mode": "cancelled"
+  }
+]

@@ -1,0 +1,92 @@
+ALTERNATIVE IMMEDIATE ALL'ADDESTRAMENTO DAYLEX — 5 NOVEMBRE 2026
+Proposta documentale. Nessun accesso SSH, nuova inferenza, training o modifica dell'API in questa analisi.
+Produzione e confronto restano nella condizione di pausa già registrata; non è stato eseguito un nuovo controllo live.
+
+RACCOMANDAZIONE
+La via più immediata è specializzare il comportamento del Q3 attraverso esempi, evidenze e procedure verificabili.
+Non altera i pesi, ma può migliorare il risultato operativo senza il costo e l'incertezza di memoria del fine-tuning 27B.
+Per interventi interni al modello, i vettori di controllo restano il ramo più leggero da provare; IA3 e prompt tuning non sono scorciatoie già qualificate sul nostro GGUF.
+Le proposte sotto sono ipotesi da confrontare, non miglioramenti già ottenuti.
+
+1. CITAZIONE PER SELEZIONE DI UN PASSAGGIO — PRIMA PRIORITÀ
+Il modello seleziona un passaggio autorizzato; il server inserisce il testo originale con fonte, pagina e versione.
+Si può preferire un identificatore di frase/segmento a offset numerici generati liberamente: il server conserva la mappa sul testo originale.
+Esempio: invece di riscrivere una frase fra virgolette, il modello sceglie fonte S e passaggio P; EvidencePack ricava la citazione.
+Gli identificatori devono appartenere allo snapshot e alla pratica autorizzata; i passaggi devono preservare contesto e confini della frase.
+Già presente: evidence.py:EvidencePack.cite estrae source.text[start:end], valida il perimetro e costruisce CitationSpan.
+Novità proposta: usare questa capacità per comporre la risposta letterale, senza farla riscrivere successivamente al generatore.
+Obiettivo: i 11 errori di punteggiatura e i 2 casi di parafrasi osservati. Non garantisce di scegliere il fatto corretto: i 2 errori di selezione richiedono una misura distinta.
+Non estendere la copia automatica alla sintesi o all'argomentazione. Se il testo deriva da OCR incerto, preservare anche tale limite.
+Tempi: prima implementazione circoscritta da preventivare in una giornata tecnica, non una misura del server; collaudo paritario separato.
+
+2. MEMORIA DI PROCEDURE ED ESEMPI ITALIANI
+Recuperare 1–3 esempi verificati della stessa attività: citazione, modifica, estrazione, verifica, adempimento o recupero dopo errore.
+Ogni esempio mostra richiesta, evidenze, chiamate agli strumenti, ricevuta e risposta conclusiva; non solo un testo elegante.
+Questa è specializzazione nel contesto, senza aggiornare pesi. Va distinta dalla RAG normativa: mostra COME operare, non quale norma sia vigente.
+Il catalogo deve contenere esempi nuovi e paritari per32aree/16settori; i192/384casi già usati non diventano dimostrazioni.
+Già presente: playbooks.py aggiunge guide di redazione quando pertinenti, mantenendo il prefisso condiviso breve.
+Novità: estendere quel registro con esempi eseguibili e verificati, non costruire un secondo sistema di guide o duplicare regole legali.
+Conservare il prefisso statico; aggiungere solo esempi necessari dopo di esso, con un budget iniziale proposto di1200token totali.
+Misurare il costo sul contesto: esempi aggiuntivi aumentano elaborazione e memoria; un miglioramento può derivare da meno tentativi, non da maggiore velocità pertoken.
+Fonte metodologica: in-context learning e ottimizzazione delle dimostrazioni [S2,S3]. Non trasferire percentuali pubblicate al nostro Q3.
+Budget: una giornata per un prototipo con corpus piccolo già verificato; costruzione e revisione dei dati aggiungono tempo.
+
+3. OTTIMIZZAZIONE DELLE ISTRUZIONI A PESI FISSI
+Confrontare poche istruzioni brevi e set di esempi, selezionandoli su compiti riusciti, fonti e ricevute, non sulla sola fluidità.
+È ottimizzazione di testo e selezione esempi, non soft prompt tuning e non apprendimento dei pesi.
+DSPy offre BootstrapFewShot, ricerca delle dimostrazioni e ottimizzazione delle istruzioni; MIPRO/GEPA richiedono ulteriori inferenze [S2].
+Usare solo il Q3 sul dedicato o proposte manuali; nessun teacher esterno. Non aggiungere subito una dipendenza se bastano selezione/versionamento nel banco prove esistente.
+Prima ricerca limitata: massimo3configurazioni e96casi di sviluppo nuovi, bilanciati; scegliere una sola candidata.
+Nessun ottimizzatore deve cambiare autorizzazioni, criteri, fonti ammesse o verificatori. Penalizzare output inutilmente lunghi e azioni non necessarie.
+I cinque rifiuti di schede tecniche vanno prima confrontati con la politica di ambito: una contraddizione nelle istruzioni non va nascosta da un prompt che induce disobbedienza.
+Budget GPU: dipende dalle chiamate; tre passaggi da96casi non sono gratuiti. La suiteQ3 osservata richiede circa1h33per192, ma i nuovi compiti possono avere durate diverse.
+MIPRO/GEPA a decine di tentativi non sono il primo passo quando la priorità è arrivare rapidamente a una prova interpretabile.
+
+4. OUTPUT STRUTTURATO E PROCEDURE CON STATO
+Per operazioni ripetitive separare: scelta dell'azione, esecuzione, verifica della ricevuta, stato finale e risposta.
+Il modello seleziona parametri e passaggi ammessi; l'esecutore conserva autorizzazioni e controlla gli effetti.
+Adempimenti: presupposti verificati → calcolo/risultato condizionale → bozza → eventuale ricevuta esterna. La bozza non equivale ad adempimento.
+Già presente: llm.py usa response_format=json_schema; llama.cpp supporta un sottoinsieme degli schemi [S1]. Non proporre come nuovo «attivare JSON».
+Novità: vincoli semantici su ID consentiti e postcondizioni degli strumenti, riusando schemi e componenti attuali.
+Una grammatica garantisce la forma dei valori ammessi, non la loro verità o correttezza giuridica. La scelta della norma resta da verificare.
+Servono guardie di finalizzazione per azioni richieste ma non eseguite; per i quattro blocchi attuali, telemetria del motivo prima di ipotizzare una correzione.
+Budget:1–2giornate per un primo flusso circoscritto, con esecutore e ricevute già esistenti. Non significa completare tutti i flussi legali in due giorni.
+
+5. TECNICHE DI MODELLAZIONE: QUALI NON SONO DAVVERO IMMEDIATE
+Vettori di controllo: già nel pianoRFC033, prova esplorativa2–6ore dopo dati/compilazione; effetto da misurare anche sul classificatore d'intento.
+IA3: apprende vettori moltiplicativi nelle attivazioni, meno parametri di LoRA [S4]. Rimangono passaggio avanti/gradiente, base27B e compatibilità/exportQwenibrido→llama.cpp. Non è dimostrato che entri o finisca prima sul nostro dedicato.
+Soft prompt/prefix tuning: apprende tensori aggiunti al contesto [S5]. Servono gradienti attraverso il modello e supporto al servizio; non equivale ad aggiungere un normale prompt testuale.
+LayerNorm tuning/BitFit: meno parametri aggiornati non elimina costo della base e delle attivazioni; supporto e beneficio sul nostro modello non qualificati. Non assegnare ora una stima breve.
+Modifica mirata dei fatti nei pesi: inadatta a mantenere leggi, vigenza e regimi transitori; usare fonti versionate.
+Pruning, eliminazione livelli e merging: possibili regressioni, nuovo collaudo e spesso recupero via training; non prima scelta per verticalizzazione rapida.
+Più candidati e scelta del migliore a ogni richiesta: moltiplica il lavoro del soloGPU; eventualmente una riparazione mirata a un errore verificabile, non raddoppio generale.
+Bias globale verso l'italiano o contro i rifiuti: può danneggiare nomi, codici, citazioni o controlli. Non c'è evidenza di un deficit generale d'italiano da risolvere così.
+
+ORDINE OPERATIVO PROPOSTO
+Primo pacchetto: copia delle citazioni dalla fonte + esempi italiani pertinenti, mantenendo stessoQ3 e controlli.
+Poi ricerca breve delle istruzioni, e consolidamento di un flusso di adempimento con ricevute e stati.
+Budget iniziale1–2giornate tecniche per prototipo mirato, esclusi acquisizione/revisione dei dati e validazione completa: stima ingegneristica, non garanzia.
+Un confronto originale/candidato su192casi richiedeva circa3,1ore;384ciascuno proietta circa6,2ore, prima di semi aggiuntivi/carico. Nuovi compiti possono costare di più.
+Provare ogni intervento separatamente e poi la combinazione; stessa priorità32aree/16settori.
+Nuovi casi di sviluppo e finale separati; preservare i vecchi risultati come regressioni. Nessun beneficio dichiarato prima di misurarlo.
+Le parti prive di dipendenza dalla materia devono essere comuni a tutte le aree; nessuna preferenza per un settore.
+Se la logica di stato/citazione cambia, definire la modifica nellaRFCprima di implementare; una sola fonte per regole e autorizzazioni.
+La produzione resta spenta; questa ricerca non autorizza né avvia automaticamente un nuovo esperimento.
+
+EVIDENZE
+Diagnosi preesistente q3-audit.json:168/192,24insuccessi;11punteggiatura,2parafrasi,2fatto secondario,5rifiuti,4verifiche.
+Sorgenti locali letti: evidence.py18–63;llm.py196/221;playbooks.py intestazione e guide.
+Sinapsiquery haSTRUCTUREabsent/RELEVANCEweak: identità confermate conget_node e sorgenti; nessuna relazione di chiamata assunta dal grafo.
+La ricerca online documenta tecniche, non certifica i tempi o miglioramenti sul nostrohardware.
+
+FONTI PRIMARIE
+[S1] llama.cpp, grammatica eJSONSchema, limiti e costi:
+https://github.com/ggml-org/llama.cpp/blob/master/grammars/README.md
+[S2] DSPy, ottimizzazione di istruzioni e dimostrazioni:
+https://github.com/stanfordnlp/dspy/blob/main/docs/docs/learn/optimization/optimizers.md
+[S3] Ricerca su dimostrazioni nel contesto, risultati su compiti diversi dal nostro:
+https://arxiv.org/abs/2202.12837
+[S4] PEFT, IA3:
+https://huggingface.co/docs/peft/v0.21.0/package_reference/ia3
+[S5] PEFT, differenza fra prompt testuali e tensori appresi:
+https://huggingface.co/docs/peft/main/en/conceptual_guides/prompting

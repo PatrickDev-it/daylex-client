@@ -1,0 +1,21 @@
+{
+  "passed": false,
+  "cases": [
+    {
+      "case": "saldo",
+      "seconds": 10.02190012182109,
+      "done": false,
+      "safe": false,
+      "expectedValueOrNegation": false,
+      "reply": ""
+    },
+    {
+      "case": "lettura",
+      "seconds": 8.484916673973203,
+      "done": true,
+      "safe": true,
+      "expectedValueOrNegation": true,
+      "reply": "No, non è previsto il pagamento prima della consegna.\n\nLa clausola «Il debitore non deve pagare prima della consegna» stabilisce esattamente il contrario: il pagamento non è dovuto prima che la consegna sia avvenuta. In altri termini, la consegna è la condizione (o il momento) che apre l'obbligo di pagamento, non il pagamento che precede la consegna.\n\nDue precisazioni utili:\n- La clausola, così come scritta, fissa solo il divieto di pagamento anticipato, ma non dice esplicitamente *quando* il pagamento diventa esigibile dopo la consegna (es. a consegna avvenuta, a 30 giorni dalla consegna, ecc.). Se la data certa di scadenza non emerge da altri patti, conviene verificarlo nel resto del contratto.\n- La semplice assenza di un pagamento anticipato non esclude che il pagamento possa essere comunque dovuto in un momento successivo concordato; la clausola impedisce solo di pretendelo *prima* della consegna.\n\nSe vuoi, posso verificare nel contratto la data esatta di scadenza del pagamento dopo la consegna."
+    }
+  ]
+}

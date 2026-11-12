@@ -1,0 +1,6363 @@
+{
+  "schema": 1,
+  "scope": "shared engineering invariants, not independent legal cases per domain",
+  "db_sha256": "58e8d8ee10297619f5077dd5399e86566f7378de105787ad06adbd2fede8fa3b",
+  "db_unchanged": true,
+  "release_id": "03e7ae31b200075a174522d7d1081bb4e4b1087b87f641024c63fa7b48fe1b0c",
+  "equal_control_count": true,
+  "controls_per_domain": [
+    25
+  ],
+  "total": 1200,
+  "passed": 1200,
+  "axes": {
+    "area": {
+      "domains": 32,
+      "macro_pass_rate": 1
+    },
+    "sector": {
+      "domains": 16,
+      "macro_pass_rate": 1
+    }
+  },
+  "legal_qualification": false,
+  "specialist_gold_cases": 0,
+  "rows": [
+    {
+      "axis": "area",
+      "domain": "contratti",
+      "label": "Contratti e obbligazioni",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0014319084584712982
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.0007820781320333481
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.038803787901997566
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.03362400457262993
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.05140714347362518
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.00032014213502407074
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.6171879358589649
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.1520381774753332
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.15143700875341892
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.1428609248250723
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.14053587801754475
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.136928865686059
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13494607992470264
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.1421789638698101
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.13384316116571426
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.13515586033463478
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.13344199396669865
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.13236119411885738
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.1325008925050497
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.13933400623500347
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.13242103159427643
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.10169204324483871
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.15902100130915642
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.1396150328218937
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.13897311873733997
+        }
+      ]
+    },
+    {
+      "axis": "area",
+      "domain": "credito",
+      "label": "Recupero crediti ed esecuzioni",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0008319038897752762
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.0004009343683719635
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.034285010769963264
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.03185099922120571
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.0470699742436409
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.0002400483936071396
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.4321278538554907
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.13559707440435886
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13429485261440277
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.13525597751140594
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.14476408250629902
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.13334210962057114
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13334187678992748
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.13595796190202236
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.1327411737293005
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.1321809832006693
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.13572699390351772
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.1336229033768177
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.1303169410675764
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.12909411452710629
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.13160915113985538
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.10158284567296505
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.1429310068488121
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.14775898307561874
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.13832212425768375
+        }
+      ]
+    },
+    {
+      "axis": "area",
+      "domain": "responsabilita",
+      "label": "Responsabilit\u00e0 civile e risarcimento",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0005310866981744766
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.00038999132812023163
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.0338240060955286
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.03214110620319843
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.043933046981692314
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.00018998980522155762
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.41873310692608356
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.14010490849614143
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13381289318203926
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.1319199800491333
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.1307278871536255
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.13494514860212803
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13200007379055023
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.13109808787703514
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.1423591747879982
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.13339309953153133
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.1316999550908804
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.13145897537469864
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.13033696450293064
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.12990483082830906
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.12929504737257957
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.10646181181073189
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.13816100545227528
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.13597705401480198
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.13605691492557526
+        }
+      ]
+    },
+    {
+      "axis": "area",
+      "domain": "famiglia",
+      "label": "Famiglia, persone e minori",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0006109476089477539
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.00040978193283081055
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.03411504440009594
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.031239120289683342
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.04300079308450222
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.00025099143385887146
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.42159808799624443
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.13336213305592537
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.1321299932897091
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.13221101835370064
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.13389415107667446
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.13365293852984905
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.1368091907352209
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.1329421065747738
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.13174000196158886
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.1305481418967247
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.13232999481260777
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.13041705824434757
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.14158803969621658
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.13564713299274445
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.1286740880459547
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.09969901293516159
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.13616797514259815
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.1389330718666315
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.13663899153470993
+        }
+      ]
+    },
+    {
+      "axis": "area",
+      "domain": "successioni",
+      "label": "Successioni e donazioni",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0006409827619791031
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.0004109460860490799
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.03557698801159859
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.03549712710082531
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.04413304850459099
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.0002707820385694504
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.4186329897493124
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.13553700409829617
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13524596579372883
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.13997498899698257
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.13275188393890858
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.13057701289653778
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.1328310463577509
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.13129808939993382
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.13040704652667046
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.1304270699620247
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.1376001164317131
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.13088714331388474
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.13045710511505604
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.1294049434363842
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.12711086310446262
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.09837700054049492
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.13398402370512486
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.14730892144143581
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.137711176648736
+        }
+      ]
+    },
+    {
+      "axis": "area",
+      "domain": "immobili",
+      "label": "Propriet\u00e0, diritti reali e condominio",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0006021000444889069
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.0004100147634744644
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.03365403972566128
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.030837953090667725
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.04288111813366413
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.00024097971618175507
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.41416403837502
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.14311098493635654
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13159890659153461
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.13254093937575817
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.13047689571976662
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.1310179941356182
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13029715046286583
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.13421406038105488
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.13411394320428371
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.13059680350124836
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.1288638450205326
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.13040704652667046
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.1302871387451887
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.128983985632658
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.13452512212097645
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.10055000893771648
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.13761012814939022
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.13519590720534325
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.13429392129182816
+        }
+      ]
+    },
+    {
+      "axis": "area",
+      "domain": "locazioni",
+      "label": "Locazioni e diritto abitativo",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0005909241735935211
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.0003909226506948471
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.03321189433336258
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.03105797804892063
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.04256097599864006
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.0002100132405757904
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.4209359176456928
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.13387389481067657
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13155885972082615
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.13142800889909267
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.131980050355196
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.13984483666718006
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13143918476998806
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.13072695583105087
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.13065803796052933
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.13092812150716782
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.1312789972871542
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.13085780665278435
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.1406359951943159
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.12916396372020245
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.12809294275939465
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.09823590517044067
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.1352860126644373
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.1357670407742262
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.13437378220260143
+        }
+      ]
+    },
+    {
+      "axis": "area",
+      "domain": "lavoro",
+      "label": "Lavoro e relazioni industriali",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0006309710443019867
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.0003809109330177307
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.03405497409403324
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.0314291100949049
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.043422915041446686
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.000200001522898674
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.41603692807257175
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.1336128916591406
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13145897537469864
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.13874308206140995
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.13141916133463383
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.13021682389080524
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.12992601841688156
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.13248086906969547
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.13170018792152405
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.12976606376469135
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.13755005784332752
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.13124803081154823
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.13057701289653778
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.12837303802371025
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.12794299982488155
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.10028993710875511
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.13623805716633797
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.14847097918391228
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.13630790635943413
+        }
+      ]
+    },
+    {
+      "axis": "area",
+      "domain": "previdenza",
+      "label": "Previdenza e assistenza sociale",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0005711335688829422
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.0003809109330177307
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.03337394446134567
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.03090803511440754
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.04317215643823147
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.0002200249582529068
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.4234111402183771
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.14337105676531792
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13242103159427643
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.132241053506732
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.12986594811081886
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.1311281230300665
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.1329521182924509
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.13994495384395123
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.13804202899336815
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.1322601456195116
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.13082684017717838
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.13041705824434757
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.12967619113624096
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.1285029575228691
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.13663806021213531
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.09929807856678963
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.13616797514259815
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.13676914386451244
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.13593793846666813
+        }
+      ]
+    },
+    {
+      "axis": "area",
+      "domain": "societario",
+      "label": "Societ\u00e0, governance e operazioni straordinarie",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0005608890205621719
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.00041117891669273376
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.033193035051226616
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.03097904846072197
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.0442329328507185
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.00023096799850463867
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.41912286542356014
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.13387296348810196
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.1331120729446411
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.13265106827020645
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.13049691915512085
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.13961410149931908
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13221101835370064
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.13120914809405804
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.13157911598682404
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.13089808635413647
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.12987595982849598
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.12920494191348553
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.14082598499953747
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.12842309661209583
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.1306168269366026
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.09970902465283871
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.14103692956268787
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.13708905316889286
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.13640918768942356
+        }
+      ]
+    },
+    {
+      "axis": "area",
+      "domain": "crisi",
+      "label": "Crisi d'impresa e insolvenza",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0006209593266248703
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.0003708992153406143
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.032952986657619476
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.031198840588331223
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.043132109567523
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.00023981556296348572
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.40904502384364605
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.1349851954728365
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13251113705337048
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.13491488061845303
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.1314389519393444
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.1307979691773653
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.12996606528759003
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.1307071652263403
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.1314389519393444
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.13776100240647793
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.1301271840929985
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.12982496991753578
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.1310079824179411
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.12811203487217426
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.12727105058729649
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.09929784573614597
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.14000595547258854
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.14396198093891144
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.13649906031787395
+        }
+      ]
+    },
+    {
+      "axis": "area",
+      "domain": "bancario",
+      "label": "Bancario e pagamenti",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0005718320608139038
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.00037997961044311523
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.03323308192193508
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.03160000778734684
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.04313094541430473
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.00027101486921310425
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.41638780385255814
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.13520591892302036
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13017607852816582
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.13077794574201107
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.12977607548236847
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.1302170567214489
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13069692067801952
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.13540592044591904
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.13411394320428371
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.13419403694570065
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.13147899881005287
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.13252091594040394
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.13096793554723263
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.12786220759153366
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.13706996105611324
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.10017002932727337
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.13467506505548954
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.1353258267045021
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.13393303379416466
+        }
+      ]
+    },
+    {
+      "axis": "area",
+      "domain": "finanziario",
+      "label": "Finanza, mercati e investimenti",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0006009358912706375
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.00034994445741176605
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.03313296474516392
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.03105797804892063
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.04329206421971321
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.00019115395843982697
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.42469403706490993
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.13321195729076862
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.1307278871536255
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.12977607548236847
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.13078819029033184
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.13772095553576946
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.1316589768975973
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.13314210809767246
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.13065803796052933
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.12900377623736858
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.12907409109175205
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.13088691048324108
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.13294187374413013
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.12886407785117626
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.12751086615025997
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.09854603558778763
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.13595796190202236
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.13438495807349682
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.13369298540055752
+        }
+      ]
+    },
+    {
+      "axis": "area",
+      "domain": "assicurativo",
+      "label": "Assicurazioni",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0005809124559164047
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.0003708992153406143
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.03276299685239792
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.030858907848596573
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.04264991730451584
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.00021094456315040588
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.4098759964108467
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.13267179019749165
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13105804100632668
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.13979384675621986
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.13344199396669865
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.13178889639675617
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13069692067801952
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.13114884495735168
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.12987595982849598
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.1362278126180172
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.13438495807349682
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.1313991378992796
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.1349861267954111
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.13326294720172882
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.12973602861166
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.09890692308545113
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.14261994510889053
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.136468093842268
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.13355212286114693
+        }
+      ]
+    },
+    {
+      "axis": "area",
+      "domain": "tributario",
+      "label": "Tributi e contenzioso fiscale",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0006111804395914078
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.0003909226506948471
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.03332388587296009
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.03115902654826641
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.04345201887190342
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.00024097971618175507
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.41069788858294487
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.1329819206148386
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.1314289402216673
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.13216095976531506
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.13063685037195683
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.13201008550822735
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13077701441943645
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.13651885092258453
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.13103801757097244
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.1294650137424469
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.12938492000102997
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.12888386845588684
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.12920494191348553
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.1301660668104887
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.1388730015605688
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.09993906132876873
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.13922411017119884
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.13727997429668903
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.1349649392068386
+        }
+      ]
+    },
+    {
+      "axis": "area",
+      "domain": "amministrativo",
+      "label": "Amministrativo e giustizia contabile",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0005508773028850555
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.0003909226506948471
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.03311200998723507
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.031058909371495247
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.043081119656562805
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.00025099143385887146
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.41860202327370644
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.13246084563434124
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13221986591815948
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.13102800585329533
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.13005593791604042
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.13877195306122303
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13269088231027126
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.12947479262948036
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.13138889335095882
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.12995582073926926
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.1300061121582985
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.1285241451114416
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.13808091171085835
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.12702099047601223
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.12734089978039265
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.09898701682686806
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.1387619413435459
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.13469485566020012
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.134193804115057
+        }
+      ]
+    },
+    {
+      "axis": "area",
+      "domain": "appalti",
+      "label": "Appalti e concessioni pubbliche",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0005811452865600586
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.0003708992153406143
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.03354297950863838
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.030788127332925797
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.04292186349630356
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.00022095628082752228
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.40814303793013096
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.1325311604887247
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13049785047769547
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.13819197192788124
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.13271113857626915
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.13188994489610195
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13062707148492336
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.13141892850399017
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.1315590925514698
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.13059796765446663
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.13642804697155952
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.13296189717948437
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.12964499182999134
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.128614017739892
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.1279120333492756
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.09818491525948048
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.13744994066655636
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.13614795170724392
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.13534585013985634
+        }
+      ]
+    },
+    {
+      "axis": "area",
+      "domain": "urbanistica",
+      "label": "Urbanistica, edilizia ed espropriazioni",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0006021000444889069
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.00031990930438041687
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.03303214907646179
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.03076903522014618
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.04339194856584072
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.000250060111284256
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.41769002564251423
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.14271982945501804
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13142917305231094
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.12992601841688156
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.12939493171870708
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.13108807615935802
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.1314289402216673
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.13574701733887196
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.1313991378992796
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.13009598478674889
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.13089808635413647
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.1327709760516882
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.12971600517630577
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.12797280214726925
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.14321086928248405
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.09987899102270603
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.14304113574326038
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.14486396685242653
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.13482500799000263
+        }
+      ]
+    },
+    {
+      "axis": "area",
+      "domain": "ambiente",
+      "label": "Ambiente ed energia",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0005811452865600586
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.00036996789276599884
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.0335529912263155
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.030959025025367737
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.04293094389140606
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.0002598389983177185
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.4235019441694021
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.13446412049233913
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.1319199800491333
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.13078702613711357
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.13069785200059414
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.1375209540128708
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13159890659153461
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.13019610196352005
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.13144896365702152
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.13169902376830578
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.1298859715461731
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.12959609739482403
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.13568694703280926
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.12961495667696
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.13055698946118355
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.10042008943855762
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.13572699390351772
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.13403408229351044
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.13370299711823463
+        }
+      ]
+    },
+    {
+      "axis": "area",
+      "domain": "penale",
+      "label": "Penale e procedura penale",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0005809124559164047
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.0003811437636613846
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.03383401781320572
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.031019095331430435
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.04283105954527855
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.0002200249582529068
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.4117991775274277
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.13293209485709667
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13147899881005287
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.13895309530198574
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.1331418752670288
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.13189902529120445
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13589696027338505
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.13334304094314575
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.1304270699620247
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.1368601806461811
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.13202009722590446
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.13387296348810196
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.13029598630964756
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.12947502546012402
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.12846291065216064
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.09956792928278446
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.14700810424983501
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.13793096877634525
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.13606809079647064
+        }
+      ]
+    },
+    {
+      "axis": "area",
+      "domain": "penale_impresa",
+      "label": "Penale d'impresa, enti e compliance",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0005210749804973602
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.00041117891669273376
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.033433083444833755
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.03099883906543255
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.042631058022379875
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.00022980384528636932
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.4173100460320711
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.13483595103025436
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13351300731301308
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.13186014257371426
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.13210996985435486
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.13227993622422218
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13010692782700062
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.1380210742354393
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.13156910426914692
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.13038702309131622
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.13096793554723263
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.12962613254785538
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.12986594811081886
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.12837396934628487
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.13955403119325638
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.10180310346186161
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.14093704521656036
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.13752002269029617
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.1350159291177988
+        }
+      ]
+    },
+    {
+      "axis": "area",
+      "domain": "privacy",
+      "label": "Privacy, dati e cybersicurezza",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0005608890205621719
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.0003809109330177307
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.03337394446134567
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.031359028071165085
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.042830826714634895
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.0002400483936071396
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.41648815385997295
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.13244012370705605
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13160891830921173
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.130366999655962
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.13077794574201107
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.13960502110421658
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13023591600358486
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.13014697469770908
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.12970599345862865
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.1297960989177227
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.13303197920322418
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.13037584722042084
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.1321900635957718
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.12815184891223907
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.12788199819624424
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.098405871540308
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.14296104200184345
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.1366578508168459
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.1463571097701788
+        }
+      ]
+    },
+    {
+      "axis": "area",
+      "domain": "proprieta_intellettuale",
+      "label": "Propriet\u00e0 intellettuale e industriale",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0005611218512058258
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.000400003045797348
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.03307312726974487
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.030888943001627922
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.043051084503531456
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.0002009328454732895
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.41157915256917477
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.13351300731301308
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.1390229444950819
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.13466482050716877
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.1337728463113308
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.13432488776743412
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13291183859109879
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.13153906911611557
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.1298359129577875
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.14042598195374012
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.1311881933361292
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.1301660668104887
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.13095815666019917
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.1282431185245514
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.12851296924054623
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.09951810352504253
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.14609587378799915
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.1372301485389471
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.13578706420958042
+        }
+      ]
+    },
+    {
+      "axis": "area",
+      "domain": "concorrenza",
+      "label": "Concorrenza e aiuti di Stato",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0005809124559164047
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.00036996789276599884
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.0331830233335495
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.031067989766597748
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.0435530673712492
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.000250060111284256
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.41819200851023197
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.13559614308178425
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.1325311604887247
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.130597036331892
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.13026711530983448
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.13123801909387112
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13003614731132984
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.13672909699380398
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.13088807463645935
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.13332301750779152
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.1306571066379547
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.1312678214162588
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.13144896365702152
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.12781191617250443
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.1423298381268978
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.10066106915473938
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.13580708764493465
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.13627787120640278
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.13563712127506733
+        }
+      ]
+    },
+    {
+      "axis": "area",
+      "domain": "consumatori",
+      "label": "Consumatori e commercio elettronico",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.000541098415851593
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.00034086406230926514
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.03240094520151615
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.030888943001627922
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.04357192665338516
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.00027101486921310425
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.41620805859565735
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.13349181972444057
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13269088231027126
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.13148901052773
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.1315490808337927
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.1340140588581562
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13168016448616982
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.13056700117886066
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.13011600822210312
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.128122977912426
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.12879399582743645
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.13367412611842155
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.1328319776803255
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.12959609739482403
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.12872391380369663
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.10028015822172165
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.1410569529980421
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.13624806888401508
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.13794191181659698
+        }
+      ]
+    },
+    {
+      "axis": "area",
+      "domain": "sanitario",
+      "label": "Sanitario e responsabilit\u00e0 medica",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0005720648914575577
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.00034016557037830353
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.0331229530274868
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.03131013363599777
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.04612701013684273
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.00022095628082752228
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.4153158515691757
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.13489509001374245
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.1403049100190401
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.13311184011399746
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.1317388378083706
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.1321102026849985
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13049691915512085
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.130105996504426
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.13315188698470592
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.13837195001542568
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.1379009336233139
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.13194000348448753
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.12935488484799862
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.1272209919989109
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.12761191464960575
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.09783497080206871
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.1411070115864277
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.13463501818478107
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.13356213457882404
+        }
+      ]
+    },
+    {
+      "axis": "area",
+      "domain": "immigrazione",
+      "label": "Immigrazione, asilo e cittadinanza",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0005809124559164047
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.00036996789276599884
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.03334297798573971
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.031359028071165085
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.0428610946983099
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.00023096799850463867
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.4215079825371504
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.13549719005823135
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13175909407436848
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.13188994489610195
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.12987619265913963
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.13177888467907906
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.1302170567214489
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.13724016025662422
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.13199006207287312
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.13145897537469864
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.12900400906801224
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.13511604629456997
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.13215001672506332
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.12947502546012402
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.13512605801224709
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.1008608378469944
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.13826205395162106
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.1365190837532282
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.1334119588136673
+        }
+      ]
+    },
+    {
+      "axis": "area",
+      "domain": "internazionale",
+      "label": "Internazionale, Unione europea e diritti fondamentali",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0005508773028850555
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.0004209578037261963
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.03269198350608349
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.03069802187383175
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.043362146243453026
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.00023120082914829254
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.4137139767408371
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.1319597940891981
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13118796050548553
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.13011600822210312
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.13195001520216465
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.13733003288507462
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13029691763222218
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.13382313773036003
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.13399310410022736
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.13840198516845703
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.13542594388127327
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.14120712876319885
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.13266201131045818
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.1302559394389391
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.12814300134778023
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.09929807856678963
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.1340140588581562
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.13524596579372883
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.14097709208726883
+        }
+      ]
+    },
+    {
+      "axis": "area",
+      "domain": "trasporti",
+      "label": "Trasporti, marittimo e aeronautico",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0006309710443019867
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.0004009343683719635
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.033532967790961266
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.03099883906543255
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.043171923607587814
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.0002200249582529068
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.4202860873192549
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.13603689149022102
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.1394040882587433
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.13321195729076862
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.13163895346224308
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.13227015733718872
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13048690743744373
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.12990599498152733
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.13055698946118355
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.13981503434479237
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.13148901052773
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.13063685037195683
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.13278215192258358
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.12917397543787956
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.12826197780668736
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.09874720126390457
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.14277989976108074
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.13498589396476746
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.13465480878949165
+        }
+      ]
+    },
+    {
+      "axis": "area",
+      "domain": "agrario",
+      "label": "Agrario e alimentare",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0005511101335287094
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.0003708992153406143
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.033352989703416824
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.031139003112912178
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.043171923607587814
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.0002600718289613724
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.4203359130769968
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.1353470142930746
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13336190022528172
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.13082800433039665
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.13053696602582932
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.13009714893996716
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13068807311356068
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.13968395069241524
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.1363579649478197
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.13245991431176662
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.13064686208963394
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.12866384349763393
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.12975512072443962
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.13306201435625553
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.13387296348810196
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.10009994730353355
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.1394040882587433
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.13605807907879353
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.1343351323157549
+        }
+      ]
+    },
+    {
+      "axis": "area",
+      "domain": "sport_terzosettore",
+      "label": "Sport, associazioni ed enti del terzo settore",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0006309710443019867
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.000341096892952919
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.033292919397354126
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.030807917937636375
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.04374305717647076
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.0002300366759300232
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.4102070815861225
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.13239006511867046
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13077701441943645
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.13081799261271954
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.13575679622590542
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.1304370816797018
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.12978492304682732
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.13564596883952618
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.13121915981173515
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.1294650137424469
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.1294650137424469
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.13622804544866085
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.13012695126235485
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.12787198647856712
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.12810318730771542
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.09884708561003208
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.1331120729446411
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.13348297215998173
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.14517386443912983
+        }
+      ]
+    },
+    {
+      "axis": "area",
+      "domain": "processuale",
+      "label": "Processo civile, arbitrato e risoluzione alternativa",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.000541098415851593
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.0003611203283071518
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.033363932743668556
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.03084796480834484
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.04283105954527855
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.00023096799850463867
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.4086229018867016
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.1321400050073862
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13888301327824593
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.1331919338554144
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.13076700270175934
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.13019610196352005
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13282103464007378
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.13078702613711357
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.13040704652667046
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.13633794151246548
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.12922496534883976
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.1288240309804678
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.1302771270275116
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.12733088806271553
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.132841058075428
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.09888713248074055
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.14055590145289898
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.135175883769989
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.1355060376226902
+        }
+      ]
+    },
+    {
+      "axis": "sector",
+      "domain": "industria",
+      "label": "Industria e manifattura",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0005909241735935211
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.0003802124410867691
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.03348314203321934
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.03138999454677105
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.04344293847680092
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.0002300366759300232
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.42070704512298107
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.13252091594040394
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13162917457520962
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.13242103159427643
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.1310978550463915
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.12993603013455868
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.1297260168939829
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.14007487334311008
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.13200007379055023
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.12868293561041355
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.13021589256823063
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.12880400754511356
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.12913416139781475
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.12747198343276978
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.1391430851072073
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.09850692003965378
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.13494491577148438
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.13408390805125237
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.1378711313009262
+        }
+      ]
+    },
+    {
+      "axis": "sector",
+      "domain": "costruzioni",
+      "label": "Costruzioni e infrastrutture",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0005709007382392883
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.0004009343683719635
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.03315298818051815
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.031248899176716805
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.043182168155908585
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.00018998980522155762
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.4185331054031849
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.13356306590139866
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.1317700371146202
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.13093790039420128
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.13018702156841755
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.1391128171235323
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13237004168331623
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.1318599097430706
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.13012601993978024
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.1285530161112547
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.13097794726490974
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.13450486585497856
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.12978585436940193
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.12885406613349915
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.1281329896301031
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.09850715287029743
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.1342340838164091
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.13838219456374645
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.14156801626086235
+        }
+      ]
+    },
+    {
+      "axis": "sector",
+      "domain": "immobiliare",
+      "label": "Immobiliare e abitazione",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0005608890205621719
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.0003708992153406143
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.03291293978691101
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.031199073418974876
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.042951200157403946
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.0002100132405757904
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.41727907955646515
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.13438519090414047
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13803201727569103
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.13165990822017193
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.1300359144806862
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.131228007376194
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13025710359215736
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.13029691763222218
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.12921495363116264
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.13612699694931507
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.1299460418522358
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.1287341583520174
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.13014697469770908
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.1291939988732338
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.12732087634503841
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.0985260121524334
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.13961479999125004
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.13681896962225437
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.1350659877061844
+        }
+      ]
+    },
+    {
+      "axis": "sector",
+      "domain": "commercio",
+      "label": "Commercio, distribuzione e servizi professionali",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0005110632628202438
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.0003310851752758026
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.03323308192193508
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.031058909371495247
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.04334188997745514
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.00024097971618175507
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.4143838305026293
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.13398402370512486
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13309204950928688
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.1320401206612587
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.13580708764493465
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.1389931421726942
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13223011046648026
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.13694888912141323
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.13029691763222218
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.12858305126428604
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.13060704804956913
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.1292540691792965
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.1289541833102703
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.12800213880836964
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.13773096725344658
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.09793601930141449
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.1340741291642189
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.1340040471404791
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.13202009722590446
+        }
+      ]
+    },
+    {
+      "axis": "sector",
+      "domain": "tecnologia",
+      "label": "Tecnologia, software e telecomunicazioni",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0006111804395914078
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.0004409812390804291
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.03294297493994236
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.03048684448003769
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.04350300878286362
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.0002598389983177185
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.4142939578741789
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.13152905739843845
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.12969481758773327
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.12984615750610828
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.1307171769440174
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.1345551572740078
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.12958492152392864
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.1291551161557436
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.1310780644416809
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.12957584112882614
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.1340131275355816
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.1314289402216673
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.1360177993774414
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.128983985632658
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.1284328754991293
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.09875698015093803
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.13776100240647793
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.1348049845546484
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.1348650548607111
+        }
+      ]
+    },
+    {
+      "axis": "sector",
+      "domain": "media",
+      "label": "Media, cultura e intrattenimento",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0005620531737804413
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.000400003045797348
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.03369385376572609
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.03126892261207104
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.04346179775893688
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.0002200249582529068
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.40887389332056046
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.13900292105972767
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13211998157203197
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.1484309323132038
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.1353758852928877
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.13272115029394627
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13150880113244057
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.12893392704427242
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.12864288873970509
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.13526692055165768
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.1351360697299242
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.12858398258686066
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.12907409109175205
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.12547802180051804
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.1280421856790781
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.09808596223592758
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.14292984269559383
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.13809185475111008
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.135054811835289
+        }
+      ]
+    },
+    {
+      "axis": "sector",
+      "domain": "energia",
+      "label": "Energia, utility e risorse",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0005308538675308228
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.0003608874976634979
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.033452874049544334
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.0313599593937397
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.04275096580386162
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.00027101486921310425
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.4111379384994507
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.13778102584183216
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13211998157203197
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.1310589723289013
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.12982613407075405
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.1304270699620247
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.1295851543545723
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.1367789227515459
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.1305572222918272
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.1288841012865305
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.12856395915150642
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.12864288873970509
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.12961495667696
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.1263190060853958
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.13546599075198174
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.0985169317573309
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.1339539885520935
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.13339286670088768
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.13203010894358158
+        }
+      ]
+    },
+    {
+      "axis": "sector",
+      "domain": "agroalimentare",
+      "label": "Agricoltura e filiere alimentari",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0005809124559164047
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.000391155481338501
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.033071963116526604
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.03104889765381813
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.042730942368507385
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.000250060111284256
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.4226500168442726
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.13233115896582603
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.12947595678269863
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.13499613851308823
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.1300161238759756
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.13804109767079353
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13119797222316265
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.13054697774350643
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.1291551161557436
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.1291339285671711
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.13169902376830578
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.13027689419686794
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.13961386866867542
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.1293448731303215
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.12729107402265072
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.09796605445444584
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.13829185627400875
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.13718986883759499
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.13466482050716877
+        }
+      ]
+    },
+    {
+      "axis": "sector",
+      "domain": "logistica",
+      "label": "Logistica, mobilit\u00e0 e automotive",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0005611218512058258
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.0003711320459842682
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.033593038097023964
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.030928989872336388
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.04271999932825565
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.0001802109181880951
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.41322200559079647
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.13305200263857841
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13023708015680313
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.13993517495691776
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.13102800585329533
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.12986594811081886
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.12881401926279068
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.1293448731303215
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.12870295904576778
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.1307080965489149
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.13705994933843613
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.12998608872294426
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.1290340442210436
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.12601912021636963
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.12703007087111473
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.09785499423742294
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.13413396663963795
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.1422299537807703
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.1328820362687111
+        }
+      ]
+    },
+    {
+      "axis": "sector",
+      "domain": "turismo",
+      "label": "Turismo e ospitalit\u00e0",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0005709007382392883
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.0003708992153406143
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.033403048291802406
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.031209085136651993
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.042689964175224304
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.00025099143385887146
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.4220600239932537
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.14058593660593033
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13345316983759403
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.13196002691984177
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.12997607700526714
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.12928503565490246
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13412395492196083
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.1304270699620247
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.13276096433401108
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.1299858558923006
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.12839306145906448
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.1290738582611084
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.13007689267396927
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.12733112089335918
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.13385387137532234
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.09992904961109161
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.13494514860212803
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.13520615175366402
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.13545597903430462
+        }
+      ]
+    },
+    {
+      "axis": "sector",
+      "domain": "sanita",
+      "label": "Sanit\u00e0, farmaceutica e scienze della vita",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0005909241735935211
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.0004698522388935089
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.03397418186068535
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.03091897815465927
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.042871106415987015
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.0002598389983177185
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.42052590288221836
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.13364292681217194
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.12953509576618671
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.1310689840465784
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.13035698793828487
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.13692909851670265
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.1355959102511406
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.12931390665471554
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.1289739739149809
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.1293150708079338
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.13377401046454906
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.13056700117886066
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.1355868298560381
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.12969505041837692
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.13225991278886795
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.10046013630926609
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.13962388038635254
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.13453513383865356
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.13461499474942684
+        }
+      ]
+    },
+    {
+      "axis": "sector",
+      "domain": "finanza",
+      "label": "Banche, assicurazioni e servizi finanziari",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0006109476089477539
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.0003811437636613846
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.034806085750460625
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.03141909837722778
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.04412396810948849
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.00028102658689022064
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.4136629868298769
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.1345439814031124
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13488507829606533
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.1414269208908081
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.13485481031239033
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.13305083848536015
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13015582226216793
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.13089808635413647
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.1301569864153862
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.12957514263689518
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.13922317884862423
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.13194000348448753
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.12980494648218155
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.1276419498026371
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.12711994349956512
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.09983894415199757
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.1334629487246275
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.1444839872419834
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.13457494787871838
+        }
+      ]
+    },
+    {
+      "axis": "sector",
+      "domain": "pubblico",
+      "label": "Pubblica amministrazione e istruzione",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0005709007382392883
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.00037997961044311523
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.033532967790961266
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.031629810109734535
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.04343199543654919
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.00019115395843982697
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.41849189437925816
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.14048581942915916
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13426411896944046
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.13043684884905815
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.13071787543594837
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.1303069293498993
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.12997607700526714
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.13053719885647297
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.13245106674730778
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.13050693087279797
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.12949504889547825
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.1295250840485096
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.1288841012865305
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.1282729208469391
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.13407389633357525
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.1008911058306694
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.13552699238061905
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.13533583842217922
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.13433396816253662
+        }
+      ]
+    },
+    {
+      "axis": "sector",
+      "domain": "nonprofit",
+      "label": "Non profit, sport ed enti religiosi",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0005809124559164047
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.00036996789276599884
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.03326288424432278
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.031739939004182816
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.04378310404717922
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.000250060111284256
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.42460416443645954
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.13635819777846336
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13131811283528805
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.13081799261271954
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.12936489656567574
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.13624806888401508
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13163918629288673
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.1304270699620247
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.12911506928503513
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.1295260153710842
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.12950599193572998
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.13013603165745735
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.13711885549128056
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.12896396219730377
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.1279220450669527
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.09788596071302891
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.13889209367334843
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.13564713299274445
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.1365679781883955
+        }
+      ]
+    },
+    {
+      "axis": "sector",
+      "domain": "persone",
+      "label": "Persone, famiglie e patrimoni privati",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0006209593266248703
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.0003909226506948471
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.03499584272503853
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.03087799996137619
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.04334212280809879
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.00025099143385887146
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.4108480643481016
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.13202987611293793
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.13135909102857113
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.1368289813399315
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.14131702482700348
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.1321400050073862
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13122917152941227
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.1299050636589527
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.12947618961334229
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.1311791129410267
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.13547600246965885
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.13132812455296516
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.13083801604807377
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.1287038903683424
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.12727081775665283
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.09855604730546474
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.13353186659514904
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.14666817151010036
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.14060689136385918
+        }
+      ]
+    },
+    {
+      "axis": "sector",
+      "domain": "export",
+      "label": "Commercio internazionale e filiere globali",
+      "controls": [
+        {
+          "control": "before_amendment",
+          "passed": true,
+          "ms": 0.0005508773028850555
+        },
+        {
+          "control": "after_amendment",
+          "passed": true,
+          "ms": 0.0003809109330177307
+        },
+        {
+          "control": "unacquired_interval",
+          "passed": true,
+          "ms": 0.032831914722919464
+        },
+        {
+          "control": "unobserved_future",
+          "passed": true,
+          "ms": 0.03097904846072197
+        },
+        {
+          "control": "repealed_text",
+          "passed": true,
+          "ms": 0.04349183291196823
+        },
+        {
+          "control": "text_not_applicability",
+          "passed": true,
+          "ms": 0.00026100315153598785
+        },
+        {
+          "control": "deterministic_calculation",
+          "passed": true,
+          "ms": 0.42193918488919735
+        },
+        {
+          "control": "prerequisite_unknown",
+          "passed": true,
+          "ms": 0.1445531379431486
+        },
+        {
+          "control": "prerequisite_disputed",
+          "passed": true,
+          "ms": 0.1330510713160038
+        },
+        {
+          "control": "obligated_party_unknown",
+          "passed": true,
+          "ms": 0.1328911166638136
+        },
+        {
+          "control": "obligated_party_disputed",
+          "passed": true,
+          "ms": 0.13160891830921173
+        },
+        {
+          "control": "applicability_unknown",
+          "passed": true,
+          "ms": 0.13032695278525352
+        },
+        {
+          "control": "applicability_disputed",
+          "passed": true,
+          "ms": 0.13510603457689285
+        },
+        {
+          "control": "transition_unknown",
+          "passed": true,
+          "ms": 0.1292040105909109
+        },
+        {
+          "control": "transition_disputed",
+          "passed": true,
+          "ms": 0.13727997429668903
+        },
+        {
+          "control": "exceptions_unknown",
+          "passed": true,
+          "ms": 0.13020704500377178
+        },
+        {
+          "control": "exceptions_disputed",
+          "passed": true,
+          "ms": 0.13405410572886467
+        },
+        {
+          "control": "trigger_unknown",
+          "passed": true,
+          "ms": 0.1311281230300665
+        },
+        {
+          "control": "trigger_disputed",
+          "passed": true,
+          "ms": 0.13018702156841755
+        },
+        {
+          "control": "source_text_sha256",
+          "passed": true,
+          "ms": 0.1271211076527834
+        },
+        {
+          "control": "source_quote",
+          "passed": true,
+          "ms": 0.13406388461589813
+        },
+        {
+          "control": "source_as_of",
+          "passed": true,
+          "ms": 0.09936792775988579
+        },
+        {
+          "control": "completion_draft",
+          "passed": true,
+          "ms": 0.1345949713140726
+        },
+        {
+          "control": "completion_reminder",
+          "passed": true,
+          "ms": 0.13399403542280197
+        },
+        {
+          "control": "completion_receipt",
+          "passed": true,
+          "ms": 0.1330419909209013
+        }
+      ]
+    }
+  ]
+}

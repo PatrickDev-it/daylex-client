@@ -1,0 +1,114 @@
+{
+ "version": 1,
+ "id": "996f481d-cd94-4aab-a335-7f7bb1134d68",
+ "projectId": "project-acme",
+ "metadata": {
+  "title": "Memoria strategica per il processo di incendio mortale",
+  "subtitle": "",
+  "author": "",
+  "client": "",
+  "status": "draft",
+  "createdAt": "2026-10-05T16:06:37.822460",
+  "updatedAt": "2026-10-05T16:25:13.378228"
+ },
+ "theme": {
+  "accent": "#4a7cff",
+  "brandName": ""
+ },
+ "pages": [
+  {
+   "id": "771478ed-8194-40a2-ad13-2f3ec3644dd2",
+   "title": "Introduzione e Fatti",
+   "layout": "standard",
+   "blocks": [
+    {
+     "id": "6ae78114-c45a-4974-8abb-368aa8691ede",
+     "type": "paragraph",
+     "text": "La presente memoria strategica ha lo scopo di analizzare e rispondere alla richiesta della difesa avversaria di escludere l'aggravante dell'art. 437, comma 2, c.p., invocando la sentenza Cass. SU n. 38343/2014 (ThyssenKrupp). L'obiettivo è di costruire una prova del controfattuale che superi l'argomentazione della Cassazione. Nella sentenza allegata, la Corte ha escluso il nesso causale tra l'omissione dell'impianto antincendio e gli eventi aggravanti, come evidenziato a pag. 65 del documento (doc. 1). La Corte ha affermato che l'aggravante va esclusa in quanto non esiste una connessione causale tra la condotta omissiva e gli eventi aggravanti. L'obiettivo è di costruire una prova del controfattuale che superi l'argomentazione della Cassazione."
+    },
+    {
+     "id": "b13ecdd8-11c2-4900-8c8c-46ad248b3cce",
+     "type": "paragraph",
+     "text": "La presente memoria strategica ha lo scopo di analizzare e rispondere alla richiesta della difesa avversaria di escludere l'aggravante dell'art. 437, comma 2, c.p., invocando la sentenza Cass. SU n. 38343/2014 (ThyssenKrupp). L'obiettivo è di costruire una prova del controfattuale che superi l'argomentazione della Cassazione."
+    },
+    {
+     "id": "fb0bd889-3879-4501-b3d5-91dfb978a63a",
+     "type": "heading",
+     "text": "Fatti rilevanti",
+     "level": 2
+    },
+    {
+     "id": "c1f52ddf-4e3e-4a52-8ce6-fd27c15b437e",
+     "type": "paragraph",
+     "text": "Nella sentenza allegata, la Corte ha escluso il nesso causale tra l'omissione dell'impianto antincendio e gli eventi aggravanti, come evidenziato a pag. 65 del documento (doc. 1). La Corte ha affermato che l'aggravante va esclusa in quanto non esiste una connessione causale tra la condotta omissiva e gli eventi aggravanti."
+    },
+    {
+     "id": "4594f588-6459-4f34-b43d-73db2a224c92",
+     "type": "paragraph",
+     "text": "Nel caso specifico, l'omissione deliberata dell'impianto antincendio da parte del datore di lavoro è un elemento centrale. Tale omissione è stata ritenuta dolosa, come indicato nel fascicolo allegato, e costituisce un fattore causale diretto del verificatosi incendio e dei danni conseguenti."
+    },
+    {
+     "id": "894ae7ed-b6d7-43f1-9c62-3af3b0c3cd97",
+     "type": "paragraph",
+     "text": "La sentenza (doc. 1) riconosce che l'omissione dell'impianto antincendio è un atto doloso, e che tale omissione ha un legame diretto con l'incendio e i danni subiti. Tuttavia, la Corte ha escluso l'aggravante, argomentando che non esiste una connessione causale diretta tra la condotta omissiva e gli eventi aggravanti."
+    },
+    {
+     "id": "e4991b40-78d3-4851-8d2c-068e4a8e1633",
+     "type": "paragraph",
+     "text": "Il presente atto non si pone come impugnazione della sentenza (doc. 1), ma intende contestare l'uso del precedente nel processo attuale. La parte civile non ha titolo per impugnare una sentenza delle Sezioni Unite, e la difesa avversaria invoca erroneamente il precedente in un contesto diverso da quello in cui fu emesso."
+    }
+   ]
+  },
+  {
+   "id": "1ce7b49b-d3e8-4b43-9d40-b6df5f9fc720",
+   "title": "IN DIRITTO",
+   "layout": "standard",
+   "blocks": [
+    {
+     "id": "072dc684-351d-4c8e-868c-fb5d77d4f809",
+     "type": "heading",
+     "text": "Analisi del nesso causale e della prova del controfattuale",
+     "level": 1
+    },
+    {
+     "id": "db7293cb-6d8f-4c71-922b-31f33c668779",
+     "type": "paragraph",
+     "text": "La sentenza (doc. 1) esclude l'aggravante dell'art. 437, comma 2, c.p., basandosi sull'assunto che non esiste un nesso causale diretto tra l'omissione dolosa dell'impianto antincendio e gli eventi aggravanti, come l'incendio e i danni subiti. Tuttavia, tale ragionamento presenta un'incongruenza logica e giuridica. Il criterio della ricostruzione controfattuale, previsto per i reati omissivi, richiede di dimostrare che, se l'impianto antincendio fosse stato installato, l'incendio non si sarebbe verificato o avrebbe avuto un esito meno grave. La Corte ha erroneamente escluso tale nesso causale, non considerando che l'omissione dolosa è un atto isolato, non collegato a altre condotte omissorie o colpose."
+    },
+    {
+     "id": "7fcb4554-bad0-48a8-8d8a-84cd7fdff12e",
+     "type": "paragraph",
+     "text": "In base all'art. 437, comma 2, c.p., l'aggravante è applicabile quando l'evento è prodotto da un atto doloso omissivo, come nel caso dell'omissione dell'impianto antincendio. La sentenza (doc. 1) ha erroneamente ritenuto che l'omissione non fosse un atto isolato, ma parte di una serie di condotte, anche se non è stato dimostrato che tali condotte avessero un ruolo causale diretto nell'incendio. La Corte ha inoltre erroneamente escluso l'aggravante senza considerare che l'omissione dolosa è un atto isolato e diretto, e che il criterio della ricostruzione controfattuale richiede una valutazione basata su fatti definitivamente accertati."
+    },
+    {
+     "id": "0fec42a9-5866-400d-a168-69064fd15be0",
+     "type": "paragraph",
+     "text": "La prova del controfattuale deve essere costruita dimostrando che, se l'impianto antincendio fosse stato installato, l'incendio non si sarebbe verificato o avrebbe avuto un esito meno grave. Per farlo, è necessario utilizzare testimonianze, relazioni tecniche e dati storici sulle cause degli incendi simili. Inoltre, si deve sottolineare che la Corte ha erroneamente escluso l'aggravante, non considerando che l'omissione dolosa è un atto isolato e diretto, e che il criterio della ricostruzione controfattuale richiede una valutazione basata su fatti definitivamente accertati."
+    }
+   ]
+  },
+  {
+   "id": "101d2872-020f-4412-a6e8-f09cea0fd218",
+   "title": "CONCLUSIONI",
+   "layout": "standard",
+   "blocks": [
+    {
+     "id": "0e51fe34-c058-4ce5-94e3-45e7f06bc662",
+     "type": "heading",
+     "text": "Conclusione",
+     "level": 1
+    },
+    {
+     "id": "32c46f1f-c5d5-493f-984b-7c266a90ad06",
+     "type": "paragraph",
+     "text": "Voglia l'Ill.mo Tribunale dichiarare l'annullamento della sentenza (doc. 1), in quanto la Corte ha erroneamente escluso l'aggravante dell'art. 437, comma 2, c.p., non considerando che l'omissione dolosa dell'impianto antincendio è un atto isolato e diretto, e che il criterio della ricostruzione controfattuale richiede una valutazione basata su fatti definitivamente accertati. In via principale, si chiede l'annullamento della sentenza e la riammissione del caso al giudice di merito. In via subordinata, si chiede la condanna degli imputati al pagamento del risarcimento danni per un importo di [importo], come stabilito nel fascicolo allegato. Con vittoria di spese e compensi."
+    },
+    {
+     "id": "84b28c0f-db54-4125-9855-3c67cedaf75f",
+     "type": "paragraph",
+     "text": "Documenti allegati: doc. 1. Luogo: Roma. Data: 05/10/2026. Firma: [Firma dell'avvocato]."
+    }
+   ]
+  }
+ ]
+}

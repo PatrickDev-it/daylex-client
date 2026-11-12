@@ -1,0 +1,105 @@
+T03 — VIGENZA E ADEMPIMENTI: IMPLEMENTAZIONE E VERIFICATORI
+Data: 4 novembre 2026. RFC028 / ADR012. Stato: infrastruttura rilasciata; copertura giuridica non universale.
+
+RISULTATO OPERATIVO
+API a57bf0bf35a4; 73 file Python corrispondenti al workspace.
+651 test passati, 58 aggiunti rispetto ai 593 di T02/T04; Ruff pulito.
+1.200 controlli comuni: 25 per ciascuna delle 32 aree e dei 16 settori, stesso peso e stessa soglia.
+Questi controlli verificano il motore; non sono 1.200 casi giuridici indipendenti o gold specialistici.
+Lo storico iniziale contiene 23 osservazioni, 17 testi distinti, 11 articoli, 8 atti: copertura parziale esplicita.
+Corpus corrente conservato: 122 atti, 21.064 articoli, 5.099 pronunce; nessun cambiamento al modello o training.
+
+VIGENZA: COMPORTAMENTO IMPLEMENTATO
+Il resolver distingue snapshot, resolved, repealed, unknown e conflict; applicabilità separata e sconosciuta.
+Mantiene data richiesta, estremi inclusivi dichiarati dalla fonte, data di osservazione, originale e hash del testo.
+Una fine aperta non autorizza a certificare date successive all'osservazione disponibile.
+Una lacuna non significa inesistenza della norma; una versione abrogata può richiedere una disciplina transitoria.
+Query storiche, cerca_fonti, spiegazioni delle norme e verificatore finale usano la data richiesta.
+Data di notifica/deposito/documento non diventa automaticamente data di vigenza.
+Date ambigue o incomplete richiedono chiarimento; nessun fallback silenzioso alla versione corrente.
+Ricerca FTS sul testo storico con filtro temporale prima della selezione; conflitti non arbitrati per recenza.
+La citazione risolta include URL con data, SHA256, originale e localizzatore dell'articolo.
+Le copie correnti sono etichettate come versioni indicizzate: consolidamento e applicabilità non coincidono.
+
+INGESTIONE E CONSERVAZIONE
+Acquisizione puntuale Normattiva tramite Jobs persistenti, checkpoint immutabili e registro T02.
+Controllati identità dell'atto, articolo restituito, intervallo e pubblicazione quando la risposta è ambigua.
+Scoperto e corretto il riferimento all'allegato :1 per gli articoli del codice di procedura civile.
+La ripubblicazione annotata del D.Lgs.36/2023 è distinta dalla pubblicazione originaria tramite data GU esplicita.
+Il piano selezionato ha 23 job ready. Tentativi precedenti con URN ambiguo/errato restano nella storia operativa.
+Lo staging conserva osservazioni e originali precedenti; manifest, versioni e FTS sono pubblicati atomicamente.
+Verificati rifiuto di fonti non tracciate, hash alterati, downgrade delle tabelle temporali e incremento dello storico.
+Nessun download durante una richiesta utente; assenza di storico restituita esplicitamente.
+
+ADEMPIMENTI: CONTRATTO DEL MOTORE
+Ogni richiesta contiene ID, area, settore, presupposto, soggetto obbligato, evento iniziale e sua prova dichiarata.
+Sono distinti notifica, deposito, documento, conoscenza, servizio ed evento; non sono scambiabili automaticamente.
+Richiesti applicabilità, transitorio ed eccezioni, ciascuno con stato e riferimento ai fatti dichiarati.
+Regola dichiarata con ID/versione, giurisdizione, quantità/unità, calendario e fonti con versione/hash/quote/comma.
+Restituiti responsabile, documenti richiesti, blockers, data condizionale, dettagli del calcolo e hash input/regola.
+Fatto sconosciuto/contestato, fonte mancante, hash diverso o quote falsa impediscono la scadenza operativa.
+Una decisione di applicabilità diversa da applies impedisce il calcolo.
+La quote è verificata letteralmente con span Unicode; il comma dichiarato e l'entailment NON sono certificati.
+L'esito positivo è calculated_conditional: fatti e selezione giuridica provengono dal chiamante.
+Bozza, promemoria e ricevuta solo dichiarata non producono fulfilled=true.
+Non è ancora un catalogo esaustivo di regole professionali, né un servizio che attesta depositi o notificazioni.
+
+CALENDARIO E REGRESSIONI RIPRODOTTE
+Un solo modulo possiede calendario, festività e sospensione: eliminata la duplicazione nel calcolo preesistente.
+Prima: notifica31/07/2014 +40giorni produceva10/10/2014; ora27/10/2014, con sospensione fino15settembre e proroga.
+La sospensione ridotta si applica dal2015, separatamente dalla modifica testuale intervenuta nel2014.
+Incluso4ottobre festivo dal2026. Il regime sabato anteriore04/07/2009 è rifiutato come non qualificato.
+Il calendario civile supporta giorni in avanti e politica feriale esplicita; non presume ore o termini a ritroso.
+Il calendario elapsed supporta giorni/mesi/anni, senza proroga festiva, con fine mese esplicita.
+Termine giudiziale diverso o date di notifica discordanti disattivano il default automatico di40giorni.
+Una scadenza calcolata in modo condizionale non è più promossa a vincolo inderogabile nei gate di modifica.
+Sospensioni straordinarie, calendari speciali ed eccezioni richiedono qualificazione ulteriore.
+
+API DISPONIBILI
+POST /v1/legal/resolve — act, num, as_of opzionale; senza data restituisce la copia indicizzata, non vigenza certificata.
+POST /v1/legal/obligations/evaluate — contratto completo; esempi JSON nel bundle.
+GET /v1/legal/schema — JSON Schema dei contratti, autenticato.
+Le tre route richiedono la stessa autenticazione delle API esistenti; input extra/invalido rifiutato.
+Gli endpoint deterministici non chiamano il modello. L'esecuzione agentica specialistica delle regole resta T07.
+
+PROVE E MISURE
+python -m pytest -q: 651passed; un warning Starlette preesistente, non introdotto da T03.
+python -m ruff check paperagent_server tests evals/temporal_benchmark.py: All checks passed.
+Benchmark locale e host:1200/1200, macro100% per entrambi gli assi; gold professionale qualificato:0.
+384 richieste HTTP ai nuovi endpoint,96 per endpoint e concorrenza1/4: tutte200; chiamate anonime401.
+Ultima misura loopback sul server condiviso: p95 c1 resolver0,92ms/adempimenti1,03ms; c4 3,92ms/4,45ms.
+Una sola esecuzione breve; non è un SLO, una misura Internet, una misura GPU o una prova di qualità delle risposte.
+Baseline Caucus invariata:132query,Recall@8 45,4545%,MRR0,289286,nDCG0,329321;72query conRecallzero.
+Nessuna graduatoria modificata. T03 non è presentato come miglioramento del ranking, che resta T05.
+Il primo smoke agentico ha esposto un gate che riapriva la norma corrente e bloccava una dichiarazione di lacuna.
+Corretto il collegamento nel verificatore e aggiunta prova negativa: testo attuale non valida la citazione storica.
+Corretto anche lo splitter delle quote: un punto interno non separa più la chiusura disattivando il controllo letterale.
+Smoke finali:2/2 conclusi con done; storico corretto in15,82s, lacuna esplicita in2,87s.
+Gli smoke iniziali e finali sono conservati separatamente: non sono un gold professionale.
+
+FONTI PRIMARIE E PROVENIENZA
+Normattiva, L.742/1969 art.1 e3: https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:1969-10-07;742~art1!vig=2014-07-31
+D.L.132/2014 art.16: https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legge:2014-09-12;132~art16
+L.69/2009 art.58: https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:2009-06-18;69~art58
+L.151/2025: https://www.gazzettaufficiale.it/eli/id/2025/10/10/25G00153/sg
+c.p.c. art.155,183,641: URN R.D.1443/1940:1, con data specificata nel piano acquisizioni.
+D.Lgs.149/2022 art.35 e D.Lgs.36/2023 art.226 acquisiti come fonti transitorie, senza automatizzarne tutte le fattispecie.
+Originali, richieste, timestamp e hash sono nella generazione/raw; temporal-coverage.json elenca ogni osservazione.
+
+RILASCIO E RIPRISTINO
+Generazione:03e7ae31b200075a174522d7d1081bb4e4b1087b87f641024c63fa7b48fe1b0c.
+SHA256indice:58e8d8ee10297619f5077dd5399e86566f7378de105787ad06adbd2fede8fa3b.
+State:/opt/paperagent/ingestion/t03-20261104.
+Rollback corpus:c8b82bb838ec592311f6796042ff70a18a4ccb864374727c1e9585dfee70a653.
+Rollback API preT03:/opt/paperagent/api-backups/paperagent_server.20261104T152032Z.
+Backup del primo rilascioT03:/opt/paperagent/api-backups/paperagent_server.20261104T152929Z.
+Run acquisizione ripetuto:nessun job/tentativo cambiato. Publish ripetuto:changed=false.
+La correzione finale riguarda il verificatore/runtime; l'indice e gli originali sono rimasti identici.
+Build-source.tar.gz conserva i sorgenti che produssero l'indice; deploy-source.tar.gz contiene il runtime finale.
+
+LAVORO ANCORA APERTO
+Estendere la multivigenza a tutte le fonti richieste, inclusa temporalità UE e copertura storica degli atti non acquisiti.
+Qualificare regole specialistiche e casi gold indipendenti, con quantità/soglie comuni per ogni area e settore.
+Formalizzare selezione dei transitori, deroghe e verifiche delle ricevute; automatizzare gli adempimenti qualificati inT07.
+Proseguire T05 sui72fallimenti di retrieval; T06 per entailment/comma/span professionali completi.
+Il training/RL non viene avviato usando questi controlli tecnici come reward giuridico.

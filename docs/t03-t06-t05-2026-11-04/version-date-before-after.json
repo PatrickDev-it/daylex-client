@@ -1,0 +1,17 @@
+{
+  "claim": "Secondo l'art. 1 L. 742/1969 vigente al 31/07/2014, i termini erano sospesi dal 1 agosto al 15 settembre.",
+  "as_of": "2014-07-31",
+  "release_id": "03e7ae31b200075a174522d7d1081bb4e4b1087b87f641024c63fa7b48fe1b0c",
+  "before": [
+    {
+      "status": "unsupported",
+      "reason": "dato normativo non presente nella fonte: 31/07/2014"
+    }
+  ],
+  "after": [
+    {
+      "status": "traceable",
+      "reason": ""
+    }
+  ]
+}

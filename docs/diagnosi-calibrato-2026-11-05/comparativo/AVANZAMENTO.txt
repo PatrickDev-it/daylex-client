@@ -1,0 +1,10 @@
+Confronto finoQ5 — 5novembre2026,15:46 Europe/Paris.
+Completati 224/768casi;Q3 192/192 con168superati;IQ4 32/192 con27superati.
+Q4_K_M eQ5_K_M ancora da eseguire;nessuna eccezione nei risultati registrati.
+Controller/supervisore/guardia/API/modello/eval laboratorio attivi;produzioneAPI/LLM inattiva.
+Assenti scope-q5/error.json e screening/screen-error.json.
+ResiduoIQ4 stimato1,70ore,media perflusso moltiplicata pernumero casi ancora da completare.
+Q3 completo5578,54s circa;proiezioniQ4/Q5 dai rapporti del pilota:residuo complessivo8,68–12,32ore.
+Margine operativo comunicato9–13ore;conclusione indicativa01:00–05:00 del6novembre,oraEurope/Paris.
+La fascia non è un intervallo statistico:lunghezze,verifiche e timeout possono cambiarla;Q4/Q5 non ancora osservati sul benchmark.
+Fonti:progress-snapshot-q5-latest.json e completed-original-iq3.json sul server;nessuna modifica ai processi o ai criteri.

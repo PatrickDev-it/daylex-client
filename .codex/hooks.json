@@ -1,0 +1,24 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "command": "sinapsi-mcp hook session-start",
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "command": "sinapsi-mcp hook user-prompt-submit",
+            "type": "command"
+          }
+        ]
+      }
+    ]
+  }
+}

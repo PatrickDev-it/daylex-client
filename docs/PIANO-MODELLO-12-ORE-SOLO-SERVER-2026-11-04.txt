@@ -1,0 +1,106 @@
+DAYLEX — INTERVENTI SUL MODELLO ENTRO 12 ORE, SOLO SERVER DEDICATO
+4 novembre 2026. Analisi e piano; nessuna elaborazione lunga avviata.
+
+La scelta consigliata è una quantizzazione calibrata a precisione mista del 27B, partendo dal BF16.
+Il risultato cercato è un artefatto da circa 11–12 GB che conservi meglio il comportamento del checkpoint originale.
+Le 12 ore sono un limite di esperimento, comprensivo di preparazione, scaricamenti, confronto e ripristino.
+Non sono una garanzia di miglioramento né una qualificazione professionale in tutte le materie.
+Il precedente budget di settimane riguardava circa 10 milioni di token SFT: non è il tempo minimo di qualsiasi intervento.
+
+RISORSE AMMESSE
+Esclusivamente RTX 5060 Ti 16 GB, Ryzen 9 5900X 12 core/24 thread e 130.414.952.448 byte RAM, circa 121,5 GiB.
+API e llama-server spenti durante il lavoro GPU: nessuna sottrazione della VRAM oggi occupata dal servizio.
+Disco attivo: 50.923.286.528 byte liberi al controllo. Nessuna dipendenza dalla workstation o dal Mac.
+Il secondo SSD non montato non è considerato disponibile. Nessuna cancellazione di modelli esistenti prevista.
+Controllo nuovo: /dev/shm dispone di 65.207.476.224 byte liberi, spazio temporaneo sostenuto dalla RAM del server.
+Sono presenti cmake, g++ e /usr/local/cuda/bin/nvcc. Gli strumenti di calibrazione/quantizzazione non sono nella directory operativa ispezionata.
+Il runtime espone --lora, --control-vector e --spec-type; questo prova l'esistenza delle opzioni, non l'efficacia su questo modello.
+
+TECNICHE E BUDGET ALTERNATIVI — NON SOMMARE TUTTE LE RIGHE
+1. Quantizzazione calibrata + precisione per tensore: finestra 8–12 ore, condizionata a download, strumenti e velocità iniziale.
+   Modifica la rappresentazione dei pesi. Usa attivazioni su esempi rappresentativi per limitare gli errori di quantizzazione [S1,S2].
+   Beneficio atteso: migliore conservazione di numeri, negazioni, lingua e uso strumenti rispetto a una quantizzazione meno adatta.
+   Non insegna nuove leggi o nuovi flussi; la calibrazione legale non equivale a SFT. Il modello UD attuale è già ottimizzato: potrebbe rimanere migliore.
+2. Vettori di controllo delle attivazioni: finestra sperimentale 2–6 ore, più margine per confronto e ripristino.
+   Piccoli vettori ricavati da coppie contrastive orientano le attivazioni durante l'inferenza, usando il GGUF corrente [S3].
+   Possibile utilità per stile, concisione e regolarità del formato; non trasformano plausibilità o sicurezza espressiva in correttezza.
+   Supporto nell'help verificato; generazione/applicazione effettiva all'architettura Qwen3.8 ancora da provare.
+   Confrontare scala zero e due intensità moderate; rifiutare il candidato se peggiora strumenti, astensione appropriata o contenuto.
+3. Micro-adattamento LoRA selettivo: entro 12 ore solo come prova condizionata, non come percorso principale affidabile.
+   Base congelata, pochi moduli/strati adattati, contesto corto e trasferimento in RAM compatibile con il gradiente [S4].
+   Cinque ore di training permetterebbero 72–288 mila token a 5–20 token/s con riserva 25%; le velocità NON sono misurate.
+   I token comprendono prompt, schemi strumenti e risposta. Non tagliare parti essenziali del contratto per far rientrare gli esempi.
+   Può correggere una famiglia stretta di comportamenti, non coprire professionalmente tutto il diritto italiano con così pochi dati.
+   Il costo di caricamento, verifica del gradiente ed esportazione può consumare il budget; LoRA piccolo non elimina il peso della base.
+4. Confronto IQ3_S/IQ4_XS già pubblicati: finestra 3–6 ore, subordinata alla rete, utile come riferimento o alternativa.
+   Riduce la severità della compressione rispetto all'attuale IQ3_XXS; non è un modello addestrato da noi [S5].
+   File più grandi richiedono più memoria; verificare i quattro slot originali e dichiarare eventuali riduzioni del contesto/concorrenza.
+5. Decodifica speculativa n-gram: finestra 2–4 ore di confronto sul runtime esistente.
+   Ottimizzazione di esecuzione, non modifica dei pesi: possibile vantaggio su testo ripetitivo, da misurare su atti e strumenti.
+   Non includerla nel confronto di qualità della quantizzazione: cambiare una variabile alla volta.
+
+PERCORSO CONSIGLIATO: BF16 IN RAM, QUANTIZZAZIONE CALIBRATA, UN SOLO CANDIDATO
+Il BF16 GGUF pubblicato è già convertito e diviso in due parti, complessivamente circa 54,7 GB [S6].
+Può stare nominalmente nello spazio /dev/shm osservato, con circa 10,5 GB di margine sul filesystem temporaneo.
+Questa è una verifica di capienza, NON ancora del picco RAM dei processi: tmpfs, buffer e copie CPU competono per la stessa RAM.
+La sorgente temporanea viene letta direttamente; il candidato finale si scrive sul disco del server. Nessuna conversione con tre copie complete.
+Usare limiti di memoria, monitorare swap e buffer, verificare prima pochi blocchi; evitare duplicazioni tramite cache di scaricamento.
+Il budget precedente di 200–300 GB riguardava training, fusione ed esportazioni multiple: questa procedura è più circoscritta.
+Lo scaricamento di 54,7 GB richiede circa un'ora a 15,2 MB/s effettivi, due ore a 7,6 MB/s; la rete non è stata misurata.
+Conservare revisione/SHA di sorgente, tokenizer, modello di conversazione e strumenti; nessun aggiornamento implicito del runtime produttivo.
+
+Calibrazione: 32 blocchi legali da 1.024 token, uno per area e due per settore sugli stessi esempi, più 4 blocchi generali.
+Totale minimo 36.864 token; eventuale raddoppio solo se il profilo consente di finire entro la finestra.
+Le due etichette garantiscono parità marginale, non copertura di ogni combinazione delle 32 aree con i 16 settori.
+Includere fonti/versioni, numeri, negazioni e sequenze di strumenti; usare corpus disponibili con riuso ammesso e casi sintetici.
+Escludere test finali e fascicoli privati non autorizzati al riuso. Nessuna specializzazione legale dichiarata dai soli dati di calibrazione.
+Calcolare l'imatrix con il BF16 distribuito tra CPU/RAM e GPU: l'intero checkpoint non entra nei 16 GB e non deve entrarci.
+Per 36.864 token in tre ore servono almeno 3,42 token/s di calibrazione, escluso avvio; il raddoppio richiede almeno 6,83.
+Misurare prima pochi blocchi e includere i costi fissi nella previsione. Questa velocità non è quella di training o generazione.
+Se non entra nel budget, fermare il ramo BF16; non eliminare alcune materie per consegnare una calibrazione apparentemente completa.
+
+Dalla sorgente BF16 produrre un solo candidato con quantizzazione mista, privilegiando i tensori più sensibili e rispettando il tetto di memoria.
+L'imatrix guida la pesatura dell'errore; da sola non dimostra quali tensori determinano la correttezza giuridica.
+Definire una mappa per tensore verificabile, con attenzione ai moduli dell'architettura ibrida; non quantizzare indiscriminatamente stati e normalizzazioni.
+Le opzioni --tensor-type/--tensor-type-file e --dry-run sono nel sorgente upstream [S2]; verificarle nella revisione effettivamente costruita.
+Non riquantizzare l'attuale IQ3 come percorso principale: l'informazione persa non torna. Anche Q8→IQ3 introduce una seconda quantizzazione.
+Un BF16 originale non garantisce di battere l'attuale UD-IQ3: il confronto sceglie il risultato, non la maggiore precisione della sorgente.
+
+CRONOPROGRAMMA CON ARRESTI OBBLIGATORI
+0–2 ore: dati e prove congelati, sorgente/strumenti, scaricamento verificato, misurazione iniziale, baseline.
+2–5 ore: calibrazione bilanciata, controlli di copertura/tensori e previsione del tempo residuo.
+5–7 ore: quantizzazione del candidato, controllo dei metadati, caricamento e prova degli strumenti.
+7–10,5 ore: confronto con baseline e prova operativa a quattro slot, contesto invariato, risposte con limiti di lunghezza uguali.
+10,5–11,5 ore: decisione, artefatto/report, rimozione dalla sperimentazione del candidato non idoneo.
+11,5–12 ore: margine riservato al ripristino del servizio e controlli di salute. L'esperimento non usa questo margine per ulteriore ricerca.
+Se entro l'ora 2 manca una sorgente utilizzabile o la proiezione supera il budget, abbandonare la quantizzazione personalizzata.
+Alternativa entro il tempo residuo: confronto con un IQ3_S pubblico, se scaricabile in tempo, oppure chiusura con baseline preservata.
+Se il candidato non è pronto all'ora 7, non sacrificare i test: mantenere il modello attuale e consegnare la diagnosi.
+Il limite massimo si applica a tutti i processi e include gli scaricamenti: un risultato nullo è un esito valido, un rilascio senza prova no.
+
+PROVE E BENEFICIO DA RICHIEDERE
+Proporrei 96 compiti brevi: 3 per area e 6 per settore, sugli stessi casi a doppia etichetta, mai usati per calibrare.
+Aggiungere regressioni note, cifre/negazioni, fonti inesistenti, formato strumenti, casi di astensione e alcuni contesti lunghi.
+Questo campione è uno screening tecnico paritario; non dimostra prestazioni universali o errori rari in ogni settore.
+Misurare successo dei compiti, difetti critici, tempo totale, lettura del contesto, generazione, picco RAM/VRAM e comportamento a quattro richieste.
+Promuovere solo un vantaggio osservato, con nessuna nuova regressione critica; se i risultati sono ambigui conservare la baseline.
+Un modello leggermente più grande può migliorare la qualità e peggiorare la velocità: non presentare questo compromesso come guadagno gratuito.
+Non prometto percentuali di miglioramento. La modifica consigliata conserva capacità del 27B; non sostituisce RAG aggiornata o apprendimento professionale.
+
+TECNICHE CHE NON INSERIREI IN QUESTO PERCORSO DI CONSEGNA
+Pruning strutturale: si può produrre un artefatto di prova rapidamente, ma scelta degli strati e recupero della qualità richiedono verifiche ulteriori.
+Pruning non strutturato: molti zeri non accelerano automaticamente i kernel GGUF densi.
+DPO/RL, distillazione completa, addestramento consapevole della quantizzazione: nessuna fattibilità completa del 27B provata qui in 12 ore.
+IA3, VeRA, prompt tuning e interventi sulle rappresentazioni: meno parametri aggiornati non elimina attivazioni, base e compatibilità dell'esportazione.
+Fusione di modelli/adattatori giuridici generici: senza checkpoint e tokenizer compatibili, provenienza e prove non è una scorciatoia qualificata.
+La prova LoRA resta disponibile come ricerca alternativa, ma non si somma al percorso di quantizzazione entro lo stesso limite.
+
+FONTI PRIMARIE
+[S1] https://github.com/ggml-org/llama.cpp/blob/master/tools/imatrix/README.md
+[S2] https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/quantize.cpp
+[S3] https://github.com/ggml-org/llama.cpp/blob/master/tools/cvector-generator/README.md
+[S4] https://huggingface.co/docs/peft/package_reference/lora
+[S5] https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/tree/main
+[S6] https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/tree/main/BF16
+Guida specifica training: https://unsloth.ai/docs/models/qwen3.8/train (QLoRA standard documentata da 24 GB).
+Evidenze read-only del server e calcoli: docs/training-compressione-2026-11-04/solo-server-12h.json.

@@ -1,0 +1,21 @@
+{
+  "LLM_MODEL": "qwen3.8-27b",
+  "LLM_MODEL_PATH": "/srv/paperagent/models/Qwen3.8-27B-UD-IQ3_XXS.gguf",
+  "LLM_MODEL_SHA256": "c0b7c3038681ed2e3040456c1dd45f9858b6c2290bed172c70388a94874f3eee",
+  "LLM_CTX_SIZE": "131072",
+  "LLM_PARALLEL": "4",
+  "LLM_CACHE_TYPE": "q4_0",
+  "LLM_THREADS": "4",
+  "LLM_CACHE_RAM_MIB": "0",
+  "model_size_bytes": 10934860704,
+  "model_sha256_actual": "c0b7c3038681ed2e3040456c1dd45f9858b6c2290bed172c70388a94874f3eee",
+  "gpu": "NVIDIA GeForce RTX 5060 Ti, 16311 MiB, 615.71.09",
+  "api_sampling": {
+    "temperature": 0.7,
+    "top_p": 0.8,
+    "top_k": 20,
+    "min_p": 0.0
+  },
+  "fixed_seed": null,
+  "api_source": "5a5c09213bb3"
+}

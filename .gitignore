@@ -1,0 +1,47 @@
+# rfc/038: Daylex is one versioned root. Ignored here: what is generated, downloaded, a backup, or too large.
+
+# Sinapsi machine files (its documents are versioned)
+.sinapsi/graph.plasmai
+.sinapsi/.watcher
+.sinapsi/.tree-seen
+.sinapsi/journal
+
+# Backups, archives and run outputs kept on disk only
+paperagent-backup/
+model-bench-archive/
+output/
+diagnostics/backtest/
+paper_agent_server/evals/out/
+# The exporter's staging copy, with its own git (rfc/038 step 2)
+diagnostics/github-source/
+
+# Builds and tool caches
+build/
+dist/
+.dart_tool/
+ephemeral/
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.context-worker/
+
+# Binaries and bundles
+*.zip
+*.dmg
+*.tar
+*.tar.gz
+*.tgz
+*.exe
+*.dll
+*.so
+*.pdb
+*.gguf
+*.sqlite
+*.db
+*.log
+
+# Export job ids of the Normattiva API: not code, not to be shared
+docs/**/*token*.txt

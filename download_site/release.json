@@ -1,0 +1,13 @@
+{
+  "version": "0.1.0",
+  "build": 14,
+  "installerRevision": 2,
+  "minimumVcRuntime": [14, 50, 35719],
+  "channel": "Anteprima",
+  "windows": {
+    "archive": "../paper_agent/dist/daylex-windows-0.1.0-b14.zip",
+    "sha256": "503ea498647eef2e9d9c3087af3990644d7b7dbb83f6f78c91feedb660d86605",
+    "minWindows": "Windows 10 / 11 a 64 bit (Intel o AMD)"
+  },
+  "macos": null
+}

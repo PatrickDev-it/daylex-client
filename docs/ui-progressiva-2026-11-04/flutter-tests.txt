@@ -1,0 +1,814 @@
+00:00 +0: loading C:/Users/Patrick/Downloads/Daylex/paper_agent/test/action_receipts_test.dart
+00:00 +0: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/action_receipts_test.dart: simultaneous deliveries and later retries execute the mutation once
+00:00 +1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/action_receipts_test.dart: reused identity with different arguments is rejected
+00:00 +2: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/action_receipts_test.dart: an interrupted mutation is not blindly executed again
+00:01 +3: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/add_files_test.dart: a dropped folder adds every readable file in it, in name order
+00:01 +4: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/add_files_test.dart: a file the system will not give is reported, and the others are still attached
+00:01 +5: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/add_files_test.dart: files past the room are left out without being read, and the room is shared
+00:01 +6: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/add_files_test.dart: 100 disk documents exceeding the old aggregate limit stay lazy
+00:01 +7: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/agent_client_switch_test.dart: a new access key reaches the next run; the run already going keeps answering with its own key
+00:01 +8: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/agent_client_switch_test.dart: a new access key reaches the next run; the run already going keeps answering with its own key
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:01 +9: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/add_files_test.dart: what was left out is told in one message, one line per reason
+00:01 +10: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/add_files_test.dart: what was left out is told in one message, one line per reason
+00:01 +11: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/add_files_test.dart: what was left out is told in one message, one line per reason
+00:01 +12: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/add_files_test.dart: what was left out is told in one message, one line per reason
+00:01 +13: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/add_files_test.dart: what was left out is told in one message, one line per reason
+00:01 +14: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/add_files_test.dart: what was left out is told in one message, one line per reason
+00:01 +15: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/add_files_test.dart: what was left out is told in one message, one line per reason
+00:01 +16: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/add_files_test.dart: what was left out is told in one message, one line per reason
+00:01 +17: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/add_files_test.dart: what was left out is told in one message, one line per reason
+00:01 +18: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/add_files_test.dart: what was left out is told in one message, one line per reason
+00:02 +19: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/add_files_test.dart: what was left out is told in one message, one line per reason
+00:02 +20: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/agent_units_test.dart: events are handled one at a time, and nothing after a stop
+00:02 +21: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/agent_units_test.dart: a handler that throws ends the run and reports the error, once
+00:02 +22: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/agent_units_test.dart: a streamed reply is one message, finished when closed
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:02 +23: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/agent_units_test.dart: message times strictly increase, and follow what was read back
+00:02 +24: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/agent_units_test.dart: an upload goes uploading then ready, and only a file it added leaves with its chip
+00:02 +25: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/agent_units_test.dart: a saved chat drops what cannot be answered or redrawn after a restart
+00:02 +26: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/agent_units_test.dart: the controller keeps no widget state
+00:02 +27: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/agent_units_test.dart: uploads across chats use at most two slots and cancelled queued files never upload
+00:02 +28: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: (setUpAll)
+00:02 +28: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: one concise activity replaces raw compaction detail and then disappears
+00:02 +29: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: one concise activity replaces raw compaction detail and then disappears
+00:02 +30: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: one concise activity replaces raw compaction detail and then disappears
+00:02 +31: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: one concise activity replaces raw compaction detail and then disappears
+00:02 +32: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: one concise activity replaces raw compaction detail and then disappears
+00:02 +33: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: one concise activity replaces raw compaction detail and then disappears
+00:02 +34: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: one concise activity replaces raw compaction detail and then disappears
+00:02 +35: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: one concise activity replaces raw compaction detail and then disappears
+00:02 +36: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: one concise activity replaces raw compaction detail and then disappears
+00:03 +37: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: one concise activity replaces raw compaction detail and then disappears
+00:03 +38: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: one concise activity replaces raw compaction detail and then disappears
+00:03 +39: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: one concise activity replaces raw compaction detail and then disappears
+00:03 +40: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: one concise activity replaces raw compaction detail and then disappears
+00:03 +41: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: one concise activity replaces raw compaction detail and then disappears
+00:03 +41: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_ui_test.dart: agent controller an edit turn renders a diff, a summary and can be undone
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:03 +41: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: one concise activity replaces raw compaction detail and then disappears
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+AiChatWidget: Has welcome config: false
+AiChatWidget: Has example questions: false (count: 0)
+AiChatWidget: Current message count: 2
+AiChatWidget: Not showing welcome message. Conditions not met.
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:03 +42: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_ui_test.dart: agent controller an edit turn renders a diff, a summary and can be undone
+00:03 +42: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: source limitations persist once alongside observed progress
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:03 +43: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_ui_test.dart: agent controller an edit turn renders a diff, a summary and can be undone
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:03 +44: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: legal conversation stays focused and fits desktop
+00:03 +44: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_ui_test.dart: agent controller deleting a page waits for approval
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:03 +45: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: legal conversation stays focused and fits desktop
+00:03 +45: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_ui_test.dart: agent controller rejecting leaves the document alone
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:03 +46: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: legal conversation stays focused and fits desktop
+00:03 +46: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_ui_test.dart: agent controller an approval nobody answers lapses before the server gives up, and a late yes runs nothing
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:03 +47: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: legal conversation stays focused and fits desktop
+00:03 +47: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_ui_test.dart: agent controller a new chat from the draft gets its own thread
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:03 +47: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: legal conversation stays focused and fits desktop
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+AiChatWidget: Has welcome config: false
+AiChatWidget: Has example questions: false (count: 0)
+AiChatWidget: Current message count: 4
+AiChatWidget: Not showing welcome message. Conditions not met.
+00:03 +48: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_ui_test.dart: agent controller a new chat from the draft gets its own thread
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:03 +49: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: legal conversation stays focused and fits dark
+00:03 +50: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: legal conversation stays focused and fits dark
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+AiChatWidget: Has welcome config: false
+AiChatWidget: Has example questions: false (count: 0)
+AiChatWidget: Current message count: 4
+AiChatWidget: Not showing welcome message. Conditions not met.
+00:03 +51: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: legal conversation stays focused and fits narrow
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+AiChatWidget: Has welcome config: false
+AiChatWidget: Has example questions: false (count: 0)
+AiChatWidget: Current message count: 4
+AiChatWidget: Not showing welcome message. Conditions not met.
+00:04 +52: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: legal conversation stays focused and fits large-text
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+AiChatWidget: Has welcome config: false
+AiChatWidget: Has example questions: false (count: 0)
+AiChatWidget: Current message count: 4
+AiChatWidget: Not showing welcome message. Conditions not met.
+00:04 +53: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: (tearDownAll)
+00:04 +53: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/composer_layout_test.dart: (setUpAll)
+00:04 +53: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/composer_layout_test.dart: document menu opens without overflow at 1480x900
+00:05 +54: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/composer_layout_test.dart: document menu opens without overflow at 900x640
+00:05 +55: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/composer_layout_test.dart: document menu opens without overflow at 640x560
+00:05 +56: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/composer_layout_test.dart: (tearDownAll)
+00:11 +56: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/design_system_test.dart: translations Italian and English have the same keys, none empty
+00:11 +57: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/design_system_test.dart: translations each declared placeholder is used in both languages
+00:11 +58: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/design_system_test.dart: translations every shortcut has a name in both languages
+00:11 +59: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/design_system_test.dart: shortcuts keys are spelled the same everywhere
+00:11 +60: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/design_system_test.dart: shortcuts no key does two things in the same place
+00:11 +61: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/design_system_test.dart: time format relative times in both languages
+00:11 +62: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/design_system_test.dart: time format clock and stamps
+00:11 +63: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/design_system_test.dart: block kinds read back from their wire names
+00:11 +64: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/design_system_test.dart: design tokens radii come from AppTheme (PDF radii aside)
+00:11 +65: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/design_system_test.dart: design tokens font sizes come from the text theme or AppText
+00:11 +66: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/design_system_test.dart: design tokens animations use AppTheme durations; other timers are named constants
+00:11 +67: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/design_system_test.dart: design tokens what the lawyer reads comes from the translations (proper names aside)
+00:11 +68: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/design_system_test.dart: design tokens the accent and the monospace font are read from the theme
+00:11 +69: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/document_review_test.dart: each committed edit starts review even before the next UI frame
+00:12 +70: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/document_review_test.dart: text-only, incomplete and flagged reports cannot authorise export
+00:12 +71: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/document_review_test.dart: confirming a term authorises only that exact document revision
+00:12 +72: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/document_review_test.dart: creation and editing review text before rendering; late old result cannot clear new issues
+00:12 +73: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/document_review_test.dart: findings stay readable at a narrow panel width
+00:12 +74: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/document_review_test.dart: findings stay readable at a narrow panel width
+00:12 +75: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/document_review_test.dart: findings stay readable at a narrow panel width
+00:12 +76: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/document_review_test.dart: findings stay readable at a narrow panel width
+00:12 +77: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/document_review_test.dart: findings stay readable at a narrow panel width
+00:12 +78: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/document_review_test.dart: findings stay readable at a narrow panel width
+00:12 +79: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/document_review_test.dart: findings stay readable at a narrow panel width
+00:12 +80: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/document_review_test.dart: findings stay readable at a narrow panel width
+00:12 +81: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/evidence_ui_test.dart: evidence distinguishes resolvable passage from missing source: false
+00:12 +82: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/evidence_ui_test.dart: evidence distinguishes resolvable passage from missing source: false
+00:12 +83: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/evidence_ui_test.dart: evidence distinguishes resolvable passage from missing source: false
+00:12 +84: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/evidence_ui_test.dart: evidence distinguishes resolvable passage from missing source: false
+00:12 +85: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/evidence_ui_test.dart: evidence distinguishes resolvable passage from missing source: false
+00:12 +86: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/evidence_ui_test.dart: evidence distinguishes resolvable passage from missing source: false
+00:13 +87: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/evidence_ui_test.dart: evidence distinguishes resolvable passage from missing source: false
+00:13 +88: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/evidence_ui_test.dart: evidence distinguishes resolvable passage from missing source: false
+00:13 +89: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/fix_app_test.dart: C2 cards with wrong-typed scalar props tool_call renders with every scalar prop as number
+00:13 +90: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/fix_app_test.dart: C2 cards with wrong-typed scalar props tool_call renders with every scalar prop as number
+00:13 +91: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/fix_app_test.dart: C2 cards with wrong-typed scalar props tool_call renders with every scalar prop as number
+00:13 +92: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/fix_app_test.dart: C2 cards with wrong-typed scalar props tool_call renders with every scalar prop as number
+00:13 +93: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/fix_app_test.dart: C2 cards with wrong-typed scalar props tool_call renders with every scalar prop as number
+00:13 +94: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/fix_app_test.dart: C2 cards with wrong-typed scalar props tool_call renders with every scalar prop as number
+00:13 +95: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/fix_app_test.dart: C2 cards with wrong-typed scalar props tool_call renders with every scalar prop as number
+00:13 +96: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/fix_app_test.dart: C2 cards with wrong-typed scalar props tool_call renders with every scalar prop as text
+00:13 +97: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:13 +98: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:13 +99: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:13 +100: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:13 +101: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:13 +102: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:13 +103: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:14 +103: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/live_agent_test.dart: the real agent edits the demo document end to end
+  Skip: set PAPERAGENT_LIVE=1 and configure the server
+00:14 +103 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:14 +104 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:14 +105 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:14 +106 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:14 +107 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:14 +108 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:14 +109 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:14 +110 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:14 +111 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:14 +112 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:14 +113 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:14 +114 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:14 +115 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:14 +116 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:14 +117 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:14 +118 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:14 +118 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: a new chat, its messages and the open chat survive a restart
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:14 +119 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:14 +120 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:14 +121 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:14 +122 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:14 +123 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:14 +124 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:14 +125 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:14 +126 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:14 +127 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:14 +128 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:14 +129 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/legal_cards_test.dart: the norms card opens an article on its explanation and official text
+00:14 +130 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: a chat's document cards find their version after a restart
+00:14 +131 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: a chat's document cards find their version after a restart
+00:14 +132 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: a chat's document cards find their version after a restart
+00:14 +133 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: a chat's document cards find their version after a restart
+00:14 +134 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: a chat's document cards find their version after a restart
+00:14 +135 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: a chat's document cards find their version after a restart
+00:14 +136 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: a chat's document cards find their version after a restart
+00:14 +137 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: a chat's document cards find their version after a restart
+00:14 +138 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:14 +139 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:14 +140 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:14 +141 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:14 +141 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: a damaged index comes back from the save before, not as a first launch
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:14 +142 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:14 +143 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:14 +143 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: with the index and its copy both lost, the documents and chats are recovered from their files
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:14 +144 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:14 +145 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:14 +145 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: work saved by a newer app is shown but never written over
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:14 +146 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:14 +147 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:14 +147 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: a chat file with messages that are not a list is kept for a human, and the other chats still open
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+PaperAgent: chat 6e7e362c-e902-4fae-b06c-d54b2638e7b8 unreadable: type '_Map<String, dynamic>' is not a subtype of type 'List<dynamic>?' in type cast
+00:14 +148 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:14 +149 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:14 +150 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:15 +150 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: a chat file with a message whose text is not text is kept for a human, and the other chats still open
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+PaperAgent: chat d1cfbaed-b990-47ba-86d8-c325816eddb8 unreadable: type 'int' is not a subtype of type 'String?' in type cast
+00:15 +151 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:15 +152 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:15 +153 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:15 +153 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: a chat file with a turn whose tool count is not a number is kept for a human, and the other chats still open
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+PaperAgent: chat 02ee0456-b55d-4673-996b-4637a02b2f17 unreadable: type 'String' is not a subtype of type 'int?' in type cast
+00:15 +154 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:15 +155 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:15 +155 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: a deleted chat stays deleted
+USER MESSAGE: Reset response tracking for user: user
+00:15 +156 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:15 +156 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: a deleted chat stays deleted
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:15 +157 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:15 +158 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:15 +159 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:15 +160 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:15 +161 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:15 +162 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:15 +163 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:15 +164 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:15 +164 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: an index another program holds at launch is neither set aside nor written over
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+PaperAgent: cannot read workspace.json now: FileSystemException: readInto failed, path = 'C:\Users\Patrick\AppData\Local\Temp\pa_storebe2fb8f0\workspace.json' (OS Error: The process cannot access the file because another process has locked a portion of the file, errno = 33)
+00:15 +165 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:15 +166 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:15 +167 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:15 +168 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:15 +169 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:15 +170 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:15 +171 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:15 +172 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:15 +172 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: a chat another program holds at launch is neither set aside nor written over
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+PaperAgent: cannot read chats/054d3705-d1c5-48af-864c-d8f7b1826894.json now: FileSystemException: readInto failed, path = 'C:\Users\Patrick\AppData\Local\Temp\pa_store13030f3a\chats/054d3705-d1c5-48af-864c-d8f7b1826894.json' (OS Error: The process cannot access the file because another process has locked a portion of the file, errno = 33)
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:15 +173 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:15 +174 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:15 +175 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:15 +176 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:15 +177 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:15 +178 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/message_actions_test.dart: hovering a message shows copy and time; copy puts its text on the clipboard
+00:15 +179 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/progressive_work_test.dart: observed steps update one card before done and stay isolated by conversation
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+00:15 +180 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/progressive_work_test.dart: observed steps update one card before done and stay isolated by conversation
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:15 +181 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/progressive_work_test.dart: observed steps update one card before done and stay isolated by conversation
+00:15 +182 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/progressive_work_test.dart: observed steps update one card before done and stay isolated by conversation
+00:15 +183 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/progressive_work_test.dart: observed steps update one card before done and stay isolated by conversation
+00:15 +184 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: a file that is not text is damage, set aside, not a file held by another program
+00:15 +185 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/pdf_renderer_test.dart: exports 1001 pages without losing the final page
+00:15 +185 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/progressive_work_test.dart: creation and page changes are visible before the final response
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:15 +186 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/pdf_renderer_test.dart: exports 1001 pages without losing the final page
+00:15 +186 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: a chat whose file cannot be deleted still leaves the workspace, and the lawyer is told
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+PaperAgent: could not save: PathAccessException: Cannot delete file, path = 'C:\Users\Patrick\AppData\Local\Temp\pa_store2fbf5fc5\chats/1feb56f8-f359-4834-b6bd-dfd3476d6fdd.json' (OS Error: Access is denied, errno = 5)
+00:15 +187 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/pdf_renderer_test.dart: exports 1001 pages without losing the final page
+00:15 +188 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/pdf_renderer_test.dart: exports 1001 pages without losing the final page
+00:15 +189 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/pdf_renderer_test.dart: exports 1001 pages without losing the final page
+00:15 +190 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/pdf_renderer_test.dart: exports 1001 pages without losing the final page
+00:15 +190 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/progressive_work_test.dart: creation and page changes are visible before the final response
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:15 +191 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/pdf_renderer_test.dart: exports 1001 pages without losing the final page
+00:15 +192 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/pdf_renderer_test.dart: exports 1001 pages without losing the final page
+00:15 +193 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/pdf_renderer_test.dart: exports 1001 pages without losing the final page
+00:15 +193 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/progressive_work_test.dart: cancel closes partial text and progress; late events cannot contaminate a new turn
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+00:15 +194 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/pdf_renderer_test.dart: exports 1001 pages without losing the final page
+00:15 +194 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/progressive_work_test.dart: cancel closes partial text and progress; late events cannot contaminate a new turn
+SCROLLING: After render for isUserMessage=true
+00:15 +195 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/pdf_renderer_test.dart: exports 1001 pages without losing the final page
+00:15 +195 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/progressive_work_test.dart: stream failure leaves progress failed and no active turn
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:15 +196 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/pdf_renderer_test.dart: exports 1001 pages without losing the final page
+00:15 +197 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/pdf_renderer_test.dart: exports 1001 pages without losing the final page
+00:15 +198 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/pdf_renderer_test.dart: exports 1001 pages without losing the final page
+00:15 +199 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/pdf_renderer_test.dart: exports 1001 pages without losing the final page
+00:15 +200 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/pdf_renderer_test.dart: exports 1001 pages without losing the final page
+00:15 +201 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/pdf_renderer_test.dart: exports 1001 pages without losing the final page
+00:15 +202 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/pdf_renderer_test.dart: exports 1001 pages without losing the final page
+00:15 +203 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/pdf_renderer_test.dart: exports 1001 pages without losing the final page
+00:15 +204 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/pdf_renderer_test.dart: exports 1001 pages without losing the final page
+00:15 +205 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/pdf_renderer_test.dart: exports 1001 pages without losing the final page
+00:16 +206 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/prompt_dialog_test.dart: saving returns the text, trimmed, and the dialog closes cleanly
+00:16 +207 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/prompt_dialog_test.dart: saving returns the text, trimmed, and the dialog closes cleanly
+00:16 +208 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/prompt_dialog_test.dart: saving returns the text, trimmed, and the dialog closes cleanly
+00:16 +209 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/prompt_dialog_test.dart: cancelling returns null
+00:16 +210 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/prompt_dialog_test.dart: submitting only spaces returns null
+00:17 +211 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/protocol_test.dart: every card the server sends has a builder
+00:17 +212 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/protocol_test.dart: the app sends its protocol version and shows a refusal
+00:17 +213 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/protocol_test.dart: evidence audit survives HTTP parsing before completion
+00:17 +214 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/protocol_test.dart: a run that ends with done is a success
+00:17 +215 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/protocol_test.dart: a stream cut short before done is a failure, not a finished reply
+00:17 +216 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/protocol_test.dart: a line the app cannot read ends the run with a failure
+00:17 +217 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/protocol_test.dart: a client closed mid-run (a new access key) lets that run finish, tool results included
+00:17 +218 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/refactor_app_domain_test.dart: attachment types the case file reads these types, in this order
+00:17 +219 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/refactor_app_domain_test.dart: attachment types every readable type has a mime type, the rest are octet-stream
+00:17 +220 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/refactor_app_domain_test.dart: a document keeps at least one page deleting the last page says so
+00:17 +221 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/refactor_app_domain_test.dart: a document keeps at least one page creating a document without pages says so
+00:17 +222 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/refactor_app_domain_test.dart: a document keeps at least one page the sentence is written once
+00:17 +223 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/refactor_app_domain_test.dart: what a tool call reports to the server an answer carries the page and the data only when it has them
+00:17 +224 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/refactor_app_domain_test.dart: names shared with the server and the UI every tool of the registry has a name and a handler, and no other does
+00:17 +225 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/refactor_app_domain_test.dart: names shared with the server and the UI an unknown tool is told so once a document is open
+00:17 +226 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/refactor_app_domain_test.dart: names shared with the server and the UI log kinds and card states keep their strings
+00:17 +227 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/refactor_app_domain_test.dart: names shared with the server and the UI the attachments line and the streaming flag keep their wire form
+00:17 +228 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/refactor_app_domain_test.dart: templates a template announces the pages and the accent it builds
+00:17 +229 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/refactor_app_domain_test.dart: one definition the save delay is written once
+00:17 +230 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/refactor_app_ui_test.dart: card props: maps skip what is not a map, text is trimmed with a fallback
+00:17 +231 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/refactor_app_ui_test.dart: the card prop readers, the card expansion and the copy feedback have one definition each
+00:17 +232 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/refactor_app_ui_test.dart: code backgrounds are defined by both theme variants, never by a card
+00:17 +233 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/refactor_app_ui_test.dart: a card with a malformed prop skips it instead of crashing progress
+00:18 +234 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/refactor_app_ui_test.dart: a card with a malformed prop skips it instead of crashing progress
+00:18 +235 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/refactor_app_ui_test.dart: a card with a malformed prop skips it instead of crashing progress
+00:18 +236 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/refactor_app_ui_test.dart: a card with a malformed prop skips it instead of crashing progress
+00:18 +237 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/refactor_app_ui_test.dart: a card with a malformed prop skips it instead of crashing progress
+00:18 +238 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/refactor_app_ui_test.dart: a card with a malformed prop skips it instead of crashing matrix
+00:18 +239 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/refactor_app_ui_test.dart: a card with a malformed prop skips it instead of crashing norms
+00:18 +240 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/refactor_app_ui_test.dart: a card with a malformed prop skips it instead of crashing case analysis
+00:18 +241 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/refactor_app_ui_test.dart: a card with a malformed prop skips it instead of crashing change summary
+00:18 +242 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/refactor_app_ui_test.dart: a card with a malformed prop skips it instead of crashing change summary
+00:18 +243 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/refactor_app_ui_test.dart: a card with a malformed prop skips it instead of crashing change summary
+00:18 +244 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/sandbox_migration_test.dart: replaces a copy that was cut short
+00:18 +245 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/refactor_app_ui_test.dart: a card with a malformed prop skips it instead of crashing chart
+00:18 +246 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/sandbox_migration_test.dart: does nothing elsewhere than macOS
+00:18 +247 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/server_config_test.dart: bearer key cannot be sent to a remote HTTP endpoint
+00:18 +248 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/server_config_test.dart: resetting a saved address retains the access key
+00:18 +249 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +250 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +251 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +252 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +253 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +254 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +255 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +256 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +257 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +258 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +259 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +260 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +261 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +262 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +263 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +264 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +265 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +266 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +267 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +268 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +269 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +270 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +271 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +272 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +273 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +274 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +275 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +276 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +277 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +278 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +279 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +280 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +281 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +282 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +283 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +284 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +285 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean no document of the project is attached unless the lawyer picks one
+00:19 +286 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/source_navigation_test.dart: whole-document links do not claim a physical citation page
+00:20 +286 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/tool_runner_test.dart: manual edits after admission stop an obsolete mutation
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:20 +287 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/synced_text_field_test.dart: text typed just before the field goes away is committed, not dropped
+00:20 +288 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/synced_text_field_test.dart: text typed just before the field goes away is committed, not dropped
+00:20 +289 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/synced_text_field_test.dart: text typed just before the field goes away is committed, not dropped
+00:20 +290 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/synced_text_field_test.dart: text typed just before the field goes away is committed, not dropped
+00:20 +291 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/synced_text_field_test.dart: text typed just before the field goes away is committed, not dropped
+00:20 +291 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/session_isolation_test.dart: a new chat starts clean what a new chat sends carries no document and no turn of another chat
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:20 +292 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/synced_text_field_test.dart: text typed just before the field goes away is committed, not dropped
+00:20 +293 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/source_navigation_test.dart: legacy chat citation opens the correct right panel page; repeat click reuses the source tab
+00:20 +294 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/source_navigation_test.dart: legacy chat citation opens the correct right panel page; repeat click reuses the source tab
+00:20 +295 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/source_navigation_test.dart: legacy chat citation opens the correct right panel page; repeat click reuses the source tab
+00:20 +296 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/source_navigation_test.dart: legacy chat citation opens the correct right panel page; repeat click reuses the source tab
+00:20 +297 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/source_navigation_test.dart: legacy chat citation opens the correct right panel page; repeat click reuses the source tab
+00:20 +298 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/source_navigation_test.dart: legacy chat citation opens the correct right panel page; repeat click reuses the source tab
+00:20 +299 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/source_navigation_test.dart: legacy chat citation opens the correct right panel page; repeat click reuses the source tab
+00:20 +300 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/source_navigation_test.dart: legacy chat citation opens the correct right panel page; repeat click reuses the source tab
+00:20 +301 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/source_navigation_test.dart: legacy chat citation opens the correct right panel page; repeat click reuses the source tab
+00:20 +302 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/source_navigation_test.dart: legacy chat citation opens the correct right panel page; repeat click reuses the source tab
+00:20 +303 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/source_navigation_test.dart: legacy chat citation opens the correct right panel page; repeat click reuses the source tab
+00:20 +304 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/source_navigation_test.dart: legacy chat citation opens the correct right panel page; repeat click reuses the source tab
+00:20 +305 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/source_navigation_test.dart: legacy chat citation opens the correct right panel page; repeat click reuses the source tab
+00:20 +306 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/source_navigation_test.dart: legacy chat citation opens the correct right panel page; repeat click reuses the source tab
+00:20 +307 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/source_navigation_test.dart: legacy chat citation opens the correct right panel page; repeat click reuses the source tab
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+AiChatWidget: Has welcome config: false
+AiChatWidget: Has example questions: false (count: 0)
+AiChatWidget: Current message count: 1
+AiChatWidget: Not showing welcome message. Conditions not met.
+00:20 +308 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/web_reference_test.dart: web references keep readable layouts across themes and text sizes
+00:20 +309 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/web_reference_test.dart: web references keep readable layouts across themes and text sizes
+00:20 +310 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/web_reference_test.dart: web references keep readable layouts across themes and text sizes
+00:20 +311 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/web_reference_test.dart: web references keep readable layouts across themes and text sizes
+00:20 +312 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/web_reference_test.dart: web references keep readable layouts across themes and text sizes
+00:20 +313 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/web_reference_test.dart: web references keep readable layouts across themes and text sizes
+00:20 +314 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/web_reference_test.dart: web references keep readable layouts across themes and text sizes
+00:20 +315 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/web_reference_test.dart: web references keep readable layouts across themes and text sizes
+00:20 +316 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/web_reference_test.dart: web references keep readable layouts across themes and text sizes
+00:20 +317 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/web_reference_test.dart: web references keep readable layouts across themes and text sizes
+00:20 +318 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/web_reference_test.dart: web references keep readable layouts across themes and text sizes
+00:20 +319 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/web_reference_test.dart: web references keep readable layouts across themes and text sizes
+00:20 +320 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/web_reference_test.dart: web references keep readable layouts across themes and text sizes
+00:20 +321 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/web_reference_test.dart: web references keep readable layouts across themes and text sizes
+00:21 +322 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/web_reference_test.dart: web references keep readable layouts across themes and text sizes
+00:21 +323 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/web_reference_test.dart: web references keep readable layouts across themes and text sizes
+00:21 +324 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/web_reference_test.dart: web references keep readable layouts across themes and text sizes
+00:21 +325 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/web_reference_test.dart: web references open by click and keyboard, unsafe links stay text
+00:21 +326 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/web_reference_test.dart: failed browser launch gives feedback; legal cards share the guard
+00:21 +327 ~1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/web_reference_test.dart: (tearDownAll)
+00:21 +327 ~1: All tests passed!

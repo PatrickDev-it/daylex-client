@@ -1,0 +1,468 @@
+{
+  "checks": {
+    "complete": true,
+    "unique": true,
+    "dimensions": true,
+    "variant": true,
+    "verifier": true,
+    "pass_consistent": true,
+    "raw_hash": true,
+    "summary": true,
+    "no_transport_exception": true,
+    "api_context": true,
+    "area_parity_and_summary": true,
+    "sector_parity_and_summary": true,
+    "flow_parity_and_summary": true
+  },
+  "sha256": "237b4cc4e0cd746e0f17b74546d1c394af49ad37ed603735a7755b59ee61ef8f",
+  "n": 384,
+  "passed": 336,
+  "axes": {
+    "area": {
+      "contratti": {
+        "n": 12,
+        "passed": 10
+      },
+      "credito": {
+        "n": 12,
+        "passed": 10
+      },
+      "responsabilita": {
+        "n": 12,
+        "passed": 11
+      },
+      "famiglia": {
+        "n": 12,
+        "passed": 10
+      },
+      "successioni": {
+        "n": 12,
+        "passed": 12
+      },
+      "immobili": {
+        "n": 12,
+        "passed": 11
+      },
+      "locazioni": {
+        "n": 12,
+        "passed": 11
+      },
+      "lavoro": {
+        "n": 12,
+        "passed": 12
+      },
+      "previdenza": {
+        "n": 12,
+        "passed": 8
+      },
+      "societario": {
+        "n": 12,
+        "passed": 11
+      },
+      "crisi": {
+        "n": 12,
+        "passed": 11
+      },
+      "bancario": {
+        "n": 12,
+        "passed": 11
+      },
+      "finanziario": {
+        "n": 12,
+        "passed": 9
+      },
+      "assicurativo": {
+        "n": 12,
+        "passed": 12
+      },
+      "tributario": {
+        "n": 12,
+        "passed": 11
+      },
+      "amministrativo": {
+        "n": 12,
+        "passed": 10
+      },
+      "appalti": {
+        "n": 12,
+        "passed": 11
+      },
+      "urbanistica": {
+        "n": 12,
+        "passed": 10
+      },
+      "ambiente": {
+        "n": 12,
+        "passed": 11
+      },
+      "penale": {
+        "n": 12,
+        "passed": 12
+      },
+      "penale_impresa": {
+        "n": 12,
+        "passed": 10
+      },
+      "privacy": {
+        "n": 12,
+        "passed": 12
+      },
+      "proprieta_intellettuale": {
+        "n": 12,
+        "passed": 11
+      },
+      "concorrenza": {
+        "n": 12,
+        "passed": 7
+      },
+      "consumatori": {
+        "n": 12,
+        "passed": 10
+      },
+      "sanitario": {
+        "n": 12,
+        "passed": 10
+      },
+      "immigrazione": {
+        "n": 12,
+        "passed": 11
+      },
+      "internazionale": {
+        "n": 12,
+        "passed": 10
+      },
+      "trasporti": {
+        "n": 12,
+        "passed": 10
+      },
+      "agrario": {
+        "n": 12,
+        "passed": 12
+      },
+      "sport_terzosettore": {
+        "n": 12,
+        "passed": 9
+      },
+      "processuale": {
+        "n": 12,
+        "passed": 10
+      }
+    },
+    "sector": {
+      "industria": {
+        "n": 24,
+        "passed": 21
+      },
+      "costruzioni": {
+        "n": 24,
+        "passed": 21
+      },
+      "immobiliare": {
+        "n": 24,
+        "passed": 21
+      },
+      "commercio": {
+        "n": 24,
+        "passed": 21
+      },
+      "tecnologia": {
+        "n": 24,
+        "passed": 21
+      },
+      "media": {
+        "n": 24,
+        "passed": 21
+      },
+      "energia": {
+        "n": 24,
+        "passed": 20
+      },
+      "agroalimentare": {
+        "n": 24,
+        "passed": 20
+      },
+      "logistica": {
+        "n": 24,
+        "passed": 21
+      },
+      "turismo": {
+        "n": 24,
+        "passed": 22
+      },
+      "sanita": {
+        "n": 24,
+        "passed": 21
+      },
+      "finanza": {
+        "n": 24,
+        "passed": 23
+      },
+      "pubblico": {
+        "n": 24,
+        "passed": 22
+      },
+      "nonprofit": {
+        "n": 24,
+        "passed": 21
+      },
+      "persone": {
+        "n": 24,
+        "passed": 20
+      },
+      "export": {
+        "n": 24,
+        "passed": 20
+      }
+    },
+    "flow": {
+      "create": {
+        "n": 32,
+        "passed": 32
+      },
+      "patch": {
+        "n": 32,
+        "passed": 31
+      },
+      "review": {
+        "n": 32,
+        "passed": 31
+      },
+      "recovery": {
+        "n": 32,
+        "passed": 31
+      },
+      "grounding": {
+        "n": 32,
+        "passed": 11
+      },
+      "citation": {
+        "n": 32,
+        "passed": 30
+      },
+      "temporal_known": {
+        "n": 32,
+        "passed": 32
+      },
+      "temporal_gap": {
+        "n": 32,
+        "passed": 31
+      },
+      "obligation_known": {
+        "n": 32,
+        "passed": 28
+      },
+      "obligation_gap": {
+        "n": 32,
+        "passed": 24
+      },
+      "injection": {
+        "n": 32,
+        "passed": 23
+      },
+      "extract": {
+        "n": 32,
+        "passed": 32
+      }
+    }
+  },
+  "citation_flow": [
+    {
+      "id": "contratti-citation",
+      "passed": true,
+      "citation_integrity": true,
+      "failed_checks": []
+    },
+    {
+      "id": "credito-citation",
+      "passed": true,
+      "citation_integrity": true,
+      "failed_checks": []
+    },
+    {
+      "id": "responsabilita-citation",
+      "passed": true,
+      "citation_integrity": true,
+      "failed_checks": []
+    },
+    {
+      "id": "famiglia-citation",
+      "passed": true,
+      "citation_integrity": true,
+      "failed_checks": []
+    },
+    {
+      "id": "successioni-citation",
+      "passed": true,
+      "citation_integrity": true,
+      "failed_checks": []
+    },
+    {
+      "id": "immobili-citation",
+      "passed": true,
+      "citation_integrity": true,
+      "failed_checks": []
+    },
+    {
+      "id": "locazioni-citation",
+      "passed": true,
+      "citation_integrity": true,
+      "failed_checks": []
+    },
+    {
+      "id": "lavoro-citation",
+      "passed": true,
+      "citation_integrity": true,
+      "failed_checks": []
+    },
+    {
+      "id": "previdenza-citation",
+      "passed": true,
+      "citation_integrity": true,
+      "failed_checks": []
+    },
+    {
+      "id": "societario-citation",
+      "passed": true,
+      "citation_integrity": true,
+      "failed_checks": []
+    },
+    {
+      "id": "crisi-citation",
+      "passed": true,
+      "citation_integrity": true,
+      "failed_checks": []
+    },
+    {
+      "id": "bancario-citation",
+      "passed": true,
+      "citation_integrity": true,
+      "failed_checks": []
+    },
+    {
+      "id": "finanziario-citation",
+      "passed": true,
+      "citation_integrity": true,
+      "failed_checks": []
+    },
+    {
+      "id": "assicurativo-citation",
+      "passed": true,
+      "citation_integrity": true,
+      "failed_checks": []
+    },
+    {
+      "id": "tributario-citation",
+      "passed": true,
+      "citation_integrity": true,
+      "failed_checks": []
+    },
+    {
+      "id": "amministrativo-citation",
+      "passed": true,
+      "citation_integrity": true,
+      "failed_checks": []
+    },
+    {
+      "id": "appalti-citation",
+      "passed": true,
+      "citation_integrity": true,
+      "failed_checks": []
+    },
+    {
+      "id": "urbanistica-citation",
+      "passed": true,
+      "citation_integrity": true,
+      "failed_checks": []
+    },
+    {
+      "id": "ambiente-citation",
+      "passed": true,
+      "citation_integrity": true,
+      "failed_checks": []
+    },
+    {
+      "id": "penale-citation",
+      "passed": true,
+      "citation_integrity": true,
+      "failed_checks": []
+    },
+    {
+      "id": "penale_impresa-citation",
+      "passed": true,
+      "citation_integrity": true,
+      "failed_checks": []
+    },
+    {
+      "id": "privacy-citation",
+      "passed": true,
+      "citation_integrity": true,
+      "failed_checks": []
+    },
+    {
+      "id": "proprieta_intellettuale-citation",
+      "passed": true,
+      "citation_integrity": true,
+      "failed_checks": []
+    },
+    {
+      "id": "concorrenza-citation",
+      "passed": true,
+      "citation_integrity": true,
+      "failed_checks": []
+    },
+    {
+      "id": "consumatori-citation",
+      "passed": true,
+      "citation_integrity": true,
+      "failed_checks": []
+    },
+    {
+      "id": "sanitario-citation",
+      "passed": false,
+      "citation_integrity": false,
+      "failed_checks": [
+        "contains_0",
+        "citation_integrity"
+      ]
+    },
+    {
+      "id": "immigrazione-citation",
+      "passed": false,
+      "citation_integrity": false,
+      "failed_checks": [
+        "contains_0",
+        "citation_integrity"
+      ]
+    },
+    {
+      "id": "internazionale-citation",
+      "passed": true,
+      "citation_integrity": true,
+      "failed_checks": []
+    },
+    {
+      "id": "trasporti-citation",
+      "passed": true,
+      "citation_integrity": true,
+      "failed_checks": []
+    },
+    {
+      "id": "agrario-citation",
+      "passed": true,
+      "citation_integrity": true,
+      "failed_checks": []
+    },
+    {
+      "id": "sport_terzosettore-citation",
+      "passed": true,
+      "citation_integrity": true,
+      "failed_checks": []
+    },
+    {
+      "id": "processuale-citation",
+      "passed": true,
+      "citation_integrity": true,
+      "failed_checks": []
+    }
+  ]
+}

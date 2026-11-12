@@ -1,0 +1,268 @@
+00:00 +0: loading C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart
+00:00 +0: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: (setUpAll)
+00:00 +0: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: one concise activity replaces raw compaction detail and then disappears
+00:00 +0: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: a new chat, its messages and the open chat survive a restart
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:00 +1: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: one concise activity replaces raw compaction detail and then disappears
+00:00 +2: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: one concise activity replaces raw compaction detail and then disappears
+00:00 +2: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: a damaged index comes back from the save before, not as a first launch
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:00 +3: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: one concise activity replaces raw compaction detail and then disappears
+00:00 +3: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: with the index and its copy both lost, the documents and chats are recovered from their files
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:00 +4: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: one concise activity replaces raw compaction detail and then disappears
+00:00 +4: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: work saved by a newer app is shown but never written over
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:00 +5: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: one concise activity replaces raw compaction detail and then disappears
+00:00 +5: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: a chat file with messages that are not a list is kept for a human, and the other chats still open
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+PaperAgent: chat 3404d160-8907-47ee-b8de-4fc8eaf75825 unreadable: type '_Map<String, dynamic>' is not a subtype of type 'List<dynamic>?' in type cast
+00:00 +6: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: one concise activity replaces raw compaction detail and then disappears
+00:00 +6: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: a chat file with a message whose text is not text is kept for a human, and the other chats still open
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+PaperAgent: chat d475faca-3746-4450-961b-cf21d6bda5d8 unreadable: type 'int' is not a subtype of type 'String?' in type cast
+00:00 +7: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: one concise activity replaces raw compaction detail and then disappears
+00:00 +7: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: a chat file with a turn whose tool count is not a number is kept for a human, and the other chats still open
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+PaperAgent: chat b375a4f8-eff9-4c98-91a2-cdbb420f1852 unreadable: type 'String' is not a subtype of type 'int?' in type cast
+00:00 +8: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: one concise activity replaces raw compaction detail and then disappears
+00:00 +8: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: a deleted chat stays deleted
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:00 +9: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: one concise activity replaces raw compaction detail and then disappears
+00:00 +9: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: an index another program holds at launch is neither set aside nor written over
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+PaperAgent: cannot read workspace.json now: FileSystemException: readInto failed, path = 'C:\Users\Patrick\AppData\Local\Temp\pa_storec28e2223\workspace.json' (OS Error: The process cannot access the file because another process has locked a portion of the file, errno = 33)
+00:00 +10: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: one concise activity replaces raw compaction detail and then disappears
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+AiChatWidget: Has welcome config: false
+AiChatWidget: Has example questions: false (count: 0)
+AiChatWidget: Current message count: 2
+AiChatWidget: Not showing welcome message. Conditions not met.
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:01 +11: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: a chat another program holds at launch is neither set aside nor written over
+00:01 +11: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: source limitations persist once alongside observed progress
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:01 +12: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: a chat another program holds at launch is neither set aside nor written over
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+PaperAgent: cannot read chats/c51f23c9-3f2a-4bad-a32d-ac4636727778.json now: FileSystemException: readInto failed, path = 'C:\Users\Patrick\AppData\Local\Temp\pa_store30d3cc98\chats/c51f23c9-3f2a-4bad-a32d-ac4636727778.json' (OS Error: The process cannot access the file because another process has locked a portion of the file, errno = 33)
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+00:01 +13: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: legal conversation stays focused and fits desktop
+00:01 +14: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: legal conversation stays focused and fits desktop
+00:01 +14: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/local_store_test.dart: a chat whose file cannot be deleted still leaves the workspace, and the lawyer is told
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+PaperAgent: could not save: PathAccessException: Cannot delete file, path = 'C:\Users\Patrick\AppData\Local\Temp\pa_store667036be\chats/7cc01b74-cdb6-4172-bce7-b49e3fde05ba.json' (OS Error: Access is denied, errno = 5)
+00:01 +15: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: legal conversation stays focused and fits desktop
+USER MESSAGE: Reset response tracking for user: user
+00:01 +16: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: legal conversation stays focused and fits desktop
+00:01 +17: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: legal conversation stays focused and fits desktop
+00:01 +18: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: legal conversation stays focused and fits desktop
+00:01 +19: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: legal conversation stays focused and fits desktop
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+AiChatWidget: Has welcome config: false
+AiChatWidget: Has example questions: false (count: 0)
+AiChatWidget: Current message count: 7
+AiChatWidget: Not showing welcome message. Conditions not met.
+00:01 +20: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: legal conversation stays focused and fits dark
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+AiChatWidget: Has welcome config: false
+AiChatWidget: Has example questions: false (count: 0)
+AiChatWidget: Current message count: 7
+AiChatWidget: Not showing welcome message. Conditions not met.
+00:01 +21: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: legal conversation stays focused and fits narrow
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+AiChatWidget: Has welcome config: false
+AiChatWidget: Has example questions: false (count: 0)
+AiChatWidget: Current message count: 7
+AiChatWidget: Not showing welcome message. Conditions not met.
+00:01 +22: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: legal conversation stays focused and fits large-text
+USER MESSAGE: Reset response tracking for user: user
+MESSAGE TYPE: userId=user, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+USER MESSAGE: Reset response tracking for user: agent
+MESSAGE TYPE: userId=agent, isUserMessage=true
+SCROLL DECISION: User message - will scroll
+SCROLLING: After render for isUserMessage=true
+AiChatWidget: Has welcome config: false
+AiChatWidget: Has example questions: false (count: 0)
+AiChatWidget: Current message count: 7
+AiChatWidget: Not showing welcome message. Conditions not met.
+00:01 +23: C:/Users/Patrick/Downloads/Daylex/paper_agent/test/chat_presentation_test.dart: (tearDownAll)
+00:01 +23: All tests passed!

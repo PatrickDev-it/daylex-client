@@ -1,0 +1,63 @@
+{
+  "collected_at": "2026-11-04T16:43:20.903555+00:00",
+  "health": {
+    "ok": true,
+    "model": "qwen3.8-27b",
+    "version": "0.1.0",
+    "source": "f772a08e4056",
+    "llmBuild": "b1-7fe450e",
+    "ctxPerSlot": 32768,
+    "protocolVersion": 1,
+    "inFlightRequests": 0,
+    "activeRuns": 0,
+    "generating": 0,
+    "queued": 0,
+    "slots": 4,
+    "legalSources": true,
+    "legalBuiltAt": "2026-11-04T15:17:29+00:00",
+    "languageBias": 106251,
+    "intentGate": "enforce",
+    "webSearch": "duckduckgo",
+    "documentReviewConfigured": true,
+    "intentModel": "qwen3.8-27b",
+    "intentIsolated": false,
+    "readingWorkflow": true
+  },
+  "services": {
+    "paperagent-api": {
+      "ActiveState": "active",
+      "SubState": "running",
+      "MemoryCurrent": "182886400",
+      "TasksCurrent": "5",
+      "CPUQuotaPerSecUSec": "infinity",
+      "MemoryMax": "8589934592",
+      "User": "paperagent-api"
+    },
+    "paperagent-retrieval": {
+      "ActiveState": "active",
+      "SubState": "running",
+      "MemoryCurrent": "1272541184",
+      "TasksCurrent": "8",
+      "CPUQuotaPerSecUSec": "4s",
+      "MemoryMax": "3221225472",
+      "User": "paperagent-api"
+    },
+    "paperagent-llm": {
+      "ActiveState": "active",
+      "SubState": "running",
+      "MemoryCurrent": "3682385920",
+      "TasksCurrent": "32",
+      "CPUQuotaPerSecUSec": "infinity",
+      "MemoryMax": "17179869184",
+      "User": "paperagent-llm"
+    }
+  },
+  "gpu_idle_snapshot": "NVIDIA GeForce RTX 5060 Ti, 16311, 13690, 0",
+  "corpus_counts": {
+    "acts": 122,
+    "articles": 21064,
+    "rulings": 5099,
+    "legal_versions": 23
+  },
+  "corpus_sha256": "58e8d8ee10297619f5077dd5399e86566f7378de105787ad06adbd2fede8fa3b"
+}

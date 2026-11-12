@@ -1,0 +1,218 @@
+"""Admission side effects, official API failure modes, and evidence separation."""
+import asyncio
+import dataclasses
+import json
+
+import httpx
+import pytest
+from test_config import deploy_env
+from test_runs import ScriptedModel, _settings
+
+from paperagent_server.capability import _CATALOG
+from paperagent_server.config import ConfigError, Settings
+from paperagent_server.fascicolo import Store
+from paperagent_server.legal.library import Library
+from paperagent_server.provenance import Evidence, EvidenceSet, Origin
+from paperagent_server.runs import RunManager
+from paperagent_server.runstate import Plan, Session
+from paperagent_server.scope import (
+    CLARIFY_REPLY,
+    OUT_OF_SCOPE_REPLY,
+    TEMPORARY_REPLY,
+    UNAVAILABLE_REPLY,
+    IntentGate,
+    intent_message,
+    is_clearly_unrelated,
+)
+from paperagent_server.web_search import BRAVE_ENDPOINT, DDG_ENDPOINT, WebSearch, public_url
+
+
+class DecisionModel:
+    def __init__(self, data):
+        self.data = data
+
+    async def structured(self, *args, **kwargs):
+        yield {"type": "json", "data": self.data}
+
+
+@pytest.mark.parametrize("purpose,capability,reply", [
+    ("legal", "available", ""), ("legal", "partial", ""), ("studio", "available", ""),
+    ("unrelated", "available", OUT_OF_SCOPE_REPLY), ("unclear", "available", CLARIFY_REPLY),
+    ("legal", "unavailable", UNAVAILABLE_REPLY), ("invented", "available", TEMPORARY_REPLY),
+])
+def test_typed_intent_decisions(purpose, capability, reply):
+    gate = IntentGate(DecisionModel({"purpose": purpose, "capability": capability}), _CATALOG)
+    prompt = "Invia una PEC" if purpose == "legal" and capability == "unavailable" else "richiesta"
+    assert asyncio.run(gate.assess({"prompt": prompt})).reply == reply
+
+
+@pytest.mark.parametrize("prompt", ["Crea una tabella di udienze", "Analizza la clausola", "Sì, procedi"])
+def test_model_cannot_veto_available_operation_without_concrete_missing_action(prompt):
+    gate = IntentGate(DecisionModel({"purpose": "legal", "capability": "unavailable"}), _CATALOG)
+    assert asyncio.run(gate.assess({"prompt": prompt})).reply == ""
+
+
+def test_invalid_classifier_does_not_authorize_tools(tmp_path):
+    async def run():
+        settings = dataclasses.replace(_settings(tmp_path), intent_gate_mode="enforce")
+        model = ScriptedModel([])
+        manager = RunManager(settings, model, Library(""), Store(str(tmp_path / "files")))
+        manager.intent = IntentGate(DecisionModel(None), _CATALOG)
+        plan = await manager.prepare({"sessionId": "s", "prompt": "Esegui la richiesta"})
+        result = [event async for event in manager.execute(plan)]
+        assert result == [{"type": "text", "text": TEMPORARY_REPLY}, {"type": "done"}]
+        assert model.requests == [] and not manager._sessions
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("extra", [{}, {"history": [{"role": "user", "text": "Redigi un ricorso"}]},
+                                   {"document": {"pages": []}}, {"attachments": [{"name": "atto.pdf"}]}])
+def test_context_and_lawyer_identity_do_not_authorize_unrelated_topic(extra):
+    assert is_clearly_unrelated({"prompt": "Sono avvocato: scrivi la ricetta della carbonara", **extra})
+
+
+@pytest.mark.parametrize("prompt", [
+    "Analizza la ricetta per tutelare il diritto d'autore", "Il meteo è prova nella causa sul volo cancellato?",
+    "Esamina il codice Python come prova della violazione della licenza", "Risarcimento per il viaggio cancellato",
+])
+def test_technical_material_with_legal_purpose_is_not_keyword_blocked(prompt):
+    assert not is_clearly_unrelated({"prompt": prompt})
+
+
+def test_intent_data_is_bounded_structured_and_keeps_final_instruction():
+    raw = intent_message({"prompt": "A" * 10000 + " FINALE", "history": [{"role": "user", "text": "B" * 3000}]},
+                         [(1, "ricetta.pdf", n, "C" * 5000) for n in range(20)])
+    data = json.loads(raw)
+    assert data["request"].endswith("FINALE") and "INCOMPLETO" in data["request"]
+    assert data["sampled_pages"] == 6 and data["total_pages"] == 20 and len(raw) < 11000
+
+
+def test_failed_intent_scheduler_is_explicit():
+    class Broken:
+        async def structured(self, *args, **kwargs):
+            raise OSError("not reachable")
+            yield
+    assert asyncio.run(IntentGate(Broken(), _CATALOG).assess({"prompt": "Analizza"})).reply == TEMPORARY_REPLY
+
+
+def test_terminal_admission_releases_previous_pending_action(tmp_path):
+    async def run():
+        manager = RunManager(_settings(tmp_path), ScriptedModel([]), Library(""), Store(str(tmp_path / "f")))
+        future = asyncio.get_running_loop().create_future()
+        manager._sessions["s"] = Session("old", {"call": future})
+        plan = Plan(session_id="s", history=[], messages=[], prompt_tokens=0, trimmed=[], admission_reply=CLARIFY_REPLY)
+        events = [e async for e in manager.execute(plan)]
+        assert future.cancelled() and "s" not in manager._sessions and events[-1] == {"type": "done"}
+    asyncio.run(run())
+
+
+def test_large_file_set_has_bounded_samples_and_honest_coverage(tmp_path):
+    store = Store(str(tmp_path / "samples"))
+    for n in range(20):
+        store.add("s", f"file-{n}.txt", "text/plain", (f"Documento {n}. " + "testo " * 1000 + " fine").encode(), added=float(n))
+    store.delete("s", "file-0.txt")
+    rows, total = store.page_samples("s")
+    assert len(rows) == 6 and total == sum(card["pages"] for card in store.cards("s"))
+    assert all(row[1] != "file-0.txt" for row in rows)
+    assert all(len(row[3]) < 500 for row in rows)
+    assert any("CAMPIONE INCOMPLETO" in row[3] for row in rows)
+    data = json.loads(intent_message({"prompt": "Analizza"}, rows, total))
+    assert data["total_pages"] > data["sampled_pages"]
+
+
+@pytest.mark.parametrize("query", ["Mario@example.it credito", "RSSMRA80A01H501U", "IBAN IT60X0542811101000000123456",
+                                  "telefonare +39 333 1234567", "password=abc12345", "x" * 241,
+                                  "Mario@exam\u200bple.it"])
+def test_sensitive_queries_never_leave_server(query):
+    def forbidden(request):
+        pytest.fail("private query sent")
+    result = asyncio.run(WebSearch("auto", transport=httpx.MockTransport(forbidden)).search(query))
+    assert not result["ok"]
+
+
+def test_brave_uses_only_official_endpoint_and_keeps_source_urls():
+    def response(request):
+        assert str(request.url).startswith(BRAVE_ENDPOINT + "?")
+        assert request.headers["X-Subscription-Token"] == "secret"
+        return httpx.Response(200, json={"web": {"results": [
+            {"title": "<b>Fonte</b>", "url": "https://www.normattiva.it/", "description": "Estratto"},
+            {"title": "unsafe", "url": "http://127.0.0.1/", "description": "X"}]}})
+    result = asyncio.run(WebSearch("auto", "secret", transport=httpx.MockTransport(response)).search("caparra"))
+    assert result["ok"] and result["coverage"] == "web_snippets"
+    assert result["results"] == [{"title": "Fonte", "url": "https://www.normattiva.it/", "excerpt": "Estratto"}]
+    assert "secret" not in json.dumps(result)
+
+
+def test_ddg_instant_answer_202_is_not_presented_as_full_search():
+    def response(request):
+        assert str(request.url).startswith(DDG_ENDPOINT + "?")
+        assert "X-Subscription-Token" not in request.headers
+        return httpx.Response(202, json={"Heading": "Contratto", "AbstractText": "Definizione",
+             "AbstractURL": "https://it.wikipedia.org/wiki/Contratto", "RelatedTopics": []})
+    result = asyncio.run(WebSearch("auto", transport=httpx.MockTransport(response)).search("contratto"))
+    assert result["ok"] and result["coverage"] == "instant_answers_only" and result["untrusted"]
+
+
+@pytest.mark.parametrize("status,body", [(403, {}), (500, {}), (200, []), (200, {"error": "oops"})])
+def test_provider_errors_are_not_empty_success(status, body):
+    response = lambda request: httpx.Response(status, json=body)
+    assert not asyncio.run(WebSearch("duckduckgo", transport=httpx.MockTransport(response)).search("contratto"))["ok"]
+
+
+def test_rate_limit_stops_repeat_without_another_network_request():
+    calls = []
+    def response(request):
+        calls.append(request)
+        return httpx.Response(429, headers={"Retry-After": "120"})
+    async def run():
+        web = WebSearch("duckduckgo", transport=httpx.MockTransport(response))
+        assert not (await web.search("contratto"))["ok"]
+        assert not (await web.search("risarcimento"))["ok"]
+    asyncio.run(run())
+    assert len(calls) == 1
+
+
+def test_missing_brave_key_never_silently_falls_back():
+    web = WebSearch("brave")
+    assert not asyncio.run(web.search("caparra"))["ok"] and "non configurata" in web.description
+
+
+def test_generic_privacy_research_is_not_confused_with_private_data():
+    def response(request):
+        return httpx.Response(202, json={"AbstractText": "", "RelatedTopics": []})
+    result = asyncio.run(WebSearch("duckduckgo", transport=httpx.MockTransport(response)).search(
+        "segreto professionale riservatezza codice fiscale"))
+    assert result["ok"] and result["results"] == []
+
+
+@pytest.mark.parametrize("fault", ["timeout", "oversize", "redirect"])
+def test_network_faults_never_become_search_success(fault):
+    calls = []
+    def response(request):
+        calls.append(request)
+        if fault == "timeout":
+            raise httpx.ReadTimeout("timeout")
+        if fault == "oversize":
+            return httpx.Response(200, content=b"x" * 512001)
+        return httpx.Response(302, headers={"Location": "https://untrusted.example/"})
+    result = asyncio.run(WebSearch("brave", "secret", transport=httpx.MockTransport(response)).search("contratto"))
+    assert not result["ok"] and len(calls) == 1
+
+
+def test_web_cannot_validate_case_amounts_or_verified_law():
+    evidence = EvidenceSet((Evidence.of(Origin.WEB_REFERENCE, "Il cliente ha pagato 987.654 euro."),))
+    assert evidence.case_text == evidence.legal_text == ""
+
+
+@pytest.mark.parametrize("url", ["file:///etc/passwd", "javascript:alert(1)", "http://localhost/x", "http://[::1]/",
+                                "https://user:pass@example.com/", "http://10.0.0.1/", "https://printer.local/"])
+def test_unsafe_result_links_are_dropped(url):
+    assert public_url(url) == ""
+
+
+def test_search_config_is_explicit_and_secret_not_in_repr():
+    with pytest.raises(ConfigError):
+        Settings.from_env(deploy_env(WEB_SEARCH_PROVIDER="scrape"))
+    with pytest.raises(ConfigError):
+        Settings.from_env(deploy_env(INTENT_GATE_MODE="guess"))
+    assert "test-secret-value" not in repr(Settings.from_env(deploy_env(BRAVE_SEARCH_API_KEY="test-secret-value")))

@@ -1,0 +1,832 @@
+--- paper_agent_server/paperagent_server/admission.py (before)
++++ paper_agent_server/paperagent_server/admission.py (after)
+@@ -32,7 +32,7 @@
+ from .fascicolo import CONTEXT_BUDGET, INTERNAL, NOTICE_KINDS, Store, ocr_documents
+ from .legal import router, terms
+ from .legal.library import Library
+-from .llm import LlmClient, LlmError
++from .llm import STEP_MARGIN_TOKENS, TOOLS_TEMPLATE_FACTOR, LlmClient, LlmError, structured_tokens
+ from .playbooks import PARERE, PRECEDENT, PRECEDENT_WRITING, Playbook, request_text
+ from .playbooks import select as select_playbooks
+ from .provenance import SourceConflict, consultation_evidence, source_conflicts
+@@ -56,11 +56,9 @@
+ # first. The margin covers the token count's estimate of the tool schemas.
+ SHORT_STEP_TOKENS = 2560
+ MIN_STEP_TOKENS = 1536
+-STEP_MARGIN_TOKENS = 64
+ # Italian legal text, Qwen3.8 tokenizer: 4.0-4.4 characters per token on the case files' pages (2026-10-15).
+ CHARS_PER_TOKEN = 4
+ # The template renders the tool schemas a little differently from plain JSON: the fixed prefix counts +10%.
+-TOOLS_TEMPLATE_FACTOR = 1.1
+ # The attachments' share of the request, in characters, and where each trim stops: the case file is halved down to
+ # CASE_FLOOR_FIRST before the document is, the document down to DOCUMENT_FLOOR, the case file then to CASE_FLOOR_LAST.
+ CASE_FLOOR_FIRST = 3000
+@@ -139,24 +137,33 @@
+         if not await self.llm.healthy():
+             raise PreflightError(503, "Il servizio si sta avviando o non è disponibile. Riprova tra poco.")
+ 
+-    async def fits_structured(self, messages: list[dict[str, Any]], max_tokens: int) -> bool:
++    async def fits_structured(self, messages: list[dict[str, Any]], max_tokens: int,
++                              schema: dict[str, Any] | None = None) -> bool:
+         """Whether a schema-constrained generation of up to `max_tokens` has its room in a slot."""
+-        return await self.count(messages) + max_tokens <= self.settings.ctx_per_slot - STEP_MARGIN_TOKENS
++        return (await structured_tokens(self.llm, messages, schema or {}) + max_tokens
++                <= self.settings.ctx_per_slot - STEP_MARGIN_TOKENS)
+ 
+     async def count(self, messages: list[dict[str, Any]]) -> int:
+         reading = bool(messages and messages[0].get("content") == READ_SYSTEM_PROMPT)
++        canonical = READ_SYSTEM_PROMPT if reading else SYSTEM_PROMPT
++        actual = messages[0].get("content") if messages and messages[0].get("role") == "system" else None
+         if reading not in self._fixed_tokens:
+             # System prompt + tool schemas: identical for every request, counted once.
+             fixed = await self._tokens([READ_SYSTEM_PROMPT if reading else SYSTEM_PROMPT,
+                                         json.dumps(READ_LLM_TOOLS if reading else LLM_TOOLS)])
+             self._fixed_tokens[reading] = int(fixed * TOOLS_TEMPLATE_FACTOR)
++        fixed = self._fixed_tokens[reading]
++        if actual != canonical:
++            # Custom systems are never substituted by the general drafting prompt.
++            fixed = int(await self._tokens([actual or "", json.dumps(READ_LLM_TOOLS if reading else LLM_TOOLS)])
++                        * TOOLS_TEMPLATE_FACTOR)
+         texts = []
+-        for message in messages[1:]:
++        for message in messages[1:] if actual is not None else messages:
+             text = message.get("content") or ""
+             if message.get("tool_calls"):
+                 text += json.dumps(message["tool_calls"], ensure_ascii=False)
+             texts.append(text)
+-        return self._fixed_tokens[reading] + await self._tokens(texts)
++        return fixed + await self._tokens(texts)
+ 
+     async def _tokens(self, texts: list[str]) -> int:
+         try:
+--- paper_agent_server/paperagent_server/amounts.py (before)
++++ paper_agent_server/paperagent_server/amounts.py (after)
+@@ -81,17 +81,28 @@
+ _BASE_AMOUNTS = 12
+ 
+ 
++def _base_amounts(given: set[int] | frozenset[int]) -> list[int]:
++    ordered = sorted(given)
++    # The claim is usually the largest figure; the smallest are the instalments and the monthly sums.
++    return ordered if len(ordered) <= _BASE_AMOUNTS else ordered[:_BASE_AMOUNTS // 2] + ordered[-(_BASE_AMOUNTS // 2):]
++
++
++def arithmetic_totals(given: set[int] | frozenset[int]) -> set[int]:
++    """Bounded additions/subtractions only: no inferred tax rate or statutory multiplier."""
++    base = _base_amounts(given)
++    values = {sum(base)} if base else set()
++    for i, a in enumerate(base):
++        for b in base[i + 1:]:
++            values |= {a + b, abs(a - b)}
++    return values
++
++
+ def derivable(given: set[int]) -> set[int]:
+     """Amounts (in cents) a lawyer computes from the given ones: sums, differences, CPA and IVA, the double or half
+     of a caparra (art. 1385 c.c.) and a monthly figure times months (canoni arretrati, mensilità)."""
+-    ordered = sorted(given)
+-    # The claim is usually the largest figure; the smallest are the instalments and the monthly sums.
+-    base = ordered if len(ordered) <= _BASE_AMOUNTS else ordered[:_BASE_AMOUNTS // 2] + ordered[-(_BASE_AMOUNTS // 2):]
+-    values = {0} | set(ordered) | {a // 2 for a in base} | {k * a for a in base for k in range(2, MAX_MENSILITA + 1)}
+-    for i, a in enumerate(base):
+-        for b in base[i + 1:]:
+-            values |= {a + b, abs(a - b)}
+-    values.add(sum(base))
++    base = _base_amounts(given)
++    values = {0} | given | arithmetic_totals(given) | {a // 2 for a in base}
++    values |= {k * a for a in base for k in range(2, MAX_MENSILITA + 1)}
+     for v in list(values):
+         cpa = round(v * CPA_RATE)
+         iva = round((v + cpa) * IVA_RATE)
+--- paper_agent_server/paperagent_server/analysis.py (before)
++++ paper_agent_server/paperagent_server/analysis.py (after)
+@@ -18,7 +18,6 @@
+ import re
+ from collections.abc import Iterable
+ from dataclasses import dataclass
+-from datetime import date, timedelta
+ from typing import Any
+ 
+ from .amounts import amounts_in, derivable, near_any
+@@ -26,6 +25,7 @@
+ from .legal import router
+ from .legal.library import Article, Library
+ from .legal.terms import date_intervals, fix_day_counts, kept_term_contradiction
++from .moneywords import inconsistent_money_words
+ from .textmatch import quote_found
+ 
+ STRUCTURED_SAMPLING = {"temperature": 0.3, "top_p": 0.8, "top_k": 20, "min_p": 0.0}
+@@ -360,7 +360,7 @@
+     first, then the other pages in order (the opening of each document before the rest)."""
+     if sum(len(p[3]) for p in pages) <= limit:
+         return pages
+-    wanted = {(name, int(page)) for name, page in re.findall(r"^\[(.+?), p\. (\d+)\]$", passages, re.MULTILINE)}
++    wanted = {(name, int(page)) for name, page in re.findall(r"^\[(.+?), p\. (\d+)\](?: ·[^\n]*)?$", passages, re.MULTILINE)}
+     order = [p for p in pages if (p[1], p[2]) in wanted]
+     order += sorted((p for p in pages if (p[1], p[2]) not in wanted), key=lambda p: (p[2] > 1, p[0], p[2]))
+     chosen: list[Page] = []
+@@ -410,24 +410,11 @@
+     return [{"role": "system", "content": ANALYSIS_SYSTEM}, {"role": "user", "content": "\n\n".join(parts)}]
+ 
+ 
+-def _figures_given(text: str, known: str, allowed: set[int], given_dates: list[date]) -> bool:
+-    """No date or amount in the reasoning that the material does not have. What a lawyer computes from the given
+-    ones is fine: sums and differences, and a deadline (a given date plus days, months or years)."""
+-    for d in dates_in(text):
+-        if not has_date(known, d) and not _derived_date(d, given_dates):
+-            return False
+-    return all(near_any(a, allowed) for a in amounts_in(text))
+-
+-
+-def _derived_date(target: date, given: list[date]) -> bool:
+-    """A term counted from a given date: up to 400 days after it (8 days, 60 days, a year), or the same day some
+-    months or years later."""
+-    for g in given:
+-        if timedelta(0) < target - g <= timedelta(days=400):
+-            return True
+-        if target.day == g.day and target > g and ((target.year - g.year) * 12 + target.month - g.month) <= 120:
+-            return True
+-    return False
++def _figures_given(text: str, known: str, allowed: set[int]) -> bool:
++    """Numeric checks for every narrative field. A nearby date is not proof of a computed deadline."""
++    return (all(has_date(known, d) for d in dates_in(text))
++            and all(near_any(a, allowed) for a in amounts_in(text))
++            and not inconsistent_money_words(text) and not kept_term_contradiction(text))
+ 
+ 
+ def validate_analysis(data: dict[str, Any], pages: list[Page], prompt: str, library: Library | None,
+@@ -438,7 +425,6 @@
+     docs = [(0, "richiesta", 0, prompt), *pages]
+     known = "\n".join(p[3] for p in docs)
+     allowed = derivable(amounts_in(known))
+-    given_dates = sorted(dates_in(known))
+     dropped: list[str] = []
+     links: list[dict[str, Any]] = []
+     norms_used: dict[str, Article] = {}
+@@ -461,19 +447,16 @@
+                 return {"kind": "fact", "doc": n, "name": name, "page": pg, "quote": quote.strip(' "«»')}
+         return None
+ 
+-    for raw in data.get("collegamenti") or []:
++    for number, raw in enumerate(data.get("collegamenti") or [], 1):
+         title = str(raw.get("titolo", "")).strip()
+         elements = [e for e in (element(i) for i in raw.get("elementi") or []) if e is not None]
+         unique = list({(e.get("doc"), e.get("page"), e.get("quote"), e.get("ref")): e for e in elements}.values())
+         reasoning = _counted(raw, "ragionamento")
+         if len(unique) < 2 or not any(e["kind"] == "fact" for e in unique):
+-            dropped.append(f"{title}: elementi non trovati negli atti")
+-            continue
+-        if not _figures_given(reasoning, known, allowed, given_dates):
+-            dropped.append(f"{title}: date o importi non presenti negli atti")
+-            continue
+-        if kept_term_contradiction(reasoning):
+-            dropped.append(f"{title}: calcolo del termine errato")
++            dropped.append(f"Collegamento {number}: elementi non trovati negli atti")
++            continue
++        if not all(_figures_given(value, known, allowed) for value in (title, reasoning)):
++            dropped.append(f"Collegamento {number}: date, importi o calcoli senza riscontro")
+             continue
+         degree = int(raw.get("grado") or 1)
+         if degree == 3 and len(unique) < 3:
+@@ -490,11 +473,12 @@
+     strategies = []
+     for raw in data.get("strategie") or []:
+         refs = [r for r in raw.get("collegamenti") or [] if r in valid]
+-        if not refs or kept_term_contradiction(str(raw.get("mossa", ""))):
++        title, move, counter = (str(raw.get("titolo", "")).strip(), _counted(raw, "mossa"), _counted(raw, "contromossa"))
++        if not refs or not all(_figures_given(value, known, allowed) for value in (title, move, counter)):
++            dropped.append("Strategia: collegamenti, date, importi o calcoli senza riscontro")
+             continue
+         strategies.append({"party": raw.get("parte"), "kind": raw.get("tipo"),
+-                           "title": str(raw.get("titolo", "")).strip(),
+-                           "move": _counted(raw, "mossa"), "links": refs, "counter": _counted(raw, "contromossa")})
++                           "title": title, "move": move, "links": refs, "counter": counter})
+     norms = []
+     for raw in data.get("norme") or []:
+         if library is None:
+@@ -503,10 +487,19 @@
+                         if (a := library.article(c.act, c.num)) is not None), None)
+         if article is None or any(n["ref"] == article.citation for n in norms):
+             continue
+-        norms.append(_norm_row(article, (origins_of or {}).get((article.act, article.num), DEFAULT_ORIGIN), raw))
++        row = _norm_row(article, (origins_of or {}).get((article.act, article.num), DEFAULT_ORIGIN), raw)
++        # A norm's summary may cite its legal figures; case applications may only use the case's figures.
++        if (not _figures_given(row["summary"], article.text, derivable(amounts_in(article.text)))
++                or not all(_figures_given(row[key], known, allowed) for key in ("link", "why"))):
++            dropped.append("Norma: date, importi o calcoli della spiegazione senza riscontro")
++            continue
++        norms.append(row)
+     parties = data.get("parti") or {}
+-    props = {"title": "Analisi del caso", "parties": {"client": str(parties.get("assistito", "")).strip(),
+-                                                      "opponent": str(parties.get("controparte", "")).strip()},
++    checked_parties = {}
++    for key, field in (("client", "assistito"), ("opponent", "controparte")):
++        value = str(parties.get(field, "")).strip()
++        checked_parties[key] = value if _figures_given(value, known, allowed) else ""
++    props = {"title": "Analisi del caso", "parties": checked_parties,
+              "links": sorted(links, key=lambda link: link["degree"]), "strategies": strategies, "norms": norms,
+              "dropped": dropped, "documents": len({p[0] for p in pages})}
+     props["digest"] = analysis_digest(props)
+@@ -540,7 +533,7 @@
+     who = (f" per {parties['client']} e per {parties['opponent'].rstrip('.')}"
+            if parties["client"] and parties["opponent"] else "")
+     strategies = len(props["strategies"])
+-    text = (f"Ho trovato **{_n(len(links), 'collegamento', 'collegamenti')}** dimostrabili ({degrees})"
++    text = (f"Ho individuato **{_n(len(links), 'collegamento', 'collegamenti')}** da valutare ({degrees})"
+             + (f" e **{_n(strategies, 'strategia', 'strategie')}** di attacco e difesa{who}" if strategies else "")
+             + ". Ogni collegamento rimanda al passo esatto degli allegati o alla norma verificata: aprili qui sotto.")
+     if props["dropped"]:
+--- paper_agent_server/paperagent_server/dispatch.py (before)
++++ paper_agent_server/paperagent_server/dispatch.py (after)
+@@ -126,7 +126,7 @@
+                 refused = Refusal(Kind.ARGUMENTS, CUT_CALL)
+             if args is not None:
+                 # Fixed here rather than sent back: a made-up date or an unsorted chronology costs a rewrite.
+-                args, notes = _fixed(plan, state, call.name, args)
++                args, notes, evidence_args = _fixed(plan, state, call.name, args)
+                 if notes:
+                     fixes[call_id] = notes
+                 if shifted := shift_blocks(call.name, args, [(p.name, p.args) for p in parsed
+@@ -136,7 +136,7 @@
+                 pages = await self._new_document_pages(plan, call.name, args, parsed)
+                 refused = await first_refusal(GateCall(plan, state, call.name, args, parsed, self.library,
+                                                        self.store, joins=pages is not None,
+-                                                       document_review=self.document_review))
++                                                       document_review=self.document_review, evidence_args=evidence_args))
+                 if pages is not None and refused is None:
+                     # Through the same gates as any page: merged, it would reach the app with no check of its own.
+                     _join(pages, args)
+@@ -254,7 +254,8 @@
+     return result
+ 
+ 
+-def _fixed(plan: Plan, state: RunState, name: str, args: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
++def _fixed(plan: Plan, state: RunState, name: str, args: dict[str, Any]
++           ) -> tuple[dict[str, Any], list[str], dict[str, Any]]:
+     """The call with what the server corrects itself, and a note of each correction for the model."""
+     # Literal there: a date of the law the model read ("D.Lgs. 9 ottobre 2002, n. 231") is no made-up date.
+     args, notes = fix_call(plan.prompt, plan.document, name, args, plan.today,
+@@ -266,6 +267,12 @@
+             pages.pop()
+             notes.append("pagina finale vuota rimossa")
+         args = {**args, "pages": pages}
++    if name in WRITES_TEXT:
++        args, cases = _fix_case_law(args, f"{plan.known}\n{text_of(plan.document)}")
++        if cases:
++            notes.append(f"giurisprudenza non verificabile ({'; '.join(cases)}) sostituita con {UNVERIFIED}")
++    # Immutable-by-construction snapshot: walk_text returns new containers. Keep the page until verification.
++    evidence_args = walk_text(args, lambda v: resolve_keys(v, plan.doc_names) if isinstance(v, str) else v)
+     if name in WRITES_TEXT and plan.doc_names:
+         # Filed documents cite productions, not file names: "[perizia.pdf, p. 3]" -> "(doc. 4)";
+         # the client's own notes are not produced at all.
+@@ -278,11 +285,7 @@
+         if cited != args:
+             args = cited
+             notes.append("riferimenti agli allegati scritti come (doc. N), note interne non citate")
+-    if name in WRITES_TEXT:
+-        args, cases = _fix_case_law(args, f"{plan.known}\n{text_of(plan.document)}")
+-        if cases:
+-            notes.append(f"giurisprudenza non verificabile ({'; '.join(cases)}) sostituita con {UNVERIFIED}")
+-    return args, notes
++    return args, notes, evidence_args
+ 
+ 
+ def _fix_case_law(args: dict[str, Any], known: str) -> tuple[dict[str, Any], list[str]]:
+--- paper_agent_server/paperagent_server/fascicolo.py (before)
++++ paper_agent_server/paperagent_server/fascicolo.py (after)
+@@ -24,6 +24,7 @@
+ import subprocess
+ import threading
+ import time
++import uuid
+ import zipfile
+ from collections.abc import Iterator
+ from concurrent.futures import Future, ThreadPoolExecutor
+@@ -40,6 +41,7 @@
+ from .limits import MAX_DOCS, MAX_FILE_BYTES
+ from .matrix import ranked
+ from .precedents import card_note
++from .provenance import render_passage
+ from .references import CASE_FILE_REMINDER
+ from .text_quality import issue as text_issue
+ 
+@@ -91,6 +93,8 @@
+ CREATE TABLE IF NOT EXISTS pages(doc_id INTEGER, page INTEGER, text TEXT, PRIMARY KEY(doc_id, page));
+ CREATE TABLE IF NOT EXISTS originals(doc_id INTEGER PRIMARY KEY, data BLOB NOT NULL);
+ CREATE TABLE IF NOT EXISTS uploads(sha TEXT PRIMARY KEY, doc_id INTEGER, name TEXT, mime TEXT, data BLOB, added REAL);
++-- A running extraction can commit only while its unique lease survives deletion.
++CREATE TABLE IF NOT EXISTS ingestions(token TEXT PRIMARY KEY, sha TEXT NOT NULL, name TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS chunks(id INTEGER PRIMARY KEY, doc_id INTEGER, page INTEGER, text TEXT);
+ -- Other names of a document kept once ("decreto.pdf.p7m" for "decreto.pdf"): the atto cites them as its doc. N.
+ CREATE TABLE IF NOT EXISTS aliases(name TEXT PRIMARY KEY, doc_id INTEGER);
+@@ -526,8 +530,11 @@
+         return self.root / hashlib.sha256(session.encode()).hexdigest()[:32]
+ 
+     def _lock(self, session: str) -> threading.Lock:
++        return self._folder_lock(self._dir(session).name)
++
++    def _folder_lock(self, name: str) -> threading.Lock:
+         with self._guard:
+-            return self._locks.setdefault(session, threading.Lock())
++            return self._locks.setdefault(name, threading.Lock())
+ 
+     def _open(self, session: str, create: bool = False) -> sqlite3.Connection | None:
+         path = self._dir(session) / "fascicolo.sqlite"
+@@ -602,6 +609,7 @@
+         if len(data) > MAX_FILE_BYTES:
+             raise AttachmentError(f"{name}: oltre {MAX_FILE_BYTES // _MB} MB")
+         sha = hashlib.sha256(data).hexdigest()
++        lease = uuid.uuid4().hex
+         with self._lock(session), self._case(session, create=True) as db:
+             assert db is not None
+             if row := _doc_with_sha(db, sha):
+@@ -615,15 +623,26 @@
+                 raise AttachmentError(f"{name}: il fascicolo ha già {MAX_DOCS} documenti")
+             with db:
+                 db.execute("INSERT OR IGNORE INTO uploads VALUES(?,NULL,?,?,?,?)", (sha, name, mime, data, added))
++                db.execute("INSERT INTO ingestions VALUES(?,?,?)", (lease, sha, name))
+         # Read outside the lock: several files of one conversation are read at the same time.
+-        extracted = extract(name, mime, data)
++        try:
++            extracted = extract(name, mime, data)
++        except Exception:
++            with self._lock(session), self._case(session) as db:
++                if db is not None:
++                    with db:
++                        db.execute("DELETE FROM ingestions WHERE token=?", (lease,))
++            raise
+         card = _card(name, mime, extracted)
+         card["coverage"] = extracted.coverage()
+         # Different uploaded bytes remain distinct evidence even when their extracted text agrees.
+         text_sha = None  # Retained database column for old versions; byte identity alone owns a document.
+-        with self._lock(session), self._case(session, create=True) as db:
+-            assert db is not None
++        with self._lock(session), self._case(session) as db:
++            if db is None:
++                raise AttachmentError(f"{name}: estrazione annullata dalla cancellazione del fascicolo")
+             with db:
++                if not db.execute("DELETE FROM ingestions WHERE token=?", (lease,)).rowcount:
++                    raise AttachmentError(f"{name}: estrazione annullata dalla cancellazione dell'allegato")
+                 if row := _doc_with_sha(db, sha):
+                     _alias(db, name, row["id"], added)
+                     _keep_original(db, row["id"], data)
+@@ -673,13 +692,15 @@
+                 gone = [d for d in self._docs(db) if d["name"] == ref]
+                 if not gone:
+                     with db:
++                        cancelled = db.execute("DELETE FROM ingestions WHERE name=?", (ref,)).rowcount
+                         pending = db.execute("DELETE FROM uploads WHERE name = ? AND doc_id IS NULL", (ref,)).rowcount
+                         aliases = db.execute("DELETE FROM aliases WHERE name = ?", (ref,)).rowcount
+                         if aliases:
+                             db.execute("DELETE FROM uploads WHERE name = ?", (ref,))
+-                        return aliases or pending
++                        return aliases or pending or int(bool(cancelled))
+                 with db:
+                     for d in gone:
++                        db.execute("DELETE FROM ingestions WHERE sha=? OR name=?", (d["sha"], ref))
+                         _drop_pages(db, d["id"])
+                         db.execute("DELETE FROM originals WHERE doc_id = ?", (d["id"],))
+                         db.execute("DELETE FROM uploads WHERE doc_id = ?", (d["id"],))
+@@ -698,9 +719,10 @@
+         removed = 0
+         for folder in self.root.iterdir():
+             try:
+-                if folder.is_dir() and folder.stat().st_mtime < cutoff:
+-                    shutil.rmtree(folder, ignore_errors=True)
+-                    removed += 1
++                with self._folder_lock(folder.name):
++                    if folder.is_dir() and folder.stat().st_mtime < cutoff:
++                        shutil.rmtree(folder)
++                        removed += 1
+             except OSError:
+                 continue
+         return removed
+@@ -1059,7 +1081,7 @@
+                 order = {d["id"]: i for i, d in enumerate(docs)}
+                 chosen.sort(key=lambda c: (order[c[0]], c[1]))
+             passages = "\n\n".join(
+-                f"[{names[doc_id]}, p. {page}{_voice(*voiced[doc_id], page, text) if doc_id in voiced else ''}]\n{text}"
++                render_passage(names[doc_id], page, text, _voice(*voiced[doc_id], page, text) if doc_id in voiced else "")
+                 for doc_id, page, text in chosen)
+             head = (f"FASCICOLO DELLA CONVERSAZIONE ({len(docs)} documenti allegati dall'avvocato; sono la base dei fatti"
+                     + (", tranne i PRECEDENTI di altri processi" if precedents else "")
+@@ -1176,8 +1198,8 @@
+             for r in rows:
+                 if r["doc_id"] not in voiced:
+                     voiced[r["doc_id"]] = self._outline(db, r["doc_id"])
+-                text = (f"[{names[r['doc_id']]}, p. {r['page']}{_voice(*voiced[r['doc_id']], r['page'], r['text'])}]"
+-                        f"\n{r['text']}")
++                text = render_passage(names[r["doc_id"]], r["page"], r["text"],
++                                      _voice(*voiced[r["doc_id"]], r["page"], r["text"]))
+                 if used + len(text) > SEARCH_BUDGET:
+                     break
+                 out.append(text)
+@@ -1210,7 +1232,7 @@
+                 if offset and not out:
+                     body = body[max(0, offset):]
+                 voice = f" · {outline.passage_label(secs, number, body)}" if secs else ""
+-                text = f"[{d['name']}, p. {number}{voice}]\n{body or '(pagina senza testo leggibile)'}"
++                text = render_passage(d["name"], number, body or "(pagina senza testo leggibile)", voice)
+                 if out and used + len(text) > READ_BUDGET:
+                     break
+                 out.append(text[:READ_BUDGET])
+--- paper_agent_server/paperagent_server/gates.py (before)
++++ paper_agent_server/paperagent_server/gates.py (after)
+@@ -103,6 +103,7 @@
+     store: Store
+     joins: bool = False  # an add_page that joins the document created earlier in this same message
+     document_review: DocumentReview | None = None
++    evidence_args: dict[str, Any] | None = None  # before lossy conversion of page locators into productions
+ 
+ 
+ @dataclass(frozen=True)
+@@ -285,7 +286,8 @@
+ async def _provenance(c: GateCall) -> str | None:
+     if c.name not in WRITES_TEXT:
+         return None
+-    written = text_of(c.args)
++    args = c.evidence_args if c.evidence_args is not None else c.args
++    written = str(args.get("replace", "")) if c.name == "replace_text" else text_of(args)
+     if note := meta_source_note(written):
+         return refusal(note)
+     results = await review_claims(written, c.plan, c.state, c.store, c.library)
+--- paper_agent_server/paperagent_server/hooks.py (before)
++++ paper_agent_server/paperagent_server/hooks.py (after)
+@@ -82,14 +82,14 @@
+ 
+ 
+ async def _reply_money(phases: Phases, run: Run, completion: Completion) -> AsyncIterator[dict[str, Any] | FollowUp]:
+-    if completion.finish_reason != "length" and (note := inconsistent_money_words(completion.text)):
++    if note := inconsistent_money_words(completion.text):
+         yield FollowUp(note + " Correggi anche il riepilogo per l'utente.",
+                        protocol.status(Step.REPLY_CHECK, "Verifico gli importi della risposta"))
+ 
+ 
+ async def _reply_provenance(phases: Phases, run: Run,
+                             completion: Completion) -> AsyncIterator[dict[str, Any] | FollowUp]:
+-    if completion.finish_reason == "length" or not completion.text.strip():
++    if not completion.text.strip():
+         return
+     note = meta_source_note(completion.text)
+     if note is None:
+--- paper_agent_server/paperagent_server/legal/verify.py (before)
++++ paper_agent_server/paperagent_server/legal/verify.py (after)
+@@ -39,6 +39,13 @@
+             indexed = db.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
+             if indexed != counts[source]:
+                 raise ValueError(f"legal snapshot {table} indexes {indexed}/{counts[source]} rows")
++            # External-content count(*) reads the source, even when the actual index is empty.
++            # rank=1 checks postings against that source. Never repair a broken snapshot silently.
++            try:
++                db.execute(f"INSERT INTO {table}({table}, rank) VALUES('integrity-check', 1)")
++            except sqlite3.DatabaseError as exc:
++                raise ValueError(f"legal snapshot FTS integrity failed: {table}") from exc
++        db.rollback()  # the verifier never publishes changes to the snapshot
+     manifest = json.loads(meta["manifest"])
+     if set(manifest) != set(RAW_FILES) or not all(manifest.values()):
+         raise ValueError("legal snapshot source manifest is incomplete")
+--- paper_agent_server/paperagent_server/llm.py (before)
++++ paper_agent_server/paperagent_server/llm.py (after)
+@@ -3,7 +3,9 @@
+ from __future__ import annotations
+ 
+ import asyncio
++import hashlib
+ import json
++from collections import OrderedDict
+ from collections.abc import AsyncIterator, Iterator
+ from dataclasses import dataclass, field
+ from typing import Any
+@@ -18,6 +20,20 @@
+ 
+ # Per message, the chat template adds role markers and separators.
+ TEMPLATE_TOKENS_PER_MESSAGE = 8
++STEP_MARGIN_TOKENS = 64
++TOOLS_TEMPLATE_FACTOR = 1.1
++TOKEN_COUNT_CACHE_SIZE = 256  # digests and counts only; no case text retained
++
++
++async def structured_tokens(llm: LlmClient, messages: list[dict[str, Any]], schema: dict[str, Any]) -> int:
++    """Conservative budget of the actual structured request, including its system and schema.
++
++    Grammar is not necessarily prompt text; counting it reserves room rather than underestimating it.
++    This is a tokenizer-based estimate, not an exact render of llama-server's chat template.
++    """
++    payload = [json.dumps(message, ensure_ascii=False) for message in messages]
++    payload.append(json.dumps(schema, ensure_ascii=False))
++    return int(await llm.count_tokens(payload) * TOOLS_TEMPLATE_FACTOR)
+ 
+ # How long the model server may take, in seconds, for each kind of call.
+ CONNECT_TIMEOUT_S = 5.0
+@@ -109,6 +125,7 @@
+ class LlmClient:
+     def __init__(self, settings: Settings) -> None:
+         self._settings = settings
++        self._token_counts: OrderedDict[bytes, int] = OrderedDict()
+         # Italian only: other scripts banned, English function words pushed down (see language.py).
+         self.language_bias = load_language_bias(settings.lang_bias)
+         self._http = httpx.AsyncClient(
+@@ -130,12 +147,23 @@
+             return False
+ 
+     async def count_tokens(self, texts: list[str]) -> int:
+-        try:
+-            response = await self._http.post("/tokenize", json={"content": "\n".join(texts)},
++        content = "\n".join(texts)
++        key = hashlib.sha256(content.encode()).digest()
++        if key in self._token_counts:
++            self._token_counts.move_to_end(key)
++            return self._token_counts[key] + TEMPLATE_TOKENS_PER_MESSAGE * len(texts)
++        try:
++            response = await self._http.post("/tokenize", json={"content": content},
+                                              timeout=TOKENIZE_TIMEOUT_S)
+             response.raise_for_status()
+-            return len(response.json()["tokens"]) + TEMPLATE_TOKENS_PER_MESSAGE * len(texts)
+-        except (httpx.HTTPError, ValueError, KeyError) as e:
++            tokens = response.json()["tokens"]
++            if not isinstance(tokens, list):
++                raise TypeError("tokenize response has no token list")
++            self._token_counts[key] = len(tokens)
++            if len(self._token_counts) > TOKEN_COUNT_CACHE_SIZE:
++                self._token_counts.popitem(last=False)
++            return len(tokens) + TEMPLATE_TOKENS_PER_MESSAGE * len(texts)
++        except (httpx.HTTPError, ValueError, KeyError, TypeError) as e:
+             raise _wire_error(e) from e
+ 
+     async def warm(self, slot: int, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> None:
+--- paper_agent_server/paperagent_server/pipeline.py (before)
++++ paper_agent_server/paperagent_server/pipeline.py (after)
+@@ -85,7 +85,7 @@
+                 chosen = analysis.material(pages, plan.passages, limit)
+                 sources = await asyncio.to_thread(analysis.case_sources, self.library, plan.prompt, chosen)
+                 messages = analysis.analysis_messages(plan.prompt, chosen, sources, total, plan.precedents)
+-                if await self.admission.fits_structured(messages, analysis.ANALYSIS_MAX_TOKENS):
++                if await self.admission.fits_structured(messages, analysis.ANALYSIS_MAX_TOKENS, analysis.analysis_schema()):
+                     break
+                 if limit < ANALYSIS_MATERIAL_FLOOR:
+                     raise LlmError("case file too large for the analysis")
+@@ -201,14 +201,19 @@
+                          label: str) -> AsyncIterator[dict[str, Any]]:
+         """One precedent's matrix into the run's state: from the case file when built before, else built now."""
+         plan = run.plan
+-        text = "\n".join(p[3] for p in pages if p[0] == index)
+-        key = f"matrix-v{matrix.VERSION}-{index}-{hashlib.sha256(text.encode()).hexdigest()[:16]}"
++        secs, _ = await asyncio.to_thread(self.store.outline, plan.session_id, index)
++        parts = matrix.batches(pages, index, plan.prompt, secs=secs)
++        if not parts:
++            return
++        jobs = [(matrix.messages(label, part, plan.prompt, secs), matrix.schema(), matrix.MATRIX_MAX_TOKENS)
++                for part in parts]
++        identity = {"request": plan.prompt, "pages": [p for p in pages if p[0] == index], "jobs": jobs,
++                    "model": self.scheduler.settings.model, "build": self.scheduler.settings.llm_build,
++                    "sampling": analysis.STRUCTURED_SAMPLING}
++        digest = hashlib.sha256(json.dumps(identity, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
++        key = f"matrix-v{matrix.VERSION}-{index}-{digest}"
+         data = await asyncio.to_thread(self.store.note, plan.session_id, key)
+         if data is None:
+-            secs, _ = await asyncio.to_thread(self.store.outline, plan.session_id, index)
+-            parts = matrix.batches(pages, index, plan.prompt, secs=secs)
+-            if not parts:
+-                return
+             read = sorted(p for part in parts for p, _ in part)
+             total = sum(1 for p in pages if p[0] == index)
+             if secs:
+@@ -223,8 +228,6 @@
+                                   "di merito, cronologia, importi")
+             found: list[dict[str, Any]] = []
+             failed = False
+-            jobs =[(matrix.messages(label, part, plan.prompt, secs), matrix.schema(), matrix.MATRIX_MAX_TOKENS)
+-                    for part in parts]
+             async with aclosing(self.scheduler.gather(jobs, run.metrics)) as events:
+                 async for event in events:
+                     if event["type"] != "part":
+--- paper_agent_server/paperagent_server/playbooks.py (before)
++++ paper_agent_server/paperagent_server/playbooks.py (after)
+@@ -237,13 +237,15 @@
+ _LAVORO = """Licenziamento, rito del lavoro:
+ - Ricorso ex art. 414 c.p.c.: giudice del lavoro, parti, oggetto, fatti e diritto, mezzi di prova a pena di \
+ decadenza, conclusioni. Memoria del datore ex art. 416 c.p.c. entro 10 giorni prima dell'udienza.
+-- Assunti dal 07/03/2015: si applica il D.Lgs. 23/2015, non l'art. 18 L. 300/1970. Art. 3, comma 2: \
+-reintegrazione se è dimostrata l'insussistenza del fatto materiale e, secondo Corte cost. n. 129/2024, se il \
+-contratto collettivo punisce quel fatto con una sanzione conservativa (multa, sospensione); indennità \
+-risarcitoria massimo 12 mensilità. Art. 3, comma 1: indennità di 2 mensilità per anno di servizio, minimo 6, \
+-massimo 36. Art. 4 (vizi della procedura dell'art. 7 L. 300/1970: contestazione, audizione richiesta, cinque \
+-giorni): 1 mensilità per anno, minimo 2, massimo 12.
+-- Calcola le mensilità con la retribuzione e l'anzianità date e scrivi il conto."""
++- Prima di individuare la tutela verifica data di assunzione e del licenziamento, tipo di rapporto, \
++dimensioni del datore, vizio dedotto e contratto collettivo applicabile. Consulta il testo applicabile \
++del D.Lgs. 23/2015 o dell'art. 18 L. 300/1970 e le pronunce costituzionali pertinenti.
++- Non determinare l'indennità moltiplicando automaticamente anzianità e mensilità: gli automatismi \
++dell'art. 3, comma 1, e dell'art. 4 del D.Lgs. 23/2015 sono stati rimossi rispettivamente da \
++Corte cost. n. 194/2018 e n. 150/2020. Motiva i criteri di quantificazione nelle fonti verificate.
++- Reintegrazione, limiti dell'indennità ed eventuale disciplina delle piccole imprese richiedono \
++verifica del regime applicabile e delle successive pronunce. Se i presupposti mancano, indica \
++le verifiche necessarie; calcola l'importo solo dopo aver motivato la misura e la base retributiva."""
+ 
+ _CAUTELARE = """Procedimento cautelare (artt. 669-bis ss. e 700 c.p.c.; proprietà industriale e segreti \
+ commerciali: artt. 129-132 c.p.i.):
+--- paper_agent_server/paperagent_server/provenance.py (before)
++++ paper_agent_server/paperagent_server/provenance.py (after)
+@@ -9,15 +9,15 @@
+ import hashlib
+ import json
+ import re
+-from dataclasses import dataclass
++from dataclasses import dataclass, replace
+ from datetime import date
+ from enum import StrEnum
+ from typing import TYPE_CHECKING
+ 
+-from .amounts import amount_spans, amounts_in, derivable, near_any, show_amount
++from .amounts import amount_spans, amounts_in, arithmetic_totals, derivable, near_any, show_amount
+ from .dates import DATE, dates_in, parse_date, show_date
+ from .identifiers import IDENTIFIERS
+-from .textmatch import quoted_span, sentences
++from .textmatch import quote_found, sentences
+ 
+ if TYPE_CHECKING:
+     from .legal.library import Library
+@@ -48,6 +48,7 @@
+     verified: bool = False
+     effective_on: str = ""  # when known for a legal authority; never guessed from the run's clock
+     uncertain: bool = False  # OCR was used somewhere in the source document; exact transcription is not assured
++    voice: str = ""  # who speaks in this passage, independent of the page locator
+ 
+     @property
+     def version(self) -> str:
+@@ -57,13 +58,13 @@
+     @classmethod
+     def of(cls, origin: Origin, text: str, *, document: int | None = None, name: str = "",
+            page: int | None = None, confidential: bool = False, verified: bool = False,
+-           effective_on: str = "", uncertain: bool = False) -> Evidence:
++            effective_on: str = "", uncertain: bool = False, voice: str = "") -> Evidence:
+         digest = hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+         source_id = f"{origin}:{document or 0}:{page or 0}:{digest}"
+         if origin == Origin.LEGAL_AUTHORITY and not effective_on:
+             dates = set(_EFFECTIVE.findall(text))
+             effective_on = next(iter(dates)) if len(dates) == 1 else ""
+-        return cls(origin, source_id, text, document, name, page, confidential, verified, effective_on, uncertain)
++        return cls(origin, source_id, text, document, name, page, confidential, verified, effective_on, uncertain, voice)
+ 
+ 
+ @dataclass(frozen=True)
+@@ -92,6 +93,16 @@
+ _PAGE = re.compile(r"\[([^\[\]\n]{1,256}?),\s*(?:pp?\.|pag(?:ina|ine)?\.?)\s*"
+                    r"(\d{1,5})(?:\s*[-–]\s*(\d{1,5}))?\s*\]", re.IGNORECASE)
+ PAGE_REFERENCE = _PAGE  # navigation and evidence validation share the same syntax
++_PASSAGE_HEADER = re.compile(r"^\[([^\[\]\n]{1,256}?),\s*p\.\s*(\d{1,5})"
++                             r"(?:\s*·\s*([^\]\n]+))?\](?:[ \t]*·[ \t]*([^\n]+))?", re.MULTILINE)
++
++
++def render_passage(name: str, page: int, text: str, voice: str = "") -> str:
++    """One source locator syntax for context, search and reading; voice never changes its identity."""
++    voice = voice.strip(" ·")
++    return f"[{name}, p. {page}]" + (f" · {voice}" if voice else "") + f"\n{text}"
++
++
+ DOCUMENT_REFERENCE = re.compile(r"\[([^\[\]\n]{1,256}\.(?:pdf|docx?|txt|md|p7m))\]", re.IGNORECASE)
+ _DOC = re.compile(r"\(?\bdoc\.\s*(\d+)\)?", re.IGNORECASE)
+ _QUOTE = re.compile(r"[«“]([^»”]{4,})[»”]")
+@@ -114,6 +125,7 @@
+ )
+ _INFERENCE = re.compile(r"(?i)\b(?:si\s+può\s+sostenere|potrebbe|si\s+può\s+desumere|a\s+nostro\s+avviso)\b")
+ _CONDITION_VALUE = re.compile(r"(?i)\b(?:valore|scaglione|soglia)\s+(?:di|pari\s+a)\s*$")
++_CALCULATED_VALUE = re.compile(r"(?i)\b(?:residu[oa]|saldo|differenza|totale|complessiv[oa])\b")
+ _NEGATED_VERB = re.compile(r"(?i)\bnon\s+(?=(?:è|sono|risulta|risultano|ha|hanno)\b)")
+ 
+ 
+@@ -161,7 +173,7 @@
+         visible = content.replace("\\n", "\n").replace('\\"', '"')
+     if not attachment:
+         return (Evidence.of(Origin.LEGAL_AUTHORITY, visible, verified=True),)
+-    found = list(_PAGE.finditer(visible))
++    found = list(_PASSAGE_HEADER.finditer(visible))
+     by_name = {label.casefold(): number for number, label in names.items()}
+     out: list[Evidence] = []
+     for i, match in enumerate(found):
+@@ -171,7 +183,8 @@
+         body = visible[match.end():found[i + 1].start() if i + 1 < len(found) else len(visible)].strip()
+         origin = Origin.PRECEDENT if number in precedents else Origin.CASE_DOCUMENT
+         out.append(Evidence.of(origin, body, document=number, name=match[1], page=int(match[2]),
+-                               confidential=number in internal, uncertain=number in ocr))
++                               confidential=number in internal, uncertain=number in ocr,
++                               voice=match[3] or match[4] or ""))
+     return tuple(out)
+ 
+ 
+@@ -373,22 +386,28 @@
+ 
+         claim_legal = _ValueIndex.of("\n".join(a.text for a in legal_articles)) if legal_articles else legal_basis
+         conditional_unknown = False
++        calculated = False
+         if cited:
+             basis = _ValueIndex.of("\n".join(p.text for p in cited))
+             quoted = literal_quotes(clean)
+-            if any(quoted_span(q, basis.text) is None for q in quoted):
++            if any(not quote_found(q, basis.text) for q in quoted):
+                 problem = "citazione testuale non trovata nella pagina indicata"
+             else:
+                 missing = _values_missing(_QUOTE.sub("", clean), basis, claim_legal, origin, computed=True)
+                 if missing:
+                     problem = f"dato non presente nella fonte citata: {', '.join(missing[:3])}"
+         elif origin == Origin.CASE_DOCUMENT:
+-            missing = _values_missing(clean, case_basis, claim_legal, origin)
++            basis = case_basis
++            if _CALCULATED_VALUE.search(clean):
++                totals = arithmetic_totals(case_basis.amounts)
++                basis = replace(case_basis, amounts=case_basis.amounts | totals)
++                calculated = any(not near_any(a, case_basis.amounts) for a in amounts_in(clean))
++            missing = _values_missing(clean, basis, claim_legal, origin)
+             if missing:
+                 problem = f"dato del caso senza riscontro: {', '.join(missing[:3])}"
+         elif origin == Origin.LEGAL_AUTHORITY:
+             quoted = literal_quotes(clean)
+-            if quoted and any(quoted_span(q, claim_legal.text) is None for q in quoted):
++            if quoted and any(not quote_found(q, claim_legal.text) for q in quoted):
+                 problem = "citazione testuale non trovata nella norma indicata"
+             else:
+                 missing = _values_missing(_QUOTE.sub("", clean), case_basis, claim_legal, origin, computed=True)
+@@ -407,6 +426,11 @@
+         elif conditional_unknown:
+             results.append(ClaimResult(claim, origin, ClaimStatus.UNKNOWN,
+                                        "valore condizionale non dimostrato dal solo riscontro letterale"))
++        elif calculated:
++            refs = tuple(e.source_id for e in sources.items if e.origin in (
++                Origin.REQUEST, Origin.OPEN_DOCUMENT, Origin.CASE_DOCUMENT) and amounts_in(e.text))
++            results.append(ClaimResult(claim, Origin.INFERENCE, ClaimStatus.INFERENCE,
++                                       "risultato aritmetico compatibile con gli importi dati; non citazione letterale", refs))
+         elif cited or legal_articles or (origin in (Origin.CASE_DOCUMENT, Origin.LEGAL_AUTHORITY)
+                                       and (amounts_in(clean) or dates_in(clean))):
+             refs = tuple(p.source_id for p in cited)
+--- paper_agent_server/paperagent_server/runs.py (before)
++++ paper_agent_server/paperagent_server/runs.py (after)
+@@ -411,7 +411,8 @@
+                     visible = source_links(completion.text, plan.source_ids, plan.source_units) if plan.source_links_version else completion.text
+                     yield protocol.text(visible)
+                 ending = LENGTH_LIMIT if completion.finish_reason == "length" else ""
+-                async with aclosing(self._end(run, Outcome.DONE, ending, norms=True)) as events:
++                outcome = Outcome.PARTIAL if completion.finish_reason == "length" else Outcome.DONE
++                async with aclosing(self._end(run, outcome, ending, norms=True)) as events:
+                     async for event in events:
+                         yield event
+                 return
+--- paper_agent_server/paperagent_server/scheduler.py (before)
++++ paper_agent_server/paperagent_server/scheduler.py (after)
+@@ -18,7 +18,7 @@
+ from . import protocol
+ from .analysis import STRUCTURED_SAMPLING
+ from .config import Settings
+-from .llm import Completion, LlmClient, LlmError, ToolArgs, ToolStart
++from .llm import STEP_MARGIN_TOKENS, Completion, LlmClient, LlmError, ToolArgs, ToolStart, structured_tokens
+ from .protocol import Step
+ from .runstate import RunMetrics, RunState
+ from .tools import LLM_TOOLS, READ_LLM_TOOLS
+@@ -174,6 +174,8 @@
+                          metrics: RunMetrics, sampling: dict[str, Any] | None = None) -> AsyncIterator[dict[str, Any]]:
+         """One schema-constrained generation in a model slot: pings while it writes, then {"type": "json", ...}.
+         Raises LlmError when the output is cut or does not parse."""
++        if await structured_tokens(self.llm, messages, schema) + max_tokens > self.settings.ctx_per_slot - STEP_MARGIN_TOKENS:
++            raise LlmError("structured request exceeds the context budget")
+         async for event in self._until_free():
+             yield event
+         async with self.slot():
+--- paper_agent_server/paperagent_server/textmatch.py (before)
++++ paper_agent_server/paperagent_server/textmatch.py (after)
+@@ -4,7 +4,6 @@
+ 
+ from __future__ import annotations
+ 
+-import math
+ import re
+ import unicodedata
+ from difflib import SequenceMatcher
+@@ -28,16 +27,12 @@
+ 
+ 
+ def quote_found(quote: str, text: str) -> bool:
+-    """Whether the quote is in the text: verbatim once spaces, case, accents and punctuation are set aside, or with
+-    at most a word or two changed in a long one (OCR, an elided article). A paraphrase does not pass."""
++    """Literal normalized token sequence. OCR recovery belongs to quoted_span, never to this verdict."""
+     q = words(quote)
+     if len(q) < 2:  # "Riserve: nessuna" is a fact; a single word is not
+         return False
+     t = words(text)
+-    if " ".join(q) in " ".join(t):
+-        return True
+-    match = SequenceMatcher(None, t, q, autojunk=False).find_longest_match(0, len(t), 0, len(q))
+-    return match.size >= max(5, math.ceil(0.8 * len(q)))
++    return f" {' '.join(q)} " in f" {' '.join(t)} "
+ 
+ 
+ # A word whose change turns the meaning: never a slip of the pen.
+@@ -67,7 +62,9 @@
+         return None
+     slips = 0
+     for i, (page, written) in enumerate(zip(t[start:start + len(q)], q)):
+-        if page == written or (i == len(q) - 1 and page.startswith(written)) or (i == 0 and page.endswith(written)):
++        edge = (not any(c.isdigit() for c in page + written) and not {page, written} & _NEGATIONS
++                and ((i == len(q) - 1 and page.startswith(written)) or (i == 0 and page.endswith(written))))
++        if page == written or edge:
+             continue
+         if not _slip(written, page):
+             return None

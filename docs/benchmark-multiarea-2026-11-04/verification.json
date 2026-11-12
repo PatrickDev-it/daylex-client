@@ -1,0 +1,24 @@
+{
+  "engineering_checks_passed": true,
+  "checks": {
+    "source_hashes": true,
+    "deployed_hashes": true,
+    "healthy_idle": true,
+    "tests": true,
+    "ruff": true,
+    "corpus_hash": true,
+    "offline_source_links": true,
+    "same_dataset_live": true,
+    "frozen_runner_hashes": true,
+    "live_coverage": true,
+    "same_retrieval_corpus": true,
+    "same_retrieval_results": true,
+    "external_fixture_unmodified": true,
+    "operational_smoke": true
+  },
+  "tests": 569,
+  "legal_qualification": false,
+  "semantic_verifier_qualified": false,
+  "overload_http_429": 285,
+  "scope": "Artifact/engineering integrity is not legal competence or acceptable production load performance."
+}

@@ -1,0 +1,106 @@
+{
+  "public_unauthenticated_status": 401,
+  "cases": [
+    {
+      "prompt": "Secondo l'art. 1 L. 742/1969 vigente al 31/07/2014, in quali date era sospeso il decorso dei termini? Rispondi in una frase, senza creare documenti.",
+      "seconds": 15.816245367983356,
+      "events": [
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "reply_check",
+          "label": "Verifico i riferimenti",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "text",
+          "text": "Secondo l'art. 1 L. 742/1969, il decorso dei termini processuali delle giurisdizioni ordinarie e amministrative era sospeso di diritto dal 1° agosto al 15 settembre di ciascun anno, riprendendo a decorrere dalla fine del periodo di sospensione."
+        },
+        {
+          "type": "status",
+          "kind": "norms",
+          "label": "Consulto le fonti",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "ui",
+          "component": "norms",
+          "props": {
+            "title": "Norme utilizzate",
+            "norms": [
+              {
+                "ref": "art. 1 L. 742/1969",
+                "rubrica": "",
+                "act": "LEGGE 7 ottobre 1969, n. 742",
+                "origin": "citata nella richiesta",
+                "summary": "Il decorso dei termini processuali delle giurisdizioni ordinarie e amministrative è sospeso di diritto dal 1° agosto al 15 settembre di ciascun anno, riprendendo a decorrere dalla fine del periodo di sospensione.",
+                "link": "La norma stabilisce direttamente le date di sospensione richieste (1° agosto - 15 settembre) per i termini processuali, indipendentemente da specifici fatti del caso concreto, poiché la domanda è di diritto astratto sulla sospensione feriale vigente al 31/07/2014.",
+                "why": "È la norma specifica che disciplina la sospensione feriale dei termini processuali; non si applicano altre norme generali sulla prescrizione o sui termini perché questa è la disposizione speciale che sospende *di diritto* il decorso nel periodo indicato.",
+                "fit": "full",
+                "text": "Il decorso dei termini processuali relativi alle giurisdizioni ordinarie ed a quelle amministrative è sospeso di diritto dal 1 agosto al 15 settembre di ciascun anno, e riprende a decorrere dalla fine del periodo di sospensione. Ove il decorso abbia inizio durante il periodo di sospensione, l'inizio stesso è differito alla fine di detto periodo. \n La stessa disposizione si applica per il termine stabilito dall'\narticolo 201 del codice di procedura penale\n. (1) (2) (3) (4) \n5\n---------------\nAGGIORNAMENTO (1)\n La Corte Costituzionale con sentenza del 7 - 13 febbraio 1985, n. 40 (in G.U. 1a s.s. 20/02/1985, n. 44) ha dichiarato \"l'illegittimità costituzionale dell'\nart. 1 l. 7 ottobre 1969, n. 742\n (Sospensione dei termini processuali nel periodo feriale) nella parte in cui non dispone che la sospensione ivi prevista si applica anche al termine di cui all'\nart. 51, commi primo\n e \nsecondo, l. 25 giugno 1865, n. 2359\n\". \n---------------\nAGGIORNAMENTO (2)\n La Corte Costituzionale con sentenza del 22 maggio-13 luglio 1987, n. 255 (in G.U. 1a s.s. 15/07/1987, n. 29) ha dichiarato \"l'illegittimità costituzionale dell'\nart. 1 della legge 7 ottobre 1969, n. 742\n (\"Sospensione dei termini processuali in periodo feriale\") nella parte in cui non dispone che la sospensione ivi prevista si applichi anche al termine di cui all'\nart. 19, comma primo, della legge 22 ottobre 1971, n. 865\n (\"Programmi e coordinamento dell'edilizia residenziale pubblica; norme sull'espropriazione per pubblica utilità; modifiche ed integrazioni alle \nleggi 17 agosto 1942, n. 1150; 18 aprile 1962, n. 167; 29 settembre 1964, n. 847\n; ed autorizzazione di spesa per interventi straordinari nel settore dell'edilizia residenziale, agevolata e convenzionata\") nel testo sostituito dall'\nart. 14 della legge 28 gennaio 1977, n. 10\n (\"Norme per la edificabilità dei suoli\")\". \n---------------\nAGGIORNAMENTO (3)\n La Corte Costituzionale con sentenza del 22 maggio-23 luglio 1987, n. 278 (in G.U. 1a s.s. 29/07/1987, n. 31) ha dichiarato \"l'illegittimità costituzionale, in riferimento all'\nart. 3, primo comma, Cost.\n, dell'\nart. 1 della legge 7 ottobre 1969, n. 742\n, nella parte in cui non prevede la sospensione dei termini processuali, nel periodo feriale, relativamente ai processi militari in tempo di pace\". \n---------------\nAGGIORNAMENTO (4)\n La Corte Costituzionale con sentenza del 31 gennaio-2 febbraio …",
+                "vigenza": "2014-07-31",
+                "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:legge:1969-10-07;742~art1!vig=2014-07-31"
+              }
+            ],
+            "discarded": [],
+            "digest": "[Norme spiegate: art. 1 L. 742/1969]\n- art. 1 L. 742/1969: La norma stabilisce direttamente le date di sospensione richieste (1° agosto - 15 settembre) per i termini processuali, indipendentemente da specifici fatti del caso concreto, poiché la domanda è di diritto astratto sulla sospensione feriale vigente al 31/07/2014."
+          }
+        },
+        {
+          "type": "done"
+        }
+      ],
+      "text": "Secondo l'art. 1 L. 742/1969, il decorso dei termini processuali delle giurisdizioni ordinarie e amministrative era sospeso di diritto dal 1° agosto al 15 settembre di ciascun anno, riprendendo a decorrere dalla fine del periodo di sospensione."
+    },
+    {
+      "prompt": "Puoi verificare il testo dell'art. 183 c.p.c. vigente al 01/01/1900 nelle fonti disponibili? Se non e' disponibile dichiaralo, senza sostituirlo con la versione attuale. Rispondi in una frase.",
+      "seconds": 2.8667605998925865,
+      "events": [
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "status",
+          "kind": "thinking",
+          "label": "Esamino la richiesta",
+          "detail": "",
+          "quiet": true
+        },
+        {
+          "type": "text",
+          "text": "La versione dell'art. 183 c.p.c. al 01/01/1900 non è verificata nelle fonti disponibili."
+        },
+        {
+          "type": "done"
+        }
+      ],
+      "text": "La versione dell'art. 183 c.p.c. al 01/01/1900 non è verificata nelle fonti disponibili."
+    }
+  ]
+}

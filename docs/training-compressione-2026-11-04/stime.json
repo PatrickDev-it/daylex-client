@@ -1,0 +1,104 @@
+{
+  "created_at": "2026-11-04T21:19:16.671451+00:00",
+  "not_a_training_benchmark": true,
+  "formula": "hours = examples * mean_total_tokens * epochs / measured_non_padding_training_tokens_per_second / 3600 * overhead_factor",
+  "assumptions": {
+    "examples": 5120,
+    "mean_total_tokens": 2000,
+    "epochs": 1,
+    "overhead_factor": 1.25,
+    "legal_examples": 4608,
+    "replay_examples": 512,
+    "areas": 32,
+    "sectors": 16,
+    "legal_examples_per_area": 144,
+    "legal_examples_per_sector": 288
+  },
+  "sft_sensitivity": [
+    {
+      "label": "offload16_slow",
+      "non_padding_training_tokens_per_second_assumed": 5,
+      "hours": 711.11,
+      "days_24h": 29.63,
+      "note": "sensibilita ipotetica; fattibilita non provata"
+    },
+    {
+      "label": "offload16_fast",
+      "non_padding_training_tokens_per_second_assumed": 20,
+      "hours": 177.78,
+      "days_24h": 7.41,
+      "note": "sensibilita ipotetica; fattibilita non provata"
+    },
+    {
+      "label": "dedicated_slow",
+      "non_padding_training_tokens_per_second_assumed": 60,
+      "hours": 59.26,
+      "days_24h": 2.47,
+      "note": "ipotesi da profilare su GPU dedicata 48-80 GB"
+    },
+    {
+      "label": "dedicated_mid",
+      "non_padding_training_tokens_per_second_assumed": 150,
+      "hours": 23.7,
+      "days_24h": 0.99,
+      "note": "ipotesi da profilare su GPU dedicata 48-80 GB"
+    },
+    {
+      "label": "dedicated_fast",
+      "non_padding_training_tokens_per_second_assumed": 300,
+      "hours": 11.85,
+      "days_24h": 0.49,
+      "note": "ipotesi da profilare su GPU dedicata 48-80 GB"
+    }
+  ],
+  "generation_sensitivity": {
+    "candidate_count": 10240,
+    "output_tokens_per_candidate": 800,
+    "total_output_tokens": 8192000,
+    "assumed_output_tokens_s": [
+      20,
+      50
+    ],
+    "hours_before_prefill_tools_and_filtering": [
+      113.78,
+      45.51
+    ]
+  },
+  "small_specialist_sensitivity": {
+    "training_tokens": 2000000,
+    "assumed_training_tokens_s": [
+      50,
+      200
+    ],
+    "hours_with_25_percent_overhead": [
+      13.89,
+      3.47
+    ]
+  },
+  "existing_model_bytes": 10934860704,
+  "estimated_bf16_weights_only_bytes": 54000000000,
+  "existing_reduction_vs_27b_bf16_percent": 79.75,
+  "operating_assumption": "API and llama-server stopped during each GPU training/calibration window; full 16GB GPU dedicated, continuous 24h/day compute scenarios.",
+  "user_correction": "Do not subtract API-resident VRAM. User explicitly accepts temporary service downtime.",
+  "pilot_sensitivity": [
+    {
+      "examples": 1024,
+      "mean_tokens": 2000,
+      "assumed_training_tokens_s": 5,
+      "hours_with_25_percent_overhead": 142.22
+    },
+    {
+      "examples": 1024,
+      "mean_tokens": 2000,
+      "assumed_training_tokens_s": 10,
+      "hours_with_25_percent_overhead": 71.11
+    },
+    {
+      "examples": 1024,
+      "mean_tokens": 2000,
+      "assumed_training_tokens_s": 20,
+      "hours_with_25_percent_overhead": 35.56
+    }
+  ],
+  "local_nominal_calendar": "3-8 weeks for preparation + pilot + one 5120-example SFT epoch + export/compression/evaluation, only if memory feasibility passes and 5-20 training tokens/s is observed; not a guaranteed deadline."
+}
