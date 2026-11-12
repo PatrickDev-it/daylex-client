@@ -2,22 +2,22 @@
 ```
 # ranked map, not a listing: the largest, most-connected and most-recently-touched code,
 # the 3 newest docs, and anything new. Dates are last-modified.
-.github/ … 2 files, none ranked
-diagnostics/github-source/paper_agent_server/paperagent_server/
-  admin/ … 5 files, none ranked
-  legal/ … 20 files, none ranked
-  fascicolo.py                                2026-11-07
-  … 64 more, none ranked
+.github/workflows/desktop-qa.yml              2026-11-07
+diagnostics/github-source/paper_agent_server/tests/fixtures/thyssen/
+  prompt.txt                                  2026-11-07
+  … 3 more, none ranked
 docs/
   adr/ … 2 files, none ranked
-  audit-qwen-rag-2026-11-04/ … 10 files, none ranked
+  audit-qwen-rag-2026-11-04/
+    probes.py                                 2026-11-04
   avvio-produzione-2026-11-05/ … 7 files, none ranked
   benchmark-multiarea-2026-11-04/ … 38 files, none ranked
   desktop-backtest-2026-11-07/
     ESITO.txt                                 2026-11-07
   desktop-readiness-2026-11-07/ … 4 files, none ranked
   diagnosi-calibrato-2026-11-05/ … 46 files, none ranked
-  diagnosi-q3-2026-11-05/ … 72 files, none ranked
+  diagnosi-q3-2026-11-05/
+    release.py                                2026-11-05
   lora-piano-2026-11-05/ … 8 files, none ranked
   phase0-qwen-rag-2026-11-04/ … 21 files, none ranked
   q8-esperimento-2026-11-04/ … 49 files, none ranked
@@ -25,39 +25,32 @@ docs/
   rfc/ … 1 file, none ranked
   t02-t04-2026-11-04/
     normattiva-terms.js                       2026-11-04
-  t03-2026-11-04/ … 44 files, none ranked
-  t03-t06-t05-2026-11-04/ … 68 files, none ranked
+  t03-2026-11-04/
+    test_temporal_obligations.py              2026-11-04
+  t03-t06-t05-2026-11-04/
+    verify-host.py                            2026-11-04
   training-compressione-2026-11-04/ … 5 files, none ranked
   ui-progressiva-2026-11-04/ … 44 files, none ranked
   valutazione-architettura-2026-11-05/ … 6 files, none ranked
   … 27 more, none ranked
 download_site/
   tools/ … 121 files, none ranked
-  site.caddy                                  2026-11-12  edited this session
-  … 12 more, none ranked
+  OPERATIONS.txt                              2026-11-07
+  site.caddy                                  2026-11-12
+  … 11 more, none ranked
 model-bench-archive/ … 1 file, none ranked
 output/ … 8 files, none ranked
-paper_agent/lib/features/agent/data/
-  http_agent_client.dart                      2026-11-12
-  … 2 more, none ranked
-paper_agent_server/
-  contract/ … 1 file, none ranked
-  deploy/
-    LEGAL-SOURCES.md                          2026-11-11
-    llm.env                                   2026-11-12
-    paperagent-llm.service                    2026-11-12
-  evals/
-    out/deployed-package/paperagent_server/
-      fascicolo.py                            2026-10-28
-    BASELINE.md                               2026-11-12
-  paperagent_server/
-    app.py                                    2026-11-12
-    fascicolo.py                              2026-11-04
-    protocol.py                               2026-11-04
-  scripts/ … 7 files, none ranked
-  tests/
-    test_body_admission.py                    2026-11-12
-  … 1 more, none ranked
+paper_agent/lib/features/
+  access/ … 3 files, none ranked
+  agent/
+    data/
+      http_agent_client.dart                  2026-11-12
+    thread_tool_host.dart                     2026-11-11
+  document/ … 8 files, none ranked
+  storage/ … 1 file, none ranked
+  update/ … 5 files, none ranked
+  workspace/
+    first_run.dart                            2026-11-11
 paperagent-backup/
   t02-base-raw/ … 3 files, none ranked
   t02-state/generations/
@@ -76,8 +69,10 @@ paperagent-backup/
       legal.sqlite                            2026-11-04
   … 2 more, none ranked
 practices/ … 7 files, none ranked
-… 13 more, none ranked
-# 20 of 3070 files are on this map — the rest are unranked, not hidden.
+.gitignore                                    2026-11-12  edited this session
+sinapsi.json                                  2026-11-11
+… 11 more, none ranked
+# 21 of 2605 files are on this map — the rest are unranked, not hidden.
 ```
 <!-- sinapsi:end -->
 
