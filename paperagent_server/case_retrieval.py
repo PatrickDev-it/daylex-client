@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import threading
 import time
 
 from .retrieval import (
@@ -23,6 +24,10 @@ WARM_PAUSE_S = 0.05  # between two batches: room for a search that waits
 WARM_BUSY_S = 1.0
 WARM_LIMIT_S = 180.0
 WARM_QUERY = 'fascicolo'  # the service scores every call: the cheapest query that is not empty
+# The threads whose case is being embedded: their searches meanwhile take bm25 at once, as they would after waiting
+# up to 5 s for the service to embed the same chunks (measured: the run's own first search often comes first).
+_warming: set[str] = set()
+_warming_lock = threading.Lock()
 
 
 class CaseProvider:
@@ -49,6 +54,8 @@ class CaseProvider:
                 permitted = self._permitted(db, docs)
                 if permitted is None:
                     degraded = 'private_candidate_limit'
+                elif _is_warming(self.session):
+                    degraded = 'private_index_warming'
                 else:
                     try:
                         result = self.backend.call('private', {'scope': digest(self.session), 'query': query,
@@ -67,22 +74,33 @@ class CaseProvider:
         """The case's chunks embedded in the local service before the run searches them: a search that finds them
         missing waits up to 5 s per call and falls back to bm25 while they are embedded (measured: 400 chunks, two
         calls of 5 s each). How it ended (warm, bm25, empty, limit, warming or the service's code), and the chunks.
-        The case is read under its lock; the service is called after it is released."""
+        One warm-up per thread at a time (already); the case is read under its lock, the service called after."""
         if _mode() == 'bm25':
             return 'bm25', 0
-        with self.store._lock(self.session), self.store._case(self.session) as db:
-            if db is None:
-                return 'empty', 0
-            docs = {d['id']: d for d in self.store._docs(db)}
-            permitted = self._permitted(db, docs) if docs else {}
-        if not permitted:
-            return ('limit' if permitted is None else 'empty'), 0
-        passages = [{'id': c.id, 'text': c.text} for c in permitted.values()]
+        with _warming_lock:
+            if self.session in _warming:
+                return 'already', 0
+            _warming.add(self.session)
+        try:
+            with self.store._lock(self.session), self.store._case(self.session) as db:
+                if db is None:
+                    return 'empty', 0
+                docs = {d['id']: d for d in self.store._docs(db)}
+                permitted = self._permitted(db, docs) if docs else {}
+            if not permitted:
+                return ('limit' if permitted is None else 'empty'), 0
+            passages = [{'id': c.id, 'text': c.text} for c in permitted.values()]
+            return self._embed(passages), len(passages)
+        finally:
+            with _warming_lock:
+                _warming.discard(self.session)
+
+    def _embed(self, passages: list[dict[str, str]]) -> str:
         deadline = time.monotonic() + WARM_LIMIT_S
         start = 0
         while start < len(passages):
             if time.monotonic() > deadline:
-                return 'warming', len(passages)
+                return 'warming'
             try:
                 self.backend.call('private', {'scope': digest(self.session), 'query': WARM_QUERY,
                                               'passages': passages[start:start + WARM_BATCH]})
@@ -91,11 +109,11 @@ class CaseProvider:
                     time.sleep(WARM_BUSY_S)
                     continue
                 if str(exc) != 'private_index_warming':
-                    return str(exc), len(passages)
+                    return str(exc)
                 continue
             start += WARM_BATCH
             time.sleep(WARM_PAUSE_S)
-        return 'warm', len(passages)
+        return 'warm'
 
     def _candidate(self, docs, row, scores=None) -> Candidate:
         doc = docs[row['doc_id']]
@@ -114,6 +132,11 @@ class CaseProvider:
         if len(all_rows) > 5000:
             return None
         return {c.id: c for row in all_rows if (c := self._candidate(docs, row))}
+
+
+def _is_warming(session: str) -> bool:
+    with _warming_lock:
+        return session in _warming
 
 
 def _mode() -> str:

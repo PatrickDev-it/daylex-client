@@ -396,3 +396,27 @@ def test_with_lexical_search_only_nothing_is_embedded(tmp_path, monkeypatch):
 
     assert CaseProvider(_two_documents(tmp_path), 'a', backend=Never()).warm() == ('bm25', 0)
     assert CaseProvider(_two_documents(tmp_path), 'nessuno', backend=Never()).warm() == ('bm25', 0)
+
+
+def test_while_its_case_is_embedded_a_search_takes_bm25_at_once(tmp_path, monkeypatch):
+    # Measured on staging: a run's first search came 5 s after it started, before the warm-up ended, and waited
+    # another 5 s for the service to embed the same chunks.
+    monkeypatch.setenv('PAPERAGENT_CASE_RETRIEVAL_MODE', 'rrf')
+    monkeypatch.setattr(case_retrieval, 'WARM_PAUSE_S', 0)
+    store = _two_documents(tmp_path)
+    seen = []
+
+    class Searching:
+        def call(self, action, body):
+            if body['query'] == case_retrieval.WARM_QUERY:
+                seen.append(CaseProvider(store, 'a', backend=Never()).retrieve('credito', mode='rrf').degraded)
+                assert CaseProvider(store, 'a', backend=Never()).warm() == ('already', 0)
+            return {'items': []}
+
+    class Never:
+        def call(self, *_args):
+            raise AssertionError('a search during the warm-up never waits on the service')
+
+    assert CaseProvider(store, 'a', backend=Searching()).warm() == ('warm', 2)
+    assert seen == ['private_index_warming']
+    assert not case_retrieval._is_warming('a')

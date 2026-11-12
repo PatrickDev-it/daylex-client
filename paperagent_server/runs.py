@@ -95,7 +95,7 @@ class RunManager:
         from .ingestion import IngestionQueue
         self.ingestion = IngestionQueue()
         self._sessions: dict[str, Session] = {}
-        self._warming: dict[str, asyncio.Task[tuple[str, int]]] = {}  # case prewarms running, by thread
+        self._prewarms: set[asyncio.Task[tuple[str, int]]] = set()  # held until they end: a bare task may be collected
         self.scheduler = Scheduler(settings, llm)
         self.admission = Admission(settings, llm, library, store, today)
         self.voice = Voice(self.scheduler, settings)
@@ -542,16 +542,16 @@ class RunManager:
                 yield event
 
     def _prewarm(self, session_id: str) -> None:
-        """The case's chunks embedded while the run plans and writes, once per thread at a time: its first search
-        then finds them ready instead of waiting for them (CaseProvider.warm). Its end is logged, never its text."""
-        if session_id in self._warming or not self.store.available:
+        """The case's chunks embedded while the run plans and writes: its searches find them ready, or take bm25 at
+        once while they are embedded (CaseProvider.warm). Its end is logged, never its text."""
+        if not self.store.available:
             return
         started = time.monotonic()
         task = asyncio.create_task(asyncio.to_thread(CaseProvider(self.store, session_id).warm))
-        self._warming[session_id] = task
+        self._prewarms.add(task)
 
         def done(task: asyncio.Task[tuple[str, int]]) -> None:
-            self._warming.pop(session_id, None)
+            self._prewarms.discard(task)
             if task.cancelled():
                 return
             if (error := task.exception()) is not None:
