@@ -1,6 +1,7 @@
 """The second passes after a reply with no tool calls, in order: the first that finds something sends the reply
 back with a note. Editorial checks retry once; provenance and numeric invariants recheck every candidate
-and stop publication after two unsuccessful repairs.
+and stop publication after two unsuccessful repairs. While a reply is written, `probe` runs the same passes on what
+is written so far (rfc/040), recording nothing.
 """
 
 from __future__ import annotations
@@ -10,7 +11,7 @@ import logging
 import re
 from collections.abc import AsyncIterator, Callable
 from contextlib import aclosing
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from . import critique, protocol, support
@@ -26,7 +27,7 @@ from .protocol import Step
 from .provenance import problems_note
 from .references import meta_source_note
 from .rules import system_note
-from .runstate import Plan, Run, RunState, read_in_sources
+from .runstate import Plan, Run, RunMetrics, RunState, read_in_sources
 from .scheduler import background
 from .semantic_audit import observe
 from .source_review import review_claims
@@ -213,20 +214,57 @@ POST_REPLY_HOOKS: list[Hook] = [
 ]
 
 
-async def follow_up(phases: Phases, run: Run, completion: Completion) -> AsyncIterator[dict[str, Any] | FollowUp]:
-    """The hooks' events, then the FollowUp of the first that sends the reply back, if one does."""
+INVARIANTS = frozenset({"reply_money", "reply_provenance"})
+# The passes that ask a model: never run on a reply still being written.
+_ASK_A_MODEL = frozenset({"critique", "precedent_claims", "semantic_shadow"})
+
+
+@dataclass(frozen=True)
+class Found:
+    """The pass that sends a reply back, and its FollowUp: recorded by `admit`, or not at all by a probe."""
+
+    hook: str
+    follow_up: FollowUp
+
+
+async def _passes(phases: Phases, run: Run, completion: Completion,
+                  probing: bool = False) -> AsyncIterator[dict[str, Any] | Found]:
     for hook in POST_REPLY_HOOKS:
-        invariant = hook.name in {"reply_money", "reply_provenance"}
-        if hook.name in run.state.followed_up and not invariant:
+        if hook.name in run.state.followed_up and hook.name not in INVARIANTS:
+            continue
+        if probing and hook.name in _ASK_A_MODEL:
             continue
         async with aclosing(hook.check(phases, run, completion)) as events:
             async for event in events:
                 if isinstance(event, FollowUp):
-                    if invariant and run.state.repair_attempts[hook.name] >= 2:
-                        yield FollowUp(event.note, event.status, exhausted=True)
-                        return
-                    run.state.followed_up.add(hook.name)
-                    run.state.repair_attempts[hook.name] += 1
-                    yield event
+                    yield Found(hook.name, event)
                     return
                 yield event
+
+
+def admit(run: Run, found: Found) -> FollowUp:
+    """The FollowUp a run acts on: counted, and exhausted when an invariant has already had its two repairs."""
+    if found.hook in INVARIANTS and run.state.repair_attempts[found.hook] >= 2:
+        return FollowUp(found.follow_up.note, found.follow_up.status, exhausted=True)
+    run.state.followed_up.add(found.hook)
+    run.state.repair_attempts[found.hook] += 1
+    return found.follow_up
+
+
+async def follow_up(phases: Phases, run: Run, completion: Completion) -> AsyncIterator[dict[str, Any] | FollowUp]:
+    """The hooks' events, then the FollowUp of the first that sends the reply back, if one does."""
+    async with aclosing(_passes(phases, run, completion)) as events:
+        async for event in events:
+            yield admit(run, event) if isinstance(event, Found) else event
+
+
+async def probe(phases: Phases, run: Run, text: str) -> Found | None:
+    """The pass that would send back a reply that so far says `text`, without counting it or showing its events;
+    the passes that ask a model are left to the end. What a pass stores of the text it read (the evidence audit)
+    is overwritten when the whole reply passes."""
+    async with aclosing(_passes(phases, replace(run, metrics=RunMetrics()), Completion(text=text),
+                                probing=True)) as events:
+        async for event in events:
+            if isinstance(event, Found):
+                return event
+    return None

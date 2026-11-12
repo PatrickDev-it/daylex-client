@@ -95,9 +95,11 @@ def _settings(tmp_path: Path, legal_db: Path | None = None, parallel: int = 2) -
 
 
 def _run(tmp_path: Path, prompt: str, script: list[tuple[Any, ...]], document: dict[str, Any] | None = None,
-         legal_db: Path | None = None, capability: Any = None) -> tuple[list[dict[str, Any]], dict[str, Any], ScriptedModel]:
-    settings = _settings(tmp_path, legal_db)
-    model = ScriptedModel(script)
+         legal_db: Path | None = None, capability: Any = None, model_type: type[ScriptedModel] | None = None,
+         **settings: Any) -> tuple[list[dict[str, Any]], dict[str, Any], ScriptedModel]:
+    """One run of `prompt` against a scripted model; `settings` override the test settings by field name."""
+    settings = dataclasses.replace(_settings(tmp_path, legal_db), **settings)
+    model = (model_type or ScriptedModel)(script)
     manager = RunManager(settings, model, Library(settings.legal_db), Store(settings.fascicoli_dir),  # type: ignore[arg-type]
                          today=lambda: "06/10/2026")
     manager.capability = capability

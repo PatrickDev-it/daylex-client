@@ -18,7 +18,7 @@ import logging
 import re
 import time
 import uuid
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import aclosing
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -34,13 +34,14 @@ from .context import READ_SYSTEM_PROMPT, SYSTEM_PROMPT
 from .dispatch import Dispatcher, Superseded
 from .fascicolo import AttachmentError, Store
 from .gates import Kind
-from .hooks import FollowUp, follow_up
+from .hooks import FollowUp, Found, admit, follow_up, probe
 from .legal import router, terms
 from .legal.library import Library
 from .llm import Completion, LlmClient, LlmError
 from .pipeline import ANSWERED, Phases
+from .progressive import Draft
 from .protocol import MAX_PAGE_WORDS, Step
-from .references import evidence_notation, resolve_keys, verified_source_links
+from .references import verified_source_links
 from .repair import replace_candidate
 from .rules import system_note
 from .runstate import Outcome, Plan, Run, RunMetrics, RunState, Session
@@ -76,6 +77,8 @@ SPLIT_NOTE = system_note("la chiamata era troppo lunga ed è stata troncata, qui
                          "completo, nessuna pagina persa.")
 # The model reached twice for a tool the app does not have: what the voice is told is missing.
 UNKNOWN_TOOL_FACT = "il lavoro richiede uno strumento che l'app non ha"
+# Invariants exhausted after part of the answer was shown (rfc/040): what the voice is told.
+SHOWN_FACT = "la parte della risposta già mostrata è verificata e resta; il seguito non viene mostrato"
 
 
 class RunManager:
@@ -271,6 +274,8 @@ class RunManager:
             # model slot and the llama-server stream are freed now, not at GC time.
             async with aclosing(self._run(run)) as events:
                 async for event in events:
+                    if event.get("type") == "text" and run.metrics.first_text_s is None:
+                        run.metrics.first_text_s = round(time.monotonic() - started, 2)
                     yield event
         except Superseded:
             run.state.outcome = Outcome.SUPERSEDED
@@ -335,6 +340,7 @@ class RunManager:
             # No answer fits beside the request: said before the model asks, in the request not yet read.
             state.consult_closed = True
             state.put_in_request(CONSULT_CLOSED_NOTE, state.messages[-1]["content"])
+        prior = ""  # what is shown of the answer being written, which a repair goes on from (rfc/040)
         for step in range(1, self.settings.max_steps + 1):
             run.metrics.steps = step
             output = self.settings.max_output_tokens
@@ -353,17 +359,36 @@ class RunManager:
                     return
             completion = Completion()
             last_heartbeat = time.monotonic()
+            draft = Draft(plan.doc_names, plan.source_ids, self._streams(run), prior)
+            found: Found | None = None
             try:
                 async with aclosing(self.scheduler.generate(state.messages, state, run.metrics, output)) as events:
                     async for event in events:
                         if isinstance(event, Completion):
                             completion = event
                         elif event.get("type") != "text":
-                            # Draft narration stays private until the completed answer passes its checks.
+                            if event.get("kind") == Step.TOOL_PREP:
+                                draft.stop()
                             yield event
-                        elif time.monotonic() - last_heartbeat >= HEARTBEAT_S:
-                            last_heartbeat = time.monotonic()
-                            yield protocol.PING
+                        else:
+                            # A step's text stays private until it passes the checks: a sentence at a time while it
+                            # is written (rfc/040), else whole once the completed answer passes them.
+                            draft.add(event["text"])
+                            if (judged := draft.ready()) is not None:
+                                try:
+                                    found = await probe(phases, run, judged)
+                                except Exception:
+                                    logging.getLogger(__name__).exception("reply probe failed: shown whole at the end")
+                                    draft.stop()
+                                else:
+                                    if found is not None:
+                                        break  # the generation ends here: what it writes next is not used
+                                    for shown in self._show(run, draft, judged, writing=True):
+                                        last_heartbeat = time.monotonic()
+                                        yield shown
+                            if time.monotonic() - last_heartbeat >= HEARTBEAT_S:
+                                last_heartbeat = time.monotonic()
+                                yield protocol.PING
             except LlmError as e:
                 # llama-server refuses a tool call whose arguments are not valid JSON;
                 # sampling the step once more almost always gives a clean one.
@@ -372,6 +397,7 @@ class RunManager:
                 if TOOL_CALL_ERROR not in message:
                     raise
                 truncated = _TRUNCATED.search(message) is not None
+                prior += draft.shown
                 if state.resampled >= MAX_RESAMPLES + int(truncated):
                     if not writes(state.calls):
                         raise
@@ -394,17 +420,30 @@ class RunManager:
                 else:
                     yield protocol.status(Step.RETRY, "Riprovo")
                 continue
-            if not completion.tool_calls:
-                completion.text = resolve_keys(evidence_notation(completion.text, plan.source_ids), plan.doc_names)
+            if found is not None or not completion.tool_calls:
                 again: FollowUp | None = None
-                async with aclosing(follow_up(phases, run, completion)) as events:
-                    async for event in events:
-                        if isinstance(event, FollowUp):
-                            again = event
-                        else:
-                            yield event
+                if found is not None:
+                    # A sentence not yet shown was sent back: the reply is what was judged, as if it ended there.
+                    run.metrics.cut = (run.metrics.cut or 0) + 1
+                    completion = Completion(text=judged)
+                    again = admit(run, found)
+                else:
+                    completion.text = draft.review(completion.text)
+                    async with aclosing(follow_up(phases, run, completion)) as events:
+                        async for event in events:
+                            if isinstance(event, FollowUp):
+                                again = event
+                            else:
+                                yield event
                 if again is not None:
                     if again.exhausted:
+                        if state.reply:
+                            # What is shown passed the checks and stays; the voice says the rest is not shown.
+                            say = Say(Situation.UNVERIFIED_REFERENCES, SHOWN_FACT)
+                            async with aclosing(self._end(run, Outcome.PARTIAL, say, report=False)) as events:
+                                async for event in events:
+                                    yield event
+                            return
                         state.outcome = Outcome.STUCK
                         async with aclosing(self.voice.speak(Say(Situation.UNVERIFIED_REFERENCES), plan.request,
                                                              "error")) as events:
@@ -414,13 +453,13 @@ class RunManager:
                     if state.norms_job is not None:
                         state.norms_job.cancel()
                         state.norms_job = None
-                    replace_candidate(state.messages, plan, completion.text, again.note)
+                    prior += draft.shown
+                    replace_candidate(state.messages, plan, completion.text, again.note, prior)
                     yield again.status
                     continue
                 if completion.text:
-                    state.reply.append(completion.text)
-                    visible = verified_source_links(completion.text, plan.source_ids, plan.source_units) if plan.source_links_version else completion.text
-                    yield protocol.text(visible)
+                    for shown in self._show(run, draft, completion.text):
+                        yield shown
                 cut = completion.finish_reason == "length"
                 ending = Say(Situation.LENGTH_LIMIT) if cut else None
                 outcome = Outcome.PARTIAL if cut else Outcome.DONE
@@ -428,6 +467,9 @@ class RunManager:
                     async for event in events:
                         yield event
                 return
+            if draft.shown:
+                run.metrics.narration_shown = (run.metrics.narration_shown or 0) + 1
+            prior = ""
             async with aclosing(self.dispatcher.run_tools(run, completion)) as events:
                 async for event in events:
                     yield event
@@ -472,6 +514,37 @@ class RunManager:
         async with aclosing(self._end(run, Outcome.STEP_LIMIT, ending)) as events:
             async for event in events:
                 yield event
+
+    def _streams(self, run: Run) -> bool:
+        """A chat reply is shown while it is written where no check depends on the whole work (rfc/040): no
+        critique, no precedents, nothing written to the document in this run."""
+        return (self.settings.stream_reply and not run.plan.critique and not run.plan.precedents
+                and not writes(run.state.calls))
+
+    def _show(self, run: Run, draft: Draft, reviewed: str, writing: bool = False) -> Iterator[dict[str, Any]]:
+        """The part of `reviewed`, a checked prefix of the step's reply, that the lawyer does not have yet."""
+        plan, state = run.plan, run.state
+        piece = draft.take(reviewed)
+        if piece is None:
+            # Never expected (the notation is rewritten only inside a closed bracket): the sentences shown are not
+            # shown again, the rest follows.
+            logging.getLogger(__name__).warning("streamed reply diverged from its final text")
+            draft.restart()
+            piece = draft.take(reviewed) or ""
+        if not piece.strip():
+            return
+        if state.reply and not state.reply[-1].endswith(("\n", " ")) and not piece[0].isspace():
+            piece = " " + piece
+        state.reply.append(piece)
+        if writing:
+            run.metrics.streamed = (run.metrics.streamed or 0) + 1
+        visible = piece
+        if plan.source_links_version:
+            try:
+                visible = verified_source_links(piece, plan.source_ids, plan.source_units)
+            except ValueError:
+                logging.getLogger(__name__).warning("source links not rendered for a reply piece")
+        yield protocol.text(visible)
 
     async def _end(self, run: Run, outcome: Outcome, say: Say | None = None, report: bool = True,
                    norms: bool = False, fresh: bool = False) -> AsyncIterator[dict[str, Any]]:
