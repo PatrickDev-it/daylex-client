@@ -154,11 +154,6 @@ class Draft:
         visible = self.visible(reviewed)
         return self.before + gap(self.before, visible, self.apart) + visible
 
-    def fresh(self, reviewed: str) -> str:
-        """What of `reviewed` the lawyer would read for the first time: what a check outweighed by the rest judges."""
-        visible = self.visible(reviewed)
-        return visible.removeprefix(self.shown)
-
     def take(self, reviewed: str) -> str | None:
         """What of `reviewed` (a judged prefix of the step's text) is new to the lawyer, "" when nothing is; None when
         the step's text no longer starts with what was shown, which the caller logs."""

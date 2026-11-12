@@ -375,14 +375,14 @@ class RunManager:
                             draft.add(event["text"])
                             if (judged := draft.ready()) is not None:
                                 try:
-                                    found = await probe(phases, run, draft.whole(judged), draft.fresh(judged))
+                                    found = await probe(phases, run, draft.whole(judged))
                                 except Exception:
                                     logging.getLogger(__name__).exception("reply probe failed: shown whole at the end")
                                     draft.stop()
                                     found = None
                                 if found is not None:
                                     # The rest waits for the whole reply's checks: they decide, and count, at the end.
-                                    run.metrics.held = (run.metrics.held or 0) + 1
+                                    run.metrics.held = [*(run.metrics.held or []), found]
                                     draft.stop()
                                 elif draft.live:
                                     for shown in self._show(run, draft, judged, writing=True):
@@ -430,7 +430,7 @@ class RunManager:
                 again: FollowUp | None = None
                 # The checks judge the reply the lawyer would read: what is shown, then this step's text.
                 whole = replace(completion, text=draft.whole(completion.text))
-                async with aclosing(follow_up(phases, run, whole, draft.fresh(completion.text))) as events:
+                async with aclosing(follow_up(phases, run, whole)) as events:
                     async for event in events:
                         if isinstance(event, FollowUp):
                             again = event

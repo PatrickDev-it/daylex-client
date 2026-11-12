@@ -224,7 +224,7 @@ class RunMetrics:
     claims: list[str] | None = None  # which parts of the reply check (critique.claim_problems) sent it back
     first_text_s: float | None = None  # seconds from the run's start to its first text event
     streamed: int | None = None  # text events sent while the model was still writing (rfc/040)
-    held: int | None = None  # steps whose rest was held for the whole reply's checks: a check found something
+    held: list[str] | None = None  # per step whose rest was held for the whole reply's checks, the check that did
     narration_shown: int | None = None  # steps whose shown text was followed by a tool call
     source_conflicts: int = 0
     legal_retrieval: dict[str, int] | None = None  # counts only, never queries or source text

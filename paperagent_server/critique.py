@@ -424,20 +424,21 @@ def claims_note(reply: str, calls: list[Call], has_document: bool, written: str 
 MEMO_CHARS, MEMO_SENTENCES = 1200, 3
 
 
-def memo_in_chat(reply: str, written: str, chars: int = MEMO_CHARS) -> bool:
-    """The memo written in the chat, the document (`written`) left with its introduction. `chars` 0 judges a reply
-    still being written, which may yet grow past MEMO_CHARS."""
-    return len(reply) > chars and sum(
+def memo_in_chat(reply: str, written: str) -> bool:
+    """The memo written in the chat, the document (`written`) left with its introduction."""
+    return len(reply) > MEMO_CHARS and sum(
         len(s.split()) >= 15 and not quote_found(s, written) for s in sentences(reply)) >= MEMO_SENTENCES
 
 
-def claim_problems(reply: str, calls: list[Call], has_document: bool, written: str = "") -> dict[str, str]:
+def claim_problems(reply: str, calls: list[Call], has_document: bool, written: str = "",
+                   unread: str | None = None) -> dict[str, str]:
     """What the reply says that the calls do not show, by the name the run log records it under."""
     if not reply.strip():
         return {}
     writes = [c for c in calls if c.ok and c.name in MUTATING]
     problems: dict[str, str] = {}
-    if writes and memo_in_chat(reply, written):
+    # A repair moves into the document only what the lawyer has not read yet (`unread`, rfc/040).
+    if writes and memo_in_chat(reply if unread is None else unread, written):
         problems["memo_in_chat"] = ("hai scritto nella risposta parti dell'elaborato che nel documento non ci sono: "
                                     "mettile nel documento con gli strumenti (add_page o update_block) e in chat lascia "
                                     "solo un riepilogo di 1-3 frasi")

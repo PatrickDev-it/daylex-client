@@ -186,7 +186,7 @@ async def _claims(phases: Phases, run: Run, completion: Completion) -> AsyncIter
     if completion.finish_reason == "length":
         return
     problems = critique.claim_problems(completion.text, calls, plan.document is not None,
-                                       text_of(critique.apply(plan.document, calls)))
+                                       text_of(critique.apply(plan.document, calls)), unread(run, completion.text))
     if note := critique.claims_problems_note(problems):
         run.metrics.claims = sorted(problems)
         yield FollowUp(note, protocol.status(Step.REPLY_CHECK, "Confronto la risposta con le modifiche fatte"))
@@ -222,6 +222,12 @@ _ASK_A_MODEL = frozenset({"critique", "precedent_claims", "semantic_shadow"})
 _FRESH = frozenset({"relanguage"})
 
 
+def unread(run: Run, text: str) -> str:
+    """What of the run's reply `text` the lawyer has not read yet: all of it unless it goes on from what was shown
+    (rfc/040). A repair can change only this part."""
+    return text.removeprefix("".join(run.state.reply))
+
+
 @dataclass(frozen=True)
 class Found:
     """The pass that sends a reply back, and its FollowUp: counted by `follow_up`, never by a probe."""
@@ -230,14 +236,14 @@ class Found:
     follow_up: FollowUp
 
 
-async def _passes(phases: Phases, run: Run, completion: Completion, fresh: str | None = None,
+async def _passes(phases: Phases, run: Run, completion: Completion,
                   probing: bool = False) -> AsyncIterator[dict[str, Any] | Found]:
     for hook in POST_REPLY_HOOKS:
         if hook.name in run.state.followed_up and hook.name not in INVARIANTS:
             continue
         if probing and hook.name in _ASK_A_MODEL:
             continue
-        judged = replace(completion, text=fresh) if fresh is not None and hook.name in _FRESH else completion
+        judged = replace(completion, text=unread(run, completion.text)) if hook.name in _FRESH else completion
         async with aclosing(hook.check(phases, run, judged)) as events:
             async for event in events:
                 if isinstance(event, FollowUp):
@@ -246,13 +252,12 @@ async def _passes(phases: Phases, run: Run, completion: Completion, fresh: str |
                 yield event
 
 
-async def follow_up(phases: Phases, run: Run, completion: Completion,
-                    fresh: str | None = None) -> AsyncIterator[dict[str, Any] | FollowUp]:
+async def follow_up(phases: Phases, run: Run, completion: Completion) -> AsyncIterator[dict[str, Any] | FollowUp]:
     """The hooks' events, then the FollowUp of the first that sends the reply back, if one does: counted, and
     exhausted when an invariant has already had its two repairs. A reply sent back leaves the evidence audit as it
-    was: the card is never the one of a text the lawyer does not read. `fresh`: the part of the reply not shown yet."""
+    was: the card is never the one of a text the lawyer does not read."""
     audit = run.state.evidence_audit
-    async with aclosing(_passes(phases, run, completion, fresh)) as events:
+    async with aclosing(_passes(phases, run, completion)) as events:
         async for event in events:
             if not isinstance(event, Found):
                 yield event
@@ -267,17 +272,11 @@ async def follow_up(phases: Phases, run: Run, completion: Completion,
             return
 
 
-async def probe(phases: Phases, run: Run, text: str, fresh: str) -> str | None:
-    """The pass that would send back a reply that so far says `text` (`fresh` of it not shown yet), or None: nothing
-    is counted or shown, and the passes that ask a model are left to the end. The evidence audit stays the one of the
-    text last passed. While the run can still write (not the reading lane), a memo the claims pass would find in the
-    chat once it writes is found now, at any length: a write later would send back what is shown."""
-    state = run.state
-    if not state.reading and not writes(state.calls) and await asyncio.to_thread(
-            critique.memo_in_chat, text, text_of(run.plan.document), 0):
-        return "claims"
-    audit = state.evidence_audit
-    async with aclosing(_passes(phases, replace(run, metrics=RunMetrics()), Completion(text=text), fresh,
+async def probe(phases: Phases, run: Run, text: str) -> str | None:
+    """The pass that would send back a reply that so far says `text`, or None: nothing is counted or shown, and the
+    passes that ask a model are left to the end. The evidence audit stays the one of the text last passed."""
+    audit = run.state.evidence_audit
+    async with aclosing(_passes(phases, replace(run, metrics=RunMetrics()), Completion(text=text),
                                 probing=True)) as events:
         async for event in events:
             if isinstance(event, Found):

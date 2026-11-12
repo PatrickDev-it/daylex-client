@@ -107,7 +107,7 @@ def test_a_sentence_the_checks_send_back_is_never_shown_and_the_repair_goes_on(t
     visible = "".join(texts)
     assert "inesistente" not in visible
     assert visible == GOOD.strip() + " " + MORE
-    assert log["held"] == 1 and log["repairAttempts"] == {"reply_provenance": 1}
+    assert log["held"] == ["reply_provenance"] and log["repairAttempts"] == {"reply_provenance": 1}
     repair = model.requests[1][-1]["content"]
     assert "L'avvocato legge già la tua risposta fino a" in repair and "non nominarlo" in repair
     assert model.requests[1][-2] == {"role": "assistant", "content": (GOOD + BAD + MORE).strip()}
@@ -197,7 +197,8 @@ def test_english_after_italian_is_held_even_when_the_whole_reply_stays_mostly_it
                "The other party may ask for it back at any time if the contract is void. ")
     texts, _, log, _ = _streamed(tmp_path, "Spiegami cosa chiede il documento.", [
         ("text", GOOD + english * 3 + MORE), ("text", MORE)])
-    assert "deposit" not in "".join(texts) and log["held"] == 1 and log["repairAttempts"] == {"relanguage": 1}
+    assert "deposit" not in "".join(texts) and log["held"] == ["relanguage"]
+    assert log["repairAttempts"] == {"relanguage": 1}
     assert "".join(texts) == GOOD.strip() + " " + MORE
 
 
@@ -206,12 +207,22 @@ MEMO = " ".join(f"La parte {i} del parere spiega con molti dettagli il fondament
 
 
 @pytest.mark.parametrize("document", [DOC, None])
-def test_a_memo_in_the_chat_is_never_shown_while_the_run_can_still_write(tmp_path, document):
+def test_a_long_explanation_shown_before_a_write_is_never_sent_back_as_a_memo(tmp_path, document):
+    # A repair could not move into the document what the lawyer already reads: the memo rule judges the rest.
     texts, _, log, _ = _streamed(tmp_path, "Scrivi un parere sulla richiesta di pagamento.", [
         ("tools", [("create_document", {"title": "Parere", "pages": [{"blocks": [
             {"type": "paragraph", "text": "Premessa."}]}]})], MEMO),
         ("text", "Ho scritto il parere nel documento.")], document)
-    assert "La parte 3 del parere" not in "".join(texts) and "memo_in_chat" not in str(log.get("claims"))
+    assert "La parte 3 del parere" in "".join(texts) and "".join(texts).endswith("\n\nHo scritto il parere nel documento.")
+    assert "claims" not in log and "held" not in log and log["outcome"] == "done"
+
+
+def test_a_memo_the_lawyer_has_not_read_is_still_sent_back_after_a_write(tmp_path):
+    texts, _, log, _ = _streamed(tmp_path, "Scrivi un parere sulla richiesta di pagamento.", [
+        ("tools", [("create_document", {"title": "Parere", "pages": [{"blocks": [
+            {"type": "paragraph", "text": "Premessa."}]}]})]),
+        ("text", MEMO), ("text", "Ho scritto il parere nel documento.")], None)
+    assert "La parte 3 del parere" not in "".join(texts) and log["claims"] == ["memo_in_chat"]
 
 
 def test_reading_the_document_a_long_explanation_streams_to_its_end(tmp_path):
