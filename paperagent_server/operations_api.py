@@ -12,11 +12,11 @@ import secrets
 import time
 from collections import OrderedDict
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 from .operations_contract import AREAS, PRESENCE_PATH, STATUS_PATH
 from .protocol import RUNS_PATH
@@ -131,8 +131,11 @@ class AccountAction(BaseModel):
 WORKFLOW_PATH = '/v1/admin/workflow'
 WORKFLOW_BYTES = 65_536
 WORKFLOW_LIMITS = {'tracks': 6, 'steps': 20, 'checks': 10, 'trackTitle': 60, 'intro': 300, 'stepTitle': 80,
-                   'text': 400, 'check': 200}
+                   'text': 400, 'check': 200, 'coordinate': 20_000}
 _ID = r'^[a-z0-9-]{1,40}$'
+# A node of the map: '*' is Daylex at the centre, 'track' a track's hub, 'track/step' one of its steps.
+_NODE = r'^(\*|[a-z0-9-]{1,40}(/[a-z0-9-]{1,40})?)$'
+_Coordinate = Annotated[int, Field(ge=-WORKFLOW_LIMITS['coordinate'], le=WORKFLOW_LIMITS['coordinate'])]
 
 
 class _Text(BaseModel):
@@ -175,6 +178,9 @@ class WorkflowTrack(_Text):
 class Workflow(_Text):
     version: Literal[1]
     tracks: list[WorkflowTrack] = Field(min_length=1, max_length=WORKFLOW_LIMITS['tracks'])
+    # Where the administrators placed the map's nodes; a node without an entry keeps the place the console gives it.
+    layout: dict[Annotated[str, StringConstraints(pattern=_NODE)], tuple[_Coordinate, _Coordinate]] = Field(
+        default_factory=dict, max_length=1 + WORKFLOW_LIMITS['tracks'] * (1 + WORKFLOW_LIMITS['steps']))
 
     @field_validator('tracks')
     @classmethod
@@ -182,6 +188,13 @@ class Workflow(_Text):
         if len({t.id for t in tracks}) != len(tracks):
             raise ValueError('Due percorsi hanno lo stesso identificativo.')
         return tracks
+
+    @model_validator(mode='after')
+    def placed(self):
+        nodes = {'*'} | {t.id for t in self.tracks} | {f'{t.id}/{s.id}' for t in self.tracks for s in t.steps}
+        if not set(self.layout) <= nodes:
+            raise ValueError('La mappa indica un passo che non esiste.')
+        return self
 
 
 class WorkflowSave(BaseModel):
