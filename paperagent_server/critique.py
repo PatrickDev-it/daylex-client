@@ -420,9 +420,15 @@ def claims_note(reply: str, calls: list[Call], has_document: bool, written: str 
     return claims_problems_note(claim_problems(reply, calls, has_document, written))
 
 
-def memo_in_chat(reply: str, written: str) -> bool:
-    """The memo written in the chat, the document (`written`) left with its introduction."""
-    return len(reply) > 1200 and sum(len(s.split()) >= 15 and not quote_found(s, written) for s in sentences(reply)) >= 3
+# Past this length a chat reply with that many long sentences the document does not hold is a memo.
+MEMO_CHARS, MEMO_SENTENCES = 1200, 3
+
+
+def memo_in_chat(reply: str, written: str, chars: int = MEMO_CHARS) -> bool:
+    """The memo written in the chat, the document (`written`) left with its introduction. `chars` 0 judges a reply
+    still being written, which may yet grow past MEMO_CHARS."""
+    return len(reply) > chars and sum(
+        len(s.split()) >= 15 and not quote_found(s, written) for s in sentences(reply)) >= MEMO_SENTENCES
 
 
 def claim_problems(reply: str, calls: list[Call], has_document: bool, written: str = "") -> dict[str, str]:

@@ -34,8 +34,8 @@ _SHORT_NAME = 5
 _LAST_WORD = re.compile(r"(\w+)\.$")
 _CAPITAL_NEXT = re.compile(r"\s+[A-ZÀ-Ý«“\"*]")
 _LINE_END = re.compile(r"[ \t]*\n")
-# A line that is only a list marker so far ("10.", "IV.", "b)"): the item has not begun.
-_MARKER_ONLY = re.compile(r"(?:^|\n)[ \t]*(?:\d+|[IVXLCDM]+|[ivxlcdm]+|[A-Za-z])[.)]$")
+# A line that is only a list marker or a heading's number so far ("10.", "IV.", "b)", "## 3.10."): it has not begun.
+_MARKER_ONLY = re.compile(r"(?:^|\n)[ \t]*(?:#{1,6}[ \t]+)?(?:\*\*)?(?:\d+(?:\.\d+)*|[IVXLCDM]+|[ivxlcdm]+|[A-Za-z])[.)]$")
 # A text that opens a block of its own (a heading, a list item, a table row, a quote) or a line that is one, or a
 # bold title alone on its line: what follows it, or what it follows, is set apart.
 _BLOCK = re.compile(r"(?:#|[-*+•–] |\d+[.)] |[A-Za-z][.)] |\||>)")

@@ -201,12 +201,22 @@ def test_english_after_italian_is_held_even_when_the_whole_reply_stays_mostly_it
     assert "".join(texts) == GOOD.strip() + " " + MORE
 
 
-def test_a_long_memo_in_the_chat_is_held_while_the_document_can_still_be_written(tmp_path):
-    memo = " ".join(f"La parte {i} del parere spiega con molti dettagli il fondamento giuridico della domanda di "
-                    f"pagamento rivolta alla società debitrice." for i in range(12))
-    texts, _, log, _ = _streamed(tmp_path, "Spiegami cosa chiede il documento.", [("text", memo)])
-    assert log["held"] == 1 and "".join(texts) == memo and log["streamed"] >= 1
-    assert len(texts[0]) < 1300  # streamed up to the memo threshold, the rest after the whole reply's checks
+MEMO = " ".join(f"La parte {i} del parere spiega con molti dettagli il fondamento giuridico della domanda di "
+                f"pagamento rivolta alla società debitrice." for i in range(12))
+
+
+@pytest.mark.parametrize("document", [DOC, None])
+def test_a_memo_in_the_chat_is_never_shown_while_the_run_can_still_write(tmp_path, document):
+    texts, _, log, _ = _streamed(tmp_path, "Scrivi un parere sulla richiesta di pagamento.", [
+        ("tools", [("create_document", {"title": "Parere", "pages": [{"blocks": [
+            {"type": "paragraph", "text": "Premessa."}]}]})], MEMO),
+        ("text", "Ho scritto il parere nel documento.")], document)
+    assert "La parte 3 del parere" not in "".join(texts) and "memo_in_chat" not in str(log.get("claims"))
+
+
+def test_reading_the_document_a_long_explanation_streams_to_its_end(tmp_path):
+    texts, _, log, _ = _streamed(tmp_path, "Spiegami cosa chiede il documento.", [("text", MEMO)])
+    assert "held" not in log and "".join(texts) == MEMO and len(texts) > 3 and len(texts[-1]) < 300
 
 
 def test_a_repair_that_never_passes_leaves_no_card_of_the_text_sent_back(tmp_path):
@@ -224,3 +234,26 @@ def test_an_open_quotation_does_not_cost_a_look_at_every_token(monkeypatch):
     looked = draft._looked
     draft.add("Altro testo. " * 50)
     assert draft.ready() is None and draft._looked == looked
+
+
+NARRATION = GOOD + "Apro ora il documento per controllare con precisione il credito indicato nella fattura."
+
+
+def test_an_english_reply_after_shown_italian_narration_is_still_rewritten(tmp_path):
+    english = ("The deposit is kept by the party who receives it and it is returned at the end of the lease. "
+               "The other party may ask for it back at any time if the contract is void.")
+    texts, _, log, _ = _streamed(tmp_path, "Qual è il credito?", [
+        ("tools", [("read_document", {})], NARRATION), ("text", english), ("text", MORE)])
+    assert "deposit" not in "".join(texts) and log["repairAttempts"] == {"relanguage": 1}
+
+
+def test_the_answer_after_a_tool_call_stays_a_new_paragraph_through_a_repair(tmp_path):
+    texts, _, _, _ = _streamed(tmp_path, "Qual è il credito?", [
+        ("tools", [("read_document", {})], NARRATION), ("text", BAD), ("text", MORE)])
+    assert "".join(texts).endswith("entro cui pagare.\n\n" + MORE)
+
+
+@pytest.mark.parametrize("heading", ["## 10. Quadro normativo", "### 3.10. Titolo", "**11.** Titolo"])
+def test_a_numbered_heading_is_never_cut_after_its_number(heading):
+    text = f"Premessa breve.\n\n{heading}\n\nL'art. 2043 c.c. dispone"
+    assert text[:settled(text)].endswith(heading)

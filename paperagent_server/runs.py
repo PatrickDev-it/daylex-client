@@ -360,7 +360,6 @@ class RunManager:
             completion = Completion()
             last_heartbeat = time.monotonic()
             draft = Draft(plan.doc_names, plan.source_ids, self._streams(run), "".join(state.reply), apart)
-            apart = False
             try:
                 async with aclosing(self.scheduler.generate(state.messages, state, run.metrics, output)) as events:
                     async for event in events:
@@ -400,6 +399,7 @@ class RunManager:
                 if TOOL_CALL_ERROR not in message:
                     raise
                 truncated = _TRUNCATED.search(message) is not None
+                apart = apart and not draft.shown
                 if state.resampled >= MAX_RESAMPLES + int(truncated):
                     if not writes(state.calls):
                         raise
@@ -429,7 +429,8 @@ class RunManager:
                 completion.text = draft.review(completion.text)
                 again: FollowUp | None = None
                 # The checks judge the reply the lawyer would read: what is shown, then this step's text.
-                async with aclosing(follow_up(phases, run, replace(completion, text=draft.whole(completion.text)))) as events:
+                whole = replace(completion, text=draft.whole(completion.text))
+                async with aclosing(follow_up(phases, run, whole, draft.fresh(completion.text))) as events:
                     async for event in events:
                         if isinstance(event, FollowUp):
                             again = event
@@ -454,6 +455,7 @@ class RunManager:
                         state.norms_job.cancel()
                         state.norms_job = None
                     replace_candidate(state.messages, plan, completion.text, again.note, "".join(state.reply))
+                    apart = apart and not draft.shown
                     yield again.status
                     continue
                 if completion.text:
