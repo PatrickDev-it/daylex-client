@@ -1,16 +1,17 @@
 """Case adapter: only live, authorized chunks can enter dense search or rank fusion."""
 from __future__ import annotations
 
-import os
 import threading
 import time
 
 from .retrieval import (
     CANDIDATES,
+    CASE_MODE_KEY,
     BackendUnavailable,
     Candidate,
     LocalBackend,
     RetrievalResult,
+    configured_mode,
     digest,
     rank,
     validate_request,
@@ -142,4 +143,4 @@ def _is_warming(session: str) -> bool:
 
 
 def _mode() -> str:
-    return os.getenv('PAPERAGENT_CASE_RETRIEVAL_MODE', 'bm25')
+    return configured_mode(CASE_MODE_KEY)

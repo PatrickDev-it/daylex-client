@@ -1,17 +1,11 @@
 """Resolvable citations over immutable extracted units; semantic support is a separate verdict."""
 from __future__ import annotations
 
-import hashlib
-import json
 from dataclasses import asdict, dataclass
 from types import MappingProxyType
 
+from .canonical import canonical_sha256
 from .provenance import Evidence, Origin
-
-
-def _hash(value: object) -> str:
-    return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False,
-                                     separators=(',', ':')).encode()).hexdigest()
 
 
 @dataclass(frozen=True)
@@ -24,7 +18,7 @@ class CitationSpan:
 
     @property
     def id(self) -> str:
-        return 'citation:' + _hash(asdict(self))
+        return 'citation:' + canonical_sha256(asdict(self))
 
     def record(self) -> dict:
         return {'id': self.id, **asdict(self)}
@@ -76,4 +70,4 @@ class EvidencePack:
     def record(self, *, include_text: bool = False) -> dict:
         sources = [{**e.record(), **({'text': e.text} if include_text else {})} for e in self.sources.values()]
         return {'schema': 1, 'sources': sources, 'citations': [self.resolve(k) for k in self.citations],
-                'snapshot_sha256': _hash(sorted(self.sources)), 'legal_qualification': False}
+                'snapshot_sha256': canonical_sha256(sorted(self.sources)), 'legal_qualification': False}

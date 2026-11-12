@@ -4,13 +4,14 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 
+from ..llm import DETERMINISTIC_SAMPLING
 from ..retrieval import CANDIDATES, RRF_K, RetrievalResult, validate_request
 from ..retrieval_passages import select
 from .retrieval import LegalProvider
 
 MAX_TOKENS = 240
 EVIDENCE_CHARS = 24000  # twenty canonical windows plus identities; admission still enforces the actual token budget
-SAMPLING = {'temperature': 0, 'top_p': 1}
+SAMPLING = DETERMINISTIC_SAMPLING
 ORIGINAL_RESERVED = 8
 REWRITE_RESERVED = 3
 SYSTEM = (

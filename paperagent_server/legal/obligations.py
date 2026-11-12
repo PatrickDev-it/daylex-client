@@ -8,9 +8,9 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from ..canonical import canonical
 from .calendars import civil_days
 from .evidence import citation
-from .jobs import canonical
 from .temporal import resolve
 
 

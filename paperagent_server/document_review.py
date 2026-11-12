@@ -17,6 +17,8 @@ from typing import Any
 
 import httpx
 
+from .canonical import canonical_sha256
+
 RULESET = "it-LT6.6-v1"
 ENABLED_RULES = "GR_01_001,GR_02_001"
 # Observed false positives on legal documents: stylistic preferences, abbreviations and paragraph boundaries.
@@ -65,8 +67,7 @@ def text_units(document: dict[str, Any]) -> list[Unit]:
 
 
 def fingerprint(document: dict[str, Any]) -> str:
-    return hashlib.sha256(json.dumps(document, ensure_ascii=False, sort_keys=True,
-                                     separators=(",", ":")).encode()).hexdigest()
+    return canonical_sha256(document)
 
 
 def _utf16(text: str, start: int, length: int) -> str:

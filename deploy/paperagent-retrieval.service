@@ -8,10 +8,11 @@ User=paperagent-api
 Group=paperagent-api
 DynamicUser=yes
 WorkingDirectory=/opt/paperagent/retrieval/src
+EnvironmentFile=/etc/paperagent/common.env
 Environment=TOKENIZERS_PARALLELISM=false
 Environment=OPENBLAS_NUM_THREADS=1
 Environment=OMP_NUM_THREADS=4
-ExecStart=/opt/paperagent/retrieval/venv/bin/python -m paperagent_server.retrieval_runtime --root /opt/paperagent/retrieval --index /opt/paperagent/retrieval/index --threads 4 --port 8086
+ExecStart=/opt/paperagent/retrieval/venv/bin/python -m paperagent_server.retrieval_runtime --root /opt/paperagent/retrieval --index ${RETRIEVAL_INDEX} --threads 4 --port ${RETRIEVAL_PORT}
 Restart=on-failure
 RestartSec=3
 CPUQuota=400%

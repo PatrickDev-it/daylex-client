@@ -127,7 +127,7 @@ class IntentGate:
 
     async def assess(self, request: dict[str, Any], pages: list[tuple] = (), total_pages: int | None = None,
                      *, metrics: Any = None) -> IntentDecision:
-        from .llm import LlmError
+        from .llm import DETERMINISTIC_SAMPLING, LlmError
         from .runstate import RunMetrics
 
         try:
@@ -136,7 +136,7 @@ class IntentGate:
                     [{"role": "system", "content": self.system},
                      {"role": "user", "content": intent_message(request, pages, total_pages)}],
                     INTENT_SCHEMA, 100, metrics if metrics is not None else RunMetrics(),
-                    sampling={"temperature": 0, "top_p": 1},
+                    sampling=DETERMINISTIC_SAMPLING,
                 )) as events:
                     async for event in events:
                         if event.get("type") != "json":

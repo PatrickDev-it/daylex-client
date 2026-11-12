@@ -15,8 +15,14 @@ import httpx
 from .config import Settings
 from .language import load as load_language_bias
 
+# Every sampling the server asks of the model, here and only here.
 # Qwen3.x non-thinking sampling, as recommended by the model card (also what the Qwen3.8 comparison used).
 SAMPLING = {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0.0}
+# A structured step (the case analysis, a matrix, a checklist): the same nucleus, a cooler temperature. Part of
+# the persisted matrix cache key (pipeline.py): a change here invalidates the cached matrices, as it should.
+STRUCTURED_SAMPLING = {"temperature": 0.3, "top_p": 0.8, "top_k": 20, "min_p": 0.0}
+# An answer that must be the same for the same input (the query plan, the scope check, the semantic audit).
+DETERMINISTIC_SAMPLING = {"temperature": 0, "top_p": 1}
 
 # Per message, the chat template adds role markers and separators.
 TEMPLATE_TOKENS_PER_MESSAGE = 8
@@ -129,7 +135,7 @@ class LlmClient:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
         self._token_counts: OrderedDict[bytes, int] = OrderedDict()
-        # Italian only: other scripts banned, English function words pushed down (see language.py).
+        # Italian only: other scripts banned, English function words pushed down (see language_bias.py).
         self.language_bias = load_language_bias(settings.lang_bias)
         self._http = httpx.AsyncClient(
             base_url=settings.llm_url,

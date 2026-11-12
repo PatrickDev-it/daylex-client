@@ -127,6 +127,14 @@ install -d -m 0755 -o root -g root "$UPDATES_DIR"
 echo "== public address"
 # PUBLIC_HOST (common.env) is the only place the domain is written. Empty: nothing is public.
 if [[ -n "${PUBLIC_HOST:-}" ]]; then
+  # Caddy's own repository: the distribution's package stays on the release it shipped with (2.6.2 on 26.04).
+  caddy_list=/etc/apt/sources.list.d/caddy-stable.list
+  if [[ ! -e "$caddy_list" ]]; then
+    curl -1sLf https://dl.cloudsmith.io/public/caddy/stable/gpg.key \
+        | gpg --batch --yes --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+    curl -1sLf https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt > "$caddy_list"
+    apt-get update -q >/dev/null
+  fi
   command -v caddy >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -y -q caddy >/dev/null
   sed -e "s|@PUBLIC_HOST@|${PUBLIC_HOST}|g" -e "s|@API_PORT@|${API_PORT}|g" \
       -e "s|@UPDATES_PATH@|${UPDATES_PATH}|g" -e "s|@UPDATES_DIR@|${UPDATES_DIR}|g" "${here}/Caddyfile.in" \
@@ -141,6 +149,8 @@ elif systemctl is-enabled --quiet caddy.service 2>/dev/null; then
 fi
 
 echo "== host tuning"
+echo tcp_bbr > /etc/modules-load.d/paperagent-bbr.conf
+modprobe tcp_bbr
 install -m 0644 "${here}/90-paperagent.conf" /etc/sysctl.d/90-paperagent.conf
 sysctl --quiet --load=/etc/sysctl.d/90-paperagent.conf
 

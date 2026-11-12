@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from .checks import written_text
-from .llm import LlmError
+from .llm import DETERMINISTIC_SAMPLING, LlmError
 from .provenance import Origin, claim_sentences, classify_claim
 from .runstate import Run, read_in_sources
 from .scheduler import Scheduler
@@ -85,7 +85,7 @@ async def observe(scheduler: Scheduler, run: Run, reply: str) -> AsyncIterator[d
         async with aclosing(scheduler.structured(
                 [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt(
                     claims, sources, descriptions=packet.descriptions)}],
-                SCHEMA, MAX_TOKENS, run.metrics, sampling={"temperature": 0, "top_p": 1})) as events:
+                SCHEMA, MAX_TOKENS, run.metrics, sampling=DETERMINISTIC_SAMPLING)) as events:
             async for event in events:
                 if event.get("type") != "json":
                     yield event

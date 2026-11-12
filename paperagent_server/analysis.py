@@ -28,8 +28,6 @@ from .legal.terms import date_intervals, fix_day_counts, kept_term_contradiction
 from .moneywords import inconsistent_money_words
 from .textmatch import quote_found
 
-STRUCTURED_SAMPLING = {"temperature": 0.3, "top_p": 0.8, "top_k": 20, "min_p": 0.0}
-
 MAX_NORMS = 6
 MAX_ALTERNATIVES = 5
 NORMS_MAX_TOKENS = 2600

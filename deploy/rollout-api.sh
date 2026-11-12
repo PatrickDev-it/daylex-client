@@ -10,6 +10,8 @@ stage="$root/paperagent_server.stage.$stamp"
 backup="$backup_root/paperagent_server.$stamp"
 
 test -s "$bundle"
+# API_PORT: the port written once in common.env.
+. /etc/paperagent/common.env
 test -d "$root/paperagent_server"
 mkdir -p "$backup_root" "$stage"
 tar -xzf "$bundle" -C "$stage" paperagent_server
@@ -45,10 +47,10 @@ if ! systemctl start paperagent-api; then
 fi
 healthy=false
 for _ in $(seq 1 30); do
-    if "$root/venv/bin/python" - "$expected_source" <<'PY'
+    if "$root/venv/bin/python" - "$expected_source" "$API_PORT" <<'PY'
 import json, sys, urllib.request
 try:
-    health = json.load(urllib.request.urlopen('http://127.0.0.1:8787/health', timeout=2))
+    health = json.load(urllib.request.urlopen(f'http://127.0.0.1:{sys.argv[2]}/health', timeout=2))
     sys.exit(0 if health.get('ok') and health.get('source') == sys.argv[1] else 1)
 except (OSError, ValueError):
     sys.exit(1)

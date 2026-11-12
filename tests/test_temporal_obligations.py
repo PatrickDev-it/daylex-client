@@ -327,8 +327,9 @@ def test_serialized_observation_rejects_inverted_interval():
 def test_incremental_release_preserves_earlier_versions_and_originals(tmp_path):
     from test_legal_registry_jobs import base_corpus
 
+    from paperagent_server.canonical import canonical
     from paperagent_server.legal import pipeline
-    from paperagent_server.legal.jobs import Jobs, canonical
+    from paperagent_server.legal.jobs import Jobs
     from paperagent_server.legal.verify import verify
 
     base, raw = base_corpus(tmp_path / "base")

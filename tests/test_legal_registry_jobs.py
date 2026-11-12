@@ -12,10 +12,11 @@ from xml.etree import ElementTree as ET
 import pytest
 from test_legal_verify import snapshot
 
+from paperagent_server.canonical import canonical
 from paperagent_server.legal import acquisition, build, pipeline
 from paperagent_server.legal.acquisition import formex_articles, retry_delay, xhtml_articles
 from paperagent_server.legal.catalog import num_key
-from paperagent_server.legal.jobs import Jobs, RetryLater, canonical, digest
+from paperagent_server.legal.jobs import Jobs, RetryLater, digest
 from paperagent_server.legal.library import Library
 from paperagent_server.legal.registry import admitted
 from paperagent_server.legal.verify import verify
