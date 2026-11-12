@@ -36,7 +36,7 @@ def plan(prompt='Esamina il caso'):
 async def truncated(tmp):
     bad = 'Il credito documentato ammonta a 9.999,00 euro.'
     class Model(ScriptedModel):
-        async def stream(self, messages, tools, max_tokens, sampling=None, schema=None):
+        async def stream(self, messages, tools, max_tokens, sampling=None, schema=None, tool_choice=None):
             yield bad
             yield Completion(text=bad, finish_reason='length', prompt_tokens=10, completion_tokens=4096)
     cfg = _settings(tmp)
@@ -293,7 +293,7 @@ def test_deleted_generation_cannot_commit_after_identical_reupload(tmp_path):
 
 def test_a_supported_truncated_reply_has_partial_outcome(tmp_path):
     class Model(ScriptedModel):
-        async def stream(self, messages, tools, max_tokens, sampling=None, schema=None):
+        async def stream(self, messages, tools, max_tokens, sampling=None, schema=None, tool_choice=None):
             yield Completion(text='Il credito ammonta a 1.000,00 euro.', finish_reason='length')
     async def go():
         cfg = _settings(tmp_path)

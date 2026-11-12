@@ -41,6 +41,7 @@ class ScriptedModel:
         self.script = list(script)
         self.requests: list[list[dict[str, Any]]] = []
         self.tools: list[set[str]] = []  # the tools offered at each step
+        self.choices: list[str | None] = []  # the tool_choice of each step
 
     async def healthy(self) -> bool:
         return True
@@ -48,9 +49,10 @@ class ScriptedModel:
     async def count_tokens(self, texts: list[str]) -> int:
         return sum(len(t) for t in texts) // 3
 
-    async def stream(self, messages, tools, max_tokens, sampling=None, schema=None):  # type: ignore[no-untyped-def]
+    async def stream(self, messages, tools, max_tokens, sampling=None, schema=None, tool_choice=None):  # type: ignore[no-untyped-def]
         self.requests.append(json.loads(json.dumps(messages)))
         self.tools.append({t["function"]["name"] for t in tools})
+        self.choices.append(tool_choice)
         step = self.script.pop(0) if self.script else ("text", "Ho completato quanto richiesto.")
         if step[0] == "error":
             raise LlmError(step[1])
@@ -360,6 +362,35 @@ def test_searches_asked_again_after_two_refusals_close_the_consultations(tmp_pat
     assert log["outcome"] == "done" and log["steps"] == 7
     assert model.tools[0] == model.tools[6]  # the same list: what the slot holds is read once (rfc/003)
     assert "consultazioni sono chiuse" in model.requests[6][-1]["content"]
+
+
+def test_searches_asked_again_after_the_closure_get_an_answer_without_tools(tmp_path: Path) -> None:
+    # Seen live (2026-11-12): asked on after the closure, 19 refused searches ended the run with nothing said.
+    searches = [("tools", [("cerca_fonti", {"query": f"caparra confirmatoria {i}"})]) for i in range(7)]
+    events, log, model = _run(tmp_path, "Spiegami la caparra confirmatoria.", [*searches, ("text", "La caparra...")])
+    assert log["outcome"] == "done" and log["answerNow"] is True and log["steps"] == 8
+    assert log["refused"] == {Kind.SEARCH_LIMIT: 3}
+    assert model.choices == [None] * 7 + ["none"]
+    assert model.tools[7] == model.tools[0]  # the same list: what the slot holds is read once (rfc/003)
+    assert "non puoi più usare strumenti" in model.requests[7][-1]["content"]
+    assert "La caparra..." in "".join(e["text"] for e in events if e["type"] == "text")
+
+
+def test_a_call_written_as_text_when_none_is_parsed_is_never_shown(tmp_path: Path) -> None:
+    searches = [("tools", [("cerca_fonti", {"query": f"caparra confirmatoria {i}"})]) for i in range(7)]
+    call = "<tool_call> <function=cerca_fonti> <parameter=query> caparra </parameter> </function> </tool_call>"
+    events, log, _ = _run(tmp_path, "Spiegami la caparra confirmatoria.", [*searches, ("text", call)],
+                          stream_reply=True)
+    assert log["outcome"] == "stuck" and log["answerNow"] is True
+    assert "tool_call" not in "".join(e["text"] for e in events if e["type"] == "text")
+
+
+def test_after_a_change_to_the_document_searches_asked_again_never_take_the_tools_away(tmp_path: Path) -> None:
+    edit = ("tools", [("update_block", {"page": 1, "block": 3, "content": _para("In difetto agiremo.")})])
+    searches = [("tools", [("cerca_fonti", {"query": f"diffida {i}"})]) for i in range(7)]
+    _, log, model = _run(tmp_path, "Correggi l'ultima riga della diffida.", [edit, *searches, ("text", "Fatto.")],
+                         DOC)
+    assert "answerNow" not in log and "none" not in model.choices
 
 
 def test_two_unknown_tools_stop_before_the_twelve_step_limit(tmp_path: Path) -> None:

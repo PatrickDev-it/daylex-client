@@ -50,6 +50,9 @@ PROPS_TIMEOUT_S = 5.0
 # The tool arguments being written are reported to the app about every this many characters.
 PROGRESS_CHARS = 600
 NO_THINKING = {"enable_thinking": False}
+# How the model writes a tool call as plain text: with tool_choice "none" llama-server still lets one through as the
+# reply (measured 2026-11-12 on b1-7fe450e: the call came back as content, finish "stop").
+TOOL_MARKUP = "<tool_call>"
 CHAT_PATH = "/v1/chat/completions"  # the model server's OpenAI-compatible endpoint
 
 
@@ -190,10 +193,12 @@ class LlmClient:
         max_tokens: int,
         sampling: dict[str, Any] | None = None,
         schema: dict[str, Any] | None = None,
+        tool_choice: str | None = None,
     ) -> AsyncIterator[str | ToolStart | ToolArgs | Completion]:
         """Yields text deltas and tool-call starts as they arrive, then one final Completion.
 
-        With a JSON schema the output is constrained to it (llama-server's grammar), with no tools.
+        With a JSON schema the output is constrained to it (llama-server's grammar), with no tools. `tool_choice`
+        "none" keeps the tools in the prompt (and so its cache) but parses no call (see TOOL_MARKUP).
 
         Closing the generator early (the app disconnected) closes the HTTP stream, and
         llama-server stops generating and frees the slot straight away.
@@ -217,6 +222,8 @@ class LlmClient:
         }
         if tools:
             payload["tools"] = tools
+        if tool_choice is not None:
+            payload["tool_choice"] = tool_choice
         if schema is not None:
             payload["response_format"] = {"type": "json_schema", "json_schema": {"schema": schema}}
         if self.language_bias:

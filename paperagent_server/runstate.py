@@ -135,6 +135,9 @@ class RunState:
     consulted_chars: int = 0
     # The consultations refused again and again: the model asks on, so the tools that consult leave its list.
     consult_closed: bool = False
+    # Asked for again after they closed, the consultations end the tool loop: the next steps offer no tool call and
+    # the model answers with what it read (seen live: 19 refused searches, then a stop with nothing said).
+    answer_now: bool = False
     # Successful consultations, typed at the tool boundary: a legal figure cannot become a case fact.
     consulted: list[Evidence] = field(default_factory=list)
     evidence_audit: dict[str, Any] = field(default_factory=dict)  # latest reviewed output; never written to logs
@@ -256,7 +259,7 @@ class RunMetrics:
             "ratioGaps": self.ratio_gaps, "standardGap": self.standard_gap, "norms": self.norms,
             "normsRewritten": self.norms_rewritten, "claims": self.claims, "cachedTokens": self.cached_tokens,
             "firstTextS": self.first_text_s, "streamed": self.streamed, "held": self.held,
-            "narrationShown": self.narration_shown,
+            "narrationShown": self.narration_shown, "answerNow": state.answer_now,
             "sourceConflicts": self.source_conflicts,
             "semanticAudit": self.semantic_audit,
             "legalRetrieval": self.legal_retrieval,

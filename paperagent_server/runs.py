@@ -37,7 +37,7 @@ from .gates import Kind
 from .hooks import FollowUp, follow_up, probe
 from .legal import router, terms
 from .legal.library import Library
-from .llm import Completion, LlmClient, LlmError
+from .llm import TOOL_MARKUP, Completion, LlmClient, LlmError
 from .pipeline import ANSWERED, Phases
 from .progressive import Draft
 from .protocol import MAX_PAGE_WORDS, Step
@@ -62,6 +62,9 @@ MAX_CONSULT_REFUSED = 2
 CONSULT_CLOSED_NOTE = system_note("le consultazioni sono chiuse per questa richiesta: non chiamare più gli strumenti che "
                                   "cercano nelle fonti o negli allegati, verrebbero rifiutati. Svolgi ora la richiesta "
                                   "con i fatti, i passi e le fonti che hai già qui sopra.")
+ANSWER_NOW_NOTE = system_note("non puoi più usare strumenti in questa richiesta: ogni chiamata verrebbe rifiutata. "
+                              "Rispondi ora all'avvocato in chat con i fatti, i passi e le fonti che hai già qui "
+                              "sopra, e di' chiaramente cosa non hai potuto verificare.")
 # Steps in a row that only re-send text the document already has, before the run ends as done.
 MAX_IDLE_STEPS = 2
 FLOOD_NOTE = system_note("stavi ripetendo la stessa chiamata molte volte di seguito, quindi non è stato modificato "
@@ -426,6 +429,12 @@ class RunManager:
                 yield status
                 continue
             if not completion.tool_calls:
+                if state.answer_now and TOOL_MARKUP in completion.text:
+                    # A call written as text where none is parsed: no answer, and nothing of it is shown.
+                    async with aclosing(self._end(run, Outcome.STUCK, Say(Situation.STUCK))) as events:
+                        async for event in events:
+                            yield event
+                    return
                 completion.text = draft.review(completion.text)
                 again: FollowUp | None = None
                 # The checks judge the reply the lawyer would read: what is shown, then this step's text.
@@ -471,6 +480,7 @@ class RunManager:
             if draft.shown:
                 run.metrics.narration_shown = (run.metrics.narration_shown or 0) + 1
             apart = bool(state.reply)
+            closed, asked = state.consult_closed, state.refused[Kind.SEARCH_LIMIT]
             async with aclosing(self.dispatcher.run_tools(run, completion)) as events:
                 async for event in events:
                     yield event
@@ -485,6 +495,13 @@ class RunManager:
                         async for event in events:
                             yield event
                     return
+            if (closed and state.refused[Kind.SEARCH_LIMIT] > asked and not state.answer_now
+                    and not edits(state.calls)):
+                # Told the consultations are closed, it asked again: told on, it would ask until the loop stops it
+                # (seen live: 19 refused searches, then a stop with nothing said). It answers now, without tools.
+                state.answer_now = True
+                state.messages.append({"role": "user", "content": ANSWER_NOW_NOTE})
+                continue
             if not state.consult_closed and (state.refused[Kind.SEARCH_LIMIT] >= MAX_CONSULT_REFUSED
                                              or not state.can_consult()):
                 # Told twice that it has consulted enough, the model would ask on until the step limit (seen live:
@@ -519,9 +536,10 @@ class RunManager:
     def _streams(self, run: Run) -> bool:
         """A chat reply is shown while it is written where no check depends on the whole work (rfc/040): no
         critique, no precedents, no change to the document in this run (the checks on a reply after one, such as
-        the memo left in the chat, judge it whole)."""
+        the memo left in the chat, judge it whole), and not the answer asked for without tools (it may come back
+        as a call written as text, see TOOL_MARKUP)."""
         return (self.settings.stream_reply and not run.plan.critique and not run.plan.precedents
-                and not edits(run.state.calls))
+                and not edits(run.state.calls) and not run.state.answer_now)
 
     def _show(self, run: Run, draft: Draft, reviewed: str, writing: bool = False) -> Iterator[dict[str, Any]]:
         """The part of `reviewed`, a checked prefix of the step's reply, that the lawyer does not have yet."""
