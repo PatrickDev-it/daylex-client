@@ -230,6 +230,27 @@ class OperationsStore:
             db.execute("INSERT INTO admin_audit VALUES(?,?,NULL)", (self.clock(), f"maintenance:{enabled}"))
         return {"schema": 1, **value}
 
+    def workflow(self) -> dict:
+        """The product explainer as the administrators last saved it; `workflow` None means the shipped one."""
+        with self.connection() as db:
+            row = db.execute("SELECT value FROM control WHERE name='workflow'").fetchone()
+        return json.loads(row[0]) if row else {"revision": 0, "workflow": None, "updatedAt": None}
+
+    def save_workflow(self, revision: int, workflow: dict | None) -> dict:
+        """Stores the explainer, or None to restore the shipped one, only over the revision the editor started
+        from: two administrators never overwrite each other's work unseen. A stale revision raises ValueError."""
+        with self.connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT value FROM control WHERE name='workflow'").fetchone()
+            current = json.loads(row[0])["revision"] if row else 0
+            if revision != current:
+                raise ValueError("Un altro amministratore ha salvato una versione più recente. Ricarica per vederla.")
+            value = {"revision": current + 1, "workflow": workflow, "updatedAt": self.clock()}
+            db.execute("INSERT OR REPLACE INTO control VALUES('workflow',?)", (json.dumps(value, ensure_ascii=False),))
+            db.execute("INSERT INTO admin_audit VALUES(?,?,NULL)",
+                       (self.clock(), "workflow:reset" if workflow is None else "workflow:save"))
+        return value
+
     def purge(self, *, days: int, now: float | None = None) -> None:
         cutoff = (self.clock() if now is None else now) - days * 86400
         with self.connection() as db:

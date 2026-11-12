@@ -84,6 +84,12 @@ class Presence(BaseModel):
     foreground: bool = True
 
 
+def printable(value: str) -> str:
+    if any(not c.isprintable() for c in value):
+        raise ValueError('Rimuovi i caratteri non validi.')
+    return value
+
+
 class Maintenance(BaseModel):
     model_config = ConfigDict(extra="forbid")
     enabled: bool
@@ -105,9 +111,7 @@ class Account(BaseModel):
     @field_validator('first_name', 'last_name', 'email', 'organization')
     @classmethod
     def printable(cls, value):
-        if any(not c.isprintable() for c in value):
-            raise ValueError('Rimuovi i caratteri non validi.')
-        return value
+        return printable(value)
 
     @field_validator('email')
     @classmethod
@@ -120,6 +124,70 @@ class Account(BaseModel):
 class AccountAction(BaseModel):
     model_config = ConfigDict(extra="forbid")
     action: Literal['rotate', 'delete']
+
+
+# The product explainer the administrators edit. These limits are the one definition: the console reads them from
+# GET /v1/admin/workflow for its fields, and the body allowance below is what they add up to in practice.
+WORKFLOW_PATH = '/v1/admin/workflow'
+WORKFLOW_BYTES = 65_536
+WORKFLOW_LIMITS = {'tracks': 6, 'steps': 20, 'checks': 10, 'trackTitle': 60, 'intro': 300, 'stepTitle': 80,
+                   'text': 400, 'check': 200}
+_ID = r'^[a-z0-9-]{1,40}$'
+
+
+class _Text(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+
+    @field_validator('*')
+    @classmethod
+    def printable(cls, value):
+        return printable(value) if isinstance(value, str) else value
+
+
+class WorkflowCheck(_Text):
+    kind: Literal['rule', 'model', 'person']
+    text: str = Field(min_length=1, max_length=WORKFLOW_LIMITS['check'])
+
+
+class WorkflowStep(_Text):
+    id: str = Field(pattern=_ID)
+    kind: Literal['person', 'guard', 'work', 'check', 'result']
+    title: str = Field(min_length=1, max_length=WORKFLOW_LIMITS['stepTitle'])
+    plain: str = Field(default='', max_length=WORKFLOW_LIMITS['text'])
+    why: str = Field(default='', max_length=WORKFLOW_LIMITS['text'])
+    checks: list[WorkflowCheck] = Field(default_factory=list, max_length=WORKFLOW_LIMITS['checks'])
+
+
+class WorkflowTrack(_Text):
+    id: str = Field(pattern=_ID)
+    title: str = Field(min_length=1, max_length=WORKFLOW_LIMITS['trackTitle'])
+    intro: str = Field(default='', max_length=WORKFLOW_LIMITS['intro'])
+    steps: list[WorkflowStep] = Field(min_length=1, max_length=WORKFLOW_LIMITS['steps'])
+
+    @field_validator('steps')
+    @classmethod
+    def distinct(cls, steps):
+        if len({s.id for s in steps}) != len(steps):
+            raise ValueError('Due passi hanno lo stesso identificativo.')
+        return steps
+
+
+class Workflow(_Text):
+    version: Literal[1]
+    tracks: list[WorkflowTrack] = Field(min_length=1, max_length=WORKFLOW_LIMITS['tracks'])
+
+    @field_validator('tracks')
+    @classmethod
+    def distinct(cls, tracks):
+        if len({t.id for t in tracks}) != len(tracks):
+            raise ValueError('Due percorsi hanno lo stesso identificativo.')
+        return tracks
+
+
+class WorkflowSave(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    revision: int = Field(ge=0)
+    workflow: Workflow | None
 
 
 def routes(caller) -> APIRouter:
@@ -227,6 +295,19 @@ def routes(caller) -> APIRouter:
     def maintenance(body: Maintenance, request: Request):
         return request.app.state.operations.maintenance(body.enabled, body.message.strip())
 
+    @router.get(WORKFLOW_PATH, dependencies=[Depends(administrator)])
+    def workflow(request: Request):
+        return {**request.app.state.operations.workflow(), 'limits': WORKFLOW_LIMITS}
+
+    @router.put(WORKFLOW_PATH, dependencies=[Depends(administrator)])
+    def save_workflow(body: WorkflowSave, request: Request):
+        content = body.workflow.model_dump() if body.workflow else None
+        try:
+            saved = request.app.state.operations.save_workflow(body.revision, content)
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        return {**saved, 'limits': WORKFLOW_LIMITS}
+
     @router.get("/admin", dependencies=[Depends(administrative_origin)])
     def console(request: Request):
         try:
@@ -298,8 +379,10 @@ class AdministrativeBoundary:
                 self.attempts.popitem(last=False)
             if count >= 8:
                 return await reject(429)
-        # Small admin forms never need the attachment API's much larger body allowance.
+        # Small admin forms never need the attachment API's much larger body allowance; the explainer, saved
+        # whole, has its own bound, granted only to an administrator (checked above).
         original_receive = receive
+        allowance = WORKFLOW_BYTES if path == WORKFLOW_PATH and scope['method'] == 'PUT' else 8192
         if scope['method'] in ('POST', 'PUT', 'PATCH', 'DELETE'):
             body = bytearray()
             while True:
@@ -307,7 +390,7 @@ class AdministrativeBoundary:
                 if message['type'] == 'http.disconnect':
                     return
                 body.extend(message.get('body', b''))
-                if len(body) > 8192:
+                if len(body) > allowance:
                     return await reject(413)
                 if not message.get('more_body', False):
                     break
