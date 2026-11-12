@@ -1,0 +1,39 @@
+[Unit]
+Description=PaperAgent agent API
+Wants=paperagent-llm.service paperagent-ocr.service paperagent-grammar.service
+After=paperagent-llm.service paperagent-ocr.service paperagent-grammar.service
+
+[Service]
+Type=exec
+DynamicUser=yes
+SupplementaryGroups=paperagent-workers
+EnvironmentFile=/etc/paperagent/common.env
+EnvironmentFile=/etc/paperagent/api.env
+EnvironmentFile=-/etc/paperagent/desktop.env
+EnvironmentFile=-/etc/paperagent/admin.env
+EnvironmentFile=/etc/paperagent/token.env
+WorkingDirectory=/opt/paperagent/api
+LogsDirectory=paperagent
+# The conversations' case files (fascicolo.py): private to the service, deleted after FASCICOLO_TTL_DAYS.
+StateDirectory=paperagent
+StateDirectoryMode=0700
+ExecStart=/opt/paperagent/api/venv/bin/uvicorn paperagent_server.app:app \
+    --host 127.0.0.1 --port ${API_PORT} --no-access-log --timeout-graceful-shutdown 10
+Restart=always
+RestartSec=2
+# Bounded extraction and PDF rendering; Tesseract runs in paperagent-ocr.service.
+MemoryMax=8G
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

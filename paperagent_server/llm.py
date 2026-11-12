@@ -1,0 +1,285 @@
+"""Client for the local llama-server (OpenAI-compatible wire format, loopback only)."""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import json
+from collections import OrderedDict
+from collections.abc import AsyncIterator, Iterator
+from dataclasses import dataclass, field
+from typing import Any
+
+import httpx
+
+from .config import Settings
+from .language import load as load_language_bias
+
+# Qwen3.x non-thinking sampling, as recommended by the model card (also what the Qwen3.8 comparison used).
+SAMPLING = {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0.0}
+
+# Per message, the chat template adds role markers and separators.
+TEMPLATE_TOKENS_PER_MESSAGE = 8
+STEP_MARGIN_TOKENS = 64
+TOOLS_TEMPLATE_FACTOR = 1.1
+TOKEN_COUNT_CACHE_SIZE = 256  # digests and counts only; no case text retained
+
+
+async def structured_tokens(llm: LlmClient, messages: list[dict[str, Any]], schema: dict[str, Any]) -> int:
+    """Conservative budget of the actual structured request, including its system and schema.
+
+    Grammar is not necessarily prompt text; counting it reserves room rather than underestimating it.
+    This is a tokenizer-based estimate, not an exact render of llama-server's chat template.
+    """
+    payload = [json.dumps(message, ensure_ascii=False) for message in messages]
+    payload.append(json.dumps(schema, ensure_ascii=False))
+    return int(await llm.count_tokens(payload) * TOOLS_TEMPLATE_FACTOR)
+
+# How long the model server may take, in seconds, for each kind of call.
+CONNECT_TIMEOUT_S = 5.0
+STREAM_READ_TIMEOUT_S = 300.0  # between two chunks of a generation
+WRITE_TIMEOUT_S = 30.0
+POOL_TIMEOUT_S = 60.0
+HEALTH_TIMEOUT_S = 3.0
+TOKENIZE_TIMEOUT_S = 10.0
+WARM_TIMEOUT_S = 120.0  # the shared prefix, computed cold
+PROPS_WAIT_S = 600.0  # the model loading at boot
+PROPS_POLL_S = 2
+PROPS_TIMEOUT_S = 5.0
+
+# The tool arguments being written are reported to the app about every this many characters.
+PROGRESS_CHARS = 600
+NO_THINKING = {"enable_thinking": False}
+CHAT_PATH = "/v1/chat/completions"  # the model server's OpenAI-compatible endpoint
+
+
+class LlmError(Exception):
+    pass
+
+
+def _wire_error(e: Exception) -> LlmError:
+    """A transport failure or a malformed reply, as the one error type callers handle: this module is the only
+    boundary with the model server, so nothing past it needs to know httpx or JSON."""
+    return LlmError(f"model server unreachable or malformed reply ({type(e).__name__}: {e})")
+
+
+@dataclass
+class ToolCall:
+    id: str
+    name: str
+    arguments: str = ""
+
+
+@dataclass
+class ToolStart:
+    """The model began writing a tool call; its arguments are still streaming."""
+
+    name: str
+
+
+@dataclass
+class ToolArgs:
+    """The arguments of the tool call being written, so far (about every PROGRESS_CHARS)."""
+
+    name: str
+    arguments: str
+
+
+@dataclass(frozen=True)
+class Timings:
+    """llama-server's own clock for one completion: the prompt tokens it found in the slot's cache, and how long
+    it took to read the rest of the prompt and to write the output."""
+
+    cached_tokens: int
+    prompt_ms: float
+    predicted_ms: float
+
+
+@dataclass
+class Completion:
+    text: str = ""
+    tool_calls: list[ToolCall] = field(default_factory=list)
+    finish_reason: str | None = None
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    timings: Timings | None = None
+
+
+async def model_server_props(url: str, wait_s: float = PROPS_WAIT_S) -> dict[str, Any]:
+    """llama-server's GET /props once it has loaded the model (it answers 503 while loading, and at boot it may
+    not listen yet). Raises LlmError past `wait_s`: the service restarts and tries again."""
+    deadline = asyncio.get_running_loop().time() + wait_s
+    async with httpx.AsyncClient(base_url=url, timeout=PROPS_TIMEOUT_S) as http:
+        while True:
+            try:
+                response = await http.get("/props")
+                if response.status_code == 200:
+                    return response.json()
+            except (httpx.HTTPError, ValueError):
+                pass
+            if asyncio.get_running_loop().time() > deadline:
+                raise LlmError(f"llama-server non risponde su {url}/props dopo {wait_s:.0f}s")
+            await asyncio.sleep(PROPS_POLL_S)
+
+
+class LlmClient:
+    def __init__(self, settings: Settings) -> None:
+        self._settings = settings
+        self._token_counts: OrderedDict[bytes, int] = OrderedDict()
+        # Italian only: other scripts banned, English function words pushed down (see language.py).
+        self.language_bias = load_language_bias(settings.lang_bias)
+        self._http = httpx.AsyncClient(
+            base_url=settings.llm_url,
+            timeout=httpx.Timeout(connect=CONNECT_TIMEOUT_S, read=STREAM_READ_TIMEOUT_S, write=WRITE_TIMEOUT_S,
+                                   pool=POOL_TIMEOUT_S),
+            limits=httpx.Limits(max_connections=settings.parallel * 2 + 4, max_keepalive_connections=settings.parallel),
+        )
+
+    async def close(self) -> None:
+        await self._http.aclose()
+
+    async def healthy(self) -> bool:
+        """Checks the JSON body, not just the status: a loading server answers 503."""
+        try:
+            response = await self._http.get("/health", timeout=HEALTH_TIMEOUT_S)
+            return response.status_code == 200 and response.json().get("status") == "ok"
+        except (httpx.HTTPError, ValueError):
+            return False
+
+    async def count_tokens(self, texts: list[str]) -> int:
+        content = "\n".join(texts)
+        key = hashlib.sha256(content.encode()).digest()
+        if key in self._token_counts:
+            self._token_counts.move_to_end(key)
+            return self._token_counts[key] + TEMPLATE_TOKENS_PER_MESSAGE * len(texts)
+        try:
+            response = await self._http.post("/tokenize", json={"content": content},
+                                             timeout=TOKENIZE_TIMEOUT_S)
+            response.raise_for_status()
+            tokens = response.json()["tokens"]
+            if not isinstance(tokens, list):
+                raise TypeError("tokenize response has no token list")
+            self._token_counts[key] = len(tokens)
+            if len(self._token_counts) > TOKEN_COUNT_CACHE_SIZE:
+                self._token_counts.popitem(last=False)
+            return len(tokens) + TEMPLATE_TOKENS_PER_MESSAGE * len(texts)
+        except (httpx.HTTPError, ValueError, KeyError, TypeError) as e:
+            raise _wire_error(e) from e
+
+    async def warm(self, slot: int, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> None:
+        """Computes the shared prefix into one slot, so no user pays for it cold."""
+        payload = {
+            "model": self._settings.model,
+            "messages": messages,
+            "tools": tools,
+            "max_tokens": 1,
+            "id_slot": slot,
+            "cache_prompt": True,
+            "chat_template_kwargs": NO_THINKING,
+        }
+        try:
+            response = await self._http.post(CHAT_PATH, json=payload, timeout=WARM_TIMEOUT_S)
+            response.raise_for_status()
+        except httpx.HTTPError as e:
+            raise _wire_error(e) from e
+
+    async def stream(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+        max_tokens: int,
+        sampling: dict[str, Any] | None = None,
+        schema: dict[str, Any] | None = None,
+    ) -> AsyncIterator[str | ToolStart | ToolArgs | Completion]:
+        """Yields text deltas and tool-call starts as they arrive, then one final Completion.
+
+        With a JSON schema the output is constrained to it (llama-server's grammar), with no tools.
+
+        Closing the generator early (the app disconnected) closes the HTTP stream, and
+        llama-server stops generating and frees the slot straight away.
+        """
+        payload = {
+            "model": self._settings.model,
+            "messages": messages,
+            "stream": True,
+            "max_tokens": max_tokens,
+            # Some non-thinking completions still append a stray closing reasoning tag
+            # and generate a second answer. Stop server-side before it reaches SSE.
+            "stop": ["</think>"],
+            "stream_options": {"include_usage": True},
+            "chat_template_kwargs": NO_THINKING,
+            # Exact-prefix reuse only: the shared system prompt, and a session's own
+            # earlier steps. No chunk shifting (--cache-reuse) that could splice cached
+            # spans from a different conversation.
+            "cache_prompt": True,
+            **SAMPLING,
+            **(sampling or {}),
+        }
+        if tools:
+            payload["tools"] = tools
+        if schema is not None:
+            payload["response_format"] = {"type": "json_schema", "json_schema": {"schema": schema}}
+        if self.language_bias:
+            payload["logit_bias"] = self.language_bias
+        result = Completion()
+        calls: dict[int, ToolCall] = {}
+        try:
+            async with self._http.stream("POST", CHAT_PATH, json=payload) as response:
+                if response.status_code != 200:
+                    body = (await response.aread()).decode("utf-8", "replace")[:500]
+                    raise LlmError(f"model server returned {response.status_code}: {body}")
+                async for line in response.aiter_lines():
+                    if not line.startswith("data: "):
+                        continue
+                    data = line[6:].strip()
+                    if data == "[DONE]":
+                        break
+                    for event in _apply_chunk(json.loads(data), result, calls):
+                        yield event
+        except (httpx.HTTPError, ValueError) as e:
+            # A read timeout or a dropped connection mid-stream: an error event for the app, not a silent cut.
+            raise _wire_error(e) from e
+        result.tool_calls = [calls[i] for i in sorted(calls)]
+        yield result
+
+
+def _apply_chunk(chunk: dict[str, Any], result: Completion,
+                 calls: dict[int, ToolCall]) -> Iterator[str | ToolStart | ToolArgs]:
+    """One streamed chunk folded into the completion and the calls being written; yields what the app can show."""
+    if "error" in chunk:
+        raise LlmError(str(chunk["error"]))
+    usage = chunk.get("usage")
+    if usage:
+        result.prompt_tokens = usage.get("prompt_tokens", 0)
+        result.completion_tokens = usage.get("completion_tokens", 0)
+    if "timings" in chunk:  # llama-server sends them with the usage chunk
+        result.timings = _timings(chunk["timings"])
+    for choice in chunk.get("choices") or []:
+        delta = choice.get("delta") or {}
+        text = delta.get("content")
+        if text:
+            result.text += text
+            yield text
+        for part in delta.get("tool_calls") or []:
+            call = calls.setdefault(part.get("index", 0), ToolCall(id="", name=""))
+            call.id = part.get("id") or call.id
+            function = part.get("function") or {}
+            if function.get("name") and not call.name:
+                call.name = function["name"]
+                yield ToolStart(call.name)
+            before = len(call.arguments)
+            call.arguments += function.get("arguments") or ""
+            if call.name and len(call.arguments) // PROGRESS_CHARS > before // PROGRESS_CHARS:
+                yield ToolArgs(call.name, call.arguments)
+        if choice.get("finish_reason"):
+            result.finish_reason = choice["finish_reason"]
+
+
+def _timings(raw: Any) -> Timings | None:
+    """The three timings the run log keeps; anything that is not a number is not kept (the log holds no text)."""
+    if not isinstance(raw, dict):
+        return None
+    values = [raw.get(key) for key in ("cache_n", "prompt_ms", "predicted_ms")]
+    if not all(isinstance(v, int | float) and not isinstance(v, bool) for v in values):
+        return None
+    return Timings(int(values[0]), float(values[1]), float(values[2]))

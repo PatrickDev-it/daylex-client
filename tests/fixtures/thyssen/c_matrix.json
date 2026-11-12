@@ -1,0 +1,226 @@
+{
+ "fatti_accertati": [
+  {
+   "fatto": "L'omessa installazione dell'impianto di rivelazione e spegnimento automatico.",
+   "pagina": 29
+  },
+  {
+   "fatto": "L'accumulo incongruo di olio di laminazione, idraulico e carta interspira.",
+   "pagina": 57
+  },
+  {
+   "fatto": "Mancata sostituzione dell'olio idraulico con liquido non facilmente infiammabile.",
+   "pagina": 57
+  },
+  {
+   "fatto": "Assenza di estintori a lunga gittata.",
+   "pagina": 57
+  },
+  {
+   "fatto": "Inefficienza dell'anello idrico antincendio.",
+   "pagina": 57
+  },
+  {
+   "fatto": "Mancata rimozione tempestiva della sporcizia.",
+   "pagina": 57
+  },
+  {
+   "fatto": "La Corte di merito ha mancato di trarre le necessarie inferenze circa la sterilità di richieste e segnalazioni provenienti da Torino.",
+   "pagina": 30
+  },
+  {
+   "fatto": "La Corte ha trascurato la comunicazione organizzativa del 30 luglio 2007 relativa alla nomina di una squadra di ingegneri esperti per monitorare il problema della prevenzione antincendio.",
+   "pagina": 30
+  },
+  {
+   "fatto": "La Corte non ha considerato il carteggio dirigenziale nel periodo settembre, ottobre, novembre 2007 relativo all'individuazione degli standard di protezione antincendio.",
+   "pagina": 30
+  },
+  {
+   "fatto": "L'informazione fatta circolare dall'imputato era una semplice comunicazione interna emanata da S.R..",
+   "pagina": 30
+  },
+  {
+   "fatto": "Il ricorrente, semplice perito industriale, era tagliato fuori da ogni flusso informativo e non invitato a far parte del gruppo che si occupava di prevenzione antincendio.",
+   "pagina": 30
+  },
+  {
+   "fatto": "Il documento redatto dall'ing. Lc. parla genericamente di rischi connessi allo scoppio di tubi idraulici e manicotti, ma non fa riferimento ai tubi flessibili e al loro cedimento per effetto del calore.",
+   "pagina": 64
+  }
+ ],
+ "questione": [
+  {
+   "questione": "La configurabilità dell'aggravante di cui all'art. 437, comma 2, c.p. in relazione all'omissione dell'impianto antincendio.",
+   "pagina": 57
+  },
+  {
+   "questione": "La causalità tra l'omissione dell'impianto e gli eventi lesivi.",
+   "pagina": 29
+  },
+  {
+   "questione": "La Corte di merito ha erroneamente valutato la causalità tra l'omissione dell'impianto antincendio e gli eventi aggravanti.",
+   "pagina": 64
+  },
+  {
+   "questione": "La Corte ha erroneamente escluso il nesso causale tra l'omissione e gli eventi aggravanti, basandosi su un ragionamento logico non conforme ai fatti accertati.",
+   "pagina": 64
+  }
+ ],
+ "tesi_delle_parti": [
+  {
+   "parte": "Imputati",
+   "tesi": "L'omessa installazione dell'impianto non è causa determinante degli eventi.",
+   "pagina": 29
+  },
+  {
+   "parte": "Procuratore Generale",
+   "tesi": "L'omessa installazione dell'impianto è causa determinante degli eventi.",
+   "pagina": 57
+  },
+  {
+   "parte": "ThyssenKrupp A.S.T. s.p.a.",
+   "tesi": "L'omessa installazione dell'impianto non è causa determinante degli eventi.",
+   "pagina": 29
+  },
+  {
+   "parte": "Ricorrente (C.C.)",
+   "tesi": "La Corte di merito ha violato il principio di motivazione e ha erroneamente escluso il nesso causale tra l'omissione dell'impianto antincendio e gli eventi aggravanti.",
+   "pagina": 30
+  },
+  {
+   "parte": "Corte di merito",
+   "tesi": "L'omissione dell'impianto antincendio non ha causato gli eventi aggravanti, in quanto l'installazione non era prevedibile entro un anno.",
+   "pagina": 64
+  }
+ ],
+ "decisione": [
+  {
+   "decisione": "Annulla senza rinvio la sentenza impugnata limitatamente alla ritenuta esistenza della circostanza aggravante di cui al capoverso dell'art. 437 cod. pen.",
+   "pagina": 136
+  },
+  {
+   "decisione": "La Corte esclude il nesso causale tra l'omissione dell'impianto antincendio e gli eventi aggravanti.",
+   "pagina": 64
+  }
+ ],
+ "ratio": [
+  {
+   "perche": "La questione ha interesse ai fini della configurazione delle circostanze aggravanti di cui al capoverso dell'art. 437.",
+   "passo": "La questione ha interesse ai fini della configurazione delle circostanze aggravanti di cui al capoverso dell'art. 437.",
+   "pagina": 57
+  },
+  {
+   "perche": "La pronunzia è vulnerabile per ciò che attiene alla dimostrazione della sicura, esclusiva relazione causale condizionalistica tra l'omessa installazione dell'impianto di rilevazione e gli eventi lesivi.",
+   "passo": "La pronunzia e, in effetti, vulnerabile per ciò che attiene alla dimostrazione della sicura, esclusiva relazione causale condizionalistica tra l'omessa installazione dell'impianto di rilevazione e gli eventi lesivi.",
+   "pagina": 57
+  },
+  {
+   "perche": "La Corte ipotizza un tempo di un anno per l'installazione dell'impianto, senza considerare le particolarità del caso concreto e le informazioni concrete relative ai tempi reali.",
+   "passo": "La Corte torinese ipotizza il tempo di un anno occorrente in via puramente astratta; senza considerare il contesto, le particolarità del caso concreto, le importanti, genuine informazioni sui reali tempi occorrenti rese disponibili da quanto accaduto per la r",
+   "pagina": 64
+  }
+ ],
+ "standard": [
+  {
+   "standard": "Giudizio controfattuale.",
+   "pagina": 83
+  },
+  {
+   "standard": "Causalità della colpa.",
+   "pagina": 83
+  },
+  {
+   "standard": "Giudizio controfattuale",
+   "pagina": 64
+  }
+ ],
+ "prove_usate": [
+  {
+   "prova": "Le testimonianze afferenti all'accumulo di sostanze infiammabili.",
+   "pagina": 57
+  },
+  {
+   "prova": "L'ispezione compiuta dalla ASL che rilevò 116 violazioni.",
+   "pagina": 57
+  },
+  {
+   "prova": "La mancata sostituzione dell'olio idraulico con liquido non facilmente infiammabile.",
+   "pagina": 57
+  },
+  {
+   "prova": "L'impianto antincendio fu ultimato e collaudato a metà del 2009, cioè oltre un anno dopo i drammatici eventi di Torino.",
+   "pagina": 64
+  },
+  {
+   "prova": "Il tempo necessario per l'installazione dell'impianto in Terni è stato significativamente maggiore rispetto a quanto ipotizzato in Torino.",
+   "pagina": 64
+  }
+ ],
+ "cronologia": [
+  {
+   "data": "Febbraio 2007",
+   "evento": "Inizio della strategia dell'imputato di slittamento dell'utilizzo dei fondi straordinari.",
+   "pagina": 57
+  },
+  {
+   "data": "Settembre 2007",
+   "evento": "Ispezione della ASL.",
+   "pagina": 57
+  },
+  {
+   "data": "2007",
+   "evento": "Inizio del 2007: costituzione di un gruppo incaricato delle attività progettuali per l'impianto antincendio.",
+   "pagina": 64
+  },
+  {
+   "data": "2009",
+   "evento": "L'impianto antincendio fu ultimato e collaudato a metà del 2009, in Terni.",
+   "pagina": 64
+  }
+ ],
+ "importi": [
+  {
+   "importo": "7.000,00 euro",
+   "natura": "Risarcimento",
+   "soggetto": "Medicina Democratica",
+   "provvedimento": "P.Q.M.",
+   "pagina": 136
+  }
+ ],
+ "dispositivo": [
+  {
+   "disposizione": "Annulla senza rinvio la sentenza impugnata limitatamente alla ritenuta esistenza della circostanza aggravante di cui al capoverso dell'art. 437 cod. pen.",
+   "pagina": 136
+  },
+  {
+   "disposizione": "Dispone trasmettersi gli atti ad altra sezione della Corte d'assise d'appello di Torino per la rideterminazione delle pene.",
+   "pagina": 136
+  },
+  {
+   "disposizione": "Rigetta nel resto i ricorsi del Procuratore Generale e degli imputati.",
+   "pagina": 136
+  },
+  {
+   "disposizione": "La Corte esclude il nesso causale tra l'omissione dell'impianto antincendio e gli eventi aggravanti.",
+   "pagina": 64
+  }
+ ],
+ "esiti": [
+  {
+   "questione": "Ritenuta esistenza della circostanza aggravante di cui al capoverso dell'art. 437 cod. pen.",
+   "esito": "respinta",
+   "pagina": 136
+  },
+  {
+   "questione": "Ritenuta esistenza della circostanza aggravante di cui al capoverso dell'art. 437 cod. pen. ed al conseguente assorbimento del reato di cui all'art. 449 cod.pen",
+   "esito": "assorbita",
+   "pagina": 136
+  },
+  {
+   "questione": "Esclusione del nesso causale tra l'omissione e gli eventi aggravanti.",
+   "esito": "respinta",
+   "pagina": 64
+  }
+ ]
+}
