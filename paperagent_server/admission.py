@@ -198,7 +198,7 @@ class Admission:
         conversation = "\n".join([*said, prompt])
         # "mi scrivi il pdf" names nothing to search for: the case file and the guides are matched on the request
         # and on what it means in this chat, never on the reading alone (rfc/043).
-        topic = f"{prompt}\n{resolution.task}" if resolution else prompt
+        topic = "\n".join([prompt, *(text for _, text in resolution.recalled)]) if resolution else prompt
         degraded: list[str] = []
         cited = await asyncio.to_thread(self._precedents, session_id, conversation, degraded)
         title = str((doc.get("metadata") or {}).get("title", "")) if document is not None else ""
@@ -250,9 +250,7 @@ class Admission:
     async def _assemble(self, draft: _Draft) -> tuple[list[dict[str, Any]], int]:
         """The run's first request as the draft stands, and what it costs in tokens."""
         compact = compact_document(draft.doc, draft.doc_budget)
-        resolved = resolved_request(draft.resolution.task, [
-            (n, draft.said[n - 1]) for n in draft.resolution.turns if 0 < n <= len(draft.said)],
-            draft.history) if draft.resolution else ""
+        resolved = resolved_request(draft.resolution.recalled) if draft.resolution else ""
         message = user_message(draft.prompt, compact, draft.page_count, draft.current_page, draft.attachments,
                                draft.guides, draft.today, draft.sources, draft.fascicolo, resolved)
         system = READ_SYSTEM_PROMPT if self.settings.reading_workflow and read_only(draft.prompt) else SYSTEM_PROMPT

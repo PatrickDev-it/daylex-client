@@ -163,7 +163,7 @@ class RunManager:
             # The request as the conversation makes it read (rfc/043); counts only, never its words.
             resolution = decision.resolution
             preflight["resolved"] = int(resolution is not None)
-            preflight["resolvedTurns"] = len(resolution.turns) if resolution else 0
+            preflight["resolvedTurns"] = len(resolution.recalled) if resolution else 0
         started = time.monotonic()
         plan = await self.admission.prepare(request, resolution)
         preflight["admissionMs"] = round((time.monotonic() - started) * 1000)

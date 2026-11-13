@@ -356,20 +356,13 @@ def trim_history(history: list[dict[str, str]], budget: int) -> list[dict[str, s
     return kept
 
 
-RESOLVED_MARKER = ("RICHIESTA COME INTESA DAL CONTESTO (un'interpretazione: dove contrasta con le parole "
-                   "dell'avvocato, valgono le sue parole):\n")
-RECALLED_MARKER = "INDICAZIONI DATE PRIMA DALL'AVVOCATO, richiamate dalla richiesta:\n"
+RECALLED_MARKER = "LA RICHIESTA SI RIFERISCE A QUESTE INDICAZIONI DATE PRIMA DALL'AVVOCATO (sue parole, per turno):\n"
 
 
-def resolved_request(task: str, recalled: Sequence[tuple[int, str]], history: Sequence[dict[str, str]]) -> str:
-    """How the conversation makes the request read (rfc/043), placed after the lawyer's own words: the reading, and
-    the earlier turns of the lawyer it leans on that the trimmed history no longer carries whole."""
-    kept = "\n".join(t["content"] for t in history if t.get("role") == "user")
-    lost = [f"[{n}] {clip(text, TURN_CHARS)}" for n, text in recalled if text.strip() and text.strip() not in kept]
-    parts = [f"{RESOLVED_MARKER}{task}"]
-    if lost:
-        parts.append(RECALLED_MARKER + "\n".join(lost))
-    return "\n\n".join(parts)
+def resolved_request(recalled: Sequence[tuple[int, str]]) -> str:
+    """The lawyer's earlier turns an implicit request leans on (rfc/043), quoted after the request even when the
+    history still holds them: "fammi l'atto" four turns after "e se sostenessimo…?" was read as having no line."""
+    return RECALLED_MARKER + "\n".join(f"[{n}] {clip(text, TURN_CHARS)}" for n, text in recalled) if recalled else ""
 
 
 def user_message(
