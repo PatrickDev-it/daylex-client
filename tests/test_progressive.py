@@ -291,3 +291,14 @@ def test_the_answer_asked_for_without_tools_is_never_streamed(tmp_path):
     shown, _, log, _ = _streamed(tmp_path, "Riassumi la diffida.", [*searches, ("text", GOOD + call)])
     assert log["outcome"] == "stuck" and log["answerNow"] is True
     assert "Edilnord" not in "".join(shown)
+
+
+def test_an_atto_argued_in_the_chat_goes_back_once_into_the_document(tmp_path):
+    # rfc/044: the memo streams as it is written (its calls could follow), and the run then writes the document.
+    texts, _, log, _ = _streamed(tmp_path, "Fammi l'atto.", [
+        ("text", MEMO),
+        ("tools", [("create_document", {"title": "Atto", "pages": [{"blocks": [
+            {"type": "paragraph", "text": "Premessa."}]}]})]),
+        ("text", "Ho scritto l'atto nel documento.")], None)
+    assert "La parte 3 del parere" in "".join(texts) and "held" not in log
+    assert log["followUps"] == ["in_writing"] and log["tools"] == {"create_document": 1}

@@ -105,3 +105,38 @@ def test_a_value_sent_back_twice_becomes_its_placeholder_at_the_server() -> None
     text = again["pages"][0]["blocks"][0]["text"]
     assert "7.777" not in text and "[importo]" in text and "48.500,00" in text and len(notes) == 1
     assert review_call(plan.prompt, None, [], "create_document", again, TODAY, "", case_file=state.case_file) is None
+
+
+MEMO = " ".join(["La difesa sostiene che l'imputato, al momento del fatto, versava in uno stato di vizio parziale di mente "
+                 "documentato dalla perizia e dal ricovero precedente."] * 12)
+
+
+def _in_writing(request: str, text: str, calls: list[Call] | None = None) -> list:
+    import asyncio
+    from types import SimpleNamespace
+
+    from paperagent_server.hooks import _in_writing as hook
+    from paperagent_server.llm import Completion
+    from paperagent_server.runstate import Run, RunMetrics, Session
+
+    plan = Plan(session_id="s", history=[], messages=[], prompt_tokens=0, trimmed=[], request=request)
+    state = RunState(messages=[], calls=calls or [])
+    run = Run(plan, state, RunMetrics(), Session("s"))
+
+    async def check() -> list:
+        return [e async for e in hook(SimpleNamespace(), run, Completion(text=text))]
+    return asyncio.run(check())
+
+
+def test_the_work_asked_in_writing_goes_in_the_document_not_the_chat() -> None:
+    from paperagent_server.intents import asks_in_writing
+    for request in ("fammi l'atto", "ok procedi con quello che ti ho detto", "scrivila tu da capo",
+                    "mettilo in un documento", "scrivimela", "redigi l'atto di citazione"):
+        assert asks_in_writing(request), request
+    for request in ("cosa dice la documentazione", "cosa dice l'elaborato peritale", "mi scrivi l'atto?",
+                    "riassumimi in tre righe la perizia", "entro quando va notificata l'opposizione?", "ok vai"):
+        assert not asks_in_writing(request), request
+    assert len(_in_writing("fammi l'atto", MEMO)) == 1
+    assert _in_writing("fammi l'atto", "Prima di scriverlo mi serve la data della notifica.") == []
+    assert _in_writing("cosa dice la documentazione", MEMO) == []
+    assert _in_writing("fammi l'atto", MEMO, [_call("Atto.")]) == []  # written: the claims check judges the memo

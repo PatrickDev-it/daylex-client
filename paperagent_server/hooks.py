@@ -17,6 +17,7 @@ from typing import Any
 from . import critique, protocol, support
 from .anchors import unfinished_atto
 from .checks import DROPS_NORMS, finish_note, text_of, writes, written_text
+from .intents import asks_in_writing
 from .language import not_italian, unquoted
 from .legal import router
 from .legal.library import Library
@@ -48,6 +49,10 @@ REREAD_NOTE = system_note("gli allegati SONO disponibili e già letti: {}. I lor
                           "loro contenuto.")
 _NAMED_DOCS = 20  # attachments named in the re-read note
 RELANGUAGE_NOTE = "La risposta non era in italiano: riscrivila interamente in italiano."
+IN_WRITING_NOTE = system_note("l'avvocato ha chiesto il lavoro per iscritto e la risposta lo ha scritto solo in chat: "
+                              "nessun documento è stato creato. Crealo ora con gli strumenti (create_document), con "
+                              "il testo completo nelle sue sezioni, senza chiedere conferma: un dato che manca va come "
+                              "segnaposto ([data], [importo]). In chat lascia solo un riepilogo di 1-3 frasi.")
 
 
 @dataclass(frozen=True)
@@ -81,6 +86,17 @@ async def _reread(phases: Phases, run: Run, completion: Completion) -> AsyncIter
     if run.plan.doc_names and _DENIES_FILES.search(completion.text):
         yield FollowUp(REREAD_NOTE.format(", ".join(list(run.plan.doc_names.values())[:_NAMED_DOCS])),
                        protocol.status(Step.REREAD, "Rileggo gli allegati"))
+
+
+async def _in_writing(phases: Phases, run: Run, completion: Completion) -> AsyncIterator[dict[str, Any] | FollowUp]:
+    # "Fammi l'atto" answered with the atto argued in the chat and nothing written: one more step puts it in the
+    # document (rfc/044). The whole reply is judged: read in the chat or not, the work is in no document. Never when
+    # the run cannot write (reading, consultations closed the tool loop).
+    plan, state = run.plan, run.state
+    if plan.reading or state.answer_now or completion.finish_reason == "length" or writes(state.calls):
+        return
+    if asks_in_writing(plan.request) and critique.memo_in_chat(completion.text, text_of(plan.document)):
+        yield FollowUp(IN_WRITING_NOTE, protocol.status(Step.SELF_CHECK, "Metto il lavoro nel documento"))
 
 
 async def _reply_money(phases: Phases, run: Run, completion: Completion) -> AsyncIterator[dict[str, Any] | FollowUp]:
@@ -206,6 +222,7 @@ POST_REPLY_HOOKS: list[Hook] = [
     Hook("reply_money", _reply_money),
     Hook("reply_provenance", _reply_provenance),
     Hook("reread", _reread),
+    Hook("in_writing", _in_writing),
     Hook("self_check", _self_check),
     Hook("critique", _critique),
     Hook("precedent_claims", _precedent_claims),
@@ -217,6 +234,9 @@ POST_REPLY_HOOKS: list[Hook] = [
 INVARIANTS = frozenset({"reply_money", "reply_provenance"})
 # The passes that ask a model: never run on a reply still being written.
 _ASK_A_MODEL = frozenset({"critique", "precedent_claims", "semantic_shadow"})
+# The passes that judge a reply by the calls it did not make: never on a reply still being written, whose calls may
+# follow its text.
+_FINISHED = frozenset({"in_writing"})
 # The passes that weigh the text as a whole (a share of English words): they judge only what the lawyer has not read
 # yet (rfc/040), which the text already shown would otherwise outweigh.
 _FRESH = frozenset({"relanguage"})
@@ -241,7 +261,7 @@ async def _passes(phases: Phases, run: Run, completion: Completion,
     for hook in POST_REPLY_HOOKS:
         if hook.name in run.state.followed_up and hook.name not in INVARIANTS:
             continue
-        if probing and hook.name in _ASK_A_MODEL:
+        if probing and (hook.name in _ASK_A_MODEL or hook.name in _FINISHED):
             continue
         judged = replace(completion, text=unread(run, completion.text)) if hook.name in _FRESH else completion
         async with aclosing(hook.check(phases, run, judged)) as events:
