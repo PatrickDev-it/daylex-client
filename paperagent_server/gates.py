@@ -248,9 +248,10 @@ async def _playbook(c: GateCall) -> str | None:
 
 
 async def _facts(c: GateCall) -> str | None:
-    return review_call(c.plan.prompt, c.plan.document, c.state.calls, c.name, c.args, c.plan.today,
-                       c.plan.case_evidence if c.plan.precedents else c.plan.evidence,
-                       read_in_sources(c.plan, c.state))
+    # In a thread: a value the passages do not hold is looked up in the whole case file, read on first need.
+    return await asyncio.to_thread(review_call, c.plan.prompt, c.plan.document, c.state.calls, c.name, c.args,
+                                   c.plan.today, c.plan.case_facts, read_in_sources(c.plan, c.state),
+                                   c.state.case_file, c.state.unfounded)
 
 
 async def _deadline(c: GateCall) -> str | None:

@@ -22,6 +22,7 @@ import uuid
 
 from paperagent_server import client as agent
 from paperagent_server.docsim import DocSim
+from paperagent_server.protocol import Step
 
 ATTACH = "/v1/sessions/{s}/attachments"
 TOKEN = "/etc/paperagent/token.env"
@@ -220,18 +221,22 @@ async def probe_one(http, gate: asyncio.Semaphore, histories: dict, case: tuple,
            "pass": acted if expected == "act" else (not acted and bool(text.strip())),
            "tools": [t.name for t in reply.tools], "seconds": seconds, "firstText": reply.first_text,
            "asks": bool(ASKS.search(text)) and not acted, "claimsNoDoc": bool(NO_DOC.search(text)),
-           "lineInDoc": [k for k, p in LINE[scenario].items() if re.search(p, doc, re.I)],
+           "lineInDoc": [k for k, p in LINE[scenario].items() if re.search(p, doc, re.IGNORECASE)],
            "caseInReply": bool(re.search(CASE_NAMES[scenario], text)) if kind == "shift" else None,
            "chars": len(text), "docChars": len(doc), "errors": reply.errors, "status": reply.status_code,
+           # Why each draft went back, and the run's steps: what a stuck run spent its steps on.
+           "rejected": [s.get("detail", "")[:600] for s in reply.steps(Step.DRAFT_REJECTED)],
+           "trace": [s.get("kind") for s in reply.statuses],
            "text": text[:3000], "doc": doc[:3000]}
-    print(json.dumps({k: v for k, v in row.items() if k not in ("text", "doc")}, ensure_ascii=False), flush=True)
+    print(json.dumps({k: v for k, v in row.items() if k not in ("text", "doc", "rejected", "trace")},
+                     ensure_ascii=False), flush=True)
     return row
 
 
 async def probe(url: str, hist_path: str, path: str, reps: int, only: str = "") -> None:
     with open(hist_path, encoding="utf-8") as f:
         histories = json.load(f)
-    cases = [c for c in CASES if c[0].startswith(only)]
+    cases = [c for c in CASES if c[0].startswith(tuple(only.split(",")))]  # "A_i,B_c3": several prefixes
     gate = asyncio.Semaphore(PARALLEL)
     async with agent.connect(url, TOKEN) as http:
         health = (await http.get("/health")).json()

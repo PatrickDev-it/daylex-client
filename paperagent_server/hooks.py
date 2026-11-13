@@ -110,11 +110,10 @@ async def _self_check(phases: Phases, run: Run, completion: Completion) -> Async
     if completion.finish_reason == "length":
         return
     norms = await asyncio.to_thread(_missing_norms, phases.library, plan, run.state)
-    if note := "\n".join(n for n in (
-            finish_note(plan.prompt, plan.document, calls, plan.today, plan.asked,
-                        plan.case_evidence if plan.precedents else plan.evidence, plan.request,
-                        norms, read_in_sources(plan, run.state)),
-            unfinished_atto(plan, calls)) if n):
+    finished = await asyncio.to_thread(finish_note, plan.prompt, plan.document, calls, plan.today, plan.asked,
+                                       plan.case_facts, plan.request, norms, read_in_sources(plan, run.state),
+                                       run.state.case_file)
+    if note := "\n".join(n for n in (finished, unfinished_atto(plan, calls)) if n):
         yield FollowUp(note, protocol.status(Step.SELF_CHECK, "Controllo il lavoro"),
                        gap=bool(completion.text.strip()))
 

@@ -40,7 +40,7 @@ async def review_claims(text: str, plan: Plan, state: RunState, store: Store,
         as_of, library = None, None
     sources = read_in_sources(plan, state)
     results = await asyncio.to_thread(validate_claims, text, sources,
-                                      evidence, library, plan.aliases, as_of)
+                                      evidence, library, plan.aliases, as_of, state.case_file)
     if plan.doc_names:
         initial = consultation_evidence(plan.passages, plan.doc_names, plan.internal, plan.precedents,
                                         attachment=True, ocr=plan.ocr_docs,

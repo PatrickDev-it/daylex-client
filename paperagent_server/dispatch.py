@@ -12,7 +12,7 @@ from contextlib import aclosing
 from typing import Any
 
 from . import protocol
-from .checks import Call, fix_call, text_of, walk_text
+from .checks import Call, fix_call, resent_unfounded, text_of, walk_text
 from .config import Settings
 from .context import compact_tool_result
 from .document_review import DocumentReview
@@ -127,7 +127,8 @@ class Dispatcher:
                 refused = Refusal(Kind.ARGUMENTS, CUT_CALL)
             if args is not None:
                 # Fixed here rather than sent back: a made-up date or an unsorted chronology costs a rewrite.
-                args, notes, evidence_args = _fixed(plan, state, call.name, args)
+                # In a thread: a date the passages do not hold is looked up in the whole case file.
+                args, notes, evidence_args = await asyncio.to_thread(_fixed, plan, state, call.name, args)
                 if notes:
                     fixes[call_id] = notes
                 if shifted := shift_blocks(call.name, args, [(p.name, p.args) for p in parsed
@@ -261,9 +262,13 @@ def _annotated(result: dict[str, Any], p: Parsed, notes: list[str] | None) -> di
 def _fixed(plan: Plan, state: RunState, name: str, args: dict[str, Any]
            ) -> tuple[dict[str, Any], list[str], dict[str, Any]]:
     """The call with what the server corrects itself, and a note of each correction for the model."""
+    read, case_file = read_in_sources(plan, state), state.case_file
     # Literal there: a date of the law the model read ("D.Lgs. 9 ottobre 2002, n. 231") is no made-up date.
-    args, notes = fix_call(plan.prompt, plan.document, name, args, plan.today,
-                           read_in_sources(plan, state).all_text)
+    args, notes = fix_call(plan.prompt, plan.document, name, args, plan.today, read.all_text, case_file)
+    if name in WRITES_TEXT and state.unfounded:
+        args, written = resent_unfounded(plan.prompt, plan.document, name, args, plan.today, plan.case_facts, read,
+                                         case_file, state.unfounded)
+        notes += written
     if name == "create_document" and isinstance(args.get("pages"), list):
         pages = list(args["pages"])
         while len(pages) > 1 and isinstance(pages[-1], dict) and not pages[-1].get("title") and not any(

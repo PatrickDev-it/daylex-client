@@ -19,7 +19,7 @@ from .checks import Call, text_of
 from .context import REQUEST_MARKER
 from .llm import Completion
 from .playbooks import ATTO, PARERE, Playbook
-from .provenance import Evidence, EvidenceSet, Origin, page_evidence
+from .provenance import CaseFile, Evidence, EvidenceSet, Origin, page_evidence
 
 if TYPE_CHECKING:
     from .voice import Say
@@ -95,6 +95,11 @@ class Plan:
         return f"{self.prompt}\n{self.evidence}" if self.evidence else self.prompt
 
     @property
+    def case_facts(self) -> str:
+        """The attachments' text a fact of this case may come from: the precedents of other proceedings left out."""
+        return self.case_evidence if self.precedents else self.evidence
+
+    @property
     def is_atto(self) -> bool:
         return uses(self.playbooks, ATTO)
 
@@ -142,6 +147,8 @@ class RunState:
     consulted: list[Evidence] = field(default_factory=list)
     evidence_audit: dict[str, Any] = field(default_factory=dict)  # latest reviewed output; never written to logs
     provenance_pages: tuple[Evidence, ...] | None = None  # one snapshot for every draft/reply check in this run
+    case_file: CaseFile | None = None  # the whole case file behind every value check (rfc/044), None: no attachment
+    unfounded: set[str] = field(default_factory=set)  # the values the facts check sent back (checks.resent_unfounded)
     idle: int = 0  # steps in a row that only re-sent what the document already says
     looped: int = 0  # steps in a row that only re-sent calls the step before had refused for good (gates.FINAL)
     refused_last: frozenset[tuple[str, str, str]] = frozenset()  # the last step's final refusals, by call
@@ -193,8 +200,7 @@ def read_in_sources(plan: Plan, state: RunState) -> EvidenceSet:
     initial = (
         Evidence.of(Origin.REQUEST, plan.prompt, scope=plan.session_id),
         Evidence.of(Origin.OPEN_DOCUMENT, text_of(plan.document), scope=plan.session_id),
-        Evidence.of(Origin.CASE_DOCUMENT, plan.case_evidence if plan.precedents else plan.evidence,
-                    scope=plan.session_id),
+        Evidence.of(Origin.CASE_DOCUMENT, plan.case_facts, scope=plan.session_id),
         Evidence.of(Origin.LEGAL_AUTHORITY, plan.sources, verified=True, scope=plan.session_id),
     )
     return EvidenceSet(tuple(e for e in (*initial, *state.consulted) if e.text))

@@ -23,7 +23,16 @@ from .identifiers import IDENTIFIERS
 from .intents import ANONYMISE, OPENS_WITH_WORK
 from .legal import terms
 from .lexicon import COMMON_WORDS, PLAN_HEAD, PRIVATE_HEAD
-from .provenance import EMPTY_EVIDENCE, EvidenceSet, Origin, claim_sentences, classify_claim, value_origin
+from .provenance import (
+    EMPTY_EVIDENCE,
+    CaseFile,
+    EvidenceSet,
+    Origin,
+    claim_sentences,
+    classify_claim,
+    is_given,
+    value_origin,
+)
 from .rules import refusal
 from .textmatch import paragraphs
 from .tools import MUTATING, RENUMBERS_BLOCKS, RENUMBERS_PAGES, WRITES_TEXT
@@ -146,23 +155,23 @@ def _row_date(row: Any) -> date | None:
     return next(iter(found)) if len(found) == 1 else None
 
 
-def _dated_to_placeholder(text: str, known: str, notes: list[str]) -> str:
+def _dated_to_placeholder(text: str, known: str, notes: list[str], case_file: CaseFile | None = None) -> str:
     """A date nobody gave becomes [data]; a day that does not exist is not a date to judge."""
     def dated(m: re.Match[str]) -> str:
         d = parse_date(m)
-        if d is None or has_date(known, d):
+        if d is None or has_date(known, d) or (case_file is not None and case_file.states(d)):
             return m[0]
         notes.append(f"{m[0]} -> [data]")
         return "[data]"
     return DATE.sub(dated, text)
 
 
-def _identifiers_to_placeholders(text: str, known: str, notes: list[str]) -> str:
+def _identifiers_to_placeholders(text: str, known: str, notes: list[str], case_file: CaseFile | None = None) -> str:
     """An identifier (IBAN, P.IVA, address...) nobody gave becomes its placeholder."""
     for pattern, placeholder in zip(IDENTIFIERS, _PLACEHOLDERS, strict=True):
         def identifier(m: re.Match[str], placeholder: str = placeholder) -> str:
             core = m.group(0).strip()
-            if core in known:
+            if core in known or (case_file is not None and case_file.states(core)):
                 return m[0]
             notes.append(f"{core} -> {placeholder}")
             return placeholder
@@ -189,10 +198,11 @@ def _fixed_table(table: dict[str, Any], notes: list[str]) -> dict[str, Any]:
     return table
 
 
-def _fixed_node(value: Any, known: str, notes: list[str]) -> Any:
+def _fixed_node(value: Any, known: str, notes: list[str], case_file: CaseFile | None = None) -> Any:
     """What fix_call does to one string or one object of the call (children are already fixed)."""
     if isinstance(value, str):
-        return _identifiers_to_placeholders(_dated_to_placeholder(value, known, notes), known, notes)
+        return _identifiers_to_placeholders(_dated_to_placeholder(value, known, notes, case_file), known, notes,
+                                            case_file)
     # {"block": {...}} in a page's block list: the insert_block shape, which the app reads as empty.
     if set(value) == {"block"} and isinstance(value["block"], dict) and "type" in value["block"]:
         if (note := 'blocchi della pagina tolti da {"block": ...}') not in notes:
@@ -202,10 +212,11 @@ def _fixed_node(value: Any, known: str, notes: list[str]) -> Any:
 
 
 def fix_call(prompt: str, document: dict[str, Any] | None, name: str, args: dict[str, Any],
-             today: str = "", evidence: str = "") -> tuple[dict[str, Any], list[str]]:
+             today: str = "", evidence: str = "", case_file: CaseFile | None = None
+             ) -> tuple[dict[str, Any], list[str]]:
     """Deterministic fixes applied before the app sees a call: a date nobody gave becomes [data],
     and a table whose first column is the date is put in date order. Returns the args and what changed.
-    `evidence` is the text of the attachments: what they say was given too."""
+    `evidence` is the text of the attachments: what they say was given too, as is what `case_file` states."""
     if name not in WRITES_TEXT:
         return args, []
     known = "\n".join([prompt, evidence, text_of(document), today])
@@ -214,7 +225,7 @@ def fix_call(prompt: str, document: dict[str, Any] | None, name: str, args: dict
     if name == "replace_text" and "page" in args and not re.search(r"\bpagin|\bpage\b", prompt, re.IGNORECASE):
         args = {k: v for k, v in args.items() if k != "page"}
         notes.append("page omesso, così vale per tutto il documento")
-    return walk_text(args, lambda value: _fixed_node(value, known, notes)), notes
+    return walk_text(args, lambda value: _fixed_node(value, known, notes, case_file)), notes
 
 
 # A request to anonymise, or one that names the placeholders: a "[...]" may then replace a name.
@@ -237,19 +248,28 @@ def _hides_known_fact(prompt: str, document: dict[str, Any] | None, args: dict[s
                    f"lascialo. I segnaposto servono solo per i dati che nessuno ha fornito.")
 
 
+def _given(prompt: str, evidence: str) -> str:
+    """What the user gave: the request, and the attachments' text."""
+    return f"{prompt}\n{evidence}" if evidence else prompt
+
+
 def review_call(prompt: str, document: dict[str, Any] | None, calls: list[Call], name: str,
                 args: dict[str, Any], today: str = "", evidence: str = "",
-                read: EvidenceSet = EMPTY_EVIDENCE) -> str | None:
+                read: EvidenceSet = EMPTY_EVIDENCE, case_file: CaseFile | None = None,
+                unfounded: set[str] | None = None) -> str | None:
     """Tables get no blank rows, rows added to an existing one must come from the request, and a fact
-    the user gave (or an attachment holds) is never swapped for a placeholder."""
-    given = f"{prompt}\n{evidence}" if evidence else prompt
+    the user gave (or an attachment holds) is never swapped for a placeholder. The values sent back as made up
+    are added to `unfounded`: sent again, the server writes their placeholder (resent_unfounded)."""
+    given = _given(prompt, evidence)
     if name == "replace_text":
         return _hides_known_fact(f"{given}\n{read.all_text}", document, args)
     if name in WRITES_TEXT and (wrong := _wrong_total(args)):
         return wrong
     # Stopped before it lands: fixing an invented detail afterwards costs a rewrite of every block.
     if name in WRITES_TEXT and (made_up := invented(given, document, [Call(name, args, {"ok": True})], today,
-                                                     read)):
+                                                     read, case_file)):
+        if unfounded is not None:
+            unfounded.update(made_up)
         return refusal(f"{', '.join(made_up)} non ha un riscontro della natura richiesta (fatto del caso o dato "
                        f"normativo). Consulta la fonte pertinente (cerca_fonti, cerca_negli_allegati, "
                        f"leggi_allegato) e attribuisci l'importo alla fonte corretta; "
@@ -534,40 +554,43 @@ _ADDRESS_TAIL = re.compile(IDENTIFIERS[0].pattern + r"(?:\s*[-–,]?\s*\d{5}\s+[
 
 
 def invented(prompt: str, document: dict[str, Any] | None, calls: list[Call], today: str,
-             read: EvidenceSet = EMPTY_EVIDENCE) -> list[str]:
+             read: EvidenceSet = EMPTY_EVIDENCE, case_file: CaseFile | None = None) -> list[str]:
     """Dates, amounts and identifiers the agent wrote that nobody gave it. A date must have been given as it is:
     unlike the analysis card, which may reason on a deadline counted from a given date, a document states only
     the dates of the case and those the server computed (TERMINI CALCOLATI, part of the request).
-    A legal figure is allowed only in a legal claim; it cannot justify an amount attributed to this case."""
+    A legal figure is allowed only in a legal claim; it cannot justify an amount attributed to this case. A case
+    figure stays the case's in a sentence that also cites the law, and the whole case file answers for one the run's
+    passages do not hold (is_given)."""
     written = written_text(calls)
     sources = read
     case = "\n".join([prompt, text_of(document), today, sources.case_text])
     case_amounts = derivable(amounts_in("\n".join([prompt, text_of(document), today]))) | amounts_in(
         sources.case_text)
     legal = sources.legal_text
+    case_dates, legal_dates, legal_amounts = dates_in(case), dates_in(legal), amounts_in(legal)
     found: list[str] = []
     for sentence in claim_sentences(written):
         default = classify_claim(sentence)
         for match in DATE.finditer(sentence):
             day = parse_date(match)
-            if day is not None:
-                basis = legal if value_origin(sentence, match.start(), default) == Origin.LEGAL_AUTHORITY else case
-                if not has_date(basis, day):
-                    found.append(show_date(day))
+            legal_value = value_origin(sentence, match.start(), default) == Origin.LEGAL_AUTHORITY
+            if day is not None and not is_given(day, legal_value, case_dates, legal_dates, case_file):
+                found.append(show_date(day))
         for start, _, amount in amount_spans(sentence):
-            allowed = amounts_in(legal) if value_origin(sentence, start, default) == Origin.LEGAL_AUTHORITY \
-                else case_amounts
-            if not near_any(amount, allowed):
+            legal_value = value_origin(sentence, start, default) == Origin.LEGAL_AUTHORITY
+            if not is_given(amount, legal_value, case_amounts, legal_amounts, case_file):
                 found.append(show_amount(amount))
         for pattern in IDENTIFIERS:
-            found += [m[0].strip() for m in pattern.finditer(sentence) if m[0].strip() not in case]
+            found += [m[0].strip() for m in pattern.finditer(sentence) if m[0].strip() not in case
+                      and not (case_file is not None and case_file.states(m[0].strip()))]
     found = list(dict.fromkeys(found))
     return found
 
 
 def finish_note(prompt: str, document: dict[str, Any] | None, calls: list[Call], today: str = "",
                 asked: str | None = None, evidence: str = "", request: str = "",
-                norms: Sequence[str] = (), read: EvidenceSet = EMPTY_EVIDENCE) -> str | None:
+                norms: Sequence[str] = (), read: EvidenceSet = EMPTY_EVIDENCE,
+                case_file: CaseFile | None = None) -> str | None:
     """What the agent left undone, as one instruction - or None when the work is complete.
 
     `asked` is the part of the request that asks for the work, when it differs from the whole request: in a
@@ -580,8 +603,8 @@ def finish_note(prompt: str, document: dict[str, Any] | None, calls: list[Call],
     if not writes(calls):
         return None  # a question or a failed attempt: nothing to complete
     problems = []
-    given = f"{prompt}\n{evidence}" if evidence else prompt
-    if made_up := invented(given, document, calls, today, read):
+    given = _given(prompt, evidence)
+    if made_up := invented(given, document, calls, today, read, case_file):
         problems.append("questi dati non sono nella richiesta, negli allegati né nel documento, quindi non vanno inventati: "
                         + ", ".join(made_up) + " - sostituisci solo questi con un segnaposto come [data], [importo], "
                         "[indirizzo], [P.IVA], [PEC], salvo che siano un calcolo corretto; lascia ogni data, importo "
@@ -602,3 +625,36 @@ def finish_note(prompt: str, document: dict[str, Any] | None, calls: list[Call],
         return None
     return ("CONTROLLO PRIMA DI CHIUDERE - " + "; ".join(problems)
             + ". Correggi ora con gli strumenti, poi rispondi con un breve riepilogo in italiano.")
+
+
+def resent_unfounded(prompt: str, document: dict[str, Any] | None, name: str, args: dict[str, Any], today: str,
+                     evidence: str, read: EvidenceSet, case_file: CaseFile | None,
+                     unfounded: set[str]) -> tuple[dict[str, Any], list[str]]:
+    """A date or an amount the facts check already sent back (`unfounded`), sent again as it was: the server writes
+    the placeholder its refusal asked for ([data], [importo]) instead of asking for one more rewrite of the whole
+    document. A check the model cannot satisfy never blocks the work, and the made-up value never reaches it
+    (rfc/044). The same rule as review_call; never the text a replace_text looks for. Returns the args and a note
+    of each value replaced."""
+    again = set(invented(_given(prompt, evidence), document, [Call(name, args, {"ok": True})], today, read,
+                         case_file)) & unfounded
+    if not again:
+        return args, []
+    notes: list[str] = []
+
+    def fixed(text: str) -> str:
+        spans = [(start, end, "[importo]") for start, end, amount in amount_spans(text)
+                 if show_amount(amount) in again]
+        spans += [(m.start(), m.end(), "[data]") for m in DATE.finditer(text)
+                  if (day := parse_date(m)) is not None and show_date(day) in again]
+        out, last = [], 0
+        for start, end, placeholder in sorted(spans):
+            if start < last:
+                continue
+            out += [text[last:start], placeholder]
+            notes.append(f"{text[start:end].strip()} non trovato nel fascicolo, già segnalato: scritto {placeholder}")
+            last = end
+        return "".join([*out, text[last:]])
+
+    if name == "replace_text":
+        return {**args, "replace": fixed(str(args.get("replace", "")))}, notes
+    return walk_text(args, lambda value: fixed(value) if isinstance(value, str) else value), notes

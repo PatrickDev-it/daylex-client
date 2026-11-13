@@ -42,6 +42,7 @@ from .llm import TOOL_MARKUP, Completion, LlmClient, LlmError
 from .pipeline import ANSWERED, Phases
 from .progressive import Draft
 from .protocol import MAX_PAGE_WORDS, Step
+from .provenance import CaseFile
 from .references import verified_source_links
 from .repair import replace_candidate, shown_note
 from .rules import system_note
@@ -277,6 +278,8 @@ class RunManager:
         metrics = RunMetrics(trimmed=list(plan.trimmed), degraded=list(plan.degraded),
                              source_conflicts=plan.source_conflicts, preflight=dict(plan.preflight_metrics))
         run = Run(plan, RunState.start(plan), metrics, session)
+        if plan.doc_names:
+            run.state.case_file = CaseFile(self.store.pages, plan.session_id, plan.precedents)
         started = time.monotonic()
         if plan.doc_names and self.settings.case_prewarm:
             self._prewarm(plan.session_id)
