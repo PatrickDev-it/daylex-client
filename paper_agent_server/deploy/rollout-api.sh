@@ -26,6 +26,14 @@ from paperagent_server.app import SOURCE_SHA
 print(SOURCE_SHA)
 PY
 )
+# admin_dist is the admin console release: its one writer is the receiver
+# (/usr/local/lib/daylex-admin-release), which points it into /opt/paperagent/admin-assets.
+# The API bundle never owns it, so the published link moves across unchanged.
+admin_link="$root/paperagent_server/admin_dist"
+if test -L "$admin_link"; then
+    rm -rf "$stage/paperagent_server/admin_dist"
+    cp -P "$admin_link" "$stage/paperagent_server/admin_dist"
+fi
 
 rollback() {
     systemctl stop paperagent-api || true
@@ -47,11 +55,16 @@ if ! systemctl start paperagent-api; then
 fi
 healthy=false
 for _ in $(seq 1 30); do
-    if "$root/venv/bin/python" - "$expected_source" "$API_PORT" <<'PY'
-import json, sys, urllib.request
+    if "$root/venv/bin/python" - "$expected_source" "$API_PORT" "$admin_link" <<'PY'
+import json, os, sys, urllib.request
 try:
     health = json.load(urllib.request.urlopen(f'http://127.0.0.1:{sys.argv[2]}/health', timeout=2))
-    sys.exit(0 if health.get('ok') and health.get('source') == sys.argv[1] else 1)
+    if not (health.get('ok') and health.get('source') == sys.argv[1]):
+        sys.exit(1)
+    # The admin console answers too: its login page, served from the carried link.
+    if os.path.islink(sys.argv[3]):
+        request = urllib.request.Request(f'http://127.0.0.1:{sys.argv[2]}/admin', headers={'Host': 'admin.daylex.it'})
+        sys.exit(0 if urllib.request.urlopen(request, timeout=2).status == 200 else 1)
 except (OSError, ValueError):
     sys.exit(1)
 PY
