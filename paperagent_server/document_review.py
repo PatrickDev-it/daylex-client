@@ -149,7 +149,7 @@ def _normal(text: str) -> str:
 def inspect_pdf(document: dict[str, Any], encoded: str) -> dict[str, Any]:
     import pypdfium2 as pdfium
 
-    from .fascicolo import _PDFIUM
+    from .fascicolo import _PDFIUM, render_scale
 
     try:
         raw = base64.b64decode(encoded, validate=True)
@@ -179,15 +179,18 @@ def inspect_pdf(document: dict[str, Any], encoded: str) -> dict[str, Any]:
                         if left < -1 or bottom < -1 or right > width + 1 or top > height + 1:
                             issues.append(f"Pagina {i + 1}: testo fuori dai margini della pagina.")
                             break
-                    bitmap = page.render(scale=1)
+                    # 1 pixel a point, fewer on a page too large to render whole (RENDER_MAX_PIXELS).
+                    scale = render_scale(width, height, 1)
+                    bitmap = page.render(scale=scale)
                     try:
                         raster = bitmap.to_pil().convert("L")
                         if normal and raster.getextrema()[0] > 245:
                             issues.append(f"Pagina {i + 1}: testo presente ma non visibile nella resa grafica.")
                         for rect in range(textpage.count_rects()):
-                            left, bottom, right, top = textpage.get_rect(rect)
-                            box = (max(0, int(left)), max(0, int(height - top)),
-                                   min(raster.width, int(right + 1)), min(raster.height, int(height - bottom + 1)))
+                            left, bottom, right, top = (v * scale for v in textpage.get_rect(rect))
+                            box = (max(0, int(left)), max(0, int(height * scale - top)),
+                                   min(raster.width, int(right + 1)),
+                                   min(raster.height, int(height * scale - bottom + 1)))
                             if box[2] > box[0] + 2 and box[3] > box[1] + 2:
                                 low, high = raster.crop(box).getextrema()
                                 if high - low < 4:

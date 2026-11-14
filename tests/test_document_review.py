@@ -115,6 +115,24 @@ def _pdf(text, x=30):
     return base64.b64encode(stream.getvalue()).decode()
 
 
+def test_a_giant_page_is_reviewed_within_the_pixel_bound(monkeypatch):
+    import pypdfium2 as pdfium
+    from reportlab.pdfgen.canvas import Canvas
+
+    from paperagent_server.fascicolo import RENDER_MAX_PIXELS
+    stream = io.BytesIO()
+    canvas = Canvas(stream, pagesize=(14400, 14400))
+    canvas.drawString(30, 800, 'Istanza Ho riletto il documento.')
+    canvas.save()
+    rendered = []
+    render = pdfium.PdfPage.render
+    monkeypatch.setattr(pdfium.PdfPage, "render",
+                        lambda page, scale=1, **kw: rendered.append(page.get_size()[0] * scale) or render(page, scale=scale, **kw))
+    result = inspect_pdf(document('Ho riletto il documento.'), base64.b64encode(stream.getvalue()).decode())
+    assert rendered and rendered[0] ** 2 <= RENDER_MAX_PIXELS * 1.0001
+    assert not [i for i in result['issues'] if 'visibile' in i]  # the text box is found in the smaller raster
+
+
 def test_real_pdf_rejects_missing_text_and_off_page_characters():
     doc = document('Ho riletto il documento.')
     good = inspect_pdf(doc, _pdf('Istanza Ho riletto il documento.'))
