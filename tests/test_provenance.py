@@ -203,3 +203,23 @@ def test_the_norms_check_reads_the_private_candidate_before_publication() -> Non
 
     asyncio.run(check())
     assert state.reply == [] and captured == ["Risposta candidata."]
+
+
+def test_the_lawyers_own_words_quoted_beside_an_article_are_not_a_quote_of_it(library: Library) -> None:
+    # Seen in the drafts: the lawyer's line, quoted in a sentence that also cites an article, refused as a misquote
+    # of that article and the whole document written again (30 of 46 such refusals in one night of evals).
+    said = Evidence.of(Origin.REQUEST, "redigi la memoria\nla nostra linea: intenzione ma non dolo")
+    sources = EvidenceSet((said, Evidence.of(Origin.LEGAL_AUTHORITY, "art. 13 D.P.R. 115/2002: euro 98",
+                                             verified=True)))
+    text = "La tesi «intenzione ma non dolo» non trova corrispettivo nell'art. 13 D.P.R. 115/2002."
+    assert ClaimStatus.UNSUPPORTED not in _statuses(text, sources, library=library)
+    # A quote the lawyer never wrote is still a quote of the article, and checked against it.
+    assert _statuses("L'art. 13 D.P.R. 115/2002 stabilisce «euro 518».", sources, library=library) == [
+        ClaimStatus.UNSUPPORTED]
+
+
+def test_what_the_lawyer_wrote_earlier_in_the_chat_is_the_request_evidence() -> None:
+    plan = Plan(session_id="s", history=[], messages=[], prompt_tokens=0, trimmed=[], prompt="ok, fammi l'atto",
+                conversation="la notifica è del 3 marzo 2025\nok, fammi l'atto")
+    request = read_in_sources(plan, RunState(messages=[])).text(Origin.REQUEST)
+    assert "3 marzo 2025" in request and "fammi l'atto" in request

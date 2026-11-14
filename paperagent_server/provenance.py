@@ -428,6 +428,7 @@ def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...]
     case_pages = tuple(p for p in pages if p.origin == Origin.CASE_DOCUMENT)
     case_basis = _ValueIndex.of(sources.case_text)
     legal_basis = _ValueIndex.of(sources.legal_text)
+    said = sources.text(Origin.REQUEST)
     aliases_by_name = {name.casefold(): number for name, number in (aliases or {}).items()}
     for claim in claim_sentences(text):
         origin = classify_claim(claim, library)
@@ -529,7 +530,9 @@ def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...]
             if missing:
                 problem = f"dato del caso senza riscontro: {', '.join(missing[:3])}"
         elif origin == Origin.LEGAL_AUTHORITY:
-            quoted = literal_quotes(clean)
+            # The lawyer's own words quoted beside an article ("la tesi «…» non trova riscontro nell'art. 43") are
+            # theirs, not a quotation of the article.
+            quoted = [q for q in literal_quotes(clean) if not quote_found(q, said)]
             if quoted and any(not quote_found(q, claim_legal.text) for q in quoted):
                 problem = "citazione testuale non trovata nella norma indicata"
             else:
