@@ -145,12 +145,17 @@ def production_number(name: str) -> int | None:
     return int(match[1]) if match else None
 _QUOTE = re.compile(r"[«“]([^»”]{4,})[»”]")
 _QUOTE_ATTRIBUTION = re.compile(r"(?i)\b(?:reca|recita|riporta|afferma|dice|testualmente|espressione|parola)\b[^.!?]{0,45}$")
+# "(di seguito «la committente»)": the atto names a party or a deed for short, it quotes nobody.
+_DEFINED_TERM = re.compile(r"(?i)\b(?:di\s+seguito|in\s+seguito|d['’]ora\s+in\s+(?:poi|avanti)|in\s+prosieguo|breviter|"
+                           r"denominat\w*|per\s+brevità)\b[\s,:]*(?:anche\s+)?(?:solo\s+)?$")
 
 
 def literal_quotes(text: str) -> list[str]:
-    """Multi-word or explicitly attributed quotations; a quoted term alone may just be emphasis."""
-    return [m[1] for m in _QUOTE.finditer(text) if len(m[1].split()) > 1
-            or _QUOTE_ATTRIBUTION.search(text[max(0, m.start() - 70):m.start()])]
+    """Multi-word or explicitly attributed quotations; a quoted term alone may just be emphasis, and a defined
+    term ("di seguito «la committente»") is the atto's own name for something."""
+    return [m[1] for m in _QUOTE.finditer(text)
+            if not _DEFINED_TERM.search(text[max(0, m.start() - 40):m.start()])
+            and (len(m[1].split()) > 1 or _QUOTE_ATTRIBUTION.search(text[max(0, m.start() - 70):m.start()]))]
 _CASE_WORDS = re.compile(
     r"(?i)\b(?:fattur\w*|credit\w*|debit\w*|dann\w*|risarciment\w*|versat\w*|pagat\w*|"
     r"contratt\w*|cliente|assistit\w*|controparte|canon\w*|provvisional\w*|confisc\w*|"
