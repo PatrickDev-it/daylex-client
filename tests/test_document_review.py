@@ -70,7 +70,7 @@ def test_unconfigured_engine_and_oversize_never_count_as_pass():
         asyncio.run(DocumentReview('http://unused')._matches('x' * 19001))
 
 
-def test_gate_checks_resulting_sentence_after_replace_and_preserves_old_draft_errors():
+def test_gate_reviews_only_the_export_and_preserves_old_draft_errors():
     seen = []
     class Engine(DocumentReview):
         async def _matches(self, text):
@@ -83,12 +83,27 @@ def test_gate_checks_resulting_sentence_after_replace_and_preserves_old_draft_er
                         document_review=Engine('local'))
         return asyncio.run(_grammar(call))
 
+    # A write is never reviewed: the draft keeps what the engine would flag, and an engine down refuses nothing.
     result = run(document(), {'find': 'riletto', 'replace': 'rilettuto'})
-    assert result is None and 'Ho rilettuto il documento.' in seen
+    assert result is None and not seen
     refused = run(document('Ho rilettuto il documento.'), {}, 'export_pdf')
     assert refused and 'rilettuto' in refused and 'riflettuto' not in refused
     assert run(document('Ho rilettuto il documento.'), {'find': 'rilettuto', 'replace': 'riletto'}) is None
     assert run(document('Ho rilettuto il documento.'), {'find': 'Istanza', 'replace': 'Ricorso'}) is None
+
+
+def test_engine_down_refuses_the_export_only():
+    class Down(DocumentReview):
+        async def _matches(self, text):
+            raise ReviewUnavailable("Verifica dell'italiano non disponibile.")
+
+    def run(name, args):
+        plan = Plan(session_id='s', history=[], messages=[], prompt_tokens=0, trimmed=[], document=document())
+        call = GateCall(plan, RunState(messages=[]), name, args, [], None, None, document_review=Down('local'))
+        return asyncio.run(_grammar(call))
+
+    assert run('replace_text', {'find': 'riletto', 'replace': 'letto'}) is None
+    assert run('export_pdf', {})
 
 
 def _pdf(text, x=30):
