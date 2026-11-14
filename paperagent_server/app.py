@@ -22,6 +22,7 @@ import hashlib
 import json
 import logging
 import secrets
+import traceback
 from collections.abc import AsyncIterator, Iterator
 from contextlib import aclosing, asynccontextmanager, contextmanager
 from pathlib import Path
@@ -525,6 +526,16 @@ async def start_run(body: RunRequest, request: Request, holder: str = Depends(ca
         try:
             async with aclosing(events()) as stream:
                 async for event in stream:
+                    yield (json.dumps(protocol.public_event(event), ensure_ascii=False) + "\n").encode("utf-8")
+        except Exception as e:
+            # An unforeseen failure still ends the run in the voice's words, never in a cut stream the app cannot
+            # tell from a dropped connection. The log names the failure and where it was raised, never the message:
+            # an exception's message can quote the case.
+            where = traceback.extract_tb(e.__traceback__)[-1] if e.__traceback__ else None
+            log.warning("run failed unexpectedly (%s at %s:%s)", type(e).__name__,
+                        Path(where.filename).name if where else "?", where.lineno if where else "?")
+            async with aclosing(runs.voice.speak(Say(Situation.MODEL_ERROR), body.prompt, "error")) as failure:
+                async for event in failure:
                     yield (json.dumps(protocol.public_event(event), ensure_ascii=False) + "\n").encode("utf-8")
         finally:
             release()
