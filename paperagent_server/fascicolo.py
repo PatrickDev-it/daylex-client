@@ -54,6 +54,9 @@ OCR_MAX_PAGES = MAX_PAGES  # bounded by the document page limit, not a separate 
 OCR_DOCUMENT_SECONDS = 900
 OCR_PARALLEL = ocr.WORKERS  # isolated worker and local development share the same bound
 OCR_DPI = 300
+# A page is rendered at OCR_DPI up to this many pixels, then at the resolution that fits: a drawing in A0 still reads,
+# and a page declared 14400 pt wide no longer takes gigabytes of the API's memory (and the whole service with it).
+OCR_MAX_PIXELS = 40_000_000
 P7M_TIMEOUT_S = 60
 CHUNK_CHARS = 1100
 SECTION_CHARS = 3000       # a "page" of a DOCX or text file without page breaks
@@ -152,6 +155,13 @@ def ocr_available() -> bool:
     return bool(os.environ.get("OCR_WORKER_SOCKET")) or shutil.which("tesseract") is not None
 
 
+def ocr_scale(width: float, height: float) -> float:
+    """The render scale of a page `width` x `height` points: OCR_DPI, lowered to stay within OCR_MAX_PIXELS."""
+    scale = OCR_DPI / 72
+    pixels = width * height * scale * scale
+    return scale if pixels <= OCR_MAX_PIXELS else scale * (OCR_MAX_PIXELS / pixels) ** 0.5
+
+
 def _read_scans(pdf: Any, scans: list[int], out: Extracted) -> int:
     """OCRs the scanned pages into `out.pages`; returns how many tesseract could not read."""
     # Rendered one at a time (pdfium), read in parallel (tesseract); a bounded window keeps memory flat.
@@ -178,7 +188,7 @@ def _read_scans(pdf: Any, scans: list[int], out: Extracted) -> int:
             break
         with _PDFIUM:
             page = pdf[i]
-            image = page.render(scale=OCR_DPI / 72, grayscale=True).to_pil()
+            image = page.render(scale=ocr_scale(*page.get_size()), grayscale=True).to_pil()
             page.close()
         buffer = io.BytesIO()
         image.save(buffer, format="PNG")

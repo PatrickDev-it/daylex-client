@@ -60,3 +60,10 @@ def test_a_case_file_from_before_the_numbers_is_brought_up(tmp_path):
     _attach(store, "s", "perizia.txt", 1)
     store.delete("s", "decreto.txt")
     assert [(c["name"], c["index"]) for c in store.cards("s")] == [("perizia.txt", 2)]
+
+
+def test_ocr_renders_a4_at_full_resolution_and_a_giant_page_within_the_pixel_bound():
+    from paperagent_server.fascicolo import OCR_DPI, OCR_MAX_PIXELS, ocr_scale
+    assert ocr_scale(595, 842) == OCR_DPI / 72
+    scale = ocr_scale(14400, 14400)
+    assert (14400 * scale) ** 2 <= OCR_MAX_PIXELS * 1.0001 and scale > 0
