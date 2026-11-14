@@ -8,23 +8,28 @@ import re
 from typing import Any
 
 from .checks import Call, text_of, writes, written_text
+from .fascicolo import INJUNCTION
 from .playbooks import ATTO, Playbook, atto_unfinished
 from .rules import refusal, system_note
 from .runstate import Plan, uses
 
 # The attached decision a request opposes or appeals, by the words that name it.
-_OPPOSED = (("decreto ingiuntivo", re.compile(r"(?i)\bdecret\w*\s+ingiunt|\bD\.\s?I\.|opposizion\w*\s+(?:a|al)\s+decreto")),
+_OPPOSED = ((INJUNCTION, re.compile(r"(?i)\bdecret\w*\s+ingiunt|\bD\.\s?I\.|opposizion\w*\s+(?:a|al)\s+decreto")),
             ("sentenza", re.compile(r"(?i)\bsentenz|\bappell")),
             ("ordinanza", re.compile(r"(?i)\bordinanz|\breclam")))
 
 
 def opposed(prompt: str, playbooks: list[Playbook], cards: list[dict[str, Any]]) -> list[tuple[int, str, list[str]]]:
-    """(doc. N, kind, [court, R.G., amount]) of each attached decision of the kind the request opposes."""
+    """(doc. N, kind, [court, R.G., amount]) of each attached decision of the kind the request opposes. The amount
+    only of a decreto ingiuntivo, whose sum is what the opposition contests: the first figure of a judgment is
+    whatever it states first (a provvisionale, the costs) and identifies nothing - demanded in a memoria for the
+    appeal, it sent the whole atto back three times a run (eval, 2026-11-14)."""
     if not cards or not uses(playbooks, ATTO):
         return []
     kinds = {kind for kind, words in _OPPOSED if words.search(prompt)}
     return [(c["index"], c["kind"], [f for f in (c["court"], f"R.G. {c['rg']}" if c["rg"] else "",
-                                                   (c.get("amounts") or [""])[0]) if f])
+                                                   (c.get("amounts") or [""])[0] if c["kind"] == INJUNCTION else "")
+                                     if f])
             for c in cards if c["kind"] in kinds]
 
 
