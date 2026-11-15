@@ -175,6 +175,9 @@ _ISSUED = re.compile(r"(?:\b(?:decret|ricors|sentenz|ordinanz|provvediment|ingiu
                      r"(?:\bdel|\bdell'|\bin\s+data)|\b(?:emess|deposit|pronunciat|pubblicat|firmat)\w*[^.;:\n]{0,40}?"
                      r"(?:\bil|\bdel|\bdell'|\bin\s+data))\s*$", re.IGNORECASE)
 _CLAUSE_END = re.compile(r"[.;:!?\n]")
+# A date that closes the sentence before is not the notification's: "Data della ripresa: 3 ottobre 2025.\n\n
+# Relata di notifica: ..." once read the photo's date as the notification's, and the deadline a year early.
+_SENTENCE_END = re.compile(r"(?<!S\.r\.l)(?<!S\.p\.A)[.!?](?=\s)|\n")
 # A "oggi" further from "notificato" is about something else ("e oggi vorrei opporre"): a day mistaken for the
 # notification's moves the deadline, so only the near ones count.
 _SAID_NEAR = 40
@@ -217,8 +220,9 @@ def _notification_date(text: str, today: str = "") -> tuple[date, str] | None:
         if after:
             continue
         lead = max(0, n.start() - 60)
+        lead = max([lead, *(e.end() for e in _SENTENCE_END.finditer(text, lead, n.start()))])
         candidates = [*_DATE.finditer(text, lead, n.start()),
-                      *_RELATIVE.finditer(text, max(0, n.start() - _SAID_NEAR), n.start())]
+                      *_RELATIVE.finditer(text, max(lead, n.start() - _SAID_NEAR), n.start())]
         if not candidates:
             continue
         closest = max(candidates, key=lambda c: c.start())
