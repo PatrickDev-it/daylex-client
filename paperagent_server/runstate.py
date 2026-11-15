@@ -202,6 +202,8 @@ def read_in_sources(plan: Plan, state: RunState) -> EvidenceSet:
         # What the lawyer wrote earlier in this chat is given, not invented: "la notifica è del 3 marzo", then
         # "ok, fammi l'atto".
         Evidence.of(Origin.REQUEST, plan.conversation, scope=plan.session_id),
+        # The server gives the day ("OGGI"): "oggi è il 15/11/2026, siamo nel termine" is not an invented date.
+        Evidence.of(Origin.REQUEST, f"OGGI: {plan.today}" if plan.today else "", scope=plan.session_id),
         Evidence.of(Origin.OPEN_DOCUMENT, text_of(plan.document), scope=plan.session_id),
         Evidence.of(Origin.CASE_DOCUMENT, plan.case_facts, scope=plan.session_id),
         Evidence.of(Origin.LEGAL_AUTHORITY, plan.sources, verified=True, scope=plan.session_id),
