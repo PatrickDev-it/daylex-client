@@ -30,7 +30,7 @@ from .admission import CHARS_PER_TOKEN, DEGRADED, WRITE_ROOM_TOKENS, Admission, 
 from .capability import CapabilityGate
 from .case_retrieval import CaseProvider
 from .checks import edits, writes
-from .config import Settings
+from .config import CASE_RETRIEVAL_MODE, RETRIEVAL_MODE, Settings, retrieval_env
 from .context import READ_SYSTEM_PROMPT, SYSTEM_PROMPT
 from .dispatch import Dispatcher, Superseded
 from .fascicolo import AttachmentError, Store
@@ -119,7 +119,8 @@ class RunManager:
                 "documentReviewConfigured": bool(self.settings.grammar_url),
                 "intentModel": self.settings.capability_model or self.settings.model,
                 "intentIsolated": self.intent.scheduler is not self.scheduler,
-                "readingWorkflow": self.settings.reading_workflow}
+                "readingWorkflow": self.settings.reading_workflow,
+                "retrievalMode": retrieval_env(RETRIEVAL_MODE), "caseRetrievalMode": retrieval_env(CASE_RETRIEVAL_MODE)}
 
     async def warm_up(self, timeout_s: float = WARM_UP_TIMEOUT_S) -> bool:
         """Warm the first admission prefix once; never saturate all slots ahead of live requests."""
