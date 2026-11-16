@@ -11,7 +11,7 @@ import asyncio
 import json
 import re
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any
 
@@ -42,6 +42,8 @@ REVIEWS = "reviews"  # the budget the checks on the draft share (see CALL_GATES)
 MAX_DUPLICATES = 2
 MAX_SEARCHES = 4
 MAX_READS = 10  # cerca_negli_allegati + leggi_allegato per run: a case file is read page by page
+# Refused once per run: sent again, the call goes through and the lawyer is told which blocks it changed (rfc/046 D2).
+BEYOND_REQUEST = "beyond_request"
 REDO = (" Non è stato creato nulla: chiama di nuovo create_document con il documento completo corretto (non "
         "update_block).")
 
@@ -70,6 +72,7 @@ class Kind(StrEnum):
     GRAMMAR = "grammar"
     MONEY_WORDS = "money_words"
     SERVICE_LANGUAGE = "service_language"
+    BEYOND_REQUEST = "beyond_request"  # a block the request does not name changed beside one it does (rfc/046 D2)
 
 
 # A step whose every call was refused as one of these changed nothing: the edit is done, the model just goes on.
@@ -90,6 +93,7 @@ class Parsed:
     name: str
     args: dict[str, Any] | None
     refusal: Refusal | None
+    beyond: list[tuple[int, int]] = field(default_factory=list)  # let through on insistence (rfc/046 D2)
 
 
 @dataclass
@@ -104,6 +108,7 @@ class GateCall:
     joins: bool = False  # an add_page that joins the document created earlier in this same message
     document_review: DocumentReview | None = None
     evidence_args: dict[str, Any] | None = None  # before lossy conversion of page locators into productions
+    edit_scope: bool = False  # the switch EDIT_SCOPE (rfc/046 D2)
 
 
 @dataclass(frozen=True)
@@ -277,9 +282,32 @@ def _precedent_text(store: Store, plan: Plan) -> tuple[str, str]:
     return theirs, ours
 
 
+def _applied(c: GateCall) -> list[Call]:
+    """The calls the app ran in this run, and those of this message before this one that no gate refused."""
+    return c.state.calls + [Call(p.name, p.args or {}, {"ok": True}) for p in c.parsed if p.refusal is None]
+
+
 async def _copied_block(c: GateCall) -> str | None:
-    applied = c.state.calls + [Call(p.name, p.args or {}, {"ok": True}) for p in c.parsed if p.refusal is None]
-    return critique.duplicate_block(c.plan.document, applied, c.name, c.args)
+    return critique.duplicate_block(c.plan.document, _applied(c), c.name, c.args)
+
+
+def beyond_request(c: GateCall) -> list[tuple[int, int]]:
+    """The blocks this call changes that the request does not name (critique.beyond_request), with the switch on."""
+    if not c.edit_scope:
+        return []
+    return critique.beyond_request(c.plan.request, c.plan.document, _applied(c), c.name, c.args)
+
+
+def places(where: list[tuple[int, int]]) -> str:
+    return ", ".join(f"pagina {p} blocco {b}" for p, b in where)
+
+
+async def _beyond_request(c: GateCall) -> str | None:
+    if not (where := await asyncio.to_thread(beyond_request, c)):
+        return None
+    return refusal(f"questa chiamata cambia anche {places(where)}, che la richiesta non nomina, oltre a ciò che la "
+                   "richiesta chiede. Lascia com'è ciò che la richiesta non chiede di cambiare; se invece anche quel "
+                   "blocco fa parte della richiesta, rimanda la stessa chiamata.")
 
 
 async def _playbook(c: GateCall) -> str | None:
@@ -375,8 +403,7 @@ async def _grammar(c: GateCall) -> str | None:
     # and an engine that did not answer refused edits the review would not have judged (step_limit, 2026-11-12).
     if c.name != "export_pdf" or c.document_review is None or not c.document_review.url:
         return None
-    applied = c.state.calls + [Call(p.name, p.args or {}, {"ok": True}) for p in c.parsed if p.refusal is None]
-    candidate = critique.apply(c.plan.document, applied + [Call(c.name, c.args, {"ok": True})])
+    candidate = critique.apply(c.plan.document, _applied(c) + [Call(c.name, c.args, {"ok": True})])
     if candidate is None:
         return None
     try:
@@ -401,6 +428,8 @@ CALL_GATES: list[Gate] = [
     Gate(Kind.UNCHANGED, _unchanged),
     Gate(Kind.REPLACES_DOCUMENT, _replaces_document),
     Gate(Kind.NO_DOCUMENT, _no_document),
+    # Before the checks on the text: what the call may change comes before how it is written.
+    Gate(Kind.BEYOND_REQUEST, _beyond_request, BEYOND_REQUEST, lambda plan: 1),
     Gate(Kind.MONEY_WORDS, _money_words, redo=True),
     Gate(Kind.SERVICE_LANGUAGE, _service_language, redo=True),
     Gate(Kind.PRIVATE, _private, redo=True),

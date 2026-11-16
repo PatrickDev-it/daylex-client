@@ -18,14 +18,17 @@ from .context import compact_tool_result
 from .document_review import DocumentReview
 from .fascicolo import Store, as_productions
 from .gates import (
+    BEYOND_REQUEST,
     IDLE,
     GateCall,
     Kind,
     Parsed,
     Refusal,
+    beyond_request,
     final_refusal,
     first_refusal,
     parse_arguments,
+    places,
     whole_pages,
 )
 from .legal import router, temporal
@@ -114,6 +117,10 @@ class Dispatcher:
                     state.consulted.append(Evidence.of(Origin.UNKNOWN, content, scope=plan.session_id))
             else:
                 run.metrics.tools[p.name] += 1
+                if p.beyond:
+                    state.beyond_request += 1
+                    yield protocol.status(Step.DEGRADED, "Modifico anche parti non richieste",
+                                          f"Cambiati anche blocchi che la richiesta non nomina: {places(p.beyond)}.")
                 yield protocol.tool_call(p.call_id, p.name, p.args or {})
                 result: dict[str, Any] = {}
                 async with aclosing(self._wait(run.session, p.call_id)) as beats:
@@ -139,7 +146,7 @@ class Dispatcher:
         for call in completion.tool_calls:
             call_id = call.id or f"call_{uuid.uuid4().hex[:10]}"
             args, refused = parse_arguments(call.name, call.arguments)
-            cut = None
+            cut, beyond = None, []
             if refused is not None and refused.kind == Kind.ARGUMENTS and completion.finish_reason == "length":
                 # Cut at the output limit: the same call again hits the same wall, page by page it fits.
                 state.split = True
@@ -163,9 +170,14 @@ class Dispatcher:
                     # A note of this call: the history then holds the pages kept, as valid JSON.
                     fixes.setdefault(call_id, []).append(cut_kept(cut))
                 pages = await self._new_document_pages(plan, call.name, args, parsed)
-                refused = await first_refusal(GateCall(plan, state, call.name, args, parsed, self.library,
-                                                       self.store, joins=pages is not None,
-                                                       document_review=self.document_review, evidence_args=evidence_args))
+                gate_call = GateCall(plan, state, call.name, args, parsed, self.library, self.store,
+                                     joins=pages is not None, document_review=self.document_review,
+                                     evidence_args=evidence_args, edit_scope=self.settings.edit_scope)
+                refused = await first_refusal(gate_call)
+                if refused is None and state.spent[BEYOND_REQUEST]:
+                    # Refused once for the blocks it changed beyond the request and sent again: the model insists,
+                    # the call goes through and the lawyer sees which blocks (rfc/046 D2).
+                    beyond = await asyncio.to_thread(beyond_request, gate_call)
                 if pages is not None and refused is None:
                     # Through the same gates as any page: merged, it would reach the app with no check of its own.
                     _join(pages, args)
@@ -175,7 +187,7 @@ class Dispatcher:
             if refused is not None:
                 # Every refusal by its kind, in the run log: a run that ends at the step limit says why.
                 state.refused[refused.kind] += 1
-            parsed.append(Parsed(call_id, call.name, args, refused))
+            parsed.append(Parsed(call_id, call.name, args, refused, beyond))
             if refused is None and call.name not in SERVER_TOOLS:
                 # Registered before any call is announced, so a fast result is never lost.
                 run.session.pending[call_id] = loop.create_future()

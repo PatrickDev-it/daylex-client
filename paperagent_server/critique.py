@@ -19,13 +19,15 @@ account; the document is the fact. So:
 from __future__ import annotations
 
 import re
+from collections import Counter
 from typing import Any
 
 from .checks import Call, document_blocks, edits, text_of
 from .docsim import DocSim
+from .lexicon import ITALIAN_STOPWORDS
 from .rules import refusal, system_note
 from .textmatch import collapse, fold, quote_found, sentences
-from .tools import BY_NAME, MUTATING
+from .tools import BY_NAME, EDITS_OPEN, MUTATING
 
 MAX_POINTS = 8
 CHECKLIST_MAX_TOKENS = 2000
@@ -246,6 +248,43 @@ def judge(points: list[dict[str, Any]], data: dict[str, Any], final: dict[str, A
         point["status"] = status
         point["evidence"] = evidence if shown else ""
     return points
+
+
+# A word of four letters or more, not a function word nor cut by an apostrophe ("dell'"), or a number of three
+# digits or more ("12.400" read as 12400), that the request shares with one block of the document alone: it names
+# that block (rfc/046 D2).
+_NAMING = re.compile(r"\d{1,3}(?:\.\d{3})+|\d{3,}|[^\W\d_]{4,}(?!['’])")
+
+
+def _naming(text: str) -> set[str]:
+    return {token.replace(".", "") for token in _NAMING.findall(text.lower())} - ITALIAN_STOPWORDS
+
+
+def beyond_request(request: str, document: dict[str, Any] | None, calls: list[Call], name: str,
+                   args: dict[str, Any]) -> list[tuple[int, int]]:
+    """The blocks of the request's document that this call changes and the request does not name, in a run that
+    changes a block the request does name (rfc/046 D2), numbered as before the call. A block is named by a word or
+    a number of the request no other block holds; it is changed when its text is no longer in the document - blocks
+    are compared, never phrases. Empty when the request names no block, or the run changes none it names."""
+    if name not in EDITS_OPEN:
+        return []
+    original = located(apply(document, []))  # as the app holds it: a table's caption comes after its rows
+    held = [_naming(text) for _, _, text in original]
+    seen = Counter(token for tokens in held for token in tokens)
+    asked = {token for token in _naming(request) if seen[token] == 1}
+    named = Counter(text for (_, _, text), tokens in zip(original, held, strict=True) if tokens & asked)
+    after = Counter(text for _, _, text in located(apply(document, [*calls, Call(name, args, {"ok": True})])))
+    if not named - after:
+        return []
+    others = Counter(text for _, _, text in original) - named
+    before = located(apply(document, calls))
+    lost = (others - after) - (others - Counter(text for _, _, text in before))
+    where = []
+    for p, b, text in before:
+        if lost[text] > 0:
+            lost[text] -= 1
+            where.append((p, b))
+    return where
 
 
 def duplicate_block(document: dict[str, Any] | None, calls: list[Call], name: str,

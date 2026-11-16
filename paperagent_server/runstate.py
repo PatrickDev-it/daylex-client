@@ -155,6 +155,7 @@ class RunState:
     resampled: int = 0  # steps sampled again after a tool call the model server refused
     split: bool = False  # a call cut at the output limit: the work goes on page by page
     salvaged: int = 0  # pages of a call cut at the output limit kept because written whole (rfc/046 C4)
+    beyond_request: int = 0  # edits let through on insistence, beyond the blocks the request names (rfc/046 D2)
     followed_up: set[str] = field(default_factory=set)  # the second passes (hooks.py) already sent back
     repair_attempts: Counter[str] = field(default_factory=Counter)
     spent: Counter[str] = field(default_factory=Counter)  # each gate budget drawn (gates.py)
@@ -324,7 +325,8 @@ class RunMetrics:
             "steps": self.steps, "promptTokens": self.prompt_tokens, "completionTokens": self.completion_tokens,
             "trimmed": self.trimmed, "degraded": self.degraded, "tools": dict(self.tools),
             "searches": len(state.searches),
-            "resampled": state.resampled, "split": state.split, "salvaged": state.salvaged, "idle": state.idle,
+            "resampled": state.resampled, "split": state.split, "salvaged": state.salvaged,
+            "beyondRequest": state.beyond_request, "idle": state.idle,
             "followUps": sorted(state.followed_up), "refused": dict(state.refused), "budgets": dict(state.spent),
             "repairAttempts": dict(state.repair_attempts),
             "analysis": self.analysis, "critique": self.critique, "critiqueOpen": self.critique_open,

@@ -37,6 +37,7 @@ RANGES: dict[str, tuple[int, int]] = {
 RFC046_FLAGS: dict[str, str] = {
     "STABLE_HISTORY": "stable_history",
     "TARGETED_REPAIR": "targeted_repair",
+    "EDIT_SCOPE": "edit_scope",
 }
 
 
@@ -125,6 +126,7 @@ class Settings:
     # rfc/046: each change to what the model reads or writes, measured on and off before it is released (RFC046_FLAGS)
     stable_history: bool = False
     targeted_repair: bool = False
+    edit_scope: bool = False
     semantic_audit_mode: str = "off"  # off or shadow; semantic verdicts never block the user path
     intent_gate_mode: str = "off"  # staged rollout: off, shadow, enforce
     reading_workflow: bool = True  # a stable, smaller prompt/toolset for explicit reading requests
