@@ -35,7 +35,7 @@ from .context import READ_SYSTEM_PROMPT, SYSTEM_PROMPT
 from .dispatch import Dispatcher, Superseded
 from .fascicolo import AttachmentError, Store
 from .gates import Kind
-from .hooks import FollowUp, follow_up, probe
+from .hooks import FollowUp, amend, follow_up, probe
 from .intents import proceeds
 from .legal import router, terms
 from .legal.library import Library
@@ -473,6 +473,14 @@ class RunManager:
                             again = event
                         else:
                             yield event
+                if (again is not None and not again.exhausted and again.phase == Phase.PROVENANCE_REPAIR
+                        and self.settings.targeted_repair):
+                    amended: dict[str, Completion] = {}
+                    async with aclosing(amend(phases, run, completion, whole.text, amended)) as events:
+                        async for event in events:
+                            yield event
+                    if "completion" in amended:
+                        completion, again = amended["completion"], None
                 if again is not None:
                     if again.exhausted:
                         if state.reply:

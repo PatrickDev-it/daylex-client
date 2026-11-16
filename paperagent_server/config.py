@@ -36,6 +36,7 @@ RANGES: dict[str, tuple[int, int]] = {
 # released; on or off, off when absent. Key -> Settings field.
 RFC046_FLAGS: dict[str, str] = {
     "STABLE_HISTORY": "stable_history",
+    "TARGETED_REPAIR": "targeted_repair",
 }
 
 
@@ -123,6 +124,7 @@ class Settings:
     case_prewarm: bool = False  # a run with a case file embeds its chunks before its first search (measured opt-in)
     # rfc/046: each change to what the model reads or writes, measured on and off before it is released (RFC046_FLAGS)
     stable_history: bool = False
+    targeted_repair: bool = False
     semantic_audit_mode: str = "off"  # off or shadow; semantic verdicts never block the user path
     intent_gate_mode: str = "off"  # staged rollout: off, shadow, enforce
     reading_workflow: bool = True  # a stable, smaller prompt/toolset for explicit reading requests

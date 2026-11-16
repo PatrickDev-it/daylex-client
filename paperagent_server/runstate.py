@@ -43,6 +43,7 @@ class Phase(StrEnum):
     PAGE = "page"  # a step after a call cut at the output limit: the document a page at a time
     REPAIR = "repair"  # a step after a second pass sent the reply back
     PROVENANCE_REPAIR = "provenance_repair"  # the same, sent back by reply_provenance
+    TARGETED_REPAIR = "targeted_repair"  # only the sentences reply_provenance contests, written again (rfc/046 C3)
     SUPPORT = "support"  # what the document attributes to a precedent, read on its pages
     NORMS = "norms"  # the norms card
     AUDIT = "audit"  # the semantic shadow audit
@@ -277,6 +278,7 @@ class RunMetrics:
     standard_gap: int | None = None
     norms: int | str | None = None  # norms explained, or "failed"
     norms_rewritten: bool = False
+    targeted_repair: dict[str, int] | None = None  # tried, passed, sentences (rfc/046 C3)
     claims: list[str] | None = None  # which parts of the reply check (critique.claim_problems) sent it back
     first_text_s: float | None = None  # seconds from the run's start to its first text event
     streamed: int | None = None  # text events sent while the model was still writing (rfc/040)
@@ -328,7 +330,8 @@ class RunMetrics:
             "analysis": self.analysis, "critique": self.critique, "critiqueOpen": self.critique_open,
             "matrix": self.matrix, "matrixRoom": self.matrix_room, "support": self.support,
             "ratioGaps": self.ratio_gaps, "standardGap": self.standard_gap, "norms": self.norms,
-            "normsRewritten": self.norms_rewritten, "claims": self.claims, "cachedTokens": self.cached_tokens,
+            "normsRewritten": self.norms_rewritten, "targetedRepair": self.targeted_repair, "claims": self.claims,
+            "cachedTokens": self.cached_tokens,
             "firstTextS": self.first_text_s, "streamed": self.streamed, "held": self.held,
             "narrationShown": self.narration_shown, "answerNow": state.answer_now,
             "sourceConflicts": self.source_conflicts,
