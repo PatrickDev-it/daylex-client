@@ -36,6 +36,7 @@ from .dispatch import Dispatcher, Superseded
 from .fascicolo import AttachmentError, Store
 from .gates import Kind
 from .hooks import FollowUp, follow_up, probe
+from .intents import proceeds
 from .legal import router, terms
 from .legal.library import Library
 from .llm import TOOL_MARKUP, Completion, LlmClient, LlmError
@@ -168,7 +169,9 @@ class RunManager:
         started = time.monotonic()
         plan = await self.admission.prepare(request, resolution)
         preflight["admissionMs"] = round((time.monotonic() - started) * 1000)
-        return replace(plan, preflight_metrics=preflight)
+        go_ahead = proceeds(str(request.get("prompt") or ""), list(request.get("history") or []))
+        preflight["proceedRule"] = int(go_ahead)  # a count, never the words
+        return replace(plan, preflight_metrics=preflight, proceeds=go_ahead)
 
     # -- the case file -------------------------------------------------------------
 

@@ -53,6 +53,7 @@ class Plan:
     prompt_tokens: int
     trimmed: list[str]  # what left the request to fit the slot: "history", "attachments", "document", "sources"
     reading: bool = False
+    proceeds: bool = False  # a bare order to go ahead on a line the chat holds: written work (intents.proceeds)
     admission: Say | None = None  # stopped before any generation or tools: the voice says why (rfc/039)
     preflight_metrics: dict[str, int | float] = field(default_factory=dict)
     playbooks: list[Playbook] = field(default_factory=list)

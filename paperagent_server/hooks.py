@@ -53,6 +53,11 @@ IN_WRITING_NOTE = system_note("l'avvocato ha chiesto il lavoro per iscritto e la
                               "nessun documento è stato creato. Crealo ora con gli strumenti (create_document), con "
                               "il testo completo nelle sue sezioni, senza chiedere conferma: un dato che manca va come "
                               "segnaposto ([data], [importo]). In chat lascia solo un riepilogo di 1-3 frasi.")
+GO_AHEAD_NOTE = system_note("l'avvocato ha dato l'ordine di procedere sulla linea discussa nei turni precedenti e "
+                            "nessun documento è stato scritto. Scrivilo ora con gli strumenti (create_document, o "
+                            "le modifiche sul documento aperto), sviluppando quella linea con il testo completo, "
+                            "senza chiedere quale atto o conferma: un dato che manca va come segnaposto ([data], "
+                            "[importo]). In chat lascia solo un riepilogo di 1-3 frasi.")
 
 
 @dataclass(frozen=True)
@@ -97,6 +102,9 @@ async def _in_writing(phases: Phases, run: Run, completion: Completion) -> Async
         return
     if asks_in_writing(plan.request) and critique.memo_in_chat(completion.text, text_of(plan.document)):
         yield FollowUp(IN_WRITING_NOTE, protocol.status(Step.SELF_CHECK, "Metto il lavoro nel documento"))
+    elif plan.proceeds:
+        # "Ok procedi" on a line discussed before, answered with a question or a comment and nothing written.
+        yield FollowUp(GO_AHEAD_NOTE, protocol.status(Step.SELF_CHECK, "Metto il lavoro nel documento"))
 
 
 async def _reply_money(phases: Phases, run: Run, completion: Completion) -> AsyncIterator[dict[str, Any] | FollowUp]:
