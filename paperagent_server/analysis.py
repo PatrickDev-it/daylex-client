@@ -3,7 +3,8 @@
 - NORME: every article the answer or the written document relies on, verified in the library, with what it says,
   how it applies to the facts, why it and not the neighbouring norms, and where it came from (the request, the
   attachments, the playbook of the atto, a search). The model explains; it never chooses which articles exist:
-  the list is extracted from the text and each one is looked up.
+  the list is extracted from the text and each one is looked up. With NORMS_CARD_LINES the code also says what each
+  article says (its own opening) and the model writes the one line that applies it, and the verdict.
 - ANALISI DEL CASO: the links between the facts of the case file and the norms, by degree (1 evident, 2 seen on
   a closer reading, 3 a chain no single document states), then attack and defence for both sides, each built on
   those links. Every element of a link is a literal quote of a page of the case file, or a verified article: a
@@ -26,13 +27,20 @@ from .legal import router
 from .legal.library import Article, Library
 from .legal.terms import date_intervals, fix_day_counts, kept_term_contradiction
 from .moneywords import inconsistent_money_words
-from .textmatch import quote_found
+from .textmatch import quote_found, sentences
 
 STRUCTURED_SAMPLING = {"temperature": 0.3, "top_p": 0.8, "top_k": 20, "min_p": 0.0}
 
 MAX_NORMS = 6
 MAX_ALTERNATIVES = 5
 NORMS_MAX_TOKENS = 2600
+# rfc/046 C1: the card the model writes a line of. The limits are the grammar's worst case at 2.5 characters a token
+# (digits go one by one) plus its keys, so that a line at its longest still ends the JSON; nothing waits for them.
+NORMS_LINE_CHARS = 240  # of the line that applies a norm to the facts
+NORMS_REASON_CHARS = 160  # of the reason a neighbouring norm does not apply
+NORMS_LINE_DISCARDED = 3  # neighbours the model may give a reason for
+_NORMS_BASE_TOKENS, _NORMS_LINE_TOKENS, _NORMS_REASON_TOKENS = 60, 140, 90
+LEAD_CHARS = 320  # of the official text, what the card says the article says
 ANALYSIS_MAX_TOKENS = 4000
 ARTICLE_CHARS = 1100  # of the official text, in the prompt
 CARD_TEXT_CHARS = 2400  # of the official text, in the card
@@ -140,51 +148,87 @@ def _clip(text: str, limit: int) -> str:
     return router.clip(text.strip(), limit)
 
 
-NORMS_SYSTEM = """Sei un avvocato italiano esperto. Spieghi a un collega le norme usate in una risposta o in un atto \
+_NORMS_ROLE = """Sei un avvocato italiano esperto. Spieghi a un collega le norme usate in una risposta o in un atto \
 sul caso concreto, in italiano, con linguaggio tecnico ma chiaro e frasi brevi.
-Per ogni norma dell'elenco:
-- sintesi: cosa dispone l'articolo, in 1-2 frasi, fedele al TESTO UFFICIALE fornito (non a ciò che ricordi);
-- collegamento: come si applica ai fatti di questo caso: quale fatto (con data, importo o documento) soddisfa \
+"""
+_NORMS_SUMMARY = """- sintesi: cosa dispone l'articolo, in 1-2 frasi, fedele al TESTO UFFICIALE fornito (non a ciò che ricordi);
+"""
+_NORMS_LINK = """- collegamento: come si applica ai fatti di questo caso: quale fatto (con data, importo o documento) soddisfa \
 quale requisito della norma, oppure quale requisito manca; per i termini usa i GIORNI TRA LE DATE forniti e \
 non ripetere un calcolo della risposta senza controllarlo;
-- perche: perché questa norma e non un'altra: cosa la rende quella giusta per questi fatti; se tra le NORME \
+"""
+_NORMS_WHY = """- perche: perché questa norma e non un'altra: cosa la rende quella giusta per questi fatti; se tra le NORME \
 VICINE ce n'è una che sembrerebbe applicabile, di' perché non lo è;
-- pertinenza: "piena" se i fatti rientrano nella fattispecie; "dubbia" se manca un requisito o un fatto per \
+"""
+# An unfit norm is said so where the card has room for it: in "perche", or in the one line that applies the norm.
+_NORMS_FIT = """- pertinenza: "piena" se i fatti rientrano nella fattispecie; "dubbia" se manca un requisito o un fatto per \
 deciderlo; "non pertinente" se la norma regola un'altra fattispecie (es. una norma sull'appalto citata per una \
-vendita o fornitura): in quel caso dillo in "perche" e indica quale delle NORME VICINE va usata. Non giustificare \
+vendita o fornitura): in quel caso dillo in "{where}" e indica quale delle NORME VICINE va usata. Non giustificare \
 mai una norma che non si applica.
-In "scartate" metti solo le NORME VICINE che un collega potrebbe davvero considerare per questi fatti, con la \
+"""
+_NORMS_REJECTED = """In "scartate" metti solo le NORME VICINE che un collega potrebbe davvero considerare per questi fatti, con la \
 ragione concreta per cui non si applicano o non bastano (una frase); ometti quelle estranee. Le NORME DA \
 SPIEGARE possono essere complementari tra loro (una dà il diritto, un'altra il termine): non presentarle come \
 alternative. Non citare altre \
 norme, sentenze o fatti che non sono nel materiale fornito."""
+
+NORMS_SYSTEM = (_NORMS_ROLE + "Per ogni norma dell'elenco:\n" + _NORMS_SUMMARY + _NORMS_LINK + _NORMS_WHY
+                + _NORMS_FIT.format(where="perche") + _NORMS_REJECTED)
+# rfc/046 C1: the card already holds the official text; the model writes the line that applies it, and the verdict.
+NORMS_LINES_SYSTEM = (_NORMS_ROLE + "Per ogni norma dell'elenco il testo ufficiale è già sulla scheda: non riassumerlo "
+                      "e non spiegare perché l'hai scelta. Il collegamento è una riga sola, al massimo "
+                      f"{NORMS_LINE_CHARS} caratteri. Scrivi:\n"
+                      + _NORMS_LINK + _NORMS_FIT.format(where="collegamento") + _NORMS_REJECTED)
 
 
 _FIT = {"type": "string", "enum": ["piena", "dubbia", "non pertinente"]}
 _FITS = {"piena": "full", "dubbia": "doubtful", "non pertinente": "unfit"}
 
 
-def norms_schema(norms: list[Norm], others: list[Article]) -> dict[str, Any]:
+def norms_schema(norms: list[Norm], others: list[Article], lines: bool = False) -> dict[str, Any]:
+    """What the model writes of the norms: the explanation of each, or with `lines` (rfc/046 C1) the one line that
+    applies it to the facts and its verdict, and a short reason for a few of the neighbours."""
     text = {"type": "string", "minLength": 20, "maxLength": 600}
+    line = {"type": "string", "minLength": 20, "maxLength": NORMS_LINE_CHARS}
+    fields = ({"collegamento": line, "pertinenza": _FIT} if lines else
+              {"sintesi": text, "collegamento": text, "perche": text, "pertinenza": _FIT})
     schema: dict[str, Any] = {
         "type": "object",
         "properties": {
             "norme": {"type": "array", "minItems": len(norms), "maxItems": len(norms), "items": {
                 "type": "object",
-                "properties": {"norma": {"type": "string", "enum": [n.article.citation for n in norms]},
-                               "sintesi": text, "collegamento": text, "perche": text, "pertinenza": _FIT},
-                "required": ["norma", "sintesi", "collegamento", "perche", "pertinenza"]}},
+                "properties": {"norma": {"type": "string", "enum": [n.article.citation for n in norms]}, **fields},
+                "required": ["norma", *fields]}},
         },
         "required": ["norme"],
     }
     if others:
-        schema["properties"]["scartate"] = {"type": "array", "maxItems": len(others), "items": {
-            "type": "object",
-            "properties": {"norma": {"type": "string", "enum": [a.citation for a in others]},
-                           "motivo": {"type": "string", "minLength": 10, "maxLength": 300}},
-            "required": ["norma", "motivo"]}}
+        reason = {"type": "string", "minLength": 10, "maxLength": NORMS_REASON_CHARS if lines else 300}
+        schema["properties"]["scartate"] = {
+            "type": "array", "maxItems": min(len(others), NORMS_LINE_DISCARDED) if lines else len(others), "items": {
+                "type": "object",
+                "properties": {"norma": {"type": "string", "enum": [a.citation for a in others]}, "motivo": reason},
+                "required": ["norma", "motivo"]}}
         schema["required"].append("scartate")
     return schema
+
+
+def norms_max_tokens(norms: list[Norm], others: list[Article], lines: bool = False) -> int:
+    """The output limit of the norms card: with `lines`, what its schema can write at the most."""
+    if not lines:
+        return NORMS_MAX_TOKENS
+    return min(NORMS_MAX_TOKENS, _NORMS_BASE_TOKENS + _NORMS_LINE_TOKENS * len(norms)
+               + _NORMS_REASON_TOKENS * min(len(others), NORMS_LINE_DISCARDED))
+
+
+def lead(article: Article, chars: int = LEAD_CHARS) -> str:
+    """What an article says, in its own words: the first sentences of the official text that fit `chars`."""
+    out = ""
+    for sentence in sentences(article.text):
+        if len(out) + len(sentence) + 1 > chars:
+            break
+        out = f"{out} {sentence}".strip()
+    return out or _clip(article.text, chars)
 
 
 def _article_block(article: Article, chars: int = ARTICLE_CHARS) -> str:
@@ -192,7 +236,7 @@ def _article_block(article: Article, chars: int = ARTICLE_CHARS) -> str:
 
 
 def norms_messages(prompt: str, reply: str, written: str, case_text: str, norms: list[Norm],
-                   others: list[Article]) -> list[dict[str, str]]:
+                   others: list[Article], lines: bool = False) -> list[dict[str, str]]:
     parts = [f"RICHIESTA DELL'AVVOCATO:\n{_clip(prompt, _PROMPT_CHARS)}"]
     if case_text:
         parts.append(f"FATTI DAGLI ALLEGATI (estratti):\n{_clip(case_text, _CASE_CHARS)}")
@@ -206,7 +250,8 @@ def norms_messages(prompt: str, reply: str, written: str, case_text: str, norms:
         parts.append("NORME VICINE NON USATE:\n" + "\n\n".join(_article_block(a, _NEIGHBOUR_CHARS) for a in others))
     if days := date_intervals(f"{case_text}\n{written}", f"{prompt}\n{reply}"):
         parts.append(days)
-    return [{"role": "system", "content": NORMS_SYSTEM}, {"role": "user", "content": "\n\n".join(parts)}]
+    system = NORMS_LINES_SYSTEM if lines else NORMS_SYSTEM
+    return [{"role": "system", "content": system}, {"role": "user", "content": "\n\n".join(parts)}]
 
 
 def norms_errors(data: dict[str, Any]) -> str | None:
@@ -238,14 +283,20 @@ def _norm_row(article: Article, origin: str, raw: dict[str, Any]) -> dict[str, A
     return row
 
 
-def norms_props(norms: list[Norm], others: list[Article], data: dict[str, Any]) -> dict[str, Any] | None:
+def _from_library(article: Article, raw: dict[str, Any]) -> dict[str, Any]:
+    """An explanation with what the article says put in by code: its own opening, never a model's summary."""
+    return {**raw, "sintesi": lead(article)}
+
+
+def norms_props(norms: list[Norm], others: list[Article], data: dict[str, Any],
+                lines: bool = False) -> dict[str, Any] | None:
     by_ref = {n.article.citation: n for n in norms}
     rows: list[dict[str, Any]] = []
     for item in data.get("norme") or []:
         norm = by_ref.pop(str(item.get("norma")), None)
         if norm is None:
             continue
-        rows.append(_norm_row(norm.article, norm.origin, item))
+        rows.append(_norm_row(norm.article, norm.origin, _from_library(norm.article, item) if lines else item))
     if not rows:
         return None
     other = {a.citation: a for a in others}

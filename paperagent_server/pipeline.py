@@ -411,13 +411,15 @@ class Phases:
             if not norms:
                 return
             others = await asyncio.to_thread(analysis.alternatives, self.library, plan.sources, norms, as_of)
-            messages = analysis.norms_messages(plan.prompt, reply, written, plan.passages, norms, others)
+            lines = self.scheduler.settings.norms_card_lines  # rfc/046 C1: the model writes a line per norm
+            messages = analysis.norms_messages(plan.prompt, reply, written, plan.passages, norms, others, lines)
             shown: dict[str, Any] | None = protocol.status(Step.NORMS, "Spiego le norme usate")
             data: dict[str, Any] = {}
-            schema = analysis.norms_schema(norms, others)
+            schema = analysis.norms_schema(norms, others, lines)
+            limit = analysis.norms_max_tokens(norms, others, lines)
             for attempt in range(2):
                 data = {}
-                async with aclosing(self._json(run, messages, schema, analysis.NORMS_MAX_TOKENS, data,
+                async with aclosing(self._json(run, messages, schema, limit, data,
                                                shown, phase=Phase.NORMS)) as events:
                     async for event in events:
                         yield event
@@ -428,7 +430,7 @@ class Phases:
                 messages = [*messages, {"role": "assistant", "content": json.dumps(data, ensure_ascii=False)},
                             {"role": "user", "content": note}]
                 shown = protocol.status(Step.TERMS_RECHECK, "Ricontrollo il calcolo dei termini")
-            props = analysis.norms_props(norms, others, data)
+            props = analysis.norms_props(norms, others, data, lines)
             if props:
                 metrics.norms = len(props["norms"])
                 yield protocol.ui(Component.NORMS, props)

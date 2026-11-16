@@ -38,6 +38,7 @@ RFC046_FLAGS: dict[str, str] = {
     "STABLE_HISTORY": "stable_history",
     "TARGETED_REPAIR": "targeted_repair",
     "EDIT_SCOPE": "edit_scope",
+    "NORMS_CARD_LINES": "norms_card_lines",
 }
 
 
@@ -129,6 +130,7 @@ class Settings:
     stable_history: bool = False
     targeted_repair: bool = False
     edit_scope: bool = False
+    norms_card_lines: bool = False
     semantic_audit_mode: str = "off"  # off or shadow; semantic verdicts never block the user path
     intent_gate_mode: str = "off"  # staged rollout: off, shadow, enforce
     reading_workflow: bool = True  # a stable, smaller prompt/toolset for explicit reading requests
