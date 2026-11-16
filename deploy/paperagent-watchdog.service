@@ -1,0 +1,33 @@
+[Unit]
+Description=PaperAgent watchdog (one round of checks, the state read by the admin console)
+# Not a daemon: run every minute by paperagent-watchdog.timer. It only reads: the units' states, the loopback health of
+# the model and the API, the public address, the disks and the memory. Daylex off on purpose is a state, not a failure.
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+EnvironmentFile=/etc/paperagent/common.env
+EnvironmentFile=/etc/paperagent/watchdog.env
+WorkingDirectory=/opt/paperagent/api
+ExecStart=/opt/paperagent/api/venv/bin/python -m paperagent_server.watchdog
+# WATCHDOG_STATE (common.env) lives here: written by this unit, read by the API (any user), gone at reboot, and the
+# first round after it writes it again. Kept between rounds, when the service is not running.
+RuntimeDirectory=paperagent-watchdog
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+# The host is shared: the lowest priority. A round that hangs on a refused connection ends before the next one.
+Nice=19
+IOSchedulingClass=idle
+TimeoutStartSec=55
+MemoryMax=256M
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+LockPersonality=yes

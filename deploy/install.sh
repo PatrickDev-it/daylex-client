@@ -81,6 +81,7 @@ install -m 0644 "${here}/common.env" /etc/paperagent/common.env
 install -m 0644 "${here}/llm.env" /etc/paperagent/llm.env
 install -m 0644 "${here}/api.env" /etc/paperagent/api.env
 install -m 0644 "${here}/voice.env" /etc/paperagent/voice.env
+install -m 0644 "${here}/watchdog.env" /etc/paperagent/watchdog.env
 install -m 0644 "${here}/desktop.env" /etc/paperagent/desktop.env
 if [[ ! -s /etc/paperagent/admin.env ]]; then
   (umask 077; printf 'ADMIN_TOKEN=%s\n' "$(openssl rand -hex 32)" > /etc/paperagent/admin.env)
@@ -154,14 +155,16 @@ sysctl --quiet --load=/etc/sysctl.d/90-paperagent.conf
 echo "== services"
 bash "${here}/install-grammar.sh"
 getent group paperagent-workers >/dev/null || groupadd --system paperagent-workers
-install -m 0644 "${here}"/paperagent-{tuning,priority,llm,ocr,api,voice,backup}.service /etc/systemd/system/
-install -m 0644 "${here}/paperagent-backup.timer" /etc/systemd/system/
+install -m 0644 "${here}"/paperagent-{tuning,priority,llm,ocr,api,voice,backup,watchdog}.service /etc/systemd/system/
+install -m 0644 "${here}"/paperagent-{backup,watchdog}.timer /etc/systemd/system/
 systemctl daemon-reload
 # The host is shared: Daylex does not start at boot, only with "daylex on" (and here, for the smoke
 # test that follows a deploy; "daylex off" frees the GPU again).
 systemctl enable --quiet paperagent-tuning.service
 # The timer runs at 03:30 whether Daylex is on or off; it starts nothing else.
 systemctl enable --quiet --now paperagent-backup.timer
+# The watchdog (rfc/046 E2) too, on or off: it reports a deliberate "daylex off" as off, and alerts on what differs.
+systemctl enable --quiet --now paperagent-watchdog.timer
 systemctl disable --quiet paperagent-llm.service paperagent-api.service
 systemctl restart paperagent-tuning.service
 # Stopped together so that the priority unit runs the script just installed.
