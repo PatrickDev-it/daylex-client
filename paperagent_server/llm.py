@@ -194,11 +194,13 @@ class LlmClient:
         sampling: dict[str, Any] | None = None,
         schema: dict[str, Any] | None = None,
         tool_choice: str | None = None,
+        slot: int | None = None,
     ) -> AsyncIterator[str | ToolStart | ToolArgs | Completion]:
         """Yields text deltas and tool-call starts as they arrive, then one final Completion.
 
         With a JSON schema the output is constrained to it (llama-server's grammar), with no tools. `tool_choice`
         "none" keeps the tools in the prompt (and so its cache) but parses no call (see TOOL_MARKUP).
+        `slot` places the request in that model slot (id_slot), one the scheduler knows is free (rfc/046 B2).
 
         Closing the generator early (the app disconnected) closes the HTTP stream, and
         llama-server stops generating and frees the slot straight away.
@@ -224,6 +226,8 @@ class LlmClient:
             payload["tools"] = tools
         if tool_choice is not None:
             payload["tool_choice"] = tool_choice
+        if slot is not None:
+            payload["id_slot"] = slot
         if schema is not None:
             payload["response_format"] = {"type": "json_schema", "json_schema": {"schema": schema}}
         if self.language_bias:

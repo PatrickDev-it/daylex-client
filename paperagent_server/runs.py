@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any
 
 from . import protocol
-from .admission import CHARS_PER_TOKEN, DEGRADED, WRITE_ROOM_TOKENS, Admission, PreflightError
+from .admission import CHARS_PER_TOKEN, DEGRADED, WRITE_ROOM_TOKENS, Admission, PreflightError, opening
 from .capability import CapabilityGate
 from .case_retrieval import CaseProvider
 from .checks import edits, writes
@@ -123,7 +123,8 @@ class RunManager:
 
     async def warm_up(self, timeout_s: float = WARM_UP_TIMEOUT_S) -> bool:
         """Warm the first admission prefix once; never saturate all slots ahead of live requests."""
-        intent = self.settings.intent_gate_mode != "off"
+        # A filter that starts as the run's first request (rfc/046 B2b) reads the run's prefix: that one is warmed.
+        intent = self.settings.intent_gate_mode != "off" and not self.settings.intake_prefix
         scheduler = self.intent.scheduler if intent else self.scheduler
         prompt = self.intent.system if intent else READ_SYSTEM_PROMPT if self.settings.reading_workflow else SYSTEM_PROMPT
         tools = [] if intent else READ_LLM_TOOLS if self.settings.reading_workflow else LLM_TOOLS
@@ -134,8 +135,8 @@ class RunManager:
             await asyncio.sleep(WARM_UP_POLL_S)
         messages = [{"role": "system", "content": prompt}, {"role": "user", "content": "OK"}]
         try:
-            async with asyncio.timeout(max(.1, deadline - time.monotonic())), scheduler.slot():
-                await scheduler.llm.warm(0, messages, tools)
+            async with asyncio.timeout(max(.1, deadline - time.monotonic())), scheduler.slot(intake=intent) as placed:
+                await scheduler.llm.warm(0 if placed is None else placed, messages, tools)
         except (TimeoutError, LlmError, OSError):
             return False
         return True
@@ -152,7 +153,12 @@ class RunManager:
                 if self.store.available else ([], 0)
             started = time.monotonic()
             intent_metrics = RunMetrics()
-            decision = await self.intent.assess(request, pages, total, metrics=intent_metrics)
+            # rfc/046 B2b: on the main model, the filter starts as the run's first request and in the slot the run
+            # will use, so the run resumes from what the filter read.
+            shared = opening(self.settings, request) if (self.settings.intake_prefix
+                                                         and self.intent.scheduler is self.scheduler) else None
+            decision = await self.intent.assess(request, pages, total, metrics=intent_metrics, shared=shared,
+                                                key=request["sessionId"])
             preflight = {"intentMs": round((time.monotonic() - started) * 1000),
                          "intentPromptTokens": intent_metrics.prompt_tokens,
                          "intentCompletionTokens": intent_metrics.completion_tokens}
@@ -386,7 +392,8 @@ class RunManager:
             draft = Draft(plan.doc_names, plan.source_ids, self._streams(run), "".join(state.reply), apart)
             try:
                 async with aclosing(self.scheduler.generate(state.messages, state, run.metrics, output,
-                                                            phase=Phase.PAGE if state.split else phase)) as events:
+                                                            phase=Phase.PAGE if state.split else phase,
+                                                            key=plan.session_id)) as events:
                     async for event in events:
                         if isinstance(event, Completion):
                             completion = event

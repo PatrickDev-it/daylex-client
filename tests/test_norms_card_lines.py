@@ -150,7 +150,7 @@ class Recorder(ScriptedModel):
         super().__init__(script)
         self.asked: list[tuple[Any, ...]] = []
 
-    async def stream(self, messages, tools, max_tokens, sampling=None, schema=None, tool_choice=None):  # type: ignore[no-untyped-def]
+    async def stream(self, messages, tools, max_tokens, sampling=None, schema=None, tool_choice=None, slot=None):  # type: ignore[no-untyped-def]
         self.asked.append((json.loads(json.dumps(messages)), schema, max_tokens))
         async for item in super().stream(messages, tools, max_tokens, sampling, schema, tool_choice):
             yield item

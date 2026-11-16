@@ -22,7 +22,7 @@ MORE = "Conviene quindi chiedere alla controparte un termine scritto per il paga
 class Writing(ScriptedModel):
     """Writes each text a few characters at a time, as llama-server streams it."""
 
-    async def stream(self, messages, tools, max_tokens, sampling=None, schema=None, tool_choice=None):  # type: ignore[no-untyped-def]
+    async def stream(self, messages, tools, max_tokens, sampling=None, schema=None, tool_choice=None, slot=None):  # type: ignore[no-untyped-def]
         step = self.script[0] if self.script else None
         if step is None or step[0] != "text":
             async for item in super().stream(messages, tools, max_tokens, sampling, schema):

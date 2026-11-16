@@ -58,7 +58,7 @@ def test_four_unclear_turns_in_one_thread_all_reach_the_agent(tmp_path: Path) ->
 class NoToolsWhenNone(ScriptedModel):
     """As llama-server does: with tool_choice "none" no call can be parsed, the model writes its text."""
 
-    async def stream(self, messages, tools, max_tokens, sampling=None, schema=None, tool_choice=None):  # type: ignore[no-untyped-def]
+    async def stream(self, messages, tools, max_tokens, sampling=None, schema=None, tool_choice=None, slot=None):  # type: ignore[no-untyped-def]
         if tool_choice == "none":
             self.script = [step for step in self.script if step[0] == "text"]
         async for event in super().stream(messages, tools, max_tokens, sampling, schema, tool_choice):

@@ -41,7 +41,7 @@ from .provenance import SourceConflict, consultation_evidence, source_conflicts
 from .references import citation_map
 from .runstate import Plan, uses
 from .scope import Resolution
-from .tools import LLM_TOOLS, READ_LLM_TOOLS
+from .tools import offered
 from .web_search import search_description
 from .workflow import read_only
 
@@ -125,6 +125,24 @@ def _lacks(degraded: list[str] | None, key: str) -> None:
         degraded.append(key)
 
 
+def reading_lane(settings: Settings, prompt: str) -> bool:
+    """A turn that only reads and explains: its own system prompt and tools."""
+    return settings.reading_workflow and read_only(prompt)
+
+
+def kept_history(settings: Settings, request: dict[str, Any]) -> list[dict[str, str]]:
+    """The conversation as a run's first request carries it, before any trimming to fit."""
+    return trim_history(request.get("history", []), settings.history_budget_chars, settings.stable_history)
+
+
+def opening(settings: Settings, request: dict[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """What a run's first request starts with - its lane's system prompt and the history as kept - and its tools:
+    the beginning the intake filter shares with it (rfc/046 B2b)."""
+    reading = reading_lane(settings, request["prompt"])
+    system = READ_SYSTEM_PROMPT if reading else SYSTEM_PROMPT
+    return [{"role": "system", "content": system}, *kept_history(settings, request)], offered(reading)
+
+
 class Admission:
     def __init__(self, settings: Settings, llm: LlmClient, library: Library, store: Store,
                  today: Callable[[], str] = terms.today) -> None:
@@ -156,12 +174,12 @@ class Admission:
         if reading not in self._fixed_tokens:
             # System prompt + tool schemas: identical for every request, counted once.
             fixed = await self._tokens([READ_SYSTEM_PROMPT if reading else SYSTEM_PROMPT,
-                                        json.dumps(READ_LLM_TOOLS if reading else LLM_TOOLS)])
+                                        json.dumps(offered(reading))])
             self._fixed_tokens[reading] = int(fixed * TOOLS_TEMPLATE_FACTOR)
         fixed = self._fixed_tokens[reading]
         if actual != canonical:
             # Custom systems are never substituted by the general drafting prompt.
-            fixed = int(await self._tokens([actual or "", json.dumps(READ_LLM_TOOLS if reading else LLM_TOOLS)])
+            fixed = int(await self._tokens([actual or "", json.dumps(offered(reading))])
                         * TOOLS_TEMPLATE_FACTOR)
         texts = []
         for message in messages[1:] if actual is not None else messages:
@@ -221,8 +239,7 @@ class Admission:
             attachments=[(a["name"], a["mimeType"]) for a in request.get("attachments", [])],
             said=said, conversation=conversation, new={a["name"] for a in request.get("attachments", [])},
             cited=cited, playbooks=playbooks, guides=guides, today=self.today(), critique=critique_text,
-            history=trim_history(request.get("history", []), self.settings.history_budget_chars,
-                                 self.settings.stable_history),
+            history=kept_history(self.settings, request),
             previous_reply=last_reply(request.get("history", [])) if self.settings.stable_history else "",
             doc_budget=self.settings.document_budget_chars,
             case_budget=CONTEXT_BUDGET + (PRECEDENT_BONUS_CHARS if cited else 0), degraded=degraded,
@@ -258,7 +275,7 @@ class Admission:
         message = user_message(draft.prompt, compact, draft.page_count, draft.current_page, draft.attachments,
                                draft.guides, draft.today, draft.sources, draft.fascicolo, resolved,
                                draft.previous_reply)
-        system = READ_SYSTEM_PROMPT if self.settings.reading_workflow and read_only(draft.prompt) else SYSTEM_PROMPT
+        system = READ_SYSTEM_PROMPT if reading_lane(self.settings, draft.prompt) else SYSTEM_PROMPT
         messages = [{"role": "system", "content": system}, *draft.history, {"role": "user", "content": message}]
         return messages, await self.count(messages)
 
@@ -298,7 +315,7 @@ class Admission:
         cards = draft.cards or (await asyncio.to_thread(self.store.cards, draft.session_id) if draft.fascicolo else [])
         return Plan(
             session_id=draft.session_id, history=draft.history, messages=messages, prompt_tokens=tokens,
-            reading=self.settings.reading_workflow and read_only(draft.prompt),
+            reading=reading_lane(self.settings, draft.prompt),
             trimmed=draft.trimmed, degraded=tuple(draft.degraded), playbooks=draft.playbooks, prompt=facts,
             request=prompt, document=draft.document,
             today=draft.today, sources=draft.sources,
