@@ -24,6 +24,7 @@ from .context import (
     SYSTEM_PROMPT,
     clip,
     compact_document,
+    last_reply,
     resolved_request,
     summary_only,
     tool_header,
@@ -102,6 +103,7 @@ class _Draft:
     today: str
     critique: str
     history: list[dict[str, str]]  # the earlier turns kept; the oldest leave first
+    previous_reply: str  # with a stable history, the last reply longer than the history keeps it (rfc/046 B1)
     doc_budget: int  # characters of the document in the message
     case_budget: int  # characters of the case file in the message
     fascicolo: str = ""
@@ -219,7 +221,9 @@ class Admission:
             attachments=[(a["name"], a["mimeType"]) for a in request.get("attachments", [])],
             said=said, conversation=conversation, new={a["name"] for a in request.get("attachments", [])},
             cited=cited, playbooks=playbooks, guides=guides, today=self.today(), critique=critique_text,
-            history=trim_history(request.get("history", []), self.settings.history_budget_chars),
+            history=trim_history(request.get("history", []), self.settings.history_budget_chars,
+                                 self.settings.stable_history),
+            previous_reply=last_reply(request.get("history", [])) if self.settings.stable_history else "",
             doc_budget=self.settings.document_budget_chars,
             case_budget=CONTEXT_BUDGET + (PRECEDENT_BONUS_CHARS if cited else 0), degraded=degraded,
             topic=topic, resolution=resolution)
@@ -252,7 +256,8 @@ class Admission:
         compact = compact_document(draft.doc, draft.doc_budget)
         resolved = resolved_request(draft.resolution.recalled) if draft.resolution else ""
         message = user_message(draft.prompt, compact, draft.page_count, draft.current_page, draft.attachments,
-                               draft.guides, draft.today, draft.sources, draft.fascicolo, resolved)
+                               draft.guides, draft.today, draft.sources, draft.fascicolo, resolved,
+                               draft.previous_reply)
         system = READ_SYSTEM_PROMPT if self.settings.reading_workflow and read_only(draft.prompt) else SYSTEM_PROMPT
         messages = [{"role": "system", "content": system}, *draft.history, {"role": "user", "content": message}]
         return messages, await self.count(messages)

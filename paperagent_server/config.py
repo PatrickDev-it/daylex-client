@@ -32,6 +32,11 @@ RANGES: dict[str, tuple[int, int]] = {
     "DOCUMENT_BUDGET_CHARS": (1, 10**8), "TOOL_RESULT_BUDGET_CHARS": (1, 10**8),
     "HISTORY_BUDGET_CHARS": (1, 10**8), "MAX_BODY_BYTES": (1, 2**40), "FASCICOLO_TTL_DAYS": (1, 36500),
 }
+# rfc/046: what the model reads or writes, changed one switch at a time, each measured on against off before it is
+# released; on or off, off when absent. Key -> Settings field.
+RFC046_FLAGS: dict[str, str] = {
+    "STABLE_HISTORY": "stable_history",
+}
 
 
 def _number(env: Mapping[str, str], key: str) -> int:
@@ -116,6 +121,8 @@ class Settings:
     legal_query_planning: bool = False  # measured opt-in; original dense retrieval remains available
     stream_reply: bool = False  # rfc/040: a chat reply shown a verified sentence at a time while it is written
     case_prewarm: bool = False  # a run with a case file embeds its chunks before its first search (measured opt-in)
+    # rfc/046: each change to what the model reads or writes, measured on and off before it is released (RFC046_FLAGS)
+    stable_history: bool = False
     semantic_audit_mode: str = "off"  # off or shadow; semantic verdicts never block the user path
     intent_gate_mode: str = "off"  # staged rollout: off, shadow, enforce
     reading_workflow: bool = True  # a stable, smaller prompt/toolset for explicit reading requests
@@ -176,6 +183,9 @@ class Settings:
             raise ConfigError("READING_WORKFLOW deve essere on oppure off")
         if env.get("WEB_SEARCH_PROVIDER", "off") not in ("off", "auto", "brave", "duckduckgo"):
             raise ConfigError("WEB_SEARCH_PROVIDER deve essere off, auto, brave o duckduckgo")
+        for key in RFC046_FLAGS:
+            if env.get(key, "off") not in ("on", "off"):
+                raise ConfigError(f"{key} deve essere on oppure off")
         if env.get("API_PORT"):  # not a setting of the API itself, but the port it serves on
             _number(env, "API_PORT")
         _number(env, "LLM_PORT")
@@ -214,6 +224,7 @@ class Settings:
             reading_workflow=env.get("READING_WORKFLOW", "on") == "on",
             web_search_provider=env.get("WEB_SEARCH_PROVIDER", "off"),
             brave_search_api_key=env.get("BRAVE_SEARCH_API_KEY", ""),
+            **{field: env.get(key, "off") == "on" for key, field in RFC046_FLAGS.items()},
         )
 
     def with_model_server(self, props: Mapping[str, object]) -> Settings:
