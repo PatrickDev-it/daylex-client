@@ -113,6 +113,8 @@ class Settings:
     managed_access: bool = False
     capture_prompts: bool = False
     analytics_retention_days: int = 30
+    # The watchdog's last round (rfc/046 E2), read for the admin console (GET /v1/admin/goals). Empty: not installed.
+    watchdog_state: str = ""
     # Optional CPU/small-model service for the bounded capability check. Empty uses the main model.
     capability_llm_url: str = ""
     capability_model: str = ""
@@ -215,6 +217,7 @@ class Settings:
             managed_access=env.get("MANAGED_ACCESS", "off") == "on",
             capture_prompts=env.get("CAPTURE_PROMPTS", "off") == "on",
             analytics_retention_days=retention,
+            watchdog_state=env.get("WATCHDOG_STATE", ""),
             capability_llm_url=env.get("CAPABILITY_LLM_URL", ""),
             grammar_url=env.get("GRAMMAR_URL", ""),
             capability_model=env.get("CAPABILITY_MODEL", ""),

@@ -18,6 +18,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
+from . import goals, watchdog
 from .operations_contract import AREAS, PRESENCE_PATH, STATUS_PATH
 from .protocol import RUNS_PATH
 
@@ -267,6 +268,13 @@ def routes(caller) -> APIRouter:
         result["deviceRequired"] = request.app.state.settings.device_required
         result["managedAccess"] = request.app.state.settings.managed_access
         return result
+
+    @router.get("/v1/admin/goals", dependencies=[Depends(administrator)])
+    def goals_report(request: Request):
+        """Are the lawyers' runs finishing, how soon and how long, where the tokens go (the last 24 h and 7 d of the run
+        log), and the watchdog's last round: numbers and names from fixed sets, never a text."""
+        settings = request.app.state.settings
+        return {**goals.report(settings.run_log), "watchdog": watchdog.read_state(settings.watchdog_state)}
 
     @router.post('/v1/admin/accounts', dependencies=[Depends(administrator)])
     def create_account(body: Account, request: Request):
