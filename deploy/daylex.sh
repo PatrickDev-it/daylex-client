@@ -6,6 +6,7 @@
 #   sudo daylex status         also whether the public address (PUBLIC_HOST) answers
 #   sudo daylex key add NAME   a lawyer's access key, printed once; key list; key revoke NAME
 #   sudo daylex publish windows|macos DIR   an app release uploaded by scripts/release.py
+#   sudo daylex backup [create|verify [NAME]|latest [NAME]|stream NAME]   the host's data saved (deploy/backup.sh)
 # The services do not start at boot: only "on", and a deploy, start them.
 set -euo pipefail
 
@@ -129,5 +130,15 @@ print(f"PUBLISHED={platform} {release['version']}+{release['build']}")
 PY
     rm -rf -- "$3"
     ;;
-  *) echo "usage: daylex on|off [--force]|status|key add NAME|key list|key revoke NAME|publish windows|macos DIR" >&2; exit 2 ;;
+  backup)
+    # create, verify and latest are deploy/backup.sh's (no argument: latest). "stream NAME" is the archive's bytes on
+    # stdout, for daylex.ps1 backup: root reads it, so the workstation needs no other way into the folder.
+    if [[ "${2:-}" == stream ]]; then
+      [[ "${3:-}" =~ ^paperagent-[0-9]{8}T[0-9]{6}Z\.tar\.gz$ ]] || { echo "usage: daylex backup stream ARCHIVE" >&2; exit 2; }
+      exec cat -- "${BACKUP_DIR}/${3}"
+    fi
+    shift
+    exec /opt/paperagent/bin/backup "${@:-latest}"
+    ;;
+  *) echo "usage: daylex on|off [--force]|status|key add NAME|key list|key revoke NAME|publish windows|macos DIR|backup [...]" >&2; exit 2 ;;
 esac

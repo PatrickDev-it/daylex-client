@@ -20,52 +20,22 @@ param(
     [switch]$Force
 )
 $ErrorActionPreference = "Stop"
-Add-Type -AssemblyName System.Security
+# Where the host's data is kept on this workstation and how it is protected (daylex.ps1 backup shares it).
+. (Join-Path $PSScriptRoot "dpapi.ps1")
 
 $deploy = $PSScriptRoot
 $src = Split-Path -Parent $deploy
 $root = Split-Path -Parent $src
-$backup = Join-Path $root "paperagent-backup"
+$backup = $PaperAgentBackupFolder
 $savedLegal = Join-Path $backup "legal.sqlite"
 $legacyState = Join-Path $backup "state.tgz"
-$privateBackup = Join-Path $env:LOCALAPPDATA "PaperAgent\backup"
+$privateBackup = $PaperAgentPrivateFolder
 $savedState = Join-Path $privateBackup "state.tgz.dpapi"
 $stage = Join-Path $env:TEMP "paperagent-rebuild"
 $remote = "/tmp/paperagent-rebuild-$PID"
 
 function Assert-Ok([string]$what) {
     if ($LASTEXITCODE -ne 0) { throw "$what failed (exit $LASTEXITCODE)" }
-}
-
-function Protect-State([string]$plain, [string]$encrypted) {
-    $bytes = [IO.File]::ReadAllBytes($plain)
-    $cipher = [Security.Cryptography.ProtectedData]::Protect(
-        $bytes, $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)
-    $check = [Security.Cryptography.ProtectedData]::Unprotect(
-        $cipher, $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)
-    if ([Convert]::ToBase64String($bytes) -ne [Convert]::ToBase64String($check)) {
-        throw "backup encryption did not roundtrip"
-    }
-    $temporary = "$encrypted.part"
-    try {
-        [IO.File]::WriteAllBytes($temporary, $cipher)
-        $written = [IO.File]::ReadAllBytes($temporary)
-        $restored = [Security.Cryptography.ProtectedData]::Unprotect(
-            $written, $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)
-        if ([Convert]::ToBase64String($bytes) -ne [Convert]::ToBase64String($restored)) {
-            throw "backup file verification failed"
-        }
-        Move-Item -Force $temporary $encrypted
-    } finally {
-        Remove-Item -LiteralPath $temporary -Force -ErrorAction SilentlyContinue
-    }
-}
-
-function Unprotect-State([string]$encrypted, [string]$plain) {
-    $cipher = [IO.File]::ReadAllBytes($encrypted)
-    $bytes = [Security.Cryptography.ProtectedData]::Unprotect(
-        $cipher, $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)
-    [IO.File]::WriteAllBytes($plain, $bytes)
 }
 
 function Send-Tree {
