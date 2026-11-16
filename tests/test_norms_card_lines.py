@@ -129,9 +129,11 @@ def request_digest(*parts: Any) -> str:
 
 
 def conforms(data: Any, schema: dict[str, Any]) -> bool:
-    """Whether `data` is inside the part of JSON schema these cards use: objects, arrays, strings, enums."""
+    """Whether `data` is inside the part of JSON schema these cards use: objects, arrays, strings, integers, enums."""
     if "enum" in schema:
         return data in schema["enum"]
+    if schema["type"] == "integer":
+        return isinstance(data, int) and schema.get("minimum", 0) <= data <= schema.get("maximum", 10**9)
     if schema["type"] == "string":
         return isinstance(data, str) and schema.get("minLength", 0) <= len(data) <= schema.get("maxLength", 10**9)
     if schema["type"] == "array":

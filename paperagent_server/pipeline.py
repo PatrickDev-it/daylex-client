@@ -137,11 +137,14 @@ class Phases:
             pages = await asyncio.to_thread(self.store.analysis_pages, plan.session_id, plan.passages, analysis.MATERIAL_CHARS)
             total = len(plan.doc_names)
             limit = analysis.MATERIAL_CHARS
+            compact = self.scheduler.settings.short_analysis  # rfc/046 C2: the model writes what takes judgment
+            schema = analysis.analysis_schema(compact)
+            tokens = analysis.ANALYSIS_SHORT_MAX_TOKENS if compact else analysis.ANALYSIS_MAX_TOKENS
             while True:
                 chosen = analysis.material(pages, plan.passages, limit)
                 sources = await asyncio.to_thread(analysis.case_sources, self.library, plan.prompt, chosen)
-                messages = analysis.analysis_messages(plan.prompt, chosen, sources, total, plan.precedents)
-                if await self.admission.fits_structured(messages, analysis.ANALYSIS_MAX_TOKENS, analysis.analysis_schema()):
+                messages = analysis.analysis_messages(plan.prompt, chosen, sources, total, plan.precedents, compact)
+                if await self.admission.fits_structured(messages, tokens, schema):
                     break
                 if limit < ANALYSIS_MATERIAL_FLOOR:
                     raise LlmError("case file too large for the analysis")
@@ -149,11 +152,13 @@ class Phases:
             shown = protocol.status(Step.ANALYSIS, f"Analizzo i collegamenti tra {total} documenti e le norme"
                                     if total else "Analizzo i collegamenti tra i fatti e le norme")
             data: dict[str, Any] = {}
-            async with aclosing(self._json(run, messages, analysis.analysis_schema(), analysis.ANALYSIS_MAX_TOKENS,
+            async with aclosing(self._json(run, messages, schema, tokens,
                                            data, shown, phase=Phase.ANALYSIS)) as events:
                 async for event in events:
                     yield event
             yield protocol.status(Step.ANALYSIS_VERIFY, "Verifico ogni collegamento sugli atti")
+            if compact:
+                data = await asyncio.to_thread(analysis.expand_analysis, data, chosen, plan.prompt, self.library)
             origins = await asyncio.to_thread(analysis.origins, self.library, plan.prompt,
                                               "\n".join(p[3] for p in chosen), [], sources)
             props = await asyncio.to_thread(analysis.validate_analysis, data, chosen, plan.prompt, self.library,
