@@ -7,7 +7,6 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-import os
 from dataclasses import dataclass, field, replace
 from typing import Protocol
 from urllib.error import HTTPError, URLError
@@ -110,7 +109,12 @@ def validate_request(query: str, mode: str, limit: int) -> None:
 class LocalBackend:
     """Only a loopback CPU service; private source text cannot be configured to leave this host."""
     def __init__(self, endpoint: str | None = None) -> None:
-        self.endpoint = endpoint if endpoint is not None else os.getenv('PAPERAGENT_RETRIEVAL_URL', '')
+        if endpoint is None:
+            # config imports pydantic (through protocol), which the retrieval service's own venv does not have: read
+            # here, where only the API builds a backend without an address.
+            from .config import RETRIEVAL_URL, retrieval_env
+            endpoint = retrieval_env(RETRIEVAL_URL)
+        self.endpoint = endpoint
         self._opener = build_opener(ProxyHandler({}), _NoRedirect())
         if self.endpoint:
             parsed = urlparse(self.endpoint)

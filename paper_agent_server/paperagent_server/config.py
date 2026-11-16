@@ -32,6 +32,36 @@ RANGES: dict[str, tuple[int, int]] = {
     "DOCUMENT_BUDGET_CHARS": (1, 10**8), "TOOL_RESULT_BUDGET_CHARS": (1, 10**8),
     "HISTORY_BUDGET_CHARS": (1, 10**8), "MAX_BODY_BYTES": (1, 2**40), "FASCICOLO_TTL_DAYS": (1, 36500),
 }
+# The retrieval every search uses (retrieval.py MODES) and the loopback address of the CPU service that dense, rrf and
+# rerank need (paperagent-retrieval, on RETRIEVAL_PORT in common.env). Read here only: from_env refuses to start without
+# them, since a missing one used to turn every search into bm25 in silence; the providers read them with retrieval_env.
+RETRIEVAL_URL, RETRIEVAL_MODE, CASE_RETRIEVAL_MODE = (
+    "PAPERAGENT_RETRIEVAL_URL", "PAPERAGENT_RETRIEVAL_MODE", "PAPERAGENT_CASE_RETRIEVAL_MODE")
+# Key -> what code run outside the API (tests, evals started by hand) reads when its environment has none.
+RETRIEVAL_ENV: dict[str, str] = {RETRIEVAL_URL: "", RETRIEVAL_MODE: "bm25", CASE_RETRIEVAL_MODE: "bm25"}
+
+
+def retrieval_env(key: str) -> str:
+    """A retrieval key (RETRIEVAL_ENV) as this process has it; the API checked them all when it started."""
+    return os.getenv(key, RETRIEVAL_ENV[key])
+
+
+def _retrieval(env: Mapping[str, str]) -> None:
+    """The retrieval keys all given, the modes known, and the service's address a loopback one, present whenever a
+    mode needs it; ConfigError naming the key otherwise."""
+    from .retrieval import MODES, LocalBackend  # retrieval.py reads its keys from here
+
+    if missing := [key for key in RETRIEVAL_ENV if key not in env]:
+        raise ConfigError(f"configurazione incompleta, mancano: {', '.join(missing)} (deploy/api.env)")
+    for key in (RETRIEVAL_MODE, CASE_RETRIEVAL_MODE):
+        if env[key] not in MODES:
+            raise ConfigError(f"{key} deve essere uno di: {', '.join(sorted(MODES))}")
+    if not env[RETRIEVAL_URL] and {env[RETRIEVAL_MODE], env[CASE_RETRIEVAL_MODE]} != {"bm25"}:
+        raise ConfigError(f"{RETRIEVAL_URL} serve a ogni modo diverso da bm25 (paperagent-retrieval, RETRIEVAL_PORT)")
+    try:
+        LocalBackend(env[RETRIEVAL_URL])
+    except ValueError as e:
+        raise ConfigError(f"{RETRIEVAL_URL}={env[RETRIEVAL_URL]!r}: {e}") from e
 
 
 def _number(env: Mapping[str, str], key: str) -> int:
@@ -176,6 +206,7 @@ class Settings:
             raise ConfigError("READING_WORKFLOW deve essere on oppure off")
         if env.get("WEB_SEARCH_PROVIDER", "off") not in ("off", "auto", "brave", "duckduckgo"):
             raise ConfigError("WEB_SEARCH_PROVIDER deve essere off, auto, brave o duckduckgo")
+        _retrieval(env)
         if env.get("API_PORT"):  # not a setting of the API itself, but the port it serves on
             _number(env, "API_PORT")
         _number(env, "LLM_PORT")
