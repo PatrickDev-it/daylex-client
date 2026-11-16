@@ -17,7 +17,17 @@ from .config import Settings
 from .context import compact_tool_result
 from .document_review import DocumentReview
 from .fascicolo import Store, as_productions
-from .gates import IDLE, GateCall, Kind, Parsed, Refusal, final_refusal, first_refusal, parse_arguments
+from .gates import (
+    IDLE,
+    GateCall,
+    Kind,
+    Parsed,
+    Refusal,
+    final_refusal,
+    first_refusal,
+    parse_arguments,
+    whole_pages,
+)
 from .legal import router, temporal
 from .legal.citations import UNVERIFIED
 from .legal.library import Library
@@ -37,6 +47,14 @@ CUT_CALL = refusal("la chiamata era troppo lunga ed è stata troncata al limite 
                    "nulla. Rifalla in più passaggi, UNA chiamata per messaggio: create_document con la sola prima "
                    f"pagina, al massimo {MAX_PAGE_WORDS} parole, poi add_page per ciascuna delle altre pagine. "
                    "Contenuto completo, nessuna pagina persa.")
+
+
+def cut_kept(pages: int) -> str:
+    """What the model is told of a create_document cut at the output limit whose first `pages` were kept."""
+    return (f"la chiamata era troppo lunga ed è stata troncata al limite di lunghezza durante la pagina {pages + 1}: "
+            f"le pagine da 1 a {pages}, complete, sono nel documento; la pagina {pages + 1} non c'è. Continua ora "
+            f"con add_page dalla pagina {pages + 1}, UNA chiamata per messaggio, ognuna al massimo {MAX_PAGE_WORDS} "
+            "parole, fino all'ultima pagina. Contenuto completo, nessuna pagina persa")
 
 
 class Superseded(Exception):
@@ -121,10 +139,16 @@ class Dispatcher:
         for call in completion.tool_calls:
             call_id = call.id or f"call_{uuid.uuid4().hex[:10]}"
             args, refused = parse_arguments(call.name, call.arguments)
+            cut = None
             if refused is not None and refused.kind == Kind.ARGUMENTS and completion.finish_reason == "length":
                 # Cut at the output limit: the same call again hits the same wall, page by page it fits.
                 state.split = True
                 refused = Refusal(Kind.ARGUMENTS, CUT_CALL)
+                if (kept := whole_pages(call.name, call.arguments)) is not None:
+                    # The pages written whole are kept, the work goes on from the one cut (rfc/046 C4): writing
+                    # them again cost the run the minutes of a whole call.
+                    (args, cut), refused = kept, None
+                    state.salvaged += cut
             if args is not None:
                 # Fixed here rather than sent back: a made-up date or an unsorted chronology costs a rewrite.
                 # In a thread: a date the passages do not hold is looked up in the whole case file.
@@ -135,6 +159,9 @@ class Dispatcher:
                                                              if p.refusal is None and p.args is not None]):
                     args, note = shifted
                     fixes.setdefault(call_id, []).append(note)
+                if cut is not None:
+                    # A note of this call: the history then holds the pages kept, as valid JSON.
+                    fixes.setdefault(call_id, []).append(cut_kept(cut))
                 pages = await self._new_document_pages(plan, call.name, args, parsed)
                 refused = await first_refusal(GateCall(plan, state, call.name, args, parsed, self.library,
                                                        self.store, joins=pages is not None,

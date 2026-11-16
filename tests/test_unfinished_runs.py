@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import copy
 import dataclasses
+import json
 from pathlib import Path
 
 import pytest
@@ -20,7 +21,7 @@ from test_runs import DOC, ScriptedModel, _para, _run, _settings
 from paperagent_server.capability import _CATALOG
 from paperagent_server.document_review import DocumentReview, ReviewUnavailable
 from paperagent_server.fascicolo import Store
-from paperagent_server.gates import Kind
+from paperagent_server.gates import Kind, whole_pages
 from paperagent_server.legal.library import Library
 from paperagent_server.runs import RunManager
 from paperagent_server.scope import IntentGate
@@ -114,3 +115,55 @@ def test_a_page_by_page_rewrite_longer_than_the_step_budget_ends_at_the_limit_wi
     events, log, _ = _run(tmp_path, "Rendi più formale ogni pagina dell'atto.", rewrites, copy.deepcopy(document))
     assert log["outcome"] == "step_limit" and log["steps"] == 12 and log["tools"] == {"update_page": 12}
     assert events[-1]["type"] == "done"
+
+
+def _page(title: str, text: str) -> dict[str, object]:
+    return {"title": title, "blocks": [_para(text)]}
+
+
+PARERE = [_page("Premessa", "Il parere riguarda la caparra versata da Rossi al venditore."),
+          _page("Fatto", "Rossi ha versato la somma a titolo di caparra confirmatoria."),
+          _page("Diritto", "La caparra confirmatoria resta acquisita alla parte non inadempiente.")]
+
+
+def test_an_atto_cut_at_the_output_limit_keeps_the_pages_written_whole_and_goes_on_from_the_next(
+        tmp_path: Path) -> None:
+    # 1 run done_idle (2026-11-13): a create_document cut at 4096 tokens was refused whole, then rewritten as its
+    # first page only, and the run ended idle on edits with the document cut to page 1.
+    whole = json.dumps({"title": "Parere sulla caparra", "pages": PARERE}, ensure_ascii=False)
+    cut_at = whole.index("La caparra confirmatoria resta")  # in the middle of page 3
+    add = ("tools", [("add_page", {"page": {"title": "Diritto", "blocks": [_para(
+        "La caparra confirmatoria resta acquisita alla parte non inadempiente.")]}})])
+    events, log, model = _run(tmp_path, "Scrivi un parere sulla caparra confirmatoria.",
+                              [("cut", "create_document", whole[:cut_at]), add, ("text", "Ho scritto il parere.")])
+    created = next(e for e in events if e["type"] == "tool_call" and e["name"] == "create_document")
+    assert [p["title"] for p in created["arguments"]["pages"]] == ["Premessa", "Fatto"]
+    assert log["split"] is True and log["salvaged"] == 2 and log["outcome"] == "done"
+    assert log["tools"] == {"create_document": 1, "add_page": 1} and Kind.ARGUMENTS not in log.get("refused", {})
+    # The history holds the call as it was applied, valid JSON, and the model is told where to go on from.
+    sent = next(m for m in model.requests[1] if m["role"] == "assistant")["tool_calls"][0]["function"]["arguments"]
+    assert len(json.loads(sent)["pages"]) == 2
+    answer = json.loads(next(m for m in model.requests[1] if m["role"] == "tool")["content"])
+    assert answer["ok"] and "dalla pagina 3" in answer["summary"] and "add_page" in answer["summary"]
+
+
+@pytest.mark.parametrize("cut_in", ["Premessa", "Il parere riguarda"])
+def test_an_atto_cut_before_its_first_page_is_whole_is_still_redone_page_by_page(tmp_path: Path,
+                                                                                 cut_in: str) -> None:
+    whole = json.dumps({"title": "Parere sulla caparra", "pages": PARERE}, ensure_ascii=False)
+    _, log, _ = _run(tmp_path, "Scrivi un parere sulla caparra confirmatoria.",
+                     [("cut", "create_document", whole[:whole.index(cut_in)]), ("text", "Riprovo.")])
+    assert log["refused"] == {Kind.ARGUMENTS: 1} and log["salvaged"] == 0 and log["split"] is True
+
+
+def test_only_the_pages_of_a_create_document_are_kept() -> None:
+    whole = json.dumps({"title": "Parere", "pages": PARERE[:2]}, ensure_ascii=False)
+    assert whole_pages("create_document", whole[:-1])[1] == 2  # cut after its pages: no page lost  # type: ignore[index]
+    assert whole_pages("create_document", whole[:-2]) is not None
+    assert whole_pages("add_page", json.dumps({"page": PARERE[0]})[:-3]) is None
+    tail = json.dumps({"pages": PARERE[:1], "title": "Parere"}, ensure_ascii=False)
+    assert whole_pages("create_document", tail[:-4]) is None  # the title comes after the pages: nothing to keep
+    tricky = json.dumps({"title": "Parere \"pages\": [", "pages": [_page("A } ] \\ \"", "x"), _page("B", "y")]},
+                        ensure_ascii=False)
+    kept = whole_pages("create_document", tricky[:tricky.index('"B"')])
+    assert kept is not None and kept[1] == 1 and kept[0]["pages"][0]["title"] == "A } ] \\ \""

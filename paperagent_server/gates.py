@@ -34,7 +34,7 @@ from .rules import refusal
 from .runstate import Plan, RunState, read_in_sources
 from .scheduler import MAX_CALLS_PER_STEP
 from .source_review import review_claims
-from .tools import ATTACHMENT_TOOLS, EDITS_OPEN, READ_TOOLS, SERVER_TOOLS, TOOL_NAMES, WRITES_TEXT
+from .tools import ATTACHMENT_TOOLS, BY_NAME, EDITS_OPEN, READ_TOOLS, SERVER_TOOLS, TOOL_NAMES, WRITES_TEXT
 from .workflow import read_only
 
 MAX_REVIEWS = 3
@@ -126,6 +126,45 @@ def parse_arguments(name: str, raw: str) -> tuple[dict[str, Any] | None, Refusal
     if not isinstance(args, dict):
         return None, Refusal(Kind.ARGUMENTS, "Gli argomenti devono essere un oggetto JSON.")
     return args, None
+
+
+def whole_pages(name: str, raw: str) -> tuple[dict[str, Any], int] | None:
+    """A create_document cut at the output limit: its arguments with only the pages written whole, and how many they
+    are (rfc/046 C4). None when no page is whole, or what came before them does not make the required arguments."""
+    if name != "create_document":
+        return None
+    depth, quoted, escaped, opened, key, inside, closed = 0, False, False, 0, "", False, 0
+    ends: list[int] = []
+    for i, ch in enumerate(raw):
+        if quoted:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                quoted = False
+                if depth == 1:
+                    key = raw[opened + 1:i]  # the last string of the object: the key, when a [ follows
+        elif ch == '"':
+            quoted, opened = True, i
+        elif ch in "{[":
+            depth += 1
+            if depth == 2 and ch == "[":
+                inside = key == "pages"
+        elif ch in "}]":
+            depth -= 1
+            if inside and depth == 2:
+                ends.append(i + 1)  # a page closed
+            elif inside and depth == 1:
+                inside, closed = False, i + 1  # the pages closed: the cut is after them
+    if not ends:
+        return None
+    try:
+        args = json.loads(raw[:closed] + "}" if closed else raw[:ends[-1]] + "]}")
+    except json.JSONDecodeError:
+        return None
+    required = BY_NAME[name].parameters["required"]
+    return (args, len(ends)) if isinstance(args, dict) and all(k in args for k in required) else None
 
 
 async def first_refusal(call: GateCall) -> Refusal | None:
