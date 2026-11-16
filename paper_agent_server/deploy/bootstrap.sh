@@ -179,7 +179,7 @@ fi
 
 step "language bias"
 # The bias names token ids of one vocabulary: rebuilt whenever the model (its first 16 MiB, as
-# paperagent_server.language_bias records them) or the legal corpus changes.
+# paperagent_server.language records them) or the legal corpus changes.
 head_sha="$(head -c 16777216 "$LLM_MODEL_PATH" | sha256sum | cut -d' ' -f1)"
 have="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["sha256_head"])' \
     "${legal}/lang_bias.json" 2>/dev/null || true)"
@@ -193,7 +193,7 @@ if [[ "$have" != "$head_sha" || "$db" == "${staging}/legal.sqlite" ]]; then
     curl -fs --max-time 2 "http://127.0.0.1:${BIAS_PORT}/health" | grep -q '"status":"ok"' && break
     sleep 1
   done
-  (cd "$tree" && "$python" -m paperagent_server.language_bias --gguf "$LLM_MODEL_PATH" --db "$db" \
+  (cd "$tree" && "$python" -m paperagent_server.language --gguf "$LLM_MODEL_PATH" --db "$db" \
       --llm-url "http://127.0.0.1:${BIAS_PORT}" --out "${staging}/lang_bias.json")
   pkill -f "[l]lama-server.*--port ${BIAS_PORT}" || true
 fi

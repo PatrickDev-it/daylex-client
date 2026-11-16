@@ -24,6 +24,7 @@ from .context import (
     SYSTEM_PROMPT,
     clip,
     compact_document,
+    resolved_request,
     summary_only,
     tool_header,
     trim_history,
@@ -38,6 +39,7 @@ from .playbooks import select as select_playbooks
 from .provenance import SourceConflict, consultation_evidence, source_conflicts
 from .references import citation_map
 from .runstate import Plan, uses
+from .scope import Resolution
 from .tools import LLM_TOOLS, READ_LLM_TOOLS
 from .web_search import search_description
 from .workflow import read_only
@@ -109,6 +111,8 @@ class _Draft:
     sources: str = ""
     cards: list[dict[str, Any]] = field(default_factory=list)
     conflicts: tuple[SourceConflict, ...] = ()
+    topic: str = ""  # what the case file and the guides are matched on: the request, and how the chat reads it
+    resolution: Resolution | None = None  # the request as the conversation makes it read (rfc/043)
     trimmed: list[str] = field(default_factory=list)  # what left the request: "history", "attachments", ...
     degraded: list[str] = field(default_factory=list)  # what could not be read: the DEGRADED keys
 
@@ -173,9 +177,9 @@ class Admission:
             logging.getLogger(__name__).warning("token count failed: %s", e)
             raise PreflightError(503, "Il servizio non risponde. Riprova tra poco.") from e
 
-    async def prepare(self, request: dict[str, Any]) -> Plan:
+    async def prepare(self, request: dict[str, Any], resolution: Resolution | None = None) -> Plan:
         await self.ready()
-        draft = await self._draft(request)
+        draft = await self._draft(request, resolution)
         while True:
             messages, tokens = await self._assemble(draft)
             if tokens <= self.limit:
@@ -183,7 +187,7 @@ class Admission:
             if not await self._give_way(draft):
                 raise PreflightError(413, CAPACITY_NOTE)
 
-    async def _draft(self, request: dict[str, Any]) -> _Draft:
+    async def _draft(self, request: dict[str, Any], resolution: Resolution | None = None) -> _Draft:
         """Everything the request is made of, before any trimming."""
         doc = request.get("document")
         document = doc if isinstance(doc, dict) else None
@@ -192,10 +196,13 @@ class Admission:
         # What the lawyer wrote in this conversation: "la difesa invocherà la sentenza" may be three turns back.
         said = [str(t.get("text", "")) for t in request.get("history", []) if t.get("role") == "user"]
         conversation = "\n".join([*said, prompt])
+        # "mi scrivi il pdf" names nothing to search for: the case file and the guides are matched on the request
+        # and on what it means in this chat, never on the reading alone (rfc/043).
+        topic = "\n".join([prompt, *(text for _, text in resolution.recalled)]) if resolution else prompt
         degraded: list[str] = []
         cited = await asyncio.to_thread(self._precedents, session_id, conversation, degraded)
         title = str((doc.get("metadata") or {}).get("title", "")) if document is not None else ""
-        playbooks = select_playbooks(prompt, title)
+        playbooks = select_playbooks(topic, title)
         if cited and not uses(playbooks, PRECEDENT):
             playbooks.append(PRECEDENT)
         # A critique of the draft is answered by fixing the draft.
@@ -214,9 +221,10 @@ class Admission:
             cited=cited, playbooks=playbooks, guides=guides, today=self.today(), critique=critique_text,
             history=trim_history(request.get("history", []), self.settings.history_budget_chars),
             doc_budget=self.settings.document_budget_chars,
-            case_budget=CONTEXT_BUDGET + (PRECEDENT_BONUS_CHARS if cited else 0), degraded=degraded)
+            case_budget=CONTEXT_BUDGET + (PRECEDENT_BONUS_CHARS if cited else 0), degraded=degraded,
+            topic=topic, resolution=resolution)
         draft.fascicolo, draft.passages, draft.evidence, draft.notices = await asyncio.to_thread(
-            self._case_file, session_id, prompt, draft.new, draft.case_budget, cited, draft.degraded)
+            self._case_file, session_id, topic, draft.new, draft.case_budget, cited, draft.degraded)
         if draft.passages:
             draft.cards = await asyncio.to_thread(self.store.cards, session_id)
             numbers = {card["index"]: card["name"] for card in draft.cards}
@@ -242,8 +250,9 @@ class Admission:
     async def _assemble(self, draft: _Draft) -> tuple[list[dict[str, Any]], int]:
         """The run's first request as the draft stands, and what it costs in tokens."""
         compact = compact_document(draft.doc, draft.doc_budget)
+        resolved = resolved_request(draft.resolution.recalled) if draft.resolution else ""
         message = user_message(draft.prompt, compact, draft.page_count, draft.current_page, draft.attachments,
-                               draft.guides, draft.today, draft.sources, draft.fascicolo)
+                               draft.guides, draft.today, draft.sources, draft.fascicolo, resolved)
         system = READ_SYSTEM_PROMPT if self.settings.reading_workflow and read_only(draft.prompt) else SYSTEM_PROMPT
         messages = [{"role": "system", "content": system}, *draft.history, {"role": "user", "content": message}]
         return messages, await self.count(messages)
@@ -273,7 +282,7 @@ class Admission:
     async def _halve_case_file(self, draft: _Draft) -> None:
         draft.case_budget //= 2
         draft.fascicolo, draft.passages, *_ = await asyncio.to_thread(
-            self._case_file, draft.session_id, draft.prompt, draft.new, draft.case_budget, draft.cited, draft.degraded)
+            self._case_file, draft.session_id, draft.topic, draft.new, draft.case_budget, draft.cited, draft.degraded)
         draft.trimmed.append("attachments")
 
     async def _plan(self, draft: _Draft, messages: list[dict[str, Any]], tokens: int, request: dict[str, Any]) -> Plan:

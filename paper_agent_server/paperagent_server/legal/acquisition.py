@@ -14,10 +14,9 @@ from datetime import UTC, date, datetime
 from email.utils import parsedate_to_datetime
 from xml.etree import ElementTree as ET
 
-from ..canonical import canonical
 from .build import _codici, _split_heading, clean
 from .catalog import NUMBER_PATTERN, AcquisitionAct, num_key
-from .jobs import Jobs, RetryLater
+from .jobs import Jobs, RetryLater, canonical
 from .registry import CELLAR, NORMATTIVA_API, admitted
 from .temporal import iso
 from .temporal import validate as validate_version

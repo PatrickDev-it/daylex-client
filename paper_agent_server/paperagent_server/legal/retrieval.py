@@ -1,16 +1,15 @@
 """Public legal adapter: source admission and temporal filtering precede rank fusion."""
 from __future__ import annotations
 
+import os
 from dataclasses import replace
 
 from ..retrieval import (
     CANDIDATES,
-    LEGAL_MODE_KEY,
     BackendUnavailable,
     Candidate,
     LocalBackend,
     RetrievalResult,
-    configured_mode,
     digest,
     rank,
     validate_request,
@@ -39,7 +38,7 @@ class LegalProvider:
                          scores or {})
 
     def retrieve(self, query: str, *, limit: int = 5, mode: str = '') -> RetrievalResult:
-        mode = mode or configured_mode(LEGAL_MODE_KEY)
+        mode = mode or os.getenv('PAPERAGENT_RETRIEVAL_MODE', 'bm25')
         validate_request(query, mode, limit)
         lexical, dense, allowed = [], [], None
         if self.as_of:

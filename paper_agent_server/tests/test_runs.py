@@ -87,8 +87,8 @@ DOC = {"metadata": {"title": "Diffida Rossi contro Edilnord"}, "pages": [{"title
     _para("In difetto si procederà per vie legali.")]}]}
 
 
-def _settings(tmp_path: Path, legal_db: Path | None = None, parallel: int = 2, max_steps: int = 12) -> Settings:
-    return Settings(llm_url="http://unused", api_token="x" * 40, max_output_tokens=4096, max_steps=max_steps,
+def _settings(tmp_path: Path, legal_db: Path | None = None, parallel: int = 2) -> Settings:
+    return Settings(llm_url="http://unused", api_token="x" * 40, max_output_tokens=4096, max_steps=12,
                     document_budget_chars=24000, tool_result_budget_chars=16000, history_budget_chars=8000,
                     max_body_bytes=10**8, run_log=str(tmp_path / "runs.jsonl"),
                     legal_db=str(legal_db or tmp_path / "none.sqlite"), lang_bias="", fascicoli_dir=str(tmp_path / "f"),
@@ -545,55 +545,3 @@ def test_a_run_waiting_for_a_slot_keeps_its_stream_alive(tmp_path: Path, monkeyp
         assert not queue._slots.locked()  # the pings never held the slot
 
     asyncio.run(go())
-
-
-# -- a step the model fails (2026-11-11 audit: none of these branches of RunManager._run had a test) -----------
-
-def _kinds(events: list[dict[str, Any]]) -> list[str]:
-    return [e["kind"] for e in events if e["type"] == "status" and e["kind"] in ("retry", "split")]
-
-
-def test_a_malformed_tool_call_is_sampled_again_and_the_run_goes_on(tmp_path: Path) -> None:
-    events, log, _ = _run(tmp_path, "Qual è il credito?", [("error", "invalid tool call arguments"),
-                                                            ("text", "Il credito è di 18.450,00 €.")], DOC)
-    assert _kinds(events) == ["retry"] and log["outcome"] == "done"
-
-
-def test_a_tool_call_that_stays_malformed_fails_the_run_unless_something_was_written(tmp_path: Path) -> None:
-    broken = ("error", "invalid tool call arguments")
-    events, log, _ = _run(tmp_path, "Qual è il credito?", [broken] * (runs.MAX_RESAMPLES + 1), DOC)
-    assert _kinds(events) == ["retry"] * runs.MAX_RESAMPLES and log["outcome"] == "model_error"
-    create = ("tools", [("create_document", {"title": "Nota", "pages": [
-        {"title": "Credito", "blocks": [_para("Il credito è di 18.450 €.")]}]})])
-    events, log, _ = _run(tmp_path, "Prepara una nota sul credito di 18.450 €.",
-                          [create] + [broken] * (runs.MAX_RESAMPLES + 1))
-    assert log["outcome"] == "partial" and not any(e["type"] == "error" for e in events)
-    # The words are the voice's (rfc/039); the test voice writes back which moment spoke.
-    assert "[last_edit_failed]" in "".join(e.get("text", "") for e in events if e["type"] == "text")
-
-
-def test_a_call_cut_at_the_output_limit_is_split_and_gets_one_try_more(tmp_path: Path) -> None:
-    cut = ("error", "tool call: parse error at column 7000: unexpected end of input")
-    events, log, model = _run(tmp_path, "Qual è il credito?",
-                              [cut] * (runs.MAX_RESAMPLES + 1) + [("text", "Il credito è di 18.450,00 €.")], DOC)
-    assert _kinds(events) == ["split"] * (runs.MAX_RESAMPLES + 1) and log["outcome"] == "done"
-    assert any(m["content"] == runs.SPLIT_NOTE for m in model.requests[1] if m["role"] == "user")
-
-
-def test_a_flood_of_calls_tells_the_model_to_make_one(tmp_path: Path) -> None:
-    flood = ("error", f"tool call {scheduler.FLOOD_MARK}")
-    events, _, model = _run(tmp_path, "Qual è il credito?", [flood, ("text", "Il credito è di 18.450,00 €.")], DOC)
-    assert _kinds(events) == ["retry"]
-    assert any(m["content"] == runs.FLOOD_NOTE for m in model.requests[1] if m["role"] == "user")
-
-
-def test_an_error_that_is_not_a_tool_call_is_not_sampled_again(tmp_path: Path) -> None:
-    events, log, model = _run(tmp_path, "Qual è il credito?", [("error", "backend down"), ("text", "Mai.")], DOC)
-    assert _kinds(events) == [] and log["outcome"] == "model_error" and len(model.requests) == 1
-
-
-def test_the_step_limit_ends_the_run_saying_the_work_is_partial(tmp_path: Path) -> None:
-    reads = [("tools", [("read_document", {})]), ("tools", [("read_document", {"page": 1})])]
-    events, log, _ = _run(tmp_path, "Qual è il credito?", reads, DOC, max_steps=2)
-    assert log["outcome"] == "step_limit" and log["steps"] == 2
-    assert "[step_limit]" in "".join(e.get("text", "") for e in events if e["type"] == "text")

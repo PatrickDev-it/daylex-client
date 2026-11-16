@@ -80,12 +80,6 @@ def unit(name: str, command: list[str], *, memory='80G', props=()):
         *['--property=' + p for p in props], *command)
 
 
-def production_api_port() -> int:
-    sys.path.insert(0, str(API))
-    from paperagent_server.config import deploy_env
-    return int(deploy_env()['API_PORT'])
-
-
 def wait_health(port: int, timeout=600):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -162,7 +156,7 @@ def restore():
         for service in ('paperagent-llm', 'paperagent-api'):
             if initial[service]:
                 run('systemctl', 'start', service)
-        health = wait_health(production_api_port()) if initial['paperagent-api'] else {'initial_api_off': True}
+        health = wait_health(8787) if initial['paperagent-api'] else {'initial_api_off': True}
     record('restored', {'time': time.time(), 'health': health, 'config_drift': drift,
                         'production_held_off': held()})
     print('RESTORED', json.dumps(health))
@@ -176,7 +170,7 @@ def offline(*, restore_command: str | None = None):
             raise RuntimeError('Production hold requires both services inactive')
         health = {'production_held_off': True}
     else:
-        health = wait_health(production_api_port())
+        health = wait_health(8787)
     if any(health.get(k, 0) for k in ('activeRuns', 'inFlightRequests', 'generating', 'queued')):
         raise RuntimeError('Production has active requests')
     script = str(Path(__file__).resolve())

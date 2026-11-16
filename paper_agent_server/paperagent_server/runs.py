@@ -42,6 +42,7 @@ from .llm import TOOL_MARKUP, Completion, LlmClient, LlmError
 from .pipeline import ANSWERED, Phases
 from .progressive import Draft
 from .protocol import MAX_PAGE_WORDS, Step
+from .provenance import CaseFile
 from .references import verified_source_links
 from .repair import replace_candidate, shown_note
 from .rules import system_note
@@ -143,6 +144,7 @@ class RunManager:
 
     async def prepare(self, request: dict[str, Any]) -> Plan:
         preflight: dict[str, int | float] = {}
+        resolution = None
         if self.settings.intent_gate_mode != "off":
             pages, total = await asyncio.to_thread(self.store.page_samples, request["sessionId"]) \
                 if self.store.available else ([], 0)
@@ -159,8 +161,12 @@ class RunManager:
                 return Plan(session_id=request["sessionId"], history=[], messages=[], prompt_tokens=0,
                             trimmed=[], admission=decision.say, request=str(request.get("prompt") or ""),
                             preflight_metrics=preflight)
+            # The request as the conversation makes it read (rfc/043); counts only, never its words.
+            resolution = decision.resolution
+            preflight["resolved"] = int(resolution is not None)
+            preflight["resolvedTurns"] = len(resolution.recalled) if resolution else 0
         started = time.monotonic()
-        plan = await self.admission.prepare(request)
+        plan = await self.admission.prepare(request, resolution)
         preflight["admissionMs"] = round((time.monotonic() - started) * 1000)
         return replace(plan, preflight_metrics=preflight)
 
@@ -272,6 +278,8 @@ class RunManager:
         metrics = RunMetrics(trimmed=list(plan.trimmed), degraded=list(plan.degraded),
                              source_conflicts=plan.source_conflicts, preflight=dict(plan.preflight_metrics))
         run = Run(plan, RunState.start(plan), metrics, session)
+        if plan.doc_names:
+            run.state.case_file = CaseFile(self.store.pages, plan.session_id, plan.precedents)
         started = time.monotonic()
         if plan.doc_names and self.settings.case_prewarm:
             self._prewarm(plan.session_id)

@@ -7,8 +7,6 @@ root=/opt/paperagent/api
 target=/opt/paperagent/legal/legal.sqlite
 python=$root/venv/bin/python
 export PYTHONPATH=$root
-# API_PORT: the port written once in common.env.
-. /etc/paperagent/common.env
 
 previous=$($python - "$target" <<'PY'
 import sys, sqlite3
@@ -45,12 +43,12 @@ trap restore ERR
 systemctl stop paperagent-api
 $python -m paperagent_server.legal.pipeline publish --state "$state" --generation "$generation" --out "$target"
 systemctl start paperagent-api
-$python - "$target" "$generation" "$API_PORT" <<'PY'
+$python - "$target" "$generation" <<'PY'
 import json, sqlite3, sys, time, urllib.request
 from paperagent_server.legal.library import Library
 for _ in range(30):
     try:
-        health=json.load(urllib.request.urlopen(f'http://127.0.0.1:{sys.argv[3]}/health',timeout=2))
+        health=json.load(urllib.request.urlopen('http://127.0.0.1:8787/health',timeout=2))
         if health.get('ok'):
             break
     except (OSError,ValueError):

@@ -356,6 +356,15 @@ def trim_history(history: list[dict[str, str]], budget: int) -> list[dict[str, s
     return kept
 
 
+RECALLED_MARKER = "LA RICHIESTA SI RIFERISCE A QUESTE INDICAZIONI DATE PRIMA DALL'AVVOCATO (sue parole, per turno):\n"
+
+
+def resolved_request(recalled: Sequence[tuple[int, str]]) -> str:
+    """The lawyer's earlier turns an implicit request leans on (rfc/043), quoted after the request even when the
+    history still holds them: "fammi l'atto" four turns after "e se sostenessimo…?" was read as having no line."""
+    return RECALLED_MARKER + "\n".join(f"[{n}] {clip(text, TURN_CHARS)}" for n, text in recalled) if recalled else ""
+
+
 def user_message(
     prompt: str,
     document: str | None,
@@ -366,10 +375,13 @@ def user_message(
     today: str = "",
     sources: str = "",
     fascicolo: str = "",
+    resolved: str = "",
 ) -> str:
     parts = [f"OGGI: {today}"] if today else []
     if document is None:
-        parts.append("Nessun documento aperto.")
+        # "Nessun documento" read as "no document at all" next to a case file full of them.
+        parts.append("Nessun atto aperto nell'editor." + (" Gli allegati del fascicolo sono più sotto."
+                                                         if fascicolo or attachments else ""))
     else:
         viewing = f", l'utente sta guardando la pagina {current_page}" if current_page else ""
         parts.append(f"DOCUMENTO APERTO ({page_count} pagine{viewing}):\n{document}")
@@ -386,6 +398,8 @@ def user_message(
         parts.append("GUIDA DI REDAZIONE (per ciò che scrivi o modifichi; una domanda non richiede modifiche):\n"
                      + "\n\n".join(guides))
     parts.append(f"{REQUEST_MARKER}{prompt}")
+    if resolved:
+        parts.append(resolved)
     # Last, where the model weighs it most: a request written in (or asking for) another language
     # still gets Italian.
     if fascicolo:

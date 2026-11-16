@@ -13,8 +13,11 @@ from collections.abc import Callable
 from contextlib import contextmanager
 from pathlib import Path
 
-from ..canonical import canonical
 from .registry import admitted
+
+
+def canonical(value: object) -> bytes:
+    return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()
 
 
 def digest(path: Path) -> str:

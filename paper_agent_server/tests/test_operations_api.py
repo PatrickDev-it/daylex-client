@@ -79,3 +79,26 @@ def test_stream_error_is_not_reported_as_http_success_and_prompt_requires_disclo
     rows = client.get("/v1/admin/overview", headers=headers(ADMIN)).json()["requests"]
     assert all(r["outcome"] == "error" and r["seconds"] >= 0 for r in rows)
     assert rows[0]["prompt"] == "Richiesta di prova" and rows[1]["prompt"] is None
+
+
+def test_an_unforeseen_failure_ends_the_stream_in_words_not_in_a_cut(client, monkeypatch):
+    spoken = []
+
+    class Voice:
+        async def speak(self, say, request, kind):
+            spoken.append((say.situation, kind))
+            yield protocol.error("Si è verificato un problema")
+            yield protocol.DONE
+
+    class Runs:
+        voice = Voice()
+        async def prepare(self, run): return run
+        async def execute(self, plan):
+            yield protocol.status(protocol.Step.THINKING, "Sto elaborando")
+            raise KeyError("testo del fascicolo")
+    client.app.state.runs = Runs()
+    monkeypatch.setattr(api, "is_clearly_unrelated", lambda _: False)
+    client.app.state.settings = dataclasses.replace(client.app.state.settings, intent_gate_mode="off")
+    response = client.post(protocol.RUNS_PATH, json={"sessionId": "s", "prompt": "Richiesta di prova"}, headers=headers())
+    events = [json.loads(line) for line in response.text.splitlines()]
+    assert [e["type"] for e in events[-2:]] == ["error", "done"] and spoken[0][1] == "error"

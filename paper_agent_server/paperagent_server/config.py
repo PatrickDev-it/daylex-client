@@ -15,7 +15,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .protocol import TOOL_RESULT_TIMEOUT_S
-from .retrieval import CASE_MODE_KEY, LEGAL_MODE_KEY, MODES, LocalBackend, configured_endpoint, configured_mode
 
 # Where deploy/install.sh puts the env files; the evals and scripts on the GPU host read them from here too.
 ENV_DIR = Path("/etc/paperagent")
@@ -29,8 +28,7 @@ class ConfigError(RuntimeError):
 # The accepted range (inclusive) of every numeric key: a zero or negative budget fails later in odd ways, so the
 # server refuses to start on it, naming the key. Upper bounds only catch a slipped zero; they are not tuning.
 RANGES: dict[str, tuple[int, int]] = {
-    "LLM_PORT": (1, 65535), "API_PORT": (1, 65535), "VOICE_PORT": (1, 65535), "RETRIEVAL_PORT": (1, 65535),
-    "MAX_OUTPUT_TOKENS": (1, 10**6), "MAX_STEPS": (1, 1000),
+    "LLM_PORT": (1, 65535), "API_PORT": (1, 65535), "VOICE_PORT": (1, 65535), "MAX_OUTPUT_TOKENS": (1, 10**6), "MAX_STEPS": (1, 1000),
     "DOCUMENT_BUDGET_CHARS": (1, 10**8), "TOOL_RESULT_BUDGET_CHARS": (1, 10**8),
     "HISTORY_BUDGET_CHARS": (1, 10**8), "MAX_BODY_BYTES": (1, 2**40), "FASCICOLO_TTL_DAYS": (1, 36500),
 }
@@ -94,7 +92,7 @@ class Settings:
     run_log: str
     # The verified legal sources (built by `python -m paperagent_server.legal.build`); runs work without it.
     legal_db: str
-    # Logit bias against other languages (built by `python -m paperagent_server.language_bias`).
+    # Logit bias against other languages (built by `python -m paperagent_server.language`).
     lang_bias: str
     # Every conversation's attachments, read and indexed (see fascicolo.py); deleted after the TTL without use.
     fascicoli_dir: str
@@ -180,16 +178,6 @@ class Settings:
             raise ConfigError("WEB_SEARCH_PROVIDER deve essere off, auto, brave o duckduckgo")
         if env.get("API_PORT"):  # not a setting of the API itself, but the port it serves on
             _number(env, "API_PORT")
-        # Read by the retrieval providers when they search (retrieval.configured_*): checked here, at start.
-        for key in (LEGAL_MODE_KEY, CASE_MODE_KEY):
-            if configured_mode(key, env) not in MODES:
-                raise ConfigError(f"{key} deve essere uno tra {', '.join(sorted(MODES))}")
-        if env.get("RETRIEVAL_PORT"):
-            _number(env, "RETRIEVAL_PORT")
-        try:
-            LocalBackend(configured_endpoint(env))
-        except ValueError as exc:
-            raise ConfigError(f"servizio di retrieval non valido: {exc}") from exc
         _number(env, "LLM_PORT")
         return cls(
             llm_url=llm_url(env),

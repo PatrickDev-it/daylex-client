@@ -14,11 +14,10 @@ import uuid
 from contextlib import closing
 from pathlib import Path
 
-from ..canonical import canonical
 from .acquisition import acquire, specification
 from .build import build
 from .catalog import ACQUISITIONS
-from .jobs import Jobs, atomic_write, digest, sync_dir
+from .jobs import Jobs, atomic_write, canonical, digest, sync_dir
 from .registry import RAW_SOURCES, record
 from .verify import verify
 

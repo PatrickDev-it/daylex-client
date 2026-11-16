@@ -16,7 +16,7 @@ REQUEST_WORDS = frozenset("caso casi fare deve devono dire dimmi spiega spiegami
 ITALIAN_MARKERS = frozenset("il lo la le gli di del della dei delle che e è un una per con non si da al alla nel "
                             "nella sono come ma anche più questo questa ai dal sul".split())
 
-# Pushed down by the logit bias (language_bias.py), as the tokenizer spells them after a space.
+# Pushed down by the logit bias (language.py), as the tokenizer spells them after a space.
 ENGLISH_WORDS = frozenset("""the and of is are was were be been being have has had you your yours we our they their
 them this that these those with for from to on at by it its will would should could can may might must shall not
 which what who whom when where how why here there about into than then also only just but or if an as all any each

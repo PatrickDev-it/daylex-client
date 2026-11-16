@@ -164,6 +164,15 @@ def test_a_written_notification_date_still_counts() -> None:
         assert terms.computed_deadline(prompt, today="24/10/2026") == date(2026, 2, 19), prompt
 
 
+def test_the_date_closing_the_sentence_before_is_not_the_notification() -> None:
+    attached = ("Data della ripresa: 3 ottobre 2025. \n\nPagina 16.\nRelata di notifica: il decreto e il ricorso sono "
+                "stati notificati a Laura Rossani il 2 novembre 2026.")
+    assert terms.computed_deadline("redigi l'opposizione al decreto ingiuntivo", attached) == date(2026, 12, 14)
+    assert terms.computed_deadline("Perizia del 3 ottobre 2025. Notificato il decreto ingiuntivo: opposizione.") is None
+    assert terms.computed_deadline("Alla Beta S.r.l. il 10/01/2026 è stato notificato il decreto ingiuntivo: "
+                                   "opposizione.") == date(2026, 2, 19)
+
+
 def test_a_labour_case_has_no_summer_suspension() -> None:
     labour = "Opposizione al decreto ingiuntivo per differenze retributive del lavoratore, notificato il 10/07/2026."
     assert terms.computed_deadline(labour) == date(2026, 8, 19)

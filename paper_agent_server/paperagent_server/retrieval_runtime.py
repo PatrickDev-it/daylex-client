@@ -135,7 +135,6 @@ def _build_index(models: Models, db_path: Path, output: Path) -> None:
     # Resumable, public-only cache; each vector belongs to one pinned model and exact input text.
     cache = sqlite3.connect(output / 'embedding-cache.sqlite')
     cache.execute('CREATE TABLE IF NOT EXISTS embeddings (key TEXT PRIMARY KEY, vector BLOB NOT NULL)')
-    # Not canonical.py's bytes (ASCII, default separators): published generations record this id.
     model_id = digest(json.dumps(models.manifest['embedding'], sort_keys=True))
     vectors = []
     started = time.monotonic()
@@ -292,10 +291,8 @@ def main() -> None:
     parser.add_argument('--index', type=Path, required=True)
     parser.add_argument('--build', type=Path)
     parser.add_argument('--threads', type=int, default=4)
-    parser.add_argument('--port', type=int, help='serving port: RETRIEVAL_PORT in deploy/common.env')
+    parser.add_argument('--port', type=int, default=8086)
     args = parser.parse_args()
-    if not args.build and args.port is None:
-        parser.error('--port is required to serve')
     os.environ.setdefault('TOKENIZERS_PARALLELISM', 'false')
     models = Models(args.root, args.threads)
     if args.build:

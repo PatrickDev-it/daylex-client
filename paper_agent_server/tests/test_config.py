@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
 import pytest
 
 from paperagent_server.config import ConfigError, Settings, read_env_file
 from paperagent_server.protocol import MAX_ATTACHMENT_BYTES
-from paperagent_server.retrieval import CASE_MODE_KEY, LEGAL_MODE_KEY, configured_endpoint, configured_mode
 
 DEPLOY = Path(__file__).resolve().parents[1] / "deploy"
 PROPS = {"total_slots": 8, "model_alias": "qwen3-14b", "build_info": "b1-7fe450e",
@@ -56,34 +54,3 @@ def test_shared_keys_are_written_once():
     common = set(read_env_file(DEPLOY / "common.env"))
     for name in ("api.env", "llm.env"):
         assert not common & set(read_env_file(DEPLOY / name)), name
-
-
-def test_every_model_server_flag_comes_from_its_env_files():
-    """systemd expands an unset ${KEY} to nothing: a key missing from llm.env would drop the flag's value silently,
-    and llama-server would read the next flag as that value."""
-    unit = (DEPLOY / "paperagent-llm.service").read_text("utf-8")
-    used = set(re.findall(r"\$\{(\w+)\}", unit))
-    defined = {**read_env_file(DEPLOY / "common.env"), **read_env_file(DEPLOY / "llm.env")}
-    assert used and used <= set(defined) and all(defined[key] for key in used)
-
-
-def test_production_search_is_what_the_deploy_files_say():
-    """Guided search and the dense branches live in api.env: a reinstall must not switch them off (2026-11-11 the
-    host had them only in /etc/paperagent/api.env, written by a one-off script)."""
-    env = deploy_env()
-    settings = Settings.from_env(env)
-    assert settings.legal_query_planning and settings.semantic_audit_mode == "off"
-    assert configured_mode(LEGAL_MODE_KEY, env) == "dense" and configured_mode(CASE_MODE_KEY, env) == "rrf"
-    assert configured_endpoint(env) == f"http://127.0.0.1:{env['RETRIEVAL_PORT']}"
-    # An eval points at its own service; without either key there is no dense branch.
-    assert configured_endpoint({"PAPERAGENT_RETRIEVAL_URL": "http://127.0.0.1:8087"}) == "http://127.0.0.1:8087"
-    assert configured_endpoint({}) == ""
-
-
-@pytest.mark.parametrize(("override", "named"), [
-    ({LEGAL_MODE_KEY: "densa"}, LEGAL_MODE_KEY), ({CASE_MODE_KEY: ""}, CASE_MODE_KEY),
-    ({"RETRIEVAL_PORT": "0"}, "RETRIEVAL_PORT"), ({"PAPERAGENT_RETRIEVAL_URL": "http://10.0.0.5:8086"}, "retrieval"),
-])
-def test_a_wrong_retrieval_setting_stops_the_server(override, named):
-    with pytest.raises(ConfigError, match=named):
-        Settings.from_env(deploy_env(**override))

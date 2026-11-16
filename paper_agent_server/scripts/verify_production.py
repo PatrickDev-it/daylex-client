@@ -42,11 +42,11 @@ for entry in Path('/proc/' + pid + '/environ').read_bytes().split(b'\0'):
     key = name.decode(errors='replace')
     if sep and key in allowed:
         process_env[key] = value.decode(errors='replace')
-health = json.load(urllib.request.urlopen('http://127.0.0.1:@API_PORT@/health', timeout=10))
+health = json.load(urllib.request.urlopen('http://127.0.0.1:8787/health', timeout=10))
 files = {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
          for p in sorted(root.rglob('*')) if p.is_file() and '__pycache__' not in p.parts}
 fragment = Path(unit.pop('FragmentPath'))
-props = json.load(urllib.request.urlopen('http://127.0.0.1:@LLM_PORT@/props', timeout=10))
+props = json.load(urllib.request.urlopen('http://127.0.0.1:8081/props', timeout=10))
 ocr_unit = subprocess.check_output(['systemctl', 'show', 'paperagent-ocr', '--property=ActiveState',
     '--property=CPUQuotaPerSecUSec', '--property=MemoryMax', '--property=CPUAffinity'], text=True)
 print(json.dumps({'unit': unit, 'processCwd': str(Path('/proc/' + pid + '/cwd').resolve()),
@@ -59,8 +59,7 @@ print(json.dumps({'unit': unit, 'processCwd': str(Path('/proc/' + pid + '/cwd').
   'grammarActive': subprocess.check_output(['systemctl', 'is-active', 'paperagent-grammar'], text=True).strip(),
   'grammarUnitSha256': hashlib.sha256(Path('/etc/systemd/system/paperagent-grammar.service').read_text().encode()).hexdigest(),
   'ocrUnitSha256': hashlib.sha256(Path('/etc/systemd/system/paperagent-ocr.service').read_text().encode()).hexdigest()}))
-'''.replace("KEY_LIST", repr(sorted(expected_env))).replace("@API_PORT@", common["API_PORT"]).replace(
-        "@LLM_PORT@", common["LLM_PORT"])
+'''.replace("KEY_LIST", repr(sorted(expected_env)))
     result = subprocess.run(["ssh", "gpu", "sudo", "-n", "/opt/paperagent/api/venv/bin/python", "-"],
                             input=remote_code, capture_output=True, text=True, timeout=45, check=True)
     remote = json.loads(result.stdout)

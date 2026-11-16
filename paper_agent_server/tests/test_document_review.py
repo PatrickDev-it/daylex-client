@@ -70,7 +70,7 @@ def test_unconfigured_engine_and_oversize_never_count_as_pass():
         asyncio.run(DocumentReview('http://unused')._matches('x' * 19001))
 
 
-def test_gate_checks_resulting_sentence_after_replace_and_preserves_old_draft_errors():
+def test_gate_reviews_only_the_export_and_preserves_old_draft_errors():
     seen = []
     class Engine(DocumentReview):
         async def _matches(self, text):
@@ -83,12 +83,27 @@ def test_gate_checks_resulting_sentence_after_replace_and_preserves_old_draft_er
                         document_review=Engine('local'))
         return asyncio.run(_grammar(call))
 
+    # A write is never reviewed: the draft keeps what the engine would flag, and an engine down refuses nothing.
     result = run(document(), {'find': 'riletto', 'replace': 'rilettuto'})
-    assert result is None and 'Ho rilettuto il documento.' in seen
+    assert result is None and not seen
     refused = run(document('Ho rilettuto il documento.'), {}, 'export_pdf')
     assert refused and 'rilettuto' in refused and 'riflettuto' not in refused
     assert run(document('Ho rilettuto il documento.'), {'find': 'rilettuto', 'replace': 'riletto'}) is None
     assert run(document('Ho rilettuto il documento.'), {'find': 'Istanza', 'replace': 'Ricorso'}) is None
+
+
+def test_engine_down_refuses_the_export_only():
+    class Down(DocumentReview):
+        async def _matches(self, text):
+            raise ReviewUnavailable("Verifica dell'italiano non disponibile.")
+
+    def run(name, args):
+        plan = Plan(session_id='s', history=[], messages=[], prompt_tokens=0, trimmed=[], document=document())
+        call = GateCall(plan, RunState(messages=[]), name, args, [], None, None, document_review=Down('local'))
+        return asyncio.run(_grammar(call))
+
+    assert run('replace_text', {'find': 'riletto', 'replace': 'letto'}) is None
+    assert run('export_pdf', {})
 
 
 def _pdf(text, x=30):
@@ -98,6 +113,24 @@ def _pdf(text, x=30):
     canvas.drawString(x, 800, text)
     canvas.save()
     return base64.b64encode(stream.getvalue()).decode()
+
+
+def test_a_giant_page_is_reviewed_within_the_pixel_bound(monkeypatch):
+    import pypdfium2 as pdfium
+    from reportlab.pdfgen.canvas import Canvas
+
+    from paperagent_server.fascicolo import RENDER_MAX_PIXELS
+    stream = io.BytesIO()
+    canvas = Canvas(stream, pagesize=(14400, 14400))
+    canvas.drawString(30, 800, 'Istanza Ho riletto il documento.')
+    canvas.save()
+    rendered = []
+    render = pdfium.PdfPage.render
+    monkeypatch.setattr(pdfium.PdfPage, "render",
+                        lambda page, scale=1, **kw: rendered.append(page.get_size()[0] * scale) or render(page, scale=scale, **kw))
+    result = inspect_pdf(document('Ho riletto il documento.'), base64.b64encode(stream.getvalue()).decode())
+    assert rendered and rendered[0] ** 2 <= RENDER_MAX_PIXELS * 1.0001
+    assert not [i for i in result['issues'] if 'visibile' in i]  # the text box is found in the smaller raster
 
 
 def test_real_pdf_rejects_missing_text_and_off_page_characters():

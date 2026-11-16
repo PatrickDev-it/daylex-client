@@ -8,8 +8,8 @@ import hashlib
 import json
 import math
 import os
-from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
+from typing import Protocol
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
@@ -19,25 +19,6 @@ from .retrieval_passages import select
 MODES = frozenset({'bm25', 'dense', 'rrf', 'rerank'})
 CANDIDATES = 40
 RRF_K = 60
-
-# deploy/api.env chooses each branch and common.env the service's port. Providers are built deep in the library,
-# so they read the environment here, when they search; config.Settings checks the same keys when the API starts,
-# so a typo stops the service instead of degrading every search to bm25.
-LEGAL_MODE_KEY = 'PAPERAGENT_RETRIEVAL_MODE'
-CASE_MODE_KEY = 'PAPERAGENT_CASE_RETRIEVAL_MODE'
-ENDPOINT_KEY = 'PAPERAGENT_RETRIEVAL_URL'
-DEFAULT_MODE = 'bm25'
-
-
-def configured_mode(key: str, env: Mapping[str, str] = os.environ) -> str:
-    return env.get(key, DEFAULT_MODE)
-
-
-def configured_endpoint(env: Mapping[str, str] = os.environ) -> str:
-    """An explicit URL (an eval's own service) or the host's service on RETRIEVAL_PORT; empty: no dense branch."""
-    if ENDPOINT_KEY in env:
-        return env[ENDPOINT_KEY]
-    return f'http://127.0.0.1:{env["RETRIEVAL_PORT"]}' if env.get('RETRIEVAL_PORT') else ''
 
 
 def digest(text: str) -> str:
@@ -83,6 +64,10 @@ class RetrievalResult:
                 'semantic_entailment': None}
 
 
+class RetrievalProvider(Protocol):
+    def retrieve(self, query: str, *, limit: int = 5, mode: str = 'rrf') -> RetrievalResult: ...
+
+
 def fuse(lexical: list[Candidate], dense: list[Candidate], scope: str) -> list[Candidate]:
     """RRF over identities, with a stable tie break and no duplicate votes within a branch."""
     merged: dict[str, Candidate] = {}
@@ -125,7 +110,7 @@ def validate_request(query: str, mode: str, limit: int) -> None:
 class LocalBackend:
     """Only a loopback CPU service; private source text cannot be configured to leave this host."""
     def __init__(self, endpoint: str | None = None) -> None:
-        self.endpoint = endpoint if endpoint is not None else configured_endpoint()
+        self.endpoint = endpoint if endpoint is not None else os.getenv('PAPERAGENT_RETRIEVAL_URL', '')
         self._opener = build_opener(ProxyHandler({}), _NoRedirect())
         if self.endpoint:
             parsed = urlparse(self.endpoint)

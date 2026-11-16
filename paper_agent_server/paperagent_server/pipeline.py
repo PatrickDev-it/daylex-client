@@ -25,7 +25,7 @@ from .legal import query_plan, router
 from .legal.library import Library
 from .legal.retrieval import LegalProvider
 from .legal.temporal import requested_date
-from .llm import STRUCTURED_SAMPLING, LlmError
+from .llm import LlmError
 from .protocol import Component, Step
 from .provenance import consultation_evidence
 from .runstate import Run
@@ -267,8 +267,7 @@ class Phases:
                 for part in parts]
         identity = {"request": plan.prompt, "pages": [p for p in pages if p[0] == index], "jobs": jobs,
                     "model": self.scheduler.settings.model, "build": self.scheduler.settings.llm_build,
-                    "sampling": STRUCTURED_SAMPLING}
-        # Not canonical.py's bytes (default separators): the cached matrices on disk are keyed by these.
+                    "sampling": analysis.STRUCTURED_SAMPLING}
         digest = hashlib.sha256(json.dumps(identity, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
         key = f"matrix-v{matrix.VERSION}-{index}-{digest}"
         data = await asyncio.to_thread(self.store.note, plan.session_id, key)

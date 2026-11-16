@@ -9,6 +9,8 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import threading
+from collections.abc import Callable, Collection
 from dataclasses import dataclass, replace
 from datetime import date
 from enum import StrEnum
@@ -133,14 +135,27 @@ def render_passage(name: str, page: int, text: str, voice: str = "") -> str:
 
 DOCUMENT_REFERENCE = re.compile(r"\[([^\[\]\n]{1,256}\.(?:pdf|docx?|txt|md|p7m))\]", re.IGNORECASE)
 _DOC = re.compile(r"\(?\bdoc\.\s*(\d+)\)?", re.IGNORECASE)
+_PRODUCTION = re.compile(r"doc\.?\s*(\d+)", re.IGNORECASE)
+
+
+def production_number(name: str) -> int | None:
+    """The producible document a page reference names the way the atti cite it: "[doc. 3, p. 2]" is page 2 of
+    doc. 3 (DOCUMENT_CITATION), or None when the name is a file name or an alias."""
+    match = _PRODUCTION.fullmatch(name.strip())
+    return int(match[1]) if match else None
 _QUOTE = re.compile(r"[«“]([^»”]{4,})[»”]")
 _QUOTE_ATTRIBUTION = re.compile(r"(?i)\b(?:reca|recita|riporta|afferma|dice|testualmente|espressione|parola)\b[^.!?]{0,45}$")
+# "(di seguito «la committente»)": the atto names a party or a deed for short, it quotes nobody.
+_DEFINED_TERM = re.compile(r"(?i)\b(?:di\s+seguito|in\s+seguito|d['’]ora\s+in\s+(?:poi|avanti)|in\s+prosieguo|breviter|"
+                           r"denominat\w*|per\s+brevità)\b[\s,:]*(?:anche\s+)?(?:solo\s+)?$")
 
 
 def literal_quotes(text: str) -> list[str]:
-    """Multi-word or explicitly attributed quotations; a quoted term alone may just be emphasis."""
-    return [m[1] for m in _QUOTE.finditer(text) if len(m[1].split()) > 1
-            or _QUOTE_ATTRIBUTION.search(text[max(0, m.start() - 70):m.start()])]
+    """Multi-word or explicitly attributed quotations; a quoted term alone may just be emphasis, and a defined
+    term ("di seguito «la committente»") is the atto's own name for something."""
+    return [m[1] for m in _QUOTE.finditer(text)
+            if not _DEFINED_TERM.search(text[max(0, m.start() - 40):m.start()])
+            and (len(m[1].split()) > 1 or _QUOTE_ATTRIBUTION.search(text[max(0, m.start() - 70):m.start()]))]
 _CASE_WORDS = re.compile(
     r"(?i)\b(?:fattur\w*|credit\w*|debit\w*|dann\w*|risarciment\w*|versat\w*|pagat\w*|"
     r"contratt\w*|cliente|assistit\w*|controparte|canon\w*|provvisional\w*|confisc\w*|"
@@ -323,23 +338,68 @@ class _ValueIndex:
         return cls(text, frozenset(amounts), frozenset(derivable(amounts)), frozenset(dates_in(text)))
 
 
+class CaseFile:
+    """What the whole case file states. A run is handed a selection of its passages, and a fact of the attachments
+    was given wherever it stands: the dates, amounts and identifiers of every page count, read once and only when a
+    value is missing from what the run was handed (rfc/044). `pages` is Store.pages; the precedents of other trials
+    are left out, their figures are never ours. Built at the start of a run, read by the first check that misses a
+    value: every check that takes it runs in a thread."""
+
+    def __init__(self, pages: Callable[[str], list[tuple[int, str, int, str]]], session: str,
+                 precedents: Collection[int] = ()) -> None:
+        self._pages, self._session, self._precedents = pages, session, frozenset(precedents)
+        self._values: _ValueIndex | None = None
+        self._lock = threading.Lock()
+
+    def _index(self) -> _ValueIndex:
+        with self._lock:
+            if self._values is None:
+                text = "\n".join(body for number, _, _, body in self._pages(self._session)
+                                 if number not in self._precedents)
+                # No derived amounts: a sum of two figures of a long case file is no fact of it.
+                self._values = _ValueIndex(text, frozenset(amounts_in(text)), frozenset(), frozenset(dates_in(text)))
+            return self._values
+
+    def states(self, value: int | date | str) -> bool:
+        """Whether a page of the case file writes this date, amount (cents) or identifier."""
+        values = self._index()
+        if isinstance(value, date):
+            return value in values.dates
+        if isinstance(value, int):
+            return near_any(value, values.amounts)
+        return value in values.text
+
+
+def is_given(value: int | date, legal: bool, case: Collection[int | date], law: Collection[int | date],
+             case_file: CaseFile | None) -> bool:
+    """One rule for a date or an amount (cents) in a claim: given when what the run read states it, or else the
+    whole case file. A figure the sentence attributes to the law may be the law's; a case figure stays the case's in
+    a sentence that also cites the law ("con email del 2 settembre 2025, nei termini dell'art. 1667 c.c."). Never the
+    reverse: a figure only the law states is no fact of this case."""
+    def found(values: Collection[int | date]) -> bool:
+        return value in values if isinstance(value, date) else near_any(value, values)  # type: ignore[arg-type]
+    if legal and found(law):
+        return True
+    return found(case) or (case_file is not None and case_file.states(value))
+
+
 def _values_missing(claim: str, case_basis: _ValueIndex, legal_basis: _ValueIndex, default: Origin,
-                    *, computed: bool = False) -> list[str]:
+                    *, computed: bool = False, case_file: CaseFile | None = None) -> list[str]:
     case_amounts = case_basis.derived if computed else case_basis.amounts
     missing = []
     for start, _, amount in amount_spans(claim):
-        allowed = legal_basis.derived if value_origin(claim, start, default) == Origin.LEGAL_AUTHORITY \
-            else case_amounts
-        if not near_any(amount, allowed):
+        legal = value_origin(claim, start, default) == Origin.LEGAL_AUTHORITY
+        if not is_given(amount, legal, case_amounts, legal_basis.derived, case_file):
             missing.append(show_amount(amount))
     for match in DATE.finditer(claim):
         day = parse_date(match)
         if day is not None:
-            basis = legal_basis if value_origin(claim, match.start(), default) == Origin.LEGAL_AUTHORITY else case_basis
-            if day not in basis.dates:
+            legal = value_origin(claim, match.start(), default) == Origin.LEGAL_AUTHORITY
+            if not is_given(day, legal, case_basis.dates, legal_basis.dates, case_file):
                 missing.append(show_date(day))
     for pattern in IDENTIFIERS:
-        missing += [m[0] for m in pattern.finditer(claim) if m[0] not in case_basis.text]
+        missing += [m[0] for m in pattern.finditer(claim) if m[0] not in case_basis.text
+                    and not (case_file is not None and case_file.states(m[0]))]
     return list(dict.fromkeys(missing))
 
 
@@ -365,12 +425,15 @@ def _source_ids(claim: str, origin: Origin, sources: EvidenceSet) -> tuple[str, 
 
 def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...] = (),
                     library: Library | None = None,
-                    aliases: dict[str, int] | None = None, as_of: str | None = None) -> list[ClaimResult]:
-    """Validate explicit references and exact values; return UNKNOWN for semantic claims not decidable here."""
+                    aliases: dict[str, int] | None = None, as_of: str | None = None,
+                    case_file: CaseFile | None = None) -> list[ClaimResult]:
+    """Validate explicit references and exact values; return UNKNOWN for semantic claims not decidable here.
+    `case_file` answers for a case value no page cited and no passage of the run holds (rfc/044)."""
     results: list[ClaimResult] = []
     case_pages = tuple(p for p in pages if p.origin == Origin.CASE_DOCUMENT)
     case_basis = _ValueIndex.of(sources.case_text)
     legal_basis = _ValueIndex.of(sources.legal_text)
+    said = sources.text(Origin.REQUEST)
     aliases_by_name = {name.casefold(): number for name, number in (aliases or {}).items()}
     for claim in claim_sentences(text):
         origin = classify_claim(claim, library)
@@ -384,9 +447,12 @@ def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...]
             cited.extend(matching)
         for ref in _PAGE.finditer(claim):
             first, last = int(ref[2]), int(ref[3] or ref[2])
+            name = ref[1].strip()
+            production = production_number(name)
             matching = [p for p in pages if p.page is not None and first <= p.page <= last and
-                        (p.name.casefold() == ref[1].strip().casefold() or
-                         p.document == aliases_by_name.get(ref[1].strip().casefold()))]
+                        (p.name.casefold() == name.casefold() or
+                         p.document == aliases_by_name.get(name.casefold()) or
+                         (production is not None and p.document == production and p.origin == Origin.CASE_DOCUMENT))]
             if first < 1 or last < first or len({p.page for p in matching}) != last - first + 1:
                 problem = f"pagina [{ref[1]}, p. {ref[2]}] non trovata"
                 break
@@ -465,15 +531,18 @@ def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...]
                 totals = arithmetic_totals(case_basis.amounts)
                 basis = replace(case_basis, amounts=case_basis.amounts | totals)
                 calculated = any(not near_any(a, case_basis.amounts) for a in amounts_in(clean))
-            missing = _values_missing(checked_values, basis, claim_legal, origin)
+            missing = _values_missing(checked_values, basis, claim_legal, origin, case_file=case_file)
             if missing:
                 problem = f"dato del caso senza riscontro: {', '.join(missing[:3])}"
         elif origin == Origin.LEGAL_AUTHORITY:
-            quoted = literal_quotes(clean)
+            # The lawyer's own words quoted beside an article ("la tesi «…» non trova riscontro nell'art. 43") are
+            # theirs, not a quotation of the article.
+            quoted = [q for q in literal_quotes(clean) if not quote_found(q, said)]
             if quoted and any(not quote_found(q, claim_legal.text) for q in quoted):
                 problem = "citazione testuale non trovata nella norma indicata"
             else:
-                missing = _values_missing(_QUOTE.sub("", checked_values), case_basis, claim_legal, origin, computed=True)
+                missing = _values_missing(_QUOTE.sub("", checked_values), case_basis, claim_legal, origin, computed=True,
+                                          case_file=case_file)
                 conditional = {show_amount(amount) for start, _, amount in amount_spans(clean)
                                if _CONDITION_VALUE.search(clean[max(0, start - 40):start])}
                 if missing and all(value in conditional for value in missing):

@@ -144,6 +144,10 @@ def test_conceptual_quote_is_not_mistaken_for_a_literal_but_attribution_is_check
     assert literal_quotes('Sostiene la necessità dello «splittamento» delle domande.') == []
     assert literal_quotes('Il documento riporta “splittamento”.') == ['splittamento']
     assert literal_quotes('Il documento reca «pagamento già ricevuto».') == ['pagamento già ricevuto']
+    # A defined term is the atto's own short name, never a quotation to find in the cited page.
+    assert literal_quotes("la signora Laura Rossani (di seguito «la committente») affidava i lavori") == []
+    assert literal_quotes("EDILTERNI S.r.l. (d'ora in avanti, «l'impresa»), il contratto (breviter «il contratto»)") == []
+    assert literal_quotes("di seguito il decreto, che reca «pagamento già ricevuto».") == ['pagamento già ricevuto']
 
 
 def test_reading_lane_hides_actions_and_keeps_its_toolset_stable(tmp_path):

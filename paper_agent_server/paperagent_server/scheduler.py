@@ -16,17 +16,9 @@ from contextlib import aclosing, asynccontextmanager
 from typing import Any
 
 from . import protocol
+from .analysis import STRUCTURED_SAMPLING
 from .config import Settings
-from .llm import (
-    STEP_MARGIN_TOKENS,
-    STRUCTURED_SAMPLING,
-    Completion,
-    LlmClient,
-    LlmError,
-    ToolArgs,
-    ToolStart,
-    structured_tokens,
-)
+from .llm import STEP_MARGIN_TOKENS, Completion, LlmClient, LlmError, ToolArgs, ToolStart, structured_tokens
 from .protocol import Step
 from .runstate import RunMetrics, RunState
 from .tools import LLM_TOOLS, READ_LLM_TOOLS

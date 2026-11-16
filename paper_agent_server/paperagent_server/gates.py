@@ -248,9 +248,10 @@ async def _playbook(c: GateCall) -> str | None:
 
 
 async def _facts(c: GateCall) -> str | None:
-    return review_call(c.plan.prompt, c.plan.document, c.state.calls, c.name, c.args, c.plan.today,
-                       c.plan.case_evidence if c.plan.precedents else c.plan.evidence,
-                       read_in_sources(c.plan, c.state))
+    # In a thread: a value the passages do not hold is looked up in the whole case file, read on first need.
+    return await asyncio.to_thread(review_call, c.plan.prompt, c.plan.document, c.state.calls, c.name, c.args,
+                                   c.plan.today, c.plan.case_facts, read_in_sources(c.plan, c.state),
+                                   c.state.case_file, c.state.unfounded)
 
 
 async def _deadline(c: GateCall) -> str | None:
@@ -330,7 +331,10 @@ def _reviews(plan: Plan) -> int:
 
 
 async def _grammar(c: GateCall) -> str | None:
-    if (c.name not in WRITES_TEXT and c.name != "export_pdf") or c.document_review is None or not c.document_review.url:
+    # Only the export is held to the language review: a draft keeps what this engine flags (it flags valid legal
+    # language too) and the app shows the findings before export. Reviewing every write bought nothing but latency,
+    # and an engine that did not answer refused edits the review would not have judged (step_limit, 2026-11-12).
+    if c.name != "export_pdf" or c.document_review is None or not c.document_review.url:
         return None
     applied = c.state.calls + [Call(p.name, p.args or {}, {"ok": True}) for p in c.parsed if p.refusal is None]
     candidate = critique.apply(c.plan.document, applied + [Call(c.name, c.args, {"ok": True})])
@@ -340,9 +344,7 @@ async def _grammar(c: GateCall) -> str | None:
         report = await c.document_review.review(candidate)
     except ReviewUnavailable as e:
         return refusal(str(e))
-    # Keep the editable draft: this engine demonstrably flags valid legal language too.
-    # The app displays the revision's findings and requires correction/explicit review before export.
-    problems = [i for i in report["issues"] if i["blocking"]] if c.name == "export_pdf" else []
+    problems = [i for i in report["issues"] if i["blocking"]]
     if problems:
         details = "; ".join(f"pagina {i['page']}, «{i['text']}»: {i['message']}" for i in problems[:8])
         return refusal("Prima dell'esportazione rivedi questi rilievi linguistici nel testo dell'atto: " + details

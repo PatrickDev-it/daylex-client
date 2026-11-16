@@ -29,6 +29,6 @@ A mano, sull'host GPU, con un llama-server attivo per il bias di lingua:
 
 ```
 python -m paperagent_server.legal.build --raw RAW_DIR --out RAW_DIR/legal.sqlite --download
-python -m paperagent_server.language_bias --gguf MODEL.gguf --db RAW_DIR/legal.sqlite --out RAW_DIR/lang_bias.json
+python -m paperagent_server.language --gguf MODEL.gguf --db RAW_DIR/legal.sqlite --out RAW_DIR/lang_bias.json
 sudo LEGAL_BUILD=RAW_DIR bash deploy/install.sh
 ```

@@ -69,3 +69,13 @@ def test_production_review_preserves_the_bound_page_identity():
     assert results[0].source_ids == (source.source_id,)
     assert source.record()["original_sha256"] == "a" * 64
     assert all(e.scope == "case-a" for e in read_in_sources(plan, state).items)
+
+
+def test_the_day_the_server_gives_is_not_an_invented_date():
+    plan = Plan(session_id="s", history=[], messages=[], prompt_tokens=0, trimmed=[], prompt="Siamo nel termine?",
+                today="15/11/2026")
+    store = SimpleNamespace(cited_pages=lambda session, text: [])
+    said = ("Il deposito entro il 15 novembre 2026 è sicuro. Il deposito entro il 2 dicembre 2026 è sicuro.")
+    results = asyncio.run(review_claims(said, plan, RunState(messages=[]), store, None))
+    problems = " ".join(r.reason for r in results)
+    assert "15/11/2026" not in problems and "02/12/2026" in problems
