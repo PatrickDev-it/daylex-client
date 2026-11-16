@@ -21,5 +21,11 @@ while read -r entry; do
 done < <(systemctl show paperagent-api --property=EnvironmentFiles --value)
 set +a
 
+# The code the API runs, from the unit's own WorkingDirectory: rollout-api.sh replaces only the source there, so the
+# copy install.sh put in the venv lags behind it (on 2026-11-16 it had no backup module at all).
+api_dir=$(systemctl show paperagent-api --property=WorkingDirectory --value)
+[[ -n "$api_dir" ]] || { echo "paperagent-api has no WorkingDirectory" >&2; exit 1; }
+cd "$api_dir"
+
 # The host is shared: the lowest CPU and disk priority, whoever started it.
 exec nice -n 19 ionice -c3 /opt/paperagent/api/venv/bin/python -m paperagent_server.backup "$@"

@@ -197,7 +197,11 @@ def test_the_backup_is_wired_into_the_install() -> None:
     assert "enable --quiet --now paperagent-backup.timer" in install
     assert '"${here}/backup.sh" /opt/paperagent/bin/backup' in install
     # The host's API unit and deploy/'s differ in the file that holds OPERATIONS_DB: the backup reads the unit's own list.
-    assert "systemctl show paperagent-api --property=EnvironmentFiles" in (DEPLOY / "backup.sh").read_text(encoding="utf-8")
+    script = (DEPLOY / "backup.sh").read_text(encoding="utf-8")
+    assert "systemctl show paperagent-api --property=EnvironmentFiles" in script
+    # And runs the source the API runs: python -m from the unit's WorkingDirectory, never the venv's stale install.
+    assert "systemctl show paperagent-api --property=WorkingDirectory" in script
+    assert script.index('cd "$api_dir"') < script.index("-m paperagent_server.backup")
     assert "Persistent=true" in (DEPLOY / "paperagent-backup.timer").read_text(encoding="utf-8")
     unit = (DEPLOY / "paperagent-backup.service").read_text(encoding="utf-8")
     assert "ExecStart=/opt/paperagent/bin/backup create" in unit
