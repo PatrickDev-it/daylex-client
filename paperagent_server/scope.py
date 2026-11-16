@@ -173,7 +173,7 @@ class IntentGate:
     async def assess(self, request: dict[str, Any], pages: list[tuple] = (), total_pages: int | None = None,
                      *, metrics: Any = None) -> IntentDecision:
         from .llm import LlmError
-        from .runstate import RunMetrics
+        from .runstate import Phase, RunMetrics
 
         try:
             async with asyncio.timeout(25):
@@ -181,7 +181,7 @@ class IntentGate:
                     [{"role": "system", "content": self.system},
                      {"role": "user", "content": intent_message(request, pages, total_pages)}],
                     INTENT_SCHEMA, INTENT_MAX_TOKENS, metrics if metrics is not None else RunMetrics(),
-                    sampling={"temperature": 0, "top_p": 1},
+                    sampling={"temperature": 0, "top_p": 1}, phase=Phase.INTAKE,
                 )) as events:
                     async for event in events:
                         if event.get("type") != "json":

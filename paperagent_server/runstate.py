@@ -29,6 +29,28 @@ if TYPE_CHECKING:
 CONSULT_MIN = 1500
 
 
+class Phase(StrEnum):
+    """What one call to the model is for, as the run log's `calls` names it. Every generation passes the scheduler
+    with one (Scheduler.generate, structured, gather, first_structured): the one list of what a run spends on."""
+
+    INTAKE = "intake"  # the intake filter, before admission (scope.IntentGate)
+    LAW_QUERY = "law_query"  # the legal query plan (pipeline.retrieve_law)
+    ANALYSIS = "analysis"  # the case analysis card
+    MATRIX = "matrix"  # a precedent's matrix, one call per part
+    CRITIQUE = "critique"  # a critique turn's checklist, and its verification on the document
+    STEP = "step"  # a step of the tool loop that called tools
+    REPLY = "reply"  # a step of the tool loop that answered without tools
+    PAGE = "page"  # a step after a call cut at the output limit: the document a page at a time
+    REPAIR = "repair"  # a step after a second pass sent the reply back
+    PROVENANCE_REPAIR = "provenance_repair"  # the same, sent back by reply_provenance
+    SUPPORT = "support"  # what the document attributes to a precedent, read on its pages
+    NORMS = "norms"  # the norms card
+    AUDIT = "audit"  # the semantic shadow audit
+    CAPABILITY = "capability"  # the missing-capability check after an unknown tool
+    VOICE = "voice"  # the voice's words (rfc/039), on the main model
+    VOICE_CPU = "voice_cpu"  # the same, on the CPU model
+
+
 class Outcome(StrEnum):
     """How a run ended, as the run log names it."""
 
@@ -56,6 +78,7 @@ class Plan:
     proceeds: bool = False  # a bare order to go ahead on a line the chat holds: written work (intents.proceeds)
     admission: Say | None = None  # stopped before any generation or tools: the voice says why (rfc/039)
     preflight_metrics: dict[str, int | float] = field(default_factory=dict)
+    preflight_calls: tuple[dict[str, Any], ...] = ()  # the intake filter's calls to the model (RunMetrics.calls)
     playbooks: list[Playbook] = field(default_factory=list)
     prompt: str = ""  # the request, and the deadlines the server computed from it: given facts for the checks
     request: str = ""  # the lawyer's words alone, as sent
@@ -216,6 +239,23 @@ def _ms(value: float | None) -> int | None:
     return None if value is None else round(value)
 
 
+# One call's numbers, as `calls` and `phaseTotals` name them: tokens read (of which found in the slot's cache),
+# tokens written, llama-server's milliseconds to read and to write, and the wall time in the slot.
+CALL_NUMBERS = ("promptN", "cachedN", "genN", "promptMs", "genMs", "wallMs")
+
+
+def phase_totals(calls: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
+    """Per phase: how many calls, those cut at the output limit or failed, and the sums of CALL_NUMBERS."""
+    totals: dict[str, dict[str, int]] = {}
+    for call in calls:
+        row = totals.setdefault(call["phase"], {"calls": 0})
+        row["calls"] += 1
+        for key in ("capped", "failed", *CALL_NUMBERS):
+            if call.get(key):
+                row[key] = row.get(key, 0) + int(call[key])
+    return totals
+
+
 @dataclass
 class RunMetrics:
     """Telemetry: numbers, and names from fixed sets. `entry` is the whitelist the run log writes."""
@@ -249,14 +289,32 @@ class RunMetrics:
     cached_tokens: int | None = None
     prompt_ms: float | None = None
     predicted_ms: float | None = None
+    calls: list[dict[str, Any]] = field(default_factory=list)  # one per call to the model, numbers and its Phase
 
-    def account(self, completion: Completion) -> None:
+    def account(self, completion: Completion, phase: Phase, wall_ms: float | None = None) -> None:
         self.prompt_tokens += completion.prompt_tokens
         self.completion_tokens += completion.completion_tokens
+        call: dict[str, Any] = {"phase": Phase.REPLY if phase is Phase.STEP and not completion.tool_calls else phase,
+                                "promptN": completion.prompt_tokens, "genN": completion.completion_tokens,
+                                "capped": completion.finish_reason == "length"}
         if (t := completion.timings) is not None:
             self.cached_tokens = (self.cached_tokens or 0) + t.cached_tokens
             self.prompt_ms = (self.prompt_ms or 0.0) + t.prompt_ms
             self.predicted_ms = (self.predicted_ms or 0.0) + t.predicted_ms
+            call |= {"cachedN": t.cached_tokens, "promptMs": round(t.prompt_ms), "genMs": round(t.predicted_ms)}
+        if wall_ms is not None:
+            call["wallMs"] = round(wall_ms)
+        self.calls.append(call)
+
+    def failed(self, phase: Phase, wall_ms: float) -> None:
+        """A call the model server ended in an error (a tool call that does not parse, a dropped stream): its time
+        is spent all the same, and only the wall clock knows it."""
+        self.calls.append({"phase": phase, "failed": True, "wallMs": round(wall_ms)})
+
+    def capped(self) -> None:
+        """The last call was cut at the output limit, as its error said (a tool call cut mid-arguments)."""
+        if self.calls:
+            self.calls[-1]["capped"] = True
 
     def entry(self, state: RunState) -> dict[str, Any]:
         fields: dict[str, Any] = {
@@ -277,6 +335,7 @@ class RunMetrics:
             "legalRetrieval": self.legal_retrieval,
             "preflight": self.preflight,
             "promptMs": _ms(self.prompt_ms), "predictedMs": _ms(self.predicted_ms),
+            "calls": self.calls, "phaseTotals": phase_totals(self.calls),
         }
         # What did not happen in this run stays out of its line; a zero is a measure and stays in.
         return {k: v for k, v in fields.items() if v is not None and v is not False and v != [] and v != {}}

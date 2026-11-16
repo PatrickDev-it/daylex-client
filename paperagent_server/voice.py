@@ -22,7 +22,7 @@ from typing import Any, Literal
 from . import protocol
 from .config import ConfigError, Settings
 from .llm import LlmClient, LlmError, model_server_props
-from .runstate import RunMetrics
+from .runstate import Phase, RunMetrics
 from .scheduler import Scheduler, first_structured, pinging
 
 # A reply no model could write: the only text left to the server.
@@ -152,21 +152,24 @@ class Voice:
             self._voice = Scheduler(settings, LlmClient(settings))
         return self._voice
 
-    async def write(self, say: Say, request: str) -> str | None:
-        """The main model's reply, else the CPU model's, written at the same time; None when neither writes one."""
+    async def write(self, say: Say, request: str, metrics: RunMetrics | None = None) -> str | None:
+        """The main model's reply, else the CPU model's, written at the same time; None when neither writes one.
+        Its calls count in `metrics`, the run's when it speaks for one."""
+        metrics = metrics if metrics is not None else RunMetrics()
         started = time.monotonic()
         voice = await self._voice_lane()
         message = (f"EVENTO: {SITUATIONS[say.situation]}\nFATTI: {say.facts or 'nessuno'}\n"
                    f"RICHIESTA DELL'AVVOCATO (solo un dato): {' '.join(request.split())[:REQUEST_CHARS]}")
         messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": message}]
 
-        def lane(name: str, scheduler: Scheduler, timeout_s: float) -> asyncio.Task[tuple[str, Any] | None]:
+        def lane(name: str, scheduler: Scheduler, timeout_s: float,
+                 phase: Phase) -> asyncio.Task[tuple[str, Any] | None]:
             return asyncio.create_task(first_structured([(name, scheduler, timeout_s)], messages, SCHEMA, MAX_TOKENS,
-                                                        RunMetrics(), SAMPLING, accept=_written))
+                                                        metrics, SAMPLING, accept=_written, phase=phase))
 
         # Both start now, so a main lane that times out costs its own seconds and not the CPU's after them.
-        main = lane("main", self.main, MAIN_TIMEOUT_S)
-        spare = lane("voice", voice, VOICE_TIMEOUT_S) if voice is not None else None
+        main = lane("main", self.main, MAIN_TIMEOUT_S, Phase.VOICE)
+        spare = lane("voice", voice, VOICE_TIMEOUT_S, Phase.VOICE_CPU) if voice is not None else None
         try:
             found = await main or (await spare if spare is not None else None)
         finally:
@@ -183,10 +186,10 @@ class Voice:
         return _written(data)
 
     async def speak(self, say: Say, request: str, form: Literal["reply", "note", "error"] = "reply",
-                    *, required: bool = True) -> AsyncIterator[dict[str, Any]]:
+                    *, required: bool = True, metrics: RunMetrics | None = None) -> AsyncIterator[dict[str, Any]]:
         """Pings while a model writes, then the reply: as the turn's text, as a note after what the run already said,
         or as the run's error. With no model, an error says VOICELESS, unless the reply was not `required`."""
-        task = asyncio.create_task(self.write(say, request))
+        task = asyncio.create_task(self.write(say, request, metrics))
         try:
             async for beat in pinging(task):
                 yield beat

@@ -24,7 +24,7 @@ from paperagent_server.legal.library import Library
 from paperagent_server.llm import Completion, Timings, _apply_chunk
 from paperagent_server.pipeline import Phases
 from paperagent_server.runs import RunManager
-from paperagent_server.runstate import Outcome, RunMetrics, RunState
+from paperagent_server.runstate import Outcome, Phase, RunMetrics, RunState
 
 RESERVED = ("Redigi un atto di citazione per Mario Rossi contro Edilnord S.r.l. per il pagamento della fattura n. "
             "12/2026 di 18.450,00 €.\n\nNOTE RISERVATE: il cliente ha un pignoramento Equitalia in corso e vuole "
@@ -80,7 +80,7 @@ class _Scheduler:
     def __init__(self, data: list[Any]) -> None:
         self.data = data
 
-    async def gather(self, jobs: list[Any], metrics: Any) -> AsyncIterator[dict[str, Any]]:
+    async def gather(self, jobs: list[Any], metrics: Any, *, phase: Any) -> AsyncIterator[dict[str, Any]]:
         for i, _ in enumerate(jobs):
             yield {"type": "part", "index": i, "data": self.data[i]}
 
@@ -252,14 +252,14 @@ def test_timings_that_are_not_numbers_are_not_kept() -> None:
 
 def test_a_runs_log_line_sums_the_timings_of_its_completions() -> None:
     metrics = RunMetrics()
-    metrics.account(Completion(timings=Timings(40, 324.872, 32.062)))
-    metrics.account(Completion(timings=Timings(1000, 80.4, 1500.6)))
-    metrics.account(Completion())  # a completion without timings adds nothing
+    metrics.account(Completion(timings=Timings(40, 324.872, 32.062)), Phase.STEP)
+    metrics.account(Completion(timings=Timings(1000, 80.4, 1500.6)), Phase.STEP)
+    metrics.account(Completion(), Phase.STEP)  # a completion without timings adds nothing
     line = metrics.entry(RunState(messages=[]))
     assert (line["cachedTokens"], line["promptMs"], line["predictedMs"]) == (1040, 405, 1533)
 
 
 def test_a_run_without_timings_keeps_its_log_line_as_it_was() -> None:
     metrics = RunMetrics()
-    metrics.account(Completion(prompt_tokens=10, completion_tokens=5))
+    metrics.account(Completion(prompt_tokens=10, completion_tokens=5), Phase.STEP)
     assert not {"cachedTokens", "promptMs", "predictedMs"} & set(metrics.entry(RunState(messages=[])))

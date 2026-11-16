@@ -28,7 +28,7 @@ from .legal.temporal import requested_date
 from .llm import LlmError
 from .protocol import Component, Step
 from .provenance import consultation_evidence
-from .runstate import Run
+from .runstate import Phase, Run
 from .scheduler import Scheduler
 from .voice import Say, Situation, Voice
 
@@ -71,7 +71,8 @@ class Phases:
         self.store = store
 
     async def _json(self, run: Run, messages: list[dict[str, Any]], schema: dict[str, Any], max_tokens: int,
-                    into: dict[str, Any], shown: dict[str, Any] | None = None) -> AsyncIterator[dict[str, Any]]:
+                    into: dict[str, Any], shown: dict[str, Any] | None = None, *,
+                    phase: Phase) -> AsyncIterator[dict[str, Any]]:
         """One structured generation: `shown`, a status, again with the words written so far while it runs; its
         events; and its JSON put in `into`."""
         progress = None
@@ -79,7 +80,7 @@ class Phases:
             yield shown
             progress = (Step(shown["kind"]), shown["label"])
         async with aclosing(self.scheduler.structured(messages, schema, max_tokens, run.metrics,
-                                                      progress=progress)) as events:
+                                                      progress=progress, phase=phase)) as events:
             async for event in events:
                 if event["type"] == "json":
                     into.update(event["data"])
@@ -102,7 +103,7 @@ class Phases:
             yield protocol.status(Step.CONSULT_SOURCES, "Cerco i riferimenti normativi pertinenti")
             data = {}
             async with aclosing(self.scheduler.structured(messages, query_plan.SCHEMA, query_plan.MAX_TOKENS,
-                    run.metrics, sampling=query_plan.SAMPLING)) as events:
+                    run.metrics, sampling=query_plan.SAMPLING, phase=Phase.LAW_QUERY)) as events:
                 async for event in events:
                     if event.get('type') == 'json':
                         data.update(event['data'])
@@ -149,7 +150,7 @@ class Phases:
                                     if total else "Analizzo i collegamenti tra i fatti e le norme")
             data: dict[str, Any] = {}
             async with aclosing(self._json(run, messages, analysis.analysis_schema(), analysis.ANALYSIS_MAX_TOKENS,
-                                           data, shown)) as events:
+                                           data, shown, phase=Phase.ANALYSIS)) as events:
                 async for event in events:
                     yield event
             yield protocol.status(Step.ANALYSIS_VERIFY, "Verifico ogni collegamento sugli atti")
@@ -170,7 +171,7 @@ class Phases:
             return
         if self.voice is not None:
             # The card is the answer: without a model to write it, it comes alone.
-            async with aclosing(self.voice.speak(Say(Situation.ANALYSIS, facts), plan.request,
+            async with aclosing(self.voice.speak(Say(Situation.ANALYSIS, facts), plan.request, metrics=run.metrics,
                                                  required=False)) as events:
                 async for event in events:
                     yield event
@@ -186,7 +187,8 @@ class Phases:
             data: dict[str, Any] = {}
             async with aclosing(self._json(run, critique.checklist_messages(plan.critique, plan.document),
                                            critique.checklist_schema(), critique.CHECKLIST_MAX_TOKENS, data,
-                                           protocol.status(Step.CHECKLIST, "Elenco i punti della critica"))) as events:
+                                           protocol.status(Step.CHECKLIST, "Elenco i punti della critica"),
+                                           phase=Phase.CRITIQUE)) as events:
                 async for event in events:
                     yield event
             state.checklist = critique.checklist(data, plan.document)
@@ -286,7 +288,7 @@ class Phases:
                                   "di merito, cronologia, importi")
             found: list[dict[str, Any]] = []
             failed = False
-            async with aclosing(self.scheduler.gather(jobs, run.metrics)) as events:
+            async with aclosing(self.scheduler.gather(jobs, run.metrics, phase=Phase.MATRIX)) as events:
                 async for event in events:
                     if event["type"] != "part":
                         yield event
@@ -344,7 +346,7 @@ class Phases:
                 try:
                     async with aclosing(self._json(run, support.messages(label, found, chosen, final, secs),
                                                    support.schema(len(found)), support.SUPPORT_MAX_TOKENS,
-                                                   data)) as events:
+                                                   data, phase=Phase.SUPPORT)) as events:
                         async for event in events:
                             yield event
                 except _CALL_FAILURES:
@@ -366,7 +368,7 @@ class Phases:
         try:
             async with aclosing(self._json(run, critique.verify_messages(state.checklist, final),
                                            critique.verify_schema(len(state.checklist)), critique.VERIFY_MAX_TOKENS,
-                                           data)) as events:
+                                           data, phase=Phase.CRITIQUE)) as events:
                 async for event in events:
                     yield event
         except _CALL_FAILURES:
@@ -416,7 +418,7 @@ class Phases:
             for attempt in range(2):
                 data = {}
                 async with aclosing(self._json(run, messages, schema, analysis.NORMS_MAX_TOKENS, data,
-                                               shown)) as events:
+                                               shown, phase=Phase.NORMS)) as events:
                     async for event in events:
                         yield event
                 # A term said kept that the days contradict: one rewrite; a second miss shows as a warning.

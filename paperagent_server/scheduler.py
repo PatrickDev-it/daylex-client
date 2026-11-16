@@ -20,7 +20,7 @@ from .analysis import STRUCTURED_SAMPLING
 from .config import Settings
 from .llm import STEP_MARGIN_TOKENS, Completion, LlmClient, LlmError, ToolArgs, ToolStart, structured_tokens
 from .protocol import Step
-from .runstate import RunMetrics, RunState
+from .runstate import Phase, RunMetrics, RunState
 from .tools import LLM_TOOLS, READ_LLM_TOOLS
 
 HEARTBEAT_S = 15.0
@@ -155,9 +155,9 @@ class Scheduler:
             self._slots.release()
 
     async def generate(self, messages: list[dict[str, Any]], state: RunState, metrics: RunMetrics,
-                       max_tokens: int | None = None) -> AsyncIterator[Any]:
+                       max_tokens: int | None = None, *, phase: Phase) -> AsyncIterator[Any]:
         """One step of the tool loop: statuses and text as they come, then the Completion. `max_tokens` is what
-        the slot has left for the step (admission.fit), the whole reserve when None."""
+        the slot has left for the step (admission.fit), the whole reserve when None; `phase` names it in the log."""
         async for event in self._until_free():
             yield event
         async with self.slot():
@@ -171,10 +171,11 @@ class Scheduler:
             stream = self.llm.stream(messages, tools, max_tokens or self.settings.max_output_tokens, sampling,
                                      tool_choice=choice)
             started = 0
+            clock = time.monotonic()
             try:
                 async for item in stream:
                     if isinstance(item, Completion):
-                        metrics.account(item)
+                        metrics.account(item, phase, (time.monotonic() - clock) * 1000)
                         yield item
                     elif isinstance(item, ToolStart):
                         started += 1
@@ -188,12 +189,15 @@ class Scheduler:
                             yield shown
                     else:
                         yield protocol.text(item)
+            except Exception:
+                metrics.failed(phase, (time.monotonic() - clock) * 1000)
+                raise
             finally:
                 await stream.aclose()
 
     async def structured(self, messages: list[dict[str, Any]], schema: dict[str, Any], max_tokens: int,
                          metrics: RunMetrics, sampling: dict[str, Any] | None = None,
-                         progress: tuple[Step, str] | None = None) -> AsyncIterator[dict[str, Any]]:
+                         progress: tuple[Step, str] | None = None, *, phase: Phase) -> AsyncIterator[dict[str, Any]]:
         """One schema-constrained generation in a model slot: pings while it writes - or, with `progress`, that
         status with about how many words are written so far - then {"type": "json", ...}.
         Raises LlmError when the output is cut or does not parse."""
@@ -203,7 +207,7 @@ class Scheduler:
             yield event
         async with self.slot():
             completion = Completion()
-            beat = time.monotonic()
+            beat = clock = time.monotonic()
             written: list[str] = []
             stream = self.llm.stream(messages, [], max_tokens, sampling or STRUCTURED_SAMPLING, schema)
             try:
@@ -218,9 +222,12 @@ class Scheduler:
                         words = len("".join(written).split())
                         yield (protocol.status(progress[0], progress[1], words_so_far(words))
                                if progress is not None and words else protocol.PING)
+            except Exception:
+                metrics.failed(phase, (time.monotonic() - clock) * 1000)
+                raise
             finally:
                 await stream.aclose()
-            metrics.account(completion)
+            metrics.account(completion, phase, (time.monotonic() - clock) * 1000)
         if completion.finish_reason == "length":
             raise LlmError("structured output cut at the length limit")
         try:
@@ -228,11 +235,11 @@ class Scheduler:
         except json.JSONDecodeError as e:
             raise LlmError(f"structured output is not JSON: {e}") from e
 
-    async def gather(self, jobs: list[Job], metrics: RunMetrics) -> AsyncIterator[dict[str, Any]]:
+    async def gather(self, jobs: list[Job], metrics: RunMetrics, *, phase: Phase) -> AsyncIterator[dict[str, Any]]:
         """Several structured generations at once, one model slot each: pings while they run and, as each ends,
         {"type": "part", "index": i, "data": its JSON or None when it failed}."""
         async def one(messages: list[dict[str, Any]], schema: dict[str, Any], tokens: int) -> Any:
-            async with aclosing(self.structured(messages, schema, tokens, metrics)) as events:
+            async with aclosing(self.structured(messages, schema, tokens, metrics, phase=phase)) as events:
                 async for event in events:
                     if event["type"] == "json":
                         return event["data"]
@@ -272,13 +279,15 @@ def background(events: AsyncIterator[dict[str, Any]]) -> asyncio.Task[list[dict[
 async def first_structured(lanes: list[tuple[str, Scheduler, float]], messages: list[dict[str, Any]],
                            schema: dict[str, Any], max_tokens: int, metrics: RunMetrics,
                            sampling: dict[str, Any] | None = None,
-                           accept: Callable[[Any], Any] = lambda data: True) -> tuple[str, Any] | None:
+                           accept: Callable[[Any], Any] = lambda data: True, *,
+                           phase: Phase) -> tuple[str, Any] | None:
     """The JSON of the first lane, in order, that writes one `accept` takes within the lane's seconds, with that
     lane's name; None when none does. A lane that fails is logged, never passed over silently (rfc/019)."""
     for name, scheduler, timeout_s in lanes:
         try:
             async with asyncio.timeout(timeout_s):
-                async with aclosing(scheduler.structured(messages, schema, max_tokens, metrics, sampling)) as events:
+                async with aclosing(scheduler.structured(messages, schema, max_tokens, metrics, sampling,
+                                                         phase=phase)) as events:
                     async for event in events:
                         if event.get("type") == "json":
                             if accept(event["data"]):

@@ -518,7 +518,8 @@ def test_a_structured_generation_says_how_much_it_has_written(tmp_path: Path,
 
     async def go() -> list[dict[str, Any]]:
         return [e async for e in engine.structured([{"role": "system", "content": "s"}], {"type": "object"}, 100,
-                                                    runs.RunMetrics(), progress=(runs.Step.NORMS, "Spiego le norme usate"))]
+                                                    runs.RunMetrics(), progress=(runs.Step.NORMS, "Spiego le norme usate"),
+                                                    phase=runs.Phase.NORMS)]
 
     events = asyncio.run(go())
     assert events[-2] == {"type": "status", "kind": "norms", "label": "Spiego le norme usate",

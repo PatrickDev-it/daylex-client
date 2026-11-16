@@ -47,7 +47,7 @@ from .provenance import CaseFile
 from .references import verified_source_links
 from .repair import replace_candidate, shown_note
 from .rules import system_note
-from .runstate import Outcome, Plan, Run, RunMetrics, RunState, Session
+from .runstate import Outcome, Phase, Plan, Run, RunMetrics, RunState, Session
 from .scheduler import HEARTBEAT_S, TOOL_CALL_ERROR, Scheduler, drafting, is_flood, pinging
 from .scope import IntentGate
 from .tools import LLM_TOOLS, READ_LLM_TOOLS, capability_catalog
@@ -145,6 +145,7 @@ class RunManager:
 
     async def prepare(self, request: dict[str, Any]) -> Plan:
         preflight: dict[str, int | float] = {}
+        calls: tuple[dict[str, Any], ...] = ()
         resolution = None
         if self.settings.intent_gate_mode != "off":
             pages, total = await asyncio.to_thread(self.store.page_samples, request["sessionId"]) \
@@ -158,10 +159,11 @@ class RunManager:
             logging.getLogger(__name__).info("intent mode=%s purpose=%s capability=%s elapsed_ms=%d",
                 self.settings.intent_gate_mode, decision.purpose, decision.capability,
                 round((time.monotonic() - started) * 1000))
+            calls = tuple(intent_metrics.calls)
             if decision.say is not None and self.settings.intent_gate_mode == "enforce":
                 return Plan(session_id=request["sessionId"], history=[], messages=[], prompt_tokens=0,
                             trimmed=[], admission=decision.say, request=str(request.get("prompt") or ""),
-                            preflight_metrics=preflight)
+                            preflight_metrics=preflight, preflight_calls=calls)
             # The request as the conversation makes it read (rfc/043); counts only, never its words.
             resolution = decision.resolution
             preflight["resolved"] = int(resolution is not None)
@@ -171,7 +173,7 @@ class RunManager:
         preflight["admissionMs"] = round((time.monotonic() - started) * 1000)
         go_ahead = proceeds(str(request.get("prompt") or ""), list(request.get("history") or []))
         preflight["proceedRule"] = int(go_ahead)  # a count, never the words
-        return replace(plan, preflight_metrics=preflight, proceeds=go_ahead)
+        return replace(plan, preflight_metrics=preflight, preflight_calls=calls, proceeds=go_ahead)
 
     # -- the case file -------------------------------------------------------------
 
@@ -268,7 +270,8 @@ class RunManager:
             previous.release()
         if plan.admission is not None:
             self._sessions.pop(plan.session_id, None)
-            admission = Run(plan, RunState(messages=[]), RunMetrics(preflight=dict(plan.preflight_metrics)),
+            admission = Run(plan, RunState(messages=[]), RunMetrics(preflight=dict(plan.preflight_metrics),
+                                                                   calls=list(plan.preflight_calls)),
                             Session(uuid.uuid4().hex[:12]))
             admission.state.outcome = Outcome.ADMISSION
             self._log(admission, time.monotonic())
@@ -279,7 +282,8 @@ class RunManager:
         session = Session(uuid.uuid4().hex[:12])
         self._sessions[plan.session_id] = session
         metrics = RunMetrics(trimmed=list(plan.trimmed), degraded=list(plan.degraded),
-                             source_conflicts=plan.source_conflicts, preflight=dict(plan.preflight_metrics))
+                             source_conflicts=plan.source_conflicts, preflight=dict(plan.preflight_metrics),
+                             calls=list(plan.preflight_calls))
         run = Run(plan, RunState.start(plan), metrics, session)
         if plan.doc_names:
             run.state.case_file = CaseFile(self.store.pages, plan.session_id, plan.precedents)
@@ -300,14 +304,15 @@ class RunManager:
         except PreflightError as e:
             # 503: the model did not answer the token count, which is not a full slot.
             run.state.outcome = Outcome.MODEL_ERROR if e.status == 503 else Outcome.CONTEXT_FULL
-            async with aclosing(self.voice.speak(preflight(e.status), plan.request, "error")) as events:
+            async with aclosing(self.voice.speak(preflight(e.status), plan.request, "error",
+                                                 metrics=run.metrics)) as events:
                 async for event in events:
                     yield event
         except (LlmError, OSError) as e:
             run.state.outcome = Outcome.MODEL_ERROR
             logging.getLogger(__name__).warning("agent generation failed (%s)", type(e).__name__)
             say = Say(Situation.MODEL_ERROR, _applied(run.state))
-            async with aclosing(self.voice.speak(say, plan.request, "error")) as events:
+            async with aclosing(self.voice.speak(say, plan.request, "error", metrics=run.metrics)) as events:
                 async for event in events:
                     yield event
         finally:
@@ -359,6 +364,7 @@ class RunManager:
             state.consult_closed = True
             state.put_in_request(CONSULT_CLOSED_NOTE, state.messages[-1]["content"])
         apart = False  # the next step is a new turn after tool calls, not a text going on from the one shown
+        phase = Phase.STEP  # what the next step is for, in the run log: a repair after a reply sent back
         for step in range(1, self.settings.max_steps + 1):
             run.metrics.steps = step
             output = self.settings.max_output_tokens
@@ -379,7 +385,8 @@ class RunManager:
             last_heartbeat = time.monotonic()
             draft = Draft(plan.doc_names, plan.source_ids, self._streams(run), "".join(state.reply), apart)
             try:
-                async with aclosing(self.scheduler.generate(state.messages, state, run.metrics, output)) as events:
+                async with aclosing(self.scheduler.generate(state.messages, state, run.metrics, output,
+                                                            phase=Phase.PAGE if state.split else phase)) as events:
                     async for event in events:
                         if isinstance(event, Completion):
                             completion = event
@@ -421,6 +428,8 @@ class RunManager:
                 if TOOL_CALL_ERROR not in message:
                     raise
                 truncated = _TRUNCATED.search(message) is not None
+                if truncated:
+                    run.metrics.capped()
                 apart = apart and not draft.shown
                 if state.resampled >= MAX_RESAMPLES + int(truncated):
                     if not writes(state.calls):
@@ -475,7 +484,7 @@ class RunManager:
                             return
                         state.outcome = Outcome.STUCK
                         async with aclosing(self.voice.speak(Say(Situation.UNVERIFIED_REFERENCES), plan.request,
-                                                             "error")) as events:
+                                                             "error", metrics=run.metrics)) as events:
                             async for event in events:
                                 yield event
                         return
@@ -484,6 +493,7 @@ class RunManager:
                         state.norms_job = None
                     replace_candidate(state.messages, plan, completion.text, again.note, "".join(state.reply))
                     apart = apart and not draft.shown
+                    phase = again.phase
                     yield again.status
                     continue
                 if completion.text:
@@ -499,6 +509,7 @@ class RunManager:
             if draft.shown:
                 run.metrics.narration_shown = (run.metrics.narration_shown or 0) + 1
             apart = bool(state.reply)
+            phase = Phase.STEP
             closed, asked = state.consult_closed, state.refused[Kind.SEARCH_LIMIT]
             async with aclosing(self.dispatcher.run_tools(run, completion)) as events:
                 async for event in events:
@@ -614,7 +625,7 @@ class RunManager:
             # After the reply or an edit the word is a note; alone it is the reply, and must be said.
             said = bool(run.state.reply or writes(run.state.calls))
             async with aclosing(self.voice.speak(say, run.plan.request, "note" if said else "reply",
-                                                 required=not said)) as events:
+                                                 required=not said, metrics=run.metrics)) as events:
                 async for event in events:
                     yield event
         if report:

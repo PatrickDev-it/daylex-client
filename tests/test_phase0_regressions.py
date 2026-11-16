@@ -25,7 +25,7 @@ from paperagent_server.llm import Completion
 from paperagent_server.pipeline import Phases
 from paperagent_server.provenance import consultation_evidence
 from paperagent_server.runs import RunManager
-from paperagent_server.runstate import Plan, Run, RunMetrics, RunState, Session
+from paperagent_server.runstate import Phase, Plan, Run, RunMetrics, RunState, Session
 
 
 def plan(prompt='Esamina il caso'):
@@ -70,7 +70,7 @@ async def cache_query():
         def save_note(self, session, key, value): cache[key] = value
     class Scheduler:
         settings = SimpleNamespace(model="test", llm_build="test")
-        async def gather(self, jobs, metrics):
+        async def gather(self, jobs, metrics, *, phase):
             generated.extend(jobs)
             for i, _ in enumerate(jobs):
                 yield {'type': 'part', 'index': i, 'data': {'questione': [
@@ -222,10 +222,10 @@ def test_structured_budget_stops_generation_for_an_oversized_schema(tmp_path):
     async def go():
         with pytest.raises(LlmError, match='budget'):
             _ = [e async for e in engine.structured([{'role': 'system', 'content': 's'}],
-                 {'description': 'x' * 60000}, 100, RunMetrics())]
+                 {'description': 'x' * 60000}, 100, RunMetrics(), phase=Phase.ANALYSIS)]
         assert model.requests == []
         events = [e async for e in engine.structured([{'role': 'system', 'content': 's'}],
-                  {'type': 'object'}, 100, RunMetrics())]
+                  {'type': 'object'}, 100, RunMetrics(), phase=Phase.ANALYSIS)]
         assert events[-1] == {'type': 'json', 'data': {}}
     asyncio.run(go())
 

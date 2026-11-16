@@ -28,7 +28,7 @@ from .protocol import Step
 from .provenance import problems_note
 from .references import meta_source_note
 from .rules import system_note
-from .runstate import Plan, Run, RunMetrics, RunState, read_in_sources
+from .runstate import Phase, Plan, Run, RunMetrics, RunState, read_in_sources
 from .scheduler import background
 from .semantic_audit import observe
 from .source_review import review_claims
@@ -68,6 +68,7 @@ class FollowUp:
     status: dict[str, Any]
     gap: bool = True  # a blank line before the next reply
     exhausted: bool = False  # never publish a candidate that still violates a hard invariant
+    phase: Phase = Phase.REPAIR  # what the step it asks for is, in the run log
 
 
 Check = Callable[[Phases, Run, Completion], AsyncIterator[dict[str, Any] | FollowUp]]
@@ -240,6 +241,8 @@ POST_REPLY_HOOKS: list[Hook] = [
 
 
 INVARIANTS = frozenset({"reply_money", "reply_provenance"})
+# The repairs the run log names apart: the provenance repair rewrites the whole reply (C3 measures it).
+REPAIR_PHASES = {"reply_provenance": Phase.PROVENANCE_REPAIR}
 # The passes that ask a model: never run on a reply still being written.
 _ASK_A_MODEL = frozenset({"critique", "precedent_claims", "semantic_shadow"})
 # The passes that judge a reply by the calls it did not make: never on a reply still being written, whose calls may
@@ -296,7 +299,7 @@ async def follow_up(phases: Phases, run: Run, completion: Completion) -> AsyncIt
                 return
             run.state.followed_up.add(event.hook)
             run.state.repair_attempts[event.hook] += 1
-            yield event.follow_up
+            yield replace(event.follow_up, phase=REPAIR_PHASES.get(event.hook, Phase.REPAIR))
             return
 
 
