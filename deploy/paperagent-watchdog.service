@@ -5,7 +5,10 @@ Description=PaperAgent watchdog (one round of checks, the state read by the admi
 
 [Service]
 Type=oneshot
-DynamicUser=yes
+# A fixed system user (install.sh creates it), never DynamicUser: dbus-daemon cannot resolve a dynamic user, so
+# `systemctl is-active` from one fails ("Transport endpoint is not connected") and every unit reads as unknown.
+User=paperagent-watchdog
+Group=paperagent-watchdog
 EnvironmentFile=/etc/paperagent/common.env
 EnvironmentFile=/etc/paperagent/watchdog.env
 WorkingDirectory=/opt/paperagent/api

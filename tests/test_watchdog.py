@@ -363,4 +363,8 @@ def test_the_watchdog_is_wired_into_the_install_and_asks_for_the_state_it_writes
     state = Path(read_env_file(DEPLOY / "common.env")["WATCHDOG_STATE"])
     assert state.parent == Path("/run") / re.search(r"^RuntimeDirectory=(\S+)$", unit, re.MULTILINE).group(1)
     assert "RuntimeDirectoryMode=0755" in unit and "RuntimeDirectoryPreserve=yes" in unit
+    # systemctl over dbus from a DynamicUser fails on the host, and every unit then reads as unknown: a fixed user.
+    assert not re.search(r"^DynamicUser=", unit, re.MULTILINE)
+    assert re.search(r"^User=paperagent-watchdog$", unit, re.MULTILINE)
+    assert "useradd --system --user-group --no-create-home --shell /usr/sbin/nologin paperagent-watchdog" in install
     assert not {"WATCHDOG_STATE"} & set(read_env_file(DEPLOY / "watchdog.env"))  # written once, in common.env

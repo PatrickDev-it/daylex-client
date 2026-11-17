@@ -155,6 +155,9 @@ sysctl --quiet --load=/etc/sysctl.d/90-paperagent.conf
 echo "== services"
 bash "${here}/install-grammar.sh"
 getent group paperagent-workers >/dev/null || groupadd --system paperagent-workers
+# The watchdog's own user: it asks systemd over dbus, which a DynamicUser cannot (paperagent-watchdog.service).
+getent passwd paperagent-watchdog >/dev/null ||
+    useradd --system --user-group --no-create-home --shell /usr/sbin/nologin paperagent-watchdog
 install -m 0644 "${here}"/paperagent-{tuning,priority,llm,ocr,api,voice,backup,watchdog}.service /etc/systemd/system/
 install -m 0644 "${here}"/paperagent-{backup,watchdog}.timer /etc/systemd/system/
 systemctl daemon-reload
