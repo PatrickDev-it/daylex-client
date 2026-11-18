@@ -140,7 +140,7 @@ def opening(settings: Settings, request: dict[str, Any]) -> tuple[list[dict[str,
     the beginning the intake filter shares with it (rfc/046 B2b)."""
     reading = reading_lane(settings, request["prompt"])
     system = READ_SYSTEM_PROMPT if reading else SYSTEM_PROMPT
-    return [{"role": "system", "content": system}, *kept_history(settings, request)], offered(reading)
+    return [{"role": "system", "content": system}, *kept_history(settings, request)], offered(reading, settings)
 
 
 class Admission:
@@ -174,12 +174,12 @@ class Admission:
         if reading not in self._fixed_tokens:
             # System prompt + tool schemas: identical for every request, counted once.
             fixed = await self._tokens([READ_SYSTEM_PROMPT if reading else SYSTEM_PROMPT,
-                                        json.dumps(offered(reading))])
+                                        json.dumps(offered(reading, self.settings))])
             self._fixed_tokens[reading] = int(fixed * TOOLS_TEMPLATE_FACTOR)
         fixed = self._fixed_tokens[reading]
         if actual != canonical:
             # Custom systems are never substituted by the general drafting prompt.
-            fixed = int(await self._tokens([actual or "", json.dumps(offered(reading))])
+            fixed = int(await self._tokens([actual or "", json.dumps(offered(reading, self.settings))])
                         * TOOLS_TEMPLATE_FACTOR)
         texts = []
         for message in messages[1:] if actual is not None else messages:

@@ -200,7 +200,7 @@ class Scheduler:
             yield protocol.status(Step.THINKING, "Sto elaborando")
             sampling = RESAMPLE_SAMPLING if state.resampled and not state.split else None
             # Stable throughout a run; the reading lane never exposes writes, exports or external sends.
-            tools = offered(state.reading)
+            tools = offered(state.reading, self.settings)
             # The same list even when the model must answer now: a changed one would read the slot again.
             choice = "none" if state.answer_now else None
             stream = self.llm.stream(messages, tools, max_tokens or self.settings.max_output_tokens, sampling,

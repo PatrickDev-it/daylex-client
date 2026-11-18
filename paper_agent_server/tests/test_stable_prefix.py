@@ -159,11 +159,12 @@ def test_the_longer_last_reply_is_said_with_the_request(tmp_path: Path) -> None:
     assert LAST_REPLY_MARKER not in plain
 
 
-def test_every_rfc046_switch_is_in_the_deploy_file_and_off() -> None:
+def test_every_rfc046_switch_is_in_the_deploy_file_on_or_off() -> None:
+    """The deploy file says which switches are released; each must be written, and as on or off only."""
     env = {}
     for line in (Path(__file__).resolve().parents[1] / "deploy" / "api.env").read_text("utf-8").splitlines():
         if "=" in line and not line.startswith("#"):
             key, value = line.split("=", 1)
             env[key] = value
-    assert {key: env.get(key) for key in RFC046_FLAGS} == dict.fromkeys(RFC046_FLAGS, "off")
+    assert {key: env.get(key) in ("on", "off") for key in RFC046_FLAGS} == dict.fromkeys(RFC046_FLAGS, True)
     assert all(hasattr(Settings, field) for field in RFC046_FLAGS.values())

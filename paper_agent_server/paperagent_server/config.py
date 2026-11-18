@@ -33,7 +33,7 @@ RANGES: dict[str, tuple[int, int]] = {
     "HISTORY_BUDGET_CHARS": (1, 10**8), "MAX_BODY_BYTES": (1, 2**40), "FASCICOLO_TTL_DAYS": (1, 36500),
 }
 # rfc/046: what the model reads or writes, changed one switch at a time, each measured on against off before it is
-# released; on or off, off when absent. Key -> Settings field.
+# released; on or off, off when absent. Key -> Settings field. rfc/047's TABLE_FILL is one more, measured the same way.
 RFC046_FLAGS: dict[str, str] = {
     "STABLE_HISTORY": "stable_history",
     "TARGETED_REPAIR": "targeted_repair",
@@ -42,6 +42,7 @@ RFC046_FLAGS: dict[str, str] = {
     "SHORT_ANALYSIS": "short_analysis",
     "INTAKE_SLOT": "intake_slot",
     "INTAKE_PREFIX": "intake_prefix",
+    "TABLE_FILL": "table_fill",
 }
 # The retrieval every search uses (retrieval.py MODES) and the loopback address of the CPU service that dense, rrf and
 # rerank need (paperagent-retrieval, on RETRIEVAL_PORT in common.env). Read here only: from_env refuses to start without
@@ -167,6 +168,7 @@ class Settings:
     short_analysis: bool = False
     intake_slot: bool = False
     intake_prefix: bool = False
+    table_fill: bool = False  # rfc/047: compila_da_tabella offered to the model (tools.py `switch`)
     semantic_audit_mode: str = "off"  # off or shadow; semantic verdicts never block the user path
     intent_gate_mode: str = "off"  # staged rollout: off, shadow, enforce
     reading_workflow: bool = True  # a stable, smaller prompt/toolset for explicit reading requests

@@ -67,7 +67,9 @@ def test_derived_sets_nest() -> None:
     assert tools.EDITS_OPEN == tools.MUTATING - {"create_document"}
     assert tools.INSERTS_BLOCK | tools.REMOVES_BLOCK <= tools.RENUMBERS_BLOCKS
     assert not tools.MUTATING & tools.SERVER_TOOLS
-    assert tools.ATTACHMENT_TOOLS <= tools.SERVER_TOOLS
+    assert tools.ATTACHMENT_TOOLS <= tools.SERVER_TOOLS | tools.SERIES_TOOLS
+    # A series runs on the server as calls of an app tool, recorded as those calls: it never reaches the app as itself.
+    assert not tools.SERIES_TOOLS & (tools.SERVER_TOOLS | tools.MUTATING | {t["name"] for t in tools.APP_TOOLS})
 
 
 # Bug 10: an insert earlier in the same message shifts the block a later update_block names, whatever tool inserted.
