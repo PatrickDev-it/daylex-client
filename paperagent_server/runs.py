@@ -50,7 +50,7 @@ from .rules import system_note
 from .runstate import Outcome, Phase, Plan, Run, RunMetrics, RunState, Session
 from .scheduler import HEARTBEAT_S, TOOL_CALL_ERROR, Scheduler, drafting, is_flood, pinging
 from .scope import IntentGate
-from .tools import LLM_TOOLS, READ_LLM_TOOLS, capability_catalog
+from .tools import capability_catalog, offered
 from .voice import Say, Situation, Voice, preflight
 
 __all__ = ["Plan", "PreflightError", "RunManager"]
@@ -105,7 +105,7 @@ class RunManager:
         self.dispatcher = Dispatcher(settings, library, store)
         self.capability: CapabilityGate | None = None
         self.intent = IntentGate(intent_scheduler or self.scheduler,
-                                 capability_catalog() + "\n" + self.dispatcher.web.description,
+                                 capability_catalog(settings) + "\n" + self.dispatcher.web.description,
                                  full_web=self.dispatcher.web.mode == "brave" and bool(settings.brave_search_api_key))
 
     def status(self) -> dict[str, int]:
@@ -128,7 +128,7 @@ class RunManager:
         intent = self.settings.intent_gate_mode != "off" and not self.settings.intake_prefix
         scheduler = self.intent.scheduler if intent else self.scheduler
         prompt = self.intent.system if intent else READ_SYSTEM_PROMPT if self.settings.reading_workflow else SYSTEM_PROMPT
-        tools = [] if intent else READ_LLM_TOOLS if self.settings.reading_workflow else LLM_TOOLS
+        tools = [] if intent else offered(self.settings.reading_workflow, self.settings)
         deadline = time.monotonic() + timeout_s
         while not await scheduler.llm.healthy():
             if time.monotonic() > deadline:

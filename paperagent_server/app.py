@@ -75,7 +75,7 @@ from .protocol import (
 from .runs import PreflightError, RunManager
 from .scheduler import Scheduler, pinging
 from .scope import is_clearly_unrelated
-from .tools import APP_TOOLS
+from .tools import APP_TOOLS, capability_catalog
 from .voice import VOICELESS, Say, Situation, preflight
 
 log = logging.getLogger(__name__)
@@ -140,7 +140,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                           Store(configured.fascicoli_dir, configured.fascicolo_ttl_days),
                           intent_scheduler=small_scheduler)
         app.state.runs = runs
-        runs.capability = CapabilityGate(runs.scheduler, small_scheduler)
+        runs.capability = CapabilityGate(runs.scheduler, small_scheduler, capability_catalog(configured))
 
         async def warm_up() -> None:
             # In the background: requests are served (cold) while the slots warm up.

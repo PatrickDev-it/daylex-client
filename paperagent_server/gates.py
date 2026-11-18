@@ -33,6 +33,7 @@ from .references import meta_source_note
 from .rules import refusal
 from .runstate import Plan, RunState, read_in_sources
 from .scheduler import MAX_CALLS_PER_STEP
+from .series import Fill
 from .source_review import review_claims
 from .tools import ATTACHMENT_TOOLS, BY_NAME, EDITS_OPEN, READ_TOOLS, SERVER_TOOLS, TOOL_NAMES, WRITES_TEXT
 from .workflow import read_only
@@ -94,6 +95,7 @@ class Parsed:
     args: dict[str, Any] | None
     refusal: Refusal | None
     beyond: list[tuple[int, int]] = field(default_factory=list)  # let through on insistence (rfc/046 D2)
+    fill: Fill | None = None  # a series call let through: the page calls it stands for (rfc/047)
 
 
 @dataclass

@@ -1294,6 +1294,26 @@ class Store:
                 tail = f"\n\n(Il documento ha {d['pages']} pagine: leggi le successive con pagine: \"{last + 1}-{d['pages']}\".)"
             return {"ok": True, "summary": f"{d['name']} - {d['pages']} pagine:\n\n" + "\n\n".join(out) + continuation + tail}
 
+    def tables(self, session: str, ref: str) -> tuple[str, list[list[list[str]]]]:
+        """The name and the tables of one .docx of the case file, read again from the bytes uploaded (rfc/047): no
+        table is stored, so a case file uploaded before needs nothing. LookupError says, to the model, why not."""
+        from .ooxml import tables
+        with self._case(session) as db:
+            if db is None:
+                raise LookupError("Questa conversazione non ha allegati.")
+            docs = self._docs(db)
+            found = _resolve(docs, ref)
+            if len(found) != 1:
+                listing = "; ".join(f"{d['number']}. {d['name']}" for d in docs)
+                what = f"«{ref}» corrisponde a più allegati" if found else f"Allegato «{ref}» non trovato"
+                raise LookupError(f"{what}. Documenti: {listing}.")
+            name = found[0]["name"]
+            row = db.execute("SELECT data FROM uploads WHERE sha = ?", (found[0]["sha"],)).fetchone()
+        try:
+            return name, tables(bytes(row[0]), MAX_DOCX_XML_BYTES) if row else []
+        except (zipfile.BadZipFile, KeyError, ValueError, ElementTree.ParseError):
+            return name, []
+
 
 def _voice(sections: list[outline.Section], pages: dict[int, str], page: int, text: str) -> str:
     """" · who speaks" for a passage of a document with a map of voices, else nothing."""

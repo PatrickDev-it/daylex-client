@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 from contextlib import aclosing
 from typing import Any
 
-from . import protocol
+from . import critique, protocol
 from .checks import Call, fix_call, resent_unfounded, text_of, walk_text
 from .config import Settings
 from .context import compact_tool_result
@@ -42,7 +42,8 @@ from .renumber import renumbered, shift_blocks
 from .rules import refusal
 from .runstate import Plan, Run, RunState, Session, read_in_sources
 from .scheduler import HEARTBEAT_S
-from .tools import ATTACHMENT_TOOLS, SERVER_TOOLS, WRITES_TEXT
+from .series import expand
+from .tools import ATTACHMENT_TOOLS, BY_NAME, SERIES_TOOLS, SERVER_TOOLS, WRITES_TEXT, offers
 from .web_search import WebSearch
 
 MERGED = "Pagina aggiunta al nuovo documento creato con create_document."
@@ -115,6 +116,26 @@ class Dispatcher:
                     state.consulted.extend(found or (Evidence.of(Origin.UNKNOWN, content, scope=plan.session_id),))
                 else:
                     state.consulted.append(Evidence.of(Origin.UNKNOWN, content, scope=plan.session_id))
+            elif p.fill is not None:
+                # A series (rfc/047): its pages reach the app one at a time, each recorded as the call it is; the
+                # model reads the numbers.
+                run.metrics.tools[p.name] += 1
+                done, failed = 0, None
+                for name, args in p.fill.calls:
+                    call_id = f"call_{uuid.uuid4().hex[:10]}"
+                    run.session.pending[call_id] = asyncio.get_running_loop().create_future()
+                    run.metrics.tools[name] += 1
+                    yield protocol.tool_call(call_id, name, args)
+                    result = {}
+                    async for beat in self._waited(run.session, call_id, result):
+                        yield beat
+                    state.calls.append(Call(name, args, result))
+                    if not result.get("ok"):
+                        failed = str(result.get("summary") or "")
+                        break
+                    done += 1
+                state.table_fill = p.fill.counts(done)
+                content = json.dumps(p.fill.summary(done, failed), ensure_ascii=False)
             else:
                 run.metrics.tools[p.name] += 1
                 if p.beyond:
@@ -123,12 +144,8 @@ class Dispatcher:
                                           f"Cambiati anche blocchi che la richiesta non nomina: {places(p.beyond)}.")
                 yield protocol.tool_call(p.call_id, p.name, p.args or {})
                 result: dict[str, Any] = {}
-                async with aclosing(self._wait(run.session, p.call_id)) as beats:
-                    async for beat in beats:
-                        if beat.get("type") == "ping":
-                            yield beat
-                        else:
-                            result = beat
+                async for beat in self._waited(run.session, p.call_id, result):
+                    yield beat
                 result = _annotated(result, p, fixes.get(p.call_id))
                 state.calls.append(Call(p.name, p.args or {}, result))
                 content = compact_tool_result(result, self.settings.tool_result_budget_chars)
@@ -146,6 +163,13 @@ class Dispatcher:
         for call in completion.tool_calls:
             call_id = call.id or f"call_{uuid.uuid4().hex[:10]}"
             args, refused = parse_arguments(call.name, call.arguments)
+            if args is not None and call.name in SERIES_TOOLS:
+                # Not fixed, not merged: its arguments name a page and a table, and the pages it stands for are gated.
+                series = await self._series(run, call_id, call.name, args, parsed, len(completion.tool_calls) == 1)
+                if series.refusal is not None:
+                    state.refused[series.refusal.kind] += 1
+                parsed.append(series)
+                continue
             cut, beyond = None, []
             if refused is not None and refused.kind == Kind.ARGUMENTS and completion.finish_reason == "length":
                 # Cut at the output limit: the same call again hits the same wall, page by page it fits.
@@ -234,6 +258,51 @@ class Dispatcher:
                                            str(args.get("fonte", "tutte")), as_of or "")
         except Exception:  # noqa: BLE001 - a broken library or case file must never end the run
             return {"ok": False, "summary": "La consultazione non risponde: non citare ciò che non hai già."}
+
+    async def _waited(self, session: Session, call_id: str, result: dict[str, Any]) -> AsyncIterator[dict[str, Any]]:
+        """The heartbeats while the app runs a call, to pass on; its result is written into `result`."""
+        async with aclosing(self._wait(session, call_id)) as beats:
+            async for beat in beats:
+                if beat.get("type") == "ping":
+                    yield beat
+                else:
+                    result.update(beat)
+
+    async def _series(self, run: Run, call_id: str, name: str, args: dict[str, Any], parsed: list[Parsed],
+                      alone: bool) -> Parsed:
+        """A series call (rfc/047), expanded on the document as the app holds it now and refused whole at the first
+        of its pages a gate refuses: through the same gates as any page, or the cells would reach the app with no
+        check of their own."""
+        plan, state = run.plan, run.state
+
+        def refused(kind: Kind, message: str) -> Parsed:
+            return Parsed(call_id, name, args, Refusal(kind, message))
+
+        if not offers(BY_NAME[name], self.settings):
+            return refused(Kind.UNKNOWN_TOOL, f'Strumento sconosciuto "{name}".')
+        if not alone:
+            return refused(Kind.ARGUMENTS, refusal(f"{name} va inviata da sola, in un messaggio senza altre chiamate: "
+                                                   "le pagine che aggiunge spostano i numeri delle pagine successive."))
+        gate_call = GateCall(plan, state, name, args, parsed, self.library, self.store,
+                             document_review=self.document_review, edit_scope=self.settings.edit_scope)
+        if (stopped := await first_refusal(gate_call)) is not None:
+            return Parsed(call_id, name, args, stopped)
+        try:
+            attachment, tables = await asyncio.to_thread(self.store.tables, plan.session_id,
+                                                         str(args.get("allegato") or ""))
+        except LookupError as e:
+            return refused(Kind.ARGUMENTS, refusal(str(e)))
+        document = await asyncio.to_thread(critique.apply, plan.document, state.calls)
+        fill = expand(document, args, attachment, tables)
+        if isinstance(fill, str):
+            return refused(Kind.ARGUMENTS, refusal(fill))
+        for row, (page_tool, page_args) in zip(fill.rows, fill.calls, strict=True):
+            page_call = GateCall(plan, state, page_tool, page_args, parsed, self.library, self.store,
+                                 document_review=self.document_review, edit_scope=self.settings.edit_scope)
+            if (stopped := await first_refusal(page_call)) is not None:
+                return refused(stopped.kind, f"Riga {row} della tabella: {stopped.message} Correggi la pagina modello, "
+                                             f"poi rimanda {name}.")
+        return Parsed(call_id, name, args, None, fill=fill)
 
     async def _wait(self, session: Session, call_id: str) -> AsyncIterator[dict[str, Any]]:
         """The app's result for one call, with heartbeats while the user decides."""

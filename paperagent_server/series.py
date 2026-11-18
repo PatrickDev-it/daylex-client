@@ -1,0 +1,177 @@
+"""compila_da_tabella (rfc/047): a page of the open document repeated once for each row of a table of the case file.
+The model says which text of the page each column replaces; the code copies the cells, character for character,
+and the app receives the page calls it already runs (update_page, add_page). The cells never pass through the
+model's writing, and what it is told back is numbers."""
+
+from __future__ import annotations
+
+import copy
+import re
+from dataclasses import dataclass
+from typing import Any
+
+from .textmatch import fold
+
+MAX_ROWS = 200  # per call: a longer table goes in tranches ("righe": "201-400"), and the model says so
+_NOT_TEXT = frozenset({"type", "layout", "level", "height", "id"})  # page and block values that are not text
+
+
+@dataclass(frozen=True)
+class Fill:
+    """A series ready for the gates: the app calls it stands for, in order, and the numbers the model is told."""
+
+    name: str  # the attachment
+    table: int
+    calls: list[tuple[str, dict[str, Any]]]
+    first: int  # the page of the first copy
+    rows: list[int]  # the data rows copied, numbered from 1
+    skipped: list[int]  # data rows left out: blank, or not as many cells as the header (merged cells)
+    empty: dict[str, int]  # per field (its text in the template), the copies where its cell was empty
+
+    def summary(self, done: int, failed: str | None = None) -> dict[str, Any]:
+        """The result the model reads: counts and page numbers only, the reply to the lawyer is its own."""
+        pages = f"{self.first}-{self.first + done - 1}" if done > 1 else str(self.first) if done else "nessuna"
+        text = (f"Tabella {self.table} di «{self.name}»: {done} pagine compilate su {len(self.calls)} righe "
+                f"(righe dati {_spans(self.rows)}), pagine {pages}.")
+        if self.skipped:
+            text += f" Righe saltate perché vuote o con celle unite: {_spans(self.skipped)}."
+        if empty := {k: v for k, v in self.empty.items() if v}:
+            text += " Celle vuote, lasciate vuote nella copia: " + "; ".join(
+                f"«{k}» {v}" for k, v in empty.items()) + "."
+        if failed is not None:
+            text += f" L'app ha rifiutato la pagina successiva: {failed}"
+        return {"ok": failed is None, "summary": text}
+
+    def counts(self, done: int) -> dict[str, int]:
+        """What the run log keeps: numbers, never a cell."""
+        return {"rows": len(self.calls), "pages": done, "skipped": len(self.skipped),
+                "empty": sum(self.empty.values())}
+
+
+def expand(document: dict[str, Any] | None, args: dict[str, Any], name: str,
+           tables: list[list[list[str]]]) -> Fill | str:
+    """The series a compila_da_tabella call stands for, on the document as the app holds it now; or why not, for
+    the model to correct the call."""
+    pages = (document or {}).get("pages") or []
+    if not pages:
+        return "nessun documento è aperto: crea prima la pagina modello, poi chiama compila_da_tabella."
+    page = args.get("pagina")
+    if not isinstance(page, int) or not 1 <= page <= len(pages):
+        return f"pagina deve essere il numero della pagina modello, da 1 a {len(pages)}."
+    if not tables:
+        return (f"«{name}» non ha tabelle leggibili: compila_da_tabella legge le tabelle dei .docx, non quelle "
+                "dei PDF o delle immagini. Dillo all'avvocato.")
+    number = args.get("tabella", 1)
+    if not isinstance(number, int) or not 1 <= number <= len(tables):
+        return f"tabella deve essere un numero da 1 a {len(tables)}. Tabelle di «{name}»: {_listing(tables)}."
+    table = tables[number - 1]
+    head = args.get("intestazione", 1)
+    if not isinstance(head, int) or not 0 <= head < len(table):
+        return f"intestazione deve essere il numero delle righe di intestazione, da 0 a {len(table) - 1}."
+    header, data = table[:head], table[head:]
+    width = len(header[-1]) if header else max(len(row) for row in data)
+    wanted = _range(args.get("righe"), len(data))
+    if wanted is None:
+        return f"righe deve essere un intervallo come \"1-{len(data)}\": la tabella ha {len(data)} righe di dati."
+    if len(wanted) > MAX_ROWS:
+        return (f"al massimo {MAX_ROWS} righe per chiamata: invia righe \"{wanted[0]}-{wanted[0] + MAX_ROWS - 1}\", "
+                "poi le successive.")
+    template = _page(pages[page - 1])
+    fields = args.get("campi")
+    if not isinstance(fields, list) or not fields:
+        return "campi deve elencare, per ogni dato, il testo della pagina modello da sostituire e la sua colonna."
+    columns: dict[str, int] = {}
+    for item in fields:
+        text = str(item.get("testo") or "") if isinstance(item, dict) else ""
+        if not text.strip():
+            return "ogni campo deve avere testo: il testo esatto della pagina modello da sostituire."
+        if text in columns:
+            return f"il testo «{text}» compare in due campi: ogni testo va sostituito da una colonna sola."
+        if not any(text in s for s in _texts(template)):
+            return (f"il testo «{text}» non compare nella pagina {page}: copia nei campi il testo esatto della pagina "
+                    "modello, carattere per carattere.")
+        column = _column(item.get("colonna"), header, width)
+        if column is None:
+            return f"la colonna «{item.get('colonna')}» non esiste. Colonne: {_columns(header, width)}."
+        columns[text] = column
+    skipped = [n for n in wanted if len(data[n - 1]) != width or not any(c.strip() for c in data[n - 1])]
+    kept = [n for n in wanted if n not in skipped]
+    if not kept:
+        return f"nessuna riga da copiare tra le righe {_spans(wanted)}: sono vuote o hanno celle unite."
+    pattern = re.compile("|".join(re.escape(t) for t in sorted(columns, key=len, reverse=True)))
+    copies = [_replaced(template, pattern, {t: data[n - 1][c].strip() for t, c in columns.items()}) for n in kept]
+    if args.get("mantieni_modello") is True:
+        calls = [("add_page", {"page": p, "position": page + k}) for k, p in enumerate(copies, 1)]
+    else:
+        calls = [("update_page", {"page": page, **copies[0]}),
+                 *(("add_page", {"page": p, "position": page + k}) for k, p in enumerate(copies[1:], 1))]
+    empty = {t: sum(not data[n - 1][c].strip() for n in kept) for t, c in columns.items()}
+    return Fill(name, number, calls, page + 1 if args.get("mantieni_modello") is True else page, kept, skipped,
+                empty)
+
+
+def _page(page: dict[str, Any]) -> dict[str, Any]:
+    """The template as a new page carries it: no ids, the app gives every copy its own."""
+    return {"title": str(page.get("title") or ""), "layout": page.get("layout") or "standard",
+            "blocks": [{k: v for k, v in b.items() if k != "id"} for b in page.get("blocks") or [] if isinstance(b, dict)]}
+
+
+def _texts(node: Any, key: str = "") -> list[str]:
+    if isinstance(node, str):
+        return [] if key in _NOT_TEXT else [node]
+    if isinstance(node, dict):
+        return [s for k, v in node.items() for s in _texts(v, k)]
+    if isinstance(node, list):
+        return [s for v in node for s in _texts(v, key)]
+    return []
+
+
+def _replaced(node: Any, pattern: re.Pattern[str], values: dict[str, str], key: str = "") -> Any:
+    """A copy of the template with every field replaced in one pass: a value that holds another field's text stays."""
+    if isinstance(node, str):
+        return node if key in _NOT_TEXT else pattern.sub(lambda m: values[m.group(0)], node)
+    if isinstance(node, dict):
+        return {k: _replaced(v, pattern, values, k) for k, v in node.items()}
+    if isinstance(node, list):
+        return [_replaced(v, pattern, values, key) for v in node]
+    return copy.deepcopy(node)
+
+
+def _column(value: Any, header: list[list[str]], width: int) -> int | None:
+    """A column by its number from 1, or by its heading (the one heading that reads so, in any header row)."""
+    if isinstance(value, int) or (isinstance(value, str) and value.strip().isdigit()):
+        n = int(value)
+        return n - 1 if 1 <= n <= width else None
+    wanted = fold(str(value or ""))
+    found = {i for row in header for i, cell in enumerate(row[:width]) if wanted and fold(cell) == wanted}
+    return found.pop() if len(found) == 1 else None
+
+
+def _range(value: Any, size: int) -> list[int] | None:
+    if value in (None, ""):
+        return list(range(1, size + 1))
+    m = re.fullmatch(r"\s*(\d+)\s*(?:-\s*(\d+)\s*)?", str(value))
+    if not m:
+        return None
+    start, end = int(m[1]), int(m[2] or m[1])
+    return list(range(start, end + 1)) if 1 <= start <= end <= size else None
+
+
+def _spans(numbers: list[int]) -> str:
+    """[1, 2, 3, 7] as "1-3, 7"."""
+    runs: list[list[int]] = []
+    for n in numbers:
+        if runs and n == runs[-1][-1] + 1:
+            runs[-1].append(n)
+        else:
+            runs.append([n])
+    return ", ".join(str(r[0]) if len(r) == 1 else f"{r[0]}-{r[-1]}" for r in runs)
+
+
+def _columns(header: list[list[str]], width: int) -> str:
+    names = header[-1] if header else []
+    return ", ".join(f"{i} «{names[i - 1].strip()}»" if i <= len(names) else str(i) for i in range(1, width + 1))
+
+
+def _listing(tables: list[list[list[str]]]) -> str:
+    return "; ".join(f"{i} ({len(t)} righe, {max(map(len, t), default=0)} colonne)" for i, t in enumerate(tables, 1))

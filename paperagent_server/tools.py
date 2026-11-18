@@ -9,7 +9,9 @@ reports back through `/tool-results`. What the app does with each call is pinned
 run against both the app's executor and its Python twin (`docsim.py`). Descriptions are Italian: everything the
 model reads is, so that it never drifts into another language.
 
-Server tools run here and never reach the app (the legal library and the case file live on the server).
+Server tools run here and never reach the app (the legal library and the case file live on the server). A series
+tool runs here too, as calls of an app tool the app already knows (rfc/047). A tool behind a switch (`switch`, a
+Settings field) is offered only with it on: off, every list the model reads is what it was before the tool.
 """
 
 from __future__ import annotations
@@ -76,6 +78,11 @@ class Tool:
     renumbers: Literal["insert", "remove", "page", "pages"] | None = None
     # It reads the case file (needs attachments in the session).
     reads_attachments: bool = False
+    # Run by the server as a series of page calls the app already runs (rfc/047): the app sees those calls, each
+    # recorded as itself, so `edits` stays None - what changes, changes through them.
+    series: bool = False
+    # The Settings field that offers it (rfc/047 TABLE_FILL): until measured, off.
+    switch: str | None = None
 
 
 TOOLS: tuple[Tool, ...] = (
@@ -276,13 +283,43 @@ TOOLS: tuple[Tool, ...] = (
         _object({"contactId": {"type": "string"}, "message": {"type": "string"}},
                 ["contactId", "message"]),
     ),
+    # Last: on, the tools before it read as they did, and so does the prefix the model server has cached.
+    Tool(
+        "compila_da_tabella",
+        "Ripete una pagina modello del documento aperto per ogni riga di una tabella di un allegato .docx: il server "
+        "copia le celle esatte, tu non riscrivi i dati. pagina: la pagina modello; campi: per ogni dato, il testo "
+        "esatto della pagina modello da sostituire e la colonna (numero da 1 o intestazione) che lo sostituisce; "
+        "tabella: da 1, nell'ordine dell'allegato; intestazione: le righe di intestazione, 1 se manca; righe: "
+        "\"1-37\" tra le righe di dati, tutte se manca; mantieni_modello: true solo se la richiesta chiede di "
+        "conservare la pagina modello.",
+        _object(
+            {
+                "allegato": {"type": "string"},
+                "pagina": _PAGE,
+                "campi": {"type": "array", "items": _object(
+                    {"testo": {"type": "string"}, "colonna": {"type": "string"}}, ["testo", "colonna"])},
+                "tabella": {"type": "integer", "minimum": 1},
+                "intestazione": {"type": "integer", "minimum": 0},
+                "righe": {"type": "string"},
+                "mantieni_modello": {"type": "boolean"},
+            },
+            ["allegato", "pagina", "campi"],
+        ),
+        runs_on="server", reads_attachments=True, series=True, switch="table_fill",
+    ),
 )
 BY_NAME: dict[str, Tool] = {t.name: t for t in TOOLS}
 
 
-def capability_catalog() -> str:
+def offers(tool: Tool, settings: Any = None) -> bool:
+    """Whether the model is offered the tool: always, or with its switch on in `settings`."""
+    return tool.switch is None or bool(getattr(settings, tool.switch, False))
+
+
+def capability_catalog(settings: Any = None) -> str:
     """A concise view of the same registry for bounded admission decisions."""
-    return "\n".join(f"- {tool.name}: {tool.description.split('. ', 1)[0]}" for tool in TOOLS)
+    return "\n".join(f"- {tool.name}: {tool.description.split('. ', 1)[0]}" for tool in TOOLS
+                     if offers(tool, settings))
 
 
 def _names(keep: Any) -> frozenset[str]:
@@ -291,7 +328,10 @@ def _names(keep: Any) -> frozenset[str]:
 
 TOOL_NAMES = _names(lambda t: True)
 EXPORT_TOOLS = _names(lambda t: t.name.startswith("export_"))
-SERVER_TOOLS = _names(lambda t: t.runs_on == "server")
+# Consulted here and answered here: the library, the web, the case file.
+SERVER_TOOLS = _names(lambda t: t.runs_on == "server" and not t.series)
+# Run here as page calls of the app (rfc/047).
+SERIES_TOOLS = _names(lambda t: t.series)
 ATTACHMENT_TOOLS = _names(lambda t: t.reads_attachments)
 WHATSAPP_TOOLS = _names(lambda t: t.name.startswith("whatsapp_"))
 # Change the document: what a turn did, as opposed to what it read.
@@ -311,17 +351,21 @@ RENUMBERS_PAGES = _names(lambda t: t.renumbers == "pages")
 
 # OpenAI-style function tools, as llama-server expects them with --jinja. Part of the static prompt prefix:
 # the order and the content must stay byte-identical between restarts, or the prefix cache is lost.
-LLM_TOOLS: list[dict[str, Any]] = [
-    {"type": "function", "function": {"name": t.name, "description": t.description, "parameters": t.parameters}}
-    for t in TOOLS
-]
+def _function(t: Tool) -> dict[str, Any]:
+    return {"type": "function", "function": {"name": t.name, "description": t.description, "parameters": t.parameters}}
+
+
+LLM_TOOLS: list[dict[str, Any]] = [_function(t) for t in TOOLS if offers(t)]
 READ_TOOLS = SERVER_TOOLS | frozenset({"read_document"})
 READ_LLM_TOOLS = [t for t in LLM_TOOLS if t["function"]["name"] in READ_TOOLS]
 
 
-def offered(reading: bool) -> list[dict[str, Any]]:
-    """The tools in a run's requests: the reading lane's, or all."""
-    return READ_LLM_TOOLS if reading else LLM_TOOLS
+def offered(reading: bool, settings: Any = None) -> list[dict[str, Any]]:
+    """The tools in a run's requests: the reading lane's, or all those `settings` switch on."""
+    if reading:
+        return READ_LLM_TOOLS
+    on = [t for t in TOOLS if t.switch is not None and offers(t, settings)]
+    return [*LLM_TOOLS, *map(_function, on)] if on else LLM_TOOLS
 
 # The app's own ToolSpec.toJson shape, served at GET /v1/tools and generated into the app's Dart specs.
 APP_TOOLS: list[dict[str, Any]] = [
