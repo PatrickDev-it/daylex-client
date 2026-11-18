@@ -14,8 +14,10 @@ from .textmatch import fold
 
 MAX_ROWS = 200  # per call: a longer table goes in tranches ("righe": "201-400"), and the model says so
 _NOT_TEXT = frozenset({"type", "layout", "level", "height", "id"})  # page and block values that are not text
-_OWN_TEXT = ("modifica prima la pagina perché ogni spazio da riempire abbia un testo suo (per esempio «[nome]», "
-             "«[codice fiscale]»), poi rimanda compila_da_tabella.")
+BLANK = re.compile(r"_{3,}|\.{4,}|…{2,}")  # a space left to fill: "______", ".......", "……"
+_OWN_TEXT = ("metti nel testo anche le parole vicine che lo distinguono, per esempio «codice fiscale ____»: il server "
+             "sostituisce solo lo spazio e le parole restano. Oppure modifica prima la pagina perché ogni spazio abbia "
+             "un testo suo, per esempio «[codice fiscale]».")
 
 
 @dataclass(frozen=True)
@@ -98,17 +100,28 @@ def expand(document: dict[str, Any] | None, args: dict[str, Any], name: str,
         if times > 1 and not any(ch.isalnum() for ch in text):  # "____" thrice: name, code and date alike
             return (f"il testo «{text}» compare {times} volte nella pagina {page}: uno spazio vuoto non dice quale "
                     f"dato va dove, e ogni sua copia riceverebbe lo stesso valore. Quindi {_OWN_TEXT}")
+        if (blanks := len(BLANK.findall(text))) > 1:  # a sentence of three blanks would become the name alone
+            return (f"il testo «{text}» contiene {blanks} spazi vuoti, e ognuno è un dato diverso: un campo copre un "
+                    f"solo spazio. Quindi {_OWN_TEXT}")
         column = _column(item.get("colonna"), header, width)
         if column is None:
             return (f"la colonna «{item.get('colonna')}» non esiste. Colonne: {_columns(header, width)}."
                     + _heading_row(item.get("colonna"), table, head))
         columns[text] = column
+    pattern = re.compile("|".join(re.escape(t) for t in sorted(columns, key=len, reverse=True)))
+    if args.get("lascia_vuoti") is not True:  # the morning of 18-11: a title left "Diffida a ____" on 37 pages
+        left = [_around(s, m) for s in (pattern.sub("\0", t) for t in _texts(template)) for m in BLANK.finditer(s)]
+        if left:
+            many = "uno spazio vuoto" if len(left) == 1 else f"{len(left)} spazi vuoti"
+            return (f"nelle pagine compilate resterebbe{'' if len(left) == 1 else 'ro'} {many} senza un campo: "
+                    + "; ".join(f"«{x}»" for x in left[:3]) + ". Se sono dati della tabella, aggiungi un campo per "
+                    "ciascuno; se devono restare vuoti (per esempio una firma a mano), rimanda con lascia_vuoti: true.")
     skipped = [n for n in wanted if len(data[n - 1]) != width or not any(c.strip() for c in data[n - 1])]
     kept = [n for n in wanted if n not in skipped]
     if not kept:
         return f"nessuna riga da copiare tra le righe {_spans(wanted)}: sono vuote o hanno celle unite."
-    pattern = re.compile("|".join(re.escape(t) for t in sorted(columns, key=len, reverse=True)))
-    copies = [_replaced(template, pattern, {t: data[n - 1][c].strip() for t, c in columns.items()}) for n in kept]
+    copies = [_replaced(template, pattern, {t: _value(t, data[n - 1][c].strip()) for t, c in columns.items()})
+              for n in kept]
     if args.get("mantieni_modello") is True:
         calls = [("add_page", {"page": p, "position": page + k}) for k, p in enumerate(copies, 1)]
     else:
@@ -144,6 +157,21 @@ def _replaced(node: Any, pattern: re.Pattern[str], values: dict[str, str], key: 
     if isinstance(node, list):
         return [_replaced(v, pattern, values, key) for v in node]
     return copy.deepcopy(node)
+
+
+def _value(text: str, cell: str) -> str:
+    """What a field's text becomes in a copy: the cell; for words around one blank ("codice fiscale ____"), the words
+    with the blank alone replaced."""
+    found = BLANK.search(text)
+    if found is None or found.group(0) == text:
+        return cell
+    return text[:found.start()] + cell + text[found.end():]
+
+
+def _around(text: str, blank: re.Match[str]) -> str:
+    """A blank no field covers, with the words before it, a field already placed shown as [campo]."""
+    start = max(0, blank.start() - 25)
+    return ("…" if start else "") + text[start:blank.end()].replace("\0", "[campo]")
 
 
 def _column(value: Any, header: list[list[str]], width: int) -> int | None:

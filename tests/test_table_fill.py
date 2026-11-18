@@ -110,6 +110,31 @@ def test_a_blank_that_repeats_is_refused_since_every_copy_of_it_would_get_one_va
     assert fill.calls[0][1]["blocks"][0]["text"] == f"Spett.le {ROWS[0][0]}, codice fiscale {ROWS[0][1]}."
 
 
+def test_a_blank_is_filled_among_its_words_and_one_no_field_covers_is_named_before_any_page() -> None:
+    # The morning of 18-11, again: a sentence of three blanks mapped to the name left the name alone on 37 pages, and
+    # a title "Diffida a ____" no field covered stayed so on every page.
+    table = [HEADER, *ROWS]
+    name, code, born = ROWS[0]
+    blanks = {"pages": [{"title": "Diffida a ____",
+                         "blocks": [_para("Spett.le ____, codice fiscale ____, nato il ____."), _para("Firma ______")]}]}
+    fields = [{"testo": "Spett.le ____", "colonna": "1"}, {"testo": "codice fiscale ____", "colonna": "2"},
+              {"testo": "nato il ____", "colonna": "3"}]
+    whole = [{"testo": "Spett.le ____, codice fiscale ____, nato il ____.", "colonna": "1"}]
+    told = expand(blanks, {"pagina": 1, "campi": whole}, "elenco.docx", [table])
+    assert isinstance(told, str) and "contiene 3 spazi vuoti" in told and "«codice fiscale ____»" in told
+    told = expand(blanks, {"pagina": 1, "campi": fields}, "elenco.docx", [table])
+    assert isinstance(told, str) and "resterebbero 2 spazi vuoti senza un campo: «Diffida a ____»; «Firma ______»" in told
+    assert "lascia_vuoti: true" in told
+    fields = [{"testo": "Diffida a ____", "colonna": "1"}, *fields]
+    told = expand(blanks, {"pagina": 1, "campi": fields}, "elenco.docx", [table])
+    assert isinstance(told, str) and "resterebbe uno spazio vuoto senza un campo: «Firma ______»" in told
+    fill = expand(blanks, {"pagina": 1, "campi": fields, "lascia_vuoti": True}, "elenco.docx", [table])
+    assert not isinstance(fill, str)
+    page = fill.calls[0][1]
+    assert page["title"] == f"Diffida a {name}" and [b["text"] for b in page["blocks"]] == [
+        f"Spett.le {name}, codice fiscale {code}, nato il {born}.", "Firma ______"]
+
+
 def test_what_does_not_fit_the_table_or_the_page_is_sent_back_with_why() -> None:
     doc = DocSim(json.loads(json.dumps(TEMPLATE))).doc
     table = [HEADER, *ROWS]
@@ -146,8 +171,11 @@ def test_the_eval_s_expected_pages_are_what_the_expansion_writes(variant: Varian
     fill = expand(sim.doc, {"pagina": 1, "campi": fields, "intestazione": variant.header}, "elenco.docx",
                   tables(_docx(variant.table), 10**8))
     if variant.name == "spazi_vuoti":  # one blank cannot stand for three columns: the refusal says how to go on
-        assert isinstance(fill, str) and "spazio vuoto non dice quale dato" in fill and "modifica prima la pagina" in fill
-        return
+        assert isinstance(fill, str) and "spazio vuoto non dice quale dato" in fill and "parole vicine" in fill
+        blank = variant.shown["nome"]
+        fields = [{"testo": f"{words} {blank}", "colonna": column} for words, column in
+                  (("Diffida a", 1), ("Spett.le", 1), ("codice fiscale", 2), ("nato il", 3))]
+        fill = expand(sim.doc, {"pagina": 1, "campi": fields}, "elenco.docx", tables(_docx(variant.table), 10**8))
     assert not isinstance(fill, str)
     for name, args in fill.calls:
         assert sim.execute(name, args)["ok"]

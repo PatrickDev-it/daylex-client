@@ -288,10 +288,12 @@ TOOLS: tuple[Tool, ...] = (
         "compila_da_tabella",
         "Ripete una pagina modello del documento aperto per ogni riga di una tabella di un allegato .docx: il server "
         "copia le celle esatte, tu non riscrivi i dati. pagina: la pagina modello; campi: per ogni dato, il testo "
-        "esatto della pagina modello da sostituire e la colonna (numero da 1 o intestazione) che lo sostituisce; "
-        "tabella: da 1, nell'ordine dell'allegato; intestazione: le righe di intestazione, 1 se manca; righe: "
-        "\"1-37\" tra le righe di dati, tutte se manca; mantieni_modello: true solo se la richiesta chiede di "
-        "conservare la pagina modello.",
+        "esatto della pagina modello da sostituire e la colonna (numero da 1 o intestazione) che lo sostituisce; per "
+        "uno spazio vuoto («____») metti nel testo anche le parole vicine, per esempio «codice fiscale ____», e il "
+        "server sostituisce solo lo spazio; tabella: da 1, nell'ordine dell'allegato; intestazione: le righe di "
+        "intestazione, 1 se manca; righe: \"1-37\" tra le righe di dati, tutte se manca; mantieni_modello: true solo "
+        "se la richiesta chiede di conservare la pagina modello; lascia_vuoti: true solo se gli spazi vuoti senza "
+        "campo devono restare vuoti, per esempio una firma a mano.",
         _object(
             {
                 "allegato": {"type": "string"},
@@ -302,6 +304,7 @@ TOOLS: tuple[Tool, ...] = (
                 "intestazione": {"type": "integer", "minimum": 0},
                 "righe": {"type": "string"},
                 "mantieni_modello": {"type": "boolean"},
+                "lascia_vuoti": {"type": "boolean"},
             },
             ["allegato", "pagina", "campi"],
         ),
