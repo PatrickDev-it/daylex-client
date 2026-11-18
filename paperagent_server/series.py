@@ -101,9 +101,10 @@ def expand(document: dict[str, Any] | None, args: dict[str, Any], name: str,
         if times > 1 and not any(ch.isalnum() for ch in text):  # "____" thrice: name, code and date alike
             return (f"il testo «{text}» compare {times} volte nella pagina {page}: uno spazio vuoto non dice quale "
                     f"dato va dove, e ogni sua copia riceverebbe lo stesso valore. Quindi {_OWN_TEXT}")
-        if (blanks := len(BLANK.findall(text))) > 1:  # a sentence of three blanks would become the name alone
-            return (f"il testo «{text}» contiene {blanks} spazi vuoti, e ognuno è un dato diverso: un campo copre un "
-                    f"solo spazio. Quindi {_OWN_TEXT}")
+        slots = len(_SLOT.findall(text))  # a sentence of three slots would become the name alone ("[nome] [cognome]" may)
+        if slots > 1 and (len(BLANK.findall(text)) > 1 or any(ch.isalnum() for ch in _SLOT.sub("", text))):
+            return (f"il testo «{text}» contiene {slots} spazi da riempire, e ognuno è un dato diverso: un campo copre "
+                    f"un solo spazio. Quindi {_OWN_TEXT}")
         column = _column(item.get("colonna"), header, width)
         if column is None:
             return (f"la colonna «{item.get('colonna')}» non esiste. Colonne: {_columns(header, width)}."
@@ -115,9 +116,11 @@ def expand(document: dict[str, Any] | None, args: dict[str, Any], name: str,
         columns[text] = column
     pattern = re.compile("|".join(re.escape(t) for t in sorted(columns, key=len, reverse=True)))
     if args.get("lascia_vuoti") is not True:  # the morning of 18-11: a title left "Diffida a ____" on 37 pages
-        left = [_around(s, m) for s in (pattern.sub("\0", t) for t in _texts(template)) for m in BLANK.finditer(s)]
+        names = {fold(cell) for cell in (header[-1] if header else [])[:width]} - {""}
+        left = [_around(s, m) for s in (pattern.sub("\0", t) for t in _texts(template)) for m in _SLOT.finditer(s)
+                if BLANK.fullmatch(m.group(0)) or fold(m.group(0)) in names]  # "____", or "[nome e cognome]"
         if left:
-            many = "uno spazio vuoto" if len(left) == 1 else f"{len(left)} spazi vuoti"
+            many = "uno spazio da riempire" if len(left) == 1 else f"{len(left)} spazi da riempire"
             return (f"nelle pagine compilate resterebbe{'' if len(left) == 1 else 'ro'} {many} senza un campo: "
                     + "; ".join(f"«{x}»" for x in left[:3]) + ". Se sono dati della tabella, aggiungi un campo per "
                     "ciascuno; se devono restare vuoti (per esempio una firma a mano), rimanda con lascia_vuoti: true.")

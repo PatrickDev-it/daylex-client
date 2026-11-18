@@ -121,13 +121,13 @@ def test_a_blank_is_filled_among_its_words_and_one_no_field_covers_is_named_befo
               {"testo": "nato il ____", "colonna": "3"}]
     whole = [{"testo": "Spett.le ____, codice fiscale ____, nato il ____.", "colonna": "1"}]
     told = expand(blanks, {"pagina": 1, "campi": whole}, "elenco.docx", [table])
-    assert isinstance(told, str) and "contiene 3 spazi vuoti" in told and "«codice fiscale ____»" in told
+    assert isinstance(told, str) and "contiene 3 spazi da riempire" in told and "«codice fiscale ____»" in told
     told = expand(blanks, {"pagina": 1, "campi": fields}, "elenco.docx", [table])
-    assert isinstance(told, str) and "resterebbero 2 spazi vuoti senza un campo: «Diffida a ____»; «Firma ______»" in told
+    assert isinstance(told, str) and "resterebbero 2 spazi da riempire senza un campo: «Diffida a ____»; «Firma ______»" in told
     assert "lascia_vuoti: true" in told
     fields = [{"testo": "Diffida a ____", "colonna": "1"}, *fields]
     told = expand(blanks, {"pagina": 1, "campi": fields}, "elenco.docx", [table])
-    assert isinstance(told, str) and "resterebbe uno spazio vuoto senza un campo: «Firma ______»" in told
+    assert isinstance(told, str) and "resterebbe uno spazio da riempire senza un campo: «Firma ______»" in told
     fill = expand(blanks, {"pagina": 1, "campi": fields, "lascia_vuoti": True}, "elenco.docx", [table])
     assert not isinstance(fill, str)
     page = fill.calls[0][1]
@@ -150,6 +150,30 @@ def test_a_field_naming_one_column_and_sent_to_another_is_refused_and_words_arou
     assert not isinstance(fill, str)
     assert fill.calls[0][1]["blocks"][0]["text"] == f"Spett.le {name}, c.f. {code}, nato il {born}, {name}."
 
+
+
+def test_a_sentence_of_placeholders_is_refused_and_one_naming_a_column_left_without_a_field_is_named() -> None:
+    # The morning of 18-11 once more: "Spett.le [nome e cognome], codice fiscale [codice fiscale], nato il [data di
+    # nascita]." sent whole to the names left the name alone on 37 pages, and the title kept its placeholder.
+    table = [HEADER, *ROWS]
+    name, code, born = ROWS[0]
+    doc = {"pages": [{"title": "Diffida a [nome e cognome]", "blocks": [_para(
+        "Spett.le [nome e cognome], codice fiscale [codice fiscale], nato il [data di nascita].")]}]}
+    whole = [{"testo": "Spett.le [nome e cognome], codice fiscale [codice fiscale], nato il [data di nascita].",
+              "colonna": "1"}]
+    told = expand(doc, {"pagina": 1, "campi": whole}, "elenco.docx", [table])
+    assert isinstance(told, str) and "contiene 3 spazi da riempire" in told
+    words = [{"testo": "Spett.le [nome e cognome]", "colonna": "1"},
+             {"testo": "codice fiscale [codice fiscale]", "colonna": "2"},
+             {"testo": "nato il [data di nascita]", "colonna": "3"}]
+    told = expand(doc, {"pagina": 1, "campi": words}, "elenco.docx", [table])
+    assert isinstance(told, str) and "uno spazio da riempire senza un campo: «Diffida a [nome e cognome]»" in told
+    plain = [{"testo": "[nome e cognome]", "colonna": "1"}, {"testo": "[codice fiscale]", "colonna": "2"},
+             {"testo": "[data di nascita]", "colonna": "3"}]
+    fill = expand(doc, {"pagina": 1, "campi": plain}, "elenco.docx", [table])
+    assert not isinstance(fill, str)
+    assert fill.calls[0][1]["title"] == f"Diffida a {name}"
+    assert fill.calls[0][1]["blocks"][0]["text"] == f"Spett.le {name}, codice fiscale {code}, nato il {born}."
 
 def test_what_does_not_fit_the_table_or_the_page_is_sent_back_with_why() -> None:
     doc = DocSim(json.loads(json.dumps(TEMPLATE))).doc
