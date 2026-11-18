@@ -15,6 +15,7 @@ from .textmatch import fold
 MAX_ROWS = 200  # per call: a longer table goes in tranches ("righe": "201-400"), and the model says so
 _NOT_TEXT = frozenset({"type", "layout", "level", "height", "id"})  # page and block values that are not text
 BLANK = re.compile(r"_{3,}|\.{4,}|…{2,}")  # a space left to fill: "______", ".......", "……"
+_SLOT = re.compile(rf"{BLANK.pattern}|\[[^\[\]\n]{{1,60}}\]")  # where a cell goes: a blank, or "[codice fiscale]"
 _OWN_TEXT = ("metti nel testo anche le parole vicine che lo distinguono, per esempio «codice fiscale ____»: il server "
              "sostituisce solo lo spazio e le parole restano. Oppure modifica prima la pagina perché ogni spazio abbia "
              "un testo suo, per esempio «[codice fiscale]».")
@@ -107,6 +108,10 @@ def expand(document: dict[str, Any] | None, args: dict[str, Any], name: str,
         if column is None:
             return (f"la colonna «{item.get('colonna')}» non esiste. Colonne: {_columns(header, width)}."
                     + _heading_row(item.get("colonna"), table, head))
+        named = _named(text, header, width)
+        if named is not None and named != column:  # "[codice fiscale]" sent the dates
+            return (f"il testo «{text}» nomina la colonna {named + 1}, ma il campo lo manda alla colonna "
+                    f"{column + 1}. Colonne: {_columns(header, width)}. Manda la colonna che il testo nomina.")
         columns[text] = column
     pattern = re.compile("|".join(re.escape(t) for t in sorted(columns, key=len, reverse=True)))
     if args.get("lascia_vuoti") is not True:  # the morning of 18-11: a title left "Diffida a ____" on 37 pages
@@ -160,12 +165,19 @@ def _replaced(node: Any, pattern: re.Pattern[str], values: dict[str, str], key: 
 
 
 def _value(text: str, cell: str) -> str:
-    """What a field's text becomes in a copy: the cell; for words around one blank ("codice fiscale ____"), the words
-    with the blank alone replaced."""
-    found = BLANK.search(text)
-    if found is None or found.group(0) == text:
+    """What a field's text becomes in a copy: the cell; for words around one slot ("codice fiscale ____", "Spett.le
+    [nome]"), the words with the slot alone replaced."""
+    found = list(_SLOT.finditer(text))
+    if len(found) != 1 or found[0].group(0) == text:
         return cell
-    return text[:found.start()] + cell + text[found.end():]
+    return text[:found[0].start()] + cell + text[found[0].end():]
+
+
+def _named(text: str, header: list[list[str]], width: int) -> int | None:
+    """The column a field's text names by its heading ("[codice fiscale]", "Codice fiscale: ____"), if one does."""
+    wanted = fold(text)
+    found = [i for i, cell in enumerate((header[-1] if header else [])[:width]) if wanted and fold(cell) == wanted]
+    return found[0] if len(found) == 1 else None
 
 
 def _around(text: str, blank: re.Match[str]) -> str:
