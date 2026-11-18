@@ -100,7 +100,8 @@ def expand(document: dict[str, Any] | None, args: dict[str, Any], name: str,
                     f"dato va dove, e ogni sua copia riceverebbe lo stesso valore. Quindi {_OWN_TEXT}")
         column = _column(item.get("colonna"), header, width)
         if column is None:
-            return f"la colonna «{item.get('colonna')}» non esiste. Colonne: {_columns(header, width)}."
+            return (f"la colonna «{item.get('colonna')}» non esiste. Colonne: {_columns(header, width)}."
+                    + _heading_row(item.get("colonna"), table, head))
         columns[text] = column
     skipped = [n for n in wanted if len(data[n - 1]) != width or not any(c.strip() for c in data[n - 1])]
     kept = [n for n in wanted if n not in skipped]
@@ -153,6 +154,16 @@ def _column(value: Any, header: list[list[str]], width: int) -> int | None:
     wanted = fold(str(value or ""))
     found = {i for row in header for i, cell in enumerate(row[:width]) if wanted and fold(cell) == wanted}
     return found.pop() if len(found) == 1 else None
+
+
+def _heading_row(value: Any, table: list[list[str]], head: int) -> str:
+    """A heading the call reads as data (a title row above it, intestazione too low): the intestazione that makes it
+    one. The morning of 18-11 the model went on with intestazione 0 and the headings became a page."""
+    wanted = fold(str(value or ""))
+    found = [i for i, row in enumerate(table) if wanted and any(fold(cell) == wanted for cell in row)]
+    if len(found) != 1 or found[0] < head:
+        return ""
+    return f" «{value}» è nella riga {found[0] + 1} della tabella: manda intestazione {found[0] + 1}."
 
 
 def _range(value: Any, size: int) -> list[int] | None:

@@ -122,6 +122,11 @@ def test_what_does_not_fit_the_table_or_the_page_is_sent_back_with_why() -> None
     assert "37 righe di dati" in expand(doc, {**FILL, "righe": "30-40"}, "elenco.docx", [table])
     assert "non ha tabelle leggibili" in expand(doc, FILL, "perizia.pdf", [])
     assert "nessun documento è aperto" in expand(None, FILL, "elenco.docx", [table])
+    titled = [["Ricorrenti - ricorso collettivo"], HEADER, *ROWS]
+    for head in (0, 1):
+        told = expand(doc, {**FILL, "intestazione": head}, "elenco.docx", [titled])
+        assert isinstance(told, str) and "«Nome e cognome» è nella riga 2 della tabella: manda intestazione 2" in told
+    assert not isinstance(expand(doc, {**FILL, "intestazione": 2}, "elenco.docx", [titled]), str)
     many = [HEADER] + [ROWS[0]] * 250
     assert "al massimo 200 righe" in expand(doc, FILL, "elenco.docx", [many])
 
