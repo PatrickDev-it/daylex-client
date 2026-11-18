@@ -95,6 +95,19 @@ def test_one_pass_a_value_holding_another_field_s_text_stays() -> None:
     assert fill.calls[0][1]["blocks"][0]["text"] == "A NOME PADRE, figlio di Ugo."
 
 
+def test_a_blank_that_repeats_is_refused_since_every_copy_of_it_would_get_one_value() -> None:
+    # The morning of 18-11: "____" for the name alone filled code and date with the name too, and the reply said done.
+    table = [HEADER, *ROWS]
+    blanks = {"pages": [{"title": "Diffida", "blocks": [_para("Spett.le ____, codice fiscale ____, nato il ____.")]}]}
+    told = expand(blanks, {"pagina": 1, "campi": [{"testo": "____", "colonna": "1"}]}, "elenco.docx", [table])
+    assert isinstance(told, str) and "compare 3 volte" in told and "modifica prima la pagina" in told
+    once = {"pages": [{"title": "Diffida", "blocks": [_para("Spett.le ____, codice fiscale [cf].")]}]}
+    fields = [{"testo": "____", "colonna": "1"}, {"testo": "[cf]", "colonna": "2"}]
+    fill = expand(once, {"pagina": 1, "campi": fields}, "elenco.docx", [table])
+    assert not isinstance(fill, str)
+    assert fill.calls[0][1]["blocks"][0]["text"] == f"Spett.le {ROWS[0][0]}, codice fiscale {ROWS[0][1]}."
+
+
 def test_what_does_not_fit_the_table_or_the_page_is_sent_back_with_why() -> None:
     doc = DocSim(json.loads(json.dumps(TEMPLATE))).doc
     table = [HEADER, *ROWS]
@@ -125,8 +138,8 @@ def test_the_eval_s_expected_pages_are_what_the_expansion_writes(variant: Varian
     fields = [{"testo": variant.shown[k], "colonna": i} for i, k in enumerate(("nome", "codice", "data"), 1)]
     fill = expand(sim.doc, {"pagina": 1, "campi": fields, "intestazione": variant.header}, "elenco.docx",
                   tables(_docx(variant.table), 10**8))
-    if variant.name == "spazi_vuoti":  # one text cannot stand for three columns: the refusal says how to go on
-        assert isinstance(fill, str) and "compare in due campi" in fill and "modifica prima la pagina" in fill
+    if variant.name == "spazi_vuoti":  # one blank cannot stand for three columns: the refusal says how to go on
+        assert isinstance(fill, str) and "spazio vuoto non dice quale dato" in fill and "modifica prima la pagina" in fill
         return
     assert not isinstance(fill, str)
     for name, args in fill.calls:

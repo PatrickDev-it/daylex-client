@@ -14,6 +14,8 @@ from .textmatch import fold
 
 MAX_ROWS = 200  # per call: a longer table goes in tranches ("righe": "201-400"), and the model says so
 _NOT_TEXT = frozenset({"type", "layout", "level", "height", "id"})  # page and block values that are not text
+_OWN_TEXT = ("modifica prima la pagina perché ogni spazio da riempire abbia un testo suo (per esempio «[nome]», "
+             "«[codice fiscale]»), poi rimanda compila_da_tabella.")
 
 
 @dataclass(frozen=True)
@@ -87,11 +89,14 @@ def expand(document: dict[str, Any] | None, args: dict[str, Any], name: str,
             return "ogni campo deve avere testo: il testo esatto della pagina modello da sostituire."
         if text in columns:
             return (f"il testo «{text}» compare in due campi, e ogni testo va sostituito da una colonna sola. Se "
-                    "nella pagina modello gli spazi da riempire sono uguali, modifica prima la pagina perché ognuno "
-                    "abbia un testo suo (per esempio «[nome]», «[codice fiscale]»), poi rimanda compila_da_tabella.")
-        if not any(text in s for s in _texts(template)):
+                    f"nella pagina modello gli spazi da riempire sono uguali, {_OWN_TEXT}")
+        times = sum(s.count(text) for s in _texts(template))
+        if not times:
             return (f"il testo «{text}» non compare nella pagina {page}: copia nei campi il testo esatto della pagina "
                     "modello, carattere per carattere.")
+        if times > 1 and not any(ch.isalnum() for ch in text):  # "____" thrice: name, code and date alike
+            return (f"il testo «{text}» compare {times} volte nella pagina {page}: uno spazio vuoto non dice quale "
+                    f"dato va dove, e ogni sua copia riceverebbe lo stesso valore. Quindi {_OWN_TEXT}")
         column = _column(item.get("colonna"), header, width)
         if column is None:
             return f"la colonna «{item.get('colonna')}» non esiste. Colonne: {_columns(header, width)}."
