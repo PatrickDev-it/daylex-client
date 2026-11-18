@@ -85,6 +85,8 @@ def test_merged_blank_and_empty_cells_are_counted_and_never_guessed() -> None:
     assert [(name, args["position"]) for name, args in fill.calls] == [("add_page", 2), ("add_page", 3)]
     assert fill.calls[1][1]["page"]["blocks"][0]["text"] == f"Spett.le {ROWS[3][0]}, codice fiscale , nato il {ROWS[3][2]}."
     assert "Righe saltate perché vuote o con celle unite: 2-3" in fill.summary(2)["summary"]
+    part = expand(doc, {**FILL, "righe": "1-36"}, "elenco.docx", [[HEADER, *ROWS]])
+    assert not isinstance(part, str) and "righe dati 1-36 di 37" in part.summary(36)["summary"]
 
 
 def test_one_pass_a_value_holding_another_field_s_text_stays() -> None:

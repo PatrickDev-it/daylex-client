@@ -29,12 +29,13 @@ class Fill:
     rows: list[int]  # the data rows copied, numbered from 1
     skipped: list[int]  # data rows left out: blank, or not as many cells as the header (merged cells)
     empty: dict[str, int]  # per field (its text in the template), the copies where its cell was empty
+    total: int  # the data rows of the table: a series of fewer says so, the lawyer may have miscounted
 
     def summary(self, done: int, failed: str | None = None) -> dict[str, Any]:
         """The result the model reads: counts and page numbers only, the reply to the lawyer is its own."""
         pages = f"{self.first}-{self.first + done - 1}" if done > 1 else str(self.first) if done else "nessuna"
         text = (f"Tabella {self.table} di «{self.name}»: {done} pagine compilate su {len(self.calls)} righe "
-                f"(righe dati {_spans(self.rows)}), pagine {pages}.")
+                f"(righe dati {_spans(self.rows)} di {self.total}), pagine {pages}.")
         if self.skipped:
             text += f" Righe saltate perché vuote o con celle unite: {_spans(self.skipped)}."
         if empty := {k: v for k, v in self.empty.items() if v}:
@@ -114,7 +115,7 @@ def expand(document: dict[str, Any] | None, args: dict[str, Any], name: str,
                  *(("add_page", {"page": p, "position": page + k}) for k, p in enumerate(copies[1:], 1))]
     empty = {t: sum(not data[n - 1][c].strip() for n in kept) for t, c in columns.items()}
     return Fill(name, number, calls, page + 1 if args.get("mantieni_modello") is True else page, kept, skipped,
-                empty)
+                empty, len(data))
 
 
 def _page(page: dict[str, Any]) -> dict[str, Any]:
