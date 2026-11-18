@@ -1,26 +1,20 @@
 """rfc/047: a page of the document repeated for each row of a case-file table, the cells copied by the server.
 Every name, code and date below is made up."""
-import io
 import json
-import zipfile
 from pathlib import Path
 from typing import Any
-from xml.sax.saxutils import escape
 
 import pytest
 from test_runs import _para, _run
 
+from evals.table_fill_e2e import DOCX, HEADER, ROWS, VARIANTS, Variant, page_text
+from evals.table_fill_e2e import docx as _docx
 from paperagent_server.docsim import DocSim
 from paperagent_server.fascicolo import Store
 from paperagent_server.gates import Kind
 from paperagent_server.ooxml import read, tables
 from paperagent_server.series import expand
 
-NAMES = [f"{first} {last}" for last in ("Bianchi", "Ferraro", "Galli", "Marino", "Rinaldi", "Testa", "Villa")
-         for first in ("Anna", "Bruno", "Carla", "Dario", "Elena", "Fabio")][:37]
-ROWS = [[name, f"{name.split()[1][:3].upper()}{name[:3].upper()}{60 + i % 30}A{i % 28 + 1:02d}Z{100 + i}X",
-         f"{i % 28 + 1:02d}/{i % 12 + 1:02d}/{1960 + i % 30}"] for i, name in enumerate(NAMES)]
-HEADER = ["Nome e cognome", "Codice fiscale", "Data di nascita"]
 TEMPLATE = {"metadata": {"title": "Diffide"}, "pages": [{"title": "Diffida a NOME", "blocks": [
     _para("Spett.le NOME, codice fiscale CODICE, nato il DATA."),
     _para("Con la presente vi diffidiamo dal proseguire nella condotta contestata.")]}]}
@@ -30,35 +24,16 @@ FILL = {"allegato": "elenco.docx", "pagina": 1, "campi": FIELDS}
 PROMPT = "Ripeti la pagina 1 per ogni persona della tabella in elenco.docx."
 
 
-def _docx(rows: list[list[str]]) -> bytes:
-    ns = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
-
-    def cell(text: str) -> str:
-        return f'<w:tc><w:p><w:r><w:t xml:space="preserve">{escape(text)}</w:t></w:r></w:p></w:tc>' if text \
-            else "<w:tc><w:p/></w:tc>"
-    body = "".join("<w:tr>" + "".join(map(cell, row)) + "</w:tr>" for row in rows)
-    out = io.BytesIO()
-    with zipfile.ZipFile(out, "w") as z:
-        z.writestr("word/document.xml", f"<w:document {ns}><w:body><w:p><w:r><w:t>Elenco dei ricorrenti</w:t></w:r>"
-                                        f"</w:p><w:tbl>{body}</w:tbl></w:body></w:document>")
-    return out.getvalue()
-
-
 def _fill(tmp_path: Path, script: list[tuple[Any, ...]], rows: list[list[str]], **settings: Any
           ) -> tuple[list[dict[str, Any]], dict[str, Any], Any, dict[str, Any]]:
     """A run with elenco.docx in the case file; the document the app ends with, replayed from the calls it ran."""
-    Store(str(tmp_path / "f")).add("s1", "elenco.docx",
-                                   "application/vnd.openxmlformats-officedocument.wordprocessingml.document", _docx(rows))
+    Store(str(tmp_path / "f")).add("s1", "elenco.docx", DOCX, _docx(rows))
     events, log, model = _run(tmp_path, PROMPT, script, json.loads(json.dumps(TEMPLATE)), **settings)
     app = DocSim(json.loads(json.dumps(TEMPLATE)))
     for event in events:
         if event["type"] == "tool_call":
             assert app.execute(event["name"], event["arguments"])["ok"]
     return events, log, model, app.doc
-
-
-def _page_text(page: dict[str, Any]) -> str:
-    return "\n".join([page["title"], *(b["text"] for b in page["blocks"])])
 
 
 @pytest.mark.parametrize("edit_scope", [False, True])  # the series under the morning's switches too (rfc/046 D2)
@@ -69,7 +44,7 @@ def test_37_rows_become_37_pages_with_every_cell_copied_exactly(tmp_path: Path, 
     assert "refused" not in log and log["tableFill"] == {"rows": 37, "pages": 37, "skipped": 0, "empty": 0}
     assert len(doc["pages"]) == 37
     for page, (name, code, born) in zip(doc["pages"], ROWS, strict=True):
-        assert _page_text(page) == (f"Diffida a {name}\nSpett.le {name}, codice fiscale {code}, nato il {born}.\n"
+        assert page_text(page) == (f"Diffida a {name}\nSpett.le {name}, codice fiscale {code}, nato il {born}.\n"
                                     "Con la presente vi diffidiamo dal proseguire nella condotta contestata.")
     assert len({p["id"] for p in doc["pages"]}) == 37  # each copy is a page of its own
     told = next(m["content"] for m in model.requests[1] if m["role"] == "tool")
@@ -84,7 +59,7 @@ def test_off_the_model_never_reads_the_tool_and_a_call_to_it_is_unknown(tmp_path
     assert "compila_da_tabella" not in model.tools[0]
     assert log["refused"] == {Kind.UNKNOWN_TOOL: 1} and "tableFill" not in log
     assert not [e for e in events if e["type"] == "tool_call"]
-    assert [_page_text(p) for p in doc["pages"]] == [_page_text(p) for p in DocSim(TEMPLATE).doc["pages"]]
+    assert [page_text(p) for p in doc["pages"]] == [page_text(p) for p in DocSim(TEMPLATE).doc["pages"]]
 
 
 def test_a_page_a_gate_refuses_stops_the_whole_series_before_the_app(tmp_path: Path) -> None:
@@ -141,3 +116,19 @@ def test_the_tables_are_the_ones_the_case_file_reads() -> None:
     text, _ = read(data, 10**8)
     assert tables(data, 10**8) == [[HEADER, *ROWS]]
     assert "[Tabella]\n" + "\n".join(" | ".join(r) for r in [HEADER, *ROWS]) in text
+
+
+@pytest.mark.parametrize("variant", VARIANTS, ids=lambda v: v.name)
+def test_the_eval_s_expected_pages_are_what_the_expansion_writes(variant: Variant) -> None:
+    # The night measurement checks the model's mapping; this checks its yardstick against the code, with no model.
+    sim = DocSim(variant.document())
+    fields = [{"testo": variant.shown[k], "colonna": i} for i, k in enumerate(("nome", "codice", "data"), 1)]
+    fill = expand(sim.doc, {"pagina": 1, "campi": fields, "intestazione": variant.header}, "elenco.docx",
+                  tables(_docx(variant.table), 10**8))
+    if variant.name == "spazi_vuoti":  # one text cannot stand for three columns: the refusal says how to go on
+        assert isinstance(fill, str) and "compare in due campi" in fill and "modifica prima la pagina" in fill
+        return
+    assert not isinstance(fill, str)
+    for name, args in fill.calls:
+        assert sim.execute(name, args)["ok"]
+    assert [page_text(p) for p in sim.doc["pages"]] == [variant.expected(row) for row in variant.data]

@@ -86,7 +86,9 @@ def expand(document: dict[str, Any] | None, args: dict[str, Any], name: str,
         if not text.strip():
             return "ogni campo deve avere testo: il testo esatto della pagina modello da sostituire."
         if text in columns:
-            return f"il testo «{text}» compare in due campi: ogni testo va sostituito da una colonna sola."
+            return (f"il testo «{text}» compare in due campi, e ogni testo va sostituito da una colonna sola. Se "
+                    "nella pagina modello gli spazi da riempire sono uguali, modifica prima la pagina perché ognuno "
+                    "abbia un testo suo (per esempio «[nome]», «[codice fiscale]»), poi rimanda compila_da_tabella.")
         if not any(text in s for s in _texts(template)):
             return (f"il testo «{text}» non compare nella pagina {page}: copia nei campi il testo esatto della pagina "
                     "modello, carattere per carattere.")
