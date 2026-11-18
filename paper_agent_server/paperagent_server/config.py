@@ -32,6 +32,17 @@ RANGES: dict[str, tuple[int, int]] = {
     "DOCUMENT_BUDGET_CHARS": (1, 10**8), "TOOL_RESULT_BUDGET_CHARS": (1, 10**8),
     "HISTORY_BUDGET_CHARS": (1, 10**8), "MAX_BODY_BYTES": (1, 2**40), "FASCICOLO_TTL_DAYS": (1, 36500),
 }
+# rfc/046: what the model reads or writes, changed one switch at a time, each measured on against off before it is
+# released; on or off, off when absent. Key -> Settings field.
+RFC046_FLAGS: dict[str, str] = {
+    "STABLE_HISTORY": "stable_history",
+    "TARGETED_REPAIR": "targeted_repair",
+    "EDIT_SCOPE": "edit_scope",
+    "NORMS_CARD_LINES": "norms_card_lines",
+    "SHORT_ANALYSIS": "short_analysis",
+    "INTAKE_SLOT": "intake_slot",
+    "INTAKE_PREFIX": "intake_prefix",
+}
 # The retrieval every search uses (retrieval.py MODES) and the loopback address of the CPU service that dense, rrf and
 # rerank need (paperagent-retrieval, on RETRIEVAL_PORT in common.env). Read here only: from_env refuses to start without
 # them, since a missing one used to turn every search into bm25 in silence; the providers read them with retrieval_env.
@@ -136,6 +147,8 @@ class Settings:
     managed_access: bool = False
     capture_prompts: bool = False
     analytics_retention_days: int = 30
+    # The watchdog's last round (rfc/046 E2), read for the admin console (GET /v1/admin/goals). Empty: not installed.
+    watchdog_state: str = ""
     # Optional CPU/small-model service for the bounded capability check. Empty uses the main model.
     capability_llm_url: str = ""
     capability_model: str = ""
@@ -146,6 +159,14 @@ class Settings:
     legal_query_planning: bool = False  # measured opt-in; original dense retrieval remains available
     stream_reply: bool = False  # rfc/040: a chat reply shown a verified sentence at a time while it is written
     case_prewarm: bool = False  # a run with a case file embeds its chunks before its first search (measured opt-in)
+    # rfc/046: each change to what the model reads or writes, measured on and off before it is released (RFC046_FLAGS)
+    stable_history: bool = False
+    targeted_repair: bool = False
+    edit_scope: bool = False
+    norms_card_lines: bool = False
+    short_analysis: bool = False
+    intake_slot: bool = False
+    intake_prefix: bool = False
     semantic_audit_mode: str = "off"  # off or shadow; semantic verdicts never block the user path
     intent_gate_mode: str = "off"  # staged rollout: off, shadow, enforce
     reading_workflow: bool = True  # a stable, smaller prompt/toolset for explicit reading requests
@@ -206,6 +227,9 @@ class Settings:
             raise ConfigError("READING_WORKFLOW deve essere on oppure off")
         if env.get("WEB_SEARCH_PROVIDER", "off") not in ("off", "auto", "brave", "duckduckgo"):
             raise ConfigError("WEB_SEARCH_PROVIDER deve essere off, auto, brave o duckduckgo")
+        for key in RFC046_FLAGS:
+            if env.get(key, "off") not in ("on", "off"):
+                raise ConfigError(f"{key} deve essere on oppure off")
         _retrieval(env)
         if env.get("API_PORT"):  # not a setting of the API itself, but the port it serves on
             _number(env, "API_PORT")
@@ -232,6 +256,7 @@ class Settings:
             managed_access=env.get("MANAGED_ACCESS", "off") == "on",
             capture_prompts=env.get("CAPTURE_PROMPTS", "off") == "on",
             analytics_retention_days=retention,
+            watchdog_state=env.get("WATCHDOG_STATE", ""),
             capability_llm_url=env.get("CAPABILITY_LLM_URL", ""),
             grammar_url=env.get("GRAMMAR_URL", ""),
             capability_model=env.get("CAPABILITY_MODEL", ""),
@@ -245,6 +270,7 @@ class Settings:
             reading_workflow=env.get("READING_WORKFLOW", "on") == "on",
             web_search_provider=env.get("WEB_SEARCH_PROVIDER", "off"),
             brave_search_api_key=env.get("BRAVE_SEARCH_API_KEY", ""),
+            **{field: env.get(key, "off") == "on" for key, field in RFC046_FLAGS.items()},
         )
 
     def with_model_server(self, props: Mapping[str, object]) -> Settings:

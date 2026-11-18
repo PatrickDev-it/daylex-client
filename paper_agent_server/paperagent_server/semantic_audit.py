@@ -12,7 +12,7 @@ from typing import Any
 from .checks import written_text
 from .llm import LlmError
 from .provenance import Origin, claim_sentences, classify_claim
-from .runstate import Run, read_in_sources
+from .runstate import Phase, Run, read_in_sources
 from .scheduler import Scheduler
 from .semantic_review import LABELS, SCHEMA, SYSTEM, prompt, validate
 
@@ -85,7 +85,8 @@ async def observe(scheduler: Scheduler, run: Run, reply: str) -> AsyncIterator[d
         async with aclosing(scheduler.structured(
                 [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt(
                     claims, sources, descriptions=packet.descriptions)}],
-                SCHEMA, MAX_TOKENS, run.metrics, sampling={"temperature": 0, "top_p": 1})) as events:
+                SCHEMA, MAX_TOKENS, run.metrics, sampling={"temperature": 0, "top_p": 1},
+                phase=Phase.AUDIT)) as events:
             async for event in events:
                 if event.get("type") != "json":
                     yield event

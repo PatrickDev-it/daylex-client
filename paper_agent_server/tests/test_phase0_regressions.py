@@ -25,7 +25,7 @@ from paperagent_server.llm import Completion
 from paperagent_server.pipeline import Phases
 from paperagent_server.provenance import consultation_evidence
 from paperagent_server.runs import RunManager
-from paperagent_server.runstate import Plan, Run, RunMetrics, RunState, Session
+from paperagent_server.runstate import Phase, Plan, Run, RunMetrics, RunState, Session
 
 
 def plan(prompt='Esamina il caso'):
@@ -36,7 +36,7 @@ def plan(prompt='Esamina il caso'):
 async def truncated(tmp):
     bad = 'Il credito documentato ammonta a 9.999,00 euro.'
     class Model(ScriptedModel):
-        async def stream(self, messages, tools, max_tokens, sampling=None, schema=None, tool_choice=None):
+        async def stream(self, messages, tools, max_tokens, sampling=None, schema=None, tool_choice=None, slot=None):
             yield bad
             yield Completion(text=bad, finish_reason='length', prompt_tokens=10, completion_tokens=4096)
     cfg = _settings(tmp)
@@ -70,7 +70,7 @@ async def cache_query():
         def save_note(self, session, key, value): cache[key] = value
     class Scheduler:
         settings = SimpleNamespace(model="test", llm_build="test")
-        async def gather(self, jobs, metrics):
+        async def gather(self, jobs, metrics, *, phase):
             generated.extend(jobs)
             for i, _ in enumerate(jobs):
                 yield {'type': 'part', 'index': i, 'data': {'questione': [
@@ -222,10 +222,10 @@ def test_structured_budget_stops_generation_for_an_oversized_schema(tmp_path):
     async def go():
         with pytest.raises(LlmError, match='budget'):
             _ = [e async for e in engine.structured([{'role': 'system', 'content': 's'}],
-                 {'description': 'x' * 60000}, 100, RunMetrics())]
+                 {'description': 'x' * 60000}, 100, RunMetrics(), phase=Phase.ANALYSIS)]
         assert model.requests == []
         events = [e async for e in engine.structured([{'role': 'system', 'content': 's'}],
-                  {'type': 'object'}, 100, RunMetrics())]
+                  {'type': 'object'}, 100, RunMetrics(), phase=Phase.ANALYSIS)]
         assert events[-1] == {'type': 'json', 'data': {}}
     asyncio.run(go())
 
@@ -293,7 +293,7 @@ def test_deleted_generation_cannot_commit_after_identical_reupload(tmp_path):
 
 def test_a_supported_truncated_reply_has_partial_outcome(tmp_path):
     class Model(ScriptedModel):
-        async def stream(self, messages, tools, max_tokens, sampling=None, schema=None, tool_choice=None):
+        async def stream(self, messages, tools, max_tokens, sampling=None, schema=None, tool_choice=None, slot=None):
             yield Completion(text='Il credito ammonta a 1.000,00 euro.', finish_reason='length')
     async def go():
         cfg = _settings(tmp_path)

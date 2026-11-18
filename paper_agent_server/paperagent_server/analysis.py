@@ -3,14 +3,17 @@
 - NORME: every article the answer or the written document relies on, verified in the library, with what it says,
   how it applies to the facts, why it and not the neighbouring norms, and where it came from (the request, the
   attachments, the playbook of the atto, a search). The model explains; it never chooses which articles exist:
-  the list is extracted from the text and each one is looked up.
+  the list is extracted from the text and each one is looked up. With NORMS_CARD_LINES the code also says what each
+  article says (its own opening) and the model writes the one line that applies it, and the verdict.
 - ANALISI DEL CASO: the links between the facts of the case file and the norms, by degree (1 evident, 2 seen on
   a closer reading, 3 a chain no single document states), then attack and defence for both sides, each built on
   those links. Every element of a link is a literal quote of a page of the case file, or a verified article: a
   quote that is not on the page, an article that does not exist or a figure nobody gave drops it. A link that
   cannot be shown is not a link.
 
-Both run as one schema-constrained generation (llama-server's JSON grammar), so the output always parses.
+Both run as one schema-constrained generation (llama-server's JSON grammar), so the output always parses. With
+SHORT_ANALYSIS the analysis the model writes leaves out what the code finds (the link numbers, the document and page
+of each quote, what each article says): `expand_analysis` puts it back before the checks.
 """
 
 from __future__ import annotations
@@ -26,14 +29,23 @@ from .legal import router
 from .legal.library import Article, Library
 from .legal.terms import date_intervals, fix_day_counts, kept_term_contradiction
 from .moneywords import inconsistent_money_words
-from .textmatch import quote_found
+from .textmatch import quote_found, sentences
 
 STRUCTURED_SAMPLING = {"temperature": 0.3, "top_p": 0.8, "top_k": 20, "min_p": 0.0}
 
 MAX_NORMS = 6
 MAX_ALTERNATIVES = 5
 NORMS_MAX_TOKENS = 2600
+# rfc/046 C1: the card the model writes a line of. The limits are the grammar's worst case at 2.5 characters a token
+# (digits go one by one) plus its keys, so that a line at its longest still ends the JSON; nothing waits for them.
+NORMS_LINE_CHARS = 240  # of the line that applies a norm to the facts
+NORMS_REASON_CHARS = 160  # of the reason a neighbouring norm does not apply
+NORMS_LINE_DISCARDED = 3  # neighbours the model may give a reason for
+_NORMS_BASE_TOKENS, _NORMS_LINE_TOKENS, _NORMS_REASON_TOKENS = 60, 140, 90
+_LINE = {"type": "string", "minLength": 20, "maxLength": NORMS_LINE_CHARS}  # how a norm applies, as a line
+LEAD_CHARS = 320  # of the official text, what the card says the article says
 ANALYSIS_MAX_TOKENS = 4000
+ANALYSIS_SHORT_MAX_TOKENS = 3200  # rfc/046 C2: the same room above a typical analysis, which is about a fifth shorter
 ARTICLE_CHARS = 1100  # of the official text, in the prompt
 CARD_TEXT_CHARS = 2400  # of the official text, in the card
 MATERIAL_CHARS = 18_000  # the case file the analysis reads, whole when it fits
@@ -140,51 +152,86 @@ def _clip(text: str, limit: int) -> str:
     return router.clip(text.strip(), limit)
 
 
-NORMS_SYSTEM = """Sei un avvocato italiano esperto. Spieghi a un collega le norme usate in una risposta o in un atto \
+_NORMS_ROLE = """Sei un avvocato italiano esperto. Spieghi a un collega le norme usate in una risposta o in un atto \
 sul caso concreto, in italiano, con linguaggio tecnico ma chiaro e frasi brevi.
-Per ogni norma dell'elenco:
-- sintesi: cosa dispone l'articolo, in 1-2 frasi, fedele al TESTO UFFICIALE fornito (non a ciò che ricordi);
-- collegamento: come si applica ai fatti di questo caso: quale fatto (con data, importo o documento) soddisfa \
+"""
+_NORMS_SUMMARY = """- sintesi: cosa dispone l'articolo, in 1-2 frasi, fedele al TESTO UFFICIALE fornito (non a ciò che ricordi);
+"""
+_NORMS_LINK = """- collegamento: come si applica ai fatti di questo caso: quale fatto (con data, importo o documento) soddisfa \
 quale requisito della norma, oppure quale requisito manca; per i termini usa i GIORNI TRA LE DATE forniti e \
 non ripetere un calcolo della risposta senza controllarlo;
-- perche: perché questa norma e non un'altra: cosa la rende quella giusta per questi fatti; se tra le NORME \
+"""
+_NORMS_WHY = """- perche: perché questa norma e non un'altra: cosa la rende quella giusta per questi fatti; se tra le NORME \
 VICINE ce n'è una che sembrerebbe applicabile, di' perché non lo è;
-- pertinenza: "piena" se i fatti rientrano nella fattispecie; "dubbia" se manca un requisito o un fatto per \
+"""
+# An unfit norm is said so where the card has room for it: in "perche", or in the one line that applies the norm.
+_NORMS_FIT = """- pertinenza: "piena" se i fatti rientrano nella fattispecie; "dubbia" se manca un requisito o un fatto per \
 deciderlo; "non pertinente" se la norma regola un'altra fattispecie (es. una norma sull'appalto citata per una \
-vendita o fornitura): in quel caso dillo in "perche" e indica quale delle NORME VICINE va usata. Non giustificare \
+vendita o fornitura): in quel caso dillo in "{where}" e indica quale delle NORME VICINE va usata. Non giustificare \
 mai una norma che non si applica.
-In "scartate" metti solo le NORME VICINE che un collega potrebbe davvero considerare per questi fatti, con la \
+"""
+_NORMS_REJECTED = """In "scartate" metti solo le NORME VICINE che un collega potrebbe davvero considerare per questi fatti, con la \
 ragione concreta per cui non si applicano o non bastano (una frase); ometti quelle estranee. Le NORME DA \
 SPIEGARE possono essere complementari tra loro (una dà il diritto, un'altra il termine): non presentarle come \
 alternative. Non citare altre \
 norme, sentenze o fatti che non sono nel materiale fornito."""
+
+NORMS_SYSTEM = (_NORMS_ROLE + "Per ogni norma dell'elenco:\n" + _NORMS_SUMMARY + _NORMS_LINK + _NORMS_WHY
+                + _NORMS_FIT.format(where="perche") + _NORMS_REJECTED)
+# rfc/046 C1: the card already holds the official text; the model writes the line that applies it, and the verdict.
+NORMS_LINES_SYSTEM = (_NORMS_ROLE + "Per ogni norma dell'elenco il testo ufficiale è già sulla scheda: non riassumerlo "
+                      "e non spiegare perché l'hai scelta. Il collegamento è una riga sola, al massimo "
+                      f"{NORMS_LINE_CHARS} caratteri. Scrivi:\n"
+                      + _NORMS_LINK + _NORMS_FIT.format(where="collegamento") + _NORMS_REJECTED)
 
 
 _FIT = {"type": "string", "enum": ["piena", "dubbia", "non pertinente"]}
 _FITS = {"piena": "full", "dubbia": "doubtful", "non pertinente": "unfit"}
 
 
-def norms_schema(norms: list[Norm], others: list[Article]) -> dict[str, Any]:
+def norms_schema(norms: list[Norm], others: list[Article], lines: bool = False) -> dict[str, Any]:
+    """What the model writes of the norms: the explanation of each, or with `lines` (rfc/046 C1) the one line that
+    applies it to the facts and its verdict, and a short reason for a few of the neighbours."""
     text = {"type": "string", "minLength": 20, "maxLength": 600}
+    fields = ({"collegamento": _LINE, "pertinenza": _FIT} if lines else
+              {"sintesi": text, "collegamento": text, "perche": text, "pertinenza": _FIT})
     schema: dict[str, Any] = {
         "type": "object",
         "properties": {
             "norme": {"type": "array", "minItems": len(norms), "maxItems": len(norms), "items": {
                 "type": "object",
-                "properties": {"norma": {"type": "string", "enum": [n.article.citation for n in norms]},
-                               "sintesi": text, "collegamento": text, "perche": text, "pertinenza": _FIT},
-                "required": ["norma", "sintesi", "collegamento", "perche", "pertinenza"]}},
+                "properties": {"norma": {"type": "string", "enum": [n.article.citation for n in norms]}, **fields},
+                "required": ["norma", *fields]}},
         },
         "required": ["norme"],
     }
     if others:
-        schema["properties"]["scartate"] = {"type": "array", "maxItems": len(others), "items": {
-            "type": "object",
-            "properties": {"norma": {"type": "string", "enum": [a.citation for a in others]},
-                           "motivo": {"type": "string", "minLength": 10, "maxLength": 300}},
-            "required": ["norma", "motivo"]}}
+        reason = {"type": "string", "minLength": 10, "maxLength": NORMS_REASON_CHARS if lines else 300}
+        schema["properties"]["scartate"] = {
+            "type": "array", "maxItems": min(len(others), NORMS_LINE_DISCARDED) if lines else len(others), "items": {
+                "type": "object",
+                "properties": {"norma": {"type": "string", "enum": [a.citation for a in others]}, "motivo": reason},
+                "required": ["norma", "motivo"]}}
         schema["required"].append("scartate")
     return schema
+
+
+def norms_max_tokens(norms: list[Norm], others: list[Article], lines: bool = False) -> int:
+    """The output limit of the norms card: with `lines`, what its schema can write at the most."""
+    if not lines:
+        return NORMS_MAX_TOKENS
+    return min(NORMS_MAX_TOKENS, _NORMS_BASE_TOKENS + _NORMS_LINE_TOKENS * len(norms)
+               + _NORMS_REASON_TOKENS * min(len(others), NORMS_LINE_DISCARDED))
+
+
+def lead(article: Article, chars: int = LEAD_CHARS) -> str:
+    """What an article says, in its own words: the first sentences of the official text that fit `chars`."""
+    out = ""
+    for sentence in sentences(article.text):
+        if len(out) + len(sentence) + 1 > chars:
+            break
+        out = f"{out} {sentence}".strip()
+    return out or _clip(article.text, chars)
 
 
 def _article_block(article: Article, chars: int = ARTICLE_CHARS) -> str:
@@ -192,7 +239,7 @@ def _article_block(article: Article, chars: int = ARTICLE_CHARS) -> str:
 
 
 def norms_messages(prompt: str, reply: str, written: str, case_text: str, norms: list[Norm],
-                   others: list[Article]) -> list[dict[str, str]]:
+                   others: list[Article], lines: bool = False) -> list[dict[str, str]]:
     parts = [f"RICHIESTA DELL'AVVOCATO:\n{_clip(prompt, _PROMPT_CHARS)}"]
     if case_text:
         parts.append(f"FATTI DAGLI ALLEGATI (estratti):\n{_clip(case_text, _CASE_CHARS)}")
@@ -206,7 +253,8 @@ def norms_messages(prompt: str, reply: str, written: str, case_text: str, norms:
         parts.append("NORME VICINE NON USATE:\n" + "\n\n".join(_article_block(a, _NEIGHBOUR_CHARS) for a in others))
     if days := date_intervals(f"{case_text}\n{written}", f"{prompt}\n{reply}"):
         parts.append(days)
-    return [{"role": "system", "content": NORMS_SYSTEM}, {"role": "user", "content": "\n\n".join(parts)}]
+    system = NORMS_LINES_SYSTEM if lines else NORMS_SYSTEM
+    return [{"role": "system", "content": system}, {"role": "user", "content": "\n\n".join(parts)}]
 
 
 def norms_errors(data: dict[str, Any]) -> str | None:
@@ -238,14 +286,20 @@ def _norm_row(article: Article, origin: str, raw: dict[str, Any]) -> dict[str, A
     return row
 
 
-def norms_props(norms: list[Norm], others: list[Article], data: dict[str, Any]) -> dict[str, Any] | None:
+def _from_library(article: Article, raw: dict[str, Any]) -> dict[str, Any]:
+    """An explanation with what the article says put in by code: its own opening, never a model's summary."""
+    return {**raw, "sintesi": lead(article)}
+
+
+def norms_props(norms: list[Norm], others: list[Article], data: dict[str, Any],
+                lines: bool = False) -> dict[str, Any] | None:
     by_ref = {n.article.citation: n for n in norms}
     rows: list[dict[str, Any]] = []
     for item in data.get("norme") or []:
         norm = by_ref.pop(str(item.get("norma")), None)
         if norm is None:
             continue
-        rows.append(_norm_row(norm.article, norm.origin, item))
+        rows.append(_norm_row(norm.article, norm.origin, _from_library(norm.article, item) if lines else item))
     if not rows:
         return None
     other = {a.citation: a for a in others}
@@ -262,15 +316,25 @@ def norms_props(norms: list[Norm], others: list[Article], data: dict[str, Any]) 
 
 # -- the analysis ---------------------------------------------------------------------------------------------
 
-ANALYSIS_SYSTEM = """Sei un avvocato italiano esperto di contenzioso. Analizzi il materiale di un caso per trovare \
+_ANALYSIS_ROLE = """Sei un avvocato italiano esperto di contenzioso. Analizzi il materiale di un caso per trovare \
 i COLLEGAMENTI tra i fatti e tra i fatti e le norme, e su quelli costruisci le strategie. Scrivi in italiano.
 
-Regola assoluta: un collegamento esiste solo se lo puoi mostrare. Ogni elemento di un collegamento è:
+Regola assoluta: un collegamento esiste solo se lo puoi mostrare. """
+_ANALYSIS_ELEMENTS = """Ogni elemento di un collegamento è:
 - un "fatto": la CITAZIONE LETTERALE (copiata parola per parola, 5-30 parole) di un passo del MATERIALE, con il \
 numero del documento e della pagina indicati nell'intestazione del passo ([doc. N · nome · p. P]); doc 0 è la \
 richiesta dell'avvocato;
 - oppure una "norma": un articolo delle FONTI VERIFICATE scritto come "art. N codice".
-Niente fatti presunti, niente date o importi che non sono nel materiale, niente sentenze. Se di un grado non \
+"""
+# rfc/046 C2: the code numbers the links, finds each quote in the case file, names the norms of a link and puts in
+# what each article says; the model writes the quotes, the reasoning, the strategies and a line on each norm.
+_ANALYSIS_SHORT_ELEMENTS = """Ogni collegamento ha almeno due elementi, di due tipi:
+- "fatti": la CITAZIONE LETTERALE (copiata parola per parola, 5-30 parole) di un passo del MATERIALE; non scrivere \
+il numero del documento né della pagina: li trova il sistema. Doc 0 è la richiesta dell'avvocato;
+- "norme": un articolo delle FONTI VERIFICATE scritto come "art. N codice".
+I collegamenti sono numerati C1, C2, ... nell'ordine in cui li scrivi: le strategie li citano così.
+"""
+_ANALYSIS_RULES = """Niente fatti presunti, niente date o importi che non sono nel materiale, niente sentenze. Se di un grado non \
 trovi collegamenti reali, non metterne: una lista corta e vera vale più di una lunga e congetturale.
 
 Date e termini: usa i GIORNI TRA LE DATE forniti, non contare tu; un termine di N giorni è rispettato solo se i \
@@ -294,10 +358,16 @@ DIFESA (come si protegge dagli argomenti dell'altro). Ogni strategia si regge su
 e una "contromossa": per le strategie del nostro assistito, la replica prevedibile della controparte; per \
 quelle della controparte, la nostra risposta. Copri tutte e quattro le combinazioni \
 (assistito-attacco, assistito-difesa, controparte-attacco, controparte-difesa) quando i collegamenti lo \
-consentono. Strategie leali (art. 88 c.p.c.): mai negare un fatto vero, si contesta la prova o la rilevanza.
-
-Norme: per ogni articolo che usi nei collegamenti, una sintesi di cosa dispone (fedele al testo fornito), come \
+consentono. Strategie leali (art. 88 c.p.c.): mai negare un fatto vero, si contesta la prova o la rilevanza."""
+_ANALYSIS_NORMS = """Norme: per ogni articolo che usi nei collegamenti, una sintesi di cosa dispone (fedele al testo fornito), come \
 si collega al caso (a parole, non con gli id), perché è quella giusta e se è pienamente pertinente."""
+_ANALYSIS_SHORT_NORMS = f"""Norme: per ogni articolo che usi nei collegamenti, come si collega al caso in una riga \
+(a parole, non con gli id; al massimo {NORMS_LINE_CHARS} caratteri) e se è pienamente pertinente: il testo \
+dell'articolo lo aggiunge il sistema."""
+
+ANALYSIS_SYSTEM = _ANALYSIS_ROLE + _ANALYSIS_ELEMENTS + _ANALYSIS_RULES + "\n\n" + _ANALYSIS_NORMS
+ANALYSIS_SHORT_SYSTEM = _ANALYSIS_ROLE + _ANALYSIS_SHORT_ELEMENTS + _ANALYSIS_RULES + "\n\n" + _ANALYSIS_SHORT_NORMS
+
 
 _FACT_OR_NORM = {
     "type": "object",
@@ -311,25 +381,41 @@ _FACT_OR_NORM = {
 }
 
 
-def analysis_schema() -> dict[str, Any]:
+def analysis_schema(compact: bool = False) -> dict[str, Any]:
+    """What the model writes of a case. `compact` (rfc/046 C2): only what takes judgment - the quotes and norms of
+    a link without ids, types, documents or pages, and a line and a verdict on each norm; `expand_analysis` puts
+    the rest back, so that the checks read the same shape either way."""
     short = {"type": "string", "minLength": 3, "maxLength": 140}
     text = {"type": "string", "minLength": 10, "maxLength": 600}
+    effect = {"type": "string", "enum": ["favorevole", "sfavorevole", "neutro"]}
+    if compact:
+        quote = _FACT_OR_NORM["properties"]["testo"]
+        link: dict[str, Any] = {
+            "grado": {"type": "integer", "enum": [1, 2, 3]},
+            "titolo": short,
+            "fatti": {"type": "array", "minItems": 1, "maxItems": 4, "items": quote},  # 4 and 2: the 6 elements of a link
+            "norme": {"type": "array", "maxItems": 2, "items": {"type": "string", "minLength": 5, "maxLength": 80}},
+            "ragionamento": text,
+            "effetto": effect,
+        }
+        norm = {"norma": short, "collegamento": _LINE, "pertinenza": _FIT}
+    else:
+        link = {
+            "id": {"type": "string", "pattern": "^C[0-9]{1,2}$"},
+            "grado": {"type": "integer", "enum": [1, 2, 3]},
+            "titolo": short,
+            "elementi": {"type": "array", "minItems": 2, "maxItems": 6, "items": _FACT_OR_NORM},
+            "ragionamento": text,
+            "effetto": effect,
+        }
+        norm = {"norma": short, "sintesi": text, "collegamento": text, "perche": text, "pertinenza": _FIT}
     return {
         "type": "object",
         "properties": {
             "parti": {"type": "object", "properties": {"assistito": short, "controparte": short},
                       "required": ["assistito", "controparte"]},
             "collegamenti": {"type": "array", "maxItems": 12, "items": {
-                "type": "object",
-                "properties": {
-                    "id": {"type": "string", "pattern": "^C[0-9]{1,2}$"},
-                    "grado": {"type": "integer", "enum": [1, 2, 3]},
-                    "titolo": short,
-                    "elementi": {"type": "array", "minItems": 2, "maxItems": 6, "items": _FACT_OR_NORM},
-                    "ragionamento": text,
-                    "effetto": {"type": "string", "enum": ["favorevole", "sfavorevole", "neutro"]},
-                },
-                "required": ["id", "grado", "titolo", "elementi", "ragionamento", "effetto"]}},
+                "type": "object", "properties": link, "required": list(link)}},
             "strategie": {"type": "array", "maxItems": 10, "items": {
                 "type": "object",
                 "properties": {
@@ -343,10 +429,7 @@ def analysis_schema() -> dict[str, Any]:
                 },
                 "required": ["parte", "tipo", "titolo", "mossa", "collegamenti", "contromossa"]}},
             "norme": {"type": "array", "maxItems": MAX_NORMS, "items": {
-                "type": "object",
-                "properties": {"norma": short, "sintesi": text, "collegamento": text, "perche": text,
-                               "pertinenza": _FIT},
-                "required": ["norma", "sintesi", "collegamento", "perche", "pertinenza"]}},
+                "type": "object", "properties": norm, "required": list(norm)}},
         },
         "required": ["parti", "collegamenti", "strategie", "norme"],
     }
@@ -389,7 +472,7 @@ def case_sources(library: Library | None, prompt: str, pages: list[Page]) -> str
 
 
 def analysis_messages(prompt: str, pages: list[Page], sources: str, total_docs: int,
-                      precedents: dict[int, str] | None = None) -> list[dict[str, str]]:
+                      precedents: dict[int, str] | None = None, compact: bool = False) -> list[dict[str, str]]:
     precedents = precedents or {}
     body = "\n\n".join(f"[doc. {n} · {name} · p. {page}"
                        + (f" · PRECEDENTE {precedents[n]} di un altro processo" if n in precedents else "")
@@ -408,7 +491,38 @@ def analysis_messages(prompt: str, pages: list[Page], sources: str, total_docs: 
         parts.append(f"FONTI VERIFICATE:\n{sources}")
     if days := date_intervals(body, prompt):
         parts.append(days)
-    return [{"role": "system", "content": ANALYSIS_SYSTEM}, {"role": "user", "content": "\n\n".join(parts)}]
+    system = ANALYSIS_SHORT_SYSTEM if compact else ANALYSIS_SYSTEM
+    return [{"role": "system", "content": system}, {"role": "user", "content": "\n\n".join(parts)}]
+
+
+def _article_in(library: Library | None, text: str) -> Article | None:
+    """The first article the text cites that the library holds."""
+    if library is None:
+        return None
+    return next((a for c in library.citations(text) if (a := library.article(c.act, c.num)) is not None), None)
+
+
+def expand_analysis(data: dict[str, Any], pages: list[Page], prompt: str, library: Library | None) -> dict[str, Any]:
+    """The compact analysis the model wrote, in the shape `validate_analysis` reads (`analysis_schema()`): the links
+    numbered in their order, each quote with the document and page where the case file has it (none where it does
+    not: the check drops it), each norm of a link as an element, and what each norm says from the library. Nothing
+    is decided here: every quote and article is checked afterwards as it is today."""
+    # The case file first: a passage the request repeats is evidence in the document, not in the lawyer's words.
+    places = [*pages, (0, "richiesta", 0, prompt)]
+
+    def fact(quote: Any) -> dict[str, Any]:
+        doc, page = next(((n, pg) for n, _, pg, text in places if quote_found(str(quote), text)), (0, 0))
+        return {"tipo": "fatto", "doc": doc, "pagina": page, "testo": quote}
+
+    links = [{"id": f"C{number}", **{k: v for k, v in raw.items() if k not in ("fatti", "norme")},
+              "elementi": [*map(fact, raw.get("fatti") or []),
+                           *({"tipo": "norma", "doc": 0, "pagina": 0, "testo": n} for n in raw.get("norme") or [])]}
+             for number, raw in enumerate(data.get("collegamenti") or [], 1)]
+    norms = []
+    for raw in data.get("norme") or []:
+        article = _article_in(library, str(raw.get("norma", "")))
+        norms.append(raw if article is None else _from_library(article, raw))
+    return {**data, "collegamenti": links, "norme": norms}
 
 
 def _figures_given(text: str, known: str, allowed: set[int]) -> bool:
@@ -433,13 +547,10 @@ def validate_analysis(data: dict[str, Any], pages: list[Page], prompt: str, libr
     def element(item: dict[str, Any]) -> dict[str, Any] | None:
         quote = str(item.get("testo", "")).strip()
         if item.get("tipo") == "norma":
-            if library is None:
+            if (article := _article_in(library, quote)) is None:
                 return None
-            for citation in library.citations(quote):
-                if (article := library.article(citation.act, citation.num)) is not None:
-                    norms_used.setdefault(article.citation, article)
-                    return {"kind": "norm", "ref": article.citation, "rubrica": article.rubrica, "url": article.url}
-            return None
+            norms_used.setdefault(article.citation, article)
+            return {"kind": "norm", "ref": article.citation, "rubrica": article.rubrica, "url": article.url}
         doc, page = item.get("doc"), item.get("pagina")
         here = [p for p in docs if p[0] == doc and p[2] == page]
         elsewhere = [p for p in docs if p[0] == doc and p[2] != page] + [p for p in docs if p[0] != doc]
@@ -482,10 +593,7 @@ def validate_analysis(data: dict[str, Any], pages: list[Page], prompt: str, libr
                            "title": title, "move": move, "links": refs, "counter": counter})
     norms = []
     for raw in data.get("norme") or []:
-        if library is None:
-            break
-        article = next((a for c in library.citations(str(raw.get("norma", "")))
-                        if (a := library.article(c.act, c.num)) is not None), None)
+        article = _article_in(library, str(raw.get("norma", "")))
         if article is None or any(n["ref"] == article.citation for n in norms):
             continue
         row = _norm_row(article, (origins_of or {}).get((article.act, article.num), DEFAULT_ORIGIN), raw)

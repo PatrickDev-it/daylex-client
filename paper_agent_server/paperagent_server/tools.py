@@ -318,6 +318,11 @@ LLM_TOOLS: list[dict[str, Any]] = [
 READ_TOOLS = SERVER_TOOLS | frozenset({"read_document"})
 READ_LLM_TOOLS = [t for t in LLM_TOOLS if t["function"]["name"] in READ_TOOLS]
 
+
+def offered(reading: bool) -> list[dict[str, Any]]:
+    """The tools in a run's requests: the reading lane's, or all."""
+    return READ_LLM_TOOLS if reading else LLM_TOOLS
+
 # The app's own ToolSpec.toJson shape, served at GET /v1/tools and generated into the app's Dart specs.
 APP_TOOLS: list[dict[str, Any]] = [
     {"name": t.name, "description": t.description, "parameters": t.parameters,

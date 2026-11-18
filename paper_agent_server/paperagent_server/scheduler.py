@@ -11,6 +11,7 @@ import json
 import logging
 import re
 import time
+from collections import OrderedDict
 from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import aclosing, asynccontextmanager
 from typing import Any
@@ -20,8 +21,8 @@ from .analysis import STRUCTURED_SAMPLING
 from .config import Settings
 from .llm import STEP_MARGIN_TOKENS, Completion, LlmClient, LlmError, ToolArgs, ToolStart, structured_tokens
 from .protocol import Step
-from .runstate import RunMetrics, RunState
-from .tools import LLM_TOOLS, READ_LLM_TOOLS
+from .runstate import Phase, RunMetrics, RunState
+from .tools import offered
 
 HEARTBEAT_S = 15.0
 MAX_CALLS_PER_STEP = 8  # more in one message is a repetition loop, not a plan
@@ -33,6 +34,9 @@ WORDS_PER_PROGRESS_LINE = 50  # measured draft growth, never a fabricated percen
 # runs.py samples the step again on either.
 TOOL_CALL_ERROR = "tool call"
 FLOOD_MARK = "flood"
+
+# How many conversations the placement remembers the model slot of (rfc/046 B2): a few for each slot.
+HELD_CONVERSATIONS = 256
 
 # Structured generations run at once (_gather), one slot each: one job's events and result.
 Job = tuple[list[dict[str, Any]], dict[str, Any], int]
@@ -94,6 +98,12 @@ class Scheduler:
         self.settings = settings
         self.llm = llm
         self._slots = asyncio.Semaphore(settings.parallel)
+        # rfc/046 B2: with an intake switch on, every generation is placed here in a model slot known to be free
+        # (id_slot) - llama-server holds a request for a busy slot until that slot frees, so none is asked blindly.
+        self.placing = settings.intake_slot or settings.intake_prefix
+        self.intake_slot = settings.parallel - 1
+        self._idle: dict[int, float] = dict.fromkeys(range(settings.parallel), 0.0)  # free slot -> when it freed
+        self._held: OrderedDict[str, int] = OrderedDict()  # conversation -> the slot of its last request
         self.active = 0  # runs between run_started and run_ended
         self.generating = 0
         self.queued = 0
@@ -140,41 +150,67 @@ class Scheduler:
         await self._slots.acquire()
         self._slots.release()
 
+    def _place(self, key: str, intake: bool) -> int:
+        """The free model slot for a generation (rfc/046 B2): the intake filter's own (INTAKE_SLOT), else the slot of
+        the conversation's last request, else the free one used least recently - the filter's own last, while
+        another is free. Remembered for the conversation, but for the filter's own."""
+        reserved = self.settings.intake_slot and not self.settings.intake_prefix
+        own = intake and reserved
+        wanted = [self.intake_slot] if own else [self._held[key]] if key in self._held else []
+        chosen = next((n for n in wanted if n in self._idle), None)
+        if chosen is None:
+            spare = [n for n in self._idle if not (reserved and n == self.intake_slot)] or list(self._idle)
+            chosen = min(spare, key=self._idle.__getitem__)
+        del self._idle[chosen]
+        if key and not own:
+            self._held[key] = chosen
+            self._held.move_to_end(key)
+            if len(self._held) > HELD_CONVERSATIONS:
+                self._held.popitem(last=False)
+        return chosen
+
     @asynccontextmanager
-    async def slot(self) -> AsyncIterator[None]:
+    async def slot(self, key: str = "", *, intake: bool = False) -> AsyncIterator[int | None]:
+        """A model slot for one generation: its number when generations are placed here (`key` names the
+        conversation, `intake` the filter), else None and llama-server chooses."""
         self.queued += 1
         try:
             await self._slots.acquire()
         finally:
             self.queued -= 1
         self.generating += 1
+        placed = self._place(key, intake) if self.placing else None
         try:
-            yield
+            yield placed
         finally:
+            if placed is not None:
+                self._idle[placed] = time.monotonic()
             self.generating -= 1
             self._slots.release()
 
     async def generate(self, messages: list[dict[str, Any]], state: RunState, metrics: RunMetrics,
-                       max_tokens: int | None = None) -> AsyncIterator[Any]:
+                       max_tokens: int | None = None, *, phase: Phase, key: str = "") -> AsyncIterator[Any]:
         """One step of the tool loop: statuses and text as they come, then the Completion. `max_tokens` is what
-        the slot has left for the step (admission.fit), the whole reserve when None."""
+        the slot has left for the step (admission.fit), the whole reserve when None; `phase` names it in the log,
+        `key` the conversation (placement)."""
         async for event in self._until_free():
             yield event
-        async with self.slot():
+        async with self.slot(key) as placed:
             # A heartbeat for the activity line (quiet), not a step of the progress card.
             yield protocol.status(Step.THINKING, "Sto elaborando")
             sampling = RESAMPLE_SAMPLING if state.resampled and not state.split else None
             # Stable throughout a run; the reading lane never exposes writes, exports or external sends.
-            tools = READ_LLM_TOOLS if state.reading else LLM_TOOLS
+            tools = offered(state.reading)
             # The same list even when the model must answer now: a changed one would read the slot again.
             choice = "none" if state.answer_now else None
             stream = self.llm.stream(messages, tools, max_tokens or self.settings.max_output_tokens, sampling,
-                                     tool_choice=choice)
+                                     tool_choice=choice, slot=placed)
             started = 0
+            clock = time.monotonic()
             try:
                 async for item in stream:
                     if isinstance(item, Completion):
-                        metrics.account(item)
+                        metrics.account(item, phase, (time.monotonic() - clock) * 1000)
                         yield item
                     elif isinstance(item, ToolStart):
                         started += 1
@@ -188,24 +224,31 @@ class Scheduler:
                             yield shown
                     else:
                         yield protocol.text(item)
+            except Exception:
+                metrics.failed(phase, (time.monotonic() - clock) * 1000)
+                raise
             finally:
                 await stream.aclose()
 
     async def structured(self, messages: list[dict[str, Any]], schema: dict[str, Any], max_tokens: int,
                          metrics: RunMetrics, sampling: dict[str, Any] | None = None,
-                         progress: tuple[Step, str] | None = None) -> AsyncIterator[dict[str, Any]]:
+                         progress: tuple[Step, str] | None = None, *, phase: Phase, key: str = "",
+                         intake: bool = False, tools: list[dict[str, Any]] | None = None
+                         ) -> AsyncIterator[dict[str, Any]]:
         """One schema-constrained generation in a model slot: pings while it writes - or, with `progress`, that
-        status with about how many words are written so far - then {"type": "json", ...}.
+        status with about how many words are written so far - then {"type": "json", ...}. `key` and `intake`
+        place it (slot); `tools` are in the prompt and never called, as in the run's own requests (rfc/046 B2b).
         Raises LlmError when the output is cut or does not parse."""
         if await structured_tokens(self.llm, messages, schema) + max_tokens > self.settings.ctx_per_slot - STEP_MARGIN_TOKENS:
             raise LlmError("structured request exceeds the context budget")
         async for event in self._until_free():
             yield event
-        async with self.slot():
+        async with self.slot(key, intake=intake) as placed:
             completion = Completion()
-            beat = time.monotonic()
+            beat = clock = time.monotonic()
             written: list[str] = []
-            stream = self.llm.stream(messages, [], max_tokens, sampling or STRUCTURED_SAMPLING, schema)
+            stream = self.llm.stream(messages, tools or [], max_tokens, sampling or STRUCTURED_SAMPLING, schema,
+                                     tool_choice="none" if tools else None, slot=placed)
             try:
                 async for item in stream:
                     if isinstance(item, Completion):
@@ -218,9 +261,12 @@ class Scheduler:
                         words = len("".join(written).split())
                         yield (protocol.status(progress[0], progress[1], words_so_far(words))
                                if progress is not None and words else protocol.PING)
+            except Exception:
+                metrics.failed(phase, (time.monotonic() - clock) * 1000)
+                raise
             finally:
                 await stream.aclose()
-            metrics.account(completion)
+            metrics.account(completion, phase, (time.monotonic() - clock) * 1000)
         if completion.finish_reason == "length":
             raise LlmError("structured output cut at the length limit")
         try:
@@ -228,11 +274,11 @@ class Scheduler:
         except json.JSONDecodeError as e:
             raise LlmError(f"structured output is not JSON: {e}") from e
 
-    async def gather(self, jobs: list[Job], metrics: RunMetrics) -> AsyncIterator[dict[str, Any]]:
+    async def gather(self, jobs: list[Job], metrics: RunMetrics, *, phase: Phase) -> AsyncIterator[dict[str, Any]]:
         """Several structured generations at once, one model slot each: pings while they run and, as each ends,
         {"type": "part", "index": i, "data": its JSON or None when it failed}."""
         async def one(messages: list[dict[str, Any]], schema: dict[str, Any], tokens: int) -> Any:
-            async with aclosing(self.structured(messages, schema, tokens, metrics)) as events:
+            async with aclosing(self.structured(messages, schema, tokens, metrics, phase=phase)) as events:
                 async for event in events:
                     if event["type"] == "json":
                         return event["data"]
@@ -272,13 +318,15 @@ def background(events: AsyncIterator[dict[str, Any]]) -> asyncio.Task[list[dict[
 async def first_structured(lanes: list[tuple[str, Scheduler, float]], messages: list[dict[str, Any]],
                            schema: dict[str, Any], max_tokens: int, metrics: RunMetrics,
                            sampling: dict[str, Any] | None = None,
-                           accept: Callable[[Any], Any] = lambda data: True) -> tuple[str, Any] | None:
+                           accept: Callable[[Any], Any] = lambda data: True, *,
+                           phase: Phase) -> tuple[str, Any] | None:
     """The JSON of the first lane, in order, that writes one `accept` takes within the lane's seconds, with that
     lane's name; None when none does. A lane that fails is logged, never passed over silently (rfc/019)."""
     for name, scheduler, timeout_s in lanes:
         try:
             async with asyncio.timeout(timeout_s):
-                async with aclosing(scheduler.structured(messages, schema, max_tokens, metrics, sampling)) as events:
+                async with aclosing(scheduler.structured(messages, schema, max_tokens, metrics, sampling,
+                                                         phase=phase)) as events:
                     async for event in events:
                         if event.get("type") == "json":
                             if accept(event["data"]):

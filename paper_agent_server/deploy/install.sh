@@ -52,6 +52,8 @@ cp -P --preserve=mode "${llama_build}"/*.so* /opt/paperagent/bin/
 # The shared host: Daylex's GPU priority, and turning Daylex on and off.
 install -m 0755 "${here}/gpu-priority.sh" /opt/paperagent/bin/gpu-priority
 install -m 0755 "${here}/daylex.sh" /opt/paperagent/bin/daylex
+# The backup (rfc/046 E3): paperagent-backup.timer runs it every day.
+install -m 0755 "${here}/backup.sh" /opt/paperagent/bin/backup
 # On sudo's secure_path, so "sudo daylex ..." works from any shell.
 ln -sf /opt/paperagent/bin/daylex /usr/local/sbin/daylex
 chown -R root:root /opt/paperagent/bin
@@ -79,6 +81,7 @@ install -m 0644 "${here}/common.env" /etc/paperagent/common.env
 install -m 0644 "${here}/llm.env" /etc/paperagent/llm.env
 install -m 0644 "${here}/api.env" /etc/paperagent/api.env
 install -m 0644 "${here}/voice.env" /etc/paperagent/voice.env
+install -m 0644 "${here}/watchdog.env" /etc/paperagent/watchdog.env
 install -m 0644 "${here}/desktop.env" /etc/paperagent/desktop.env
 if [[ ! -s /etc/paperagent/admin.env ]]; then
   (umask 077; printf 'ADMIN_TOKEN=%s\n' "$(openssl rand -hex 32)" > /etc/paperagent/admin.env)
@@ -124,6 +127,11 @@ echo "== app updates"
 # Written only by "daylex publish" (scripts/release.py); kept across deploys, readable by Caddy.
 install -d -m 0755 -o root -g root "$UPDATES_DIR"
 
+echo "== backups"
+# Root only: the archives hold the case files and /etc/paperagent. BACKUP_DIR is in common.env, and the unit's
+# ReadWritePaths (a test holds the two together).
+install -d -m 0700 -o root -g root "$BACKUP_DIR"
+
 echo "== public address"
 # PUBLIC_HOST (common.env) is the only place the domain is written. Empty: nothing is public.
 if [[ -n "${PUBLIC_HOST:-}" ]]; then
@@ -147,11 +155,19 @@ sysctl --quiet --load=/etc/sysctl.d/90-paperagent.conf
 echo "== services"
 bash "${here}/install-grammar.sh"
 getent group paperagent-workers >/dev/null || groupadd --system paperagent-workers
-install -m 0644 "${here}"/paperagent-{tuning,priority,llm,ocr,api,voice}.service /etc/systemd/system/
+# The watchdog's own user: it asks systemd over dbus, which a DynamicUser cannot (paperagent-watchdog.service).
+getent passwd paperagent-watchdog >/dev/null ||
+    useradd --system --user-group --no-create-home --shell /usr/sbin/nologin paperagent-watchdog
+install -m 0644 "${here}"/paperagent-{tuning,priority,llm,ocr,api,voice,backup,watchdog}.service /etc/systemd/system/
+install -m 0644 "${here}"/paperagent-{backup,watchdog}.timer /etc/systemd/system/
 systemctl daemon-reload
 # The host is shared: Daylex does not start at boot, only with "daylex on" (and here, for the smoke
 # test that follows a deploy; "daylex off" frees the GPU again).
 systemctl enable --quiet paperagent-tuning.service
+# The timer runs at 03:30 whether Daylex is on or off; it starts nothing else.
+systemctl enable --quiet --now paperagent-backup.timer
+# The watchdog (rfc/046 E2) too, on or off: it reports a deliberate "daylex off" as off, and alerts on what differs.
+systemctl enable --quiet --now paperagent-watchdog.timer
 systemctl disable --quiet paperagent-llm.service paperagent-api.service
 systemctl restart paperagent-tuning.service
 # Stopped together so that the priority unit runs the script just installed.

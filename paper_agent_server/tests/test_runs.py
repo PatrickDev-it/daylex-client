@@ -49,7 +49,7 @@ class ScriptedModel:
     async def count_tokens(self, texts: list[str]) -> int:
         return sum(len(t) for t in texts) // 3
 
-    async def stream(self, messages, tools, max_tokens, sampling=None, schema=None, tool_choice=None):  # type: ignore[no-untyped-def]
+    async def stream(self, messages, tools, max_tokens, sampling=None, schema=None, tool_choice=None, slot=None):  # type: ignore[no-untyped-def]
         self.requests.append(json.loads(json.dumps(messages)))
         self.tools.append({t["function"]["name"] for t in tools})
         self.choices.append(tool_choice)
@@ -518,7 +518,8 @@ def test_a_structured_generation_says_how_much_it_has_written(tmp_path: Path,
 
     async def go() -> list[dict[str, Any]]:
         return [e async for e in engine.structured([{"role": "system", "content": "s"}], {"type": "object"}, 100,
-                                                    runs.RunMetrics(), progress=(runs.Step.NORMS, "Spiego le norme usate"))]
+                                                    runs.RunMetrics(), progress=(runs.Step.NORMS, "Spiego le norme usate"),
+                                                    phase=runs.Phase.NORMS)]
 
     events = asyncio.run(go())
     assert events[-2] == {"type": "status", "kind": "norms", "label": "Spiego le norme usate",

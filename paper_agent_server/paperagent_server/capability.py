@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from .runstate import RunMetrics
+from .runstate import Phase, RunMetrics
 from .scheduler import Scheduler, first_structured
 from .tools import capability_catalog
 
@@ -88,7 +88,8 @@ class CapabilityGate:
             f"Contesto recente: {recent}\nRichiesta: {str(request.get('prompt') or '')[:2000]}"
         )
         found = await first_structured(self.lanes, [{"role": "system", "content": _SYSTEM},
-                                                    {"role": "user", "content": message}], _SCHEMA, 128, RunMetrics())
+                                                    {"role": "user", "content": message}], _SCHEMA, 128, RunMetrics(),
+                                       phase=Phase.CAPABILITY)
         result = found[1] if found is not None else None
         if not isinstance(result, dict) or result.get("decision") != "unsupported":
             return None

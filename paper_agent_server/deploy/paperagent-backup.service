@@ -1,0 +1,21 @@
+[Unit]
+Description=PaperAgent backup (database, case files, run log, configuration)
+# Not a daemon: run once a day by paperagent-backup.timer, and by hand with "sudo daylex backup create".
+
+[Service]
+Type=oneshot
+# Root: the case files belong to the API's dynamic user and the state directory to nobody else. Written only
+# into BACKUP_DIR (common.env); everything else is read-only to it, and it needs no network.
+ExecStart=/opt/paperagent/bin/backup create
+ReadWritePaths=/srv/paperagent/backups
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+LockPersonality=yes
+UMask=0077

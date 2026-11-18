@@ -55,7 +55,7 @@ class StubVoice(Voice):
         self.silent = silent
         self.said: list[tuple[Say, str]] = []
 
-    async def write(self, say: Say, request: str) -> str | None:
+    async def write(self, say: Say, request: str, metrics: Any = None) -> str | None:
         self.said.append((say, request))
         return None if self.silent else f"[{say.situation}] {say.facts}".strip()
 
@@ -73,7 +73,7 @@ class Lane:
         self.answer = answer
         self.messages: list[dict[str, str]] = []
 
-    async def structured(self, messages, schema, max_tokens, metrics, sampling=None):  # type: ignore[no-untyped-def]
+    async def structured(self, messages, schema, max_tokens, metrics, sampling=None, *, phase):  # type: ignore[no-untyped-def]
         self.messages = messages
         if isinstance(self.answer, Exception):
             raise self.answer

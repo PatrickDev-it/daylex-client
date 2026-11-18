@@ -21,14 +21,15 @@ from .intents import asks_in_writing
 from .language import not_italian, unquoted
 from .legal import router
 from .legal.library import Library
-from .llm import Completion
+from .llm import Completion, LlmError
 from .moneywords import inconsistent_money_words
 from .pipeline import MAPPED_PRECEDENTS, Phases
 from .protocol import Step
 from .provenance import problems_note
 from .references import meta_source_note
+from .repair import AMEND_SENTENCE_TOKENS, amend_message, amend_schema, contested_spans, reply_sentences, splice
 from .rules import system_note
-from .runstate import Plan, Run, RunMetrics, RunState, read_in_sources
+from .runstate import Phase, Plan, Run, RunMetrics, RunState, read_in_sources
 from .scheduler import background
 from .semantic_audit import observe
 from .source_review import review_claims
@@ -53,6 +54,11 @@ IN_WRITING_NOTE = system_note("l'avvocato ha chiesto il lavoro per iscritto e la
                               "nessun documento è stato creato. Crealo ora con gli strumenti (create_document), con "
                               "il testo completo nelle sue sezioni, senza chiedere conferma: un dato che manca va come "
                               "segnaposto ([data], [importo]). In chat lascia solo un riepilogo di 1-3 frasi.")
+GO_AHEAD_NOTE = system_note("l'avvocato ha dato l'ordine di procedere sulla linea discussa nei turni precedenti e "
+                            "nessun documento è stato scritto. Scrivilo ora con gli strumenti (create_document, o "
+                            "le modifiche sul documento aperto), sviluppando quella linea con il testo completo, "
+                            "senza chiedere quale atto o conferma: un dato che manca va come segnaposto ([data], "
+                            "[importo]). In chat lascia solo un riepilogo di 1-3 frasi.")
 
 
 @dataclass(frozen=True)
@@ -63,6 +69,7 @@ class FollowUp:
     status: dict[str, Any]
     gap: bool = True  # a blank line before the next reply
     exhausted: bool = False  # never publish a candidate that still violates a hard invariant
+    phase: Phase = Phase.REPAIR  # what the step it asks for is, in the run log
 
 
 Check = Callable[[Phases, Run, Completion], AsyncIterator[dict[str, Any] | FollowUp]]
@@ -97,6 +104,9 @@ async def _in_writing(phases: Phases, run: Run, completion: Completion) -> Async
         return
     if asks_in_writing(plan.request) and critique.memo_in_chat(completion.text, text_of(plan.document)):
         yield FollowUp(IN_WRITING_NOTE, protocol.status(Step.SELF_CHECK, "Metto il lavoro nel documento"))
+    elif plan.proceeds:
+        # "Ok procedi" on a line discussed before, answered with a question or a comment and nothing written.
+        yield FollowUp(GO_AHEAD_NOTE, protocol.status(Step.SELF_CHECK, "Metto il lavoro nel documento"))
 
 
 async def _reply_money(phases: Phases, run: Run, completion: Completion) -> AsyncIterator[dict[str, Any] | FollowUp]:
@@ -105,18 +115,24 @@ async def _reply_money(phases: Phases, run: Run, completion: Completion) -> Asyn
                        protocol.status(Step.REPLY_CHECK, "Verifico gli importi della risposta"))
 
 
+async def provenance_note(phases: Phases, run: Run, text: str) -> str | None:
+    """What reply_provenance finds in `text`: a source named by its kind, a claim no source holds, a norm the
+    library does not verify. None when nothing."""
+    note = meta_source_note(text)
+    if note is None:
+        results = await review_claims(text, run.plan, run.state, phases.store, phases.library)
+        note = problems_note(results)
+    if note is None:
+        known = f"{run.plan.known}\n{text_of(run.plan.document)}\n{run.plan.sources}"
+        note = await asyncio.to_thread(router.audit, phases.library, known, text, reply=True)
+    return note or None
+
+
 async def _reply_provenance(phases: Phases, run: Run,
                             completion: Completion) -> AsyncIterator[dict[str, Any] | FollowUp]:
     if not completion.text.strip():
         return
-    note = meta_source_note(completion.text)
-    if note is None:
-        results = await review_claims(completion.text, run.plan, run.state, phases.store, phases.library)
-        note = problems_note(results)
-    if note is None:
-        known = f"{run.plan.known}\n{text_of(run.plan.document)}\n{run.plan.sources}"
-        note = await asyncio.to_thread(router.audit, phases.library, known, completion.text, reply=True)
-    if note:
+    if note := await provenance_note(phases, run, completion.text):
         yield FollowUp(note, protocol.status(Step.REPLY_CHECK, "Verifico la provenienza delle affermazioni"))
 
 
@@ -232,6 +248,8 @@ POST_REPLY_HOOKS: list[Hook] = [
 
 
 INVARIANTS = frozenset({"reply_money", "reply_provenance"})
+# The repairs the run log names apart: the provenance repair rewrites the whole reply (C3 measures it).
+REPAIR_PHASES = {"reply_provenance": Phase.PROVENANCE_REPAIR}
 # The passes that ask a model: never run on a reply still being written.
 _ASK_A_MODEL = frozenset({"critique", "precedent_claims", "semantic_shadow"})
 # The passes that judge a reply by the calls it did not make: never on a reply still being written, whose calls may
@@ -288,8 +306,60 @@ async def follow_up(phases: Phases, run: Run, completion: Completion) -> AsyncIt
                 return
             run.state.followed_up.add(event.hook)
             run.state.repair_attempts[event.hook] += 1
-            yield event.follow_up
+            yield replace(event.follow_up, phase=REPAIR_PHASES.get(event.hook, Phase.REPAIR))
             return
+
+
+async def amend(phases: Phases, run: Run, completion: Completion, whole: str,
+                into: dict[str, Completion]) -> AsyncIterator[dict[str, Any]]:
+    """A reply reply_provenance sent back, repaired in the sentences that fail the same check on their own
+    (rfc/046 C3): only they go to the model, and its sentences take their place. The reply so amended passes every
+    check again and is put in `into`; else nothing changes and the whole reply is written again, as before."""
+    state = run.state
+    text = unread(run, whole)
+    if not text.strip() or not completion.text.endswith(text):
+        return
+    audit = state.evidence_audit
+    notes = [await provenance_note(phases, run, text[start:end]) for start, end in reply_sentences(text)]
+    state.evidence_audit = audit
+    if (spans := contested_spans(text, [note is not None for note in notes])) is None:
+        return
+    issues = [note for note in notes if note is not None]
+    tried = run.metrics.targeted_repair = {**(run.metrics.targeted_repair or {"tried": 0, "passed": 0, "sentences": 0})}
+    tried["tried"] += 1
+    tried["sentences"] += len(spans)
+    messages = [*state.messages, {"role": "user", "content": amend_message(
+        run.plan, [(text[start:end], issue) for (start, end), issue in zip(spans, issues, strict=True)])}]
+    data: dict[str, Any] = {}
+    try:
+        async with aclosing(phases.scheduler.structured(messages, amend_schema(len(spans)),
+                                                        AMEND_SENTENCE_TOKENS * len(spans), run.metrics,
+                                                        phase=Phase.TARGETED_REPAIR)) as events:
+            async for event in events:
+                if event["type"] == "json":
+                    data = event["data"]
+                else:
+                    yield event
+    except LlmError:
+        logging.getLogger(__name__).warning("targeted repair failed: the whole reply is written again")
+        return
+    amended = splice(text, spans, list(data.get("frasi") or [""] * len(spans)))
+    candidate = replace(completion, text=completion.text[:len(completion.text) - len(text)] + amended)
+    followed, attempts = set(state.followed_up), state.repair_attempts.copy()
+    again = None
+    async with aclosing(follow_up(phases, run, replace(candidate, text=whole[:len(whole) - len(text)] + amended))
+                        ) as events:
+        async for event in events:
+            if isinstance(event, FollowUp):
+                again = event
+            else:
+                yield event
+    if again is not None:
+        # The whole reply is written again, as if this repair had never been tried: the same budget of repairs.
+        state.followed_up, state.repair_attempts = followed, attempts
+        return
+    tried["passed"] += 1
+    into["completion"] = candidate
 
 
 async def probe(phases: Phases, run: Run, text: str) -> str | None:

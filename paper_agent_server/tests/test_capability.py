@@ -12,7 +12,7 @@ class ScriptedScheduler:
         self.messages: list[dict[str, str]] = []
 
     async def structured(self, messages: list[dict[str, str]], schema: dict[str, Any],
-                         max_tokens: int, metrics: Any, sampling: Any = None):
+                         max_tokens: int, metrics: Any, sampling: Any = None, *, phase: Any):
         self.messages = messages
         assert max_tokens == 128 and schema["additionalProperties"] is False
         yield {"type": "json", "data": {"decision": self.decision, "reason": self.reason}}
@@ -33,7 +33,8 @@ def test_uncertain_decision_does_not_block_a_legal_request() -> None:
 
 def test_failed_small_model_falls_back_to_main_model() -> None:
     class BrokenScheduler:
-        async def structured(self, messages: Any, schema: Any, max_tokens: int, metrics: Any, sampling: Any = None):
+        async def structured(self, messages: Any, schema: Any, max_tokens: int, metrics: Any, sampling: Any = None,
+                             *, phase: Any):
             raise LlmError("unavailable")
             yield  # pragma: no cover
 

@@ -337,9 +337,16 @@ def clip_turn(text: str, limit: int) -> str:
     return "\n\n".join(p for p in (prose, *digests) if p)
 
 
-def trim_history(history: list[dict[str, str]], budget: int) -> list[dict[str, str]]:
+# A stable history (rfc/046 B1) starts only every this many of the lawyer's turns, counted from the first.
+STABLE_BLOCK_TURNS = 3
+LAST_REPLY_MARKER = "LA TUA ULTIMA RISPOSTA, PIÙ ESTESA (è anche nella cronologia, abbreviata):\n"
+
+
+def trim_history(history: list[dict[str, str]], budget: int, stable: bool = False) -> list[dict[str, str]]:
     """Newest turns first, until the budget is spent; always starts on a user turn. The last reply gets the most
-    room, and a turn that does not fit whole is clipped to what is left."""
+    room, and a turn that does not fit whole is clipped to what is left. `stable`: see stable_history."""
+    if stable and (kept := stable_history(history, budget)) is not None:
+        return kept
     kept: list[dict[str, str]] = []
     spent = 0
     for turn in reversed(history):
@@ -354,6 +361,29 @@ def trim_history(history: list[dict[str, str]], budget: int) -> list[dict[str, s
     while kept and kept[0]["role"] != "user":
         kept.pop(0)
     return kept
+
+
+def stable_history(history: list[dict[str, str]], budget: int) -> list[dict[str, str]] | None:
+    """The history the next turn's history starts with too (rfc/046 B1), so the model server resumes it from the
+    checkpoint at the start of this turn's request instead of reading it all again: each turn clipped by its own
+    length alone, never by what follows it, and the oldest turns leaving STABLE_BLOCK_TURNS of the lawyer's at a
+    time. None when not even the newest block fits the budget (trim_history's own cut then)."""
+    clipped = [{"role": t["role"], "content": clip_turn(evidence_notation(t["text"]), TURN_CHARS)} for t in history]
+    users = [i for i, turn in enumerate(history) if turn["role"] == "user"]
+    for start in users[::STABLE_BLOCK_TURNS]:
+        if sum(len(turn["content"]) for turn in clipped[start:]) <= budget:
+            return clipped[start:]
+    return None
+
+
+def last_reply(history: list[dict[str, str]]) -> str:
+    """With a stable history, the last reply as the plain history gave it (up to LAST_REPLY_CHARS: its end has the
+    proposals "punto 1" points into), when the history holds it shorter; else nothing. Said with the request,
+    after the part the next turn reads again anyway."""
+    if not history or history[-1]["role"] != "assistant":
+        return ""
+    text = evidence_notation(history[-1]["text"])
+    return LAST_REPLY_MARKER + clip_turn(text, LAST_REPLY_CHARS) if len(text) > TURN_CHARS else ""
 
 
 RECALLED_MARKER = "LA RICHIESTA SI RIFERISCE A QUESTE INDICAZIONI DATE PRIMA DALL'AVVOCATO (sue parole, per turno):\n"
@@ -376,6 +406,7 @@ def user_message(
     sources: str = "",
     fascicolo: str = "",
     resolved: str = "",
+    previous_reply: str = "",
 ) -> str:
     parts = [f"OGGI: {today}"] if today else []
     if document is None:
@@ -397,6 +428,8 @@ def user_message(
     if guides:
         parts.append("GUIDA DI REDAZIONE (per ciò che scrivi o modifichi; una domanda non richiede modifiche):\n"
                      + "\n\n".join(guides))
+    if previous_reply:
+        parts.append(previous_reply)
     parts.append(f"{REQUEST_MARKER}{prompt}")
     if resolved:
         parts.append(resolved)

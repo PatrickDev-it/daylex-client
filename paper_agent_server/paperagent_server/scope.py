@@ -170,18 +170,28 @@ class IntentGate:
         self.system = intent_system(catalog)
         self.full_web = full_web
 
+    def messages(self, request: dict[str, Any], pages: list[tuple] = (), total_pages: int | None = None,
+                 shared: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
+        """The filter's request: its instructions and the request's data - after the run's own beginning
+        (`shared`, rfc/046 B2b) as one message, the same words."""
+        data = intent_message(request, pages, total_pages)
+        if shared is None:
+            return [{"role": "system", "content": self.system}, {"role": "user", "content": data}]
+        return [*shared, {"role": "user", "content": self.system + "\n\n" + data}]
+
     async def assess(self, request: dict[str, Any], pages: list[tuple] = (), total_pages: int | None = None,
-                     *, metrics: Any = None) -> IntentDecision:
+                     *, metrics: Any = None, shared: tuple[list[dict[str, Any]], list[dict[str, Any]]] | None = None,
+                     key: str = "") -> IntentDecision:
         from .llm import LlmError
-        from .runstate import RunMetrics
+        from .runstate import Phase, RunMetrics
 
         try:
             async with asyncio.timeout(25):
                 async with aclosing(self.scheduler.structured(
-                    [{"role": "system", "content": self.system},
-                     {"role": "user", "content": intent_message(request, pages, total_pages)}],
+                    self.messages(request, pages, total_pages, shared[0] if shared else None),
                     INTENT_SCHEMA, INTENT_MAX_TOKENS, metrics if metrics is not None else RunMetrics(),
-                    sampling={"temperature": 0, "top_p": 1},
+                    sampling={"temperature": 0, "top_p": 1}, phase=Phase.INTAKE, key=key, intake=True,
+                    tools=shared[1] if shared else None,
                 )) as events:
                     async for event in events:
                         if event.get("type") != "json":
