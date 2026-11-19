@@ -273,9 +273,7 @@ TOOLS: tuple[Tool, ...] = (
         "esatto della pagina modello da sostituire e la colonna (numero da 1 o intestazione) che lo sostituisce; per "
         "uno spazio vuoto («____») metti nel testo anche le parole vicine, per esempio «codice fiscale ____», e il "
         "server sostituisce solo lo spazio; tabella: da 1, nell'ordine dell'allegato; intestazione: le righe di "
-        "intestazione, 1 se manca; righe: solo se la richiesta nomina righe precise, per esempio \"5-12\"; tutte se "
-        "manca, e un numero detto nella richiesta non è un intervallo: se non torna con la tabella, ometti righe e "
-        "di' all'avvocato il numero vero; mantieni_modello: true solo "
+        "intestazione, 1 se manca; righe: \"1-37\" tra le righe di dati, tutte se manca; mantieni_modello: true solo "
         "se la richiesta chiede di conservare la pagina modello; lascia_vuoti: true solo se gli spazi vuoti senza "
         "campo devono restare vuoti, per esempio una firma a mano.",
         _object(
