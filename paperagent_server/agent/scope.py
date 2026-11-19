@@ -38,10 +38,8 @@ def is_clearly_unrelated(request: dict[str, Any]) -> bool:
     return bool(_UNRELATED.search(prompt) and not _LEGAL.search(prompt))
 
 
-TASK_TURNS = 3  # at most this many earlier turns of the lawyer are named as what the request leans on
-USER_TURNS_CHARS = 4000  # the lawyer's own turns the filter reads, newest first: they are short, the replies are not
-# The filter names turns, it never paraphrases them: a written reading cost 120 tokens (12 s under load) before the
-# agent could start, and a paraphrase can be wrong where the lawyer's own words cannot (rfc/043).
+TASK_TURNS = 3
+USER_TURNS_CHARS = 4000
 INTENT_SCHEMA = {"type": "object", "properties": {
     "purpose": {"type": "string", "enum": ["legal", "studio", "unrelated", "unclear"]},
     "capability": {"type": "string", "enum": ["available", "unavailable", "partial"]},
@@ -62,8 +60,8 @@ class Resolution:
 class IntentDecision:
     purpose: str
     capability: str
-    say: Say | None = None  # what stops the request before the agent; None lets it through
-    resolution: Resolution | None = None  # None when the request reads on its own, or the filter could not say
+    say: Say | None = None
+    resolution: Resolution | None = None
 
 
 def user_turns(request: dict[str, Any]) -> list[tuple[int, str]]:
@@ -128,12 +126,10 @@ def _bounded(text: str, limit: int) -> str:
 def intent_message(request: dict[str, Any], pages: list[tuple] = (), total_pages: int | None = None) -> str:
     from .checks import text_of
 
-    # Keep the actual final instruction, not only a prefix that an attacker can pad.
     history = [{"role": t.get("role"), "text": _bounded(str(t.get("text") or t.get("content") or ""), 500)}
                for t in (request.get("history") or [])[-6:] if isinstance(t, dict)]
     selected = list(pages[:3]) + list(pages[-3:] if len(pages) > 3 else [])
     selected = list(dict.fromkeys(selected))
-    # Every turn of the lawyer that fits, numbered: a directive given an hour ago is what "le direttive" means.
     said, room = [], USER_TURNS_CHARS
     for n, text in reversed(user_turns(request)):
         if room <= 0:
@@ -191,7 +187,6 @@ class IntentGate:
                                        resolution=resolution_of(data, request))
         except (TimeoutError, LlmError, OSError, ValueError, TypeError):
             pass
-        # The filter's own failure never stops a lawyer: the request goes on to the agent.
         logging.getLogger(__name__).warning("intent classification unavailable, admitted")
         return IntentDecision("unavailable", "unavailable")
 

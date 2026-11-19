@@ -24,22 +24,15 @@ from ..tools import offered
 from .runstate import Phase, RunMetrics, RunState
 
 HEARTBEAT_S = 15.0
-# How a structured generation samples unless it names its own sampling (cards, checks, plans).
 STRUCTURED_SAMPLING = {"temperature": 0.3, "top_p": 0.8, "top_k": 20, "min_p": 0.0}
-MAX_CALLS_PER_STEP = 8  # more in one message is a repetition loop, not a plan
-# A resample follows a degenerate step (usually a repetition loop): penalise repeats then only, since exact copies
-# of names and figures are what edits normally need. Not after a split: a long legitimate JSON repeats its keys.
+MAX_CALLS_PER_STEP = 8
 RESAMPLE_SAMPLING = {"presence_penalty": 1.5}
-WORDS_PER_PROGRESS_LINE = 50  # measured draft growth, never a fabricated percentage or a committed edit
-# What the model server's refusal of a tool call says, and the word that tells a repetition loop (ours) from it:
-# runs.py samples the step again on either.
+WORDS_PER_PROGRESS_LINE = 50
 TOOL_CALL_ERROR = "tool call"
 FLOOD_MARK = "flood"
 
-# How many conversations the placement remembers the model slot of (rfc/046 B2): a few for each slot.
 HELD_CONVERSATIONS = 256
 
-# Structured generations run at once (_gather), one slot each: one job's events and result.
 Job = tuple[list[dict[str, Any]], dict[str, Any], int]
 
 _TITLE = re.compile(r'"title"\s*:\s*"((?:[^"\\]|\\.){2,90})"')
@@ -99,13 +92,11 @@ class Scheduler:
         self.settings = settings
         self.llm = llm
         self._slots = asyncio.Semaphore(settings.parallel)
-        # rfc/046 B2: with an intake switch on, every generation is placed here in a model slot known to be free
-        # (id_slot) - llama-server holds a request for a busy slot until that slot frees, so none is asked blindly.
         self.placing = settings.intake_slot or settings.intake_prefix
         self.intake_slot = settings.parallel - 1
-        self._idle: dict[int, float] = dict.fromkeys(range(settings.parallel), 0.0)  # free slot -> when it freed
-        self._held: OrderedDict[str, int] = OrderedDict()  # conversation -> the slot of its last request
-        self.active = 0  # runs between run_started and run_ended
+        self._idle: dict[int, float] = dict.fromkeys(range(settings.parallel), 0.0)
+        self._held: OrderedDict[str, int] = OrderedDict()
+        self.active = 0
         self.generating = 0
         self.queued = 0
 
@@ -147,7 +138,6 @@ class Scheduler:
                 yield protocol.PING
 
     async def _free(self) -> None:
-        # Waits for a slot without taking it: the queue's pings must not hold one.
         await self._slots.acquire()
         self._slots.release()
 
@@ -197,12 +187,9 @@ class Scheduler:
         async for event in self._until_free():
             yield event
         async with self.slot(key) as placed:
-            # A heartbeat for the activity line (quiet), not a step of the progress card.
             yield protocol.status(Step.THINKING, "Sto elaborando")
             sampling = RESAMPLE_SAMPLING if state.resampled and not state.split else None
-            # Stable throughout a run; the reading lane never exposes writes, exports or external sends.
             tools = offered(state.reading, self.settings)
-            # The same list even when the model must answer now: a changed one would read the slot again.
             choice = "none" if state.answer_now else None
             stream = self.llm.stream(messages, tools, max_tokens or self.settings.max_output_tokens, sampling,
                                      tool_choice=choice, slot=placed)
@@ -216,8 +203,6 @@ class Scheduler:
                     elif isinstance(item, ToolStart):
                         started += 1
                         if started > MAX_CALLS_PER_STEP:
-                            # A repetition loop (the same replace_text a hundred times) runs into the output
-                            # limit and comes back as one unparseable call: stop it now, not 4096 tokens later.
                             raise flood_error(started)
                         yield protocol.status(Step.TOOL_PREP, f"Preparo {item.name}")
                     elif isinstance(item, ToolArgs):

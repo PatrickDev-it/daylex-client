@@ -15,7 +15,6 @@ from typing import NamedTuple
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "paperagent_server"
 PKG = PACKAGE.name
-# This area's own folders: a build, an egg-info or a venv beside them holds copies, not sources.
 AREA = ("contract", "deploy", "evals", "paperagent_server", "scripts", "tests")
 SKIPPED = {"__pycache__", "out", "fixtures"}
 
@@ -24,13 +23,10 @@ LEAF, SLICE, SHELL = "leaf", "slice", "shell"
 
 class Unit(NamedTuple):
     kind: str
-    units: frozenset[str] = frozenset()  # the units it imports
-    packages: frozenset[str] = frozenset()  # the third-party packages it imports, by import name
+    units: frozenset[str] = frozenset()
+    packages: frozenset[str] = frozenset()
 
 
-# Every unit - a folder of the package or a module at its top - with what it may import. Leaves are what more than
-# one part shares; a leaf at the top stays there because a consumer outside this area names its path (PUBLIC).
-# A slice is one part of the work; a shell starts a process and wires the rest, and nothing imports it.
 UNITS: dict[str, Unit] = {
     "__init__": Unit(LEAF),
     "access": Unit(LEAF),
@@ -51,13 +47,10 @@ UNITS: dict[str, Unit] = {
                 frozenset({"fastapi", "pydantic", "starlette"})),
     "backup": Unit(SHELL, frozenset({"kit"})),
     "client": Unit(SHELL, frozenset({"kit", "protocol"}), frozenset({"httpx"})),
-    # gguf: the bias build's, a build tool the host pins (deploy/host.env BUILD_TOOLS), never the server's.
     "language": Unit(SHELL, frozenset({"agent", "kit", "tools"}), frozenset({"gguf"})),
     "ocr_worker": Unit(SHELL, frozenset({"casefile"}), frozenset({"fastapi"})),
     "retrieval_runtime": Unit(SHELL, frozenset({"kit", "legal"}), frozenset({"numpy", "onnxruntime", "tokenizers"})),
 }
-# The paths a consumer this suite cannot see imports or runs (AREA.md, public surface): the host's units and
-# scripts, the eval tools run on the host, the client's generator. Moving one is a deploy change, not a refactor.
 PUBLIC = ("app.app", "app.SOURCE_SHA", "ocr_worker.app", "watchdog", "retrieval_runtime", "backup", "access",
           "language", "legal.build", "legal.verify", "legal.pipeline", "legal.jobs", "legal.library", "client",
           "docsim", "goals", "protocol", "tools", "operations_contract")
@@ -76,7 +69,6 @@ MODULES = _modules()
 
 def _imports(path: Path) -> list[tuple[str, str | None, int]]:
     """(module, name taken from it or None, line) of every first-party import in a file, wherever it stands."""
-    # The package a relative import starts from: a module's folder, which for an __init__ is its own.
     package = list(path.relative_to(PACKAGE).parts[:-1]) if path.is_relative_to(PACKAGE) else None
     found = []
     for node in ast.walk(ast.parse(path.read_bytes())):
@@ -296,8 +288,6 @@ def test_a_unit_imports_only_the_packages_it_declares_and_uses_all_of_them() -> 
 
 
 def test_the_retrieval_runtime_reaches_only_what_its_venv_installs() -> None:
-    # The retrieval service runs in its own venv, built from deploy/retrieval-requirements.txt alone - no fastapi,
-    # no pydantic, no httpx: a module it reaches that imports anything else stops the service at its next start.
     requirements = (ROOT / "deploy" / "retrieval-requirements.txt").read_text(encoding="utf-8").splitlines()
     installed = {re.split(r"[=<>~!;\[ ]", line)[0].lower().replace("-", "_") for line in requirements if line.strip()}
 
@@ -306,7 +296,6 @@ def test_the_retrieval_runtime_reaches_only_what_its_venv_installs() -> None:
         return sorted({package for module, package, _ in PACKAGES if module in modules} - installed)
 
     assert missing(EDGES) == []
-    # The settings read the protocol's timeout, and the protocol is pydantic's.
     assert missing([*EDGES, ("kit.retrieval", "kit.config", 0)]) == ["pydantic"]
 
 
@@ -322,7 +311,6 @@ def test_nothing_imports_a_shell() -> None:
 
 def test_no_module_imports_itself_back() -> None:
     assert cycles(EDGES) == []
-    # protocol already imports kit.limits: the planted edge closes the loop.
     assert cycles([*EDGES, ("kit.limits", "protocol", 0)]) == [["kit.limits", "protocol"]]
 
 
@@ -330,7 +318,6 @@ def test_a_name_is_imported_from_the_module_that_defines_it() -> None:
     imports = [(p.relative_to(ROOT).as_posix(), module, name, line)
                for p in AREA_FILES if p.suffix == ".py" for module, name, line in _imports(p)]
     assert reexports(imports) == []
-    # runs reads Plan from runstate: taking it from runs is a second home.
     assert reexports([*imports, ("planted.py", "agent.runs", "Plan", 1)]) == [
         "planted.py:1 takes Plan from agent.runs, which imports it"]
 
@@ -338,6 +325,5 @@ def test_a_name_is_imported_from_the_module_that_defines_it() -> None:
 def test_every_module_path_spelled_here_or_named_outside_exists() -> None:
     assert [p for p in PUBLIC if not resolves(p)] == []
     assert unresolved(_area_lines()) == []
-    # The paths these modules had before rfc/048 name nothing now.
     assert unresolved([("planted", f"{PKG}.runs.RunManager and {PKG}/config.py, {PKG}.app:SOURCE_SHA")]) == [
         f"planted: {PKG}.runs.RunManager", f"planted: {PKG}/config.py"]

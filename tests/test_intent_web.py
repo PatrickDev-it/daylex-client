@@ -29,8 +29,6 @@ class DecisionModel:
         yield {"type": "json", "data": self.data}
 
 
-# Only an unrelated goal or a missing operation stops a request; doubt and the filter's own failure go to the
-# agent (rfc/039).
 @pytest.mark.parametrize("purpose,capability,situation", [
     ("legal", "available", None), ("legal", "partial", None), ("studio", "available", None),
     ("unrelated", "available", Situation.OUT_OF_SCOPE), ("unclear", "available", None),
@@ -79,7 +77,6 @@ def test_intent_data_is_bounded_structured_and_keeps_final_instruction():
     data = json.loads(raw)
     assert data["request"].endswith("FINALE") and "INCOMPLETO" in data["request"]
     assert data["sampled_pages"] == 6 and data["total_pages"] == 20
-    # The lawyer's own turns (rfc/043) have their own bound.
     assert "INCOMPLETO" in data["user_turns"][0]["text"] and len(data["user_turns"][0]["text"]) < 1600 and len(raw) < 11000 + USER_TURNS_CHARS
 
 

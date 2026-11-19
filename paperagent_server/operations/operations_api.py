@@ -60,7 +60,6 @@ def administrator(request: Request, authorization: str = Header(default="")) -> 
 
 
 def session_hash(request: Request, value: str) -> str:
-    # Rotating the admin credential also invalidates all previously issued sessions.
     return hmac.new(request.app.state.settings.admin_token.encode(), value.encode(), hashlib.sha256).hexdigest()
 
 
@@ -127,14 +126,11 @@ class AccountAction(BaseModel):
     action: Literal['rotate', 'delete']
 
 
-# The product explainer the administrators edit. These limits are the one definition: the console reads them from
-# GET /v1/admin/workflow for its fields, and the body allowance below is what they add up to in practice.
 WORKFLOW_PATH = '/v1/admin/workflow'
 WORKFLOW_BYTES = 65_536
 WORKFLOW_LIMITS = {'tracks': 6, 'steps': 20, 'checks': 10, 'trackTitle': 60, 'intro': 300, 'stepTitle': 80,
                    'text': 400, 'check': 200, 'coordinate': 20_000}
 _ID = r'^[a-z0-9-]{1,40}$'
-# A node of the map: '*' is Daylex at the centre, 'track' a track's hub, 'track/step' one of its steps.
 _NODE = r'^(\*|[a-z0-9-]{1,40}(/[a-z0-9-]{1,40})?)$'
 _Coordinate = Annotated[int, Field(ge=-WORKFLOW_LIMITS['coordinate'], le=WORKFLOW_LIMITS['coordinate'])]
 
@@ -179,7 +175,6 @@ class WorkflowTrack(_Text):
 class Workflow(_Text):
     version: Literal[1]
     tracks: list[WorkflowTrack] = Field(min_length=1, max_length=WORKFLOW_LIMITS['tracks'])
-    # Where the administrators placed the map's nodes; a node without an entry keeps the place the console gives it.
     layout: dict[Annotated[str, StringConstraints(pattern=_NODE)], tuple[_Coordinate, _Coordinate]] = Field(
         default_factory=dict, max_length=1 + WORKFLOW_LIMITS['tracks'] * (1 + WORKFLOW_LIMITS['steps']))
 
@@ -229,7 +224,6 @@ def routes(caller) -> APIRouter:
 
     @router.get('/v1/admin/session', dependencies=[Depends(administrator)])
     def session_status():
-        # Read-only authentication check: never renew idle time or expose state.
         return Response(status_code=204, headers=NO_CACHE)
 
     @router.delete('/v1/admin/session')
@@ -400,8 +394,6 @@ class AdministrativeBoundary:
                 self.attempts.popitem(last=False)
             if count >= 8:
                 return await reject(429)
-        # Small admin forms never need the attachment API's much larger body allowance; the explainer, saved
-        # whole, has its own bound, granted only to an administrator (checked above).
         original_receive = receive
         allowance = WORKFLOW_BYTES if path == WORKFLOW_PATH and scope['method'] == 'PUT' else 8192
         if scope['method'] in ('POST', 'PUT', 'PATCH', 'DELETE'):

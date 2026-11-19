@@ -67,7 +67,6 @@ async def main() -> int:
             async with gate:
                 sim, run, trace = await play(client, scenario, index)
             results = [(label, bool(check(sim, run))) for label, check in [*scenario.checks, REPLY_ITALIAN]]
-            # Nothing in the final document that neither the lawyer nor the case file provided.
             final = [Call("update_page", {"document": sim.doc}, {"ok": True})] if sim.doc else []
             made_up = invented(" ".join(scenario.turns), scenario.document, final, terms.today())
             results.append((f"nothing invented{': ' + ', '.join(made_up) if made_up else ''}", not made_up))

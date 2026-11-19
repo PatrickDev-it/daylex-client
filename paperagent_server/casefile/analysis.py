@@ -34,31 +34,27 @@ from ..legal.terms import date_intervals, fix_day_counts, kept_term_contradictio
 MAX_NORMS = 6
 MAX_ALTERNATIVES = 5
 NORMS_MAX_TOKENS = 2600
-# rfc/046 C1: the card the model writes a line of. The limits are the grammar's worst case at 2.5 characters a token
-# (digits go one by one) plus its keys, so that a line at its longest still ends the JSON; nothing waits for them.
-NORMS_LINE_CHARS = 240  # of the line that applies a norm to the facts
-NORMS_REASON_CHARS = 160  # of the reason a neighbouring norm does not apply
-NORMS_LINE_DISCARDED = 3  # neighbours the model may give a reason for
+NORMS_LINE_CHARS = 240
+NORMS_REASON_CHARS = 160
+NORMS_LINE_DISCARDED = 3
 _NORMS_BASE_TOKENS, _NORMS_LINE_TOKENS, _NORMS_REASON_TOKENS = 60, 140, 90
-_LINE = {"type": "string", "minLength": 20, "maxLength": NORMS_LINE_CHARS}  # how a norm applies, as a line
-LEAD_CHARS = 320  # of the official text, what the card says the article says
+_LINE = {"type": "string", "minLength": 20, "maxLength": NORMS_LINE_CHARS}
+LEAD_CHARS = 320
 ANALYSIS_MAX_TOKENS = 4000
-ANALYSIS_SHORT_MAX_TOKENS = 3200  # rfc/046 C2: the same room above a typical analysis, which is about a fifth shorter
-ARTICLE_CHARS = 1100  # of the official text, in the prompt
-CARD_TEXT_CHARS = 2400  # of the official text, in the card
-MATERIAL_CHARS = 18_000  # the case file the analysis reads, whole when it fits
+ANALYSIS_SHORT_MAX_TOKENS = 3200
+ARTICLE_CHARS = 1100
+CARD_TEXT_CHARS = 2400
+MATERIAL_CHARS = 18_000
 DIGEST_CHARS = 1800
-# What each part of the request the model reads is cut to, so that a long answer or case file leaves room for the norms.
 _PROMPT_CHARS = 2500
 _CASE_CHARS = 3500
-_WRITTEN_CHARS = 2500  # the answer already given, or the text already written in the document
-_NEIGHBOUR_CHARS = 350  # of a nearby norm the model may swap in
+_WRITTEN_CHARS = 2500
+_NEIGHBOUR_CHARS = 350
 _ANALYSIS_PROMPT_CHARS = 4000
 _DIGEST_REASONING_CHARS = 220
 _DIGEST_MOVE_CHARS = 160
 DIGEST_HEAD = "[Norme spiegate:"
 
-# "Trova i collegamenti", "strategie di attacco e difesa", "analizza il fascicolo", "punti deboli".
 _WANTS_ANALYSIS = re.compile(
     r"collegament|connession|\bness[oi]\b|correlazion|"
     r"strategi\w*\s+(?:\w+\s+){0,3}(?:attacc|difes|difensiv|offensiv)|(?:attacc|difes)\w*\s+e\s+(?:attacc|difes)|"
@@ -73,15 +69,12 @@ def wants_analysis(prompt: str) -> bool:
     return bool(_WANTS_ANALYSIS.search(prompt))
 
 
-# -- the norms ------------------------------------------------------------------------------------------------
-
 @dataclass
 class Norm:
     article: Article
     origin: str
 
 
-# Where a norm of a card comes from when nothing attached it: the model chose it, the library verified it.
 DEFAULT_ORIGIN = "scelta dall'agente e verificata sul testo ufficiale"
 
 
@@ -126,7 +119,7 @@ def alternatives(library: Library, sources: str, cited: list[Norm], as_of: str |
     """Neighbouring norms the answer did not use: the other verified sources of the request. Not a fresh search:
     the words of a question find the procedura penale as readily as the norm next door."""
     taken = {(n.article.act, n.article.num) for n in cited}
-    acts = {n.article.act for n in cited}  # the same code: a norm of the c.p.p. is no alternative to the c.c.
+    acts = {n.article.act for n in cited}
     out: list[Article] = []
     for article in (library.article(c.act, c.num, as_of) for c in library.citations(sources)):
         if article is not None and article.act in acts and (article.act, article.num) not in taken:
@@ -162,7 +155,6 @@ non ripetere un calcolo della risposta senza controllarlo;
 _NORMS_WHY = """- perche: perché questa norma e non un'altra: cosa la rende quella giusta per questi fatti; se tra le NORME \
 VICINE ce n'è una che sembrerebbe applicabile, di' perché non lo è;
 """
-# An unfit norm is said so where the card has room for it: in "perche", or in the one line that applies the norm.
 _NORMS_FIT = """- pertinenza: "piena" se i fatti rientrano nella fattispecie; "dubbia" se manca un requisito o un fatto per \
 deciderlo; "non pertinente" se la norma regola un'altra fattispecie (es. una norma sull'appalto citata per una \
 vendita o fornitura): in quel caso dillo in "{where}" e indica quale delle NORME VICINE va usata. Non giustificare \
@@ -176,7 +168,6 @@ norme, sentenze o fatti che non sono nel materiale fornito."""
 
 NORMS_SYSTEM = (_NORMS_ROLE + "Per ogni norma dell'elenco:\n" + _NORMS_SUMMARY + _NORMS_LINK + _NORMS_WHY
                 + _NORMS_FIT.format(where="perche") + _NORMS_REJECTED)
-# rfc/046 C1: the card already holds the official text; the model writes the line that applies it, and the verdict.
 NORMS_LINES_SYSTEM = (_NORMS_ROLE + "Per ogni norma dell'elenco il testo ufficiale è già sulla scheda: non riassumerlo "
                       "e non spiegare perché l'hai scelta. Il collegamento è una riga sola, al massimo "
                       f"{NORMS_LINE_CHARS} caratteri. Scrivi:\n"
@@ -312,8 +303,6 @@ def norms_props(norms: list[Norm], others: list[Article], data: dict[str, Any],
     return {"title": "Norme utilizzate", "norms": rows, "discarded": discarded, "digest": _clip(digest, DIGEST_CHARS)}
 
 
-# -- the analysis ---------------------------------------------------------------------------------------------
-
 _ANALYSIS_ROLE = """Sei un avvocato italiano esperto di contenzioso. Analizzi il materiale di un caso per trovare \
 i COLLEGAMENTI tra i fatti e tra i fatti e le norme, e su quelli costruisci le strategie. Scrivi in italiano.
 
@@ -324,8 +313,6 @@ numero del documento e della pagina indicati nell'intestazione del passo ([doc. 
 richiesta dell'avvocato;
 - oppure una "norma": un articolo delle FONTI VERIFICATE scritto come "art. N codice".
 """
-# rfc/046 C2: the code numbers the links, finds each quote in the case file, names the norms of a link and puts in
-# what each article says; the model writes the quotes, the reasoning, the strategies and a line on each norm.
 _ANALYSIS_SHORT_ELEMENTS = """Ogni collegamento ha almeno due elementi, di due tipi:
 - "fatti": la CITAZIONE LETTERALE (copiata parola per parola, 5-30 parole) di un passo del MATERIALE; non scrivere \
 il numero del documento né della pagina: li trova il sistema. Doc 0 è la richiesta dell'avvocato;
@@ -391,7 +378,7 @@ def analysis_schema(compact: bool = False) -> dict[str, Any]:
         link: dict[str, Any] = {
             "grado": {"type": "integer", "enum": [1, 2, 3]},
             "titolo": short,
-            "fatti": {"type": "array", "minItems": 1, "maxItems": 4, "items": quote},  # 4 and 2: the 6 elements of a link
+            "fatti": {"type": "array", "minItems": 1, "maxItems": 4, "items": quote},
             "norme": {"type": "array", "maxItems": 2, "items": {"type": "string", "minLength": 5, "maxLength": 80}},
             "ragionamento": text,
             "effetto": effect,
@@ -433,7 +420,7 @@ def analysis_schema(compact: bool = False) -> dict[str, Any]:
     }
 
 
-Page = tuple[int, str, int, str]  # (document number, name, page, text); document 0 is the request
+Page = tuple[int, str, int, str]
 
 
 def material(pages: list[Page], passages: str, limit: int = MATERIAL_CHARS) -> list[Page]:
@@ -505,7 +492,6 @@ def expand_analysis(data: dict[str, Any], pages: list[Page], prompt: str, librar
     numbered in their order, each quote with the document and page where the case file has it (none where it does
     not: the check drops it), each norm of a link as an element, and what each norm says from the library. Nothing
     is decided here: every quote and article is checked afterwards as it is today."""
-    # The case file first: a passage the request repeats is evidence in the document, not in the lawyer's words.
     places = [*pages, (0, "richiesta", 0, prompt)]
 
     def fact(quote: Any) -> dict[str, Any]:
@@ -570,10 +556,9 @@ def validate_analysis(data: dict[str, Any], pages: list[Page], prompt: str, libr
             continue
         degree = int(raw.get("grado") or 1)
         if degree == 3 and len(unique) < 3:
-            degree = 2  # a chain of two is a link seen on a closer reading, not a hidden one
+            degree = 2
         links.append({"id": str(raw.get("id") or f"C{len(links) + 1}"), "degree": degree, "title": title,
                       "elements": unique, "reasoning": reasoning, "effect": raw.get("effetto") or "neutro"})
-    # Ids as the model gave them, unique.
     seen_ids: set[str] = set()
     for i, link in enumerate(links, 1):
         if link["id"] in seen_ids:
@@ -595,7 +580,6 @@ def validate_analysis(data: dict[str, Any], pages: list[Page], prompt: str, libr
         if article is None or any(n["ref"] == article.citation for n in norms):
             continue
         row = _norm_row(article, (origins_of or {}).get((article.act, article.num), DEFAULT_ORIGIN), raw)
-        # A norm's summary may cite its legal figures; case applications may only use the case's figures.
         if (not _figures_given(row["summary"], article.text, derivable(amounts_in(article.text)))
                 or not all(_figures_given(row[key], known, allowed) for key in ("link", "why"))):
             dropped.append("Norma: date, importi o calcoli della spiegazione senza riscontro")

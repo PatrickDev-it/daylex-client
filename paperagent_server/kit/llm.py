@@ -15,14 +15,12 @@ import httpx
 from .config import Settings
 from .italian import load as load_language_bias
 
-# Qwen3.x non-thinking sampling, as recommended by the model card (also what the Qwen3.8 comparison used).
 SAMPLING = {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0.0}
 
-# Per message, the chat template adds role markers and separators.
 TEMPLATE_TOKENS_PER_MESSAGE = 8
 STEP_MARGIN_TOKENS = 64
 TOOLS_TEMPLATE_FACTOR = 1.1
-TOKEN_COUNT_CACHE_SIZE = 256  # digests and counts only; no case text retained
+TOKEN_COUNT_CACHE_SIZE = 256
 
 
 async def structured_tokens(llm: LlmClient, messages: list[dict[str, Any]], schema: dict[str, Any]) -> int:
@@ -35,25 +33,21 @@ async def structured_tokens(llm: LlmClient, messages: list[dict[str, Any]], sche
     payload.append(json.dumps(schema, ensure_ascii=False))
     return int(await llm.count_tokens(payload) * TOOLS_TEMPLATE_FACTOR)
 
-# How long the model server may take, in seconds, for each kind of call.
 CONNECT_TIMEOUT_S = 5.0
-STREAM_READ_TIMEOUT_S = 300.0  # between two chunks of a generation
+STREAM_READ_TIMEOUT_S = 300.0
 WRITE_TIMEOUT_S = 30.0
 POOL_TIMEOUT_S = 60.0
 HEALTH_TIMEOUT_S = 3.0
 TOKENIZE_TIMEOUT_S = 10.0
-WARM_TIMEOUT_S = 120.0  # the shared prefix, computed cold
-PROPS_WAIT_S = 600.0  # the model loading at boot
+WARM_TIMEOUT_S = 120.0
+PROPS_WAIT_S = 600.0
 PROPS_POLL_S = 2
 PROPS_TIMEOUT_S = 5.0
 
-# The tool arguments being written are reported to the app about every this many characters.
 PROGRESS_CHARS = 600
 NO_THINKING = {"enable_thinking": False}
-# How the model writes a tool call as plain text: with tool_choice "none" llama-server still lets one through as the
-# reply (measured 2026-11-12 on b1-7fe450e: the call came back as content, finish "stop").
 TOOL_MARKUP = "<tool_call>"
-CHAT_PATH = "/v1/chat/completions"  # the model server's OpenAI-compatible endpoint
+CHAT_PATH = "/v1/chat/completions"
 
 
 class LlmError(Exception):
@@ -129,7 +123,6 @@ class LlmClient:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
         self._token_counts: OrderedDict[bytes, int] = OrderedDict()
-        # Italian only: other scripts banned, English function words pushed down (see language.py).
         self.language_bias = load_language_bias(settings.lang_bias)
         self._http = httpx.AsyncClient(
             base_url=settings.llm_url,
@@ -210,14 +203,9 @@ class LlmClient:
             "messages": messages,
             "stream": True,
             "max_tokens": max_tokens,
-            # Some non-thinking completions still append a stray closing reasoning tag
-            # and generate a second answer. Stop server-side before it reaches SSE.
             "stop": ["</think>"],
             "stream_options": {"include_usage": True},
             "chat_template_kwargs": NO_THINKING,
-            # Exact-prefix reuse only: the shared system prompt, and a session's own
-            # earlier steps. No chunk shifting (--cache-reuse) that could splice cached
-            # spans from a different conversation.
             "cache_prompt": True,
             **SAMPLING,
             **(sampling or {}),
@@ -248,7 +236,6 @@ class LlmClient:
                     for event in _apply_chunk(json.loads(data), result, calls):
                         yield event
         except (httpx.HTTPError, ValueError) as e:
-            # A read timeout or a dropped connection mid-stream: an error event for the app, not a silent cut.
             raise _wire_error(e) from e
         result.tool_calls = [calls[i] for i in sorted(calls)]
         yield result
@@ -263,7 +250,7 @@ def _apply_chunk(chunk: dict[str, Any], result: Completion,
     if usage:
         result.prompt_tokens = usage.get("prompt_tokens", 0)
         result.completion_tokens = usage.get("completion_tokens", 0)
-    if "timings" in chunk:  # llama-server sends them with the usage chunk
+    if "timings" in chunk:
         result.timings = _timings(chunk["timings"])
     for choice in chunk.get("choices") or []:
         delta = choice.get("delta") or {}

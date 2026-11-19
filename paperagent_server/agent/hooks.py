@@ -35,8 +35,6 @@ from .scheduler import background
 from .semantic_audit import observe
 from .source_review import review_claims
 
-# A reply that says the attachments are not there ("non ho accesso", "fornisca i passi", "non è stato fornito
-# alcun documento"), while the case file has them.
 _FILES = r"(?:allegat|document|fascicol|file\b|pdf\b|passi\b|estratt)"
 _DENIES_FILES = re.compile(
     rf"(?i)(?:senza|non\s+(?:ho|abbiamo|dispongo|posso))\s+(?:aver\s+|avere\s+)?(?:accesso|accedere|a\s+disposizione)"
@@ -49,7 +47,7 @@ REREAD_NOTE = system_note("gli allegati SONO disponibili e già letti: {}. I lor
                           "richiesta e gli strumenti cerca_negli_allegati e leggi_allegato li consultano per intero. "
                           "Non dire che mancano: cerca ora nel fascicolo ciò che serve e rispondi alla richiesta sul "
                           "loro contenuto.")
-_NAMED_DOCS = 20  # attachments named in the re-read note
+_NAMED_DOCS = 20
 RELANGUAGE_NOTE = "La risposta non era in italiano: riscrivila interamente in italiano."
 IN_WRITING_NOTE = system_note("l'avvocato ha chiesto il lavoro per iscritto e la risposta lo ha scritto solo in chat: "
                               "nessun documento è stato creato. Crealo ora con gli strumenti (create_document), con "
@@ -68,9 +66,9 @@ class FollowUp:
 
     note: str
     status: dict[str, Any]
-    gap: bool = True  # a blank line before the next reply
-    exhausted: bool = False  # never publish a candidate that still violates a hard invariant
-    phase: Phase = Phase.REPAIR  # what the step it asks for is, in the run log
+    gap: bool = True
+    exhausted: bool = False
+    phase: Phase = Phase.REPAIR
 
 
 Check = Callable[[Phases, Run, Completion], AsyncIterator[dict[str, Any] | FollowUp]]
@@ -83,30 +81,23 @@ class Hook:
 
 
 async def _relanguage(phases: Phases, run: Run, completion: Completion) -> AsyncIterator[dict[str, Any] | FollowUp]:
-    # The bias and the reminder make this rare; when it happens, one rewrite in Italian. A clause quoted in English is
-    # the reply's evidence, not its language.
     if completion.finish_reason != "length" and not_italian(unquoted(completion.text)):
         yield FollowUp(RELANGUAGE_NOTE, protocol.status(Step.RELANGUAGE, "Riscrivo in italiano"))
 
 
 async def _reread(phases: Phases, run: Run, completion: Completion) -> AsyncIterator[dict[str, Any] | FollowUp]:
-    # "Non ho accesso agli allegati" with the case file in the message: one more step, on the files.
     if run.plan.doc_names and _DENIES_FILES.search(completion.text):
         yield FollowUp(REREAD_NOTE.format(", ".join(list(run.plan.doc_names.values())[:_NAMED_DOCS])),
                        protocol.status(Step.REREAD, "Rileggo gli allegati"))
 
 
 async def _in_writing(phases: Phases, run: Run, completion: Completion) -> AsyncIterator[dict[str, Any] | FollowUp]:
-    # "Fammi l'atto" answered with the atto argued in the chat and nothing written: one more step puts it in the
-    # document (rfc/044). The whole reply is judged: read in the chat or not, the work is in no document. Never when
-    # the run cannot write (reading, consultations closed the tool loop).
     plan, state = run.plan, run.state
     if plan.reading or state.answer_now or completion.finish_reason == "length" or writes(state.calls):
         return
     if asks_in_writing(plan.request) and critique.memo_in_chat(completion.text, text_of(plan.document)):
         yield FollowUp(IN_WRITING_NOTE, protocol.status(Step.SELF_CHECK, "Metto il lavoro nel documento"))
     elif plan.proceeds:
-        # "Ok procedi" on a line discussed before, answered with a question or a comment and nothing written.
         yield FollowUp(GO_AHEAD_NOTE, protocol.status(Step.SELF_CHECK, "Metto il lavoro nel documento"))
 
 
@@ -138,7 +129,6 @@ async def _reply_provenance(phases: Phases, run: Run,
 
 
 async def _self_check(phases: Phases, run: Run, completion: Completion) -> AsyncIterator[dict[str, Any] | FollowUp]:
-    # One more step to fix what the checks found; the reply so far stays visible.
     plan, calls = run.plan, run.state.calls
     if completion.finish_reason == "length":
         return
@@ -166,13 +156,11 @@ def _missing_norms(library: Library, plan: Plan, state: RunState) -> list[str]:
         logging.getLogger(__name__).exception("norms of the request unreadable")
         return []
     missing = [key for key in cited if key not in have]
-    # "art. 3 del D.Lgs. 23/2015" missing says the act too: the act is not named twice.
     return [cited[key] for key in missing
             if not any(other != key and other.startswith("art. ") and other.endswith(f" {key}") for other in missing)]
 
 
 async def _critique(phases: Phases, run: Run, completion: Completion) -> AsyncIterator[dict[str, Any] | FollowUp]:
-    # The critique, point by point, on the document as it now is: what is still wrong goes back once.
     state = run.state
     if completion.finish_reason == "length" or not state.checklist:
         return
@@ -199,7 +187,6 @@ async def _precedent_claims(phases: Phases, run: Run,
     note = "\n".join(n for label, found, clashes, loose in state.support
                      if (n := support.retry_note(support.problems(found), clashes, loose, label, current)))
     if not plan.critique:
-        # The ratio written in the abstract: its data are in the matrix, checked on the page.
         written = text_of(critique.apply(plan.document, state.calls))
         gaps = [(label, support.ratio_gaps(m, written), support.standard_gap(m, written))
                 for index, label in list(plan.precedents.items())[:MAPPED_PRECEDENTS] if (m := state.matrices.get(index, {}))]
@@ -207,14 +194,13 @@ async def _precedent_claims(phases: Phases, run: Run,
         metrics.standard_gap = sum(s is not None for _, _, s in gaps)
         note = "\n".join(n for n in (note, *(support.gaps_note(g, label, s) for label, g, s in gaps)) if n)
     if note:
-        state.norms_job.cancel()  # the document changes: the card is made on what it becomes
+        state.norms_job.cancel()
         state.norms_job = None
         yield FollowUp(note, protocol.status(Step.CLAIMS_RETRY,
                                              "Alcune affermazioni sulla sentenza non reggono: correggo"))
 
 
 async def _claims(phases: Phases, run: Run, completion: Completion) -> AsyncIterator[dict[str, Any] | FollowUp]:
-    # "Ho corretto il blocco 2 di pagina 3" with no such call: one more step to do it or say so.
     plan, calls = run.plan, run.state.calls
     if completion.finish_reason == "length":
         return
@@ -249,15 +235,9 @@ POST_REPLY_HOOKS: list[Hook] = [
 
 
 INVARIANTS = frozenset({"reply_money", "reply_provenance"})
-# The repairs the run log names apart: the provenance repair rewrites the whole reply (C3 measures it).
 REPAIR_PHASES = {"reply_provenance": Phase.PROVENANCE_REPAIR}
-# The passes that ask a model: never run on a reply still being written.
 _ASK_A_MODEL = frozenset({"critique", "precedent_claims", "semantic_shadow"})
-# The passes that judge a reply by the calls it did not make: never on a reply still being written, whose calls may
-# follow its text.
 _FINISHED = frozenset({"in_writing"})
-# The passes that weigh the text as a whole (a share of English words): they judge only what the lawyer has not read
-# yet (rfc/040), which the text already shown would otherwise outweigh.
 _FRESH = frozenset({"relanguage"})
 
 
@@ -356,7 +336,6 @@ async def amend(phases: Phases, run: Run, completion: Completion, whole: str,
             else:
                 yield event
     if again is not None:
-        # The whole reply is written again, as if this repair had never been tried: the same budget of repairs.
         state.followed_up, state.repair_attempts = followed, attempts
         return
     tried["passed"] += 1

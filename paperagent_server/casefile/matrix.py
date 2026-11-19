@@ -18,19 +18,17 @@ from ..legal.router import clip
 from . import outline
 from .analysis import Page
 
-MATRIX_CHARS = 18_000  # of the decision's text the extraction reads
+MATRIX_CHARS = 18_000
 MATRIX_MAX_TOKENS = 3200
-NOTE_CHARS = 3800  # of the matrix in the request
-VERSION = 4  # part of the cache key: a better extraction replaces the stored ones
-BATCHES = 2  # a long decision is read in this many parts at once, one model slot each
-# The share of a part's room (1/N) each kind of page may take, so that none crowds the others out.
-_OPENING_SHARE = 12  # the first page: who decides, on what
-_DISPOSITIVO_SHARE = 6  # the last page, taken from its end
-_GROUND_SHARE = 8  # a ground of a party
-_DECISIVE_SHARE = 3  # one huge OCR page must not take a whole part
-_REQUEST_CHARS = 1500  # of the lawyer's request, enough to tell what counts
+NOTE_CHARS = 3800
+VERSION = 4
+BATCHES = 2
+_OPENING_SHARE = 12
+_DISPOSITIVO_SHARE = 6
+_GROUND_SHARE = 8
+_DECISIVE_SHARE = 3
+_REQUEST_CHARS = 1500
 
-# Pages that carry the decision: its reasons, its standard, its figures and its dispositivo.
 _DECIDES = re.compile(r"(?i)ratio|principio\s+di\s+diritto|controfattual\w*|nesso|causal\w*|P\.\s?Q\.\s?M|annull\w*|"
                       r"rigett\w*|accogli\w*|confisc\w*|risarc\w*|provvisional\w*|esclu\w*|ritien\w*|osserva|"
                       r"\d{1,3}(?:\.\d{3})+|€|\beuro\b")
@@ -128,16 +126,12 @@ def batches(pages: list[Page], index: int, prompt: str, limit: int = MATRIX_CHAR
     texts = dict(own)
     order = ranked(own, prompt)
     first, last = own[0][0], own[-1][0]
-    # The opening and the dispositivo are short reads; the reasons get the room.
     fixed = [(first, texts[first][:limit // _OPENING_SHARE]), (last, texts[last][-limit // _DISPOSITIVO_SHARE:])]
     if court:
         decides = [p for p in order if p in court and p not in (first, last)]
         grounds = [p for p in order if p not in court and p not in (first, last)][:count]
     else:
         decides, grounds = [p for p in order if p not in (first, last)], []
-    # A reasoning runs over the page break: the page after the most decisive one comes right after it (Cass. SU
-    # 38343/2014 sets the Terni times on p. 64 and concludes «Manca la connessione causale» on p. 65). One page:
-    # the next of every decisive page would push out the others (p. 57, «La pronunzia è vulnerabile»).
     for page in decides[:1]:
         after = page + 1
         if after in texts and after != last and (not court or after in court):
@@ -149,13 +143,12 @@ def batches(pages: list[Page], index: int, prompt: str, limit: int = MATRIX_CHAR
     for page, text in fixed:
         parts[0][page] = text
         used[0] += len(text)
-    for n, page in enumerate(grounds):  # one ground of a party per part, for its theses
+    for n, page in enumerate(grounds):
         text = texts[page][:limit // _GROUND_SHARE]
         parts[n % count][page] = text
         used[n % count] += len(text)
     for page in decides:
         text = texts[page][:limit // _DECISIVE_SHARE]
-        # A page read beside the one before it, where it can: one extraction reads the whole reasoning.
         before = [k for k in range(count) if page - 1 in parts[k] and used[k] + len(text) <= limit]
         part = before[0] if before else min(range(count), key=lambda k: used[k])
         if used[part] + len(text) > limit:
@@ -187,19 +180,15 @@ def _near(pages: dict[int, str], page: int) -> str:
 
 
 _COURT_ONLY = ("decisione", "ratio", "standard", "dispositivo", "esiti")
-# What each entry says, beside who says it and where: "ratio" -> "perche", "tesi_delle_parti" -> "tesi".
 _MAIN = {**{key: next(iter(props)) for key, (props, _) in _FIELDS.items()},
          "tesi_delle_parti": "tesi", "giudici_di_merito": "valutazione", "cronologia": "evento"}
 
-# A judge's work judged: what a ground says of the decision below ("la Corte di merito ha mancato di trarre le
-# inferenze", "ha erroneamente escluso"). Neither a fact the decision proves nor a question it examines.
 _A_JUDGE = re.compile(r"(?i)\b(?:corte|giudic\w*|tribunale|sentenz\w*|pronunci\w*|pronunzi\w*|decisione|c\.\s?t\.\s?r)")
 _EVALUATES = re.compile(
     r"(?i)\b(?:ha|hanno|aveva|avevano|avrebbe|avrebbero)\s+(?:\w+\s+)?(?:mancato|trascurato|ignorato|travisato|"
     r"frainteso|omesso\s+di\s+(?:considerare|valutare|motivare|esaminare))\b|"
     r"\bnon\s+(?:ha|hanno|aveva|avevano|avrebbe)\s+(?:\w+\s+)?(?:considerato|valutato|tenuto\s+conto|esaminato|"
     r"motivato)\b|"
-    # A ground's present tense: «la Corte di merito manca di trarne le inferenze», «la pronunzia non considera».
     r"\b(?:manca|mancano)\s+di\s+\w|\b(?:trascura|trascurano|ignora|ignorano|travisa|travisano|omette|omettono)\b|"
     r"\bnon\s+(?:\w+\s+)?(?:considera|considerano|valuta|valutano|esamina|esaminano|motiva|motivano|"
     r"tiene\s+conto|tengono\s+conto)\b|\bsi\s+contraddic\w*|\berroneament\w*|\btravis\w*|\billogic\w*")
@@ -284,8 +273,6 @@ def _checked(key: str, item: dict[str, Any], near: str) -> dict[str, str] | None
     if not any(values.values()):
         return None
     if key in ("ratio", "giudici_di_merito") and not quote_found(values["passo"], near):
-        # A copy with a slip («è agevile agire il controfattuale», Thyssen p. 64) is still the passage:
-        # kept in the judgment's words, which the document will quote.
         if not (span := quoted_span(values["passo"], near)):
             return None
         values["passo"] = collapse(span)
@@ -327,12 +314,11 @@ def _diverted(out: dict[str, list[dict[str, Any]]], key: str, values: dict[str, 
             return True
         if not (who and who.kind == outline.MERITS_VOICE) and not (
                 section and section.voice.startswith(outline.MERITS_VOICE)):
-            return True  # the Court's own words, or no one's: not a judge below
+            return True
         values["giudice"] = values["giudice"] or (who.who if who else section.voice)
     elif key == "tesi_delle_parti" and outline.names_judge(values["parte"]):
-        # Its sentence is the passage only when the judge below speaks in it, not the Court judging it.
         who = _said_by(main, anchor, secs) if anchor.share >= outline.ANCHORED else None
-        if who and who.kind == outline.PARTY_VOICE:  # the party's criticism of the judge below
+        if who and who.kind == outline.PARTY_VOICE:
             _to_party(out, who.who, main, page)
             return True
         said = anchor.sentence if who and who.kind == outline.MERITS_VOICE else ""
@@ -348,7 +334,7 @@ def _diverted(out: dict[str, list[dict[str, Any]]], key: str, values: dict[str, 
         if _judges_a_judge(main):
             section = outline.voice_at(secs, anchor.page, anchor.offset) if secs else None
             if section is None or outline.is_court(section):
-                return True  # the Court's verdict on the decision below: its reasons, not a fact
+                return True
             if section.voice.startswith(outline.MERITS_VOICE):
                 _to_merits(out, section.voice, main, "", page)
             else:
@@ -447,8 +433,6 @@ def _line(key: str, item: dict[str, Any]) -> str:
     return f"{next(iter(v for k, v in item.items() if k != 'pagina'))} ({p})"
 
 
-# The note is cut at its end when it does not fit: what the Court decides and on which concrete facts comes first
-# (run C's note lost its chronology, the Terni times of the ratio, and kept six facts about oil and extinguishers).
 _NOTE_ORDER = ("decisione", "ratio", "giudici_di_merito", "cronologia", "standard", "importi", "dispositivo", "esiti",
                "questione", "prove_usate", "fatti_accertati", "tesi_delle_parti")
 

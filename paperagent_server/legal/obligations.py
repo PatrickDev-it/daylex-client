@@ -112,7 +112,6 @@ def evaluate(library, request: Obligation) -> dict:
                           "span": {"start": verified['start'], "end": verified['end'], "unit": verified['unit']},
                           "quote": reference.quote, "entailment_verified": False, "citation": verified})
     due, calculation = None, None
-    # Invalid dates are input errors even when another fact is unknown.
     start = date.fromisoformat(request.trigger.date)
     rule = request.rule
     if rule.calendar == "civil_it" and (rule.unit != "days" or rule.ferial is None):

@@ -29,7 +29,6 @@ from .kit.lexicon import ENGLISH_WORDS, ITALIAN_IN_ENGLISH
 
 BANNED = -100.0
 ENGLISH = -8.0
-# How often (in ~1M tokens of Italian law) a token must occur to count as Italian.
 _ITALIAN_MIN_COUNT = 25
 
 
@@ -50,13 +49,13 @@ def token_bytes(piece: str, alphabet: dict[str, int]) -> bytes | None:
     try:
         return bytes(alphabet[ch] for ch in piece)
     except KeyError:
-        return None  # a special or added token (<|im_start|>, <tool_call>): never touched
+        return None
 
 
 def english(raw: bytes) -> bool:
     text = raw.decode("utf-8", "ignore")
     if not text.startswith(" "):
-        return False  # JSON keys and word pieces ("page", "text") are never preceded by a space
+        return False
     word = text[1:].lower()
     return word in ENGLISH_WORDS and word not in ITALIAN_IN_ENGLISH
 
@@ -66,7 +65,6 @@ def _italian_corpus(db: Path | None, extra: list[str], limit_chars: int = 3_000_
     if db and db.exists():
         con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
         size = 0
-        # A fixed spread over the whole table, not random(): the same library gives the same bias on every build.
         spread = "(id * 2654435761) % 4294967296"
         for (text,) in con.execute(f"SELECT rubrica || ' ' || text FROM articles ORDER BY {spread}"):
             texts.append(text)
@@ -86,20 +84,18 @@ def _tokenize(llm_url: str, text: str) -> list[int]:
 
 
 def build(gguf_path: Path, db: Path | None, llm_url: str) -> dict:
-    import gguf  # build-time only: not a dependency of the server
+    import gguf
 
     reader = gguf.GGUFReader(str(gguf_path))
     field = reader.fields["tokenizer.ggml.tokens"]
     pieces = [bytes(field.parts[i]).decode("utf-8") for i in field.data]
     alphabet = _bytes_to_unicode()
 
-    # Everything the model reads, so none of its words is penalised.
     from .agent.context import SYSTEM_PROMPT
     from .agent.playbooks import PLAYBOOKS
     from .tools import LLM_TOOLS
 
     extra = [SYSTEM_PROMPT, json.dumps(LLM_TOOLS, ensure_ascii=False), *(p.guide for p in PLAYBOOKS)]
-    # Counted, not just seen: an English quotation inside a ruling must not save " and".
     counts: Counter[int] = Counter()
     for text in _italian_corpus(db, extra):
         for start in range(0, len(text), 20000):
@@ -121,7 +117,7 @@ def build(gguf_path: Path, db: Path | None, llm_url: str) -> dict:
                 bias[token_id] = ENGLISH
     digest = hashlib.sha256()
     with gguf_path.open("rb") as handle:
-        digest.update(handle.read(1 << 24))  # the header and vocabulary identify the model
+        digest.update(handle.read(1 << 24))
     return {
         "model": gguf_path.name,
         "sha256_head": digest.hexdigest(),

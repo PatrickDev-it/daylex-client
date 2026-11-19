@@ -12,10 +12,10 @@ from typing import Any
 
 from ..kit.textmatch import fold
 
-MAX_ROWS = 200  # per call: a longer table goes in tranches ("righe": "201-400"), and the model says so
-_NOT_TEXT = frozenset({"type", "layout", "level", "height", "id"})  # page and block values that are not text
-BLANK = re.compile(r"_{3,}|\.{4,}|…{2,}")  # a space left to fill: "______", ".......", "……"
-_SLOT = re.compile(rf"{BLANK.pattern}|\[[^\[\]\n]{{1,60}}\]")  # where a cell goes: a blank, or "[codice fiscale]"
+MAX_ROWS = 200
+_NOT_TEXT = frozenset({"type", "layout", "level", "height", "id"})
+BLANK = re.compile(r"_{3,}|\.{4,}|…{2,}")
+_SLOT = re.compile(rf"{BLANK.pattern}|\[[^\[\]\n]{{1,60}}\]")
 _OWN_TEXT = ("metti nel testo anche le parole vicine che lo distinguono, per esempio «codice fiscale ____»: il server "
              "sostituisce solo lo spazio e le parole restano. Oppure modifica prima la pagina perché ogni spazio abbia "
              "un testo suo, per esempio «[codice fiscale]».")
@@ -25,14 +25,14 @@ _OWN_TEXT = ("metti nel testo anche le parole vicine che lo distinguono, per ese
 class Fill:
     """A series ready for the gates: the app calls it stands for, in order, and the numbers the model is told."""
 
-    name: str  # the attachment
+    name: str
     table: int
     calls: list[tuple[str, dict[str, Any]]]
-    first: int  # the page of the first copy
-    rows: list[int]  # the data rows copied, numbered from 1
-    skipped: list[int]  # data rows left out: blank, or not as many cells as the header (merged cells)
-    empty: dict[str, int]  # per field (its text in the template), the copies where its cell was empty
-    total: int  # the data rows of the table: a series of fewer says so, the lawyer may have miscounted
+    first: int
+    rows: list[int]
+    skipped: list[int]
+    empty: dict[str, int]
+    total: int
 
     def summary(self, done: int, failed: str | None = None) -> dict[str, Any]:
         """The result the model reads: counts and page numbers only, the reply to the lawyer is its own."""
@@ -98,10 +98,10 @@ def expand(document: dict[str, Any] | None, args: dict[str, Any], name: str,
         if not times:
             return (f"il testo «{text}» non compare nella pagina {page}: copia nei campi il testo esatto della pagina "
                     "modello, carattere per carattere.")
-        if times > 1 and not any(ch.isalnum() for ch in text):  # "____" thrice: name, code and date alike
+        if times > 1 and not any(ch.isalnum() for ch in text):
             return (f"il testo «{text}» compare {times} volte nella pagina {page}: uno spazio vuoto non dice quale "
                     f"dato va dove, e ogni sua copia riceverebbe lo stesso valore. Quindi {_OWN_TEXT}")
-        slots = len(_SLOT.findall(text))  # a sentence of three slots would become the name alone ("[nome] [cognome]" may)
+        slots = len(_SLOT.findall(text))
         if slots > 1 and (len(BLANK.findall(text)) > 1 or any(ch.isalnum() for ch in _SLOT.sub("", text))):
             return (f"il testo «{text}» contiene {slots} spazi da riempire, e ognuno è un dato diverso: un campo copre "
                     f"un solo spazio. Quindi {_OWN_TEXT}")
@@ -110,15 +110,15 @@ def expand(document: dict[str, Any] | None, args: dict[str, Any], name: str,
             return (f"la colonna «{item.get('colonna')}» non esiste. Colonne: {_columns(header, width)}."
                     + _heading_row(item.get("colonna"), table, head))
         named = _named(text, header, width)
-        if named is not None and named != column:  # "[codice fiscale]" sent the dates
+        if named is not None and named != column:
             return (f"il testo «{text}» nomina la colonna {named + 1}, ma il campo lo manda alla colonna "
                     f"{column + 1}. Colonne: {_columns(header, width)}. Manda la colonna che il testo nomina.")
         columns[text] = column
     pattern = re.compile("|".join(re.escape(t) for t in sorted(columns, key=len, reverse=True)))
-    if args.get("lascia_vuoti") is not True:  # the morning of 18-11: a title left "Diffida a ____" on 37 pages
+    if args.get("lascia_vuoti") is not True:
         names = {fold(cell) for cell in (header[-1] if header else [])[:width]} - {""}
         left = [_around(s, m) for s in (pattern.sub("\0", t) for t in _texts(template)) for m in _SLOT.finditer(s)
-                if BLANK.fullmatch(m.group(0)) or fold(m.group(0)) in names]  # "____", or "[nome e cognome]"
+                if BLANK.fullmatch(m.group(0)) or fold(m.group(0)) in names]
         if left:
             many = "uno spazio da riempire" if len(left) == 1 else f"{len(left)} spazi da riempire"
             return (f"nelle pagine compilate resterebbe{'' if len(left) == 1 else 'ro'} {many} senza un campo: "

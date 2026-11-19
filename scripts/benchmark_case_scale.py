@@ -60,7 +60,6 @@ def generate(root: Path):
         (directory / name.replace('.pdf', '.json')).write_text(json.dumps(record, ensure_ascii=False), encoding='utf-8')
         manifest['documents'].append({'name': name, 'pages': count, 'ecli': record.get('ecli'),
             'sha256': hashlib.sha256((directory / name).read_bytes()).hexdigest()})
-    # Exact synthetic oracles, including a document beyond the old 800-page limit.
     for name, count in [('synthetic-1001.pdf', 1001), ('synthetic-scan.pdf', 3)]:
         pdf = canvas.Canvas(str(directory / name), pagesize=A4)
         for page in range(1, count+1):

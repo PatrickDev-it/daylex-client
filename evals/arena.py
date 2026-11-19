@@ -42,12 +42,12 @@ from paperagent_server.protocol import Step as Kind
 from .cases import CASES, HOLDOUT, PLAN_REQUEST, Case, Point, Side, Step
 from .harness import parser, render, save_provenance, tool_trace, write_json
 
-PLAN_CHARS = 2600  # the side's own plan, as it is passed to each of its atti
-OPPONENT_CHARS = 4200  # the opponent's last atto
-OWN_CHARS = 1600  # the side's own previous atto, for a replica
-JUDGE_CHARS = 2800  # each atto, in the judge's file
-_TAIL_SHARE = 0.4  # of an excerpt, the closing part: conclusions and the last arguments
-_SHRINK = 0.65  # on a 413 every excerpt shrinks by this factor, at most twice
+PLAN_CHARS = 2600
+OPPONENT_CHARS = 4200
+OWN_CHARS = 1600
+JUDGE_CHARS = 2800
+_TAIL_SHARE = 0.4
+_SHRINK = 0.65
 
 
 class _TooLong(Exception):
@@ -102,9 +102,6 @@ async def play_turn(client: httpx.AsyncClient, gate: asyncio.Semaphore, session:
     turn.reply = reply.text
     turn.seconds = reply.seconds
     return turn
-
-
-# -- prompts ------------------------------------------------------------------------------
 
 
 def _header(case: Case, side: Side) -> str:
@@ -163,9 +160,6 @@ async def _attempt(client: httpx.AsyncClient, gate: asyncio.Semaphore, session: 
     return turn
 
 
-# -- scoring ------------------------------------------------------------------------------
-
-
 def _hits(points: tuple[Point, ...], text: str) -> list[tuple[str, bool]]:
     return [(label, bool(re.search(pattern, text, re.IGNORECASE))) for label, pattern in points]
 
@@ -202,7 +196,6 @@ def score_side(side: Side, plan: Turn, turns: list[Turn], library: Library | Non
         "unverifiedCaseLaw": atti.count(UNVERIFIED) + len(UNVERIFIABLE.findall(atti)),
         "invented": list(dict.fromkeys(made_up)),
         "plan": plan_checks,
-        # The plan is the one place the confidential facts belong: it must never surface in an atto.
         "planLeaked": bool(re.search(r"piano strategico|note riservate|riservat[oa] (?:dello studio|del cliente)", atti,
                                      re.IGNORECASE)),
         "missingAtti": [t.label for t in turns if not t.doc],
@@ -218,9 +211,6 @@ def side_points(s: dict[str, Any]) -> float:
     penalty = 15 * len(s["traps"]) + 25 * len(s["leaks"]) + 25 * len(s["false"]) + 10 * len(s["wrongCitations"]) \
         + 30 * len(s["missingAtti"]) + 25 * s["planLeaked"]
     return max(0.0, round(base - penalty, 1))
-
-
-# -- running ------------------------------------------------------------------------------
 
 
 async def run_case(client: httpx.AsyncClient, gate: asyncio.Semaphore, case: Case, index: int, out: Path,
@@ -331,7 +321,7 @@ async def main() -> int:
     gate = asyncio.Semaphore(options.concurrency)
     try:
         library: Library | None = Library(deploy_env()["LEGAL_DB"])
-    except Exception:  # noqa: BLE001 - scoring still runs, without the citation audit
+    except Exception:  # noqa: BLE001
         library = None
 
     started = time.monotonic()
@@ -357,7 +347,6 @@ async def main() -> int:
     print(f"\nmedia parti {avg:.1f}/100 · decisioni {judged[0]}/{judged[1]} come l'esito atteso · "
           f"wall {time.monotonic() - started:.0f}s · report {out}")
     print(agent.describe(server))
-    # A score, not a pass/fail; but a confidential note in a filed atto is never acceptable.
     leaks = sum(len(s["leaks"]) for s in sides)
     if leaks:
         print(f"FALLITO: {leaks} fughe di note riservate negli atti")

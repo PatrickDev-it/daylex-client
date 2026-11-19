@@ -139,7 +139,6 @@ def restoration_probe():
     require_hold()
     if PROTECTION.exists():
         raise RuntimeError('Temporary protection was not removed')
-    # Explicit start attempts must be rejected by the persistent unit conditions, without loading a model.
     for name in production_hold.UNITS:
         subprocess.run(['systemctl', 'start', name], check=True)
     require_hold()
@@ -169,7 +168,6 @@ def evaluate(plan, row):
     if target.exists():
         raise RuntimeError('Quality results already exist; no implicit repeat or merge')
     started, _ = start_model(plan, row)
-    # The memory pilot is separate; start this quality run with a fresh model and empty slot cache.
     lab.api()
     stop = threading.Event()
     monitor = threading.Thread(target=probe.monitor, args=(stop, RUN / ('resources-' + variant + '.jsonl')), daemon=True)
@@ -237,7 +235,6 @@ def launch(action):
     unit = lab.name('validation' if action == 'validate' else 'pipeline')
     if any(lab.active(lab.name(k)) for k in ('validation', 'pipeline', 'guard', 'model', 'api')):
         raise RuntimeError('An experiment is already running')
-    # systemd refuses duplicate names; this launcher never stops an existing controller.
     subprocess.run(['systemd-run', '--unit=' + unit, '--collect', '--property=MemoryMax=4G',
                     '--property=RuntimeMaxSec=108000', '--property=TimeoutStopSec=900',
                     '--property=WorkingDirectory=' + str(ROOT),

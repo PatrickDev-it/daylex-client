@@ -36,8 +36,6 @@ _BLOCK = {
         '{"type":"image","caption":str,"height":number}'
     ),
 }
-# The shapes are spelled out once, in create_document (the first tool the model reads): every tool renders
-# into the prompt of every request, and four more copies cost ~450 tokens of each slot.
 _SAME_BLOCK = {"type": "object", "description": "un blocco, in una delle forme elencate in create_document"}
 
 
@@ -61,27 +59,13 @@ class Tool:
     name: str
     description: str
     parameters: dict[str, Any]
-    # Where it runs: "app" tools reach the document through the app; "server" tools never leave the server.
     runs_on: Literal["app", "server"] = "app"
-    # Destructive: the app asks the user before running it.
     requires_approval: bool = False
-    # What a successful call changes in the document: one "block", one "page", any of its "pages", only its
-    # "details" (title, client, theme: no page), or a "new" document. None: it only reads (nothing to review,
-    # nothing to undo).
     edits: Literal["block", "page", "pages", "details", "new"] | None = None
-    # The text it puts in the document: "content" is new pages and blocks written by the model (what the
-    # playbooks review as an atto); "text" is text set elsewhere (a replacement, a title).
     writes: Literal["content", "text"] | None = None
-    # How it moves the 1-based numbers later calls use: "insert" adds a block at `position` (the later blocks
-    # of the page move down), "remove" deletes `block` (they move up), "page" rewrites a page's blocks, "pages"
-    # adds or deletes pages (every page number after it moves).
     renumbers: Literal["insert", "remove", "page", "pages"] | None = None
-    # It reads the case file (needs attachments in the session).
     reads_attachments: bool = False
-    # Run by the server as a series of page calls the app already runs (rfc/047): the app sees those calls, each
-    # recorded as itself, so `edits` stays None - what changes, changes through them.
     series: bool = False
-    # The Settings field that offers it (rfc/047 TABLE_FILL): until measured, off.
     switch: str | None = None
 
 
@@ -224,7 +208,6 @@ TOOLS: tuple[Tool, ...] = (
         _object({"query": {"type": "string", "minLength": 3, "maxLength": 240}}, ["query"]),
         runs_on="server",
     ),
-    # Run by the server itself: the legal library of verified sources, and the case file.
     Tool(
         "cerca_fonti",
         "Cerca nelle fonti ufficiali indicizzate (Normattiva, EUR-Lex, Corte costituzionale). "
@@ -283,7 +266,6 @@ TOOLS: tuple[Tool, ...] = (
         _object({"contactId": {"type": "string"}, "message": {"type": "string"}},
                 ["contactId", "message"]),
     ),
-    # Last: on, the tools before it read as they did, and so does the prefix the model server has cached.
     Tool(
         "compila_da_tabella",
         "Ripete una pagina modello del documento aperto per ogni riga di una tabella di un allegato .docx: il server "
@@ -331,29 +313,19 @@ def _names(keep: Any) -> frozenset[str]:
 
 TOOL_NAMES = _names(lambda t: True)
 EXPORT_TOOLS = _names(lambda t: t.name.startswith("export_"))
-# Consulted here and answered here: the library, the web, the case file.
 SERVER_TOOLS = _names(lambda t: t.runs_on == "server" and not t.series)
-# Run here as page calls of the app (rfc/047).
 SERIES_TOOLS = _names(lambda t: t.series)
 ATTACHMENT_TOOLS = _names(lambda t: t.reads_attachments)
 WHATSAPP_TOOLS = _names(lambda t: t.name.startswith("whatsapp_"))
-# Change the document: what a turn did, as opposed to what it read.
 MUTATING = _names(lambda t: t.edits is not None)
-# Edit the document already open (everything that changes a document, except making a new one).
 EDITS_OPEN = _names(lambda t: t.edits is not None and t.edits != "new")
-# Put model-written pages and blocks in the document: the text the playbooks review as an atto.
 WRITES_CONTENT = _names(lambda t: t.writes == "content")
-# Put any model-written text in the document: checked for invented facts, citations and language.
 WRITES_TEXT = _names(lambda t: t.writes is not None)
-# Move the blocks of the page they name (a block number read before them may now point elsewhere)...
 INSERTS_BLOCK = _names(lambda t: t.renumbers == "insert")
 REMOVES_BLOCK = _names(lambda t: t.renumbers == "remove")
 RENUMBERS_BLOCKS = _names(lambda t: t.renumbers in ("insert", "remove", "page"))
-# ...or move every page number.
 RENUMBERS_PAGES = _names(lambda t: t.renumbers == "pages")
 
-# OpenAI-style function tools, as llama-server expects them with --jinja. Part of the static prompt prefix:
-# the order and the content must stay byte-identical between restarts, or the prefix cache is lost.
 def _function(t: Tool) -> dict[str, Any]:
     return {"type": "function", "function": {"name": t.name, "description": t.description, "parameters": t.parameters}}
 
@@ -370,7 +342,6 @@ def offered(reading: bool, settings: Any = None) -> list[dict[str, Any]]:
     on = [t for t in TOOLS if t.switch is not None and offers(t, settings)]
     return [*LLM_TOOLS, *map(_function, on)] if on else LLM_TOOLS
 
-# The app's own ToolSpec.toJson shape, served at GET /v1/tools and generated into the app's Dart specs.
 APP_TOOLS: list[dict[str, Any]] = [
     {"name": t.name, "description": t.description, "parameters": t.parameters,
      "requiresApproval": t.requires_approval, "mutates": t.edits is not None}

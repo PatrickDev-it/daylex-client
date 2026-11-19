@@ -81,7 +81,6 @@ from .protocol import (
 from .tools import APP_TOOLS, capability_catalog
 
 log = logging.getLogger(__name__)
-# Case files unused past their TTL go at start and then this often.
 PURGE_INTERVAL_S = 6 * 3600
 
 
@@ -145,12 +144,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         runs.capability = CapabilityGate(runs.scheduler, small_scheduler, capability_catalog(configured))
 
         async def warm_up() -> None:
-            # In the background: requests are served (cold) while the slots warm up.
             if not await runs.warm_up():
                 log.warning("warm-up failed: the first requests pay the shared prompt cold")
 
         async def purge() -> None:
-            # A failure is logged, and retried at the next interval.
             while True:
                 try:
                     if removed := await runs.purge_case_files():
@@ -186,8 +183,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
 TOO_LARGE = "Richiesta troppo grande."
 KEY_REFUSED = "La chiave di accesso manca o non è valida: controllala nelle Impostazioni dell'app."
-# A body larger than this is read only for a known key; anyone else is refused before a byte of it is buffered
-# (2026-11-12: 110 MB sent with no key were read in full before the 401). Admin and presence bodies are far smaller.
 UNAUTHENTICATED_BODY_BYTES = 64 * 1024
 
 
@@ -221,7 +216,6 @@ class BodyLimit:
             message = await receive()
             received += len(message.get("body", b"")) if message["type"] == "http.request" else 0
             if received > limit:
-                # An HTTPException is what FastAPI lets through a body read: it answers it as a 413.
                 raise HTTPException(status_code=413, detail=TOO_LARGE)
             return message
 
@@ -249,7 +243,6 @@ def caller(request: Request, authorization: str = Header(default=""),
     holder = _holder_of(request, authorization)
     if holder is None:
         raise HTTPException(status_code=401, detail=KEY_REFUSED)
-    # Without the header (curl, scripts) the request is taken as it comes; with another version it would be misread.
     if protocol_version is not None and protocol_version != str(PROTOCOL_VERSION):
         raise HTTPException(status_code=409, detail="Questa versione dell'app non è compatibile con il server: "
                                                     "aggiornala.")
@@ -267,7 +260,6 @@ def caller(request: Request, authorization: str = Header(default=""),
         if request.url.path != PRESENCE_PATH and not hasattr(request.state, "operation_id"):
             request.state.operation_id = store.begin(key_hash, holder, area, request.method,
                                                     request.scope.get("route").path)
-    # Existing streams/tool results may finish; only admission of new costly work is paused.
     if store and request.method == "POST" and (request.url.path in (RUNS_PATH, DOCUMENT_REVIEW_PATH)
                                                 or request.url.path.endswith("/attachments")):
         status = store.status()
@@ -462,10 +454,8 @@ async def start_run(body: RunRequest, request: Request, holder: str = Depends(ca
                                 session_id=body.sessionId)
     runs = _runs(request)
     run = body.model_dump()
-    # Optional header survives rollback to an older API, which simply ignores it.
     if request.headers.get("X-Source-Links-Version") == "1":
         run["sourceLinksVersion"] = 1
-    # Enforced contextual admission owns the decision: a keyword hit must not preempt legal follow-ups.
     contextual = getattr(getattr(request.app.state, "settings", None), "intent_gate_mode", "off") == "enforce"
     if not contextual and is_clearly_unrelated(run):
         async def refused() -> AsyncIterator[bytes]:
@@ -479,12 +469,9 @@ async def start_run(body: RunRequest, request: Request, holder: str = Depends(ca
     to_read = [a for a in run["attachments"] if a.get("data")]
     release = request.app.state.capacity.take(holder)
     if release is None:
-        # Status and Retry-After are the transport's contract; the words are the voice's (rfc/039).
         raise HTTPException(status_code=429, detail=await runs.voice.write(Say(Situation.BUSY), body.prompt)
                             or VOICELESS, headers={"Retry-After": "5"})
     try:
-        # Preflight before any byte is streamed: failures are plain HTTP errors. Files that still have to be
-        # read (OCR can take a while) are read inside the stream, with progress, and the run's preflight follows.
         if to_read or contextual:
             await runs.ready()
             plan = None
@@ -529,10 +516,7 @@ async def start_run(body: RunRequest, request: Request, holder: str = Depends(ca
             async with aclosing(events()) as stream:
                 async for event in stream:
                     yield (json.dumps(protocol.public_event(event), ensure_ascii=False) + "\n").encode("utf-8")
-        except Exception as e:  # noqa: BLE001 - whatever failed, the stream ends in the voice's words
-            # An unforeseen failure still ends the run in the voice's words, never in a cut stream the app cannot
-            # tell from a dropped connection. The log names the failure and where it was raised, never the message:
-            # an exception's message can quote the case.
+        except Exception as e:  # noqa: BLE001
             where = traceback.extract_tb(e.__traceback__)[-1] if e.__traceback__ else None
             log.warning("run failed unexpectedly (%s at %s:%s)", type(e).__name__,
                         Path(where.filename).name if where else "?", where.lineno if where else "?")

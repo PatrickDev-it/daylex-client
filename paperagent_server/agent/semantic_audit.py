@@ -18,7 +18,7 @@ from .scheduler import Scheduler
 from .semantic_review import LABELS, SCHEMA, SYSTEM, prompt, validate
 
 MAX_CLAIMS = 3
-MAX_SOURCE_CHARS = 48000  # initial plus consulted evidence; Scheduler also checks the actual token budget
+MAX_SOURCE_CHARS = 48000
 MAX_CLAIM_CHARS = 1200
 MAX_TOKENS = 640
 
@@ -50,7 +50,6 @@ def source_packet(run: Run) -> SourcePacket:
 
 def _claims(text: str, run: Run) -> list[str]:
     def relevant(body: str) -> list[str]:
-        # Cutting a sentence can drop its exception or negation and turn the judge's task into a different claim.
         return [s for s in claim_sentences(body) if len(s) <= MAX_CLAIM_CHARS
                 and classify_claim(s) in (Origin.CASE_DOCUMENT, Origin.LEGAL_AUTHORITY)]
 

@@ -21,9 +21,6 @@ def _article(**kw) -> Article:
     return Article(**{**base, **kw})
 
 
-# -- B1 -------------------------------------------------------------------------------------------------------
-
-
 def test_article_header_has_one_definition():
     assert hasattr(router, "article_head")
     header = '" - {article.rubrica}"'
@@ -45,12 +42,8 @@ def test_article_texts_keep_their_bytes():
 
 
 def test_analysis_clip_is_the_stripping_router_clip():
-    # Not a duplicate: it strips first, which router.clip (used on article text as stored) must not.
     assert analysis._clip("  a b c  ", 100) == "a b c"
     assert router.clip("  a b c  ", 100) == "  a b c  "
-
-
-# -- B2 -------------------------------------------------------------------------------------------------------
 
 
 def test_missing_page_and_block_wording_is_one_server_definition():
@@ -65,12 +58,9 @@ def test_missing_page_and_block_wording_is_one_server_definition():
         assert regex.search(template.format(n=12))
 
 
-# -- B3 -------------------------------------------------------------------------------------------------------
-
-
 def test_document_text_is_enumerated_once():
     source = inspect.getsource(docsim)
-    assert source.count("block_text(") == 2  # the definition and the one page walk
+    assert source.count("block_text(") == 2
 
 
 def test_docsim_text_count_and_replace_unchanged():
@@ -90,9 +80,6 @@ def test_docsim_text_count_and_replace_unchanged():
         or True
 
 
-# -- B4 -------------------------------------------------------------------------------------------------------
-
-
 def test_citations_source_respects_line_length_and_pattern():
     lines = (ROOT / "paperagent_server" / "legal" / "citations.py").read_text(encoding="utf-8").splitlines()
     assert max(len(line) for line in lines) <= 120
@@ -102,5 +89,4 @@ def test_citations_source_respects_line_length_and_pattern():
 
 
 def test_dated_article_head_is_what_strip_source_headers_removes():
-    # The writer (article_head) and the reader (_SOURCE_HEADER) of the same header must agree.
     assert router.strip_source_headers(router.article_head(_article(), dated=True)) == "[art. 1 c.c.]"

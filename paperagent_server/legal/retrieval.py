@@ -43,7 +43,6 @@ class LegalProvider:
         lexical, dense, allowed = [], [], None
         if self.as_of:
             temporal.iso(self.as_of)
-            # The resolver rejects conflicting/repealed observations before they can become dense candidates.
             db = self.library._db()
             allowed = []
             if db.execute("SELECT 1 FROM sqlite_master WHERE name='legal_versions'").fetchone():

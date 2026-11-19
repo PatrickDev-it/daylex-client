@@ -27,7 +27,6 @@ class Situation(StrEnum):
     ANALYSIS = "analysis"
 
 
-# What happened, already, and what the lawyer can do: the event the model tells, never a sentence to show.
 SITUATIONS: dict[Situation, str] = {
     Situation.OUT_OF_SCOPE: (
         "La richiesta non è stata svolta perché è estranea al lavoro di uno studio legale. L'avvocato può chiedere "

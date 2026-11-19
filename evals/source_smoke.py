@@ -34,7 +34,6 @@ async def evaluate(url: str = "https://api.daylex.it") -> dict:
             missing = await client.get(path + "/source", params={"name": "quietanza.pdf", "page": 3})
             assert missing.status_code == 404
             if url.startswith("https://"):
-                # The reverse proxy intentionally keeps operational health off the public surface.
                 async with agent.connect("http://127.0.0.1:8787", "/etc/paperagent/token.env") as local:
                     health = await agent.provenance(local)
             else:

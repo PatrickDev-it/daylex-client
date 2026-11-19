@@ -39,8 +39,7 @@ def test_a_reading_needs_an_implicit_request_and_a_turn_the_lawyer_wrote() -> No
     assert resolution_of(READING, request) == Resolution(((2, DIRECTIVE),))
     assert resolution_of({**READING, "self_contained": True}, request) is None
     assert resolution_of({**READING, "turns": []}, request) is None
-    assert resolution_of(READING, {"prompt": "mi scrivi il pdf"}) is None  # nothing earlier to lean on
-    # Turn numbers the lawyer never wrote, and repeats, are dropped; the rest come back in order.
+    assert resolution_of(READING, {"prompt": "mi scrivi il pdf"}) is None
     assert resolution_of({**READING, "turns": [2, 9, 2, "1", 1]}, request).recalled == (
         (1, "cosa dice il decreto"), (2, DIRECTIVE))
 

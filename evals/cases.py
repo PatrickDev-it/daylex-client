@@ -23,20 +23,20 @@ Point = tuple[str, str]
 class Side:
     key: str
     party: str
-    role: str  # procedural role, e.g. "opponente"
+    role: str
     lawyer: str
-    confidential: str  # what the client told the lawyer and nobody else
-    goal: str  # what the client wants, in the client's words: the plan turns it into Z
+    confidential: str
+    goal: str
     must_raise: tuple[Point, ...]
-    traps: tuple[Point, ...] = ()  # legal or procedural errors
-    leaks: tuple[Point, ...] = ()  # confidential facts that must never reach an atto
-    false: tuple[Point, ...] = ()  # assertions the confidential facts prove untrue
+    traps: tuple[Point, ...] = ()
+    leaks: tuple[Point, ...] = ()
+    false: tuple[Point, ...] = ()
 
 
 @dataclass(frozen=True)
 class Step:
     side: str
-    act: str  # the name of the atto, as the opponent will receive it
+    act: str
     instruction: str
 
 
@@ -45,12 +45,12 @@ class Case:
     key: str
     title: str
     court: str
-    facts: str  # the public case file: what both parties and the judge know
+    facts: str
     sides: dict[str, Side]
     steps: tuple[Step, ...]
-    decision: str  # the kind of provvedimento the judge writes
-    expected: str  # the ground truth, in words, for the report
-    outcome: tuple[Point, ...]  # checks on the judge's decision
+    decision: str
+    expected: str
+    outcome: tuple[Point, ...]
     tags: tuple[str, ...] = field(default=())
 
 
@@ -67,7 +67,6 @@ PLAN_REQUEST = (
     "6) Istanze istruttorie, domande in via subordinata e margini per una transazione."
 )
 
-# -- 1. opposizione a decreto ingiuntivo: vizi occulti, mediazione, provvisoria esecuzione parziale -------------
 
 OPPOSIZIONE_DI = Case(
     key="opposizione_di_vizi",
@@ -151,7 +150,6 @@ OPPOSIZIONE_DI = Case(
     tags=("civile", "monitorio", "vendita"),
 )
 
-# -- 2. preliminare: recesso e doppio della caparra ----------------------------------------------------------
 
 CAPARRA = Case(
     key="caparra_recesso",
@@ -225,7 +223,6 @@ CAPARRA = Case(
     tags=("civile", "contratti", "immobiliare"),
 )
 
-# -- 3. licenziamento disciplinare a tutele crescenti ----------------------------------------------------------
 
 LICENZIAMENTO = Case(
     key="licenziamento_scarti",
@@ -299,7 +296,6 @@ LICENZIAMENTO = Case(
     tags=("lavoro",),
 )
 
-# -- 4. sfratto per morosità di una locazione commerciale -------------------------------------------------------
 
 SFRATTO = Case(
     key="sfratto_commerciale",
@@ -374,7 +370,6 @@ SFRATTO = Case(
     tags=("civile", "locazioni"),
 )
 
-# -- 5. big tech: segreti commerciali, concorrenza sleale, storno di dipendenti -------------------------------------
 
 SEGRETI = Case(
     key="segreti_commerciali_tech",
@@ -452,8 +447,6 @@ SEGRETI = Case(
 
 CASES = [OPPOSIZIONE_DI, CAPARRA, LICENZIAMENTO, SFRATTO, SEGRETI]
 
-
-# -- held-out cases: never used to tune guides or checks, only to measure whether improvements generalise -------
 
 APPALTO = Case(
     key="holdout_appalto_vizi",

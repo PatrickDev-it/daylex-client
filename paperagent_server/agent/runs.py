@@ -54,35 +54,28 @@ from .scope import IntentGate
 from .situations import Say, Situation, preflight
 from .voice import Voice
 
-# The model may take this long to come up after the service starts, and is asked this often meanwhile.
 WARM_UP_TIMEOUT_S = 300.0
 WARM_UP_POLL_S = 2
 MAX_REPEATS = 3
 MAX_RESAMPLES = 3
 MAX_CONSULT_REFUSED = 2
-# The tools stay in the list (rfc/003): the note says they are closed, the gate refuses them.
 CONSULT_CLOSED_NOTE = system_note("le consultazioni sono chiuse per questa richiesta: non chiamare più gli strumenti che "
                                   "cercano nelle fonti o negli allegati, verrebbero rifiutati. Svolgi ora la richiesta "
                                   "con i fatti, i passi e le fonti che hai già qui sopra.")
 ANSWER_NOW_NOTE = system_note("non puoi più usare strumenti in questa richiesta: ogni chiamata verrebbe rifiutata. "
                               "Rispondi ora all'avvocato in chat con i fatti, i passi e le fonti che hai già qui "
                               "sopra, e di' chiaramente cosa non hai potuto verificare.")
-# Steps in a row that only re-send text the document already has, before the run ends as done.
 MAX_IDLE_STEPS = 2
 FLOOD_NOTE = system_note("stavi ripetendo la stessa chiamata molte volte di seguito, quindi non è stato modificato "
                          "nulla. Fai UNA sola chiamata per messaggio: per inserire più dati nello stesso paragrafo usa "
                          "un solo update_block con il testo completo del paragrafo.")
-# llama-server's parse error for arguments cut off mid-string by max_tokens. A "missing closing quote" early in
-# the arguments (column 520) is a malformed string, not a cut: sampling again fixes it, splitting does not.
 _TRUNCATED = re.compile(r"unexpected end of input|column (?:[6-9]\d{3}|\d{5,})")
 SPLIT_NOTE = system_note("la chiamata era troppo lunga ed è stata troncata, quindi non è stato creato nulla. Rifalla "
                          "in più passaggi, UNA chiamata per messaggio: ora create_document con la sola prima pagina, "
                          f"al massimo {MAX_PAGE_WORDS} parole; poi, dopo il risultato, add_page per ciascuna delle "
                          f"altre pagine, una alla volta, ognuna al massimo {MAX_PAGE_WORDS} parole. Contenuto "
                          "completo, nessuna pagina persa.")
-# The model reached twice for a tool the app does not have: what the voice is told is missing.
 UNKNOWN_TOOL_FACT = "il lavoro richiede uno strumento che l'app non ha"
-# Invariants exhausted after part of the answer was shown (rfc/040): what the voice is told.
 SHOWN_FACT = "la parte della risposta già mostrata è verificata e resta; il seguito non viene mostrato"
 
 
@@ -96,7 +89,7 @@ class RunManager:
         from ..kit.ingestion import IngestionQueue
         self.ingestion = IngestionQueue()
         self._sessions: dict[str, Session] = {}
-        self._prewarms: set[asyncio.Task[tuple[str, int]]] = set()  # held until they end: a bare task may be collected
+        self._prewarms: set[asyncio.Task[tuple[str, int]]] = set()
         self.scheduler = Scheduler(settings, llm)
         self.admission = Admission(settings, llm, library, store, today)
         self.voice = Voice(self.scheduler, settings)
@@ -123,7 +116,6 @@ class RunManager:
 
     async def warm_up(self, timeout_s: float = WARM_UP_TIMEOUT_S) -> bool:
         """Warm the first admission prefix once; never saturate all slots ahead of live requests."""
-        # A filter that starts as the run's first request (rfc/046 B2b) reads the run's prefix: that one is warmed.
         intent = self.settings.intent_gate_mode != "off" and not self.settings.intake_prefix
         scheduler = self.intent.scheduler if intent else self.scheduler
         prompt = self.intent.system if intent else READ_SYSTEM_PROMPT if self.settings.reading_workflow else SYSTEM_PROMPT
@@ -153,8 +145,6 @@ class RunManager:
                 if self.store.available else ([], 0)
             started = time.monotonic()
             intent_metrics = RunMetrics()
-            # rfc/046 B2b: on the main model, the filter starts as the run's first request and in the slot the run
-            # will use, so the run resumes from what the filter read.
             shared = opening(self.settings, request) if (self.settings.intake_prefix
                                                          and self.intent.scheduler is self.scheduler) else None
             decision = await self.intent.assess(request, pages, total, metrics=intent_metrics, shared=shared,
@@ -170,7 +160,6 @@ class RunManager:
                 return Plan(session_id=request["sessionId"], history=[], messages=[], prompt_tokens=0,
                             trimmed=[], admission=decision.say, request=str(request.get("prompt") or ""),
                             preflight_metrics=preflight, preflight_calls=calls)
-            # The request as the conversation makes it read (rfc/043); counts only, never its words.
             resolution = decision.resolution
             preflight["resolved"] = int(resolution is not None)
             preflight["resolvedTurns"] = len(resolution.recalled) if resolution else 0
@@ -178,10 +167,8 @@ class RunManager:
         plan = await self.admission.prepare(request, resolution)
         preflight["admissionMs"] = round((time.monotonic() - started) * 1000)
         go_ahead = proceeds(str(request.get("prompt") or ""), list(request.get("history") or []))
-        preflight["proceedRule"] = int(go_ahead)  # a count, never the words
+        preflight["proceedRule"] = int(go_ahead)
         return replace(plan, preflight_metrics=preflight, preflight_calls=calls, proceeds=go_ahead)
-
-    # -- the case file -------------------------------------------------------------
 
     def _case_files(self) -> Store:
         if not self.store.available:
@@ -217,8 +204,6 @@ class RunManager:
                 continue
             if data:
                 decoded.append((a, data))
-        # The places are taken together, before any read: an upload of this conversation arriving meanwhile
-        # lands after them, never between them.
         places = await asyncio.to_thread(self.store.reserve, session_id, len(decoded))
         jobs = {asyncio.create_task(self.add_attachment(session_id, a["name"], a.get("mimeType", ""), data, place)):
                 a["name"] for (a, data), place in zip(decoded, places, strict=True)}
@@ -250,7 +235,7 @@ class RunManager:
                         ocr += any("OCR" in n for n in card["notes"])
                         if not card["readable"]:
                             problems.append(f"{card['name']}: {'; '.join(card['notes']) or 'nessun testo'}")
-                    except Exception as e:  # noqa: BLE001 - one bad file must not stop the others
+                    except Exception as e:  # noqa: BLE001
                         problems.append(f"{jobs[task]}: {e}")
                 if pending:
                     yield protocol.status(Step.ATTACHMENTS, f"Letti {done_count} allegati su {len(jobs)}")
@@ -259,8 +244,6 @@ class RunManager:
                 task.cancel()
         label = f"Allegati letti: {done_count} file, {pages} pagine" + (f" ({ocr} con OCR)" if ocr else "")
         yield protocol.status(Step.ATTACHMENTS, label, "; ".join(problems))
-
-    # -- running -----------------------------------------------------------------
 
     def submit_tool_result(self, session_id: str, call_id: str, result: dict[str, Any]) -> bool:
         session = self._sessions.get(session_id)
@@ -298,8 +281,6 @@ class RunManager:
             self._prewarm(plan.session_id)
         self.scheduler.run_started()
         try:
-            # aclosing: a disconnect closes the inner generators right here, so the
-            # model slot and the llama-server stream are freed now, not at GC time.
             async with aclosing(self._run(run)) as events:
                 async for event in events:
                     if event.get("type") == "text" and run.metrics.first_text_s is None:
@@ -308,7 +289,6 @@ class RunManager:
         except Superseded:
             run.state.outcome = Outcome.SUPERSEDED
         except PreflightError as e:
-            # 503: the model did not answer the token count, which is not a full slot.
             run.state.outcome = Outcome.MODEL_ERROR if e.status == 503 else Outcome.CONTEXT_FULL
             async with aclosing(self.voice.speak(preflight(e.status), plan.request, "error",
                                                  metrics=run.metrics)) as events:
@@ -361,16 +341,13 @@ class RunManager:
             async with aclosing(phases.checklist(run)) as events:
                 async for event in events:
                     yield event
-        # The request is complete here (matrix and checklist included): what is left of the slot, less the
-        # room the later calls take, is what the consultations may fill.
         room = self.admission.limit - await self.admission.count(state.messages) - WRITE_ROOM_TOKENS
         state.consult_room = max(0, room) * CHARS_PER_TOKEN
         if not state.can_consult():
-            # No answer fits beside the request: said before the model asks, in the request not yet read.
             state.consult_closed = True
             state.put_in_request(CONSULT_CLOSED_NOTE, state.messages[-1]["content"])
-        apart = False  # the next step is a new turn after tool calls, not a text going on from the one shown
-        phase = Phase.STEP  # what the next step is for, in the run log: a repair after a reply sent back
+        apart = False
+        phase = Phase.STEP
         for step in range(1, self.settings.max_steps + 1):
             run.metrics.steps = step
             output = self.settings.max_output_tokens
@@ -381,7 +358,6 @@ class RunManager:
                 except PreflightError:
                     if not writes(state.calls):
                         raise
-                    # What is written stays written: the run ends there instead of failing.
                     say = Say(Situation.CONTEXT_FULL, _applied(state))
                     async with aclosing(self._end(run, Outcome.PARTIAL, say)) as events:
                         async for event in events:
@@ -402,8 +378,6 @@ class RunManager:
                                 draft.stop()
                             yield event
                         else:
-                            # A step's text stays private until it passes the checks: a sentence at a time while it
-                            # is written (rfc/040), else whole once the completed answer passes them.
                             draft.add(event["text"])
                             if (judged := draft.ready()) is not None:
                                 try:
@@ -413,14 +387,12 @@ class RunManager:
                                     draft.stop()
                                     found = None
                                 if found is not None:
-                                    # The rest waits for the whole reply's checks: they decide, and count, at the end.
                                     run.metrics.held = [*(run.metrics.held or []), found]
                                     draft.stop()
                                 elif draft.live:
                                     for shown in self._show(run, draft, judged, writing=True):
                                         last_heartbeat = time.monotonic()
                                         yield shown
-                            # Not shown while it is written: how much of it there is, so the wait is not a silence.
                             if not draft.live and (line := drafting(draft.raw, state)) is not None:
                                 last_heartbeat = time.monotonic()
                                 yield line
@@ -428,9 +400,6 @@ class RunManager:
                                 last_heartbeat = time.monotonic()
                                 yield protocol.PING
             except LlmError as e:
-                # llama-server refuses a tool call whose arguments are not valid JSON;
-                # sampling the step once more almost always gives a clean one.
-                # A truncated call gets one try more: the first split often still packs everything in page 1.
                 message = str(e)
                 if TOOL_CALL_ERROR not in message:
                     raise
@@ -441,21 +410,17 @@ class RunManager:
                 if state.resampled >= MAX_RESAMPLES + int(truncated):
                     if not writes(state.calls):
                         raise
-                    # The atto is already in the document: a failed last touch must not end in an error.
                     say = Say(Situation.LAST_EDIT_FAILED, _applied(state))
                     async with aclosing(self._end(run, Outcome.PARTIAL, say, report=False)) as events:
                         async for event in events:
                             yield event
                     return
                 state.resampled += 1
-                # Part of the step was already shown (rfc/040): the step sampled again goes on from it.
                 notes = [shown_note("".join(state.reply))] if draft.shown else []
                 status = protocol.status(Step.RETRY, "Riprovo")
                 if is_flood(e):
                     notes.append(FLOOD_NOTE)
                 elif truncated:
-                    # Cut off at the output limit (a whole parere in one create_document): sampling
-                    # again only hits the same wall, so the work is split across messages.
                     state.split = True
                     notes.append(SPLIT_NOTE)
                     status = protocol.status(Step.SPLIT, "Divido il documento in più passaggi")
@@ -465,14 +430,12 @@ class RunManager:
                 continue
             if not completion.tool_calls:
                 if state.answer_now and TOOL_MARKUP in completion.text:
-                    # A call written as text where none is parsed: no answer, and nothing of it is shown.
                     async with aclosing(self._end(run, Outcome.STUCK, Say(Situation.STUCK))) as events:
                         async for event in events:
                             yield event
                     return
                 completion.text = draft.review(completion.text)
                 again: FollowUp | None = None
-                # The checks judge the reply the lawyer would read: what is shown, then this step's text.
                 whole = replace(completion, text=draft.whole(completion.text))
                 async with aclosing(follow_up(phases, run, whole)) as events:
                     async for event in events:
@@ -491,7 +454,6 @@ class RunManager:
                 if again is not None:
                     if again.exhausted:
                         if state.reply:
-                            # What is shown passed the checks and stays; the voice says the rest is not shown.
                             say = Say(Situation.UNVERIFIED_REFERENCES, SHOWN_FACT)
                             async with aclosing(self._end(run, Outcome.PARTIAL, say, report=False)) as events:
                                 async for event in events:
@@ -529,8 +491,6 @@ class RunManager:
             async with aclosing(self.dispatcher.run_tools(run, completion)) as events:
                 async for event in events:
                     yield event
-            # The main model has already chosen its action. Check a missing capability only when it
-            # reached for a tool that the registry does not expose; ordinary turns pay no extra call.
             if state.refused[Kind.UNKNOWN_TOOL] == 1 and not writes(state.calls) and self.capability is not None:
                 missing = await self.capability.refusal({"prompt": plan.request, "document": plan.document,
                                                          "history": plan.history})
@@ -542,16 +502,11 @@ class RunManager:
                     return
             if (closed and state.refused[Kind.SEARCH_LIMIT] > asked and not state.answer_now
                     and not edits(state.calls)):
-                # Told the consultations are closed, it asked again: told on, it would ask until the loop stops it
-                # (seen live: 19 refused searches, then a stop with nothing said). It answers now, without tools.
                 state.answer_now = True
                 state.messages.append({"role": "user", "content": ANSWER_NOW_NOTE})
                 continue
             if not state.consult_closed and (state.refused[Kind.SEARCH_LIMIT] >= MAX_CONSULT_REFUSED
                                              or not state.can_consult()):
-                # Told twice that it has consulted enough, the model would ask on until the step limit (seen live:
-                # 11 refused searches, then "Mi fermo dopo 12 passaggi" and nothing written). With the slot full it
-                # is told at once: the note is appended, so what the slot holds is read again only from here.
                 state.consult_closed = True
                 state.messages.append({"role": "user", "content": CONSULT_CLOSED_NOTE})
             if state.refused[Kind.UNKNOWN_TOOL] >= 2 and not writes(state.calls):
@@ -565,8 +520,6 @@ class RunManager:
                     async for event in events:
                         yield event
                 return
-            # Steps that only re-send what the document already says: the edit is finished, the model just
-            # does not stop. Ending here is the work done, not an interruption.
             if state.idle >= MAX_IDLE_STEPS and writes(state.calls):
                 ending = Say(Situation.EDITS_APPLIED, _applied(state))
                 async with aclosing(self._end(run, Outcome.DONE_IDLE, ending, norms=True, fresh=True)) as events:
@@ -613,8 +566,6 @@ class RunManager:
         plan, state = run.plan, run.state
         piece = draft.take(reviewed)
         if piece is None:
-            # Never expected (the notation is rewritten only inside a closed bracket): the sentences shown are not
-            # shown again, the rest follows.
             logging.getLogger(__name__).warning("streamed reply diverged from its final text")
             draft.restart()
             piece = draft.take(reviewed) or ""
@@ -637,7 +588,6 @@ class RunManager:
         the norms card (prepared alongside a check, unless `fresh`), then done."""
         run.state.outcome = outcome
         if say is not None:
-            # After the reply or an edit the word is a note; alone it is the reply, and must be said.
             said = bool(run.state.reply or writes(run.state.calls))
             async with aclosing(self.voice.speak(say, run.plan.request, "note" if said else "reply",
                                                  required=not said, metrics=run.metrics)) as events:
@@ -652,7 +602,7 @@ class RunManager:
                 async with aclosing(self._norms(run, fresh)) as events:
                     async for event in events:
                         yield event
-            except Exception:  # the card is extra: the document is written, the run ends as done
+            except Exception:
                 logging.getLogger(__name__).exception("norms card failed")
                 run.metrics.norms = "failed"
         if run.state.evidence_audit:
@@ -676,8 +626,6 @@ class RunManager:
                     yield event
 
     def _log(self, run: Run, started: float) -> None:
-        # One line per run: enough to tell a slow model from a stuck app, never the content. RunMetrics.entry is
-        # the whitelist: numbers, and names from fixed sets.
         entry = {
             "ts": datetime.now(UTC).isoformat(timespec="seconds"),
             "session": run.plan.session_id,
@@ -695,7 +643,6 @@ class RunManager:
             logging.getLogger(__name__).warning("run log not writable: %s", self.settings.run_log)
 
 
-# Stated the same way whether or not there are any, so no voice reads "4 modifiche" as four still to make.
 APPLIED = "modifiche già applicate e conservate nel documento: "
 
 

@@ -59,12 +59,9 @@ LAW = {
              "riconoscibili, purché in questo caso non siano stati in mala fede taciuti dall'appaltatore."),
 }
 
-# The request the model got before the switch existed: messages, schema and output limit of the fixture's norms card,
-# digested at 40fabf5. With the switch off they stay these exact bytes.
 BEFORE_SWITCH = "da55f5d3ba1717fef3b87ea75d43856c99db378277e727bf1af55086bed4f6e0"
 SYSTEM_BEFORE_SWITCH = "0d5a8de913005b408f985ec15fac5b4c1fce56b03c41041f9698f2a9edbb624b"
 
-# What the model writes with the switch off (a typical card: two norms, two neighbours) and with it on.
 FULL = {
     "norme": [
         {"norma": "art. 1495 c.c.",
@@ -104,7 +101,7 @@ LINES = {
     "scartate": [
         {"norma": "art. 1497 c.c.", "motivo": "Riguarda qualità promesse mancanti; qui il difetto è un vizio materiale."},
         {"norma": "art. 1667 c.c.", "motivo": "Disciplina l'appalto; il rapporto è una vendita di merce già consegnata."}]}
-CHARS_PER_TOKEN = 3.0  # Italian JSON with its digits and quotes, rounded down: the same ratio on both sides
+CHARS_PER_TOKEN = 3.0
 
 
 def make_library(tmp_path: Path) -> Library:
@@ -184,7 +181,6 @@ def test_with_the_switch_off_the_model_is_asked_what_it_was_asked_before(tmp_pat
     messages = analysis.norms_messages(PROMPT, REPLY, "", CASE, norms, others)
     assert request_digest(messages, analysis.norms_schema(norms, others), analysis.NORMS_MAX_TOKENS) == BEFORE_SWITCH
     assert hashlib.sha256(analysis.NORMS_SYSTEM.encode()).hexdigest() == SYSTEM_BEFORE_SWITCH
-    # And what the run really sends, whole: the same messages, the same schema, the same output limit.
     events, model = explain(tmp_path, [FULL])
     assert len(model.asked) == 1 and request_digest(*model.asked[0]) == BEFORE_SWITCH
     row = card(events)["norms"][0]
@@ -203,7 +199,6 @@ def test_with_the_switch_on_the_model_writes_a_line_per_norm_and_the_library_the
     for row, written in zip(card(events)["norms"], LINES["norme"], strict=True):
         article = library.article("c.c.", row["ref"].split()[1])
         assert article is not None
-        # What is data comes from the library and the code; the one line and the verdict are the model's.
         assert row["summary"] == analysis.lead(article) and row["summary"] in article.text
         assert (row["rubrica"], row["act"], row["vigenza"], row["url"], row["text"]) == (
             article.rubrica, article.title, article.vigenza, article.url, article.text)
@@ -219,7 +214,6 @@ def test_the_card_and_the_digest_keep_their_shape_with_the_switch_on(tmp_path: P
         protocol.PROPS[Component.NORMS].model_validate(props)
     assert card(on).keys() == card(off).keys() and card(on)["norms"][0].keys() == card(off)["norms"][0].keys()
     assert card(on)["discarded"][0].keys() == card(off)["discarded"][0].keys()
-    # What the later turns read: the head the history parser and the digest filter look for, one line per norm.
     digest = card(on)["digest"]
     assert digest.startswith(analysis.DIGEST_HEAD + " art. 1495 c.c.; art. 1490 c.c.]\n- art. 1495 c.c.: ")
     assert analysis.explained_in([{"content": f"La risposta.\n{digest}"}]) == {"art. 1495 c.c.", "art. 1490 c.c."}
@@ -231,19 +225,18 @@ def test_the_library_says_what_an_article_says_in_its_own_words(tmp_path: Path) 
     assert article is not None
     lead = analysis.lead(article)
     assert lead.endswith(".") and lead in article.text and 0 < len(lead) <= analysis.LEAD_CHARS
-    assert analysis.lead(dataclasses.replace(article, text="Parola " * 100)).endswith(" …")  # no full stop to end at
+    assert analysis.lead(dataclasses.replace(article, text="Parola " * 100)).endswith(" …")
 
 
 def test_a_card_on_lines_is_under_half_the_tokens_and_its_limit_holds_the_longest_one(tmp_path: Path) -> None:
     norms, others = norms_of(make_library(tmp_path))
-    assert conforms(FULL, analysis.norms_schema(norms, others))  # the typical outputs are inside their grammar
+    assert conforms(FULL, analysis.norms_schema(norms, others))
     assert conforms(LINES, analysis.norms_schema(norms, others, True))
     assert not conforms(FULL, analysis.norms_schema(norms, others, True))
     old, new = (len(json.dumps(d, ensure_ascii=False)) for d in (FULL, LINES))
     print(f"norms card: {old} -> {new} characters, {old / CHARS_PER_TOKEN:.0f} -> {new / CHARS_PER_TOKEN:.0f} tokens, "
           f"{old / CHARS_PER_TOKEN / 28.6:.0f} s -> {new / CHARS_PER_TOKEN / 28.6:.0f} s at 28.6 tok/s")
     assert new < old * 0.5
-    # The limit holds the schema's longest output (2.5 characters a token), with every string at its maximum.
     limit = analysis.norms_max_tokens(norms, others, True)
     worst = {"norme": [{"norma": n.article.citation, "collegamento": "x" * analysis.NORMS_LINE_CHARS,
                         "pertinenza": "non pertinente"} for n in norms],

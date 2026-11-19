@@ -29,13 +29,12 @@ def fold(text: str) -> str:
 def quote_found(quote: str, text: str) -> bool:
     """Literal normalized token sequence. OCR recovery belongs to quoted_span, never to this verdict."""
     q = words(quote)
-    if len(q) < 2:  # "Riserve: nessuna" is a fact; a single word is not
+    if len(q) < 2:
         return False
     t = words(text)
     return f" {' '.join(q)} " in f" {' '.join(t)} "
 
 
-# A word whose change turns the meaning: never a slip of the pen.
 _NEGATIONS = frozenset({"non", "ne", "nessun", "nessuno", "nessuna", "mai", "senza", "nulla", "niente", "neppure",
                         "nemmeno", "neanche"})
 
@@ -74,11 +73,7 @@ def quoted_span(quote: str, text: str) -> str | None:
     return text[spans[start][1]:spans[start + len(q) - 1][2]]
 
 
-# A sentence runs to ".", ";", "!", "?" or the end of the line. A full stop inside a figure ("800.000"), after a
-# single letter ("p. 3", "n. 12", "S.p.A.") or after one of these abbreviations does not end it.
 ABBREVIATIONS = ("art", "Art", "artt", "Artt", "Ill", "Ecc", "Cass", "Sez", "sent", "ord", "doc", "cfr", "pag", "pagg")
-# "cod. pen.", "cod. civ.", "cod. proc. civ." inside a sentence; at its end ("... dell'art. 437 cod. pen. Ne
-# consegue") the next word has a capital and the sentence ends there.
 CODES = ("cod", "proc", "pen", "civ")
 _SENTENCE = re.compile(r"(?:[^.;!?\n]|(?<=\d)\.(?=\d)|(?<=\b[a-zA-Z])\.|"
                        + "|".join(rf"(?<=\b{a})\." for a in ABBREVIATIONS) + "|"

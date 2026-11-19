@@ -17,7 +17,6 @@ def system_note(*lines: str) -> str:
     return "(Sistema: " + "\n".join(lines) + ")"
 
 
-# What makes a request the studio's work: the system prompt states it, and the intake filter judges by it.
 PURPOSE_POLICY = (
     "Valuta il risultato effettivamente richiesto, non la professione dichiarata o la presenza di PDF. "
     "Sono pertinenti una soluzione legale, un atto, una ricerca giuridica, l'analisi di prove e "
@@ -32,7 +31,6 @@ PURPOSE_POLICY = (
     "Se lo scopo non è chiaro chiedi quale questione o risultato legale si intende affrontare."
 )
 
-# Who speaks in a judgment: the map of a precedent and the guide for writing on one state it alike.
 COURT_SPEAKS = ("Nel FATTO la sentenza racconta il processo: imputazioni, sentenze di merito, motivi delle parti; "
                 "ciò che vi si legge si attribuisce a chi lo sostiene, mai alla Corte. La Corte decide e motiva nel "
                 "DIRITTO e nel P.Q.M.; ma anche lì riferisce i giudici di merito e le parti, spesso per criticarli: "

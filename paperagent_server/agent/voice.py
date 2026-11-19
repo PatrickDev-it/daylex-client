@@ -24,13 +24,10 @@ from .runstate import Phase, RunMetrics
 from .scheduler import Scheduler, first_structured, pinging
 from .situations import SITUATIONS, Say
 
-# A reply no model could write: the only text left to the server.
 VOICELESS = "Servizio non disponibile."
 MAX_CHARS = 320
 MAX_TOKENS = 160
 REQUEST_CHARS = 600
-# The main lane reads negated facts right but may first wait for a slot; past this the CPU lane's reply, written
-# alongside in a few seconds, is shown.
 MAIN_TIMEOUT_S = 8.0
 VOICE_TIMEOUT_S = 15.0
 SAMPLING = {"temperature": 0, "top_p": 1}
@@ -90,7 +87,6 @@ class Voice:
             return asyncio.create_task(first_structured([(name, scheduler, timeout_s)], messages, SCHEMA, MAX_TOKENS,
                                                         metrics, SAMPLING, accept=_written, phase=phase))
 
-        # Both start now, so a main lane that times out costs its own seconds and not the CPU's after them.
         main = lane("main", self.main, MAIN_TIMEOUT_S, Phase.VOICE)
         spare = lane("voice", voice, VOICE_TIMEOUT_S, Phase.VOICE_CPU) if voice is not None else None
         try:

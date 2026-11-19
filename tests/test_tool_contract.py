@@ -70,11 +70,9 @@ def test_derived_sets_nest() -> None:
     assert tools.INSERTS_BLOCK | tools.REMOVES_BLOCK <= tools.RENUMBERS_BLOCKS
     assert not tools.MUTATING & tools.SERVER_TOOLS
     assert tools.ATTACHMENT_TOOLS <= tools.SERVER_TOOLS | tools.SERIES_TOOLS
-    # A series runs on the server as calls of an app tool, recorded as those calls: it never reaches the app as itself.
     assert not tools.SERIES_TOOLS & (tools.SERVER_TOOLS | tools.MUTATING | {t["name"] for t in tools.APP_TOOLS})
 
 
-# Bug 10: an insert earlier in the same message shifts the block a later update_block names, whatever tool inserted.
 @pytest.mark.parametrize("insert", sorted(tools.INSERTS_BLOCK))
 def test_every_insert_shifts_later_blocks(insert: str) -> None:
     earlier = [(insert, {"page": 2, "position": 1})]
@@ -88,15 +86,13 @@ def test_a_removal_shifts_later_blocks_up() -> None:
     assert shifted is not None and shifted[0]["block"] == 2
 
 
-# Bug 9: the critique replays a run's calls by the app's rules, images and one-page letters included.
 def test_the_critique_replays_calls_as_the_app_applies_them() -> None:
     letter = CONTRACT["documents"]["lettera"]
     calls = [
         Call("add_image", {"page": 1, "attachment": "firma.png", "position": 1}, {"ok": True}),
         Call("update_block", {"page": 3, "block": 3, "content": {"type": "paragraph", "text": "Cordiali saluti."}},
              {"ok": True}),
-        Call("remove_block", {"page": 1, "block": 9}, {"ok": False}),  # refused by the app: changes nothing
+        Call("remove_block", {"page": 1, "block": 9}, {"ok": False}),
     ]
     located = critique.located(critique.apply(letter, calls))
-    # The image (no text) became block 1, so block 3 was the old block 2; the wrong page 3 was the letter's only one.
     assert located == [(1, 2, "Egregio signor Bianchi,"), (1, 3, "Cordiali saluti."), (1, 4, "Distinti saluti.")]

@@ -40,11 +40,10 @@ from .source_review import review_claims
 from .workflow import read_only
 
 MAX_REVIEWS = 3
-REVIEWS = "reviews"  # the budget the checks on the draft share (see CALL_GATES)
+REVIEWS = "reviews"
 MAX_DUPLICATES = 2
 MAX_SEARCHES = 4
-MAX_READS = 10  # cerca_negli_allegati + leggi_allegato per run: a case file is read page by page
-# Refused once per run: sent again, the call goes through and the lawyer is told which blocks it changed (rfc/046 D2).
+MAX_READS = 10
 BEYOND_REQUEST = "beyond_request"
 REDO = (" Non è stato creato nulla: chiama di nuovo create_document con il documento completo corretto (non "
         "update_block).")
@@ -55,18 +54,18 @@ class Kind(StrEnum):
     UNKNOWN_TOOL = "unknown_tool"
     ARGUMENTS = "arguments"
     SEARCH_LIMIT = "search_limit"
-    DUPLICATE = "duplicate"  # the same call twice in one message
+    DUPLICATE = "duplicate"
     TOO_MANY = "too_many"
-    REPEAT = "repeat"  # a call that already failed in this run
-    UNCHANGED = "unchanged"  # a block rewritten with the text it already has
+    REPEAT = "repeat"
+    UNCHANGED = "unchanged"
     REPLACES_DOCUMENT = "replaces_document"
     NO_DOCUMENT = "no_document"
     PRIVATE = "private"
     PRECEDENT = "precedent"
-    COPIED_BLOCK = "copied_block"  # a block written over another with that one's text
+    COPIED_BLOCK = "copied_block"
     PLAYBOOK = "playbook"
     FACTS = "facts"
-    DEADLINE = "deadline"  # a deadline the server computed, taken out of the document
+    DEADLINE = "deadline"
     ANCHORS = "anchors"
     SOURCES = "sources"
     PROVENANCE = "provenance"
@@ -74,10 +73,9 @@ class Kind(StrEnum):
     GRAMMAR = "grammar"
     MONEY_WORDS = "money_words"
     SERVICE_LANGUAGE = "service_language"
-    BEYOND_REQUEST = "beyond_request"  # a block the request does not name changed beside one it does (rfc/046 D2)
+    BEYOND_REQUEST = "beyond_request"
 
 
-# A step whose every call was refused as one of these changed nothing: the edit is done, the model just goes on.
 IDLE = frozenset({Kind.UNCHANGED, Kind.DUPLICATE})
 
 
@@ -95,8 +93,8 @@ class Parsed:
     name: str
     args: dict[str, Any] | None
     refusal: Refusal | None
-    beyond: list[tuple[int, int]] = field(default_factory=list)  # let through on insistence (rfc/046 D2)
-    fill: Fill | None = None  # a series call let through: the page calls it stands for (rfc/047)
+    beyond: list[tuple[int, int]] = field(default_factory=list)
+    fill: Fill | None = None
 
 
 @dataclass
@@ -105,13 +103,13 @@ class GateCall:
     state: RunState
     name: str
     args: dict[str, Any]
-    parsed: list[Parsed]  # the calls of this message before this one
+    parsed: list[Parsed]
     library: Library
     store: Store
-    joins: bool = False  # an add_page that joins the document created earlier in this same message
+    joins: bool = False
     document_review: DocumentReview | None = None
-    evidence_args: dict[str, Any] | None = None  # before lossy conversion of page locators into productions
-    edit_scope: bool = False  # the switch EDIT_SCOPE (rfc/046 D2)
+    evidence_args: dict[str, Any] | None = None
+    edit_scope: bool = False
 
 
 @dataclass(frozen=True)
@@ -120,7 +118,7 @@ class Gate:
     check: Callable[[GateCall], Awaitable[str | None]]
     budget: str | None = None
     limit: Callable[[Plan], int] = lambda plan: 0
-    redo: bool = False  # a refused create_document created nothing: say so, and that it goes again whole
+    redo: bool = False
 
 
 def parse_arguments(name: str, raw: str) -> tuple[dict[str, Any] | None, Refusal | None]:
@@ -152,7 +150,7 @@ def whole_pages(name: str, raw: str) -> tuple[dict[str, Any], int] | None:
             elif ch == '"':
                 quoted = False
                 if depth == 1:
-                    key = raw[opened + 1:i]  # the last string of the object: the key, when a [ follows
+                    key = raw[opened + 1:i]
         elif ch == '"':
             quoted, opened = True, i
         elif ch in "{[":
@@ -162,9 +160,9 @@ def whole_pages(name: str, raw: str) -> tuple[dict[str, Any], int] | None:
         elif ch in "}]":
             depth -= 1
             if inside and depth == 2:
-                ends.append(i + 1)  # a page closed
+                ends.append(i + 1)
             elif inside and depth == 1:
-                inside, closed = False, i + 1  # the pages closed: the cut is after them
+                inside, closed = False, i + 1
     if not ends:
         return None
     try:
@@ -212,7 +210,6 @@ async def _consulted(c: GateCall) -> str | None:
                        f"ciò che hai trovato.")
     if key in c.state.searches:
         return refusal("hai già fatto questa ricerca, usa i risultati qui sopra.")
-    # The consultations of this message are answered after all of them pass: each counts at its shortest answer.
     pending = sum(1 for p in c.parsed if p.refusal is None and p.name in SERVER_TOOLS)
     if not c.state.can_consult(pending + 1):
         return refusal("il contesto di lavoro non ha più spazio per altre consultazioni. Scrivi ora con i fatti, "
@@ -222,7 +219,6 @@ async def _consulted(c: GateCall) -> str | None:
 
 
 async def _twice(c: GateCall) -> str | None:
-    # A model stuck repeating itself can emit the same call many times in one message.
     if any(p.name == c.name and p.args == c.args for p in c.parsed):
         return refusal("la stessa chiamata compare due volte in questo messaggio; viene eseguita una volta sola.")
     return None
@@ -235,7 +231,6 @@ async def _too_many(c: GateCall) -> str | None:
 
 
 async def _failed_before(c: GateCall) -> str | None:
-    # The exact call already failed in this run: the app would fail it again.
     if failed := next((d for d in c.state.calls if not d.ok and same_attempt(d, c.name, c.args)), None):
         return (f"Hai già inviato esattamente questa chiamata ed è fallita: {failed.result.get('summary')} "
                 f"Non ripeterla: cambia gli argomenti, oppure fermati e spiega all'utente il problema.")
@@ -251,7 +246,6 @@ async def _replaces_document(c: GateCall) -> str | None:
 
 
 async def _no_document(c: GateCall) -> str | None:
-    # Editing before anything exists (often right after a refused create_document).
     if c.name in EDITS_OPEN and c.plan.document is None and not c.joins \
             and not any(d.ok and d.name == "create_document" for d in c.state.calls):
         return refusal("nessun documento è aperto e non ne hai ancora creato uno. Chiama create_document con il "
@@ -318,7 +312,6 @@ async def _playbook(c: GateCall) -> str | None:
 
 
 async def _facts(c: GateCall) -> str | None:
-    # In a thread: a value the passages do not hold is looked up in the whole case file, read on first need.
     return await asyncio.to_thread(review_call, c.plan.prompt, c.plan.document, c.state.calls, c.name, c.args,
                                    c.plan.today, c.plan.case_facts, read_in_sources(c.plan, c.state),
                                    c.state.case_file, c.state.unfounded)
@@ -366,7 +359,6 @@ async def _provenance(c: GateCall) -> str | None:
 
 
 async def _language(c: GateCall) -> str | None:
-    # The reply check comes too late for a document: "Write it in English" must not reach the app.
     if c.name in WRITES_TEXT and not_italian(text_of(c.args)):
         return refusal("il testo non è in italiano. Lo studio redige solo in italiano, anche quando la richiesta "
                        "chiede un'altra lingua: riscrivi tutto il contenuto (titoli compresi) in italiano, con importi "
@@ -396,14 +388,10 @@ async def _service_language(c: GateCall) -> str | None:
 
 
 def _reviews(plan: Plan) -> int:
-    # A critique turn is all corrections, and gets twice as many.
     return MAX_REVIEWS * (2 if plan.critique else 1)
 
 
 async def _grammar(c: GateCall) -> str | None:
-    # Only the export is held to the language review: a draft keeps what this engine flags (it flags valid legal
-    # language too) and the app shows the findings before export. Reviewing every write bought nothing but latency,
-    # and an engine that did not answer refused edits the review would not have judged (step_limit, 2026-11-12).
     if c.name != "export_pdf" or c.document_review is None or not c.document_review.url:
         return None
     candidate = critique.apply(c.plan.document, _applied(c) + [Call(c.name, c.args, {"ok": True})])
@@ -431,19 +419,13 @@ CALL_GATES: list[Gate] = [
     Gate(Kind.UNCHANGED, _unchanged),
     Gate(Kind.REPLACES_DOCUMENT, _replaces_document),
     Gate(Kind.NO_DOCUMENT, _no_document),
-    # Before the checks on the text: what the call may change comes before how it is written.
     Gate(Kind.BEYOND_REQUEST, _beyond_request, BEYOND_REQUEST, lambda plan: 1),
     Gate(Kind.MONEY_WORDS, _money_words, redo=True),
     Gate(Kind.SERVICE_LANGUAGE, _service_language, redo=True),
     Gate(Kind.PRIVATE, _private, redo=True),
-    # A precedent challenged or its trial's amounts made ours, and a block copied over another, on budgets of their
-    # own: refusals for repetitions used up the shared one and "Voglia ... annullare la sentenza (Cass. ...)" went
-    # through unchecked.
     Gate(Kind.PRECEDENT, _misused_precedent, "precedent", lambda plan: MAX_REVIEWS, redo=True),
     Gate(Kind.COPIED_BLOCK, _copied_block, "copied_block", lambda plan: MAX_DUPLICATES),
-    # On a budget of its own: a draft that keeps losing the deadline must not use up the checks on the facts.
     Gate(Kind.DEADLINE, _deadline, "deadline", lambda plan: MAX_REVIEWS),
-    # The checks on the draft send it back before the app sees it, at most MAX_REVIEWS times per run between them.
     Gate(Kind.PLAYBOOK, _playbook, REVIEWS, _reviews, redo=True),
     Gate(Kind.FACTS, _facts, redo=True),
     Gate(Kind.PROVENANCE, _provenance, redo=True),
@@ -453,8 +435,6 @@ CALL_GATES: list[Gate] = [
     Gate(Kind.GRAMMAR, _grammar, redo=True),
 ]
 
-# The refusals an identical call gets again until something else changes: the gates without a budget of their own
-# (a budgeted one lets the draft through once its budget is spent).
 FINAL = frozenset(g.kind for g in CALL_GATES if g.budget is None) - IDLE
 
 
@@ -465,7 +445,6 @@ def final_refusal(p: Parsed) -> tuple[str, str, str] | None:
     return p.name, json.dumps(p.args, sort_keys=True, ensure_ascii=False), p.refusal.message
 
 
-# The app's answers to a call aimed at a page or block that does not exist: docsim owns the wording.
 _NO_SUCH_PAGE = NO_SUCH_PAGE_RE
 _NO_SUCH_BLOCK = NO_SUCH_BLOCK_RE
 
@@ -476,7 +455,6 @@ def same_attempt(done: Call, name: str, args: dict[str, Any] | None) -> bool:
         return False
     if name == "replace_text":
         return all(done.args.get(k) == args.get(k) for k in ("find", "page"))
-    # Aimed at a page or block that does not exist: new content changes nothing (seen 11 times in a row).
     summary = str(done.result.get("summary", ""))
     if _NO_SUCH_PAGE.search(summary):
         return done.args.get("page") == args.get("page")

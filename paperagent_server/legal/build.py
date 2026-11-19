@@ -38,8 +38,8 @@ from .temporal import install as install_versions
 
 AKN = "{http://docs.oasis-open.org/legaldocml/ns/akn/3.0}"
 USER_AGENT = "PaperAgent-legal-library/1 (+studio legale; open data)"
-GAPS_KEY = "_gaps"  # in extras.json: {act key: [articles the source did not give]}
-FETCHED_KEY = "_fetched"  # acquisition day, NOT evidence of legal validity
+GAPS_KEY = "_gaps"
+FETCHED_KEY = "_fetched"
 SCHEMA = """
 CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);
 -- Articles the source did not give (a network error past the retries): unknown, never "does not exist".
@@ -61,18 +61,15 @@ CREATE VIRTUAL TABLE rulings_fts USING fts5(epigrafe, dispositivo, text, content
 
 def clean(text: str) -> str:
     text = html.unescape(text).replace("\r", "")
-    text = re.sub(r"\(\(|\)\)", "", text)  # Normattiva's amendment markers
+    text = re.sub(r"\(\(|\)\)", "", text)
     text = re.sub(r"[ \t ]+", " ", text)
     return re.sub(r"\n\s*\n+", "\n", text).strip()
 
 
 def _split_heading(text: str) -> tuple[str, str, str]:
     """"Art. 1219. (Costituzione in mora). Il debitore..." -> ("Art. 1219", "Costituzione in mora", body)."""
-    # Article 1 comes with the enacting preamble ("IL PRESIDENTE DELLA REPUBBLICA ... Promulga ...").
-    # Case-sensitive: the preamble cites "articolo 14 della legge ..." at the start of a line too.
     start = re.search(r"^[ \t]*Art(?:icolo)?\.?[ \t]*\d", text, re.MULTILINE)
     text = text[start.start():] if start else text
-    # The suffix sits on the heading line itself: "Art. 4\n Termini" is article 4, not 4-ter.
     m = re.match(r"\s*(Art(?:icolo)?\.?\s*" + NUMBER_PATTERN + r")[ \t]*\.?\s*"
                  r"(?:\(\s*(.{1,300}?)\s*\)\s*\.?)?\s*(.*)", text, re.IGNORECASE | re.DOTALL)
     if not m:
@@ -93,7 +90,7 @@ def download(raw: Path) -> None:
     raw.mkdir(parents=True, exist_ok=True)
     for name, url in (("codici.akn.zip", CODICI_URL), ("corte.json.zip", CORTE_URL)):
         print(f"download {name}", file=sys.stderr)
-        (raw / name).write_bytes(_fetch(url, timeout=900))  # the signed redirect is never stored
+        (raw / name).write_bytes(_fetch(url, timeout=900))
     extras: dict[str, Any] = {}
     gaps: dict[str, list[str]] = {}
     for extra in EXTRAS:
@@ -121,9 +118,9 @@ def _fetch_article(urn: str) -> dict[str, Any] | None:
             break
         except urllib.error.HTTPError as e:
             if e.code == 404:
-                return None  # only an explicit not-found answer rules out this article
+                return None
             time.sleep(2 * (attempt + 1))
-        except Exception:  # noqa: BLE001 - a flaky call is retried, then recorded as a gap
+        except Exception:  # noqa: BLE001
             time.sleep(2 * (attempt + 1))
     else:
         raise Unreachable(urn)
@@ -145,7 +142,7 @@ def _fetch_extra(extra: Extra, gaps: list[str]) -> Iterator[dict[str, Any]]:
             time.sleep(0.15)
             label, rubrica, body = _split_heading(got["text"]) if got else ("", "", "")
             if not got or num_key(label) != f"{n}{suffix}":
-                break  # no -bis means no -ter either
+                break
             yield {"num": f"{n}{suffix}", "label": label, "rubrica": rubrica, "text": body, "start": got["start"]}
 
 
@@ -167,8 +164,6 @@ def _articles_by_part(root: ElementTree.Element) -> dict[str, list[dict[str, str
         rubrica = _text(article.find(AKN + "heading"))
         body = clean(" ".join(t for child in article if child.tag not in (AKN + "num", AKN + "heading")
                               for t in child.itertext()))
-        # Some official AKN exports place an entire amended article inside <heading>.
-        # Preserve that text; split only when an actual numbered paragraph is present.
         paragraph = re.search(r"(?:^|\n)\s*1\.\s", rubrica)
         if paragraph is not None:
             body = clean(rubrica[paragraph.start():] + "\n" + body)
@@ -203,7 +198,6 @@ def _codici(archive: Path) -> Iterator[tuple[dict[str, Any], list[dict[str, str]
             codes = by_folder.get(folder, [])
             biggest = max(parts, key=lambda p: len(parts[p]), default="")
             for part, articles in parts.items():
-                # A code is either a named annex of its decree, or the decree's own biggest body.
                 code = next((c for c in codes if c.part and c.part == part), None)
                 if code is None and part == biggest:
                     code = next((c for c in codes if not c.part), None)
@@ -220,7 +214,7 @@ def _api_rubrica(article: dict[str, str]) -> dict[str, str]:
     if article.get("rubrica") and article["rubrica"] not in ("L", "R"):
         return {**article, "rubrica": re.sub(r"(?:\s*\(\d+\))+$", "", article["rubrica"].strip())}
     first, _, rest = article.get("text", "").partition("\n")
-    first = re.sub(r"(?:\s*\(\d+\))+$", "", first.strip())  # footnote markers: "... da avvocati (7) (8)"
+    first = re.sub(r"(?:\s*\(\d+\))+$", "", first.strip())
     if rest.strip() and 0 < len(first) <= 200 and not first.endswith((".", ";", ":", ",")):
         return {**article, "rubrica": first, "text": rest.strip()}
     return {**article, "rubrica": ""}
@@ -230,7 +224,6 @@ def _extras(path: Path) -> Iterator[tuple[dict[str, Any], list[dict[str, str]]]]
     if not path.exists():
         return
     fetched = json.loads(path.read_text(encoding="utf-8"))
-    # The legacy article endpoint did not pin a point-in-time version of the whole act.
     built = ""
     for extra in EXTRAS:
         articles = [_api_rubrica(a) for a in fetched.get(extra.key) or []]

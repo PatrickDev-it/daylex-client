@@ -33,7 +33,6 @@ def test_the_deploy_files_are_all_the_api_needs():
 
 
 def test_the_body_limit_takes_the_most_files_the_app_sends_at_once():
-    # base64 is 4 bytes for every 3; prompt, history and document fit in what is left.
     room = Settings.from_env(deploy_env()).max_body_bytes - MAX_ATTACHMENT_BYTES * 4 // 3
     assert room >= 8 * 1024 * 1024
 
@@ -74,7 +73,7 @@ def test_the_retrieval_keys_stop_the_server_when_missing_or_wrong():
         Settings.from_env(deploy_env(PAPERAGENT_RETRIEVAL_MODE="densa"))
     with pytest.raises(ConfigError, match="PAPERAGENT_CASE_RETRIEVAL_MODE"):
         Settings.from_env(deploy_env(PAPERAGENT_CASE_RETRIEVAL_MODE=""))
-    for url in ("http://10.0.0.2:8086", ""):  # not a loopback address; none while a mode needs the service
+    for url in ("http://10.0.0.2:8086", ""):
         with pytest.raises(ConfigError, match="PAPERAGENT_RETRIEVAL_URL"):
             Settings.from_env(deploy_env(PAPERAGENT_RETRIEVAL_URL=url))
     Settings.from_env(deploy_env(PAPERAGENT_RETRIEVAL_URL="", PAPERAGENT_RETRIEVAL_MODE="bm25",

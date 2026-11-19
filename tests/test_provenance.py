@@ -51,7 +51,6 @@ def test_public_grants_and_procedural_dates_are_case_values_not_statutory_tariff
     sources = _sources(case="Contributi pubblici di 19.252.358,18 €. Memoria del 12/02/2024.")
     assert _statuses("I contributi pubblici ammontano a 19.252.358,18 €.", sources) == [ClaimStatus.TRACEABLE]
     assert _statuses("Ha depositato la memoria di costituzione il 12/02/2024.", sources) == [ClaimStatus.TRACEABLE]
-    # A matching date does not prove deposit; TRACEABLE explicitly is not semantic entailment.
     legal_only = _sources(legal="Contributi pubblici di 19.252.358,18 €. Norma del 12/02/2024.")
     assert _statuses("I contributi pubblici ammontano a 19.252.358,18 €.", legal_only) == [ClaimStatus.UNSUPPORTED]
     assert _statuses("Ha depositato la memoria il 12/02/2024.", legal_only) == [ClaimStatus.UNSUPPORTED]
@@ -199,14 +198,11 @@ def test_the_norms_check_reads_the_private_candidate_before_publication() -> Non
 
 
 def test_the_lawyers_own_words_quoted_beside_an_article_are_not_a_quote_of_it(library: Library) -> None:
-    # Seen in the drafts: the lawyer's line, quoted in a sentence that also cites an article, refused as a misquote
-    # of that article and the whole document written again (30 of 46 such refusals in one night of evals).
     said = Evidence.of(Origin.REQUEST, "redigi la memoria\nla nostra linea: intenzione ma non dolo")
     sources = EvidenceSet((said, Evidence.of(Origin.LEGAL_AUTHORITY, "art. 13 D.P.R. 115/2002: euro 98",
                                              verified=True)))
     text = "La tesi «intenzione ma non dolo» non trova corrispettivo nell'art. 13 D.P.R. 115/2002."
     assert ClaimStatus.UNSUPPORTED not in _statuses(text, sources, library=library)
-    # A quote the lawyer never wrote is still a quote of the article, and checked against it.
     assert _statuses("L'art. 13 D.P.R. 115/2002 stabilisce «euro 518».", sources, library=library) == [
         ClaimStatus.UNSUPPORTED]
 

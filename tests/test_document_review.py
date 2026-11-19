@@ -83,7 +83,6 @@ def test_gate_reviews_only_the_export_and_preserves_old_draft_errors():
                         document_review=Engine('local'))
         return asyncio.run(_grammar(call))
 
-    # A write is never reviewed: the draft keeps what the engine would flag, and an engine down refuses nothing.
     result = run(document(), {'find': 'riletto', 'replace': 'rilettuto'})
     assert result is None and not seen
     refused = run(document('Ho rilettuto il documento.'), {}, 'export_pdf')
@@ -130,7 +129,7 @@ def test_a_giant_page_is_reviewed_within_the_pixel_bound(monkeypatch):
                         lambda page, scale=1, **kw: rendered.append(page.get_size()[0] * scale) or render(page, scale=scale, **kw))
     result = inspect_pdf(document('Ho riletto il documento.'), base64.b64encode(stream.getvalue()).decode())
     assert rendered and rendered[0] ** 2 <= RENDER_MAX_PIXELS * 1.0001
-    assert not [i for i in result['issues'] if 'visibile' in i]  # the text box is found in the smaller raster
+    assert not [i for i in result['issues'] if 'visibile' in i]
 
 
 def test_real_pdf_rejects_missing_text_and_off_page_characters():

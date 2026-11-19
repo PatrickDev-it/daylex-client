@@ -18,7 +18,7 @@ class Origin(StrEnum):
     CASE_DOCUMENT = "case_document"
     LEGAL_AUTHORITY = "legal_authority"
     PRECEDENT = "precedent"
-    WEB_REFERENCE = "web_reference"  # search excerpt: neither case evidence nor verified legal authority
+    WEB_REFERENCE = "web_reference"
     INFERENCE = "inference"
     UNKNOWN = "unknown"
 
@@ -33,12 +33,12 @@ class Evidence:
     page: int | None = None
     confidential: bool = False
     verified: bool = False
-    effective_on: str = ""  # when known for a legal authority; never guessed from the run's clock
-    uncertain: bool = False  # OCR was used somewhere in the source document; exact transcription is not assured
-    voice: str = ""  # who speaks in this passage, independent of the page locator
-    scope: str = ""  # owning case/run; never emitted verbatim in audit records
-    source_sha256: str = ""  # original uploaded bytes, not extracted/OCR text
-    unit_kind: str = 'provided_text'  # snippets are not full pages merely because a page number is known
+    effective_on: str = ""
+    uncertain: bool = False
+    voice: str = ""
+    scope: str = ""
+    source_sha256: str = ""
+    unit_kind: str = 'provided_text'
 
     @property
     def version(self) -> str:

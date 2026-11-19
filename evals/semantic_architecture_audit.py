@@ -27,7 +27,6 @@ ROOT = Path(__file__).resolve().parents[1]
 def inventory(app: Path | None = None) -> list[dict]:
     """The server's Python, and the app's Dart when its folder is named: the app is another area."""
     rows = []
-    # Named from a fixed base, whatever the folders are called on this machine: paperagent_server/..., app/lib/...
     for base, folder in [(ROOT, ROOT / "paperagent_server"), *([(app.parent, app / "lib")] if app else [])]:
         for path in sorted(folder.rglob("*")):
             if not path.is_file() or path.suffix not in {".py", ".dart"}:

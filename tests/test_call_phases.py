@@ -19,7 +19,6 @@ from paperagent_server.kit.llm import Completion, Timings
 from paperagent_server.legal.library import Library
 
 PACKAGE = Path(__file__).resolve().parents[1] / "paperagent_server"
-# The scheduler's entry points, and the pipeline's one helper over them: every generation goes through one.
 ENTRY_POINTS = {"generate", "structured", "gather", "_json"}
 
 
@@ -44,7 +43,6 @@ def test_no_call_to_the_model_without_its_phase() -> None:
 
 
 def test_only_the_scheduler_asks_the_model_server_to_generate() -> None:
-    # A stream opened anywhere else would spend tokens the run log never sees.
     callers = sorted({path.name for path in PACKAGE.rglob("*.py")
                       for call in _calls(ast.parse(path.read_text("utf-8")))
                       if isinstance(call.func, ast.Attribute) and call.func.attr == "stream"
@@ -145,5 +143,5 @@ def test_the_phase_report_reads_only_the_lawyers_runs(tmp_path: Path) -> None:
     assert found == [lawyer]
     table = report(found)
     norms = next(line for line in table.splitlines() if line.startswith("norms"))
-    assert norms.split()[-3:] == ["75.0", "25.0", "75.0"]  # its share of the tokens written, of reading, of writing
+    assert norms.split()[-3:] == ["75.0", "25.0", "75.0"]
     assert "outcomes done 1" in table

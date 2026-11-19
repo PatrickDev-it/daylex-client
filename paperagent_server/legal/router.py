@@ -28,24 +28,22 @@ from .library import Article, Library, Ruling
 from .retrieval import LegalProvider, retrieve_articles
 
 SOURCES_BUDGET = 5000
-_MIN_ARTICLE_CHARS = 300  # enough for the first comma of an article, where the rule usually is
+_MIN_ARTICLE_CHARS = 300
 _MAX_ENTRIES = 12
 _LEAD_ENTRIES = 3
-_HEADER_CHARS = 110  # "[art. 5 D.Lgs. 28/2010 - rubrica | testo vigente al ...]"
+_HEADER_CHARS = 110
 SEARCH_BUDGET = 4000
 _ARTICLE_CHARS = 700
-_RULING_CHARS = 500  # a ruling in the message or among the matches of a search: its dispositivo is short
-_CITED_CHARS = 300  # an article only the document cites: the model can read the rest there
-_LOOKUP_ARTICLE_CHARS = 1800  # an article or a ruling the model asked for by name gets room to be read whole
+_RULING_CHARS = 500
+_CITED_CHARS = 300
+_LOOKUP_ARTICLE_CHARS = 1800
 _LOOKUP_RULING_CHARS = 1200
 
-# A question, or a request that needs the law rather than the document.
 _NEEDS_LAW = re.compile(
     r"\b(?:parere|"
     r"norm[ae]|articol[io]|legge|codice|disciplin|termin[ei]\s+(?:per|di)|prescri|decadenz|risarc|responsabilit|"
     r"inadempi|nullit|annull|competen|impugn|opposizion|opporr|ricorr|recess|risoluzion|licenzi|sfratt|"
     r"locazion|interessi\s+(?:legali|moratori)|compens[io]\s+(?:professional|forens)|"
-    # the same needs asked in English (answered in Italian)
     r"memo|dismiss|jobs\s+act|ruling|statute|law\b|legal\s+(?:basis|grounds)|payment\s+(?:demand|order)|injunction)",
     re.IGNORECASE,
 )
@@ -133,10 +131,6 @@ def sources_for(library: Library | None, prompt: str, document_text: str, anchor
     if as_of:
         cited = [(c.act, c.num) for c in library.citations(document_text)]
         return historical_sources(library, prompt, as_of, [*anchors, *cited])["summary"]
-    # Most wanted first, the budget cuts from the end: what the request names or is about, then the
-    # playbook's anchors, then search, and last what the document already cites (the model can read it there).
-    # Each entry is formatted once the count is known: a request touching many topics gets every norm,
-    # each a little shorter, instead of the first four in full.
     entries: list[Callable[[int], str]] = []
     seen: set[tuple[str, str]] = set()
     seen_rulings: set[tuple[int, int]] = set()
@@ -156,15 +150,12 @@ def sources_for(library: Library | None, prompt: str, document_text: str, anchor
     for number, year, _ in library.rulings_cited(prompt):
         add_ruling(library.ruling(number, year))
     wants_law = legal_intent(prompt, parere)
-    # Topics take turns: the head norm of each comes first, so a procedural topic ("opposizione a decreto",
-    # six articles) does not push the merits ("denuncia tempestiva" -> art. 1495 c.c.) past the lead entries.
     matched = topics.matched(prompt) if wants_law else []
     topical = [a for rank in zip_longest(*matched) for a in rank if a is not None]
     for act, num in topical:
         add(library.article(act, num))
     for act, num in anchors:
         add(library.article(act, num))
-    # Before a lexical search of the question: the facts in the file say more about the subject than its words.
     if wants_law and attachments:
         for act, num in topic_anchors(attachments):
             add(library.article(act, num))
@@ -172,7 +163,6 @@ def sources_for(library: Library | None, prompt: str, document_text: str, anchor
         if parere or _CONSTITUTIONAL.search(prompt):
             for ruling in library.search_rulings(prompt, 2):
                 add_ruling(ruling)
-        # Lexical search on "verifica le citazioni" or on English words only finds noise.
         if not _VERIFY.search(prompt) and not not_italian(prompt):
             for article in retrieve_articles(library, UNVERIFIABLE.sub(" ", prompt), 2 if topical else 4):
                 add(article)
@@ -183,15 +173,10 @@ def sources_for(library: Library | None, prompt: str, document_text: str, anchor
             add_ruling(library.ruling(number, year))
 
     check = verification(library, document_text) if _VERIFY.search(prompt) else ""
-    # "La denuncia è tempestiva?", "è prescritto?": the days between the dates of the request and the attachments.
     days = terms.date_intervals(attachments, prompt) if _ASKS_TERM.search(prompt) else ""
-    # The day of the run dates the "ieri" of this request only: an earlier turn's "ieri" was another day.
     computed = (terms.computed(prompt, notices, today)
                 or (terms.computed(conversation, notices) if conversation else ""))
     parts: list[str] = [p for p in (computed, days, check) if p]
-    # The lead entries - what the request names or is about - keep their full length: the rule a question
-    # turns on is often past the first 300 characters (the forty days of art. 641 c.p.c. are), and a topic
-    # with many norms must not shorten the one that answers it. The rest share what is left.
     lead = min(len(entries), _LEAD_ENTRIES)
     rest = max(1, min(len(entries), _MAX_ENTRIES) - lead)
     per = max(_MIN_ARTICLE_CHARS, min(_ARTICLE_CHARS, (SOURCES_BUDGET - lead * (_ARTICLE_CHARS + _HEADER_CHARS))
@@ -288,7 +273,6 @@ def search(library: Library | None, query: str, fonte: str = "tutte", data_vigen
             texts.append(_ruling_text(ruling, _LOOKUP_RULING_CHARS))
         else:
             missing.append(f"{written}: pronuncia non trovata tra quelle della Corte costituzionale")
-    # The words around a Cassazione citation are still a fine query; its numbers are not.
     words = UNVERIFIABLE.sub(" ", query).strip()
     if not texts and not missing and len(re.findall(r"[a-zà-ÿ]{4,}", words.lower())) >= 2:
         if fonte in ("norme", "tutte"):
@@ -314,8 +298,6 @@ def _norm(text: str) -> str:
     return re.sub(r"[\s.,]+", "", text.lower())
 
 
-# The header of a source block copied into a document: "art. 642 c.p.c. - Esecuzione provvisoria | testo
-# vigente al 25/09/2026" keeps only "art. 642 c.p.c.".
 _SOURCE_HEADER = re.compile(r"[ \t]*-[ \t]*[^|\n\]\[]{1,160}?\|[ \t]*(?:testo vigente|versione indicizzata) al[ \t]*(?:\d{2}/\d{2}/\d{4}|\[[^\]]*\])"
                             r"|[ \t]*\|[ \t]*(?:testo vigente|versione indicizzata) al[ \t]*(?:\d{2}/\d{2}/\d{4}|\[[^\]]*\])", re.IGNORECASE)
 

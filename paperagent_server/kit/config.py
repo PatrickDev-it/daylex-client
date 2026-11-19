@@ -17,7 +17,6 @@ from pathlib import Path
 from ..protocol import TOOL_RESULT_TIMEOUT_S
 from .retrieval import MODES, LocalBackend
 
-# Where deploy/install.sh puts the env files; the evals and scripts on the GPU host read them from here too.
 ENV_DIR = Path("/etc/paperagent")
 ENV_FILES = ("common.env", "api.env", "token.env")
 
@@ -26,15 +25,11 @@ class ConfigError(RuntimeError):
     pass
 
 
-# The accepted range (inclusive) of every numeric key: a zero or negative budget fails later in odd ways, so the
-# server refuses to start on it, naming the key. Upper bounds only catch a slipped zero; they are not tuning.
 RANGES: dict[str, tuple[int, int]] = {
     "LLM_PORT": (1, 65535), "API_PORT": (1, 65535), "VOICE_PORT": (1, 65535), "MAX_OUTPUT_TOKENS": (1, 10**6), "MAX_STEPS": (1, 1000),
     "DOCUMENT_BUDGET_CHARS": (1, 10**8), "TOOL_RESULT_BUDGET_CHARS": (1, 10**8),
     "HISTORY_BUDGET_CHARS": (1, 10**8), "MAX_BODY_BYTES": (1, 2**40), "FASCICOLO_TTL_DAYS": (1, 36500),
 }
-# rfc/046: what the model reads or writes, changed one switch at a time, each measured on against off before it is
-# released; on or off, off when absent. Key -> Settings field. rfc/047's TABLE_FILL is one more, measured the same way.
 RFC046_FLAGS: dict[str, str] = {
     "STABLE_HISTORY": "stable_history",
     "TARGETED_REPAIR": "targeted_repair",
@@ -45,12 +40,8 @@ RFC046_FLAGS: dict[str, str] = {
     "INTAKE_PREFIX": "intake_prefix",
     "TABLE_FILL": "table_fill",
 }
-# The retrieval every search uses (retrieval.py MODES) and the loopback address of the CPU service that dense, rrf and
-# rerank need (paperagent-retrieval, on RETRIEVAL_PORT in common.env). Read here only: from_env refuses to start without
-# them, since a missing one used to turn every search into bm25 in silence; the providers read them with retrieval_env.
 RETRIEVAL_URL, RETRIEVAL_MODE, CASE_RETRIEVAL_MODE = (
     "PAPERAGENT_RETRIEVAL_URL", "PAPERAGENT_RETRIEVAL_MODE", "PAPERAGENT_CASE_RETRIEVAL_MODE")
-# Key -> what code run outside the API (tests, evals started by hand) reads when its environment has none.
 RETRIEVAL_ENV: dict[str, str] = {RETRIEVAL_URL: "", RETRIEVAL_MODE: "bm25", CASE_RETRIEVAL_MODE: "bm25"}
 
 
@@ -131,14 +122,10 @@ class Settings:
     history_budget_chars: int
     max_body_bytes: int
     run_log: str
-    # The verified legal sources (built by `python -m paperagent_server.legal.build`); runs work without it.
     legal_db: str
-    # Logit bias against other languages (built by `python -m paperagent_server.language`).
     lang_bias: str
-    # Every conversation's attachments, read and indexed (see fascicolo.py); deleted after the TTL without use.
     fascicoli_dir: str
     fascicolo_ttl_days: int
-    # The lawyers' access keys (see access.py); api_token stays the host's own.
     access_keys: str
     operations_db: str = ""
     device_required: bool = False
@@ -147,19 +134,15 @@ class Settings:
     managed_access: bool = False
     capture_prompts: bool = False
     analytics_retention_days: int = 30
-    # The watchdog's last round (rfc/046 E2), read for the admin console (GET /v1/admin/goals). Empty: not installed.
     watchdog_state: str = ""
-    # Optional CPU/small-model service for the bounded capability check. Empty uses the main model.
     capability_llm_url: str = ""
     capability_model: str = ""
-    # The voice (rfc/039): the CPU model that writes every reply no agent step writes. Empty uses the main model.
     voice_llm_url: str = ""
     voice_model: str = ""
     grammar_url: str = ""
-    legal_query_planning: bool = False  # measured opt-in; original dense retrieval remains available
-    stream_reply: bool = False  # rfc/040: a chat reply shown a verified sentence at a time while it is written
-    case_prewarm: bool = False  # a run with a case file embeds its chunks before its first search (measured opt-in)
-    # rfc/046: each change to what the model reads or writes, measured on and off before it is released (RFC046_FLAGS)
+    legal_query_planning: bool = False
+    stream_reply: bool = False
+    case_prewarm: bool = False
     stable_history: bool = False
     targeted_repair: bool = False
     edit_scope: bool = False
@@ -167,16 +150,13 @@ class Settings:
     short_analysis: bool = False
     intake_slot: bool = False
     intake_prefix: bool = False
-    table_fill: bool = False  # rfc/047: compila_da_tabella offered to the model (tools.py `switch`)
-    semantic_audit_mode: str = "off"  # off or shadow; semantic verdicts never block the user path
-    intent_gate_mode: str = "off"  # staged rollout: off, shadow, enforce
-    reading_workflow: bool = True  # a stable, smaller prompt/toolset for explicit reading requests
-    web_search_provider: str = "off"  # off, auto (Brave key else DDG Instant Answer), brave, duckduckgo
+    table_fill: bool = False
+    semantic_audit_mode: str = "off"
+    intent_gate_mode: str = "off"
+    reading_workflow: bool = True
+    web_search_provider: str = "off"
     brave_search_api_key: str = dataclasses.field(default="", repr=False)
-    # One protocol constant, shared with the app (it lets an approval lapse just before).
     tool_timeout_s: float = TOOL_RESULT_TIMEOUT_S
-    # From llama-server at start (with_model_server): every request is admitted only if it fits one slot, so a
-    # run never fails mid-stream on context. Zero until read.
     model: str = ""
     parallel: int = 0
     ctx_per_slot: int = 0
@@ -232,7 +212,7 @@ class Settings:
             if env.get(key, "off") not in ("on", "off"):
                 raise ConfigError(f"{key} deve essere on oppure off")
         _retrieval(env)
-        if env.get("API_PORT"):  # not a setting of the API itself, but the port it serves on
+        if env.get("API_PORT"):
             _number(env, "API_PORT")
         _number(env, "LLM_PORT")
         return cls(

@@ -23,7 +23,6 @@ from .temporal import validate as validate_version
 
 
 def https(url: str) -> str:
-    # CELLAR publishes HTTP identifiers; the same official resource has HTTPS transport.
     return url.replace("http://publications.europa.eu/resource/", CELLAR, 1)
 
 
@@ -139,7 +138,6 @@ def validate_articles(articles: list[dict]) -> None:
 
 def formex_articles(body: bytes) -> list[dict]:
     root = ET.fromstring(body)
-    # Walk the enacting terms, but never treat articles quoted inside an amendment as independent units.
     terms = root.find(".//ENACTING.TERMS")
     if terms is None:
         return []
@@ -176,7 +174,6 @@ def xhtml_articles(body: bytes) -> list[dict]:
         if not re.fullmatch(r"Articolo\s+" + NUMBER_PATTERN, label, re.IGNORECASE):
             raise ValueError("CELLAR document language/heading mismatch")
         title = next((c for c in node if c.get("class") == "eli-title"), None)
-        # The amendment markers describe the source's editorial apparatus, not operative words.
         for parent in node.iter():
             for child in list(parent):
                 if child.get("class") == "modref":
@@ -202,8 +199,6 @@ def cellar(jobs: Jobs, job: str, source: str, spec: dict) -> dict:
             for value in link.iter("VALUE"):
                 match = pattern.fullmatch(value.text or "")
                 if match and match[2] <= spec["as_of"].replace("-", ""):
-                    # The work CELEX URI can lack a language negotiation mapping even when the
-                    # Italian manifestation is explicitly present in the publisher's notice.
                     suffix = "/" + celex[1:] + "%2F" + match[2] + ".ITA.fmx4"
                     italian = [v for v in values if v.endswith(suffix)]
                     if len(italian) == 1:
@@ -265,7 +260,6 @@ def normattiva_article(jobs: Jobs, job: str, spec: dict) -> dict:
         raise ValueError("missing or ambiguous official article")
     fields = ("annoProvvedimento", "meseProvvedimento", "giornoProvvedimento", "numeroProvvedimento")
     if constitution:
-        # This official endpoint returns zero act numbers for the Constitution; its GU identifies it.
         valid_identity = (article.get('tipoProvvedimentoCodice') == 'COS'
                           and tuple(article.get(k) for k in ('annoGU', 'meseGU', 'giornoGU', 'numeroGU'))
                           == (1947, 12, 27, 298))

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Source:
-    kind: str  # case, legal, precedent
+    kind: str
     name: str
     text: str
     page: int = 1

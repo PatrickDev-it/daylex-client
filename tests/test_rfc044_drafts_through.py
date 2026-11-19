@@ -63,7 +63,6 @@ def test_a_case_figure_stays_the_case_s_in_a_sentence_that_cites_the_law() -> No
                  "La legge fissa la penale in € 3.200,00."):
         assert invented("", None, [_call(text)], TODAY, read) == []
         assert ClaimStatus.UNSUPPORTED not in _statuses(validate_claims(text, read))
-    # A figure only the law states is no fact of this case.
     law = EvidenceSet((Evidence.of(Origin.LEGAL_AUTHORITY, "La sanzione è di € 5.000,00.", verified=True),))
     assert invented("", None, [_call("Il debitore ha versato € 5.000,00 al creditore.")], TODAY, law) != []
 
@@ -95,7 +94,7 @@ def test_a_value_sent_back_twice_becomes_its_placeholder_at_the_server() -> None
     state.case_file = _case_file()
     args = _call("La penale applicata è di € 7.777,00, oltre al corrispettivo di € 48.500,00.").args
     first, notes, _ = _fixed(plan, state, "create_document", args)
-    assert first == args and notes == []  # the first time the model is told, and may correct it
+    assert first == args and notes == []
     assert review_call(plan.prompt, None, [], "create_document", first, TODAY, "", case_file=state.case_file,
                        unfounded=state.unfounded)
     assert len(state.unfounded) == 1
@@ -137,4 +136,4 @@ def test_the_work_asked_in_writing_goes_in_the_document_not_the_chat() -> None:
     assert len(_in_writing("fammi l'atto", MEMO)) == 1
     assert _in_writing("fammi l'atto", "Prima di scriverlo mi serve la data della notifica.") == []
     assert _in_writing("cosa dice la documentazione", MEMO) == []
-    assert _in_writing("fammi l'atto", MEMO, [_call("Atto.")]) == []  # written: the claims check judges the memo
+    assert _in_writing("fammi l'atto", MEMO, [_call("Atto.")]) == []

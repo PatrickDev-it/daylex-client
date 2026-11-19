@@ -30,8 +30,6 @@ _SYSTEM = (
     "Strumenti disponibili:\n"
 )
 
-# A pre-generation veto needs a concrete requested operation, not only a model label.
-# These are operations with no executor in the registry, not a topic/intent keyword allowlist.
 _MISSING_OPERATIONS = (
     r"\b(?:invia|manda|spedisci)\b.{0,100}\b(?:pec|email|e-mail|posta elettronica)\b",
     r"\bdeposita\b.{0,100}\b(?:telematic\w*|ricorso|atto)\b",
@@ -75,7 +73,7 @@ def only_missing_operation(request: dict[str, Any], *, full_web: bool) -> bool:
 class CapabilityGate:
     def __init__(self, main: Scheduler, small: Scheduler | None = None, catalog: str = _CATALOG) -> None:
         self.lanes = ([("capability", small, 8.0)] if small is not None else []) + [("main", main, 15.0)]
-        self.system = _SYSTEM + catalog  # the tools the run is offered: a switched one too, when on
+        self.system = _SYSTEM + catalog
 
     async def refusal(self, request: dict[str, Any]) -> str | None:
         """The missing capability that stops the request, in the model's words ("" when it named none); None when

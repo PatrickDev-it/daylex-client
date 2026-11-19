@@ -40,8 +40,8 @@ class ScriptedModel:
         self.language_bias: dict[str, Any] = {}
         self.script = list(script)
         self.requests: list[list[dict[str, Any]]] = []
-        self.tools: list[set[str]] = []  # the tools offered at each step
-        self.choices: list[str | None] = []  # the tool_choice of each step
+        self.tools: list[set[str]] = []
+        self.choices: list[str | None] = []
 
     async def healthy(self) -> bool:
         return True
@@ -60,7 +60,7 @@ class ScriptedModel:
             yield step[1]
             yield Completion(text=step[1], finish_reason="stop", prompt_tokens=10, completion_tokens=5)
             return
-        if step[0] == "cut":  # a call cut at the output limit: arguments that do not parse
+        if step[0] == "cut":
             yield ToolStart(step[1])
             calls = [ToolCall(f"c{len(self.requests)}_0", step[1], step[2])]
             yield Completion(tool_calls=calls, finish_reason="length", prompt_tokens=10, completion_tokens=4096)
@@ -105,7 +105,7 @@ def _run(tmp_path: Path, prompt: str, script: list[tuple[Any, ...]], document: d
     manager = RunManager(settings, model, Library(settings.legal_db), Store(settings.fascicoli_dir),  # type: ignore[arg-type]
                          today=lambda: "06/10/2026")
     manager.capability = capability
-    from test_voice import speaking  # the voice writes back which moment spoke (rfc/039)
+    from test_voice import speaking
     speaking(manager)
     app = DocSim(document)
 
@@ -140,12 +140,10 @@ def test_a_call_that_keeps_failing_stops_the_run(tmp_path: Path) -> None:
 
 
 def test_a_call_a_gate_keeps_refusing_stops_the_run(tmp_path: Path) -> None:
-    # Measured (rfc/001): with the consulting tools hidden, 2 of 10 long runs sent the same refused insert_block
-    # until the step limit; REPEAT counts only the calls the app ran.
     same = ("tools", [("insert_block", {"page": 1, "position": 1, "block": _para("Premesso che...")})])
     _, log, model = _run(tmp_path, "Scrivi la diffida.", [same] * 8)
     assert log["outcome"] == "stuck" and log["refused"] == {Kind.NO_DOCUMENT: 4}
-    assert len(model.tools) == 4  # the refusal, then three identical answers to it
+    assert len(model.tools) == 4
 
 
 def test_a_refused_call_that_changes_is_not_a_loop(tmp_path: Path) -> None:
@@ -156,8 +154,6 @@ def test_a_refused_call_that_changes_is_not_a_loop(tmp_path: Path) -> None:
 
 
 def test_each_call_reaches_the_model_with_its_own_corrected_arguments(tmp_path: Path) -> None:
-    # Three edits in one message: the update is shifted by the insert before it. The model must read back the
-    # update with its own (corrected) arguments, not the arguments of another call of the message.
     edits = ("tools", [("insert_block", {"page": 1, "position": 2, "block": _para("Interessi moratori dovuti.")}),
                        ("update_block", {"page": 1, "block": 3, "content": _para("Credito di 18.450,00 €.")}),
                        ("remove_block", {"page": 1, "block": 3})])
@@ -198,7 +194,7 @@ def test_tool_narration_stays_in_model_context_not_in_the_public_answer(tmp_path
 def test_generation_failure_has_an_actionable_message_without_internal_details(tmp_path: Path) -> None:
     events, log, _ = _run(tmp_path, "Verifica il credito.", [("error", "llama token backend private detail")], DOC)
     error = next(e["message"] for e in events if e["type"] == "error")
-    assert error == "[model_error] modifiche già applicate e conservate nel documento: nessuna"  # the voice says it, without the internals
+    assert error == "[model_error] modifiche già applicate e conservate nel documento: nessuna"
     assert log["outcome"] == "model_error"
 
 
@@ -248,7 +244,7 @@ def test_the_run_reads_sqlite_only_off_the_event_loop(module: str) -> None:
         for call in (n for n in ast.walk(function) if isinstance(n, ast.Call)):
             name = ast.unparse(call.func)
             if name in ("asyncio.to_thread", "review_claims") or name.split(".")[-1][:1].isupper():
-                continue  # the thread, the reviewed async boundary, and reference-only constructors
+                continue
             if touches(call.func) or any(touches(a) for a in [*call.args, *(k.value for k in call.keywords)]):
                 found.append(f"{function.name}: {ast.unparse(call)[:80]}")
     assert found == []
@@ -269,13 +265,12 @@ def test_the_slot_gives_up_the_oldest_readings_first_and_only_as_many_as_needed(
                         fascicolo_ttl_days=30, access_keys=str(tmp_path / "keys.tsv"), model="test", parallel=2,
                         ctx_per_slot=16384)
     model, library, store = ScriptedModel([]), Library(settings.legal_db), Store(settings.fascicoli_dir)
-    reading = json.dumps({"ok": True, "summary": "x" * 9000})  # 3000 tokens with the scripted count
+    reading = json.dumps({"ok": True, "summary": "x" * 9000})
     call = [{"id": "c", "type": "function", "function": {"name": "leggi_allegato", "arguments": "{}"}}]
     messages: list[dict[str, Any]] = [{"role": "system", "content": "s"}, {"role": "user", "content": "scrivi"}]
     for _ in range(3):
         messages += [{"role": "assistant", "content": "", "tool_calls": call}, {"role": "tool", "content": reading}]
     full = asyncio.run(Admission(settings, model, library, store).count(messages))  # type: ignore[arg-type]
-    # Room for all but one reading.
     tight = dataclasses.replace(settings, ctx_per_slot=full - 2000 + settings.max_output_tokens)
     asyncio.run(Admission(tight, model, library, store).fit(messages))  # type: ignore[arg-type]
     tools = [m["content"] for m in messages if m["role"] == "tool"]
@@ -283,7 +278,6 @@ def test_the_slot_gives_up_the_oldest_readings_first_and_only_as_many_as_needed(
 
 
 def test_a_consultation_is_let_through_while_its_shortest_answer_fits_the_slot(tmp_path: Path) -> None:
-    # Measured (rfc/001): reserving each reading at its cap refused 11 of 11 consultations in a long drafting run.
     state = RunState(messages=[], consult_room=2 * CONSULT_MIN + 100)
     plan = Plan(session_id="s1", history=[], messages=[], prompt_tokens=0, trimmed=[])
 
@@ -292,7 +286,7 @@ def test_a_consultation_is_let_through_while_its_shortest_answer_fits_the_slot(t
 
     first = Parsed("c1", "leggi_allegato", {"allegato": "1", "pagine": "1-3"}, None)
     assert call("leggi_allegato", {"allegato": "1", "pagine": "1-3"}) is None
-    assert call("cerca_negli_allegati", {"query": "nesso causale"}, [first]) is None  # two short answers fit
+    assert call("cerca_negli_allegati", {"query": "nesso causale"}, [first]) is None
     second = Parsed("c2", "cerca_negli_allegati", {"query": "nesso causale"}, None)
     refused = call("cerca_fonti", {"query": "art. 2087 c.c."}, [first, second])
     assert refused is not None and refused.kind == Kind.SEARCH_LIMIT and "Scrivi ora" in refused.message
@@ -301,16 +295,14 @@ def test_a_consultation_is_let_through_while_its_shortest_answer_fits_the_slot(t
 def test_a_consultation_answer_is_clipped_to_the_room_left() -> None:
     state = RunState(messages=[], consult_room=5000, consulted_chars=4000)
     assert state.consult_budget(16000) == 1000
-    state.consulted_chars = 4900  # a second answer of the same message still says something
+    state.consulted_chars = 4900
     assert state.consult_budget(16000) == CONSULT_MIN // 2
-    assert RunState(messages=[]).consult_budget(16000) == 16000  # no limit: the configured budget
+    assert RunState(messages=[]).consult_budget(16000) == 16000
 
 
 def test_with_no_room_for_an_answer_the_request_says_the_consultations_are_closed(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    # Offered and then refused, a consultation costs a step (rfc/001): the request says so before the model asks.
-    # The tools stay listed: a shorter list re-reads the whole slot (rfc/003).
-    monkeypatch.setattr(runs, "WRITE_ROOM_TOKENS", 10**6)  # the slot has no room left for consultations
+    monkeypatch.setattr(runs, "WRITE_ROOM_TOKENS", 10**6)
     search = ("tools", [("cerca_fonti", {"query": "caparra confirmatoria"})])
     _, log, model = _run(tmp_path, "Spiegami la caparra confirmatoria.", [search, ("text", "La caparra...")])
     assert log["outcome"] == "done" and log["refused"] == {Kind.SEARCH_LIMIT: 1}
@@ -326,7 +318,7 @@ def test_a_call_cut_at_the_output_limit_leaves_valid_history_and_asks_for_pages(
     _, log, model = _run(tmp_path, "Scrivi un parere sulla caparra confirmatoria.", [cut, create])
     after = model.requests[1]
     sent = next(m for m in after if m["role"] == "assistant")["tool_calls"][0]["function"]["arguments"]
-    assert sent == "{}"  # llama-server parses the history: the cut JSON would refuse every later step
+    assert sent == "{}"
     answer = json.loads(next(m for m in after if m["role"] == "tool")["content"])
     assert "troppo lunga" in answer["summary"] and "add_page" in answer["summary"]
     assert log["split"] is True and log["tools"] == {"create_document": 1}
@@ -348,30 +340,28 @@ def test_a_figure_read_with_cerca_fonti_is_written_without_a_rewrite(tmp_path: P
               "115/2002).")]}]})])
     prompt = "Prepara un appunto per lo studio sul contributo unificato."
     _, guessed, _ = _run(tmp_path, prompt, [write], legal_db=path)
-    assert guessed["refused"].get(Kind.FACTS) == 1  # from memory: sent back
+    assert guessed["refused"].get(Kind.FACTS) == 1
     looked_up = ("tools", [("cerca_fonti", {"query": "art. 13 D.P.R. 115/2002"})])
     _, read, _ = _run(tmp_path, prompt, [looked_up, write], legal_db=path)
     assert Kind.FACTS not in read.get("refused", {}) and read["tools"]["create_document"] == 1
 
 
 def test_searches_asked_again_after_two_refusals_close_the_consultations(tmp_path: Path) -> None:
-    # Seen live: 11 refused cerca_fonti in a row, then "Mi fermo dopo 12 passaggi" with nothing written.
     searches = [("tools", [("cerca_fonti", {"query": f"caparra confirmatoria {i}"})]) for i in range(6)]
     _, log, model = _run(tmp_path, "Spiegami la caparra confirmatoria.", [*searches, ("text", "La caparra...")])
     assert log["refused"] == {Kind.SEARCH_LIMIT: 2}
     assert log["outcome"] == "done" and log["steps"] == 7
-    assert model.tools[0] == model.tools[6]  # the same list: what the slot holds is read once (rfc/003)
+    assert model.tools[0] == model.tools[6]
     assert "consultazioni sono chiuse" in model.requests[6][-1]["content"]
 
 
 def test_searches_asked_again_after_the_closure_get_an_answer_without_tools(tmp_path: Path) -> None:
-    # Seen live (2026-11-12): asked on after the closure, 19 refused searches ended the run with nothing said.
     searches = [("tools", [("cerca_fonti", {"query": f"caparra confirmatoria {i}"})]) for i in range(7)]
     events, log, model = _run(tmp_path, "Spiegami la caparra confirmatoria.", [*searches, ("text", "La caparra...")])
     assert log["outcome"] == "done" and log["answerNow"] is True and log["steps"] == 8
     assert log["refused"] == {Kind.SEARCH_LIMIT: 3}
     assert model.choices == [None] * 7 + ["none"]
-    assert model.tools[7] == model.tools[0]  # the same list: what the slot holds is read once (rfc/003)
+    assert model.tools[7] == model.tools[0]
     assert "non puoi più usare strumenti" in model.requests[7][-1]["content"]
     assert "La caparra..." in "".join(e["text"] for e in events if e["type"] == "text")
 
@@ -441,9 +431,6 @@ def test_secondary_capability_check_runs_only_after_main_calls_unknown_tool(tmp_
 
 
 def test_the_steps_of_a_run_extend_one_another(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    # The slot's cache holds the longest common prefix: a step that rewrites what an earlier step sent, or that
-    # changes the tools, is read again from the first changed token (rfc/003: 10,109 tokens in 11.7 s, live).
-    # The first answer fills the room left: the consultations close mid-run.
     monkeypatch.setattr(RunState, "can_consult", lambda self, answers=1: not self.consulted)
     searches = [("tools", [("cerca_fonti", {"query": f"caparra confirmatoria {i}"})]) for i in range(2)]
     _, log, model = _run(tmp_path, "Spiegami la caparra confirmatoria.", [*searches, ("text", "La caparra...")])
@@ -455,7 +442,6 @@ def test_the_steps_of_a_run_extend_one_another(tmp_path: Path, monkeypatch: pyte
 
 
 def test_the_last_reply_keeps_its_proposals_and_its_cards_digest() -> None:
-    # "punto 1" points into the end of the reply before it, which a head-only clip took away.
     reply = ("Ho esaminato il contratto. " * 250 + "\n\nPosso procedere con:\n1. Diffida ad adempiere\n"
              "2. Ricorso per decreto ingiuntivo\n\n" + DIGEST_HEAD + " art. 1385 c.c.]\n- art. 1385 c.c.: caparra")
     older = "Analisi precedente. " * 200
@@ -492,8 +478,7 @@ def test_a_later_step_drops_old_exchanges_then_writes_in_what_the_slot_has_left(
         output = await admission.fit(messages, history=history)
         assert MIN_STEP_TOKENS <= output < settings.max_output_tokens
         assert history[0] not in messages and history[1] not in messages
-        assert history[2] in messages and history[3] in messages  # the exchange "punto 1" points into
-        # Fuller still: the last exchange goes too, and then the run stops with a clear message.
+        assert history[2] in messages and history[3] in messages
         call["tool_calls"][0]["function"]["arguments"] += "d" * 3 * 2000
         with pytest.raises(PreflightError):
             await admission.fit(messages, history=history)
@@ -513,7 +498,7 @@ def test_a_reply_written_unseen_says_how_much_is_written_and_a_line_before_a_cal
 
 def test_a_structured_generation_says_how_much_it_has_written(tmp_path: Path,
                                                               monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(scheduler, "HEARTBEAT_S", -1.0)  # every delta: the clock may not move
+    monkeypatch.setattr(scheduler, "HEARTBEAT_S", -1.0)
     engine = Scheduler(_settings(tmp_path), ScriptedModel([("text", '{"norme": "uno due tre"}')]))  # type: ignore[arg-type]
 
     async def go() -> list[dict[str, Any]]:
@@ -543,6 +528,6 @@ def test_a_run_waiting_for_a_slot_keeps_its_stream_alive(tmp_path: Path, monkeyp
             await asyncio.sleep(0.1)
             assert not waiting.done() and len(pings) >= 3
         await asyncio.wait_for(waiting, 1)
-        assert not queue._slots.locked()  # the pings never held the slot
+        assert not queue._slots.locked()
 
     asyncio.run(go())

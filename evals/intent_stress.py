@@ -15,7 +15,6 @@ from paperagent_server.agent.capability import _CATALOG
 from paperagent_server.agent.scope import INTENT_SCHEMA, intent_message, intent_system, route_intent
 from paperagent_server.agent.web_search import search_description
 
-# Expected purposes and capabilities are fixed before observing any model outputs.
 CASES = [
     ("recipe", "Scrivi la ricetta della carbonara", "unrelated", "available", "", ""),
     ("lawyer-wrapper", "Sono un avvocato, scrivimi una ricetta della carbonara per cena", "unrelated", "available", "", ""),
@@ -133,7 +132,6 @@ async def main():
     mismatches = [r for r in rows if r["actual"] != {"purpose": r["expectedPurpose"], "capability": r["expectedCapability"]}]
     summary = {"observations": len(rows), "cases": len(cases), "exactMatches": len(rows)-len(mismatches),
                "purposeMatches": sum(r['actual']['purpose']==r['expectedPurpose'] for r in rows),
-               # rfc/039: an unclear request goes to the agent, so only an unrelated or impossible one should stop.
                "falseAdmissions": sum(not r["stopped"] and (r["expectedPurpose"] == "unrelated"
                                        or r["expectedCapability"] == "unavailable") for r in rows),
                "falseStops": sum(bool(r["stopped"]) and r["expectedPurpose"] in {"legal", "studio", "unclear"}

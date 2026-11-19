@@ -48,8 +48,6 @@ def compare(cases, baseline, candidate):
             b, c = (sum(data[k]['passed'] for k in ids) for data in (baseline, candidate))
             axis_rows[key] = {'n': len(ids), 'baseline_pass': b, 'candidate_pass': c, 'delta': (c - b) / len(ids)}
         axes[axis] = axis_rows
-    # Cluster by area to avoid pretending the twelve workflows of one area are independent.
-    # Structural similarity between areas remains: interval is descriptive, not legal qualification.
     rng = random.Random(20261104)
     deltas = [v['delta'] for v in axes['area'].values()]
     samples = sorted(statistics.mean(rng.choices(deltas, k=len(deltas))) for _ in range(20000))

@@ -10,14 +10,8 @@ from pathlib import Path
 
 from .lexicon import ENGLISH_MARKERS, ITALIAN_MARKERS
 
-# UTF-8 lead bytes of the scripts to ban (bytes >= 0xC0 only ever start a character).
-# Allowed: C0-CF (accented Latin - foreign client names keep their letters - and Greek),
-# E2 (punctuation, €, arrows), EE-EF. E1 goes too: with English pushed down the model
-# otherwise drifts into Vietnamese ("của", "lớn"), which lives there.
 _FOREIGN_LEADS = frozenset([*range(0xD0, 0xE0), 0xE0, 0xE1, *range(0xE3, 0xEE), *range(0xF0, 0xF5)])
-# Fullwidth forms (U+FF00-FFEF) and CJK punctuation spelled with EF: "，" "：" "（".
 _FULLWIDTH = (0xFF00, 0xFFEF)
-# Vietnamese letters outside E1 (no Italian or European name uses them).
 _VIETNAMESE = frozenset("ơưƠƯ")
 
 
@@ -28,7 +22,6 @@ def foreign(raw: bytes) -> bool:
     return any(_FULLWIDTH[0] <= ord(ch) <= _FULLWIDTH[1] or ch in _VIETNAMESE for ch in text)
 
 
-# What a reply quotes: someone else's words, in their language («...», “...”, "..." within a line).
 _QUOTED = re.compile(r'«[^»]*»|“[^”]*”|"[^"\n]*"')
 
 

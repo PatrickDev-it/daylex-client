@@ -111,7 +111,6 @@ esistente (update_block con tutte le righe e il nuovo totale). Mai replace_text 
 frase appena riscritta.
 - Ogni data, importo e riferimento dato dall'utente deve comparire nel documento."""
 
-# -- litigation: what a lawyer who means to win writes, on either side of a case -------------
 
 _STRATEGIA = """Piano strategico riservato (documento interno dello studio, mai depositato né inviato):
 - Parti dall'arrivo. OBIETTIVO FINALE scritto come il dispositivo che vogliamo far firmare al giudice, con le \
@@ -157,8 +156,6 @@ costruisce il distinguishing e la prova contraria.
 - Struttura di ogni passaggio: fatto del precedente (pagina) → fatto del nostro caso → perché la differenza \
 conta in diritto → prova da acquisire."""
 
-# For writing on a precedent, not for fixing a draft point by point: a critique turn carries the whole document
-# and its checklist, and these lines filled the slot halfway through the fixes.
 PRECEDENT_WRITING = f"""Scrivere su un precedente:
 - CHI PARLA: la MAPPA e l'intestazione di ogni passo dicono chi parla in quella pagina. {COURT_SPEAKS} \
 «Con il terzo motivo si contesta...» è il ricorrente, non la Corte.
@@ -279,8 +276,6 @@ istruttori o cautelari, spese.
 - Solo i fatti dei documenti e degli atti: nessun fatto nuovo."""
 
 
-# -- review: checks on a proposed tool call, before it reaches the app -------------------
-
 def _written_text(name: str, args: dict[str, Any]) -> str:
     """All the text a writing tool call would put in the document."""
     return text_of(args) if name in WRITES_CONTENT else ""
@@ -290,7 +285,6 @@ _JARGON = re.compile(r"\bCTU\b|\bc\.p\.c\.|\bc\.c\.|\bR\.G\.|\bart(?:t)?\.\s*\d|
 
 
 _CITATION_JARGON = re.compile(r"\bc\.p\.c\.|\bc\.c\.|\bart(?:t)?\.\s*\d|\bex art")
-# The lawyer asked for the norms or rulings: the exact citation stays, the rest is still plain Italian.
 _WANTS_CITATIONS = re.compile(r"\bart(?:icol[oi])?\.?\s*\d|\bnorm[ae]\b|\bD\.\s?Lgs|\bD\.L\.|\blegge\b|\bsentenz|"
                               r"\bpronunc|\bCorte\b|\bcita", re.IGNORECASE)
 
@@ -392,12 +386,9 @@ def _review_atto(name: str, args: dict[str, Any], prompt: str = "") -> str | Non
         return refusal(f"l'atto sarà depositato e notificato alla controparte, ma richiama materiale interno "
                 f"dello studio ({', '.join(found)}). Togli ogni riferimento al piano e alle note riservate (e ai fatti "
                 f"che contengono) e rimanda la chiamata.")
-    # Missing conclusions are checked when the work ends (atto_unfinished): an atto is written page by page and
-    # its first page rightly has none.
     return None
 
 
-# A heading of its own: "IN DIRITTO", "Diritto", "MOTIVI DELL'OPPOSIZIONE" - not "il diritto al risarcimento".
 _LAW_PART = re.compile(r"(?im)^\W*(?:in\s+)?(?:diritto|motiv\w*)\b[^\n]{0,40}$")
 
 
@@ -407,7 +398,6 @@ _CONCLUSIONS_PAGE = ("\"Voglia l'Ill.mo Tribunale ...: in via principale ...; in
                      "e compensi\", poi l'elenco dei documenti, luogo, data e firma")
 
 
-# The conclusions of an atto: from "Voglia ..." / "CONCLUSIONI" / "P.Q.M." to the end.
 _CONCLUSIONS = re.compile(r"(?im)\bvoglia\b|^\W*conclusion[ei]\b|P\.\s?Q\.\s?M")
 
 
@@ -433,7 +423,7 @@ def atto_unfinished(text: str) -> str | None:
 _REJECTS = re.compile(r"(?i)rigett|respin|rifiut|infondat|inammissibil|improcedibil|improponibil|conferm|"
                       r"non convalid|non (?:accogl|conced|emett|pronunc)|\bneg(?:are|arsi)\b|deneg|contrariis|decadut|"
                       r"decadenz|prescri|nullit|incompeten")
-_FIRST_CONCLUSION = 450  # "Voglia l'Ill.mo Tribunale adito, ... in via principale: <the first request>"
+_FIRST_CONCLUSION = 450
 _NEXT_CONCLUSION = re.compile(r"(?i)\n\s*(?:2\s*[.)]|b\s*\))|;|in via (?:subordinat|gradat)")
 
 
@@ -465,24 +455,14 @@ class Playbook:
     key: str
     triggers: tuple[str, ...]
     guide: str
-    review: Callable[[str, dict[str, Any], str], str | None] | None = None  # (tool, args, request)
-    # Document types this one takes precedence over: a ricorso mentions the diffida that
-    # preceded it, but must not be drafted - or checked - as one.
+    review: Callable[[str, dict[str, Any], str], str | None] | None = None
     supersedes: tuple[str, ...] = ()
-    # The articles this kind of document rests on: attached verbatim as FONTI VERIFICATE.
     anchors: tuple[tuple[str, str], ...] = ()
 
 
-# The documents a request names as the thing that came before (a ricorso mentions the diffida, a parere the ricorso):
-# most of the other kinds take precedence over all three.
 _FILED = ("ricorso", "diffida", "parere")
 
-# Matched against the lowercased request; the order is the order in the prompt.
 PLAYBOOKS: list[Playbook] = [
-    # Litigation first: an atto names the decreto ingiuntivo or the diffida it answers, and must not be drafted -
-    # or checked - as one.
-    # "Segui il piano strategico" in an atto is not a request for one.
-    # A "memoria strategica" is the firm's own memo, never a memoria filed in court.
     Playbook("strategia", ("prepara il piano strategico", "redigi il piano strategico", "scrivi il piano strategico",
                            "piano strategico riservato della causa", "strategia processuale", "memoria strategica",
                            "memo strategic", "nota strategica", "promemoria strategico", "appunto strategico",
@@ -529,11 +509,9 @@ PLAYBOOKS: list[Playbook] = [
     Playbook("cronologia", ("cronologia", "timeline", "ordine cronologico"), _CRONOLOGIA,
              supersedes=(*_FILED, "incarico")),
     Playbook("anonimizza", ANONYMISE_WORDS, _ANONIMIZZA),
-    # A parere on a decreto ingiuntivo or a diffida discusses them: it is neither a ricorso nor a diffida.
     Playbook("parere", ("parere",), _PARERE, supersedes=("ricorso", "diffida")),
 ]
 FIGURES = Playbook("figures", (), _FIGURES)
-# The legal Italian of every guide: words found here are the law's, never a client's confidential fact.
 VOCABULARY = "\n".join(p.guide for p in PLAYBOOKS)
 ATTO = next(p for p in PLAYBOOKS if p.key == "atto")
 PARERE = next(p for p in PLAYBOOKS if p.key == "parere")
@@ -544,8 +522,6 @@ _MONEY = re.compile(r"\d[\d.,]*\s*(€|euro)|€\s*\d|\b(acconto|totale|residuo|
 MAX_GUIDES = 3
 
 
-# A lawyer pastes the whole case file into a long request: "diffida" or "decreto ingiuntivo" in the facts must not
-# turn a cautelare or an opposizione into one. There, only the paragraphs that ask for the work choose the guides.
 _LONG_REQUEST = 1500
 
 
@@ -568,8 +544,6 @@ def select(prompt: str, title: str = "") -> list[Playbook]:
     if any(p.key == "precedente" for p in chosen):
         chosen = [replace(p, guide=_STRATEGIA_PRECEDENTE) if p.key == "strategia" else p for p in chosen]
     if any(p.key in _LITIGATION for p in chosen):
-        # Every atto gets the general guide (Z first, point-by-point reply, nothing confidential) and its review,
-        # however many specific guides match; the conclusions already carry the figures.
         return [p for p in chosen if p.key != ATTO.key][: MAX_GUIDES - 1] + [ATTO]
     chosen = chosen[: MAX_GUIDES - 1]
     if _MONEY.search(text):

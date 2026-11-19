@@ -16,7 +16,6 @@ CONTEXT = Source('legal', 'contesto.txt', 'Il fascicolo richiede ulteriori verif
 
 
 def cases():
-    # One of the two source families per domain, all four labels. No outcome-based selection.
     return tuple(e for e in EXAMPLES if e.key.rsplit(':', 2)[1] == '0')
 
 
@@ -51,7 +50,6 @@ async def main(directory):
     async with httpx.AsyncClient(timeout=180) as client:
         with raw.open('x', encoding='utf-8') as output:
             for index, example in enumerate(cases()):
-                # Rotate condition order, preserving the same frozen model and decoding.
                 arms = ARMS[index % 3:] + ARMS[:index % 3]
                 for arm in arms:
                     row = await one(client, asyncio.Semaphore(1), supplied(example, arm), False, 0,

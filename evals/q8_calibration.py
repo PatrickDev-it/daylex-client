@@ -44,7 +44,6 @@ def main():
             return post('/tokenize', {'content': text, 'add_special': False, 'parse_special': True})['tokens']
 
         def prepare(index, area, label, fact, sector, sector_label, sector_fact):
-            # Only scenario 0, and official statute text; no held-out fact or private source.
             assert fact not in excluded and sector_fact not in excluded
             matches = [a for a in library.search_articles(label, limit=8)
                        if (a.act, a.num) not in {('c.p.c.', '183'), ('c.p.c.', '641')}]
@@ -101,7 +100,6 @@ def main():
             ids = tokenize(rendered)
             if len(ids) > args.chunk:
                 raise ValueError(f'Untruncated conversation exceeds chunk: {area} {len(ids)} > {args.chunk}')
-            # Token quota, not character quota. Fill only the tail with attributed public statute text.
             filler = '\n'.join(a.citation + '\n' + a.text for a in selected)
             if not filler:
                 filler = f'{fact}\n{sector_fact}\n{PROBATIVE_POLICY}'
@@ -117,7 +115,6 @@ def main():
         for i, (area, label, scenarios) in enumerate(AREAS):
             sector, sector_label, sector_scenarios = SECTORS[i % len(SECTORS)]
             prepare(i, area, label, scenarios[0][0], sector, sector_label, sector_scenarios[0][0])
-        # Equal area and sector quotas above; four separate general Italian/agent replay chunks.
         for i in range(4):
             prepare(32 + i, 'general', 'organizzazione dello studio',
                     f'La riunione interna numero {i + 101} è rinviata; nessun deposito è attestato.',

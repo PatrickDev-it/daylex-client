@@ -150,7 +150,6 @@ def resolve(library, act: str, num: str, as_of: str | None = None) -> dict:
     if observations:
         key, r = observations[0]
         url = article_url(r["urn"], r["num"]) + "!vig=" + as_of
-        # A repeal marker is a text observation, not proof that no transitional use remains.
         repealed = bool(re.match(r"\s*(?:ARTICOLO|PROVVEDIMENTO|Art\.)[^\n]{0,40}\bABROGATO\b|\s*ABROGATO\b",
                                  r["text"], re.IGNORECASE))
         result.update(status="repealed" if repealed else "resolved", evidence={**r, "id": key, "url": url})

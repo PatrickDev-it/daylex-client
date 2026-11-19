@@ -49,30 +49,19 @@ from .workflow import read_only
 PASSAGES_OMITTED = ("[passi già letti e omessi per spazio: se ti serve un fatto preciso rileggilo con "
                     "cerca_negli_allegati o leggi_allegato]")
 SOURCES_OMITTED = "[fonti già fornite e omesse per spazio: cita solo norme che hai già usato]"
-# What a run can go on without, and what the lawyer is told it lacks (Step.DEGRADED, and the run log by key).
 DEGRADED = {"sources": "le fonti verificate non sono disponibili: controlla le norme citate",
             "precedents": "le sentenze allegate non sono state lette come precedenti",
             "case_file": "gli allegati del fascicolo non sono stati letti: la risposta non li considera"}
-# Room a run keeps, beside its consultations, for the calls that follow them (searches, edits, short notes).
 WRITE_ROOM_TOKENS = 1500
-# A later step that cannot have the whole output reserve still runs with this much: a closing reply or one page.
-# Down to SHORT_STEP_TOKENS the request loses nothing more for it; below, the sources and the last exchange go
-# first. The margin covers the token count's estimate of the tool schemas.
 SHORT_STEP_TOKENS = 2560
 MIN_STEP_TOKENS = 1536
-# Italian legal text, Qwen3.8 tokenizer: 4.0-4.4 characters per token on the case files' pages (2026-10-15).
 CHARS_PER_TOKEN = 4
-# The template renders the tool schemas a little differently from plain JSON: the fixed prefix counts +10%.
-# The attachments' share of the request, in characters, and where each trim stops: the case file is halved down to
-# CASE_FLOOR_FIRST before the document is, the document down to DOCUMENT_FLOOR, the case file then to CASE_FLOOR_LAST.
 CASE_FLOOR_FIRST = 3000
 DOCUMENT_FLOOR = 2000
 CASE_FLOOR_LAST = 1200
-PRECEDENT_BONUS_CHARS = 1500  # the precedent's map, and passages of its reasons beside those of its facts
-# A request longer than this, with no case file, may be a pasted case: the analysis card answers it.
+PRECEDENT_BONUS_CHARS = 1500
 LONG_REQUEST_CHARS = 600
 CAPACITY_NOTE = "La richiesta è troppo ampia. Indica il punto prioritario e seleziona i documenti necessari."
-# The newest tool result, when the slot is still short, keeps a third of itself and never less than this.
 NEWEST_RESULT_MIN_CHARS = 1000
 NEWEST_RESULT_DIVISOR = 3
 
@@ -90,23 +79,23 @@ class _Draft:
 
     session_id: str
     prompt: str
-    doc: Any  # as sent: a document dict, or anything else when the app has none open
+    doc: Any
     document: dict[str, Any] | None
     page_count: int
     current_page: int | None
     attachments: list[tuple[str, str]]
-    said: list[str]  # what the lawyer wrote earlier in this conversation
-    conversation: str  # `said` and the request, oldest first
-    new: set[str]  # the names this run brought
-    cited: dict[int, str]  # the attached decisions of another trial (precedents.py)
+    said: list[str]
+    conversation: str
+    new: set[str]
+    cited: dict[int, str]
     playbooks: list[Playbook]
     guides: list[str]
     today: str
     critique: str
-    history: list[dict[str, str]]  # the earlier turns kept; the oldest leave first
-    previous_reply: str  # with a stable history, the last reply longer than the history keeps it (rfc/046 B1)
-    doc_budget: int  # characters of the document in the message
-    case_budget: int  # characters of the case file in the message
+    history: list[dict[str, str]]
+    previous_reply: str
+    doc_budget: int
+    case_budget: int
     fascicolo: str = ""
     passages: str = ""
     evidence: str = ""
@@ -114,10 +103,10 @@ class _Draft:
     sources: str = ""
     cards: list[dict[str, Any]] = field(default_factory=list)
     conflicts: tuple[SourceConflict, ...] = ()
-    topic: str = ""  # what the case file and the guides are matched on: the request, and how the chat reads it
-    resolution: Resolution | None = None  # the request as the conversation makes it read (rfc/043)
-    trimmed: list[str] = field(default_factory=list)  # what left the request: "history", "attachments", ...
-    degraded: list[str] = field(default_factory=list)  # what could not be read: the DEGRADED keys
+    topic: str = ""
+    resolution: Resolution | None = None
+    trimmed: list[str] = field(default_factory=list)
+    degraded: list[str] = field(default_factory=list)
 
 
 def _lacks(degraded: list[str] | None, key: str) -> None:
@@ -173,13 +162,11 @@ class Admission:
         canonical = READ_SYSTEM_PROMPT if reading else SYSTEM_PROMPT
         actual = messages[0].get("content") if messages and messages[0].get("role") == "system" else None
         if reading not in self._fixed_tokens:
-            # System prompt + tool schemas: identical for every request, counted once.
             fixed = await self._tokens([READ_SYSTEM_PROMPT if reading else SYSTEM_PROMPT,
                                         json.dumps(offered(reading, self.settings))])
             self._fixed_tokens[reading] = int(fixed * TOOLS_TEMPLATE_FACTOR)
         fixed = self._fixed_tokens[reading]
         if actual != canonical:
-            # Custom systems are never substituted by the general drafting prompt.
             fixed = int(await self._tokens([actual or "", json.dumps(offered(reading, self.settings))])
                         * TOOLS_TEMPLATE_FACTOR)
         texts = []
@@ -194,7 +181,6 @@ class Admission:
         try:
             return await self.llm.count_tokens(texts)
         except LlmError as e:
-            # The preflight cannot prove the run fits: refused up front like a model still loading, not a 500.
             logging.getLogger(__name__).warning("token count failed: %s", e)
             raise PreflightError(503, "Il servizio non risponde. Riprova tra poco.") from e
 
@@ -214,11 +200,8 @@ class Admission:
         document = doc if isinstance(doc, dict) else None
         prompt = request["prompt"]
         session_id = request["sessionId"]
-        # What the lawyer wrote in this conversation: "la difesa invocherà la sentenza" may be three turns back.
         said = [str(t.get("text", "")) for t in request.get("history", []) if t.get("role") == "user"]
         conversation = "\n".join([*said, prompt])
-        # "mi scrivi il pdf" names nothing to search for: the case file and the guides are matched on the request
-        # and on what it means in this chat, never on the reading alone (rfc/043).
         topic = "\n".join([prompt, *(text for _, text in resolution.recalled)]) if resolution else prompt
         degraded: list[str] = []
         cited = await asyncio.to_thread(self._precedents, session_id, conversation, degraded)
@@ -226,7 +209,6 @@ class Admission:
         playbooks = select_playbooks(topic, title)
         if cited and not uses(playbooks, PRECEDENT):
             playbooks.append(PRECEDENT)
-        # A critique of the draft is answered by fixing the draft.
         critique_text = critique.critique_of(prompt, said) if document is not None else ""
         guides = [p.guide for p in playbooks]
         guides.append("Stato ricerca esterna: " + search_description(
@@ -263,8 +245,6 @@ class Admission:
                 draft.guides.append(label + ": " + " | ".join(
                     conflict.note() for conflict in draft.conflicts) +
                     ". Attribuisci le due versioni ai rispettivi documenti; non scegliere senza un criterio probatorio.")
-        # The norms the attachments argue on (the other side's "art. 1667 c.c.") are looked up too, and the
-        # deadline runs from the notification date on the attached relata.
         draft.sources = await self._sources(prompt, doc, playbooks, draft.passages, draft.notices, conversation,
                                             draft.degraded, draft.today)
         return draft
@@ -283,14 +263,11 @@ class Admission:
     async def _give_way(self, draft: _Draft) -> bool:
         """Takes one more thing out of a request that does not fit, False when nothing is left to take."""
         if draft.sources:
-            # Law can be looked up by exact citation; the lawyer's task and case passages cannot
-            # be replaced with generic lexical matches just to fill the context.
             draft.sources = ""
             draft.trimmed.append("sources")
         elif draft.history:
             draft.history = drop_oldest_exchange(draft.history)
             draft.trimmed.append("history")
-        # The attachments are what the request is about: they give way after the history, a little at a time.
         elif draft.fascicolo and draft.case_budget > CASE_FLOOR_FIRST:
             await self._halve_case_file(draft)
         elif draft.document is not None and draft.doc_budget > DOCUMENT_FLOOR:
@@ -310,7 +287,6 @@ class Admission:
 
     async def _plan(self, draft: _Draft, messages: list[dict[str, Any]], tokens: int, request: dict[str, Any]) -> Plan:
         prompt, conversation, notices = draft.prompt, draft.conversation, draft.notices
-        # A conditional calculation is shown with its assumptions; it is not a verified case fact.
         facts = "\n".join(p for p in (prompt, terms.computed(prompt, notices, draft.today)) if p)
         asked = request_text(prompt)
         cards = draft.cards or (await asyncio.to_thread(self.store.cards, draft.session_id) if draft.fascicolo else [])
@@ -320,7 +296,6 @@ class Admission:
             trimmed=draft.trimmed, degraded=tuple(draft.degraded), playbooks=draft.playbooks, prompt=facts,
             request=prompt, document=draft.document,
             today=draft.today, sources=draft.sources,
-            # A default/conditional calculation is not a verified fact that can veto the lawyer's edits.
             deadlines=(),
             asked=None if asked == prompt else asked, evidence=draft.evidence, passages=draft.passages,
             case_evidence=("\n".join(e.text for e in consultation_evidence(
@@ -331,15 +306,12 @@ class Admission:
             source_ids={c["name"]: c["sourceId"] for c in cards if "sourceId" in c},
             source_units={c["name"]: c.get("coverage", {}).get("unit", "page") for c in cards},
             source_links_version=request.get("sourceLinksVersion", 0),
-            # A precedent of another trial is never the decision this atto challenges.
             anchors=opposed(prompt, draft.playbooks, [c for c in cards if c["index"] not in draft.cited]),
             internal=frozenset(c["index"] for c in cards if c["kind"] == INTERNAL),
             ocr_docs=ocr_documents(cards),
             source_conflicts=len(draft.conflicts),
             aliases=await asyncio.to_thread(self.store.aliases, draft.session_id) if draft.fascicolo else {},
             precedents=draft.cited, conversation=conversation, critique=draft.critique,
-            # Only as a question on the case: "scrivi l'atto sulla base dei collegamenti" is an atto.
-            # A critique of the draft is answered by fixing the draft, not by a new analysis.
             analysis=(not draft.playbooks and not draft.critique and analysis.wants_analysis(prompt)
                       and bool(draft.fascicolo or len(prompt) > LONG_REQUEST_CHARS)))
 
@@ -354,8 +326,6 @@ class Admission:
                 [a for p in playbooks for a in p.anchors], parere=uses(playbooks, PARERE),
                 notices=notices, attachments=passages, conversation=conversation, today=today)
         except Exception:
-            # A broken library must never block a run...
-            # ...but it must show: without this block the model answers with no verified sources at all.
             logging.getLogger(__name__).exception("verified sources unavailable for this request")
             _lacks(degraded, "sources")
             return ""
@@ -372,7 +342,6 @@ class Admission:
             texts = self.store.document_heads(session_id, conversation)
             return precedents.find(conversation, cards, texts)
         except Exception:
-            # An unreadable case file costs the precedent checks, never the run.
             logging.getLogger(__name__).exception("precedents of session %s unreadable", session_id)
             _lacks(degraded, "precedents")
             return {}
@@ -389,8 +358,6 @@ class Admission:
             return (block, passages, passages,
                     self.store.text_of_kinds(session_id, NOTICE_KINDS))
         except Exception:
-            # An unreadable case file must never block a run...
-            # ...but it must show: the model then answers as if nothing was attached.
             logging.getLogger(__name__).exception("case file of session %s unreadable", session_id)
             _lacks(degraded, "case_file")
             return "", "", "", ""
@@ -412,7 +379,6 @@ class Admission:
 
         if await room() >= reserve:
             return reserve
-        # The matrix says, checked on the pages, who decides what and on which data: worth more than raw passages.
         if passages and matrix_note:
             _replace_in_request(messages, passages, PASSAGES_OMITTED)
             if await room() >= reserve:
@@ -422,7 +388,6 @@ class Admission:
             if await room() >= reserve:
                 return reserve
         tool_indexes = _tool_indexes(messages)
-        # Oldest first, only as far as needed: what the model read last is what it is about to use.
         for i in tool_indexes[:-1]:
             shrunk = summary_only(messages[i]["content"])
             if shrunk == messages[i]["content"]:
@@ -430,19 +395,16 @@ class Admission:
             messages[i] = {**messages[i], "content": shrunk}
             if await room() >= reserve:
                 return reserve
-        # The exchange just before the request stays: "punto 1" points into it.
         while drop_history_exchange(messages, history, keep=2):
             if await room() >= reserve:
                 return reserve
-        # A shorter reserve costs less than the sources or the exchange "punto 1" points into.
         if (left := await room()) >= SHORT_STEP_TOKENS:
             return left - STEP_MARGIN_TOKENS
-        tool_indexes = _tool_indexes(messages)  # moved up with the history
+        tool_indexes = _tool_indexes(messages)
         if tool_indexes and await room() < reserve:
             drop_rejected_drafts(messages)
         if sources and await room() < reserve:
             _replace_in_request(messages, sources, SOURCES_OMITTED)
-        # The attachments' passages, already read: the cards stay, and the tools fetch any page again.
         if passages and await room() < reserve:
             _replace_in_request(messages, passages, PASSAGES_OMITTED)
         if tool_indexes and await room() < reserve:
@@ -456,7 +418,6 @@ class Admission:
         drop_history_exchange(messages, history, keep=0)
         if (left := await room()) >= MIN_STEP_TOKENS:
             return min(reserve, left - STEP_MARGIN_TOKENS)
-        # Which message filled the slot: the run log has only the totals.
         sizes = [f"{m['role']}:{len(m.get('content') or '')}c/"
                  f"{await self._tokens([m.get('content') or ''])}t"
                  + (f"+{len(m['tool_calls'])}calls" if m.get("tool_calls") else "") for m in messages[1:]]

@@ -24,7 +24,6 @@ from paperagent_server.legal.library import Library
 
 PACKAGE = Path(__file__).resolve().parents[1] / "paperagent_server"
 
-# Every fixed sentence the server used to send a lawyer (production 20eb89b3564b).
 RETIRED = [
     "Posso aiutare solo con atti, documenti e ricerche giuridiche dello studio.",
     "Quale questione legale o risultato per la pratica vuoi affrontare con questo materiale?",
@@ -45,7 +44,6 @@ RETIRED = [
     "restano da esaminare integralmente.",
 ]
 
-# The Corte d'Assise case of 2026-11-12: each judged unclear 10/10 and answered with the same question four times.
 CEO = ["cosa mi sta dicendo ?", "la piu difficile", "quella legale", "questione legale"]
 
 
@@ -146,7 +144,7 @@ def test_the_main_model_speaks_first(tmp_path):
 
 def test_the_cpu_model_speaks_when_the_main_one_cannot_and_the_log_says_so(tmp_path, caplog):
     main, cpu = Lane(LlmError("down")), Lane({"testo": "dalla voce"})
-    log = logging.getLogger("paperagent_server.agent.voice")  # the app's logging stops propagation at the package
+    log = logging.getLogger("paperagent_server.agent.voice")
     log.addHandler(caplog.handler)
     try:
         with caplog.at_level(logging.INFO, logger="paperagent_server.agent.voice"):
@@ -171,7 +169,7 @@ def test_a_slow_main_model_costs_its_timeout_and_no_more(tmp_path, monkeypatch):
     monkeypatch.setattr("paperagent_server.agent.voice.MAIN_TIMEOUT_S", 0.2)
     started = time.monotonic()
     text = asyncio.run(_voice(tmp_path, Slow(None), Paced(None)).write(Say(Situation.BUSY), "r"))
-    assert text == "dalla voce" and time.monotonic() - started < 0.3  # not 0.2 + 0.15: the CPU lane ran alongside
+    assert text == "dalla voce" and time.monotonic() - started < 0.3
 
 
 @pytest.mark.parametrize("answer", [{"testo": "   "}, {"altro": "x"}, None])
@@ -211,7 +209,6 @@ def test_an_optional_word_is_dropped_without_a_model_but_an_error_never_is():
 def test_a_stuck_run_ends_in_the_voices_words(tmp_path):
     async def run():
         settings = _settings(tmp_path)
-        # The same refused call again and again (test_runs: a call a gate keeps refusing stops the run).
         repeat = ("tools", [("insert_block", {"page": 1, "position": 1,
                                               "block": {"type": "paragraph", "text": "Premesso che..."}})])
         manager = RunManager(settings, ScriptedModel([repeat] * 8), Library(""), Store(str(tmp_path / "f")))

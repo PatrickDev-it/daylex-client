@@ -177,8 +177,7 @@ class Jobs:
                 with self.db:
                     self.db.execute("UPDATE jobs SET status='pending',next_at=?,error=? WHERE id=?",
                                     (time.time() + exc.delay, str(exc), row["id"]))
-            except Exception as exc:  # noqa: BLE001 — persist each job's failure; never acknowledge it as ready
-                # Permanent parse/admission failures need an explicit operator retry.
+            except Exception as exc:  # noqa: BLE001
                 with self.db:
                     self.db.execute("UPDATE jobs SET status='failed',error=? WHERE id=?",
                                     (f"{type(exc).__name__}: {exc}", row["id"]))

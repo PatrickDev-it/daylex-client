@@ -15,7 +15,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-from test_omissions import library  # noqa: F401 - the fixture
+from test_omissions import library  # noqa: F401
 from test_runs import _para, _run
 
 from paperagent_server.agent.gates import Kind
@@ -33,8 +33,6 @@ CLEAN = {"metadata": {"title": "Atto di citazione"}, "pages": [{"title": "Citazi
     _para("Mario Rossi cita Edilnord S.r.l. per il pagamento della fattura n. 12/2026 di 18.450,00 €.")]}]}
 LEAK = {"title": "Conclusioni", "blocks": [_para("Si chiede il pagamento: l'attore subisce un pignoramento.")]}
 
-
-# -- A2: a page merged into the document created in the same message passes the same gates -----------------------
 
 def test_a_reserved_fact_in_a_separate_create_document_is_refused(tmp_path: Path) -> None:
     leaked = {**CLEAN, "pages": [*CLEAN["pages"], LEAK]}
@@ -57,8 +55,6 @@ def test_a_clean_page_still_joins_the_new_document(tmp_path: Path) -> None:
     assert [e["name"] for e in sent] == ["create_document"]
     assert [p["title"] for p in sent[0]["arguments"]["pages"]] == ["Citazione", "Conclusioni"]
 
-
-# -- A3: a matrix with a part that failed is not kept for the next runs -------------------------------------------
 
 class _Store:
     def __init__(self) -> None:
@@ -111,8 +107,6 @@ def test_a_matrix_read_in_full_is_saved() -> None:
     assert len(store.saved) == 1
 
 
-# -- A4: the opposition pattern reads a long request once, not once per character ----------------------------------
-
 OLD_DI = re.compile(r"(?=.*\bdecret\w*\s+ingiuntiv)(?=.*\boppo)|\bd\.i\..{0,60}\boppo|\boppo\w*.{0,40}\bd\.i\.",
                     re.IGNORECASE | re.DOTALL)
 
@@ -132,8 +126,6 @@ def test_the_opposition_pattern_reads_a_long_request_quickly() -> None:
     assert terms.DI_OPPOSITION.search(text + "decreto ingiuntivo") is None
     assert time.perf_counter() - start < 0.2
 
-
-# -- A1: the notification date is the notification's, not the decree's ---------------------------------------------
 
 DI_YESTERDAY = "Opposizione al decreto ingiuntivo del 05/01/2026, notificato via PEC ieri: prepara l'atto."
 
@@ -188,13 +180,10 @@ def test_the_router_counts_a_relative_notification_from_the_runs_day(library: Li
 
 
 def test_a_run_counts_a_relative_notification_from_its_day(tmp_path: Path, library: Library) -> None:  # noqa: F811
-    # The run's day is 06/10/2026: notified 05/10/2026, forty days to 14/11/2026, a Saturday.
     _, _, model = _run(tmp_path, DI_YESTERDAY, [("text", "Fatto.")], legal_db=tmp_path / "legal.sqlite")
     sent = json.dumps(model.requests[0], ensure_ascii=False)
     assert "scadenza 16/11/2026" in sent and "16/02/2026" not in sent
 
-
-# -- A5: the norms card is extra - when it breaks, the run still ends as done -----------------------------------
 
 def test_a_norms_card_that_breaks_still_ends_the_run_as_done(tmp_path: Path, monkeypatch: Any) -> None:
     async def broken(self: Any, run: Any, reply: str, calls: Any) -> AsyncIterator[dict[str, Any]]:
@@ -226,9 +215,6 @@ def test_a_norms_card_prepared_alongside_that_broke_still_ends_the_run_as_done()
     assert events[-1]["type"] == "done" and run.metrics.norms == "failed"
 
 
-# -- A6: llama-server's own timings reach the run's log line, as numbers only ---------------------------------------
-
-# The usage chunk as llama-server b1-7fe450e streams it (read on the server, 24/10/2026).
 USAGE_CHUNK = {"choices": [], "usage": {"completion_tokens": 2, "prompt_tokens": 54, "total_tokens": 56},
                "timings": {"cache_n": 40, "prompt_n": 14, "prompt_ms": 324.872, "prompt_per_token_ms": 6.01,
                            "prompt_per_second": 166.2, "predicted_n": 2, "predicted_ms": 32.062,
@@ -254,7 +240,7 @@ def test_a_runs_log_line_sums_the_timings_of_its_completions() -> None:
     metrics = RunMetrics()
     metrics.account(Completion(timings=Timings(40, 324.872, 32.062)), Phase.STEP)
     metrics.account(Completion(timings=Timings(1000, 80.4, 1500.6)), Phase.STEP)
-    metrics.account(Completion(), Phase.STEP)  # a completion without timings adds nothing
+    metrics.account(Completion(), Phase.STEP)
     line = metrics.entry(RunState(messages=[]))
     assert (line["cachedTokens"], line["promptMs"], line["predictedMs"]) == (1040, 405, 1533)
 

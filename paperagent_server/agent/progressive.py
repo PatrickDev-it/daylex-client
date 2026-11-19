@@ -15,15 +15,9 @@ import time
 from ..casefile.references import evidence_notation, resolve_keys
 from ..kit.textmatch import sentence_spans
 
-# Below this the text of a step may be the line before a tool call ("Cerco le norme."): it stays private.
 NARRATION_CHARS = 280
-# The text is looked at again at most this often while the model writes, and the checks read it whole each time.
 PROBE_EVERY_S = 1.0
 _PAIRS = (("[", "]"), ("(", ")"), ("«", "»"), ("“", "”"))
-# Words a full stop shortens in legal Italian ("D.Lgs. 231/2002", "Cass. civ., sez. III", "dr. Rossi"): a capital
-# after them does not start a sentence. Neither does one after a single letter ("D.", "c.c.") or after a capitalised
-# word of up to five letters ("Cons. Stato", "Soc. Edilnord", "Gazz. Uff.", "SS.UU."): a short name that does end a
-# sentence ("a Roma.") only delays the piece to the next end.
 _SHORT = frozenset({
     "all", "app", "arch", "art", "artt", "att", "avv", "cap", "cass", "cd", "cfr", "circ", "cit", "civ", "cod", "comma",
     "cons", "cost", "cpv", "dir", "disp", "doc", "dott", "dr", "ecc", "es", "fall", "gazz", "gen", "geom", "giud",
@@ -34,13 +28,9 @@ _SHORT_NAME = 5
 _LAST_WORD = re.compile(r"(\w+)\.$")
 _CAPITAL_NEXT = re.compile(r"\s+[A-ZÀ-Ý«“\"*]")
 _LINE_END = re.compile(r"[ \t]*\n")
-# A line that is only a list marker or a heading's number so far ("10.", "IV.", "b)", "## 3.10."): it has not begun.
 _MARKER_ONLY = re.compile(r"(?:^|\n)[ \t]*(?:#{1,6}[ \t]+)?(?:\*\*)?(?:\d+(?:\.\d+)*|[IVXLCDM]+|[ivxlcdm]+|[A-Za-z])[.)]$")
-# A text that opens a block of its own (a heading, a list item, a table row, a quote) or a line that is one, or a
-# bold title alone on its line: what follows it, or what it follows, is set apart.
 _BLOCK = re.compile(r"(?:#|[-*+•–] |\d+[.)] |[A-Za-z][.)] |\||>)")
 _TITLE = re.compile(r"\*\*[^*]+\*\*:?")
-# A sentence this long said again is a repeat; shorter ones ("Cfr. sopra.", "Sì.") recur on their own.
 _REPEAT_WORDS = 6
 
 
@@ -122,9 +112,9 @@ class Draft:
         self.live = live
         self.before, self.apart = before, apart
         self.raw = ""
-        self.shown = ""  # the visible part of the judged prefix of this step, shown
+        self.shown = ""
         self.repeats = _repeats(before)
-        self._started = False  # the step's first piece carries the gap after `before`
+        self._started = False
         self._looked = 0.0
 
     def review(self, text: str) -> str:

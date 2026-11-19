@@ -77,7 +77,6 @@ NORMS_PROMPT = ("Edilnord può rifiutare il pagamento della fattura per i vizi d
 
 async def run(client: httpx.AsyncClient, session: str, prompt: str) -> agent.Reply:
     attachments = [{"name": n, "mimeType": "application/pdf", "data": ""} for n, _ in FILES]
-    # No document is open: anything that writes is refused, reads are served by the server itself.
     return await agent.run(client, agent.body(session, prompt, attachments=attachments),
                            agent.refuse("Nessun documento aperto."))
 

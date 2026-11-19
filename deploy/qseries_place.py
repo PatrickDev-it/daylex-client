@@ -54,7 +54,6 @@ def copy_verified(row, source, destination):
     if not original.is_file() or original.stat().st_size != row['bytes']:
         raise ValueError('Source is missing or incomplete: ' + row['file'])
     download.require_space(destination, row['bytes'])
-    # Only our unpublished partial is restarted. Originals and completed files are immutable.
     checksum = hashlib.sha256()
     copied = 0
     with original.open('rb') as reader, partial.open('wb') as writer:
@@ -69,7 +68,6 @@ def copy_verified(row, source, destination):
         raise ValueError('Source checksum mismatch; unpublished copy preserved')
     if download.digest(partial) != row['sha256']:
         raise ValueError('Destination checksum mismatch; unpublished copy preserved')
-    # An atomic no-clobber publication; a concurrent final file is never replaced.
     os.link(partial, target)
     partial.unlink()
 

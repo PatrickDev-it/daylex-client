@@ -121,14 +121,14 @@ def test_daylex_off_on_purpose_is_reported_off_and_never_alerts(settings: Watchd
 
 def test_the_public_address_says_what_daylex_is_doing(settings: WatchdogSettings) -> None:
     host = FakeHost()
-    host.answers[PUBLIC] = Answer(503, b"")  # off at the door, on behind it: the app is told it is not working
+    host.answers[PUBLIC] = Answer(503, b"")
     assert rounds(settings, host, RecordingChannel())["checks"]["public"]["status"] == FAIL
     host = FakeHost()
     host.daylex_off()
-    host.answers[PUBLIC] = Answer(401, b"")  # the other way round
+    host.answers[PUBLIC] = Answer(401, b"")
     assert rounds(settings, host, RecordingChannel())["checks"]["public"]["status"] == FAIL
     host = FakeHost()
-    host.answers[PUBLIC] = None  # DNS, certificate, ports, caddy
+    host.answers[PUBLIC] = None
     assert rounds(settings, host, RecordingChannel())["checks"]["public"]["status"] == FAIL
 
 
@@ -141,7 +141,7 @@ def test_no_public_host_means_nothing_is_checked_there(settings: WatchdogSetting
 
 def test_a_failure_alerts_at_the_second_round_once_and_clears_when_it_ends(settings: WatchdogSettings) -> None:
     host, channel = FakeHost(), RecordingChannel()
-    host.answers[API] = None  # up for the units, deaf to the world
+    host.answers[API] = None
     first = rounds(settings, host, channel)
     assert first["checks"]["api"]["failures"] == 1 and first["ok"] and channel.events == []
     second = rounds(settings, host, channel, previous=first)
@@ -166,17 +166,17 @@ def test_a_health_answer_that_says_not_ok_is_a_failure(settings: WatchdogSetting
 
 def test_a_model_that_is_loading_waits_and_after_the_grace_it_fails(settings: WatchdogSettings) -> None:
     host, channel = FakeHost(), RecordingChannel()
-    host.units["paperagent-llm"] = "activating"  # daylex on: the model loads for minutes, the API is not up yet
+    host.units["paperagent-llm"] = "activating"
     host.units["paperagent-api"] = "inactive"
     host.answers |= {LLM: Answer(503, b'{"error":"Loading model"}'), API: None, PUBLIC: Answer(503, b"")}
-    state = rounds(settings, host, channel, 5)  # five minutes
+    state = rounds(settings, host, channel, 5)
     assert state["daylex"] == "changing" and state["ok"] and channel.events == []
     assert {statuses(state)[c] for c in ("api", "llm")} == {WAIT} and statuses(state)["units"] == OK
-    assert state["checks"]["public"]["status"] == OK  # while it changes, 401 and 503 are both true
-    state = rounds(settings, host, channel, 7, previous=state)  # past the ten minutes
+    assert state["checks"]["public"]["status"] == OK
+    state = rounds(settings, host, channel, 7, previous=state)
     assert statuses(state)["llm"] == FAIL and "da oltre 600 s" in state["checks"]["llm"]["detail"]
     state = rounds(settings, host, channel, 2, previous=state)
-    assert statuses(state)["llm"] == FAIL and "llm" in state["alerting"]  # it stays failed, it does not flap
+    assert statuses(state)["llm"] == FAIL and "llm" in state["alerting"]
 
 
 def test_a_unit_that_became_active_a_minute_ago_is_given_the_grace(settings: WatchdogSettings) -> None:
@@ -191,7 +191,7 @@ def test_a_unit_that_became_active_a_minute_ago_is_given_the_grace(settings: Wat
 def test_a_failed_unit_is_a_failure_even_when_daylex_looks_off(settings: WatchdogSettings) -> None:
     host = FakeHost()
     host.daylex_off()
-    host.units["paperagent-api"] = "failed"  # it died: that is not "daylex off"
+    host.units["paperagent-api"] = "failed"
     state = rounds(settings, host, RecordingChannel())
     assert state["daylex"] == "on" and state["checks"]["units"]["status"] == FAIL
     assert "paperagent-api failed" in state["checks"]["units"]["detail"]
@@ -221,7 +221,7 @@ def test_the_disk_alerts_below_the_limit_and_reads_a_device_once(settings: Watch
     host.disks = {"/": (1, 14.9), "/srv/paperagent": (1, 14.9)}
     state = rounds(settings, host, RecordingChannel())
     assert state["checks"]["disk"]["status"] == FAIL and "1 dischi" in state["checks"]["disk"]["detail"]
-    host.disks = {"/": (1, 40.0), "/srv/paperagent": (2, 15.0)}  # a second device: the least free counts, 15 is enough
+    host.disks = {"/": (1, 40.0), "/srv/paperagent": (2, 15.0)}
     state = rounds(settings, host, RecordingChannel())
     assert state["checks"]["disk"]["status"] == OK and "15.0%" in state["checks"]["disk"]["detail"]
     host.disks = {}
@@ -273,7 +273,7 @@ def test_a_state_older_than_three_rounds_means_the_watchdog_is_not_running(setti
     host.ages["paperagent-api"] = 9999.0
     state = rounds(settings, host, RecordingChannel(), 2)
     watchdog.write_state(settings.state_path, state)
-    written = T0 + timedelta(seconds=60)  # the second round's time
+    written = T0 + timedelta(seconds=60)
     assert watchdog.read_state(settings.state_path, now=written + timedelta(seconds=60))["status"] == "alert"
     assert watchdog.read_state(settings.state_path, now=written + timedelta(seconds=181))["status"] == "stale"
 
@@ -282,7 +282,7 @@ def test_the_only_alert_channel_is_nessuno_and_sends_nothing_outside() -> None:
     assert set(CHANNELS) == {"nessuno"}
     seen: list[logging.LogRecord] = []
 
-    class Collect(logging.Handler):  # on the module's own logger: the API's logging setup may stop it propagating
+    class Collect(logging.Handler):
         def emit(self, record: logging.LogRecord) -> None:
             seen.append(record)
 
@@ -341,7 +341,6 @@ def test_the_units_are_the_ones_the_deploy_files_define() -> None:
     names = {p.stem for p in DEPLOY.glob("*.service")} | {"caddy"}
     watched = {*watchdog.DAYLEX_UNITS, *watchdog.WITH_DAYLEX_UNITS, *watchdog.FAILURE_ONLY_UNITS}
     assert {u.removesuffix(".service") for u in watched} - names == set()
-    # What stops with Daylex is really tied to it in the unit files, and what is watched for failure only is not.
     llm = (DEPLOY / "paperagent-llm.service").read_text(encoding="utf-8")
     assert "Requires=paperagent-priority.service" in llm
     for unit in ("ocr", "voice"):
@@ -359,12 +358,10 @@ def test_the_watchdog_is_wired_into_the_install_and_asks_for_the_state_it_writes
     unit = (DEPLOY / "paperagent-watchdog.service").read_text(encoding="utf-8")
     assert "ExecStart=/opt/paperagent/api/venv/bin/python -m paperagent_server.watchdog" in unit
     assert "EnvironmentFile=/etc/paperagent/common.env" in unit and "EnvironmentFile=/etc/paperagent/watchdog.env" in unit
-    # The state is where the unit's RuntimeDirectory is, and the API (another user) can read it there.
     state = Path(read_env_file(DEPLOY / "common.env")["WATCHDOG_STATE"])
     assert state.parent == Path("/run") / re.search(r"^RuntimeDirectory=(\S+)$", unit, re.MULTILINE).group(1)
     assert "RuntimeDirectoryMode=0755" in unit and "RuntimeDirectoryPreserve=yes" in unit
-    # systemctl over dbus from a DynamicUser fails on the host, and every unit then reads as unknown: a fixed user.
     assert not re.search(r"^DynamicUser=", unit, re.MULTILINE)
     assert re.search(r"^User=paperagent-watchdog$", unit, re.MULTILINE)
     assert "useradd --system --user-group --no-create-home --shell /usr/sbin/nologin paperagent-watchdog" in install
-    assert not {"WATCHDOG_STATE"} & set(read_env_file(DEPLOY / "watchdog.env"))  # written once, in common.env
+    assert not {"WATCHDOG_STATE"} & set(read_env_file(DEPLOY / "watchdog.env"))

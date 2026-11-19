@@ -108,7 +108,6 @@ class WebSearch:
                                 delay = 60
                             self._cooldown = time.monotonic() + delay
                             return self._failure("Il provider ha limitato le richieste. La ricerca è temporaneamente sospesa.")
-                        # Instant Answer can return valid JSON with HTTP202; parse and validate its shape below.
                         if response.status_code not in {200, 202}:
                             return self._failure("Il provider non ha completato la ricerca. Nessun risultato verificato.")
                         body = bytearray()

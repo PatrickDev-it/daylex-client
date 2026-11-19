@@ -13,7 +13,6 @@ from .checks import Call, text_of, writes, written_text
 from .playbooks import ATTO, Playbook, atto_unfinished
 from .runstate import Plan, uses
 
-# The attached decision a request opposes or appeals, by the words that name it.
 _OPPOSED = ((INJUNCTION, re.compile(r"(?i)\bdecret\w*\s+ingiunt|\bD\.\s?I\.|opposizion\w*\s+(?:a|al)\s+decreto")),
             ("sentenza", re.compile(r"(?i)\bsentenz|\bappell")),
             ("ordinanza", re.compile(r"(?i)\bordinanz|\breclam")))

@@ -341,7 +341,6 @@ def _two_documents(tmp_path):
 
 
 def test_a_case_is_embedded_ahead_a_few_chunks_at_a_time_and_only_its_own(tmp_path, monkeypatch):
-    # Measured 2026-11-12: a 400-chunk case made its first two searches wait 5 s each and fall back to bm25.
     monkeypatch.setenv('PAPERAGENT_CASE_RETRIEVAL_MODE', 'rrf')
     monkeypatch.setattr(case_retrieval, 'WARM_BATCH', 1)
     monkeypatch.setattr(case_retrieval, 'WARM_PAUSE_S', 0)
@@ -391,8 +390,6 @@ def test_with_lexical_search_only_nothing_is_embedded(tmp_path, monkeypatch):
 
 
 def test_while_its_case_is_embedded_a_search_takes_bm25_at_once(tmp_path, monkeypatch):
-    # Measured on staging: a run's first search came 5 s after it started, before the warm-up ended, and waited
-    # another 5 s for the service to embed the same chunks.
     monkeypatch.setenv('PAPERAGENT_CASE_RETRIEVAL_MODE', 'rrf')
     monkeypatch.setattr(case_retrieval, 'WARM_PAUSE_S', 0)
     store = _two_documents(tmp_path)

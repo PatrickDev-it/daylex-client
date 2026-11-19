@@ -10,5 +10,4 @@ def test_the_prompt_confines_the_model_to_this_conversation():
 
 
 def test_the_rule_is_in_the_shared_static_prefix():
-    # Static and byte-identical for every lawyer, so the prompt cache stays shared (see the context module).
     assert "{" not in SESSION_SCOPE and "}" not in SESSION_SCOPE

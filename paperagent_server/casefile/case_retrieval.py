@@ -16,18 +16,11 @@ from ..kit.retrieval import (
     validate_request,
 )
 
-# Ahead of a run's searches the case's chunks are embedded a few at a time: the service answers one request at a
-# time and a waiting one gives up after 1 s (busy), so a long call would push the run's own searches to bm25.
-# Measured on the CPU service (2026-11-12, journal): 320 chunks in 16-19 s, 17-20 a second, so a batch holds it
-# for about a second, and within WARM_LIMIT_S a case of about 3000 chunks of the 5000 allowed: past that, the
-# rest is embedded by the searches as before the warm-up.
 WARM_BATCH = 24
-WARM_PAUSE_S = 0.05  # between two batches: room for a search that waits
+WARM_PAUSE_S = 0.05
 WARM_BUSY_S = 1.0
 WARM_LIMIT_S = 180.0
-WARM_QUERY = 'fascicolo'  # the service scores every call: the cheapest query that is not empty
-# The threads whose case is being embedded: their searches meanwhile take bm25 at once, as they would after waiting
-# up to 5 s for the service to embed the same chunks (measured: the run's own first search often comes first).
+WARM_QUERY = 'fascicolo'
 _warming: set[str] = set()
 _warming_lock = threading.Lock()
 

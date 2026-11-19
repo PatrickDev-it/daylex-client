@@ -100,5 +100,4 @@ def read_page(image: bytes) -> OcrResult:
                 raise ValueError("invalid confidence")
             return result
     except (httpx.HTTPError, ValueError, TypeError, OSError, RuntimeError):
-        # Never silently move isolated CPU work back into the API process.
         return OcrResult(reason="worker_unavailable")

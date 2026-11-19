@@ -10,7 +10,6 @@ from paperagent_server.kit import amounts
 
 
 def test_grouped_whole_pattern_has_one_definition():
-    # has_amount and the "stated as total" probe both build the thousands-dot pattern from amounts.whole_pattern
     assert amounts.whole_pattern(1845000) == r"18\.?450"
     assert amounts.whole_pattern(500) == "5"
     assert 'split(",")' not in inspect.getsource(checks)

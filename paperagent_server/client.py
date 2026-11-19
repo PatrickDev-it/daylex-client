@@ -18,7 +18,6 @@ import httpx
 from .kit.config import api_url, deploy_env, read_env_file
 from .protocol import HEALTH_PATH, PROTOCOL_HEADER, PROTOCOL_VERSION, RUNS_PATH, TOOL_RESULTS_PATH, Step
 
-# Runs a tool call the way the app would: (name, arguments) -> {"ok", "summary", ...}.
 Execute = Callable[[str, dict[str, Any]], dict[str, Any]]
 
 
@@ -29,7 +28,6 @@ def token(path: str) -> str:
     raise SystemExit(f"no API_TOKEN in {path}")
 
 
-# A run's stream stays open as long as the model works; connecting and the other calls still time out.
 STREAMING = httpx.Timeout(30.0, read=None)
 
 
@@ -88,7 +86,6 @@ class Reply:
     evidence: list[dict[str, Any]] = field(default_factory=list)
     tools: list[ToolRun] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
-    # Every event but pings and text, with its time; the text's own first time is first_text.
     timeline: list[tuple[float, dict[str, Any]]] = field(default_factory=list)
     first_event: float | None = None
     first_text: float | None = None

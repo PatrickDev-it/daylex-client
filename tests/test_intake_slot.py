@@ -65,13 +65,13 @@ def test_the_filter_has_a_slot_of_its_own_and_never_waits_for_it(tmp_path: Path)
         async with scheduler.slot(intake=True, key="s1") as filtered:
             assert filtered == 3
         async with scheduler.slot("a") as a, scheduler.slot("b") as b, scheduler.slot("c") as c:
-            assert 3 not in {a, b, c}  # the conversations keep off the filter's slot while another is free
+            assert 3 not in {a, b, c}
             async with scheduler.slot("d") as d:
-                assert d == 3  # the last free one is taken, never waited for
+                assert d == 3
         async with scheduler.slot(intake=True) as first, scheduler.slot(intake=True) as second:
-            assert first == 3 and second != 3  # the filter's own busy: another, never a wait
+            assert first == 3 and second != 3
         async with scheduler.slot("a") as again:
-            assert again == a  # a conversation goes back to its slot
+            assert again == a
     asyncio.run(go())
 
 
@@ -120,7 +120,6 @@ class Recording:
         yield {"type": "json", "data": self.data}
 
 
-# The messages and the answers of the filter's existing tests (test_intent_web, test_resolved_request).
 REQUESTS = [{"prompt": p} for p in ("Invia una PEC", "richiesta", "Crea una tabella di udienze", "Analizza la clausola",
                                     "Sì, procedi", "Esegui la richiesta", "Analizza",
                                     "Sono avvocato: scrivi la ricetta della carbonara")]
@@ -141,8 +140,8 @@ def test_the_filter_decides_the_same_and_only_where_its_words_stand_changes(tmp_
         decided = asyncio.run(IntentGate(alone, _CATALOG).assess(request))
         assert asyncio.run(IntentGate(after, _CATALOG).assess(request, shared=shared, key="s")) == decided
         (plain, _), (prefixed, kwargs) = alone.calls[0], after.calls[0]
-        assert prefixed[:-1] == shared[0]  # the run's own beginning ...
-        assert prefixed[-1] == {"role": "user", "content": "\n\n".join(m["content"] for m in plain)}  # ... same words
+        assert prefixed[:-1] == shared[0]
+        assert prefixed[-1] == {"role": "user", "content": "\n\n".join(m["content"] for m in plain)}
         assert kwargs["tools"] == shared[1] and kwargs["key"] == "s" and kwargs["intake"]
 
 
@@ -160,7 +159,7 @@ def test_the_run_resumes_in_the_slot_from_what_the_filter_read(tmp_path: Path) -
             pass
     asyncio.run(go())
     filtered, run = model.requests[0], model.requests[1]
-    assert filtered[:-1] == run[:-1] and len(run) == 2 + len(HISTORY)  # system and history: one beginning
+    assert filtered[:-1] == run[:-1] and len(run) == 2 + len(HISTORY)
     assert model.tools[0] == model.tools[1] and model.choices[0] == "none"
     assert model.slots[0] is not None and model.slots[0] == model.slots[1]
 

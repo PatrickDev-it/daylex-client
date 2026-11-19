@@ -10,11 +10,9 @@ from datetime import date
 
 MONTHS = ("gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre",
           "novembre", "dicembre")
-# For patterns elsewhere that name a month ("marzo 2024", "nel mese di luglio").
 MONTH_NAMES = "|".join(MONTHS)
 _MONTH_NUMBER = {m: i for i, m in enumerate(MONTHS, 1)}
 
-# The day, then "/month/year" (groups 2-3) or the month's name and the year (groups 4-5).
 DATE = re.compile(rf"(?<!\d)(\d{{1,2}})(?:/(\d{{1,2}})/(\d{{4}})|°?\s+({MONTH_NAMES})\s+(\d{{4}}))(?!\d)",
                   re.IGNORECASE)
 

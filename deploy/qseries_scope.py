@@ -177,7 +177,6 @@ def supervise():
                 pipeline.require_hold()
                 time.sleep(2)
             verify_completions(plan)
-            # All approved cases finished. Retire the old seven-variant orchestrator, never an in-flight case.
             if lab.active(lab.name('eval')):
                 raise RuntimeError('An evaluation is still active after all completion markers')
             lab.stop(lab.name('pipeline'))

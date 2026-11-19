@@ -14,7 +14,7 @@ from paperagent_server.legal.terms import ROME, computed_deadline
 def test_the_opposition_term_of_the_eval_is_still_open_today() -> None:
     t = Timeline.now()
     assert t.deadline > datetime.now(ROME).date()
-    assert t.reported - t.discovered <= timedelta(days=8)  # the report the eval calls timely stays timely
+    assert t.reported - t.discovered <= timedelta(days=8)
 
 
 def test_the_eval_expects_the_deadline_the_server_computes_from_its_relata() -> None:

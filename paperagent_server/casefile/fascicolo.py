@@ -46,44 +46,39 @@ from .references import CASE_FILE_REMINDER
 from .text_quality import issue as text_issue
 
 _MB = 1024 * 1024
-MAX_DOCX_XML_BYTES = 60 * _MB  # of word/document.xml, uncompressed: a bigger one is not read
-# The gap between two places `Store.reserve` gives: far above the clock's resolution, far below any two real uploads.
+MAX_DOCX_XML_BYTES = 60 * _MB
 STAMP_STEP_S = 0.001
-MAX_PAGES = 5000            # per document
-OCR_MAX_PAGES = MAX_PAGES  # bounded by the document page limit, not a separate silent OCR prefix
+MAX_PAGES = 5000
+OCR_MAX_PAGES = MAX_PAGES
 OCR_DOCUMENT_SECONDS = 900
-OCR_PARALLEL = ocr.WORKERS  # isolated worker and local development share the same bound
+OCR_PARALLEL = ocr.WORKERS
 OCR_DPI = 300
-# A page is rendered (for OCR, for the export review) up to this many pixels, then at the resolution that fits: a
-# drawing in A0 still reads, and a page declared 14400 pt wide no longer takes gigabytes of the API's memory (and the
-# whole service with it).
 RENDER_MAX_PIXELS = 40_000_000
 P7M_TIMEOUT_S = 60
 CHUNK_CHARS = 1100
-SECTION_CHARS = 3000       # a "page" of a DOCX or text file without page breaks
-CONTEXT_BUDGET = 7000      # cards + passages in the user message
-FULL_TEXT_CHARS = 6000     # a case file this small goes in whole
-READ_BUDGET = 7000         # leggi_allegato, per call
-SEARCH_BUDGET = 5000       # cerca_negli_allegati, per call
-HEAD_CHARS = 3000          # of a document, where its kind and court are looked for
-ROLL_CHARS = 20000         # of a document, where its R.G. is looked for
-INCIPIT_CHARS = 220        # of a document, kept on its card
-INCIPIT_SHOWN = 160        # of the incipit, in the card line
-CARD_AMOUNTS = 6           # the largest amounts a card keeps
-LINE_AMOUNTS = 4           # of those, in the card line
-LINE_DATES = 6             # dates in a card line before the middle ones are elided
-PASSAGE_OVERHEAD = 40      # characters a passage costs beyond its text: its [file, p. N] and the blank lines
-MAP_CHARS = 1800           # of the context budget a precedent's map of voices may take, at most
-ANCHOR_CHARS = 60          # of a passage, searched on its page to find where it starts
-NAMED_HITS = 12            # passages from the files the request names
-ANY_HITS = 24              # passages from the whole case file
-COURT_CANDIDATES = 160     # passages of a precedent looked at before keeping the best of the Court's own pages
+SECTION_CHARS = 3000
+CONTEXT_BUDGET = 7000
+FULL_TEXT_CHARS = 6000
+READ_BUDGET = 7000
+SEARCH_BUDGET = 5000
+HEAD_CHARS = 3000
+ROLL_CHARS = 20000
+INCIPIT_CHARS = 220
+INCIPIT_SHOWN = 160
+CARD_AMOUNTS = 6
+LINE_AMOUNTS = 4
+LINE_DATES = 6
+PASSAGE_OVERHEAD = 40
+MAP_CHARS = 1800
+ANCHOR_CHARS = 60
+NAMED_HITS = 12
+ANY_HITS = 24
+COURT_CANDIDATES = 160
 COURT_HITS = 10
-TOOL_HITS = 12             # cerca_negli_allegati
-INTERNAL = "note interne"   # the kind of a document that is read but never produced
+TOOL_HITS = 12
+INTERNAL = "note interne"
 INJUNCTION = "decreto ingiuntivo"
 NOTICE = "relata di notifica"
-# The notification relate and the injunction decree carry the date a deadline runs from.
 NOTICE_KINDS = (NOTICE, INJUNCTION)
 _INTERNAL_NAME = re.compile(r"(?i)(?:^|[\W_])(?:note|appunti|promemoria|memo)(?:[\W_]|$)")
 _log = logging.getLogger(__name__)
@@ -111,7 +106,6 @@ CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(text, content='chunks',
                                                          tokenize='unicode61 remove_diacritics 2');
 """
 
-# pdfium is not thread-safe: every call into it is serialised; the OCR, the slow part, runs outside.
 _PDFIUM = threading.Lock()
 _OCR = ThreadPoolExecutor(OCR_PARALLEL, thread_name_prefix="ocr")
 
@@ -120,15 +114,13 @@ class AttachmentError(Exception):
     """A file that cannot be added: too big, empty, too many files."""
 
 
-# -- reading ------------------------------------------------------------------------------------------------
-
 @dataclass
 class Extracted:
     pages: list[str]
-    scanned: int = 0           # pages without a text layer
-    ocr: int = 0               # of those, read with OCR
-    notes: list[str] = field(default_factory=list)  # what could not be read
-    sections: bool = False     # "pages" are sections of a file that has none (DOCX, text)
+    scanned: int = 0
+    ocr: int = 0
+    notes: list[str] = field(default_factory=list)
+    sections: bool = False
     quality: list[dict[str, Any]] = field(default_factory=list)
     total_pages: int = 0
     content_complete: bool = True
@@ -146,8 +138,8 @@ class Extracted:
 
 def _clean(text: str) -> str:
     text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\x00", "").replace("￾", "")
-    text = re.sub(r"([a-zà-ÿ])-\n([a-zà-ÿ])", r"\1\2", text)  # "inadem-\npimento"
-    text = re.sub(r"[ \t\u00a0\u2009\u200b]+", " ", text)  # incl. no-break, thin and zero-width spaces
+    text = re.sub(r"([a-zà-ÿ])-\n([a-zà-ÿ])", r"\1\2", text)
+    text = re.sub(r"[ \t\u00a0\u2009\u200b]+", " ", text)
     text = re.sub(r" ?\n ?", "\n", text)
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 
@@ -169,7 +161,6 @@ def ocr_scale(width: float, height: float) -> float:
 
 def _read_scans(pdf: Any, scans: list[int], out: Extracted) -> int:
     """OCRs the scanned pages into `out.pages`; returns how many tesseract could not read."""
-    # Rendered one at a time (pdfium), read in parallel (tesseract); a bounded window keeps memory flat.
     pending: list[tuple[int, Future[ocr.OcrResult]]] = []
     failed = 0
     deadline = time.monotonic() + OCR_DOCUMENT_SECONDS
@@ -246,7 +237,6 @@ def _pdf(data: bytes) -> Extracted:
         with _PDFIUM:
             pdf.close()
     if failed:
-        # Always told, even when no page was read: the agent must not argue on a half-read document as if whole.
         out.notes.append(f"{failed} pagine scansionate non lette (OCR non riuscito)")
     blank = sum(p.get("status") == "empty" for p in out.quality)
     if blank > 0 and out.ocr:
@@ -327,12 +317,7 @@ def extract(name: str, mime: str, data: bytes, depth: int = 0) -> Extracted:
     return Extracted([], notes=["formato non supportato (usa PDF, DOCX, immagini o testo)"])
 
 
-# -- the card -----------------------------------------------------------------------------------------------
-
-# What the document is, from its opening: the earliest match wins ("RICORSO PER DECRETO INGIUNTIVO" is a
-# ricorso, "TRIBUNALE DI ... DECRETO INGIUNTIVO" a decreto).
 _KINDS = [(kind, re.compile(pattern, re.IGNORECASE)) for kind, pattern in (
-    # The client's or the firm's own notes: read them, never produce them ("note di trattazione" is a memoria).
     (INTERNAL, r"^\W*(?:note|appunti|promemoria)\b(?!\s+(?:scritte|di\s+trattazione|autorizzat|difensiv|conclusiv))|"
                r"\bnote\s+(?:del|per\s+il)\s+client|\bappunti\s+(?:del|per|sul|di)\b"),
     (INJUNCTION, r"decreto\s+ingiuntivo|\bingiunge\b"),
@@ -353,12 +338,10 @@ _KINDS = [(kind, re.compile(pattern, re.IGNORECASE)) for kind, pattern in (
     (NOTICE, r"relata\s+di\s+notific"),
     ("lettera / PEC", r"\bspett\.?(?:le)?\b|\begregi\w*|\bgentil\w*\s+(?:sig|dott|avv)|posta\s+elettronica\s+certificata"),
 )]
-# "Tribunale di Reggio Emilia", never "Tribunale di Milano Sezione" (nor the line below).
 _COURT = re.compile(r"\b(Tribunale(?:[ \t]+ordinario)?|Corte[ \t]+d['’][ \t]?appello|Giudice[ \t]+di[ \t]+pace|"
                     r"Corte[ \t]+di[ \t]+cassazione|T\.?[ \t]?A\.?[ \t]?R\.?)[ \t]+(?:di[ \t]+|del[ \t]+|per[ \t]+(?:il|la)[ \t]+)?"
                     r"([A-Za-zÀ-ÿ'’]{3,}(?:[ \t]+(?!(?:sezion|sez\b|ufficio|giudice|il\b|la\b|in\b|nel|del|r\.?\s?g|n\.)\w*)"
                     r"[A-Za-zÀ-ÿ]{4,})?)", re.IGNORECASE)
-# The roll number written after "R.G." comes first: "N. 4521/2024" before "R.G." on the next line is the decree's own.
 _ROLL_AFTER = re.compile(r"\bR\.?\s?G\.?(?:\s?N\.?\s?R\.?)?[ \t]*(?:n\.?[ \t]*)?(\d{1,6}[ \t]*/[ \t]*\d{2,4})", re.IGNORECASE)
 _ROLL_BEFORE = re.compile(r"\bn\.[ \t]*(\d{1,6}[ \t]*/[ \t]*\d{4})[ \t]*R\.?\s?G\b", re.IGNORECASE)
 
@@ -368,8 +351,6 @@ def _title(text: str) -> str:
     return " ".join(w.capitalize() if w.isupper() and "." not in w else w for w in text.split())
 
 
-# Pages read with OCR. The lawyer is told to check them (the app shows the card's notes as they are), the model to
-# report them as read: "da verificare" on every card line made it hedge figures it had read right (rfc/002).
 _OCR_NOTE = "{} pagine lette con OCR (cifre e nomi da verificare)"
 _OCR_NOTE_FOUND = re.compile(re.escape(_OCR_NOTE).replace(r"\{\}", r"(\d+)"))
 _OCR_FOR_THE_MODEL = (r"\1 pagine lette con OCR: riporta cifre e nomi come sono; segnala solo un contrasto tra "
@@ -423,7 +404,6 @@ def _card_line(index: int, name: str, pages: int, card: dict[str, Any], new: boo
             line += f" · date: {', '.join(shown)}"
         if card.get("amounts"):
             line += f" · importi: {', '.join(card['amounts'][:LINE_AMOUNTS])}"
-        # Cards saved before keep the lawyer's wording: the model's is made when the line is.
         ocr = [_OCR_NOTE_FOUND.sub(_OCR_FOR_THE_MODEL, n) for n in card.get("notes") or []
                if _OCR_NOTE_FOUND.fullmatch(n)]
         warnings = [n for n in card.get("notes") or [] if not _OCR_NOTE_FOUND.fullmatch(n)]
@@ -441,8 +421,6 @@ def _card_line(index: int, name: str, pages: int, card: dict[str, Any], new: boo
         line += f"\n   inizio: «{card['incipit'][:INCIPIT_SHOWN]}…»"
     return line
 
-
-# -- passages -----------------------------------------------------------------------------------------------
 
 def _chunks(text: str) -> list[str]:
     out: list[str] = []
@@ -464,18 +442,13 @@ def _chunks(text: str) -> list[str]:
     return [c for c in out if c.strip()]
 
 
-# Words of a request that name the work or the files, not what is in them.
 _NOISE = re.compile(r"\b(?:allegat\w*|document\w*|file|pdf|docx|fascicol\w*|carte|leggi|legg\w+|analizz\w*|riassum\w*|"
                     r"esamin\w*|redig\w*|scriv\w*|prepar\w*|bozza|controlla\w*|verifica\w*|guarda\w*|base|questo|"
                     r"questa|questi|queste|sopra|sotto)\b", re.IGNORECASE)
-# A request that asks to read the files as a whole: their opening matters more than any match.
 _READ_ALL = re.compile(r"\b(?:analizz|riassum|sintes|esamin|leggi|valut|cosa\s+(?:ne\s+pensi|dice|dicono|contien)|"
                        r"di\s+cosa\s+tratta|allegat)", re.IGNORECASE)
 _FIGURE = re.compile(r"\d[\d./,]*\d|\d")
 _WORD = re.compile(r"[a-zà-ÿ]{4,}")
-# "art. 437", "artt. 40 e 41", "comma 2": a norm the request names, on every page of a judgment that applies it -
-# looked up verbatim it filled the passages with the first pages that cite it (pp. 48 and 52 of Cass. SU
-# 38343/2014, not the reasons on pp. 64-65). Amounts, dates and roll numbers stay figures.
 _NORM_NUMBER = re.compile(r"(?i)\b(?:artt?\.?|articol[oi]|comm[ai]|co\.|lett\.)\s*(?:\d+\w*\s*(?:,|e)\s*)*$")
 
 
@@ -521,8 +494,6 @@ def _named(docs: list[sqlite3.Row], prompt: str) -> list[sqlite3.Row]:
             if (_words(d["name"].rsplit(".", 1)[0]) | _words(_kind_of(d)) - {"lettera", "atto"}) & asked]
 
 
-# -- the store ----------------------------------------------------------------------------------------------
-
 class Store:
     """Every conversation's case file: <root>/<sha256(session)[:32]>/fascicolo.sqlite."""
 
@@ -531,7 +502,7 @@ class Store:
         self.ttl_s = ttl_days * 86400
         self._locks: dict[str, threading.Lock] = {}
         self._guard = threading.Lock()
-        self._stamped: dict[str, float] = {}  # each session's last stamp given by `reserve`
+        self._stamped: dict[str, float] = {}
 
     @property
     def available(self) -> bool:
@@ -559,10 +530,10 @@ class Store:
             path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         db = sqlite3.connect(path, timeout=30)
         db.row_factory = sqlite3.Row
-        db.executescript(_SCHEMA)  # also brings a case file from an older version up to date
+        db.executescript(_SCHEMA)
         if "removed" not in {r[1] for r in db.execute("PRAGMA table_info(docs)")}:
             db.execute("ALTER TABLE docs ADD COLUMN removed INTEGER NOT NULL DEFAULT 0")
-        os.utime(path.parent)  # last use, for the TTL purge
+        os.utime(path.parent)
         return db
 
     @contextmanager
@@ -597,8 +568,6 @@ class Store:
         the lawyer gave them, not the order a parallel read finished in, and counting the removed ones."""
         return db.execute("SELECT id, sha, name, pages, chars, card, number FROM (SELECT *, ROW_NUMBER() OVER "
                           "(ORDER BY added, id) AS number FROM docs) WHERE NOT removed ORDER BY number").fetchall()
-
-    # -- writing (blocking: call it in a thread) -----------------------------------------------------------
 
     def reserve(self, session: str, count: int = 1) -> list[float]:
         """`count` places at the end of the case file, strictly increasing and later than every document already in
@@ -639,7 +608,6 @@ class Store:
             with db:
                 db.execute("INSERT OR IGNORE INTO uploads VALUES(?,NULL,?,?,?,?)", (sha, name, mime, data, added))
                 db.execute("INSERT INTO ingestions VALUES(?,?,?)", (lease, sha, name))
-        # Read outside the lock: several files of one conversation are read at the same time.
         try:
             extracted = extract(name, mime, data)
         except Exception:
@@ -650,8 +618,7 @@ class Store:
             raise
         card = _card(name, mime, extracted)
         card["coverage"] = extracted.coverage()
-        # Different uploaded bytes remain distinct evidence even when their extracted text agrees.
-        text_sha = None  # Retained database column for old versions; byte identity alone owns a document.
+        text_sha = None
         with self._lock(session), self._case(session) as db:
             if db is None:
                 raise AttachmentError(f"{name}: estrazione annullata dalla cancellazione del fascicolo")
@@ -677,7 +644,7 @@ class Store:
                 _keep_original(db, doc_id, data)
                 for number, text in enumerate(extracted.pages, 1):
                     _index_page(db, doc_id, number, text)
-            return {**self._card_of(db, doc_id), "new": True}  # read now, not found already there
+            return {**self._card_of(db, doc_id), "new": True}
 
     def _card_of(self, db: sqlite3.Connection, doc_id: int) -> dict[str, Any]:
         d = next(d for d in self._docs(db) if d["id"] == doc_id)
@@ -720,10 +687,9 @@ class Store:
                         db.execute("DELETE FROM originals WHERE doc_id = ?", (d["id"],))
                         db.execute("DELETE FROM uploads WHERE doc_id = ?", (d["id"],))
                         db.execute("DELETE FROM aliases WHERE doc_id = ?", (d["id"],))
-                        # Its number stays taken; the same file attached again is a new document.
                         db.execute("UPDATE docs SET removed = 1, sha = NULL, text_sha = NULL, pages = 0, chars = 0 "
                                    "WHERE id = ?", (d["id"],))
-                    db.execute("DELETE FROM notes")  # derived from the documents: rebuilt without it
+                    db.execute("DELETE FROM notes")
                 return len(gone)
 
     def purge(self) -> int:
@@ -741,8 +707,6 @@ class Store:
             except OSError:
                 continue
         return removed
-
-    # -- reading ------------------------------------------------------------------------------------------
 
     def citation(self, session: str, source_sha: str, page: int, *, quote: str = '',
                  start: int | None = None, end: int | None = None) -> dict:
@@ -784,7 +748,6 @@ class Store:
                 return None
             row = found[0]
             blob = db.execute("SELECT data FROM originals WHERE doc_id = ?", (row["id"],)).fetchone()
-            # A caller-controlled MIME type must never turn an active upload into an inline document.
             pdf = _as_pdf(blob[0]) if blob else None
             if original:
                 return pdf
@@ -1015,7 +978,6 @@ class Store:
     def _search(self, db: sqlite3.Connection, query: str, doc_ids: list[int] | None, limit: int) -> list[sqlite3.Row]:
         rows: list[sqlite3.Row] = []
         where = f" AND c.doc_id IN ({','.join('?' * len(doc_ids))})" if doc_ids else ""
-        # Figures first, verbatim: an amount, a date or a roll number is what a lawyer looks up exactly.
         for figure in _figures(query):
             rows += db.execute(f"SELECT c.id, c.doc_id, c.page, c.text, NULL AS bm25, 1 AS exact "
                                f"FROM chunks c WHERE instr(c.text, ?) > 0{where} "
@@ -1062,15 +1024,12 @@ class Store:
             names = {d["id"]: d["name"] for d in docs}
             cards = [_card_data(d) for d in docs]
             named = [d["id"] for d in _named(docs, prompt)]
-            # The precedents' map: who speaks on each page (outline.py).
             numbered = {d["number"]: d["id"] for d in docs}
             voiced = {numbered[i]: self._outline(db, numbered[i]) for i in precedents if i in numbered}
             voiced = {k: v for k, v in voiced.items() if v[0]}
             maps = "\n\n".join(outline.map_note(precedents[i], v[0], sorted(v[1].items()), prompt,
                                                  min(MAP_CHARS, budget // 4))
                                 for i in precedents if i in numbered and (v := voiced.get(numbered[i])))
-            # Cards: in full while they fit a third of the budget, then one short line each; past that the files
-            # attached now and the ones the request names stay, the others go from the oldest.
             card_room = budget // 3
             lines = [_card_line(d["number"], d["name"], d["pages"], c, d["name"] in new,
                                 precedent=precedents.get(d["number"], ""))
@@ -1100,8 +1059,6 @@ class Store:
                 rows = (self._search(db, prompt, named, NAMED_HITS) if named else []) + \
                     self._search(db, prompt, None, ANY_HITS)
                 rows = self._court_rows(db, prompt, voiced) + rows
-                # "Analizza gli allegati" or a match too thin: the openings of the files at stake fill what the
-                # matches leave - after them, so "cosa dice la sentenza sulla penale" still gets page 23 first.
                 if _READ_ALL.search(prompt) or len(rows) < 3:
                     focus = named or fresh or [d["id"] for d in docs]
                     openings = [db.execute("SELECT c.id, c.doc_id, c.page, c.text FROM chunks c WHERE c.doc_id = ? "
@@ -1135,8 +1092,6 @@ class Store:
             if passages:
                 block += f"\n\n{label}:\n{passages}"
             return block, passages
-
-    # -- the server tools ---------------------------------------------------------------------------------
 
     def coverage_tool(self, session: str, ref: str = "", supplied: dict[int, set[int]] | None = None) -> dict[str, Any]:
         """Extraction coverage is not a claim that the model has examined the content."""
@@ -1200,7 +1155,7 @@ class Store:
                 for n in wanted:
                     q = extracted.quality[n-1]
                     if q.get("status") != "read":
-                        continue  # never replace usable text with a failed retry
+                        continue
                     for cid, body in db.execute("SELECT id,text FROM chunks WHERE doc_id=? AND page=?", (doc_id, n)):
                         db.execute("INSERT INTO chunks_fts(chunks_fts,rowid,text) VALUES('delete',?,?)", (cid, body))
                     db.execute("DELETE FROM chunks WHERE doc_id=? AND page=?", (doc_id, n))
@@ -1377,7 +1332,6 @@ def _alias(db: sqlite3.Connection, name: str, doc_id: int, added: float) -> None
     db.execute("UPDATE docs SET added = min(added, ?) WHERE id = ?", (added, doc_id))
 
 
-# "p. 3", "pag. 3-4", "pagg. 3-4", "pagine 3" - the page reference of a citation.
 _RANGE = r"\d+(?:\s*[-–]\s*\d+)?"
 _PAGE_SHORT = rf"p(?:ag)?\.?\s*{_RANGE}"
 _PAGE_ANY = rf"p(?:ag)?(?:g|ine|ina)?\.?\s*{_RANGE}"
@@ -1410,17 +1364,14 @@ def as_productions(text: str, names: dict[int, str], internal: frozenset[int] = 
         text = re.sub(rf"\s*[\[(]\s*{quoted}(?:\s*,\s*{_PAGE_ANY})?\s*[\])]",
                       shown, text, flags=re.IGNORECASE)
         if index in internal:
-            # "doc. 3, note_cliente.txt, doc. 5" -> "doc. 3, doc. 5"; "...; vedi note_cliente.txt" -> "..."
             for pattern in (rf"[;,]?\s*(?:vedi|cfr\.?)\s*{quoted}", rf"\s*[;,]\s*{quoted}(?=\s*[;,.\n]|$)",
                             rf"{quoted}\s*[;,]\s*", quoted):
                 text = re.sub(pattern, "", text, flags=re.IGNORECASE)
         else:
             text = re.sub(quoted, f"doc. {index}", text, flags=re.IGNORECASE)
     for index in internal:
-        # "..., come indicato nel documento (doc. 1)." -> "...."
         text = re.sub(rf",?\s*(?:come\s+(?:indicato|risulta|riportato|emerge)\s+(?:dal|nel|nell['’]|dall['’])\s*"
                       rf"(?:documento|allegato)\s*)?\(doc\.\s*{index}\)", "", text, flags=re.IGNORECASE)
-    # Two citations of one document side by side, "(doc. 2) (doc. 2)", read as one.
     return re.sub(r"(\(doc\. \d+\))(?:\s*\1)+", r"\1", text)
 
 

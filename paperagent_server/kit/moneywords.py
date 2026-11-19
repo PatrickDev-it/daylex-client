@@ -59,7 +59,7 @@ def inconsistent_money_words(text: str) -> str | None:
             continue
         before = window[:match.start()]
         if re.search(r"\d|€|[.!?](?=\s|$)", before):
-            continue  # a different amount or sentence intervenes
+            continue
         whole = cents // 100
         if whole >= 1_000_000_000:
             continue

@@ -41,13 +41,11 @@ def verify(path: Path, raw: Path | None = None, max_age_days: int = 30) -> dict[
             indexed = db.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
             if indexed != counts[source]:
                 raise ValueError(f"legal snapshot {table} indexes {indexed}/{counts[source]} rows")
-            # External-content count(*) reads the source, even when the actual index is empty.
-            # rank=1 checks postings against that source. Never repair a broken snapshot silently.
             try:
                 db.execute(f"INSERT INTO {table}({table}, rank) VALUES('integrity-check', 1)")
             except sqlite3.DatabaseError as exc:
                 raise ValueError(f"legal snapshot FTS integrity failed: {table}") from exc
-        db.rollback()  # the verifier never publishes changes to the snapshot
+        db.rollback()
         for source, in db.execute("SELECT DISTINCT source FROM acts"):
             admitted(source)
         versions = verify_versions(db, json.loads(meta.get("source_records", "{}" )).get("resources", {}))

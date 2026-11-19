@@ -43,7 +43,6 @@ def extract(path: Path) -> dict:
             root = ET.fromstring(archive.read(name))
             paragraphs = []
             for index, para in enumerate(root.iter(W + "p"), 1):
-                # Deleted text is retained separately, never silently treated as current text.
                 text = "".join(n.text or "" for n in para.iter(W + "t"))
                 deleted = "".join(n.text or "" for n in para.iter(W + "delText"))
                 if text or deleted:

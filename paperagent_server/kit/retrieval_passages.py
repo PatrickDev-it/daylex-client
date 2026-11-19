@@ -31,7 +31,6 @@ def select(query: str, text: str, preferred: tuple[tuple[int, int], ...] = ()) -
     ranked = sorted(windows, key=lambda r: (-len(terms & set(re.findall(r'\w+', r[2].casefold()))), r[0]))
     spans = []
     for start, end in (*preferred, *((a, b) for a, b, _ in ranked)):
-        # An external backend may select a wider interval; split it with the same bounded policy.
         for a, b, _ in chunks(text[start:end]):
             span = (start + a, start + b)
             if span not in spans:

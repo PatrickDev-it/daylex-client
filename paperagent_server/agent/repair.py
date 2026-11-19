@@ -24,7 +24,6 @@ def replace_candidate(messages: list[dict[str, Any]], plan: Plan, candidate: str
                      {"role": "user", "content": repair_message(plan, issue, shown)}])
 
 
-# Enough of the end of the shown text for the model to find the point it goes on from.
 SHOWN_TAIL_CHARS = 200
 
 
@@ -35,8 +34,6 @@ def shown_note(shown: str) -> str:
             "e non riassumerla: scrivi solo il seguito da quel punto. ")
 
 
-# A targeted repair (rfc/046 C3): the room for each sentence written again, and the most of the reply it may touch -
-# past it, the whole reply is written again as before.
 AMEND_SENTENCE_CHARS = 600
 AMEND_SENTENCE_TOKENS = 200
 AMEND_MAX_SHARE = 0.5

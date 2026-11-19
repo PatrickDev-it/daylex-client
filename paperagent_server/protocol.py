@@ -16,10 +16,8 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
 from .kit.limits import MAX_DOCS
 
-# Sent by the app in PROTOCOL_HEADER; a server that speaks another version refuses the request.
 PROTOCOL_VERSION = 1
 PROTOCOL_HEADER = "X-Protocol-Version"
-# The endpoints (app.py serves them, client.py calls them); {session_id} is filled by the router or by `.format`.
 HEALTH_PATH = "/health"
 SCHEMA_PATH = "/v1/schema"
 TOOLS_PATH = "/v1/tools"
@@ -28,22 +26,12 @@ TOOL_RESULTS_PATH = RUNS_PATH + "/{session_id}/tool-results"
 ATTACHMENTS_PATH = "/v1/sessions/{session_id}/attachments"
 SOURCE_PATH = "/v1/sessions/{session_id}/source"
 DOCUMENT_REVIEW_PATH = "/v1/documents/review"
-# How long the server waits for the app's result of a tool call, an approval included; past it the run goes on
-# without. The app lets an approval lapse a little before, so a late "yes" never runs what the server gave up on.
 TOOL_RESULT_TIMEOUT_S = 900
-# What one run request may carry: the app keeps within them rather than meet a 422.
 MAX_PROMPT_CHARS = 20_000
 MAX_HISTORY_TURNS = 200
 MAX_SESSION_ID_CHARS = 128
-# The files one request may carry, decoded, and what the app holds in memory at once: MAX_BODY_BYTES
-# (deploy/api.env) must take them base64-encoded with the rest of the request (tests/test_config.py checks it).
 MAX_ATTACHMENT_BYTES = 140 * 1024 * 1024
-# What one page of a document holds: the app's PDF renderer lays each page on one A4 sheet, and the model's
-# output budget per call fits about this much. The guides tell the model this number; it writes one page per call.
 MAX_PAGE_WORDS = 500
-
-
-# -- requests ----------------------------------------------------------------------------------------------------
 
 
 class Turn(BaseModel):
@@ -69,10 +57,9 @@ class RunRequest(BaseModel):
     prompt: str = Field(min_length=1, max_length=MAX_PROMPT_CHARS)
     document: dict[str, Any] | None = None
     currentPage: int | None = None
-    # Already uploaded files come by name only (data ""); the server has them in the case file.
     attachments: list[Attachment] = Field(default_factory=list, max_length=MAX_DOCS)
     history: list[Turn] = Field(default_factory=list, max_length=MAX_HISTORY_TURNS)
-    sourceLinksVersion: Literal[0, 1] = 0  # optional opt-in; older apps retain their existing links
+    sourceLinksVersion: Literal[0, 1] = 0
 
 
 class ToolResultRequest(BaseModel):
@@ -95,49 +82,44 @@ def decode_file(data: str) -> bytes:
     return base64.b64decode(data, validate=False)
 
 
-# -- status kinds ------------------------------------------------------------------------------------------------
-
-
 class Step(StrEnum):
     """What a status event reports. The label is for people and may change; the kind is what code relies on."""
 
-    ATTACHMENTS = "attachments"                  # reading the files sent with the run, with progress
-    QUEUED = "queued"                            # waiting for a free model slot
-    CONTEXT_TRIMMED = "context_trimmed"          # older context was shortened to fit
-    THINKING = "thinking"                        # heartbeat while the model works (quiet)
-    TOOL_PREP = "tool_prep"                      # the model started a tool call (quiet)
-    WRITING = "writing"                          # what a tool call is writing so far, with the word count
-    DRAFT_REJECTED = "draft_rejected"            # a tool call failed the checks; detail is the reason
-    CONSULT_ATTACHMENTS = "consult_attachments"  # searching or reading the case file
-    CONSULT_SOURCES = "consult_sources"          # searching the legal library
-    RETRY = "retry"                              # the model's step failed and is tried again
-    SPLIT = "split"                              # a document too long for one call is written in parts
-    RELANGUAGE = "relanguage"                    # the reply was not Italian and is rewritten
-    REREAD = "reread"                            # the reply ignored the attachments and is redone
-    SELF_CHECK = "self_check"                    # the model is asked to check its work
-    CRITIQUE_RETRY = "critique_retry"            # points of the critique are still open
-    CLAIMS_RETRY = "claims_retry"                # claims about a judgment did not hold
-    REPLY_CHECK = "reply_check"                  # the reply is compared with the edits made
-    NORMS = "norms"                              # explaining the norms the reply used
-    TERMS_RECHECK = "terms_recheck"              # a term computation is checked again
-    ANALYSIS = "analysis"                        # linking the case file's facts to norms
-    ANALYSIS_VERIFY = "analysis_verify"          # checking every link against the documents
-    ANALYSIS_SKIPPED = "analysis_skipped"        # the structured analysis failed; plain answer follows
-    CHECKLIST = "checklist"                      # splitting a critique into points
-    CHECKLIST_READY = "checklist_ready"          # the points to fix; detail lists them
-    JUDGMENT_STRUCTURE = "judgment_structure"    # the sections of an attached judgment
-    MATRIX = "matrix"                            # building a judgment's matrix
-    MATRIX_PART = "matrix_part"                  # one part of the matrix read
-    MATRIX_READY = "matrix_ready"                # the matrix is built
-    CLAIMS_CHECK = "claims_check"                # checking what the document attributes to a judgment
-    CRITIQUE_VERIFY = "critique_verify"          # checking every point of the critique on the document
-    DEGRADED = "degraded"                        # the run goes on without something it needs; detail says what
+    ATTACHMENTS = "attachments"
+    QUEUED = "queued"
+    CONTEXT_TRIMMED = "context_trimmed"
+    THINKING = "thinking"
+    TOOL_PREP = "tool_prep"
+    WRITING = "writing"
+    DRAFT_REJECTED = "draft_rejected"
+    CONSULT_ATTACHMENTS = "consult_attachments"
+    CONSULT_SOURCES = "consult_sources"
+    RETRY = "retry"
+    SPLIT = "split"
+    RELANGUAGE = "relanguage"
+    REREAD = "reread"
+    SELF_CHECK = "self_check"
+    CRITIQUE_RETRY = "critique_retry"
+    CLAIMS_RETRY = "claims_retry"
+    REPLY_CHECK = "reply_check"
+    NORMS = "norms"
+    TERMS_RECHECK = "terms_recheck"
+    ANALYSIS = "analysis"
+    ANALYSIS_VERIFY = "analysis_verify"
+    ANALYSIS_SKIPPED = "analysis_skipped"
+    CHECKLIST = "checklist"
+    CHECKLIST_READY = "checklist_ready"
+    JUDGMENT_STRUCTURE = "judgment_structure"
+    MATRIX = "matrix"
+    MATRIX_PART = "matrix_part"
+    MATRIX_READY = "matrix_ready"
+    CLAIMS_CHECK = "claims_check"
+    CRITIQUE_VERIFY = "critique_verify"
+    DEGRADED = "degraded"
 
 
-# Connection/model heartbeats do not create another operation in the conversation.
 QUIET_STEPS = frozenset({Step.THINKING, Step.TOOL_PREP, Step.CONTEXT_TRIMMED})
 
-# One presentation vocabulary, also generated into Dart. Kinds remain diagnostic identities.
 ACTIVITY_LABELS = {
     "thinking": "Esamino la richiesta",
     "reading": "Esamino il fascicolo",
@@ -165,7 +147,6 @@ ACTIVITY_BY_STEP = {
     }.items() for step in steps
 }
 
-# Operational counts/locations are safe to show; rejection instructions and internal prompts are not.
 PUBLIC_PROGRESS_DETAILS = frozenset({Step.WRITING, Step.JUDGMENT_STRUCTURE, Step.MATRIX_PART,
                                      Step.CLAIMS_CHECK, Step.DEGRADED, Step.ANALYSIS, Step.NORMS, Step.CHECKLIST})
 PUBLIC_PROGRESS_LABELS = frozenset({Step.WRITING, Step.ATTACHMENTS, Step.JUDGMENT_STRUCTURE,
@@ -184,9 +165,6 @@ PUBLIC_STEP_LABELS = {
 }
 
 
-# -- components --------------------------------------------------------------------------------------------------
-
-
 class Component(StrEnum):
     """Rich cards the server sends in ui events (the app has more of its own)."""
 
@@ -196,7 +174,6 @@ class Component(StrEnum):
 
 
 class _Props(BaseModel):
-    # Forbid: a field the builders add without declaring it here fails the tests instead of reaching the app unseen.
     model_config = ConfigDict(extra="forbid")
 
 
@@ -208,7 +185,6 @@ class NormRow(_Props):
     summary: str
     link: str
     why: str
-    # "unrated": the reading gave no judgement - never shown as "pertinente".
     fit: Literal["full", "doubtful", "unfit", "unrated"]
     warning: str | None = None
     text: str
@@ -250,7 +226,7 @@ class NormElement(_Props):
 
 class Link(_Props):
     id: str
-    degree: int  # 1 evident, 2 perceptible, 3 not obvious
+    degree: int
     title: str
     elements: list[Annotated[FactElement | NormElement, Field(discriminator="kind")]]
     reasoning: str
@@ -306,15 +282,12 @@ PROPS: dict[Component, type[_Props]] = {
 }
 
 
-# -- events ------------------------------------------------------------------------------------------------------
-
-
 class StatusEvent(BaseModel):
     type: Literal["status"] = "status"
     kind: Step
     label: str
     detail: str = ""
-    quiet: bool = False  # derived from kind (QUIET_STEPS), so a client can show it without knowing every kind
+    quiet: bool = False
 
 
 class TextEvent(BaseModel):
@@ -334,7 +307,7 @@ class ToolCallEvent(BaseModel):
 class UiEvent(BaseModel):
     type: Literal["ui"] = "ui"
     component: Component
-    props: dict[str, Any]  # shaped by PROPS[component]
+    props: dict[str, Any]
 
 
 class DoneEvent(BaseModel):
@@ -361,8 +334,6 @@ Event = Annotated[StatusEvent | TextEvent | ToolCallEvent | UiEvent | DoneEvent 
                   Field(discriminator="type")]
 EVENT = TypeAdapter(Event)
 
-
-# The constructors the server builds its events with: plain dicts, ready for json.dumps.
 
 DONE: dict[str, Any] = {"type": "done"}
 
@@ -399,7 +370,6 @@ def ui(component: Component, props: dict[str, Any]) -> dict[str, Any]:
     try:
         PROPS[component].model_validate(props)
     except ValidationError:
-        # Sent all the same: the app renders what it can, and the log says where the builder and the schema split.
         logging.getLogger(__name__).exception("%s props do not match the protocol", component.value)
     return {"type": "ui", "component": component.value, "props": props}
 

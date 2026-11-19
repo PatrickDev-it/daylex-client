@@ -36,7 +36,7 @@ def test_case_connection_is_closed_after_use(tmp_path):
     with store._case("s", create=True) as db:
         assert db is not None
         db.execute("select 1")
-    with pytest.raises(sqlite3.ProgrammingError):  # closed database
+    with pytest.raises(sqlite3.ProgrammingError):
         db.execute("select 1")
 
 

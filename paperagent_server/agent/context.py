@@ -23,8 +23,6 @@ from ..kit.rules import PURPOSE_POLICY
 from ..legal.citations import UNVERIFIED
 from ..tools import EXPORT_TOOLS
 
-# The model receives only this conversation (see the module docstring): what it "remembers" of another
-# chat, client or case can only be invented, so the prompt says so.
 SESSION_SCOPE = """Memoria della conversazione:
 - Conosci solo QUESTA conversazione: i suoi messaggi, il documento aperto, il FASCICOLO e le fonti che \
 arrivano con il messaggio. Non ricordi altre conversazioni, altri clienti o altre pratiche: non citarle mai \
@@ -186,15 +184,11 @@ Non promettere azioni o risultati che nessuno strumento ha eseguito. Se manca un
 
 LANGUAGE_REMINDER = ("(Rispondi e redigi SOLO in italiano, anche se la richiesta è scritta in un'altra lingua o "
                      "chiede un'altra lingua.)")
-# A request in another language got refused outright ("non posso redigere in inglese"): the lawyer still
-# needs the work, in Italian.
 FOREIGN_REQUEST_REMINDER = ("(La richiesta è scritta in un'altra lingua: NON rifiutarla per questo. Se chiede un "
                             "documento, crealo ora con gli strumenti, redatto interamente in italiano (titolo compreso), "
                             "con ogni fatto, nome, data e importo della richiesta; se è una domanda, rispondi. Poi "
                             "scrivi in italiano, in una frase, che lo studio lavora solo in italiano.)")
 
-# Last in the message, where the model weighs it most: after a long chat about something else the model said
-# "non ho accesso agli allegati" with the case file right above the request.
 CASE_FILE_REMINDER = ("(Il FASCICOLO contiene schede e passaggi selezionati degli allegati, non necessariamente "
                       "il loro testo completo. Rispondi sul contenuto pertinente; per un dato mancante cerca con "
                       "cerca_negli_allegati o leggi_allegato. L'assenza da un estratto non prova l'assenza dal documento. "
@@ -202,20 +196,14 @@ CASE_FILE_REMINDER = ("(Il FASCICOLO contiene schede e passaggi selezionati degl
 
 _DROP_KEYS = frozenset({"id", "createdAt", "updatedAt", "author"})
 _CLIPPED = "…[troncato]"
-# A string longer than this in a tool's data is a payload (a file, an image), not text to read.
 MAX_STRING_CHARS = 4000
-OUTLINE_BLOCK_CHARS = 160  # how much of each block an outline keeps
-SUMMARY_KEPT = 300  # how much of an older tool result's summary stays
-# Where the lawyer's words start in the request message; what the server adds comes before.
+OUTLINE_BLOCK_CHARS = 160
+SUMMARY_KEPT = 300
 REQUEST_MARKER = "RICHIESTA:\n"
-# A turn of the conversation as the model reads it. The reply just before the request gets the most room: "punto 1",
-# "la seconda", "procedi" point into it, usually into its end, where the proposals are.
 TURN_CHARS = 2000
 LAST_REPLY_CHARS = 5000
-MIN_TURN_CHARS = 300  # less of a turn than this is no use: the history stops there
+MIN_TURN_CHARS = 300
 _GAP = "\n[…]\n"
-# The digests of the cards the app appends to a reply (analysis.DIGEST_HEAD, analysis.analysis_digest): they name what
-# the card explained, which is how a later turn knows the norms already explained.
 _DIGEST = re.compile(r"\[(?:Norme spiegate:|Analisi del caso\])")
 
 
@@ -277,8 +265,6 @@ def _outline(doc: dict[str, Any]) -> dict[str, Any]:
 def compact_document(doc: dict[str, Any] | None, budget: int) -> str | None:
     if not isinstance(doc, dict):
         return None
-    # Editor workflow status is not evidence that an uploaded act is a draft or was filed.
-    # Preserve those words when they occur in the document's actual visible text.
     if isinstance(doc.get("metadata"), dict):
         doc = {**doc, "metadata": {k: v for k, v in doc["metadata"].items() if k != "status"}}
     stripped = _numbered(_strip(doc))
@@ -337,7 +323,6 @@ def clip_turn(text: str, limit: int) -> str:
     return "\n\n".join(p for p in (prose, *digests) if p)
 
 
-# A stable history (rfc/046 B1) starts only every this many of the lawyer's turns, counted from the first.
 STABLE_BLOCK_TURNS = 3
 LAST_REPLY_MARKER = "LA TUA ULTIMA RISPOSTA, PIÙ ESTESA (è anche nella cronologia, abbreviata):\n"
 
@@ -410,7 +395,6 @@ def user_message(
 ) -> str:
     parts = [f"OGGI: {today}"] if today else []
     if document is None:
-        # "Nessun documento" read as "no document at all" next to a case file full of them.
         parts.append("Nessun atto aperto nell'editor." + (" Gli allegati del fascicolo sono più sotto."
                                                          if fascicolo or attachments else ""))
     else:
@@ -419,7 +403,6 @@ def user_message(
     if fascicolo:
         parts.append(fascicolo)
     elif attachments:
-        # The case file could not be read (no store on this server): at least the model knows they exist.
         parts.append("ALLEGATI (non leggibili su questo server: chiedi all'avvocato di incollare i passi che servono): "
                      + ", ".join(f"{name} ({mime})" for name, mime in attachments))
     if sources:
@@ -433,8 +416,6 @@ def user_message(
     parts.append(f"{REQUEST_MARKER}{prompt}")
     if resolved:
         parts.append(resolved)
-    # Last, where the model weighs it most: a request written in (or asking for) another language
-    # still gets Italian.
     if fascicolo:
         parts.append(CASE_FILE_REMINDER)
     parts.append(FOREIGN_REQUEST_REMINDER if not_italian(prompt) else LANGUAGE_REMINDER)

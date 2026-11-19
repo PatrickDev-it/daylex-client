@@ -25,8 +25,6 @@ from .playbooks import ATTO, PARERE, Playbook
 if TYPE_CHECKING:
     from .situations import Say
 
-# The shortest consultation answer worth a call (characters): with less room left, the tools that consult leave
-# the model's list, and an answer is clipped to what is left (rfc/001).
 CONSULT_MIN = 1500
 
 
@@ -34,85 +32,77 @@ class Phase(StrEnum):
     """What one call to the model is for, as the run log's `calls` names it. Every generation passes the scheduler
     with one (Scheduler.generate, structured, gather, first_structured): the one list of what a run spends on."""
 
-    INTAKE = "intake"  # the intake filter, before admission (scope.IntentGate)
-    LAW_QUERY = "law_query"  # the legal query plan (pipeline.retrieve_law)
-    ANALYSIS = "analysis"  # the case analysis card
-    MATRIX = "matrix"  # a precedent's matrix, one call per part
-    CRITIQUE = "critique"  # a critique turn's checklist, and its verification on the document
-    STEP = "step"  # a step of the tool loop that called tools
-    REPLY = "reply"  # a step of the tool loop that answered without tools
-    PAGE = "page"  # a step after a call cut at the output limit: the document a page at a time
-    REPAIR = "repair"  # a step after a second pass sent the reply back
-    PROVENANCE_REPAIR = "provenance_repair"  # the same, sent back by reply_provenance
-    TARGETED_REPAIR = "targeted_repair"  # only the sentences reply_provenance contests, written again (rfc/046 C3)
-    SUPPORT = "support"  # what the document attributes to a precedent, read on its pages
-    NORMS = "norms"  # the norms card
-    AUDIT = "audit"  # the semantic shadow audit
-    CAPABILITY = "capability"  # the missing-capability check after an unknown tool
-    VOICE = "voice"  # the voice's words (rfc/039), on the main model
-    VOICE_CPU = "voice_cpu"  # the same, on the CPU model
+    INTAKE = "intake"
+    LAW_QUERY = "law_query"
+    ANALYSIS = "analysis"
+    MATRIX = "matrix"
+    CRITIQUE = "critique"
+    STEP = "step"
+    REPLY = "reply"
+    PAGE = "page"
+    REPAIR = "repair"
+    PROVENANCE_REPAIR = "provenance_repair"
+    TARGETED_REPAIR = "targeted_repair"
+    SUPPORT = "support"
+    NORMS = "norms"
+    AUDIT = "audit"
+    CAPABILITY = "capability"
+    VOICE = "voice"
+    VOICE_CPU = "voice_cpu"
 
 
 class Outcome(StrEnum):
     """How a run ended, as the run log names it."""
 
-    DISCONNECTED = "disconnected"  # the app went away before the run ended (the default)
-    SUPERSEDED = "superseded"  # a new run on the same thread replaced it
+    DISCONNECTED = "disconnected"
+    SUPERSEDED = "superseded"
     MODEL_ERROR = "model_error"
     CONTEXT_FULL = "context_full"
-    ANALYSIS = "analysis"  # answered by the case analysis card
-    PARTIAL = "partial"  # what was written stays; the last step failed or the context filled
+    ANALYSIS = "analysis"
+    PARTIAL = "partial"
     DONE = "done"
     STUCK = "stuck"
-    DONE_IDLE = "done_idle"  # the edit was finished and the model only repeated it
+    DONE_IDLE = "done_idle"
     STEP_LIMIT = "step_limit"
-    ADMISSION = "admission"  # refused or clarified before the main generation
+    ADMISSION = "admission"
 
 
 @dataclass(frozen=True, kw_only=True)
 class Plan:
     session_id: str
-    history: list[dict[str, Any]]  # the earlier turns as the model reads them, after trimming
-    messages: list[dict[str, Any]]  # system prompt, history, request: the run's first request to the model
+    history: list[dict[str, Any]]
+    messages: list[dict[str, Any]]
     prompt_tokens: int
-    trimmed: list[str]  # what left the request to fit the slot: "history", "attachments", "document", "sources"
+    trimmed: list[str]
     reading: bool = False
-    proceeds: bool = False  # a bare order to go ahead on a line the chat holds: written work (intents.proceeds)
-    admission: Say | None = None  # stopped before any generation or tools: the voice says why (rfc/039)
+    proceeds: bool = False
+    admission: Say | None = None
     preflight_metrics: dict[str, int | float] = field(default_factory=dict)
-    preflight_calls: tuple[dict[str, Any], ...] = ()  # the intake filter's calls to the model (RunMetrics.calls)
+    preflight_calls: tuple[dict[str, Any], ...] = ()
     playbooks: list[Playbook] = field(default_factory=list)
-    prompt: str = ""  # the request, and the deadlines the server computed from it: given facts for the checks
-    request: str = ""  # the lawyer's words alone, as sent
-    # The deadlines the server computed for this thread: the document keeps them unless the lawyer says the judge
-    # set another term.
+    prompt: str = ""
+    request: str = ""
     deadlines: tuple[date, ...] = ()
-    document: dict[str, Any] | None = None  # as the app sent it, for the checks
+    document: dict[str, Any] | None = None
     today: str = ""
-    sources: str = ""  # the verified sources put in the message: citing them is never "invented"
-    asked: str | None = None  # the paragraphs that ask for the work, when a long request pastes a case file
-    evidence: str = ""  # the text of the conversation's attachments: their facts are given, not invented
-    case_evidence: str = ""  # the same text without precedents of other proceedings, for case-fact checks
-    passages: str = ""  # the attachments' passages in the message, which leave it first when space runs out
-    doc_names: dict[int, str] = field(default_factory=dict)  # the case file by number: "(doc. N)" in an atto
-    source_ids: dict[str, str] = field(default_factory=dict)  # exact canonical name -> immutable uploaded-byte hash
+    sources: str = ""
+    asked: str | None = None
+    evidence: str = ""
+    case_evidence: str = ""
+    passages: str = ""
+    doc_names: dict[int, str] = field(default_factory=dict)
+    source_ids: dict[str, str] = field(default_factory=dict)
     source_units: dict[str, str] = field(default_factory=dict)
     source_links_version: int = 0
-    # The attached decision an atto opposes or appeals: (doc. N, kind, [court, R.G., amount]) it must state.
     anchors: list[tuple[int, str, list[str]]] = field(default_factory=list)
-    internal: frozenset[int] = frozenset()  # the case file's own notes, by number: read, never produced
-    ocr_docs: frozenset[int] = frozenset()  # documents with OCR text: exact transcription may be uncertain
-    source_conflicts: int = 0  # exact clashes between passages from different case documents
-    aliases: dict[str, int] = field(default_factory=dict)  # other names of a document kept once -> its number
-    # "Trova i collegamenti, strategie di attacco e difesa": answered by the case analysis card (analysis.py).
+    internal: frozenset[int] = frozenset()
+    ocr_docs: frozenset[int] = frozenset()
+    source_conflicts: int = 0
+    aliases: dict[str, int] = field(default_factory=dict)
     analysis: bool = False
-    # The attached decisions of another trial, by number, with how to cite them (precedents.py).
     precedents: dict[int, str] = field(default_factory=dict)
-    conversation: str = ""  # what the lawyer wrote in this thread, oldest first, this request last
-    # "Hai dichiarato di aver corretto ... ma": the points of a critique, checked on the document (critique.py).
+    conversation: str = ""
     critique: str = ""
-    # What admission could not read and the run goes on without (the DEGRADED_* keys of admission.py), told to the
-    # lawyer when the run starts and kept in the run log.
     degraded: tuple[str, ...] = ()
 
     @property
@@ -138,8 +128,6 @@ def uses(playbooks: list[Playbook], playbook: Playbook) -> bool:
     return any(p.key == playbook.key for p in playbooks)
 
 
-# What the document attributes to one precedent, checked on its pages (support.py): its label, the claims, the
-# clashes with the matrix and the sentences that state a point of the trial without saying whose it is.
 Support = tuple[str, list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]
 
 
@@ -147,45 +135,39 @@ Support = tuple[str, list[dict[str, Any]], list[dict[str, Any]], list[dict[str, 
 class RunState:
     messages: list[dict[str, Any]]
     reading: bool = False
-    calls: list[Call] = field(default_factory=list)  # the app's calls this run, with their results
-    reply: list[str] = field(default_factory=list)  # the text shown, for the norms card
-    checklist: list[dict[str, Any]] = field(default_factory=list)  # the critique's points (critique.py)
-    matrices: dict[int, dict[str, Any]] = field(default_factory=dict)  # each precedent's matrix (matrix.py)
-    matrix_note: str = ""  # the matrices as put in the request: the first thing to leave it when space runs out
+    calls: list[Call] = field(default_factory=list)
+    reply: list[str] = field(default_factory=list)
+    checklist: list[dict[str, Any]] = field(default_factory=list)
+    matrices: dict[int, dict[str, Any]] = field(default_factory=dict)
+    matrix_note: str = ""
     support: list[Support] = field(default_factory=list)
-    resampled: int = 0  # steps sampled again after a tool call the model server refused
-    split: bool = False  # a call cut at the output limit: the work goes on page by page
-    salvaged: int = 0  # pages of a call cut at the output limit kept because written whole (rfc/046 C4)
-    beyond_request: int = 0  # edits let through on insistence, beyond the blocks the request names (rfc/046 D2)
-    table_fill: dict[str, int] | None = None  # the last series' counts: rows, pages, skipped, empty (rfc/047)
-    followed_up: set[str] = field(default_factory=set)  # the second passes (hooks.py) already sent back
+    resampled: int = 0
+    split: bool = False
+    salvaged: int = 0
+    beyond_request: int = 0
+    table_fill: dict[str, int] | None = None
+    followed_up: set[str] = field(default_factory=set)
     repair_attempts: Counter[str] = field(default_factory=Counter)
-    spent: Counter[str] = field(default_factory=Counter)  # each gate budget drawn (gates.py)
-    refused: Counter[str] = field(default_factory=Counter)  # refusals by kind
-    searches: list[str] = field(default_factory=list)  # "tool:arguments" of each consultation: content, not logged
-    # Characters of consultation results the slot holds beside the request and the writing (None: no limit), and
-    # those already read: a model that reads page after page fills the slot before it writes a word.
+    spent: Counter[str] = field(default_factory=Counter)
+    refused: Counter[str] = field(default_factory=Counter)
+    searches: list[str] = field(default_factory=list)
     consult_room: int | None = None
     consulted_chars: int = 0
-    # The consultations refused again and again: the model asks on, so the tools that consult leave its list.
     consult_closed: bool = False
-    # Asked for again after they closed, the consultations end the tool loop: the next steps offer no tool call and
-    # the model answers with what it read (seen live: 19 refused searches, then a stop with nothing said).
     answer_now: bool = False
-    # Successful consultations, typed at the tool boundary: a legal figure cannot become a case fact.
     consulted: list[Evidence] = field(default_factory=list)
-    evidence_audit: dict[str, Any] = field(default_factory=dict)  # latest reviewed output; never written to logs
-    provenance_pages: tuple[Evidence, ...] | None = None  # one snapshot for every draft/reply check in this run
-    case_file: CaseFile | None = None  # the whole case file behind every value check (rfc/044), None: no attachment
-    unfounded: set[str] = field(default_factory=set)  # the values the facts check sent back (checks.resent_unfounded)
-    idle: int = 0  # steps in a row that only re-sent what the document already says
-    looped: int = 0  # steps in a row that only re-sent calls the step before had refused for good (gates.FINAL)
-    refused_last: frozenset[tuple[str, str, str]] = frozenset()  # the last step's final refusals, by call
-    writing: tuple[str, str, int] | None = None  # the progress line last shown while a call is written
-    support_calls: int | None = None  # len(calls) when the precedents' claims were last checked
-    critique_calls: int | None = None  # len(calls) when the critique's points were last judged
-    precedent_text: tuple[str, str] | None = None  # (the precedents' pages, ours), read once per run
-    norms_job: asyncio.Task[list[dict[str, Any]]] | None = None  # the norms card, prepared alongside a check
+    evidence_audit: dict[str, Any] = field(default_factory=dict)
+    provenance_pages: tuple[Evidence, ...] | None = None
+    case_file: CaseFile | None = None
+    unfounded: set[str] = field(default_factory=set)
+    idle: int = 0
+    looped: int = 0
+    refused_last: frozenset[tuple[str, str, str]] = frozenset()
+    writing: tuple[str, str, int] | None = None
+    support_calls: int | None = None
+    critique_calls: int | None = None
+    precedent_text: tuple[str, str] | None = None
+    norms_job: asyncio.Task[list[dict[str, Any]]] | None = None
     outcome: Outcome = Outcome.DISCONNECTED
 
     def consult_left(self) -> int | None:
@@ -212,7 +194,6 @@ class RunState:
 
     @classmethod
     def start(cls, plan: Plan) -> RunState:
-        # The request is copied: the checklist and the matrices are put in this run's copy, never in the plan.
         state = cls(messages=[*plan.messages[:-1], {**plan.messages[-1]}])
         state.reading = plan.reading
         return state
@@ -228,10 +209,7 @@ def read_in_sources(plan: Plan, state: RunState) -> EvidenceSet:
     """The run's evidence by origin. Prompt strings stay on Plan for the unchanged model/client contract."""
     initial = (
         Evidence.of(Origin.REQUEST, plan.prompt, scope=plan.session_id),
-        # What the lawyer wrote earlier in this chat is given, not invented: "la notifica è del 3 marzo", then
-        # "ok, fammi l'atto".
         Evidence.of(Origin.REQUEST, plan.conversation, scope=plan.session_id),
-        # The server gives the day ("OGGI"): "oggi è il 15/11/2026, siamo nel termine" is not an invented date.
         Evidence.of(Origin.REQUEST, f"OGGI: {plan.today}" if plan.today else "", scope=plan.session_id),
         Evidence.of(Origin.OPEN_DOCUMENT, text_of(plan.document), scope=plan.session_id),
         Evidence.of(Origin.CASE_DOCUMENT, plan.case_facts, scope=plan.session_id),
@@ -244,8 +222,6 @@ def _ms(value: float | None) -> int | None:
     return None if value is None else round(value)
 
 
-# One call's numbers, as `calls` and `phaseTotals` name them: tokens read (of which found in the slot's cache),
-# tokens written, llama-server's milliseconds to read and to write, and the wall time in the slot.
 CALL_NUMBERS = ("promptN", "cachedN", "genN", "promptMs", "genMs", "wallMs")
 
 
@@ -266,36 +242,35 @@ class RunMetrics:
     """Telemetry: numbers, and names from fixed sets. `entry` is the whitelist the run log writes."""
 
     trimmed: list[str] = field(default_factory=list)
-    degraded: list[str] = field(default_factory=list)  # names from admission.DEGRADED
+    degraded: list[str] = field(default_factory=list)
     steps: int = 0
     prompt_tokens: int = 0
     completion_tokens: int = 0
-    tools: Counter[str] = field(default_factory=Counter)  # tool names
+    tools: Counter[str] = field(default_factory=Counter)
     analysis: dict[str, int] | None = None
-    critique: dict[str, int] | str | None = None  # the checklist's size, or "failed"
+    critique: dict[str, int] | str | None = None
     critique_open: int | None = None
-    matrix: dict[str, int] | str | None = None  # entries per precedent (by doc. number), or "failed"
-    matrix_room: str | None = None  # "full", "no_passages", "short", "dropped"
+    matrix: dict[str, int] | str | None = None
+    matrix_room: str | None = None
     support: list[dict[str, int]] | None = None
     ratio_gaps: int | None = None
     standard_gap: int | None = None
-    norms: int | str | None = None  # norms explained, or "failed"
+    norms: int | str | None = None
     norms_rewritten: bool = False
-    targeted_repair: dict[str, int] | None = None  # tried, passed, sentences (rfc/046 C3)
-    claims: list[str] | None = None  # which parts of the reply check (critique.claim_problems) sent it back
-    first_text_s: float | None = None  # seconds from the run's start to its first text event
-    streamed: int | None = None  # text events sent while the model was still writing (rfc/040)
-    held: list[str] | None = None  # per step whose rest was held for the whole reply's checks, the check that did
-    narration_shown: int | None = None  # steps whose shown text was followed by a tool call
+    targeted_repair: dict[str, int] | None = None
+    claims: list[str] | None = None
+    first_text_s: float | None = None
+    streamed: int | None = None
+    held: list[str] | None = None
+    narration_shown: int | None = None
     source_conflicts: int = 0
-    legal_retrieval: dict[str, int] | None = None  # counts only, never queries or source text
-    semantic_audit: dict[str, int] | None = None  # shadow only; no source or answer text in logs
+    legal_retrieval: dict[str, int] | None = None
+    semantic_audit: dict[str, int] | None = None
     preflight: dict[str, int | float] = field(default_factory=dict)
-    # llama-server's timings summed over the run's completions; None while no completion brought them
     cached_tokens: int | None = None
     prompt_ms: float | None = None
     predicted_ms: float | None = None
-    calls: list[dict[str, Any]] = field(default_factory=list)  # one per call to the model, numbers and its Phase
+    calls: list[dict[str, Any]] = field(default_factory=list)
 
     def account(self, completion: Completion, phase: Phase, wall_ms: float | None = None) -> None:
         self.prompt_tokens += completion.prompt_tokens
@@ -345,7 +320,6 @@ class RunMetrics:
             "promptMs": _ms(self.prompt_ms), "predictedMs": _ms(self.predicted_ms),
             "calls": self.calls, "phaseTotals": phase_totals(self.calls),
         }
-        # What did not happen in this run stays out of its line; a zero is a measure and stays in.
         return {k: v for k, v in fields.items() if v is not None and v is not False and v != [] and v != {}}
 
 

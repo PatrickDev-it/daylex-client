@@ -72,7 +72,6 @@ async def main() -> None:
     rows = []
     try:
         for seed in (17, 29):
-            # Alternate order to expose, rather than conceal, cache/order dependence.
             modes = ['clean', 'legacy-repair', 'bounded-repair']
             if seed == 29:
                 modes.reverse()
@@ -96,7 +95,6 @@ async def main() -> None:
                                          {'role': 'user', 'content': claims_problems_note(errors)}]
                     row['claimsRewrite'] = await generate(follow, seed)
                 rows.append(row)
-        # Small isolated concurrency probe, not a capacity benchmark or production SLA.
         load = []
         short = [{'role': 'system', 'content': 'Rispondi in italiano in una frase.'},
                  {'role': 'user', 'content': 'Spiega cosa chiede una istanza di fissazione udienza.'}]

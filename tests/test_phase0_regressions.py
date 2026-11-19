@@ -99,7 +99,6 @@ def fts_health(tmp):
             {'acts': 1, 'articles': 1, 'rulings': 0, 'gaps': 0}),
             'manifest': json.dumps({n: 'a' * 64 for n in ('codici.akn.zip', 'corte.json.zip', 'extras.json')})}
         db.executemany('INSERT INTO meta VALUES(?,?)', meta.items())
-        # Deliberately no FTS rebuild: external-content SELECT count(*) still sees the base table.
     db.close()
     with pytest.raises(ValueError, match='FTS'):
         verify(path)

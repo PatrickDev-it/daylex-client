@@ -44,7 +44,6 @@ def resolve_keys(text: str, names: dict[int, str]) -> str:
             return match[0]
         pages = match[2] + ("-" + match[3] if match[3] else "")
         return f"[{names[int(key[1])]}, p. {pages}]"
-    # Several explicit keys in one bracket are merely punctuation, not ambiguous source attribution.
     grouped = re.compile(r"\[(S[1-9]\d*,\s*p\.\s*\d+(?:\s*[-–]\s*\d+)?"
                          r"(?:\s*;\s*S[1-9]\d*,\s*p\.\s*\d+(?:\s*[-–]\s*\d+)?)+)\]")
     text = grouped.sub(lambda m: ' '.join('[' + part.strip() + ']' for part in m[1].split(';')), text)

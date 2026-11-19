@@ -9,7 +9,7 @@ from ..kit.retrieval_passages import select
 from .retrieval import LegalProvider
 
 MAX_TOKENS = 240
-EVIDENCE_CHARS = 24000  # twenty canonical windows plus identities; admission still enforces the actual token budget
+EVIDENCE_CHARS = 24000
 SAMPLING = {'temperature': 0, 'top_p': 1}
 ORIGINAL_RESERVED = 8
 REWRITE_RESERVED = 3
@@ -63,7 +63,6 @@ def retrieve(provider: LegalProvider, query: str, plan: dict, *, limit: int = 20
                 unresolved += 1
             else:
                 hints.append(item)
-    # A single suggestion containing an article list must not escape the six-candidate budget.
     hints = list({c.id: c for c in hints}.values())[:6]
     scores, items = {}, {}
     for branch in branches:
@@ -76,10 +75,8 @@ def retrieve(provider: LegalProvider, query: str, plan: dict, *, limit: int = 20
             items[item.id] = item
             scores[item.id] = scores.get(item.id, 0) + 1 / (RRF_K + position)
     combined = sorted(items.values(), key=lambda c: (-scores[c.id], c.id))
-    # A rewrite exists to find evidence the original wording missed: consensus alone suppresses that evidence.
     reserved = [c for branch in branches[1:] for c in branch.items[:REWRITE_RESERVED]]
     ordered = list({c.id: c for c in [*hints, *base.items[:ORIGINAL_RESERVED], *reserved, *combined]}.values())
-    # dict assignment preserves position but could replace hint provenance; retain every branch score explicitly.
     hint_ids = {c.id for c in hints}
     ordered = [replace(c, scores={**c.scores, 'planned_rrf': scores.get(c.id, 0.0),
                                  'model_hint': float(c.id in hint_ids)},

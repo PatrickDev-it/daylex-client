@@ -58,9 +58,6 @@ def written_text(calls: list[Call]) -> str:
     return "\n".join(text_of(c.args) for c in writes(calls))
 
 
-# -- text helpers -------------------------------------------------------------------------
-
-# The keys of a block that are not its text: an id, the block's kind, its look, an image's bytes.
 NON_TEXT_KEYS = frozenset({"id", "type", "layout", "accent", "data"})
 
 
@@ -127,7 +124,7 @@ def unchanged_block(document: dict[str, Any] | None, calls: list[Call], args: di
             if call.ok and call.name in MUTATING:
                 sim.execute(call.name, call.args)
     except ToolError:
-        return None  # if the replay diverges, never refuse a real edit
+        return None
     current = next((b for p, n, b in document_blocks(sim.doc) if p == page and n == block), None)
     if not isinstance(current, dict) or not isinstance(content, dict):
         return None
@@ -137,9 +134,6 @@ def unchanged_block(document: dict[str, Any] | None, calls: list[Call], args: di
     return refusal(f"il blocco {block} di pagina {page} dice già esattamente questo, non cambierebbe nulla. "
                    f"La modifica è già applicata: non rimandarla. Riscrivi solo i blocchi che devono avere un contenuto "
                    f"nuovo.")
-
-
-# -- before the app applies a call ----------------------------------------------------------
 
 
 def _row_date(row: Any) -> date | None:
@@ -176,7 +170,6 @@ def _fixed_table(table: dict[str, Any], notes: list[str]) -> dict[str, Any]:
     columns, rows = table.get("columns"), table.get("rows")
     if not (isinstance(columns, list) and columns and "data" in str(columns[0]).lower() and isinstance(rows, list)):
         return table
-    # "3 settembre 2026" in a date column: gg/mm/aaaa like the rest, and sortable.
     written = [r for r in rows if isinstance(r, list) and r and isinstance(r[0], str) and terms.numeric(r[0])]
     if written:
         rows = [[terms.numeric(r[0]), *r[1:]] if any(r is w for w in written) else r for r in rows]
@@ -195,7 +188,6 @@ def _fixed_node(value: Any, known: str, notes: list[str], case_file: CaseFile | 
     if isinstance(value, str):
         return _identifiers_to_placeholders(_dated_to_placeholder(value, known, notes, case_file), known, notes,
                                             case_file)
-    # {"block": {...}} in a page's block list: the insert_block shape, which the app reads as empty.
     if set(value) == {"block"} and isinstance(value["block"], dict) and "type" in value["block"]:
         if (note := 'blocchi della pagina tolti da {"block": ...}') not in notes:
             notes.append(note)
@@ -213,14 +205,12 @@ def fix_call(prompt: str, document: dict[str, Any] | None, name: str, args: dict
         return args, []
     known = "\n".join([prompt, evidence, text_of(document), today])
     notes: list[str] = []
-    # Names and figures are replaced everywhere unless the user named a page.
     if name == "replace_text" and "page" in args and not re.search(r"\bpagin|\bpage\b", prompt, re.IGNORECASE):
         args = {k: v for k, v in args.items() if k != "page"}
         notes.append("page omesso, così vale per tutto il documento")
     return walk_text(args, lambda value: _fixed_node(value, known, notes, case_file)), notes
 
 
-# A request to anonymise, or one that names the placeholders: a "[...]" may then replace a name.
 _ANONYMISE = re.compile(f"{ANONYMISE.pattern}|segnaposto", re.IGNORECASE)
 
 
@@ -257,7 +247,6 @@ def review_call(prompt: str, document: dict[str, Any] | None, calls: list[Call],
         return _hides_known_fact(f"{given}\n{read.all_text}", document, args)
     if name in WRITES_TEXT and (wrong := _wrong_total(args)):
         return wrong
-    # Stopped before it lands: fixing an invented detail afterwards costs a rewrite of every block.
     if name in WRITES_TEXT and (made_up := invented(given, document, [Call(name, args, {"ok": True})], today,
                                                      read, case_file)):
         if unfounded is not None:
@@ -286,7 +275,6 @@ def review_call(prompt: str, document: dict[str, Any] | None, calls: list[Call],
     if doubled:
         return refusal(f"la tabella ha due volte la stessa riga ({' | '.join(next(iter(doubled)))}). "
                        f"Tieni ogni riga una sola volta e rimanda la chiamata.")
-    # A row's date counts as given when the request or an attachment has it, as everywhere else.
     unasked = sorted({d for row in new_rows if row not in old_rows for d in dates_in(" ".join(row))
                       if not has_date(given, d) and not has_date(old_text, d)})
     if not unasked:
@@ -321,7 +309,6 @@ def _wrong_total(args: dict[str, Any]) -> str | None:
                 break
         else:
             continue
-        # A payment on account, a credit note or a negative figure is taken off, not added.
         minus = [bool(_DEDUCTION.search(" ".join(map(str, r))) or re.search(r"[-−–]\s*€?\s*\d", str(r[col])))
                  for r in items]
         gross = sum(next(iter(v)) for v, m in zip(values, minus) if not m)
@@ -355,8 +342,6 @@ def _now_scheduled(old_rows: list[tuple[str, ...]], new_rows: list[tuple[str, ..
     return None
 
 
-# -- what the lawyer marked as confidential ---------------------------------------------------
-
 _CAPITALS = re.compile(r"^\W*[A-ZÀ-Ù]{4,}")
 _WORD = re.compile(r"[a-zà-ù]+|\d+(?:\.\d{3})*(?:,\d+)?", re.IGNORECASE)
 
@@ -373,7 +358,7 @@ def private_sections(prompt: str) -> tuple[str, str]:
         head = first.split(":", 1)[0] if ":" in first[:80] else ""
         if head and PRIVATE_HEAD.search(head):
             state = "plan" if PLAN_HEAD.search(head) else "notes"
-            paragraph = paragraph.split(":", 1)[1]  # "(solo per lo studio)" is not a fact
+            paragraph = paragraph.split(":", 1)[1]
         elif (head and _CAPITALS.match(head)) or OPENS_WITH_WORK.match(first):
             state = "public"
         {"notes": notes, "public": public, "plan": []}[state].append(paragraph)
@@ -404,7 +389,6 @@ def private_leak(prompt: str, text: str, vocabulary: str = "") -> str | None:
         return None
     shown = ", ".join(f"«{w}»" for w in list(found)[:6])
     comes = "viene" if len(found) == 1 else "vengono"
-    # The sentences themselves: a 14B model told only the words tends to keep the sentence and swap a synonym.
     pattern = re.compile(r"(?i)\b(?:" + "|".join(re.escape(w) for w in found) + r")\b")
     sentences = [s.strip() for s in re.split(r"(?<=[.;:])\s+|\n+", text) if pattern.search(s)]
     quoted = " ".join(f"«{s[:_QUOTE_CHARS]}{'…' if len(s) > _QUOTE_CHARS else ''}»" for s in sentences[:4])
@@ -412,9 +396,6 @@ def private_leak(prompt: str, text: str, vocabulary: str = "") -> str | None:
                    f"indica come RISERVATE. Le note riservate orientano la strategia: nell'atto non si scrivono, non si "
                    f"richiamano e non si lasciano intuire (nemmeno nelle conclusioni). Togli o riscrivi senza quei fatti questi "
                    f"passaggi: {quoted} Poi rimanda la chiamata; se una parola viene in realtà da un fatto pubblico, lasciala.")
-
-
-# -- before the agent answers -----------------------------------------------------------------
 
 
 def _missing_facts(prompt: str, document: dict[str, Any] | None, calls: list[Call], request: str = "") -> list[str]:
@@ -433,16 +414,13 @@ def _missing_facts(prompt: str, document: dict[str, Any] | None, calls: list[Cal
     return missing
 
 
-# "Riduci il termine a 10 giorni", "da 15 a 10 giorni": the old term is meant to go.
 _CHANGED_TERM = re.compile(r"\b(?:riduc|ridur|ridott|accorci|allung|aument|prolung|proroga|anzich|modific)\w*"
                            r"|\bda\s+\w+\s+a\s+\w+\s+(?:giorn|mes|ann)", re.IGNORECASE)
-# "Togli il riferimento all'art. 2043", "l'art. 1453 è sbagliato": a norm the lawyer names to take it out.
 DROPS_NORMS = re.compile(r"\b(?:togli|elimin|rimuov|cancell|sostitu|espung|non\s+(?:citar|richiam|menzion)|"
                          r"senza\s+(?:citar|richiam)|errat|sbagliat|inesatt|non\s+(?:c'entra|pertinent|applicabil)|"
                          r"sproposit|impropri|al\s+posto|invece|anzich)\w*", re.IGNORECASE)
 
 
-# People the user names with a title or as the client: "Avv. Giulia Bianchi", "cliente Mario Rossi".
 _PERSON = re.compile(r"(?:\b(?:Avv|Dott|Dott\.ssa|Ing|Geom|Prof|Sig|Sig\.ra|Notaio)\.?|\bcliente)\s+"
                      r"((?:[A-ZÀ-Ý][a-zà-ÿ']+ ?){2,3})")
 _RENAME = re.compile(r"sostituisci|cambia|rinomina|al posto d|invece d|correggi il nome", re.IGNORECASE)
@@ -482,8 +460,6 @@ def _stale_figures(document: dict[str, Any] | None, calls: list[Call], given: st
         if old is None:
             continue
         new_text = text_of(call.args.get("content"))
-        # Figures taken out of the block, and old figures now only an operand of the new total
-        # ("18.450,00 € + 3.100,00 € = 21.550,00 €"): elsewhere they are stale.
         superseded: dict[int, int | None] = {a: None for a in amounts_in(text_of(old)) if not has_amount(new_text, a)}
         superseded.update(_operands(new_text))
         for amount, total in sorted(superseded.items()):
@@ -493,23 +469,19 @@ def _stale_figures(document: dict[str, Any] | None, calls: list[Call], given: st
                 if (p, b) in touched or p in rewritten_pages or not has_amount(text_of(block), amount):
                     continue
                 if total and (has_amount(text_of(block), total) or not _stated_as_total(text_of(block), amount)):
-                    continue  # already updated, or there it is an item (an invoice), not the total
+                    continue
                 stale.append(f"{show_amount(amount)} (cambiato a pagina {call.args.get('page')} blocco "
                              f"{call.args.get('block')}) è ancora scritto a pagina {p} blocco {b}")
-    # A NEW block that settles a new figure ("acconto di 5.000 €, residuo 13.450 €") supersedes the old
-    # total (18.450 € = 13.450 + 5.000) wherever an untouched block still demands it.
     before = amounts_in(text_of(document))
     for call in calls:
         if not call.ok or call.name not in ("insert_block", "add_table"):
             continue
         new_text = text_of(call.args)
         stated = amounts_in(new_text)
-        # The acconto the user gave is an operand, never the new figure.
         for new in sorted(a for a in stated if a not in before and not has_amount(given, a)):
             for total in sorted(before):
                 if not any(near_any(total - m, (new,)) or near_any(total + m, (new,)) for m in stated - {new}):
                     continue
-                # Prose that demands the old total; the invoice table keeps its (still true) sum.
                 for p, b, block in document_blocks(document):
                     if block.get("type") == "table" or (p, b) in touched or p in rewritten_pages \
                             or not has_amount(text_of(block), total) \
@@ -521,7 +493,6 @@ def _stale_figures(document: dict[str, Any] | None, calls: list[Call], given: st
 
 
 _LEFT = re.compile(r'"([^"]+)" ×\d+')
-# The app's replace_text result; older app builds wrote it in English.
 _LEFT_MARK = re.compile(r"(?:Ancora nel documento|Still in the document):")
 
 
@@ -541,7 +512,6 @@ def _leftover_names(calls: list[Call]) -> list[str]:
 
 
 _PLACEHOLDERS = ("[indirizzo]", "[P.IVA]", "[codice fiscale]", "[IBAN]", "[PEC]", "[telefono]")
-# An address with its postcode and town ("Via Roma, 1 - 20100 Milano (MI)"), replaced as one.
 _ADDRESS_TAIL = re.compile(IDENTIFIERS[0].pattern + r"(?:\s*[-–,]?\s*\d{5}\s+[A-ZÀ-Ý][\w' ]{1,30}?(?:\s*\([A-Z]{2}\))?(?=[\s,.;]|$))?")
 
 
@@ -593,7 +563,7 @@ def finish_note(prompt: str, document: dict[str, Any] | None, calls: list[Call],
     deadlines, `norms` the norms they cited that the document does not (the caller holds the library) and `read`
     what the model read in the sources (see `invented`)."""
     if not writes(calls):
-        return None  # a question or a failed attempt: nothing to complete
+        return None
     problems = []
     given = _given(prompt, evidence)
     if made_up := invented(given, document, calls, today, read, case_file):

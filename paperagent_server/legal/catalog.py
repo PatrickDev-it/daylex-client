@@ -11,7 +11,6 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-# The build stores an article by its number and suffix, the library looks it up the same way.
 SUFFIXES = ("bis", "ter", "quater", "quinquies", "sexies", "septies", "octies", "novies", "decies")
 _LATIN = (*SUFFIXES, *"semel undecies duodecies terdecies quaterdecies quinquiesdecies sexiesdecies "
           "septiesdecies octiesdecies noviesdecies vicies tricies quadragies quinquagies sexagies "
@@ -23,7 +22,6 @@ NUMBER_PATTERN = (r"\d+(?:[ \t.-]?(?:" + "|".join(sorted(_LATIN, key=len, revers
 def num_key(label: str) -> str:
     """"Art. 2-bis." -> "2bis": the form articles are stored and looked up by."""
     value = re.sub(r"^\s*art(?:icolo)?\.?\s*", "", label, flags=re.IGNORECASE).strip().rstrip(".")
-    # Never collapse an unfamiliar suffix onto another article's integer identity.
     return re.sub(r"[\s-]|\.(?=[a-z])", "", value, flags=re.IGNORECASE).lower()
 
 
@@ -31,11 +29,11 @@ def num_key(label: str) -> str:
 class Code:
     """A code in the Normattiva "Codici" collection, found by the folder name of its file."""
 
-    key: str                 # how it is cited after the article number: "c.c."
+    key: str
     title: str
-    folder: str              # "REGIO DECRETO_19420316_262"
-    aliases: tuple[str, ...]  # regex fragments that name it in a citation
-    part: str | None = None  # attachment prefix when the code is an annex of the decree
+    folder: str
+    aliases: tuple[str, ...]
+    part: str | None = None
 
 
 CODES: tuple[Code, ...] = (
@@ -102,14 +100,13 @@ class Extra:
     key: str
     title: str
     urn: str
-    kind: str        # the words used in generic citations: "D.Lgs.", "L.", "D.P.R.", "D.M.", "D.L."
+    kind: str
     number: str
     year: int
-    last: int        # highest article number to try
+    last: int
     aliases: tuple[str, ...] = ()
 
 
-# The acts a litigation and advisory practice cites every week that are not codes.
 EXTRAS: tuple[Extra, ...] = (
     Extra("Cost.", "Costituzione della Repubblica italiana", "urn:nir:stato:costituzione:1947-12-27",
           "Cost.", "", 1947, 139, (r"Cost\.", r"Costituzione")),
@@ -145,7 +142,6 @@ EXTRAS: tuple[Extra, ...] = (
           "urn:nir:stato:decreto.legislativo:2015-03-04;23", "D.Lgs.", "23", 2015, 12, (r"jobs\s+act",)),
 )
 
-# Folder name prefix -> the words used in generic citations of the code's own decree.
 FOLDER_KIND = {
     "DECRETO LEGISLATIVO": "D.Lgs.",
     "REGIO DECRETO": "R.D.",

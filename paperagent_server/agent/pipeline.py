@@ -35,14 +35,10 @@ from .scheduler import STRUCTURED_SAMPLING, Scheduler
 from .situations import Say, Situation
 from .voice import Voice
 
-# The analysis answered the request: the run ends with its card.
 ANSWERED: dict[str, Any] = {"type": "answered"}
-MAPPED_PRECEDENTS = 2  # the precedents a run maps and checks, in the order the conversation cites them
-# A phase that fails costs its card, never the run. The model call alone fails with the first two; a phase that
-# also reads and checks what came back fails with the others as well.
+MAPPED_PRECEDENTS = 2
 _CALL_FAILURES = (LlmError, OSError)
 _PHASE_FAILURES = (LlmError, OSError, ValueError, KeyError, TypeError)
-# The case analysis' material shrinks to 3/4 until the request fits, and gives up below this many characters.
 ANALYSIS_MATERIAL_FLOOR = 3000
 ANALYSIS_MATERIAL_KEPT = (3, 4)
 
@@ -140,7 +136,7 @@ class Phases:
             pages = await asyncio.to_thread(self.store.analysis_pages, plan.session_id, plan.passages, analysis.MATERIAL_CHARS)
             total = len(plan.doc_names)
             limit = analysis.MATERIAL_CHARS
-            compact = self.scheduler.settings.short_analysis  # rfc/046 C2: the model writes what takes judgment
+            compact = self.scheduler.settings.short_analysis
             schema = analysis.analysis_schema(compact)
             tokens = analysis.ANALYSIS_SHORT_MAX_TOKENS if compact else analysis.ANALYSIS_MAX_TOKENS
             while True:
@@ -178,7 +174,6 @@ class Phases:
             yield protocol.status(Step.ANALYSIS_SKIPPED, "Rispondo senza l'analisi strutturata")
             return
         if self.voice is not None:
-            # The card is the answer: without a model to write it, it comes alone.
             async with aclosing(self.voice.speak(Say(Situation.ANALYSIS, facts), plan.request, metrics=run.metrics,
                                                  required=False)) as events:
                 async for event in events:
@@ -209,7 +204,7 @@ class Phases:
             try:
                 await self.admission.fit(state.messages, plan.sources, plan.passages, state.matrix_note)
             except PreflightError:
-                state.messages[-1] = original  # no room: the points are still checked at the end
+                state.messages[-1] = original
             yield protocol.status(Step.CHECKLIST_READY, f"Punti della critica da correggere: {len(state.checklist)}",
                                   "; ".join(p["problem"] for p in state.checklist))
         except _PHASE_FAILURES:
@@ -229,9 +224,7 @@ class Phases:
                     async for event in events:
                         yield event
                 if index not in state.matrices:
-                    continue  # nothing in it to read
-                # A critique turn names what to fix and carries the whole document; with the matrix too the slot
-                # filled up halfway through the fixes. There it serves the checks after the writing.
+                    continue
                 if not plan.critique and (note := matrix.note(label, state.matrices[index])):
                     notes.append(note)
             metrics.matrix = {str(i): sum(map(len, m.values())) for i, m in state.matrices.items()}
@@ -241,8 +234,6 @@ class Phases:
             state.matrix_note = "\n\n".join(notes)
             state.put_in_request(state.matrix_note, original)
             metrics.matrix_room = "full"
-            # The matrix is checked on the pages and says who decides what: it is worth more than the raw passages,
-            # which the tools fetch again. They leave first, then the matrix shrinks; only then it goes.
             lean = original.replace(plan.passages, PASSAGES_OMITTED) if plan.passages else original
             if await self.admission.count(state.messages) > self.admission.limit and lean != original:
                 metrics.matrix_room = "no_passages"
@@ -254,7 +245,6 @@ class Phases:
                     and (n := matrix.note(label, state.matrices[i], matrix.NOTE_CHARS // 2)))
                 state.put_in_request(state.matrix_note, lean)
             if await self.admission.count(state.messages) > self.admission.limit:
-                # No room: the checks after the writing still use it.
                 state.messages[-1] = {**state.messages[-1], "content": original}
                 state.matrix_note = ""
                 metrics.matrix_room = "dropped"
@@ -314,7 +304,6 @@ class Phases:
                                           f"pp. {pages_read}: " + (", ".join(got) or "nessuna voce verificata"))
             data = matrix.merge(found)
             if not failed:
-                # Kept only when every part was read: a part lost to a model error would be lost to every later run.
                 await asyncio.to_thread(self.store.save_note, plan.session_id, key, data)
             if any(data.values()):
                 yield protocol.ui(Component.MATRIX, matrix.card(label, data, read))
@@ -326,7 +315,6 @@ class Phases:
         plan, state, calls = run.plan, run.state, run.state.calls
         final = critique.apply(plan.document, calls)
         written = None if plan.critique else written_text(calls)
-        # Checked before in this run: only the sentences written since are read again.
         since = state.support_calls
         changed = written_text(calls[since:]) if since is not None else None
         earlier = {label: (found, clashes) for label, found, clashes, _ in state.support}
@@ -419,7 +407,7 @@ class Phases:
             if not norms:
                 return
             others = await asyncio.to_thread(analysis.alternatives, self.library, plan.sources, norms, as_of)
-            lines = self.scheduler.settings.norms_card_lines  # rfc/046 C1: the model writes a line per norm
+            lines = self.scheduler.settings.norms_card_lines
             messages = analysis.norms_messages(plan.prompt, reply, written, plan.passages, norms, others, lines)
             shown: dict[str, Any] | None = protocol.status(Step.NORMS, "Spiego le norme usate")
             data: dict[str, Any] = {}
@@ -431,7 +419,6 @@ class Phases:
                                                shown, phase=Phase.NORMS)) as events:
                     async for event in events:
                         yield event
-                # A term said kept that the days contradict: one rewrite; a second miss shows as a warning.
                 if attempt or not (note := analysis.norms_errors(data)):
                     break
                 metrics.norms_rewritten = True

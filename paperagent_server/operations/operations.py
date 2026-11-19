@@ -102,7 +102,6 @@ class OperationsStore:
             db.execute("UPDATE requests SET session_id=? WHERE id=?", (session_id, ident))
         if capture:
             with self.connection() as db:
-                # Never documents, attachments, history or drafts. The original submitted prompt only.
                 db.execute("UPDATE requests SET prompt=? WHERE id=?", (prompt, ident))
 
     def finish(self, ident: str, status: int, seconds: float, outcome: str) -> None:

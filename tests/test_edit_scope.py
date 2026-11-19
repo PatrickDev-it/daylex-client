@@ -59,7 +59,6 @@ TABLE = ("update_block", {"page": 1, "block": 7, "content": {
     "type": "table", "caption": "Pagamenti", "columns": ["Data", "Voce", "Importo"],
     "rows": [["15 aprile 2025", "Acconto del 60%", "57.600,00 €"],
              ["30 giugno 2025", "Saldo richiesto con il decreto", "38.400,00 €"]]}})
-# The opening paragraph rewritten to call the amount a residue: what the E_3 rows lost most often.
 OPENING = ("update_block", {"page": 1, "block": 3, "content": _para(
     "La sig.ra Laura Rossi, rappresentata e difesa dall'avv. Giulia Marchetti, propone opposizione al decreto con cui "
     "le è ingiunto il pagamento di euro 38.400,00 quale residuo del corrispettivo del contratto d'appalto del 10 marzo "
@@ -78,14 +77,11 @@ def test_the_opening_paragraph_rewritten_beside_the_table_is_beyond_the_request(
 
 
 @pytest.mark.parametrize(("request_", "done", "call"), [
-    (E_3, [], TABLE),  # the table alone
+    (E_3, [], TABLE),
     (E_3, [TABLE], ("insert_block", {"page": 1, "position": 8, "block": _para("L'acconto è stato versato.")})),
-    # Nothing the request names changed yet: the rule judges a change only beside one the request asked for.
     (E_3, [], OPENING),
-    # Both blocks named, each by a name no other block holds.
     (E_2, [("update_block", {"page": 1, "block": 3, "content": _para("La sig.ra Laura Rossani propone opposizione.")})],
      ("update_block", {"page": 1, "block": 6, "content": _para("La perizia del geom. Bruno Valli stima euro 14.200.")})),
-    # "Il paragrafo sui vizi": the word names the law paragraph, the expert's one is rewritten - no block named changed.
     ("riscrivi il paragrafo sui vizi in modo più incisivo, senza togliere nessun fatto", [],
      ("update_block", {"page": 1, "block": 6, "content": _para("La perizia accerta tre vizi gravi del tetto.")})),
     ("togli il paragrafo sulla provvisoria esecuzione", [], ("remove_block", {"page": 2, "block": 3})),

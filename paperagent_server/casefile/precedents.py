@@ -17,36 +17,28 @@ from ..kit.textmatch import collapse, fold, sentences
 from ..legal.citations import ANY_RULING
 
 _DECISION_KINDS = frozenset({"sentenza", "ordinanza"})
-_DECISION_HEAD = 4000  # characters of an attachment searched for the marks of a judgment
-_QUOTED_CHARS = 220  # of a refused sentence, as it is quoted back to the model
+_DECISION_HEAD = 4000
+_QUOTED_CHARS = 220
 _DECISION_TEXT = re.compile(r"(?i)in\s+nome\s+del\s+popolo\s+italiano|corte\s+(?:suprema\s+)?di\s+cassazione|"
                             r"sezioni\s+unite|\bP\.\s?Q\.\s?M\b|ha\s+pronunciato\s+la\s+seguente")
-# The request treats the judgment as case law ...
 _INVOKED = re.compile(
     r"(?i)\binvoc\w*|\bprecedent[ei]\b(?!\s+(?:rispost|messagg|version|turn|chat|bozz|document|pagin|paragraf|"
     r"blocc|critic|richiest|modific|domand|punt))|giurisprudenz\w*|orientament\w*|ratio\s+decidendi|"
     r"distinguish\w*|principio\s+di\s+diritto|\b(?:nuovo|altro|diverso)\s+(?:processo|giudizio|procedimento)|"
     r"(?:processo|giudizio|procedimento)\s+(?:diverso|distinto)")
-# ... or as the decision this case challenges.
 _CHALLENGED = re.compile(r"(?i)\bimpugn\w*|\bappell\w*|\bgravame|\breclam\w*|ricorso\s+per\s+cassazione|"
                          r"avverso\s+(?:la|il|l['’])\s*(?:sentenza|ordinanza|provvedimento|decisione)")
-# A sentence that speaks of the precedent rather than of our case.
 ATTRIBUTED = re.compile(r"(?i)sentenz|pronunc|\bCort[ei]\b|Cassazion|Sezioni\s+Unite|precedent|"
                          r"quel(?:lo|la)?\s+(?:processo|giudizio|caso|procedimento)|ivi\b")
-# "Voglia ... annullare la sentenza", "si chiede l'annullamento della sentenza (Cass. ...)".
 _ASKS = re.compile(r"(?i)\bvoglia\b|\bchied\w*|\binsta\w*|\bdichiar\w*|\bdispor\w*|\bpronunc\w*|\bconclud\w*")
 _UNDOES = re.compile(r"(?i)\bannull\w*|\briform\w*|\brevoc\w*|\bcassa(?:re|zione\s+con\s+rinvio)\b|"
                      r"\bcaducazion\w*|\bdisapplic\w*|\brinvio\s+al\s+giudice")
-# "Le Sezioni Unite hanno annullato con rinvio la sentenza d'appello": what the precedent did, told as such.
 _NARRATED = re.compile(r"(?i)\bha(?:nno)?\s+(?:\w+\s+){0,2}(?:annullat|riformat|revocat|cassat|dispost|dichiarat|"
                        r"pronunciat|confermat|condannat|liquidat)\w*")
-# "La presente memoria impugna la sentenza (Cass. ...)"; "la sentenza impugnata" is what happened in that trial.
 _IMPUGNS = re.compile(r"(?i)(?<!\bnon\s)\bimpugn(?:a|ano|iamo|are|endo|erà|eremo)\b")
-# "La Corte ha erroneamente escluso": the guide distinguishes a precedent, it does not call it wrong.
 _FAULTS_COURT = re.compile(r"(?i)\berroneament\w*|\bha(?:nno)?\s+sbagliat\w*|\berror\w*\s+(?:della|delle|di)\s+"
                            r"(?:Corte|Cassazione|Sezioni|sentenza)|\b(?:errat|illegittim)\w*\s+(?:la\s+)?"
                            r"(?:sentenza|decisione|pronuncia)")
-# "condannare gli imputati al risarcimento di 500.000 euro, che in quel processo erano una confisca": a request.
 _CLAIMS = re.compile(r"(?i)\bcondann\w*|\bliquid\w*|\bprovvisional\w*|a\s+titolo\s+di\s+risarc\w*|"
                      r"risarcimento\s+(?:dei|del)\s+dann\w*")
 
@@ -83,7 +75,6 @@ def find(conversation: str, cards: list[dict[str, Any]], texts: dict[int, str]) 
             found[index] = named
     if found:
         return found
-    # A single attached decision and a conversation about case law: that one, cited as the lawyer wrote it.
     if len(decisions) == 1:
         return {decisions[0]: citations[0][0] if citations else "sentenza allegata"}
     return {}
@@ -134,7 +125,6 @@ def misuse(text: str, precedents: dict[int, str], precedent_text: str, own_text:
             return refusal(f"«{shown}» tratta {labels} come la decisione da impugnare, ma è un PRECEDENTE di "
                     f"un altro processo invocato dalla controparte: non si impugna. Scrivi che la difesa lo invocherà "
                     f"e che va distinto sui fatti, con la pagina del passo che conta.")
-        # The court is the subject: "la difesa sostiene erroneamente ..." is about the other side.
         if (found := _FAULTS_COURT.search(sentence)) and (ATTRIBUTED.search(sentence[:found.start()])
                                                        or ATTRIBUTED.match(found.group(0).split()[-1])):
             shown = _quoted(sentence)
@@ -145,7 +135,7 @@ def misuse(text: str, precedents: dict[int, str], precedent_text: str, own_text:
     alien = []
     for sentence in sentences(text):
         if ATTRIBUTED.search(sentence) and not (_CLAIMS.search(sentence) and not _NARRATED.search(sentence)):
-            continue  # "la Corte ha confermato la confisca di 800.000 €": the precedent's own figure, as such
+            continue
         for amount in sorted(amounts_in(sentence)):
             if has_amount(precedent_text, amount) and not has_amount(own_text, amount):
                 alien.append(show_amount(amount))

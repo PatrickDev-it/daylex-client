@@ -30,7 +30,6 @@ class Source:
     training: str = "not_qualified"
     redistribute: str = "conditional_on_attribution_and_licence"
     provider_quota: int | None = None
-    # Operational bounds, NOT a statement of the provider's allowed quota.
     min_interval_s: float = 1.0
     max_bytes: int = 150 * 1024 * 1024
     checked_on: str = "2026-11-04"

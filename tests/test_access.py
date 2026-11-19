@@ -26,12 +26,12 @@ def test_a_key_counts_from_issue_to_revocation_and_only_its_hash_is_kept(
         tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     path = tmp_path / "keys.tsv"
     keys = AccessKeys(str(path))
-    assert keys.holder("dlx_nothing") is None  # no file yet: no key
+    assert keys.holder("dlx_nothing") is None
     key = issue(path, "Studio Rossi", capsys)
     assert key.startswith(access.PREFIX) and key not in path.read_text(encoding="utf-8")
     assert keys.holder(key) == "Studio Rossi"
-    assert access.main([str(path), "add", "Studio Rossi"]) == 1  # one key per holder
-    assert access.main([str(path), "add", "a/b"]) == 1  # a slash would let two holders' sessions meet
+    assert access.main([str(path), "add", "Studio Rossi"]) == 1
+    assert access.main([str(path), "add", "a/b"]) == 1
     assert access.main([str(path), "revoke", "Studio Rossi"]) == 0
     assert keys.holder(key) is None
     renewed = issue(path, "Studio Rossi", capsys)
@@ -61,7 +61,7 @@ def test_each_holder_reaches_only_their_own_sessions(
     monkeypatch.setattr(api.app.state, "settings", Settings.from_env(env), raising=False)
     monkeypatch.setattr(api.app.state, "keys", AccessKeys(env["ACCESS_KEYS"]), raising=False)
     monkeypatch.setattr(api.app.state, "runs", sessions, raising=False)
-    http = TestClient(api.app)  # no lifespan: only the requests
+    http = TestClient(api.app)
 
     def call(key: str, method: str = "GET") -> Any:
         return http.request(method, "/v1/sessions/s1/attachments", headers={"Authorization": f"Bearer {key}"},
@@ -70,8 +70,8 @@ def test_each_holder_reaches_only_their_own_sessions(
 
     assert call(rossi, "POST").status_code == 200
     assert call(rossi).json() == [{"name": "atto.pdf"}]
-    assert call(bianchi).json() == []  # the same sessionId, another lawyer: not Rossi's case file
-    assert call(TOKEN).json() == []  # the host's token is unscoped, and Rossi's session is "Rossi/s1"
+    assert call(bianchi).json() == []
+    assert call(TOKEN).json() == []
     assert set(sessions.files) == {"Rossi/s1"}
     refused = call("dlx_" + "x" * 43)
     assert refused.status_code == 401 and "chiave di accesso" in refused.json()["detail"]

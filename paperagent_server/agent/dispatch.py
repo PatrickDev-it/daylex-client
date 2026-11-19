@@ -79,11 +79,8 @@ class Dispatcher:
         plan, state = run.plan, run.state
         completion.tool_calls = _without_copies(completion.tool_calls)
         parsed, fixes, merged = await self._parse_calls(run, completion)
-        # This step changed nothing: every call either repeated the block's current text or was a copy.
         idle = bool(parsed) and all(p.refusal is not None and p.refusal.kind in IDLE for p in parsed)
         state.idle = state.idle + 1 if idle else 0
-        # This step only answered the last one's final refusals with the same calls: REPEAT sees only the calls
-        # the app ran, and these never reach it (measured: 12 identical refused insert_block, rfc/001).
         final = {final_refusal(p) for p in parsed}
         looped = bool(parsed) and None not in final and final <= state.refused_last
         state.looped = state.looped + 1 if looped else 0
@@ -94,11 +91,9 @@ class Dispatcher:
                 content = json.dumps({"ok": True, "summary": MERGED}, ensure_ascii=False)
             elif p.refusal is not None:
                 if p.args is not None:
-                    # The reason travels too: the app shows the label only, the evals record why a draft went back.
                     yield protocol.status(Step.DRAFT_REJECTED, "Rivedo la bozza", p.refusal.message)
                 content = json.dumps({"ok": False, "summary": p.refusal.message}, ensure_ascii=False)
             elif p.name in SERVER_TOOLS:
-                # Answered here: the app never sees the legal library.
                 run.metrics.tools[p.name] += 1
                 yield (protocol.status(Step.CONSULT_ATTACHMENTS, "Consulto gli allegati") if p.name in ATTACHMENT_TOOLS
                        else protocol.status(Step.CONSULT_SOURCES, "Consulto le fonti"))
@@ -106,7 +101,7 @@ class Dispatcher:
                 content = compact_tool_result(result, state.consult_budget(self.settings.tool_result_budget_chars))
                 state.consulted_chars += len(content)
                 if p.name in {"copertura_fascicolo", "riesamina_allegato"}:
-                    pass  # Operational metadata is never evidence for case facts or legal authority.
+                    pass
                 elif p.name == "cerca_web":
                     state.consulted.append(Evidence.of(Origin.WEB_REFERENCE, content, scope=plan.session_id))
                 elif (result.get("ok") and not str(result.get("summary", "")).startswith(
@@ -119,8 +114,6 @@ class Dispatcher:
                 else:
                     state.consulted.append(Evidence.of(Origin.UNKNOWN, content, scope=plan.session_id))
             elif p.fill is not None:
-                # A series (rfc/047): its pages reach the app one at a time, each recorded as the call it is; the
-                # model reads the numbers.
                 run.metrics.tools[p.name] += 1
                 done, failed = 0, None
                 for name, args in p.fill.calls:
@@ -166,7 +159,6 @@ class Dispatcher:
             call_id = call.id or f"call_{uuid.uuid4().hex[:10]}"
             args, refused = parse_arguments(call.name, call.arguments)
             if args is not None and call.name in SERIES_TOOLS:
-                # Not fixed, not merged: its arguments name a page and a table, and the pages it stands for are gated.
                 series = await self._series(run, call_id, call.name, args, parsed, len(completion.tool_calls) == 1)
                 if series.refusal is not None:
                     state.refused[series.refusal.kind] += 1
@@ -174,17 +166,12 @@ class Dispatcher:
                 continue
             cut, beyond = None, []
             if refused is not None and refused.kind == Kind.ARGUMENTS and completion.finish_reason == "length":
-                # Cut at the output limit: the same call again hits the same wall, page by page it fits.
                 state.split = True
                 refused = Refusal(Kind.ARGUMENTS, CUT_CALL)
                 if (kept := whole_pages(call.name, call.arguments)) is not None:
-                    # The pages written whole are kept, the work goes on from the one cut (rfc/046 C4): writing
-                    # them again cost the run the minutes of a whole call.
                     (args, cut), refused = kept, None
                     state.salvaged += cut
             if args is not None:
-                # Fixed here rather than sent back: a made-up date or an unsorted chronology costs a rewrite.
-                # In a thread: a date the passages do not hold is looked up in the whole case file.
                 args, notes, evidence_args = await asyncio.to_thread(_fixed, plan, state, call.name, args)
                 if notes:
                     fixes[call_id] = notes
@@ -193,7 +180,6 @@ class Dispatcher:
                     args, note = shifted
                     fixes.setdefault(call_id, []).append(note)
                 if cut is not None:
-                    # A note of this call: the history then holds the pages kept, as valid JSON.
                     fixes.setdefault(call_id, []).append(cut_kept(cut))
                 pages = await self._new_document_pages(plan, call.name, args, parsed)
                 gate_call = GateCall(plan, state, call.name, args, parsed, self.library, self.store,
@@ -201,21 +187,16 @@ class Dispatcher:
                                      evidence_args=evidence_args, edit_scope=self.settings.edit_scope)
                 refused = await first_refusal(gate_call)
                 if refused is None and state.spent[BEYOND_REQUEST]:
-                    # Refused once for the blocks it changed beyond the request and sent again: the model insists,
-                    # the call goes through and the lawyer sees which blocks (rfc/046 D2).
                     beyond = await asyncio.to_thread(beyond_request, gate_call)
                 if pages is not None and refused is None:
-                    # Through the same gates as any page: merged, it would reach the app with no check of its own.
                     _join(pages, args)
                     merged.add(call_id)
                     parsed.append(Parsed(call_id, call.name, args, None))
                     continue
             if refused is not None:
-                # Every refusal by its kind, in the run log: a run that ends at the step limit says why.
                 state.refused[refused.kind] += 1
             parsed.append(Parsed(call_id, call.name, args, refused, beyond))
             if refused is None and call.name not in SERVER_TOOLS:
-                # Registered before any call is announced, so a fast result is never lost.
                 run.session.pending[call_id] = loop.create_future()
         return parsed, fixes, merged
 
@@ -258,7 +239,7 @@ class Dispatcher:
             as_of = temporal.requested_date(plan.request, explicit) or temporal.requested_date(plan.conversation)
             return await asyncio.to_thread(router.search, self.library, str(args.get("query", "")),
                                            str(args.get("fonte", "tutte")), as_of or "")
-        except Exception:  # noqa: BLE001 - a broken library or case file must never end the run
+        except Exception:  # noqa: BLE001
             return {"ok": False, "summary": "La consultazione non risponde: non citare ciò che non hai già."}
 
     async def _waited(self, session: Session, call_id: str, result: dict[str, Any]) -> AsyncIterator[dict[str, Any]]:
@@ -349,8 +330,6 @@ def _assistant_message(completion: Completion, parsed: list[Parsed], fixes: dict
         "role": "assistant",
         "content": completion.text,
         "tool_calls": [
-            # Arguments that do not parse (a call cut at the output limit) go back as {}: llama-server parses
-            # the history too, and would refuse every later step of the run. The refusal says what was wrong.
             {"id": p.call_id, "type": "function", "function": {"name": p.name, "arguments": (
                 "{}" if p.args is None else
                 json.dumps(p.args, ensure_ascii=False) if p.call_id in fixes else call.arguments)}}
@@ -373,7 +352,6 @@ def _fixed(plan: Plan, state: RunState, name: str, args: dict[str, Any]
            ) -> tuple[dict[str, Any], list[str], dict[str, Any]]:
     """The call with what the server corrects itself, and a note of each correction for the model."""
     read, case_file = read_in_sources(plan, state), state.case_file
-    # Literal there: a date of the law the model read ("D.Lgs. 9 ottobre 2002, n. 231") is no made-up date.
     args, notes = fix_call(plan.prompt, plan.document, name, args, plan.today, read.all_text, case_file)
     if name in WRITES_TEXT and state.unfounded:
         args, written = resent_unfounded(plan.prompt, plan.document, name, args, plan.today, plan.case_facts, read,
@@ -390,12 +368,8 @@ def _fixed(plan: Plan, state: RunState, name: str, args: dict[str, Any]
         args, cases = _fix_case_law(args, f"{plan.known}\n{text_of(plan.document)}")
         if cases:
             notes.append(f"giurisprudenza non verificabile ({'; '.join(cases)}) sostituita con {UNVERIFIED}")
-    # Immutable-by-construction snapshot: walk_text returns new containers. Keep the page until verification.
     evidence_args = walk_text(args, lambda v: resolve_keys(v, plan.doc_names) if isinstance(v, str) else v)
     if name in WRITES_TEXT and plan.doc_names:
-        # Filed documents cite productions, not file names: "[perizia.pdf, p. 3]" -> "(doc. 4)";
-        # the client's own notes are not produced at all.
-        # Never the text a replace_text looks for: that is the document's, "(doc. 1)" included.
         produce = (lambda v: as_productions(resolve_keys(v, plan.doc_names), plan.doc_names,
                                             plan.internal, plan.aliases, plan.precedents)
                    if isinstance(v, str) else v)

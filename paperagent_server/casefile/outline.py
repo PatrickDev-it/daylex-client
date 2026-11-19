@@ -17,17 +17,14 @@ from typing import Any, NamedTuple
 from ..kit.rules import COURT_SPEAKS
 from ..kit.textmatch import collapse, sentence_spans, sentences, stems
 
-# The parts of an Italian judgment, as a line of their own.
 _FACT = r"fatto|in\s+fatto|ritenuto\s+in\s+fatto|svolgimento\s+del\s+processo|fatti\s+di\s+causa|premesso\s+in\s+fatto"
 _LAW = (r"diritto|in\s+diritto|considerato\s+in\s+diritto|motivi\s+della\s+decisione|ragioni\s+della\s+decisione|"
         r"(?-i:OSSERVA)")
 _ORDER = r"p\.\s?q\.\s?m\.?|per\s+questi\s+motivi"
 _PART = re.compile(rf"(?im)^[ \t]*(?:(?P<fact>{_FACT})|(?P<law>{_LAW})|(?P<order>{_ORDER}))[ \t]*[.:]?[ \t]*$")
-# "6. Il ricorso del Procuratore Generale." - a numbered title on a short line of its own, capitalised.
 _HEADING = re.compile(r"(?m)^[ \t]*(\d{1,3})\.[ \t]+([A-ZÀ-Ý][^\n]{2,75}?)[ \t]*$")
 _NOT_TITLE = re.compile(r"(?i)\bnat[oa]\s+a\b|,\s*$|\b(?:che|e|di|del|della|per|con|il|la|le|un|una)$")
 
-# Whose voice a title of the "Fatto" announces.
 _PARTY = re.compile(r"(?i)ricors|motiv|impugnaz|censur|doglian|appell(?:o|i)\s+(?:del|della|di|dell)|difes|memori|"
                     r"conclusion|controricors|requisitori|parte\s+civile|procurator")
 _MERITS = re.compile(r"(?i)sentenz|pronunzi|pronunci|decisione\s+(?:di|del|della)|giudizio\s+di|primo\s+grado|"
@@ -39,11 +36,11 @@ FACT, LAW, ORDER, HEAD = "fatto", "diritto", "dispositivo", "intestazione"
 
 @dataclass
 class Section:
-    start: int  # page where it begins
-    offset: int  # character offset on that page
-    part: str  # FACT / LAW / ORDER / HEAD
-    title: str  # "6. Il ricorso del Procuratore Generale" or "" for the part itself
-    voice: str  # who speaks: "la Corte", "parte: Il ricorso del Procuratore Generale", ...
+    start: int
+    offset: int
+    part: str
+    title: str
+    voice: str
 
 
 def _voice(part: str, title: str) -> str:
@@ -71,7 +68,6 @@ def sections(pages: list[tuple[int, str]]) -> list[Section]:
     for page, text in pages:
         marks: list[tuple[int, str, str]] = []
         for m in _PART.finditer(text):
-            # "considerato" / "osserva" alone are a part only once the "Fatto" has been seen.
             if m.group("law") and m.group("law").lower().strip() in ("osserva", "considerato") \
                     and part != FACT:
                 continue
@@ -157,7 +153,7 @@ def map_note(label_: str, secs: list[Section], pages: list[tuple[int, str]], pro
         return f"{s.title}{who} ({where})"
 
     ranked = sorted(range(len(spans)), key=lambda i: (
-        bool(spans[i][0].title),  # the parts first
+        bool(spans[i][0].title),
         -sum(w in spans[i][0].title.lower() for w in words), i))
     kept: set[int] = set()
     used = 0
@@ -174,18 +170,10 @@ def map_note(label_: str, secs: list[Section], pages: list[tuple[int, str]], pro
     return head + "\n" + "\n".join(f"- {x}" for x in lines) + tail
 
 
-# -- who a sentence reports -----------------------------------------------------------------------------------
-# In its "Diritto" the Court also retells what the judges below held and what the parties argue: on p. 64 of
-# Cass. SU 38343/2014 «La Corte torinese ipotizza il tempo di un anno ... in via puramente astratta» is the Sezioni
-# Unite telling (and rejecting) the merit court's estimate; the matrix wrote «La Corte ipotizza un anno» and the
-# memo gave the year to the Sezioni Unite. A page's section says the Court speaks; the subject of the sentence says
-# whose reasoning it is. So it is read on the sentence: the same page carries both.
-
 MERITS_VOICE, PARTY_VOICE = "giudice di merito", "parte"
 
 _A = r"['’]\s?"
 _ART = rf"(?:il|lo|la|i|gli|le|l{_A}|del|dello|della|dei|degli|delle|dell{_A}|al|alla|ai|agli|dal|dalla|dai)\s+"
-# The seats of the courts below as a judgment names them ("la Corte torinese", "la Corte partenopea").
 _SEATS = (r"torinese|milanese|ambrosiana|meneghina|genovese|veneziana|lagunare|triestina|bolognese|felsinea|"
           r"fiorentina|anconetana|perugina|romana|capitolina|aquilana|napoletana|partenopea|salernitana|barese|"
           r"leccese|potentina|catanzarese|reggina|messinese|peloritana|palermitana|catanese|etnea|nissena|"
@@ -198,41 +186,36 @@ _MERITS_NOUN = (
     rf"territorial[ei]|distrettual[ei]|dell{_A}esecuzione)|prim[oi]\s+giudic[ei]"
     rf"|tribunale(?:\s+(?:di|del|della)\s+[A-ZÀ-Ý][a-zà-ù]+)?|(?:sentenza|pronunzia|pronuncia|decisione|ordinanza)\s+"
     rf"(?:impugnata|gravata|d{_A}appello|di\s+appello|di\s+primo\s+grado|di\s+merito)"
-    # In the reasons, "la pronunzia" with a verb of reasoning is the decision under review ("La pronunzia dà atto
-    # che ..."); "la sentenza n. 123 di questa Corte" has no verb right after it.
     rf"|(?:sentenza|pronunzia|pronuncia)(?=,?\s+(?:\w+\s+){{0,2}}?(?:enuncia|d[àa]\s+atto|afferm|riti[ee]n|consider|"
     rf"rammenta|spiega|osserv|evidenzi|argoment|esclud|ravvis|individu|condivid|confut|sottoline|ricostru|attribui)\w*)"
     rf"|c\.\s?t\.\s?[rp]\.|ctr\b|ctp\b|commissione\s+tributaria\s+(?:regionale|provinciale)|g\.\s?u\.\s?p\.|g\.\s?i\.\s?p\.")
 _PARTY_NOUN = (rf"ricorrent[ei]|controricorrent[ei]|difes[ae](?:\s+(?:di|del|della|dell{_A})\s*\S+)?|procuratore\s+generale|"
                rf"p\.\s?g\.|pubblico\s+ministero|p\.\s?m\.|parti?\s+civil[ei]|imputat[oaie]|responsabile\s+civile|"
                rf"appellant[ei]|resistent[ei]|contribuente|agenzia\s+delle\s+entrate")
-# What a party does with words: a sentence whose subject is a party but not one of these ("il ricorrente era
-# tagliato fuori") states a fact about the party, not the party's thesis.
 _PARTY_VERB = (r"\b(?:lament|deduc|dedott|censur|sosten|sostien|assum|assunt|contest|eccep|denunc|prospett|osserv|"
                r"rilev|afferm|chied|chiest|invoc|richiam|evidenzi|argoment|ritien|ritenut|dol|propon|propost|impugn|"
                r"insist|critic|obiett|segnal)\w*")
 _LEAD = r"^\W*(?:(?:inoltre|peraltro|infatti|invece|poi|ancora|anche|tuttavia|quindi|dunque|pertanto|ebbene|ora|e|ma|né)\s+)?"
-_PHRASE = r"(?:[^,;:]{0,100},\s*)?"  # "Forse consapevole della labilità dell'argomentazione, la Corte territoriale ..."
+_PHRASE = r"(?:[^,;:]{0,100},\s*)?"
 _GROUND = r"(?:con\s+(?:il|un|l['’]\s?)\s*(?:\w+\s+)?(?:motivo|mezzo|ricorso)\b[^,;:]{0,60}?,?\s*)"
 _ACCORDING = r"(?:secondo|ad\s+avviso|a\s+(?:giudizio|parere|dire)|nella\s+prospettiva|per)\s+"
 _MERITS_SUBJECT = re.compile(rf"(?i){_LEAD}{_PHRASE}(?:{_ACCORDING})?{_ART}(?P<who>{_MERITS_NOUN})")
 _PARTY_SUBJECT = re.compile(rf"(?i){_LEAD}{_PHRASE}(?:{_GROUND})?(?:(?P<by>{_ACCORDING}))?{_ART}(?P<who>{_PARTY_NOUN})")
 _IMPERSONAL = re.compile(rf"(?i){_LEAD}{_PHRASE}(?:{_GROUND})?si\s+(?:lament|deduc|censur|sostien|assum|contest|eccepisc|"
                          r"denunci|prospett|duol|invoc|critic)\w*|(?i:^\W*con\s+(?:il|un)\s+(?:\w+\s+)?motivo\b)")
-# The Court judging the act it reports, in the same clause: "il giudice di merito ha correttamente valutato".
 _JUDGED = re.compile(r"(?i)\b(?:ha|hanno|aveva|avevano|avrebbe|avrebbero)\s+\w+mente\b|"
                      r"\b(?:è|sono|risulta|appare)\s+(?:\w+\s+)?(?:viziat|erronea|errat|corrett|immun|censurabil|"
                      r"incensurabil|illogic|contraddittori|carent|lacunos|adeguat|congru|vulnerabil|apodittic)\w*|"
                      r"\bva\s+(?:annullat|cassat|confermat|censurat|riformat)\w*|\bmerit[ao]\b|\bnon\s+regge\b|"
                      r"\bresist\w*\s+alle?\s+censur|\bsi\s+(?:sottrae|è\s+sottratt\w*)\b|"
-                     r"\bdovr(?:à|a|anno)\b")  # "il giudice di merito dovrà rimodulare": the Court's order
+                     r"\bdovr(?:à|a|anno)\b")
 
 
 @dataclass(frozen=True)
 class Speaker:
-    kind: str  # MERITS_VOICE / PARTY_VOICE
-    who: str  # as the sentence names it: "la Corte torinese", "il ricorrente"
-    judged: bool = False  # the Court judges that act in the same clause ("ha correttamente valutato")
+    kind: str
+    who: str
+    judged: bool = False
 
 
 def speaker(sentence: str) -> Speaker | None:
@@ -249,8 +232,6 @@ def speaker(sentence: str) -> Speaker | None:
     return None
 
 
-# A clause that opens with its own subject ("il nesso, invece, non è provato") is not the clause before it
-# continued; one that opens with "senza", "ma", a gerund... is ("La Corte torinese ipotizza ...; senza considerare").
 _OWN_SUBJECT = re.compile(rf"(?i)^\W*(?:(?:inoltre|peraltro|infatti|invece|poi|ancora|anche|tuttavia|quindi|dunque|"
                           rf"pertanto|ebbene|ora|e|ma|né)[\s,]+)?(?:il|lo|la|i|gli|le|l{_A}|questa|questo|queste|"
                           r"questi|tale|tali|nessun\w*|ciò|esso|essa)\s?\w")
@@ -270,14 +251,14 @@ def speaker_of(sentence: str, part: str) -> Speaker | None:
     return None
 
 
-ANCHORED = 0.5  # of a text's words a sentence must carry to be the sentence the text takes up
+ANCHORED = 0.5
 
 
 class Anchor(NamedTuple):
-    sentence: str  # the decision's sentence the text takes up, one line
-    share: float  # of the text's words it carries
+    sentence: str
+    share: float
     page: int
-    offset: int  # where the sentence starts on its page
+    offset: int
 
 
 def anchor(text: str, pages: dict[int, str], page: int, around: tuple[int, ...] = (0, -1, 1)) -> Anchor:
@@ -289,7 +270,7 @@ def anchor(text: str, pages: dict[int, str], page: int, around: tuple[int, ...] 
     if not words:
         return best
     for p in (page + d for d in around):
-        flat = pages.get(p, "").replace("\n", " ")  # same offsets, sentences across the lines
+        flat = pages.get(p, "").replace("\n", " ")
         begins = 0
         for start, end in sentence_spans(flat):
             if start and not flat[:start].rstrip().endswith((";", ":")):
@@ -319,7 +300,7 @@ def _subject(m: re.Match[str]) -> str:
 def reported(text: str, most: int = 3) -> list[Speaker]:
     """The others whose acts or theses the text retells, once each, in order."""
     out: dict[str, Speaker] = {}
-    for s in sentences(collapse(text)):  # a PDF page breaks its sentences at every line
+    for s in sentences(collapse(text)):
         if (who := speaker(s)) and who.who.lower() not in out:
             out[who.who.lower()] = who
     return list(out.values())[:most]

@@ -32,7 +32,6 @@ def stage(jobs: Jobs, ids: set[str], base: Path, base_raw: Path) -> Path:
         raise ValueError("release has unfinished jobs")
     baseline = verify(base, base_raw)
     base_sha = digest(base)
-    # The first imported snapshot is also a selectable generation, so the first release can roll back.
     imported = jobs.root / "generations" / (baseline["release_id"] or base_sha)
     if not (imported / "legal.sqlite").exists():
         imported_raw = imported / "raw"
@@ -62,7 +61,6 @@ def stage(jobs: Jobs, ids: set[str], base: Path, base_raw: Path) -> Path:
         destination = raw / name
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(base_raw / name, destination)
-    # Import verified previous raw bytes, without inventing acquisition timestamps or endpoint receipts.
     for name, source in RAW_SOURCES.items():
         shutil.copyfile(base_raw / name, raw / name)
         resources.setdefault(name, {"source": source, "sha256": digest(raw / name), "role": "legacy_snapshot",
@@ -82,7 +80,7 @@ def stage(jobs: Jobs, ids: set[str], base: Path, base_raw: Path) -> Path:
         extensions.update({a["key"]: (a, articles) for a, articles in result["acts"]})
         history.extend(result.get("versions", []))
     for item in checkpoints:
-        cached = jobs.get(item["job"], item["name"])  # verifies the immutable object's hash
+        cached = jobs.get(item["job"], item["name"])
         name = f"responses/{item['job']}-{item['name']}.bin"
         atomic_write(raw / name, cached[0])
         resources[name] = {**cached[1], "sha256": item["sha256"], "job": item["job"],
@@ -144,7 +142,6 @@ def publish(jobs: Jobs, candidate: Path, target: Path) -> dict:
             atomic_write(backup, target.read_bytes())
         if digest(backup) != previous:
             raise ValueError("publication backup differs")
-    # Unique same-directory staging also works when data and the job store are different filesystems.
     temp = target.with_name(target.name + "." + uuid.uuid4().hex + ".tmp")
     try:
         shutil.copyfile(candidate, temp)

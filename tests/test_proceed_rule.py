@@ -22,7 +22,7 @@ def test_a_bare_order_to_go_ahead_on_a_discussed_line_is_written_work() -> None:
     for request in ("ok procedi con quello che ti ho detto", "ok procedi", "vai, scrivilo", "fallo come ti ho detto",
                     "perfetto, procedi su quella linea", "va bene, mettilo per iscritto"):
         assert proceeds(request, LINE), request
-    assert proceeds("ok procedi", OFFER)  # the reply offered the draft
+    assert proceeds("ok procedi", OFFER)
 
 
 def test_an_order_that_stays_in_the_chat_or_points_nowhere_is_not() -> None:
@@ -49,5 +49,5 @@ def test_the_go_ahead_answered_with_a_question_is_sent_to_the_document() -> None
     asked = "Se intendi che proceda a redigere un documento, dimmi quale atto vuoi e per quale fase."
     notes = _hook("ok procedi con quello che ti ho detto", LINE, asked)
     assert len(notes) == 1 and notes[0].note == GO_AHEAD_NOTE != IN_WRITING_NOTE
-    assert _hook("ok procedi con quello che ti ho detto", NO_LINE, asked) == []  # no line: the model decides
+    assert _hook("ok procedi con quello che ti ho detto", NO_LINE, asked) == []
     assert _hook("procedi?", LINE, asked) == []

@@ -35,8 +35,6 @@ VERIFY_MAX_TOKENS = 1600
 _BLOCK_CHARS = 1200
 _DOCUMENT_CHARS = 16_000
 
-# -- the document as the run left it ----------------------------------------------------------------------------
-
 
 def apply(document: dict[str, Any] | None, calls: list[Call]) -> dict[str, Any] | None:
     """The request's document with this run's applied calls replayed, as the app applied them: by the app's own
@@ -72,8 +70,6 @@ def _where(quote: str, blocks: list[tuple[int, int, str]]) -> list[tuple[int, in
     return [(p, b) for p, b, text in blocks if quote_found(quote, text)]
 
 
-# -- is this a critique? ------------------------------------------------------------------------------------------
-
 _FAULTS = re.compile(
     r"(?i)\berror[ei]\b|\berrat[oaie]\b|\bsbagliat\w*|\binvertit\w*|\binventat\w*|\bfals[oaie]\b|contraddi\w*|"
     r"incompatibil\w*|non\s+corrispond\w*|\bripet\w*\s+(?:\w+\s+)?(?:\d+|due|tre|quattro|più)\s+volte|"
@@ -82,7 +78,6 @@ _FAULTS = re.compile(
     r"resta(?:no)?\s+(?:ancora|invariat\w*)|va(?:nno)?\s+(?:corrett|rivist|riscritt|tolt|eliminat)\w*|"
     r"da\s+correggere|\bcritic\w*|\bcontestazion\w*|non\s+recepit\w*|\bimprecis\w*|\bfuorviant\w*|"
     r"non\s+(?:è|e'|sono)\s+(?:corrett|vero|ver[ie]\b)")
-# "Finisci il lavoro e correggi gli errori elencati": the critique is the lawyer's previous message.
 _REFERS = re.compile(r"(?i)\b(?:errori|punti|critiche|osservazioni|correzioni)\s+(?:sopra\s+)?(?:elencat|indicat|"
                      r"segnalat|precedent|di\s+prima)\w*|correggi\w*\s+(?:tutti\s+)?(?:gli|questi|quegli)\s+errori|"
                      r"come\s+(?:ti\s+)?(?:ho\s+)?(?:detto|scritto|segnalato|indicato)")
@@ -103,8 +98,6 @@ def critique_of(prompt: str, earlier: list[str]) -> str:
             return f"{previous}\n\n{prompt}"
     return ""
 
-
-# -- the checklist ------------------------------------------------------------------------------------------------
 
 CHECKLIST_SYSTEM = """Sei un avvocato revisore. L'avvocato ha criticato un documento redatto dallo studio. \
 Scomponi la critica in punti distinti e verificabili sul documento (al massimo 8), nell'ordine della critica.
@@ -179,8 +172,6 @@ def checklist_note(points: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
-# -- the verification ---------------------------------------------------------------------------------------------
-
 VERIFY_SYSTEM = """Sei un avvocato revisore. Per ogni punto della critica decidi se il DOCUMENTO FINALE lo ha \
 davvero corretto.
 
@@ -239,20 +230,13 @@ def judge(points: list[dict[str, Any]], data: dict[str, Any], final: dict[str, A
         shown = bool(evidence) and any(quote_found(evidence, text) for _, _, text in blocks)
         if point.get("left"):
             status = "open"
-        elif status == "fixed" and not shown:
+        elif not shown and (status == "fixed" or status in ("open", "partial") and (evidence or point["quotes"])):
             status = "unknown"
-        elif status in ("open", "partial") and evidence and not shown:
-            status = "unknown"  # the "error that remains" is not in the document
-        elif status in ("open", "partial") and not shown and point["quotes"]:
-            status = "unknown"  # the wrong sentences are gone and the reading names nothing that remains
         point["status"] = status
         point["evidence"] = evidence if shown else ""
     return points
 
 
-# A word of four letters or more, not a function word nor cut by an apostrophe ("dell'"), or a number of three
-# digits or more ("12.400" read as 12400), that the request shares with one block of the document alone: it names
-# that block (rfc/046 D2).
 _NAMING = re.compile(r"\d{1,3}(?:\.\d{3})+|\d{3,}|[^\W\d_]{4,}(?!['’])")
 
 
@@ -268,7 +252,7 @@ def beyond_request(request: str, document: dict[str, Any] | None, calls: list[Ca
     are compared, never phrases. Empty when the request names no block, or the run changes none it names."""
     if name not in EDITS_OPEN:
         return []
-    original = located(apply(document, []))  # as the app holds it: a table's caption comes after its rows
+    original = located(apply(document, []))
     held = [_naming(text) for _, _, text in original]
     seen = Counter(token for tokens in held for token in tokens)
     asked = {token for token in _naming(request) if seen[token] == 1}
@@ -295,7 +279,7 @@ def duplicate_block(document: dict[str, Any] | None, calls: list[Call], name: st
         return None
     content = args.get("content")
     if isinstance(content, dict) and content.get("type") not in (None, "paragraph", "quote", "callout"):
-        return None  # tables and lists repeat their labels by design
+        return None
     text = fold(text_of(content))
     words = text.split()
     if len(words) < 20:
@@ -325,7 +309,6 @@ def _shingles(words: list[str]) -> set[tuple[str, ...]]:
     return {tuple(words[i:i + 3]) for i in range(len(words) - 2)}
 
 
-# "Riscrivi da capo", "rifai la memoria": the request asks for a new document.
 _REWRITE = re.compile(r"(?i)\briscriv\w*\s+(?:\w+\s+){0,3}(?:da\s+capo|da\s+zero|interamente|tutt[oa])|"
                       r"\brifa(?:i|re|ccia)\b|\bda\s+zero\b|\bnuovo\s+documento\b|\bricomincia\w*")
 
@@ -391,9 +374,6 @@ def report(points: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
-# -- the reply against the calls ----------------------------------------------------------------------------------
-
-# "Ho corretto il blocco 2", "è stato aggiornato": not "è stato redatto correttamente".
 _CLAIMS_EDIT = re.compile(r"(?i)\b(?:ho|abbiamo|è\s+stat[oa]|sono\s+stat[ie])\s+(?:\w+\s+){0,2}?"
                           r"(?:modificat|aggiornat|corrett|inserit|aggiunt|eliminat|rimoss|sostituit|riscritt|"
                           r"integrat|completat|rivist)[oaie]\b")
@@ -406,7 +386,6 @@ _PLACE = re.compile(r"(?i)\bblocc\w*\s+(\d+)\s*(?:·|,|della|di|in|a)?\s*(?:pag(
                     r"\bparagraf\w*\s+(\d+)\s+(?:della|di)\s+pag(?:ina|\.)\s*(\d+)")
 
 
-# "Procediamo ad aggiungere le pagine successive" - and the run ends there.
 _PROMISES = re.compile(r"(?i)\b(?:procedo|procediamo|passo|passiamo)\s+(?:ora\s+)?(?:ad?|con)\s+(?:l['’]\s*)?"
                        r"(?:aggiun|scriv|complet|inser|redig|svilupp|stesura|aggiorn)\w*|"
                        r"\b(?:aggiunger|scriver|completer|inserir|redigerò|svilupper)[òo]\b|"
@@ -459,7 +438,6 @@ def claims_note(reply: str, calls: list[Call], has_document: bool, written: str 
     return claims_problems_note(claim_problems(reply, calls, has_document, written))
 
 
-# Past this length a chat reply with that many long sentences the document does not hold is a memo.
 MEMO_CHARS, MEMO_SENTENCES = 1200, 3
 
 
@@ -476,7 +454,6 @@ def claim_problems(reply: str, calls: list[Call], has_document: bool, written: s
         return {}
     writes = edits(calls)
     problems: dict[str, str] = {}
-    # A repair moves into the document only what the lawyer has not read yet (`unread`, rfc/040).
     if writes and memo_in_chat(reply if unread is None else unread, written):
         problems["memo_in_chat"] = ("hai scritto nella risposta parti dell'elaborato che nel documento non ci sono: "
                                     "mettile nel documento con gli strumenti (add_page o update_block) e in chat lascia "

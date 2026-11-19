@@ -49,7 +49,6 @@ def test_admin_separation_device_binding_revocation_and_no_cache(client):
     assert client.get("/v1/tools", headers=headers()).status_code == 401
 
 
-# The console's pages are the admin-tools build, linked in as admin_dist by the rollout: present on the host only.
 @pytest.mark.skipif(not (operations_api.STATIC / "login.html").is_file(),
                     reason="no admin_dist here: the admin console's build is linked in on the host")
 def test_admin_console_serves_its_login_page_unframeable(client):

@@ -24,18 +24,16 @@ from .critique import located, numbered
 
 MAX_CLAIMS = 10
 SUPPORT_MAX_TOKENS = 2600
-SOURCE_CHARS = 16_000  # of the decision's pages in the check
-DOCUMENT_CHARS = 9000  # of the document, for the contradictions
-SHOWN_CHARS = 220  # of a sentence or a passage, in the report to the lawyer
-CURRENT_CHARS = 500  # of a block, in the retry note: what the writer rewrites from
-LOOSE_CHARS = 200  # of a sentence whose figure lacks its nature, in the retry note
+SOURCE_CHARS = 16_000
+DOCUMENT_CHARS = 9000
+SHOWN_CHARS = 220
+CURRENT_CHARS = 500
+LOOSE_CHARS = 200
 
-# "La Corte afferma / esclude / ha ritenuto": the sentence says the decision says it.
 _ASSERTS = re.compile(r"(?i)\b(?:afferm|ritien|ritenut|riten|esclud|esclus|stabil|affer|dichiar|rilev|osserv|"
                       r"precis|chiar|sottoline|evidenzi|ha\s+(?:deciso|escluso|affermato|ritenuto|stabilito|"
                       r"riconosciuto|accertato|chiarito))\w*")
 _PAGE = re.compile(r"(?i)(?:\bp(?:ag|p)?\.|\bpagin[ae]\b)\s*(\d{1,4})\b")
-# The Court as the one who says it, and the others a sentence may rightly say it of.
 _COURT = re.compile(r"(?i)\b(?:la\s+(?:suprema\s+)?corte(?!\s+d)|la\s+cassazione|le\s+sezioni\s+unite|"
                     r"i\s+giudici\s+di\s+legittimit[àa]|il\s+collegio)\b")
 _OTHERS = re.compile(r"(?i)ricorrent|procurator|\bp\.\s?g\.|difes|motiv[oi]\s+di\s+ricorso|\bmotivo\b|"
@@ -43,7 +41,6 @@ _OTHERS = re.compile(r"(?i)ricorrent|procurator|\bp\.\s?g\.|difes|motiv[oi]\s+di
                      r"imputat|parte\s+civile|sostenev|\bdeduce|\blamenta|"
                      r"(?:riport|riferisc|riassum|ricostruisc|richiam)\w*\s+(?:che\b|(?:il|i|la|le|l')\s*"
                      r"(?:motiv|tesi|censur|doglian|argoment|ricors|sentenz|decision))")
-# "Nel nostro caso, invece, ...": a sentence on our case, set against the precedent - the distinguishing.
 _OUR_CASE = re.compile(r"(?i)\bnel\s+(?:nostro|presente)\b|\bnel\s+caso\s+(?:nostro|specifico|concreto|di\s+specie|"
                        r"in\s+esame|attuale|presente)|\bin\s+questo\s+caso|\btuttavia\b|\ba\s+differenza\b|"
                        r"\binvece\b|\bnostr[oaie]\b|\bdobbiamo\b|\boccorre\s+provare")
@@ -104,7 +101,6 @@ def claims(document: dict[str, Any] | None, labels: list[str], written: str | No
                 continue
             out.append({"page": page, "block": block, "sentence": sentence,
                         "cites": [int(n) for n in _PAGE.findall(sentence)]})
-    # Past the limit, the sentences that say what the Court says come first, in the document's order.
     ranked = sorted(range(len(out)), key=lambda i: (not _ASSERTS.search(out[i]["sentence"]), i))[:MAX_CLAIMS]
     return [out[i] for i in sorted(ranked)]
 
@@ -199,9 +195,6 @@ def misattributed(claim: dict[str, Any], secs: list[outline.Section] | None, pag
     return ""
 
 
-# The verse of a sentence: "esclude", "manca", "non" against "ha causato". A passage found for a sentence that
-# says the opposite is not its confirmation (run A: "la Corte erroneamente ritenuto che l'omissione non fosse
-# isolata", the opposite of the Court).
 _NEGATION = re.compile(r"(?i)\b(?:non|né|mai|nessun\w*|niente|nulla|manca\w*|esclu(?:de|dono|so|sa|si|se|sione|dere)|"
                        r"senza|neg(?:a|ano|ato|ata|ati|are|azione)|assen(?:za|te|ti)|insussist\w*|inesist\w*)\b")
 
@@ -232,7 +225,6 @@ def judge(found: list[dict[str, Any]], data: dict[str, Any], decision: dict[int,
         claim.update(verdict=verdict, passage=passage if shown else "",
                      source_page=page_of(passage, decision, v.get("pagina")) if shown else 0,
                      rewrite=_squash(v.get("riscrittura", "")))
-        # Who speaks on the cited page needs no model: the judgment's own headings say it.
         if voice := misattributed(claim, secs, decision):
             claim.update(verdict="voce_errata", voice=voice)
     blocks = _blocks(document)
@@ -318,7 +310,6 @@ def _keywords(nature: str) -> list[str]:
 
 _NUMBER_WORDS = (r"\w*(?:uno|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|undici|dodici|tredici|quattordici|"
                  r"quindici|sedici|diciassette|diciotto|diciannove|venti|ventuno|trenta|quaranta|cinquanta)")
-# The data a ratio stands on: dates, durations, years, the names of places and plants.
 _DATUM = re.compile(rf"(?i:\b(?:\d{{1,2}}\s+)?(?:{MONTH_NAMES})\s+(?:del\s+)?\d{{4}}\b|"
                     rf"\b(?:\d+|{_NUMBER_WORDS})\s+(?:mesi|anni|giorni|settimane)\b|\b(?:19|20)\d{{2}}\b)|"
                     r"(?<=[a-zà-ù,;:] )[A-Z][a-zà-ù]{3,}\b")
@@ -335,9 +326,6 @@ def _lowered(text: str) -> str:
     return collapse(text.lower().replace("'", " "))
 
 
-# A datum is written into the reasoning when the sentence that carries it also says something of the reason (two
-# of its words besides the data): «I dati che mancano sono il 2007, il 2009 e la città di Terni» carries the data
-# of p. 64 and none of its reasoning - in run C the server's own request, copied into the memo.
 _REASONED = 2
 
 
@@ -402,8 +390,6 @@ def gaps_note(gaps: list[dict[str, Any]], label: str, standard: dict[str, Any] |
             if g.get("events"):
                 line += " Fatti della sentenza collegati: " + "; ".join(g["events"]) + "."
             lines.append(line)
-        # Quoted, not retold: retold, «lo stesso impianto [di Vicenza]» became «l'impianto» and the times moved to
-        # the other plant (long_precedent, live I2 step); a quote keeps who and where, and the checker reads it.
         lines.append("Dove spieghi la ratio, riporta tra «» il passo che contiene i fatti concreti, copiato parola "
                      "per parola con la pagina, dicendo chi parla; poi spiega che cosa ne ricava chi parla (chi, "
                      "dove, con quali tempi, rispetto a quale data) e costruisci la prova contraria su quegli stessi "
@@ -470,7 +456,6 @@ def retry_note(bad: list[dict[str, Any]], clashes: list[dict[str, Any]], loose: 
     return system_note(*lines)
 
 
-# What the check found, said for what it is: a passage found in the judgment, not a meaning proved.
 _SHOWN = {"espresso": "con un passo corrispondente nella sentenza", "desumibile": "desumibil{e} da un passo",
           "tesi": "tesi di chi scrive", "non_trovato": "non trovat{a} nelle pagine citate",
           "contraddetto": "contraddett{a} dalla sentenza", "non_verificato": "non verificabil{e} automaticamente",

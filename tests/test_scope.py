@@ -22,7 +22,7 @@ def test_refusal_is_a_normal_stream_without_model_or_upload() -> None:
     from test_voice import StubVoice
 
     class ForbiddenRuns:
-        voice = StubVoice()  # the refusal is written by the voice (rfc/039), never by the agent
+        voice = StubVoice()
 
         def __getattr__(self, name: str) -> None:
             raise AssertionError(f"run manager called: {name}")

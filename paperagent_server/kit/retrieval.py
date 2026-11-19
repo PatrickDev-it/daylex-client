@@ -146,7 +146,6 @@ class LocalBackend:
 def rank(query: str, lexical: list[Candidate], dense: list[Candidate], *, scope: str, mode: str,
          limit: int, backend: LocalBackend | None = None, degraded: str = '') -> RetrievalResult:
     validate_request(query, mode, limit)
-    # Validate the scope even for a single-branch ablation or degraded response.
     fused = fuse(lexical, dense, scope)
     effective = 'bm25' if degraded else mode
     selected = lexical if effective == 'bm25' else dense if effective == 'dense' else fused

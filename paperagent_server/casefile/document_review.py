@@ -19,12 +19,10 @@ import httpx
 
 RULESET = "it-LT6.6-v1"
 ENABLED_RULES = "GR_01_001,GR_02_001"
-# Observed false positives on legal documents: stylistic preferences, abbreviations and paragraph boundaries.
 _ADVISORY_RULES = frozenset({"UPPERCASE_SENTENCE_START", "GR_09_004", "DATE_WEEKDAY", "WHITESPACE_RULE",
                            "ST_03_001", "WHITESPACE_PUNCTUATION", "COMMA_PARENTHESIS_WHITESPACE"})
 MAX_UNIT = 19000
 _QUOTES = re.compile(r'«[^»]*»|“[^”]*”|"[^"\n]*"')
-# Whole conventional expressions only: no global exemption for individual misspelled words.
 _LATIN = re.compile(r"\b(?:fumus boni iuris|periculum in mora|legitimatio ad causam|"
                     r"ne bis in idem|reformatio in peius|iura novit curia|onus probandi|"
                     r"pacta sunt servanda|in dubio pro reo|mutatio libelli|emendatio libelli)\b", re.IGNORECASE)
@@ -79,7 +77,6 @@ def _issue(unit: Unit, match: dict[str, Any]) -> dict[str, Any]:
     prefix = _utf16(unit.text, 0, offset)
     protected = unit.protected or any(m.start() <= len(prefix) < m.end()
                                       for pattern in (_QUOTES, _LATIN) for m in pattern.finditer(unit.text))
-    # Unknown proper names are visible advisories, not instructions to rename a party.
     spelling = match["rule"].get("issueType") == "misspelling"
     proper_name = spelling and token[:1].isupper()
     advisory = match["rule"]["id"] in _ADVISORY_RULES or match["rule"].get("issueType") == "style"
@@ -179,7 +176,6 @@ def inspect_pdf(document: dict[str, Any], encoded: str) -> dict[str, Any]:
                         if left < -1 or bottom < -1 or right > width + 1 or top > height + 1:
                             issues.append(f"Pagina {i + 1}: testo fuori dai margini della pagina.")
                             break
-                    # 1 pixel a point, fewer on a page too large to render whole (RENDER_MAX_PIXELS).
                     scale = render_scale(width, height, 1)
                     bitmap = page.render(scale=scale)
                     try:

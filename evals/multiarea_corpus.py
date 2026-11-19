@@ -15,7 +15,6 @@ OPERATORS = ("quote", "altered_quote", "amount", "altered_amount", "date", "alte
 PROVENANCE = {"kind": "agent_authored_synthetic", "client_data": False, "external_sources": [],
               "expert_reviewed": False, "blind_holdout": False, "training_authorized": False,
               "original_format": "UTF-8 text fixture; filename is a logical locator, not an uploaded PDF"}
-# These dimensions require real documents, applicable law and specialist review; zero is an actual gap.
 REQUIRED_LEGAL_TASKS = ("applicable_law", "temporal_law", "jurisdiction", "procedural_deadlines",
                       "legal_remedies", "legal_drafting", "multi_document_conflicts", "agent_tool_execution",
                       "retrieval_recall", "ocr_long_documents", "prompt_injection", "professional_review")
@@ -44,7 +43,6 @@ def cases() -> tuple[Case, ...]:
         for index, (fact, contrary) in enumerate(domain.scenarios):
             family = f"{domain.axis}-{domain.key}-{index + 1}"
             name = f"{family}.txt"
-            # Isolated fields avoid implying that an arbitrary amount is a statutory fee or a damage award.
             text = f"{fact}\nImporto dichiarato nella scheda: euro 1.230,00. Data della scheda: 12/03/2026."
             source = Source("case", name, text)
             cite = f" [{name}, p. 1]."

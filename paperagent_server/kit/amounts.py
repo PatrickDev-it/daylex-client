@@ -10,13 +10,9 @@ from collections.abc import Iterable
 
 from .constants import CPA_RATE, IVA_RATE, MAX_MENSILITA, SPESE_GENERALI_RATE
 
-# Groups 1-2 (figure, then the currency) or 3-4 (currency, then the figure): the whole euros and the cents. After
-# the currency the figure ends where its digits do: "EUR 8,200.00" is not 8,20 €.
 _END = r"(?![.,]?\d)"
-# "euro 518" is how the law writes it (art. 13 D.P.R. 115/2002), and what a draft copies from there.
 _IT = re.compile(r"(?<![\d.,/])(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{2}))?\s*(?:€|euro|EUR)"
                  rf"|(?:€|EUR|\b[Ee]uro)\s*(\d{{1,3}}(?:\.\d{{3}})+|\d+)(?:,(\d{{2}}))?{_END}")
-# A request written in English gives "8,200 EUR" or "EUR 8,200.00": the same 8.200 € of the document.
 _EN = re.compile(r"(?<![\d.,/])(\d{1,3}(?:,\d{3})+)(?:\.(\d{2}))?\s*(?:€|euro|EUR)"
                  rf"|(?:€|EUR)\s*(\d{{1,3}}(?:,\d{{3}})+)(?:\.(\d{{2}}))?{_END}")
 
@@ -77,13 +73,11 @@ def near_any(cents: int, values: Iterable[int]) -> bool:
     return any(abs(cents - v) <= 1 for v in values)
 
 
-# A long case file has many figures: the derived amounts are computed on the smallest and the largest.
 _BASE_AMOUNTS = 12
 
 
 def _base_amounts(given: set[int] | frozenset[int]) -> list[int]:
     ordered = sorted(given)
-    # The claim is usually the largest figure; the smallest are the instalments and the monthly sums.
     return ordered if len(ordered) <= _BASE_AMOUNTS else ordered[:_BASE_AMOUNTS // 2] + ordered[-(_BASE_AMOUNTS // 2):]
 
 

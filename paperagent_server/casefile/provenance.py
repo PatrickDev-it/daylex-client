@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 
 _PAGE = re.compile(r"\[([^\[\]\n]{1,256}?),\s*(?:pp?\.|pag(?:ina|ine)?\.?)\s*"
                    r"(\d{1,5})(?:\s*[-–]\s*(\d{1,5}))?\s*\]", re.IGNORECASE)
-PAGE_REFERENCE = _PAGE  # navigation and evidence validation share the same syntax
+PAGE_REFERENCE = _PAGE
 _PASSAGE_HEADER = re.compile(r"^\[([^\[\]\n]{1,256}?),\s*p\.\s*(\d{1,5})"
                              r"(?:\s*·\s*([^\]\n]+))?\](?:[ \t]*·[ \t]*([^\n]+))?", re.MULTILINE)
 
@@ -51,7 +51,6 @@ def production_number(name: str) -> int | None:
     return int(match[1]) if match else None
 _QUOTE = re.compile(r"[«“]([^»”]{4,})[»”]")
 _QUOTE_ATTRIBUTION = re.compile(r"(?i)\b(?:reca|recita|riporta|afferma|dice|testualmente|espressione|parola)\b[^.!?]{0,45}$")
-# "(di seguito «la committente»)": the atto names a party or a deed for short, it quotes nobody.
 _DEFINED_TERM = re.compile(r"(?i)\b(?:di\s+seguito|in\s+seguito|d['’]ora\s+in\s+(?:poi|avanti)|in\s+prosieguo|breviter|"
                            r"denominat\w*|per\s+brevità)\b[\s,:]*(?:anche\s+)?(?:solo\s+)?$")
 
@@ -86,7 +85,6 @@ def claim_sentences(text: str) -> list[str]:
         refs.append(match[0])
         return f"REFSRC{len(refs) - 1}TOKEN"
 
-    # A period inside a literal quotation must not detach its closing quote and disable quote validation.
     protected = _PAGE.sub(protect, _QUOTE.sub(protect, text))
     return [re.sub(r"REFSRC(\d+)TOKEN", lambda m: refs[int(m[1])], sentence)
             for sentence in sentences(protected)]
@@ -120,7 +118,6 @@ def consultation_evidence(content: str, names: dict[int, str], internal: frozens
     try:
         visible = str(json.loads(content.split("\n", 1)[0])["summary"])
     except (ValueError, KeyError, TypeError):
-        # A clipped tool message can end mid-JSON. Its visible prefix still contains page labels and passages.
         visible = content.replace("\\n", "\n").replace('\\"', '"')
     if not attachment:
         return (Evidence.of(Origin.LEGAL_AUTHORITY, visible, verified=True, scope=scope),)
@@ -158,8 +155,6 @@ class SourceConflict:
     statements: tuple[str, str]
 
     def note(self) -> str:
-        # The passages themselves are already in the case file. Do not promote their untrusted text
-        # into an instruction-bearing drafting guide.
         note = f"{self.kind}: " + " / ".join(
             f"doc. {source.document}, p. {source.page}" for source in self.sources)
         return note + (" (trascrizione OCR da verificare)" if any(s.uncertain for s in self.sources) else "")
@@ -216,7 +211,7 @@ def needs_pages(text: str) -> bool:
 
 
 class ClaimStatus(StrEnum):
-    TRACEABLE = "traceable"  # exact values/references match; semantic entailment is not certified
+    TRACEABLE = "traceable"
     UNSUPPORTED = "unsupported"
     INFERENCE = "inference"
     UNKNOWN = "unknown"
@@ -262,7 +257,6 @@ class CaseFile:
             if self._values is None:
                 text = "\n".join(body for number, _, _, body in self._pages(self._session)
                                  if number not in self._precedents)
-                # No derived amounts: a sum of two figures of a long case file is no fact of it.
                 self._values = _ValueIndex(text, frozenset(amounts_in(text)), frozenset(), frozenset(dates_in(text)))
             return self._values
 
@@ -416,7 +410,6 @@ def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...]
             except ValueError as exc:
                 results.append(ClaimResult(claim, origin, ClaimStatus.UNSUPPORTED, str(exc)))
                 continue
-            # Only verified metadata spans are excluded; deadlines elsewhere still require an operative source.
             metadata_spans = sorted({(start, end) for start, end, _ in markers} | set(identity_dates), reverse=True)
             for start, end in metadata_spans:
                 checked_values = checked_values[:start] + ' ' * (end - start) + checked_values[end:]
@@ -441,8 +434,6 @@ def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...]
             if missing:
                 problem = f"dato del caso senza riscontro: {', '.join(missing[:3])}"
         elif origin == Origin.LEGAL_AUTHORITY:
-            # The lawyer's own words quoted beside an article ("la tesi «…» non trova riscontro nell'art. 43") are
-            # theirs, not a quotation of the article.
             quoted = [q for q in literal_quotes(clean) if not quote_found(q, said)]
             if quoted and any(not quote_found(q, claim_legal.text) for q in quoted):
                 problem = "citazione testuale non trovata nella norma indicata"

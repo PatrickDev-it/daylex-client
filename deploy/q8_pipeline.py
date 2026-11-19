@@ -64,7 +64,7 @@ def main():
         if not lab.active('paperagent-q8-guard'):
             raise RuntimeError('Restore guard not active')
         while lab.active('paperagent-q8-eval'):
-            time.sleep(5)  # finish the initial 12-case harness smoke test
+            time.sleep(5)
         source = json.loads((ROOT / 'source-verified.json').read_text())
         if Q8.stat().st_size != source['bytes']:
             raise RuntimeError('Verified Q8 size changed')
@@ -81,7 +81,6 @@ def main():
             raise RuntimeError('Missing imatrix')
         command('imatrix-statistics', [str(lab.BUILD / 'llama-imatrix'), '-m', str(Q8),
                                       '--in-file', str(IMATRIX), '--show-statistics'])
-        # Predeclared recipe from dry-run: preserve recurrent controls; no pruning or synthetic weight merging.
         command('quantize', [str(lab.BUILD / 'llama-quantize'), '--allow-requantize', '--imatrix', str(IMATRIX),
             '--output-tensor-type', 'q6_k', '--token-embedding-type', 'q5_k',
             '--tensor-type', 'ssm_alpha=q8_0', '--tensor-type', 'ssm_beta=q8_0',
@@ -107,7 +106,6 @@ def main():
         raise
     finally:
         phase('restoring')
-        # Stop guard invokes its verified ExecStopPost. Models/config remain unchanged in production.
         if lab.active('paperagent-q8-guard'):
             lab.stop('paperagent-q8-guard')
         else:

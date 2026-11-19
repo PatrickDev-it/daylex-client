@@ -18,8 +18,6 @@ from typing import Any
 
 _ids = itertools.count(1)
 LAYOUTS = ("cover", "standard", "twoColumn", "premium")
-# PageLayout.label: what change_layout reports.
-# The name Dart's runtimeType gives a decoded JSON value, as the app's errors say it.
 _DART_TYPES = {str: "String", int: "int", float: "double", bool: "bool", list: "List<dynamic>", type(None): "Null"}
 
 
@@ -122,9 +120,6 @@ class ToolError(Exception):
     pass
 
 
-# What the app's executor says of a call aimed at a page or block that does not exist (document_tools.dart): the
-# server's gates recognise a repeated attempt by these words, so docsim builds its messages from them and
-# tests/test_fix_srv_b.py fails if the Dart wording drifts. `{n}` is the number the call named.
 NO_SUCH_PAGE = "La pagina {n} non esiste"
 NO_SUCH_BLOCK = "Il blocco {n} non esiste"
 
@@ -142,8 +137,6 @@ def page_texts(page: dict[str, Any]) -> list[str]:
     return [page["title"], *(block_text(b) for b in page["blocks"])]
 
 
-# The tools the app runs on the open document, by name: filled by @_tool, one handler each.
-# tests/test_refactor_srv_gates.py pins it to tools.py, so a tool added there gets a handler here.
 TOOL_HANDLERS: dict[str, Callable[..., dict[str, Any]]] = {}
 
 
@@ -209,8 +202,6 @@ class DocSim:
         self.attachment = attachment
         self.created = 0
 
-    # -- text helpers used by checks ----------------------------------------------
-
     def text(self) -> str:
         if not self.doc:
             return ""
@@ -249,8 +240,6 @@ class DocSim:
                  if any(t.count(find) for t in page_texts(p))]
         where = f"a pagina {', '.join(pages)}" if pages else "solo nel titolo, nel sottotitolo o nel cliente del documento"
         return f'"{find}" non è a pagina {scope + 1}: è {where}. Ometti "page" per sostituirlo ovunque.'
-
-    # -- tools --------------------------------------------------------------------
 
     def execute(self, name: str, args: dict[str, Any]) -> dict[str, Any]:
         try:
