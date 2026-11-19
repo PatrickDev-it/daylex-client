@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import argparse
 import base64
-import hashlib
 import html
 import io
 import json
@@ -260,10 +259,6 @@ def _rulings(archive: Path) -> Iterator[dict[str, Any]]:
                                "judge": record.get("relatore_pronuncia"),
                                "epigrafe": clean(record.get("epigrafe") or ""),
                                "dispositivo": clean(record.get("dispositivo") or ""), "text": text}
-
-
-def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else ""
 
 
 def _build(raw: Path, out: Path) -> dict[str, int]:

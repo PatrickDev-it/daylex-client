@@ -20,7 +20,7 @@ from ..kit.evidence import Evidence, EvidenceSet, Origin
 from ..kit.llm import Completion
 from .checks import Call, text_of
 from .context import REQUEST_MARKER
-from .playbooks import ATTO, PARERE, Playbook
+from .playbooks import ATTO, Playbook
 
 if TYPE_CHECKING:
     from .situations import Say
@@ -118,10 +118,6 @@ class Plan:
     @property
     def is_atto(self) -> bool:
         return uses(self.playbooks, ATTO)
-
-    @property
-    def is_parere(self) -> bool:
-        return uses(self.playbooks, PARERE)
 
 
 def uses(playbooks: list[Playbook], playbook: Playbook) -> bool:

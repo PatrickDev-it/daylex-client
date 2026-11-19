@@ -8,7 +8,6 @@ import hashlib
 import json
 import math
 from dataclasses import dataclass, field, replace
-from typing import Protocol
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
@@ -61,10 +60,6 @@ class RetrievalResult:
         return {'schema': 1, 'requested_mode': self.requested_mode, 'effective_mode': self.effective_mode,
                 'degraded': self.degraded or None, 'items': [item.record() for item in self.items],
                 'semantic_entailment': None}
-
-
-class RetrievalProvider(Protocol):
-    def retrieve(self, query: str, *, limit: int = 5, mode: str = 'rrf') -> RetrievalResult: ...
 
 
 def fuse(lexical: list[Candidate], dense: list[Candidate], scope: str) -> list[Candidate]:
