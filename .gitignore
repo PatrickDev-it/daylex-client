@@ -45,3 +45,7 @@ __pycache__/
 
 # Export job ids of the Normattiva API: not code, not to be shared
 docs/**/*token*.txt
+.sinapsi/project-map.md
+.sinapsi/index*.scip
+.sinapsi/.pending-*
+.sinapsi/workspace/

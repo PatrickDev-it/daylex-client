@@ -1,4 +1,12 @@
 {
+  "context": {
+    "discoveryMaxDirs": 200,
+    "fileFiltering": {
+      "enableRecursiveFileSearch": false,
+      "respectGeminiIgnore": true,
+      "respectGitIgnore": true
+    }
+  },
   "hooks": {
     "BeforeAgent": [
       {
@@ -20,5 +28,18 @@
         ]
       }
     ]
+  },
+  "model": {
+    "compressionThreshold": 0.5,
+    "summarizeToolOutput": {
+      "run_shell_command": {
+        "tokenBudget": 2000
+      }
+    }
+  },
+  "tools": {
+    "enableToolOutputTruncation": true,
+    "truncateToolOutputLines": 500,
+    "truncateToolOutputThreshold": 25000
   }
 }

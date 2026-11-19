@@ -1,4 +1,21 @@
 {
 	"version": 1,
-	"ignore": ["paper_agent"]
+	"ignore": [
+		"/paper_agent/",
+		"/docs/*",
+		"!/docs/adr/",
+		"!/docs/rfc/",
+		"/diagnostics/*",
+		"!/diagnostics/test_macos_runtime.py",
+		"!/diagnostics/ci_macos_node.sh",
+		"!/diagnostics/ci_windows_smoke.ps1",
+		"!/diagnostics/verify_windows_installer.ps1",
+		"/download_site/tools/",
+		"/paper_agent_server/tests/fixtures/",
+		"/paper_agent_server/evals/fixtures/",
+		"/practices/000-template.md",
+		"/AGENTS.md",
+		"/.github/copilot-instructions.md",
+		"/.mcp.json"
+	]
 }

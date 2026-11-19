@@ -161,3 +161,21 @@ had dropped was restored the same day after an audit. Append from here on.)
   conservare grezzi e soglie, controllo off.
 - RFC035: bersaglio assente, fonte non consegnata, fusione che scarta e giudizio Q3 errato sono cause
   diverse: confrontare piani congelati ed evidenze, non attribuire tutto al modello.
+- 2026-11-14 the 12-11 lesson above ("carry the admin_dist symlink") was a manual step and was missed
+  again: the 05:33 rollout (080cddf) left admin.daylex.it on 500 for 5 h (login.html missing). A
+  checklist line is not a fix: rollout-api.sh now copies the receiver's link into the stage and its
+  health loop requires /admin (Host admin.daylex.it) = 200 when the link exists, else rolls back.
+- 2026-11-14 unattended-upgrades (glibc 2.43-2ubuntu2.7, 06:16 UTC) let needrestart restart
+  paperagent-api AND paperagent-llm without regard for activeRuns or the LLM-restart rule; both came
+  back healthy. Whether to exclude paperagent-* from needrestart is the user's call.
+- 2026-11-14: chose to keep unattended-upgrades + needrestart restarting paperagent-* automatically
+  (user decision) over excluding them: security patches land unattended; do not propose the
+  exclusion again unless a restart actually breaks a run.
+- 2026-11-15 · A filter probe that rebuilds the message by hand is not evidence: the 43-case probe
+  (no catalogue, no case-file samples, idle LLM) said 0 wrong, the eval said 0/3 on the very case.
+  Dump the exact system+user message on the eval instance and replay it under the measure's load; a
+  case whose answer flips between idle and loaded is on the boundary, and no prompt sentence fixes it.
+- 2026-11-19 · `sinapsi.json` `ignore` takes gitignore syntax (`/` anchors, `/dir/*` + `!/dir/keep/`
+  re-includes; tested). It adds to `.gitignore`, never repeats it. Measure a change with `sinapsi stats
+  --json` before/after on the live graph: a scratch `build --out` has no SCIP index, so its edge count
+  is not comparable. rfc/038 step 2 has the list and the numbers.

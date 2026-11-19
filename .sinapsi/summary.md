@@ -2,77 +2,38 @@
 ```
 # ranked map, not a listing: the largest, most-connected and most-recently-touched code,
 # the 3 newest docs, and anything new. Dates are last-modified.
-.github/workflows/desktop-qa.yml              2026-11-07
-diagnostics/github-source/paper_agent_server/tests/fixtures/thyssen/
-  prompt.txt                                  2026-11-07
-  … 3 more, none ranked
-docs/
-  adr/ … 2 files, none ranked
-  audit-qwen-rag-2026-11-04/
-    probes.py                                 2026-11-04
-  avvio-produzione-2026-11-05/ … 7 files, none ranked
-  benchmark-multiarea-2026-11-04/ … 38 files, none ranked
-  desktop-backtest-2026-11-07/
-    ESITO.txt                                 2026-11-07
-  desktop-readiness-2026-11-07/ … 4 files, none ranked
-  diagnosi-calibrato-2026-11-05/ … 46 files, none ranked
-  diagnosi-q3-2026-11-05/
-    release.py                                2026-11-05
-  lora-piano-2026-11-05/ … 8 files, none ranked
-  phase0-qwen-rag-2026-11-04/ … 21 files, none ranked
-  q8-esperimento-2026-11-04/ … 49 files, none ranked
-  recupero-normativo-2026-11-05/ … 74 files, none ranked
-  rfc/ … 1 file, none ranked
-  t02-t04-2026-11-04/
-    normattiva-terms.js                       2026-11-04
-  t03-2026-11-04/
-    test_temporal_obligations.py              2026-11-04
-  t03-t06-t05-2026-11-04/
-    verify-host.py                            2026-11-04
-  training-compressione-2026-11-04/ … 5 files, none ranked
-  ui-progressiva-2026-11-04/ … 44 files, none ranked
-  valutazione-architettura-2026-11-05/ … 6 files, none ranked
-  … 27 more, none ranked
+.github/ … 1 file, none ranked
+diagnostics/ … 4 files, none ranked
+docs/ … 3 files, none ranked
 download_site/
-  tools/ … 121 files, none ranked
   OPERATIONS.txt                              2026-11-07
-  site.caddy                                  2026-11-12
-  … 11 more, none ranked
-model-bench-archive/ … 1 file, none ranked
-output/ … 8 files, none ranked
-paper_agent/lib/features/
-  access/ … 3 files, none ranked
-  agent/
-    data/
-      http_agent_client.dart                  2026-11-12
-    thread_tool_host.dart                     2026-11-11
-  document/ … 8 files, none ranked
-  storage/ … 1 file, none ranked
-  update/ … 5 files, none ranked
-  workspace/
-    first_run.dart                            2026-11-11
-paperagent-backup/
-  t02-base-raw/ … 3 files, none ranked
-  t02-state/generations/
-    b9a7ea51a3c024718a3d7ca1e6ef72d27b3dd73478f3490b53cf459a6ff843be/
-      legal.sqlite                            2026-11-04
-    c8b82bb838ec592311f6796042ff70a18a4ccb864374727c1e9585dfee70a653/
-      legal.sqlite                            2026-11-04
-    fd905d62a731f69217db3db394b510f209032a5ea201b315421e82ca3ca20bab/
-      legal.sqlite                            2026-11-04
-  t03-state/generations/
-    03e7ae31b200075a174522d7d1081bb4e4b1087b87f641024c63fa7b48fe1b0c/
-      legal.sqlite                            2026-11-04
-    a3b48457e1c46346740d8f461ef2989a6ea9e818fa85e6a071d02ab3253f0ee5/
-      legal.sqlite                            2026-11-04
-    c8b82bb838ec592311f6796042ff70a18a4ccb864374727c1e9585dfee70a653/
-      legal.sqlite                            2026-11-04
-  … 2 more, none ranked
-practices/ … 7 files, none ranked
-.gitignore                                    2026-11-12  edited this session
-sinapsi.json                                  2026-11-11
-… 11 more, none ranked
-# 21 of 2605 files are on this map — the rest are unranked, not hidden.
+  … 12 more, none ranked
+paper_agent_server/
+  contract/tool_cases.json                    2026-11-12
+  deploy/
+    LEGAL-SOURCES.md                          2026-11-18
+    api.env                                   2026-11-18
+    retrieval-requirements.txt                2026-11-12
+  evals/
+    cases.py                                  2026-11-12
+    table_fill_e2e.py                         2026-11-18
+  paperagent_server/
+    admission.py                              2026-11-18
+    analysis.py                               2026-11-18
+    app.py                                    2026-11-18
+    checks.py                                 2026-11-18
+    fascicolo.py                              2026-11-18
+    playbooks.py                              2026-11-12
+    provenance.py                             2026-11-18
+    runs.py                                   2026-11-18
+    runstate.py                               2026-11-18
+  scripts/ … 8 files, none ranked
+  tests/ … 74 files, none ranked
+  … 1 more, none ranked
+practices/ … 6 files, none ranked
+.gitignore                                    2026-11-19
+sinapsi.json                                  2026-11-19
+# 18 of 307 files are on this map — the rest are unranked, not hidden.
 ```
 <!-- sinapsi:end -->
 
@@ -91,19 +52,24 @@ sinapsi.json                                  2026-11-11
 
 ## Where things stand
 
-Daylex production API runs 064a9c87a693: rfc/040 verified sentence streaming, answerNow after closed consultations, progress lines with word counts, CASE_PREWARM. An external audit confirmed the deploy and found 3 claims without tests. Tests were added in b4cb1dc and each new test fails under its mutant. The audit also found overclaims: answerNow is not yet seen in a real run, and first-text times from the preview account are 17-41 s, not the bench's 3-11 s. The real-run reply_provenance repair rate (3/6) is the main open quality signal. The app's typewriter reveal and wide column wait on branch chat-typed-wide for the user's release OK. The server's only git history sits in a scratchpad with no remote (rfc/038 pending), and the user must choose its durable home. Admin console experience is live (6fd1fd7).
+Production API 5b992f8b693b (perf-r 7587fc4) is live and out of maintenance since 18-11 09:24 UTC: R + rfc/046 switches B1 C1 C2 C3 D2 + rfc/047 table fill; B2 off.
+LLM unchanged: Qwen3.8-27B UD-IQ3_XXS on llama.cpp 7fe450e. The OK'd Qwen4-27B swap waits for official weights plus an unsloth/bartowski GGUF that passes the eval.
+Root master 768e429 = production byte for byte; eval instance 8797 serves the same package.
+Sinapsi's graph now indexes only live code (rfc/038 step 2, 19-11): 4247 nodes, no shadow copies, server structure unchanged.
+Next: watch preview runs with s1811_watch.py (counts only), measure B1 alone if work-turn first text or conv duration grows, re-measure 7bd5b8d with a step_limit cure.
+App b2001 live; client CI on the Ubuntu server; push and app release need the user's OK.
 
 ## Recent sessions
 
-- 2026-11-12T15:31 — External audit of the 12 Nov server fixes: 3 untested claims now have tests (b4cb1dc), warm-up rate corrected, lessons rewrite losses restored, overclaims recorded
-- 2026-11-12T15:24 — App: streamed reply typed in a word at a time and chat column widened 760→up to 1180 px; committed on local branch chat-typed-wide (439eaa6), NOT published
-- 2026-11-12T15:11 — Validation report triaged and applied: answerNow ends the consult loop, progress lines with word counts, CASE_PREWARM live; sintesi trim refuted; rfc/041 proposed
-- 2026-11-12T15:06 — Admin experience refoundation LIVE on admin.daylex.it (main 6fd1fd7, user OK), files verified identical
-- 2026-11-12T15:01 — Admin experience refoundation on branch admin-experience (8547c4e, 6fd1fd7): attention list, instant filters, undo, guarded key; NOT published
-- 2026-11-12T14:18 — rfc/040 live: chat reply streamed a verified sentence at a time (first text 9-25 s → 3.6-10.9 s), six adversarial review rounds, STREAM_REPLY=on
-- 2026-11-12T11:38 — Admin "Come funziona": mind map with draggable nodes and shared layout, review fixes, published live without CI (main 9f8b585)
-- 2026-11-12T11:11 — rfc/039 deployed: no fixed reply; unclear reaches the agent; a model (main, Gemma CPU fallback in parallel) writes every refusal and interruption
-- 2026-11-12T11:00 — Stress test of the live agent (32 cases, idle window) and admin "Come funziona Daylex" explainer: backend deployed, frontend on branch awaiting CI/merge
-- 2026-11-12T10:25 — Scansione di latenza e risposta "di botto" sul pacchetto deployato (rev 20eb89b3564b): solo analisi, nessuna modifica
+- 2026-11-19T01:20 — sinapsi.json ignore: graph keeps only live code (8105 -> 4247 nodes, server nodes and SCIP edges identical, ambiguous server symbols 156 -> 8); rfc/038 step 2 done
+- 2026-11-18T09:38 — Qwen4-27B swap requested: its weights are not released (Qwen org newest LLM = Qwen3.8; third-party "Qwen4-27B" GGUF repos empty or mislabeled), nothing installed, production unchanged
+- 2026-11-18T09:25 — 18-11: rfc/046 switches (05:16) and rfc/047 table fill 5b992f8b693b (09:06) released after six morning measurements; master 768e429 = production; maintenance lifted 09:24 UTC
+- 2026-11-18T01:57 — Maintenance moved to 09:30 UTC; rfc/047 morning measurement chain, release script (dry-run passed) and analysis staged on the host, under the user's full-autonomy release mandate
+- 2026-11-18T01:25 — rfc/047 table fill implemented on branch table-fill-20261118 (8d6095b, TABLE_FILL off) with its night measurement script; nothing released
+- 2026-11-18T00:27 — Master aligned with production: subtree merge 1a3ce5b, paper_agent_server = perf-r byte for byte (SOURCE_SHA ffe5b9e74632), fast-forward, nothing else moved
+- 2026-11-18T00:16 — Night 18-11 (part 2): morning switch-release script dry-run tested, real-run monitor, maintenance message date fixed, R narrowed on a branch (not released), rfc/047 table fill proposed
+- 2026-11-17T23:10 — Night 17-11 (part 1): R + rfc/046 safe package live (ffe5b9e74632), watchdog E2 live, maintenance to 09:00 UTC, switch chain running; app b2001 released (install-at-opening, what's-new)
+- 2026-11-16T06:09 — rfc/046 safe package LIVE 05:59 UTC: ab4adf63d1ce (perf f3c38e7, switches off, retrieval keys required), all checks passed; E3 backup installed by hand, E2 not
+- 2026-11-16T05:47 — rfc/045 R (code rule for a bare "procedi" on a discussed line) measured 5 reps alternated against D: implicit 46/50 vs 44/50, A_i2 5/5 vs 3/5 under load and 4/5 each when idle; below the 47/50 bar, not released
 
-<!-- Older entries: archive/session-0017.md (the latest archive). -->
+<!-- Older entries: archive/session-0021.md (the latest archive). -->
