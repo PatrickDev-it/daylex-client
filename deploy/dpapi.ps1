@@ -5,9 +5,17 @@ where that data lives, and the two functions that protect and unprotect a file.
 #>
 Add-Type -AssemblyName System.Security
 
-# Daylex\paperagent-backup: the legal library (public text) and the protected archives. The plain copy of an archive
-# is only ever a temporary file in the private folder, which is the user's own.
-$PaperAgentBackupFolder = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) "paperagent-backup"
+function Get-RepositoryRoot {
+    # The repository holding this script, from its main checkout or from a worktree alike: found by git, never by
+    # counting folders up from here, which changes with every move.
+    $gitDir = git -C $PSScriptRoot rev-parse --path-format=absolute --git-common-dir
+    if ($LASTEXITCODE -ne 0 -or -not $gitDir) { throw "$PSScriptRoot is not in a git repository" }
+    return Split-Path -Parent ([IO.Path]::GetFullPath($gitDir))
+}
+
+# paperagent-backup at the repository's root: the legal library (public text) and the protected archives. The plain
+# copy of an archive is only ever a temporary file in the private folder, which is the user's own.
+$PaperAgentBackupFolder = Join-Path (Get-RepositoryRoot) "paperagent-backup"
 $PaperAgentPrivateFolder = Join-Path $env:LOCALAPPDATA "PaperAgent\backup"
 
 function Protect-State([string]$plain, [string]$encrypted) {

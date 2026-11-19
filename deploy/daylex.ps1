@@ -1,12 +1,12 @@
 <#
 Turns Daylex on or off on the shared GPU host from this workstation, touching nothing else there, and gives the
-lawyers their access keys:
+lawyers their access keys (the paths are from the server's own folder):
 
-    powershell -ExecutionPolicy Bypass -File paper_agent_server\deploy\daylex.ps1 on|off|status [-HostName gpu] [-Force]
-    powershell -ExecutionPolicy Bypass -File paper_agent_server\deploy\daylex.ps1 key add "Studio Rossi"
-    powershell -ExecutionPolicy Bypass -File paper_agent_server\deploy\daylex.ps1 key list
-    powershell -ExecutionPolicy Bypass -File paper_agent_server\deploy\daylex.ps1 key revoke "Studio Rossi"
-    powershell -ExecutionPolicy Bypass -File paper_agent_server\deploy\daylex.ps1 backup [-DryRun]
+    powershell -ExecutionPolicy Bypass -File deploy\daylex.ps1 on|off|status [-HostName gpu] [-Force]
+    powershell -ExecutionPolicy Bypass -File deploy\daylex.ps1 key add "Studio Rossi"
+    powershell -ExecutionPolicy Bypass -File deploy\daylex.ps1 key list
+    powershell -ExecutionPolicy Bypass -File deploy\daylex.ps1 key revoke "Studio Rossi"
+    powershell -ExecutionPolicy Bypass -File deploy\daylex.ps1 backup [-DryRun]
 
 on      Daylex has priority: every other GPU process is ended and the other GPU queues' workers are
         paused (priority.env) until Daylex is turned off; then the model and the API start.
@@ -15,8 +15,8 @@ off     stops them and resumes the paused workers. Refused while runs or evals a
 status  services, active runs, GPU memory, other GPU processes, paused workers, the public address.
 key     add prints the new key once (send it to the lawyer, who pastes it in the app's Settings); a holder
         keeps their conversations when revoked and given a new key under the same name.
-backup  downloads the host's newest backup archive (deploy/backup.sh, made every day) into paperagent-backup\ next to
-        the repository, checked against the host's sha256 and protected with Windows DPAPI like the data rebuild.ps1
+backup  downloads the host's newest backup archive (deploy/backup.sh, made every day) into paperagent-backup\ at the
+        repository's root, checked against the host's sha256 and protected with Windows DPAPI like the data rebuild.ps1
         saves (rfc/006): NAME.tar.gz.dpapi, readable only by this Windows user; Unprotect-State (dpapi.ps1) gives the
         .tar.gz back. An archive already there is never replaced. -DryRun only names the newest archive on the host.
 The services do not start at boot. The host side is deploy/daylex.sh (/opt/paperagent/bin/daylex).

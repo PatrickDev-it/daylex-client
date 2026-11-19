@@ -37,10 +37,25 @@ def _generator() -> Any:
     return module
 
 
-@pytest.mark.parametrize("target", list(_generator().TARGETS), ids=lambda p: p.name)
-def test_the_app_dart_is_generated_from_the_server(target: Path) -> None:
-    assert target.read_text(encoding="utf-8") == _generator().TARGETS[target](), \
-        f"{target.name} is stale: run python scripts/gen_dart.py"
+def test_the_app_pins_are_written_and_checked_from_the_server(tmp_path: Path) -> None:
+    # The real app is another area (its pins are checked against it by gen_dart.py --check): here, an app folder
+    # written by the generator itself, then a byte of drift in a pin and in the executor's wording.
+    from paperagent_server import docsim
+
+    generator = _generator()
+    assert generator.check(tmp_path) == [f"{t.as_posix()}: missing" for t in [*generator.TARGETS, generator.EXECUTOR]]
+    generator.write(tmp_path)
+    executor = tmp_path / generator.EXECUTOR
+    executor.write_text("".join(f"'{t.replace('{n}', '${n + 1}')}'\n"
+                                for t in (docsim.NO_SUCH_PAGE, docsim.NO_SUCH_BLOCK)), encoding="utf-8")
+    assert generator.check(tmp_path) == []
+    assert (tmp_path / "test/fixtures/tool_cases.json").read_bytes() == (ROOT / "contract/tool_cases.json").read_bytes()
+
+    pin = next(iter(generator.TARGETS))
+    (tmp_path / pin).write_bytes((tmp_path / pin).read_bytes() + b" ")
+    executor.write_text(executor.read_text(encoding="utf-8").replace("La pagina", "Pagina"), encoding="utf-8")
+    assert generator.check(tmp_path) == [f"{pin.as_posix()}: stale",
+                                         f"{generator.EXECUTOR.as_posix()}: no wording of {docsim.NO_SUCH_PAGE!r}"]
 
 
 def test_events_are_built_only_through_the_protocol() -> None:
