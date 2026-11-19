@@ -41,6 +41,12 @@ class Fill:
                 f"(righe dati {_spans(self.rows)} di {self.total}), pagine {pages}.")
         if self.skipped:
             text += f" Righe saltate perché vuote o con celle unite: {_spans(self.skipped)}."
+        left = [n for n in range(1, self.total + 1) if n not in self.rows and n not in self.skipped]
+        if left and self.total <= MAX_ROWS:
+            which = (f"la riga {left[0]} non è in «righe» e non è stata copiata" if len(left) == 1 else
+                     f"le righe {_spans(left)} non sono in «righe» e non sono state copiate")
+            text += (f" La tabella ha {self.total} righe di dati: {which}. Se la richiesta voleva tutta la tabella, "
+                     "di' all'avvocato quante righe ha davvero.")
         if empty := {k: v for k, v in self.empty.items() if v}:
             text += " Celle vuote, lasciate vuote nella copia: " + "; ".join(
                 f"«{k}» {v}" for k, v in empty.items()) + "."
