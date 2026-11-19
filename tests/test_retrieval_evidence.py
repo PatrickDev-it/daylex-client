@@ -10,9 +10,9 @@ from paperagent_server.casefile.case_retrieval import CaseProvider
 from paperagent_server.casefile.fascicolo import Store
 from paperagent_server.kit.evidence import Evidence, EvidencePack, Origin
 from paperagent_server.kit.retrieval import BackendUnavailable, Candidate, LocalBackend, digest, fuse, rank
+from paperagent_server.kit.retrieval_passages import chunks
 from paperagent_server.legal.evidence import citation, verify_citation
 from paperagent_server.legal.retrieval import LegalProvider
-from paperagent_server.retrieval_runtime import chunks
 
 
 def item(key='a', scope='tenant-a', text='Il credito non è pagato.'):

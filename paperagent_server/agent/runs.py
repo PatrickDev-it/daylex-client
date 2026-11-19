@@ -54,8 +54,6 @@ from .scope import IntentGate
 from .situations import Say, Situation, preflight
 from .voice import Voice
 
-__all__ = ["Plan", "PreflightError", "RunManager"]
-
 # The model may take this long to come up after the service starts, and is asked this often meanwhile.
 WARM_UP_TIMEOUT_S = 300.0
 WARM_UP_POLL_S = 2

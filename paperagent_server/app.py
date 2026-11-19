@@ -37,9 +37,10 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from . import __version__, protocol
 from .access import AccessKeys, digest
 from .access import read as read_access_keys
+from .agent.admission import PreflightError
 from .agent.capability import CapabilityGate
 from .agent.capacity import Capacity
-from .agent.runs import PreflightError, RunManager
+from .agent.runs import RunManager
 from .agent.scheduler import Scheduler, pinging
 from .agent.scope import is_clearly_unrelated
 from .agent.situations import Say, Situation, preflight
@@ -528,7 +529,7 @@ async def start_run(body: RunRequest, request: Request, holder: str = Depends(ca
             async with aclosing(events()) as stream:
                 async for event in stream:
                     yield (json.dumps(protocol.public_event(event), ensure_ascii=False) + "\n").encode("utf-8")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - whatever failed, the stream ends in the voice's words
             # An unforeseen failure still ends the run in the voice's words, never in a cut stream the app cannot
             # tell from a dropped connection. The log names the failure and where it was raised, never the message:
             # an exception's message can quote the case.

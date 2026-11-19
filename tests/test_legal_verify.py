@@ -8,7 +8,8 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from paperagent_server.legal.build import SCHEMA
-from paperagent_server.legal.verify import RAW_FILES, verify
+from paperagent_server.legal.registry import RAW_FILES
+from paperagent_server.legal.verify import verify
 
 
 def snapshot(tmp_path, built_at):
