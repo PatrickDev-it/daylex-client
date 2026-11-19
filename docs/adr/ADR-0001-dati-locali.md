@@ -2,7 +2,7 @@
 
 - **Stato:** accettato
 - **Data:** 2026-10-05
-- **Ambito:** app desktop (`paper_agent/`), rapporto con il server agente
+- **Ambito:** app desktop (`app/` di daylex-client), rapporto con il server agente
 
 ## Contesto
 

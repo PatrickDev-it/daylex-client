@@ -2,7 +2,7 @@
 
 - **Stato:** accettato
 - **Data:** 2026-10-26
-- **Ambito:** app desktop (`paper_agent/`), cartella dei dati locali (ADR-0001)
+- **Ambito:** app desktop (`app/` di daylex-client), cartella dei dati locali (ADR-0001)
 
 ## Contesto
 

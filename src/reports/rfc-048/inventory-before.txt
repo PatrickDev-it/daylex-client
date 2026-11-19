@@ -1,0 +1,169 @@
+
+## paper_agent_server: live 23 files / 46 lines; evidence 77 files / 845 lines
+  .github/workflows/desktop-qa.yml: 3 L28,32,105
+  .gitignore: 1 L14
+  diagnostics/desktop_preview.py: 2 L7,13
+  diagnostics/prepare_ci.py: 5 L12,13,20,24,33
+  diagnostics/verify_admin.mjs: 1 L35
+  docs/rfc/RFC-0001-punti-aperti-primi-clienti.md: 1 L5
+  download_site/OPERATIONS.txt: 1 L43
+  download_site/deploy.sh: 1 L35
+  paper_agent/README.md: 5 L3,7,12,61,84
+  paper_agent/lib/features/access/operations_contract.g.dart: 1 L1
+  paper_agent/lib/features/agent/data/http_agent_client.dart: 1 L273
+  paper_agent/lib/features/agent/data/server_endpoint.g.dart: 1 L1
+  paper_agent/lib/features/agent/domain/agent_protocol.g.dart: 1 L1
+  paper_agent/lib/features/agent/domain/tool_specs.g.dart: 1 L1
+  paper_agent/lib/features/update/release.dart: 1 L7
+  paper_agent/lib/features/update/update_channel.g.dart: 1 L1
+  paper_agent/test/tool_contract_test.dart: 1 L18
+  paper_agent_server/deploy/bootstrap.sh: 1 L27
+  paper_agent_server/deploy/daylex.ps1: 5 L5,6,7,8,9
+  paper_agent_server/deploy/rebuild.ps1: 6 L4,81,82,83,99,119
+  paper_agent_server/scripts/gen_dart.py: 3 L28,137,157
+  paper_agent_server/scripts/release.py: 1 L3
+  sinapsi.json: 2 L14,15
+
+## paper_agent (app): live 78 files / 290 lines; evidence 41 files / 838 lines
+  .github/workflows/desktop-qa.yml: 9 L67,74,77,88,97,109,115,122,125
+  diagnostics/ci_windows_smoke.ps1: 1 L7
+  diagnostics/prepare_ci.py: 7 L10,11,17,18,19,20,48
+  diagnostics/run_live_backtest.py: 1 L19
+  diagnostics/test_macos_runtime.py: 1 L23
+  diagnostics/verify_windows_installer.ps1: 1 L31
+  docs/adr/ADR-0001-dati-locali.md: 1 L5
+  docs/adr/ADR-0002-primo-avvio.md: 1 L5
+  docs/rfc/RFC-0001-punti-aperti-primi-clienti.md: 1 L5
+  download_site/build.py: 2 L34,65
+  download_site/release.json: 1 L8
+  download_site/setup.iss: 4 L29,43,44,46
+  paper_agent/integration_test/credential_vault_test.dart: 2 L4,12
+  paper_agent/lib/core/platform/frame_recovery.dart: 1 L25
+  paper_agent/lib/features/access/desktop_credentials.dart: 1 L18
+  paper_agent/lib/features/update/installer.dart: 1 L47
+  paper_agent/linux/CMakeLists.txt: 2 L7,10
+  paper_agent/linux/runner/my_application.cc: 2 L48,52
+  paper_agent/macos/Runner.xcodeproj/project.pbxproj: 6 L68,137,227,401,415,429
+  paper_agent/macos/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme: 5 L18,36,52,87,104
+  paper_agent/macos/Runner/MainFlutterWindow.swift: 1 L31
+  paper_agent/pubspec.yaml: 1 L1
+  paper_agent/test/action_receipts_test.dart: 3 L4,5,6
+  paper_agent/test/add_files_test.dart: 5 L7,8,9,10,11
+  paper_agent/test/agent_client_switch_test.dart: 3 L5,6,7
+  paper_agent/test/agent_test.dart: 7 L3,4,5,6,7,8,9
+  paper_agent/test/agent_units_test.dart: 8 L9,10,11,12,13,14,15,16
+  paper_agent/test/chat_presentation_test.dart: 9 L10,11,12,13,14,15,16,17,18
+  paper_agent/test/chat_ui_test.dart: 12 L4,5,6,7,8,9,10,11,12,13,14,15
+  paper_agent/test/composer_layout_test.dart: 1 L6
+  paper_agent/test/demo_fixture.dart: 10 L3,4,5,6,7,8,9,10,11,12
+  paper_agent/test/design_system_test.dart: 5 L7,8,9,10,11
+  paper_agent/test/desktop_credentials_test.dart: 1 L5
+  paper_agent/test/desktop_readiness_test.dart: 5 L4,5,6,7,8
+  paper_agent/test/document_review_test.dart: 8 L10,11,12,13,14,15,16,17
+  paper_agent/test/document_service_test.dart: 3 L2,3,4
+  paper_agent/test/evidence_ui_test.dart: 1 L3
+  paper_agent/test/first_run_test.dart: 7 L5,6,7,8,9,10,11
+  paper_agent/test/fix_app_test.dart: 10 L9,10,11,12,13,15,16,17,18,19
+  paper_agent/test/frame_recovery_test.dart: 1 L5
+  paper_agent/test/italian_pdf_review_test.dart: 2 L5,6
+  paper_agent/test/legal_cards_test.dart: 2 L4,5
+  paper_agent/test/live_agent_test.dart: 5 L11,12,13,14,15
+  paper_agent/test/local_store_test.dart: 7 L7,8,9,10,11,12,13
+  paper_agent/test/message_actions_test.dart: 2 L6,7
+  paper_agent/test/page_images_test.dart: 2 L5,6
+  paper_agent/test/pdf_renderer_test.dart: 3 L5,6,7
+  paper_agent/test/progressive_work_test.dart: 8 L7,8,9,10,11,12,13,14
+  paper_agent/test/prompt_dialog_test.dart: 1 L3
+  paper_agent/test/protocol_test.dart: 5 L7,8,9,10,11
+  paper_agent/test/refactor_app_domain_test.dart: 10 L4,5,6,7,8,9,10,11,12,13
+  paper_agent/test/refactor_app_ui_test.dart: 5 L6,7,8,9,13
+  paper_agent/test/rendered_pdf_test.dart: 3 L5,6,7
+  paper_agent/test/sandbox_migration_test.dart: 1 L4
+  paper_agent/test/server_config_test.dart: 2 L6,7
+  paper_agent/test/service_status_test.dart: 3 L5,6,7
+  paper_agent/test/session_isolation_test.dart: 5 L4,5,6,7,8
+  paper_agent/test/source_navigation_test.dart: 15 L10,11,12,13,14,15,16,17,18,19,20,21...
+  paper_agent/test/synced_text_field_test.dart: 1 L3
+  paper_agent/test/test_app.dart: 2 L3,4
+  paper_agent/test/tool_contract_test.dart: 5 L5,6,7,8,9
+  paper_agent/test/tool_runner_test.dart: 9 L5,6,7,8,9,10,11,12,13
+  paper_agent/test/update_test.dart: 5 L8,9,10,11,12
+  paper_agent/test/web_reference_test.dart: 5 L8,9,10,11,12
+  paper_agent/test/workspace_units_test.dart: 7 L4,5,6,7,8,9,10
+  paper_agent/tool/install_qa_candidate.dart: 1 L4
+  paper_agent/tool/run_installer_smoke.dart: 1 L3
+  paper_agent/tool/verify_instance_lock.dart: 1 L3
+  paper_agent/windows/CMakeLists.txt: 2 L3,7
+  paper_agent/windows/runner/Runner.rc: 4 L93,95,97,98
+  paper_agent/windows/runner/flutter_window.cpp: 1 L34
+  paper_agent_server/evals/semantic_architecture_audit.py: 1 L26
+  paper_agent_server/scripts/gen_dart.py: 1 L27
+  paper_agent_server/scripts/release.py: 7 L6,12,47,51,83,123,230
+  paper_agent_server/scripts/verify_production.py: 2 L77,79
+  paper_agent_server/tests/test_fix_srv_b.py: 1 L14
+  paper_agent_server/tests/test_tool_contract.py: 1 L3
+  sinapsi.json: 1 L4
+
+## download_site: live 3 files / 4 lines; evidence 7 files / 17 lines
+  download_site/OPERATIONS.txt: 1 L22
+  download_site/verify-browser.mjs: 2 L22,26
+  sinapsi.json: 1 L13
+
+## tools/inno: live 2 files / 2 lines; evidence 1 files / 2 lines
+  download_site/OPERATIONS.txt: 1 L23
+  download_site/build.py: 1 L43
+
+## diagnostics/: live 8 files / 23 lines; evidence 15 files / 438 lines
+  .github/workflows/desktop-qa.yml: 8 L30,103,109,112,123,124,141,146
+  .gitignore: 2 L13,16
+  diagnostics/activate_local_desktop.py: 1 L78
+  diagnostics/ci_windows_smoke.ps1: 1 L24
+  diagnostics/prepare_ci.py: 4 L21,22,23,50
+  diagnostics/run_live_backtest.py: 1 L16
+  diagnostics/verify_admin.mjs: 1 L4
+  sinapsi.json: 5 L8,9,10,11,12
+
+## docs/<dated>: live 1 files / 1 lines; evidence 81 files / 208 lines
+  download_site/OPERATIONS.txt: 1 L62
+
+## docs/adr|rfc: live 8 files / 9 lines; evidence 5 files / 6 lines
+  paper_agent/README.md: 1 L45
+  paper_agent/lib/features/storage/local_store.dart: 1 L66
+  paper_agent/lib/features/workspace/first_run.dart: 1 L8
+  paper_agent/lib/features/workspace/legacy_demo.dart: 1 L3
+  paper_agent/test/demo_fixture.dart: 1 L14
+  paper_agent/test/first_run_test.dart: 1 L16
+  paper_agent/test/local_store_test.dart: 1 L17
+  sinapsi.json: 2 L6,7
+
+## practices/: live 4 files / 7 lines; evidence 6 files / 9 lines
+  .github/copilot-instructions.md: 2 L24,28
+  .sinapsi/AGENT_INSTRUCTIONS.md: 2 L4,93
+  AGENTS.md: 2 L24,28
+  sinapsi.json: 1 L16
+
+## evals/out: live 10 files / 13 lines; evidence 26 files / 60 lines
+  .gitignore: 1 L14
+  paper_agent_server/deploy/bootstrap.sh: 2 L120,121
+  paper_agent_server/deploy/rebuild.ps1: 2 L82,99
+  paper_agent_server/evals/arena.py: 1 L16
+  paper_agent_server/evals/harness.py: 1 L52
+  paper_agent_server/evals/run_evals.py: 1 L5
+  paper_agent_server/evals/semantic_architecture_audit.py: 1 L129
+  paper_agent_server/evals/semantic_policy_report.py: 2 L61,62
+  paper_agent_server/evals/stress.py: 1 L6
+  paper_agent_server/scripts/verify_production.py: 1 L109
+
+## contract/tool_cases: live 4 files / 4 lines; evidence 4 files / 5 lines
+  paper_agent/test/tool_contract_test.dart: 1 L18
+  paper_agent_server/paperagent_server/docsim.py: 1 L7
+  paper_agent_server/paperagent_server/tools.py: 1 L8
+  paper_agent_server/tests/test_tool_contract.py: 1 L3
+
+## ../ relative: live 3 files / 4 lines; evidence 2 files / 3 lines
+  download_site/release.json: 1 L8
+  paper_agent/README.md: 2 L3,45
+  paper_agent/test/tool_contract_test.dart: 1 L18
+
+## parents[] climb: live 1 files / 1 lines; evidence 8 files / 8 lines
+  paper_agent/lib/features/update/installer.dart: 1 L98

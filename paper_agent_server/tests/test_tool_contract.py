@@ -1,7 +1,8 @@
 """The tool contract: one registry, one model of the app's executor, and the shared cases that pin it to the app.
 
-contract/tool_cases.json is run by the app's own test (paper_agent/test/tool_contract_test.dart) against the real
-executor, and here against docsim, the twin the critique and the evals rely on.
+contract/tool_cases.json is the app's test/fixtures/tool_cases.json, written by its own test (tool_contract_test.dart)
+against the real executor and copied here, where docsim, the twin the critique and the evals rely on, must pass it;
+scripts/gen_dart.py --check holds the two copies equal.
 """
 
 from __future__ import annotations

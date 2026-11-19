@@ -10,10 +10,10 @@
 paperagent-backup/
 model-bench-archive/
 output/
-diagnostics/backtest/
+src/reports/diagnostics/backtest/
 paper_agent_server/evals/out/
 # The exporter's staging copy, with its own git (rfc/038 step 2)
-diagnostics/github-source/
+src/reports/diagnostics/github-source/
 
 # Builds and tool caches
 build/
@@ -44,7 +44,7 @@ __pycache__/
 *.log
 
 # Export job ids of the Normattiva API: not code, not to be shared
-docs/**/*token*.txt
+src/reports/docs/**/*token*.txt
 .sinapsi/project-map.md
 .sinapsi/index*.scip
 .sinapsi/.pending-*

@@ -7,9 +7,11 @@ GPU host (`deploy/`), its evals (`evals/`), and its side of the contract with th
 **Public surface.** What other code, the host and apps already installed depend on; changing it is a protocol or a
 deploy change, never a refactor:
 - HTTP routes and the NDJSON event stream, versioned in `paperagent_server/protocol.py` (`PROTOCOL_VERSION`).
-- The app's pins of the server: five `.g.dart` files and `test/fixtures/tool_cases.json`, written and checked by
-  `python scripts/gen_dart.py --app <client>/app [--check]` from `protocol.py`, `tools.py`, `operations_contract.py`,
-  `deploy/common.env` and `contract/tool_cases.json`.
+- The contract with the app, held by `python scripts/gen_dart.py --app <client>/app --check`: five `.g.dart` files
+  the server generates (`gen_dart.py` without `--check` writes them) from `protocol.py`, `tools.py`,
+  `operations_contract.py` and `deploy/common.env`; `contract/tool_cases.json`, a copy of the app's
+  `test/fixtures/tool_cases.json` (the app's executor is the reference, docsim follows); the app's wording of a
+  missing page or block, which `gates.py` reads back.
 - Module paths named on the host: units `app:app`, `ocr_worker:app`, `watchdog`, `retrieval_runtime`; `backup`,
   `access`, `language`, `legal.build`, `legal.verify`, `legal.pipeline`, `legal.jobs`, `legal.library` from
   `deploy/*.sh`; `app.SOURCE_SHA`, `client`, `docsim`, `goals`, `protocol` from the eval tools run on the host.
