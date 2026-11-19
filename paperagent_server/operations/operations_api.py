@@ -23,7 +23,7 @@ from ..operations_contract import AREAS, PRESENCE_PATH, STATUS_PATH
 from ..protocol import RUNS_PATH
 
 log = logging.getLogger(__name__)
-STATIC = Path(__file__).parent / "admin_dist"
+STATIC = Path(__file__).parents[1] / "admin_dist"
 SESSION_COOKIE = '__Host-daylex-admin'
 NO_CACHE = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
             "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY",

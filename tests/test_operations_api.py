@@ -1,5 +1,6 @@
 import dataclasses
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -47,6 +48,12 @@ def test_admin_separation_device_binding_revocation_and_no_cache(client):
     key_hash = access.digest(KEY)
     assert client.post(f"/v1/admin/users/{key_hash}", json={"action": "revoke"}, headers=headers(ADMIN)).status_code == 200
     assert client.get("/v1/tools", headers=headers()).status_code == 401
+
+
+def test_the_console_is_served_from_the_link_the_rollout_carries():
+    area = Path(__file__).resolve().parents[1]
+    link = re.search(r'admin_link="\$root/([^"]+)"', (area / "deploy" / "rollout-api.sh").read_text(encoding="utf-8"))
+    assert link and operations_api.STATIC.resolve() == (area / link[1]).resolve()
 
 
 @pytest.mark.skipif(not (operations_api.STATIC / "login.html").is_file(),
