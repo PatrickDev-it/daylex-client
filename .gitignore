@@ -5,6 +5,9 @@
 .sinapsi/.watcher
 .sinapsi/.tree-seen
 .sinapsi/journal
+# scip-typescript --infer-tsconfig writes these while Sinapsi indexes; src/client stays daylex-client main
+src/client/app/whatsapp_bridge/tsconfig.json
+src/client/web-tools/tsconfig.json
 
 # Run outputs kept on disk only
 src/reports/diagnostics/backtest/
