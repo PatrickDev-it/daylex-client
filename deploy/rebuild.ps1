@@ -29,8 +29,7 @@ $ErrorActionPreference = "Stop"
 
 $deploy = $PSScriptRoot
 $src = Split-Path -Parent $deploy
-# The source tree's name on the host (bootstrap.sh installs it as /opt/paperagent/src/paper_agent_server), whatever
-# this folder is called here.
+# Where bootstrap.sh installs the source tree on the host, whatever this folder is called here.
 $hostTree = "paper_agent_server"
 $backup = $PaperAgentBackupFolder
 $savedLegal = Join-Path $backup "legal.sqlite"
@@ -82,10 +81,10 @@ if (Test-Path $legacyState) {
 Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $stage | Out-Null
 Write-Host "== package $src"
-# Archived under its host name (-s renames the top folder; the exclusions match the names here, before it).
+# Archived under this folder's own name: bootstrap.sh finds the tree from where it lies and installs it as $hostTree.
 $name = Split-Path -Leaf $src
-& tar.exe -czf (Join-Path $stage "src.tgz") -C (Split-Path -Parent $src) -s ",^$name,$hostTree," `
-    --exclude "$name/contract" --exclude "$name/tests" `
+& tar.exe -czf (Join-Path $stage "src.tgz") -C (Split-Path -Parent $src) `
+    --exclude "$name/.git" --exclude "$name/contract" --exclude "$name/tests" `
     --exclude "$name/evals/out" --exclude "__pycache__" --exclude ".pytest_cache" `
     --exclude ".mypy_cache" --exclude ".ruff_cache" --exclude ".context-worker" $name
 Assert-Ok "tar"
@@ -127,7 +126,7 @@ try {
     $vars = @()
     if ($FreshLegal) { $vars += "LEGAL_FRESH=1" }
     if ($Force) { $vars += "FORCE=1" }
-    $run = "cd $remote && tar -xzf src.tgz && sudo $($vars -join ' ') bash $hostTree/deploy/bootstrap.sh $remote"
+    $run = "cd $remote && tar -xzf src.tgz && sudo $($vars -join ' ') bash '$name/deploy/bootstrap.sh' $remote"
     for ($attempt = 1; ; $attempt++) {
         Write-Host "== upload to $HostName"
         Send-Tree
