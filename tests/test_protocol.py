@@ -38,24 +38,31 @@ def _generator() -> Any:
 
 
 def test_the_app_pins_are_written_and_checked_from_the_server(tmp_path: Path) -> None:
-    # The real app is another area (its pins are checked against it by gen_dart.py --check): here, an app folder
-    # written by the generator itself, then a byte of drift in a pin and in the executor's wording.
+    # The real app is another area (gen_dart.py --check holds it to the server): here, an app folder with the
+    # generator's files, the tool cases as the app's own test writes them and an executor's wording, then a byte of
+    # drift in each.
     from paperagent_server import docsim
 
     generator = _generator()
-    assert generator.check(tmp_path) == [f"{t.as_posix()}: missing" for t in [*generator.TARGETS, generator.EXECUTOR]]
+    cases, copy = generator.TOOL_CASES
+    assert generator.check(tmp_path) == [f"{t.as_posix()}: missing"
+                                         for t in [*generator.TARGETS, cases, generator.EXECUTOR]]
     generator.write(tmp_path)
+    (tmp_path / cases).parent.mkdir(parents=True)
+    (tmp_path / cases).write_bytes(copy.read_bytes())
     executor = tmp_path / generator.EXECUTOR
     executor.write_text("".join(f"'{t.replace('{n}', '${n + 1}')}'\n"
                                 for t in (docsim.NO_SUCH_PAGE, docsim.NO_SUCH_BLOCK)), encoding="utf-8")
     assert generator.check(tmp_path) == []
-    assert (tmp_path / "test/fixtures/tool_cases.json").read_bytes() == (ROOT / "contract/tool_cases.json").read_bytes()
 
     pin = next(iter(generator.TARGETS))
     (tmp_path / pin).write_bytes((tmp_path / pin).read_bytes() + b" ")
+    (tmp_path / cases).write_bytes(copy.read_bytes() + b"\n")
     executor.write_text(executor.read_text(encoding="utf-8").replace("La pagina", "Pagina"), encoding="utf-8")
-    assert generator.check(tmp_path) == [f"{pin.as_posix()}: stale",
-                                         f"{generator.EXECUTOR.as_posix()}: no wording of {docsim.NO_SUCH_PAGE!r}"]
+    assert generator.check(tmp_path) == [
+        f"{pin.as_posix()}: stale",
+        f"{cases.as_posix()}: differs from contract/tool_cases.json (the app's is the reference)",
+        f"{generator.EXECUTOR.as_posix()}: no wording of {docsim.NO_SUCH_PAGE!r}"]
 
 
 def test_events_are_built_only_through_the_protocol() -> None:

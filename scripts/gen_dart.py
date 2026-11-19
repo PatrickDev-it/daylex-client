@@ -1,18 +1,19 @@
-"""Writes the app's pins of the server, every file the client holds of the server's single sources:
+"""Writes the app's generated Dart from the server's single sources:
 
   tool_specs.g.dart          the document tools, from the registry in paperagent_server/tools.py
   agent_protocol.g.dart      the protocol version and the server's components, from paperagent_server/protocol.py
   server_endpoint.g.dart     the server's public address, from PUBLIC_HOST in deploy/common.env
   update_channel.g.dart      where the app's updates are and the key that signs them, from deploy/common.env
   operations_contract.g.dart the access headers and paths, from paperagent_server/operations_contract.py
-  tool_cases.json            the cases both document executors must pass, contract/tool_cases.json as it is
 
-The app never declares these itself. It is another area: named on the command line, never looked for. Run after
+The app never declares these itself. It is another area: named on the command line, never looked for. --check also
+holds the other direction of the contract: the tool cases, whose reference is the app's executor (its
+tool_contract_test.dart writes test/fixtures/tool_cases.json with TOOL_CASES_WRITE=1) and whose copy here
+docsim must pass, and the app's wording of a missing page or block, which gates.py reads back. Run after
 changing a source, and check before releasing either side:
 
-    python scripts/gen_dart.py --app <client>/app            write the pins
-    python scripts/gen_dart.py --app <client>/app --check    name every stale pin and every wording of the app's
-                                                             executor the server would not read back; exit 1
+    python scripts/gen_dart.py --app <client>/app            write the generated Dart
+    python scripts/gen_dart.py --app <client>/app --check    name every stale file and drifted copy or wording; exit 1
 """
 
 from __future__ import annotations
@@ -179,11 +180,6 @@ def operations() -> str:
         f"const {name} = {json.dumps(value)};" for name, value in DART_CONSTANTS.items()) + "\n"
 
 
-def tool_cases() -> str:
-    # Byte for byte: decoded without newline translation, so the copy is the file.
-    return (ROOT / "contract" / "tool_cases.json").read_bytes().decode("utf-8")
-
-
 # Paths inside the app folder.
 TARGETS: dict[Path, Callable[[], str]] = {
     DOMAIN / "tool_specs.g.dart": tools,
@@ -191,8 +187,9 @@ TARGETS: dict[Path, Callable[[], str]] = {
     DOMAIN.parent / "data" / "server_endpoint.g.dart": endpoint,
     DOMAIN.parents[1] / "update" / "update_channel.g.dart": update_channel,
     DOMAIN.parents[1] / "access" / "operations_contract.g.dart": operations,
-    Path("test") / "fixtures" / "tool_cases.json": tool_cases,
 }
+# The app's file, and this area's copy of it: equal byte for byte.
+TOOL_CASES = (Path("test") / "fixtures" / "tool_cases.json", ROOT / "contract" / "tool_cases.json")
 
 
 def wording(app: Path) -> list[str]:
@@ -211,7 +208,8 @@ def wording(app: Path) -> list[str]:
 
 
 def check(app: Path) -> list[str]:
-    """Every pin missing from the app or differing by a byte from what the server renders now, then the wording."""
+    """Every generated file missing from the app or differing by a byte from what the server renders now, then the
+    tool cases and the wording."""
     stale = []
     for target, render in TARGETS.items():
         path = app / target
@@ -219,6 +217,11 @@ def check(app: Path) -> list[str]:
             stale.append(f"{target.as_posix()}: missing")
         elif path.read_bytes() != render().encode("utf-8"):
             stale.append(f"{target.as_posix()}: stale")
+    cases, copy = TOOL_CASES
+    if not (app / cases).is_file():
+        stale.append(f"{cases.as_posix()}: missing")
+    elif (app / cases).read_bytes() != copy.read_bytes():
+        stale.append(f"{cases.as_posix()}: differs from contract/tool_cases.json (the app's is the reference)")
     return stale + wording(app)
 
 
@@ -243,4 +246,4 @@ if __name__ == "__main__":
     elif drift := check(args.app):
         sys.exit("\n".join(drift))
     else:
-        print(f"{args.app}: the {len(TARGETS)} pins of the server are current, and its executor's wording")
+        print(f"{args.app}: the {len(TARGETS)} generated files are current, the tool cases equal and the wording kept")
