@@ -318,5 +318,13 @@ def passage_label(secs: list[Section], page: int, text: str, offset: int = 0) ->
     return head + " (riferisce anche: " + "; ".join(f"{s.who} – {s.kind}" for s in others) + ")"
 
 
+def headed_pages(chosen: list[tuple[int, str]], secs: list[Section] | None) -> str:
+    def head(page: int, body: str) -> str:
+        voice = passage_label(secs, page, body) if secs else ""
+        return f"[p. {page} · {voice}]" if voice else f"[p. {page}]"
+
+    return "\n\n".join(f"{head(page, body)}\n{body}" for page, body in chosen)
+
+
 def summary(secs: list[Section]) -> dict[str, Any]:
     return {"sections": len(secs), "law_from": next((s.start for s in secs if s.part == LAW and not s.title), 0)}

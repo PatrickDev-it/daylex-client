@@ -159,12 +159,7 @@ def schema(count: int) -> dict[str, Any]:
 def messages(label: str, found: list[dict[str, Any]], chosen: list[tuple[int, str]],
              document: dict[str, Any] | None, secs: list[outline.Section] | None = None) -> list[dict[str, str]]:
     listed = "\n".join(f"{i}. [pagina {c['page']}, blocco {c['block']}] {c['sentence']}" for i, c in enumerate(found, 1))
-
-    def head(page: int, body: str) -> str:
-        voice = outline.passage_label(secs, page, body) if secs else ""
-        return f"[p. {page} · {voice}]" if voice else f"[p. {page}]"
-
-    text = "\n\n".join(f"{head(page, body)}\n{body}" for page, body in chosen)
+    text = outline.headed_pages(chosen, secs)
     whole = numbered(located(document))[:DOCUMENT_CHARS]
     return [{"role": "system", "content": SYSTEM},
             {"role": "user", "content": f"SENTENZA {label} (pagine pertinenti):\n{text}\n\nAFFERMAZIONI DEL DOCUMENTO "

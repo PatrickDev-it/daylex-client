@@ -165,11 +165,7 @@ def material(pages: list[Page], index: int, prompt: str, limit: int = MATRIX_CHA
 
 def messages(label: str, chosen: list[tuple[int, str]], prompt: str,
              secs: list[outline.Section] | None = None) -> list[dict[str, str]]:
-    def head(page: int, body: str) -> str:
-        voice = outline.passage_label(secs, page, body) if secs else ""
-        return f"[p. {page} · {voice}]" if voice else f"[p. {page}]"
-
-    text = "\n\n".join(f"{head(page, body)}\n{body}" for page, body in chosen)
+    text = outline.headed_pages(chosen, secs)
     return [{"role": "system", "content": SYSTEM},
             {"role": "user", "content": f"SENTENZA {label}:\n{text}\n\nPER QUESTA RICHIESTA DELL'AVVOCATO (solo "
                                         f"per sapere che cosa conta; la matrice viene dalla sentenza):\n{prompt[:_REQUEST_CHARS]}"}]
