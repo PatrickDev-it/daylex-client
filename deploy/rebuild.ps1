@@ -11,10 +11,9 @@ what deploy/ changed, then restarts the services and runs a smoke test. Idempote
 
 The host needs an ssh alias (~/.ssh/config) and a user with sudo. Kept on this workstation, never only
 on the server:
-  paperagent-backup\legal.sqlite      the legal library, at the repository's root (dpapi.ps1); restored when the
-                                      host has none, refreshed after every rebuild (-FreshLegal downloads and
-                                      rebuilds it instead)
-  %LOCALAPPDATA%\PaperAgent\backup\state.tgz.dpapi  encrypted host data; recoverable by this Windows user
+  %LOCALAPPDATA%\Daylex\backup\legal.sqlite     the legal library (dpapi.ps1); restored when the host has none,
+                                                refreshed after every rebuild (-FreshLegal downloads and rebuilds it)
+  %LOCALAPPDATA%\Daylex\backup\state.tgz.dpapi  encrypted host data; recoverable by this Windows user
   ~\.paperagent\server.json           the app's token, pushed so the app keeps working
 #>
 param(
@@ -31,11 +30,9 @@ $deploy = $PSScriptRoot
 $src = Split-Path -Parent $deploy
 # Where bootstrap.sh installs the source tree on the host, whatever this folder is called here.
 $hostTree = "paper_agent_server"
-$backup = $PaperAgentBackupFolder
+$backup = $DaylexBackupFolder
 $savedLegal = Join-Path $backup "legal.sqlite"
-$legacyState = Join-Path $backup "state.tgz"
-$privateBackup = $PaperAgentPrivateFolder
-$savedState = Join-Path $privateBackup "state.tgz.dpapi"
+$savedState = Join-Path $backup "state.tgz.dpapi"
 $stage = Join-Path $env:TEMP "paperagent-rebuild"
 $remote = "/tmp/paperagent-rebuild-$PID"
 
@@ -64,20 +61,6 @@ function Send-Tree {
 }
 
 New-Item -ItemType Directory -Force $backup | Out-Null
-New-Item -ItemType Directory -Force $privateBackup | Out-Null
-if (Test-Path $legacyState) {
-    if (Test-Path $savedState) {
-        $original = [IO.File]::ReadAllBytes($legacyState)
-        $restored = [Security.Cryptography.ProtectedData]::Unprotect(
-            [IO.File]::ReadAllBytes($savedState), $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)
-        if ([Convert]::ToBase64String($original) -ne [Convert]::ToBase64String($restored)) {
-            throw "plaintext and encrypted state backups differ; resolve before rebuilding"
-        }
-    } else {
-        Protect-State $legacyState $savedState
-    }
-    Remove-Item -LiteralPath $legacyState -Force
-}
 Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $stage | Out-Null
 Write-Host "== package $src"

@@ -15,8 +15,8 @@ off     stops them and resumes the paused workers. Refused while runs or evals a
 status  services, active runs, GPU memory, other GPU processes, paused workers, the public address.
 key     add prints the new key once (send it to the lawyer, who pastes it in the app's Settings); a holder
         keeps their conversations when revoked and given a new key under the same name.
-backup  downloads the host's newest backup archive (deploy/backup.sh, made every day) into paperagent-backup\ at the
-        repository's root, checked against the host's sha256 and protected with Windows DPAPI like the data rebuild.ps1
+backup  downloads the host's newest backup archive (deploy/backup.sh, made every day) into
+        %LOCALAPPDATA%\Daylex\backup\ (dpapi.ps1), checked against the host's sha256 and protected with Windows DPAPI like the data rebuild.ps1
         saves (rfc/006): NAME.tar.gz.dpapi, readable only by this Windows user; Unprotect-State (dpapi.ps1) gives the
         .tar.gz back. An archive already there is never replaced. -DryRun only names the newest archive on the host.
 The services do not start at boot. The host side is deploy/daylex.sh (/opt/paperagent/bin/daylex).
@@ -41,10 +41,10 @@ if ($Action -eq "backup") {
     if ($name -notmatch '^paperagent-\d{8}T\d{6}Z\.tar\.gz$') { throw "the host named no archive" }
     Write-Host "newest archive on ${HostName}: $name, $($latest['archiveBytes']) bytes, sha256 $($latest['sha256'])"
     if ($DryRun) { exit 0 }
-    $target = Join-Path $PaperAgentBackupFolder "$name.dpapi"
+    $target = Join-Path $DaylexBackupFolder "$name.dpapi"
     if (Test-Path -LiteralPath $target) { Write-Host "already here: $target"; exit 0 }
-    New-Item -ItemType Directory -Force $PaperAgentBackupFolder, $PaperAgentPrivateFolder | Out-Null
-    $plain = Join-Path $PaperAgentPrivateFolder "$name.part"
+    New-Item -ItemType Directory -Force $DaylexBackupFolder | Out-Null
+    $plain = Join-Path $DaylexBackupFolder "$name.part"
     try {
         # The bytes exactly as ssh writes them: a PowerShell pipeline would take them for text.
         $start = New-Object Diagnostics.ProcessStartInfo "ssh", "$HostName `"sudo /opt/paperagent/bin/daylex backup stream $name`""
