@@ -1,7 +1,8 @@
 """High-precision coverage attestations; supplied text is not proof of semantic understanding."""
 import re
 
-from .provenance import ClaimResult, ClaimStatus, Origin
+from .evidence import Origin
+from .provenance import ClaimResult, ClaimStatus
 
 
 def merge(intervals: list) -> list[list[int]]:

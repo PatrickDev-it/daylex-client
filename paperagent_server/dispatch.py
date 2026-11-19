@@ -16,6 +16,7 @@ from .checks import Call, fix_call, resent_unfounded, text_of, walk_text
 from .config import Settings
 from .context import compact_tool_result
 from .document_review import DocumentReview
+from .evidence import Evidence, Origin
 from .fascicolo import Store, as_productions
 from .gates import (
     BEYOND_REQUEST,
@@ -36,7 +37,7 @@ from .legal.citations import UNVERIFIED
 from .legal.library import Library
 from .llm import Completion
 from .protocol import MAX_PAGE_WORDS, Step
-from .provenance import Evidence, Origin, consultation_evidence
+from .provenance import consultation_evidence
 from .references import resolve_keys
 from .renumber import renumbered, shift_blocks
 from .rules import refusal

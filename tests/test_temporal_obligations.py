@@ -113,7 +113,8 @@ def test_norms_card_cannot_reintroduce_the_current_version(library):
 
 
 def test_provenance_gate_checks_the_historical_version_and_accepts_exact_gap_notice(library):
-    from paperagent_server.provenance import ClaimStatus, EvidenceSet, validate_claims
+    from paperagent_server.evidence import EvidenceSet
+    from paperagent_server.provenance import ClaimStatus, validate_claims
     correct = f'Art. 183 c.p.c.: «{OLD["text"]}»'
     wrong = f'Art. 183 c.p.c.: «{NEW["text"]}»'
     assert all(r.status != ClaimStatus.UNSUPPORTED for r in
@@ -185,7 +186,8 @@ def test_abbreviated_article_question_is_legal_even_with_an_open_document():
 
 @pytest.mark.parametrize('stamp', ['2020-01-01', '01/01/2020', '1 gennaio 2020'])
 def test_verified_version_date_is_metadata_not_an_operative_provision(library, stamp):
-    from paperagent_server.provenance import ClaimStatus, EvidenceSet, validate_claims
+    from paperagent_server.evidence import EvidenceSet
+    from paperagent_server.provenance import ClaimStatus, validate_claims
 
     text = f'Art. 183 c.p.c. vigente al {stamp}: il termine della fixture è di trenta giorni.'
     assert temporal.requested_date(text) == '2020-01-01'
@@ -200,7 +202,8 @@ def test_verified_version_date_is_metadata_not_an_operative_provision(library, s
     'vigente al 01/01/2020: «Il termine vigente al 01/01/2020 è di trenta giorni.»',
 ])
 def test_version_metadata_never_excuses_wrong_dates_or_fabricated_quotes(library, suffix):
-    from paperagent_server.provenance import ClaimStatus, EvidenceSet, validate_claims
+    from paperagent_server.evidence import EvidenceSet
+    from paperagent_server.provenance import ClaimStatus, validate_claims
 
     results = validate_claims('Art. 183 c.p.c. ' + suffix, EvidenceSet(()),
                               library=library, as_of='2020-01-01')
@@ -208,7 +211,8 @@ def test_version_metadata_never_excuses_wrong_dates_or_fabricated_quotes(library
 
 
 def test_snapshot_does_not_certify_an_asserted_version_date(library):
-    from paperagent_server.provenance import ClaimStatus, EvidenceSet, validate_claims
+    from paperagent_server.evidence import EvidenceSet
+    from paperagent_server.provenance import ClaimStatus, validate_claims
 
     results = validate_claims('Art. 183 c.p.c. vigente al 01/01/2020: il termine è di dieci giorni.',
                              EvidenceSet(()), library=library)

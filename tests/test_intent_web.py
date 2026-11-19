@@ -11,13 +11,13 @@ from test_voice import speaking
 
 from paperagent_server.capability import _CATALOG
 from paperagent_server.config import ConfigError, Settings
+from paperagent_server.evidence import Evidence, EvidenceSet, Origin
 from paperagent_server.fascicolo import Store
 from paperagent_server.legal.library import Library
-from paperagent_server.provenance import Evidence, EvidenceSet, Origin
 from paperagent_server.runs import RunManager
 from paperagent_server.runstate import Plan, Session
 from paperagent_server.scope import USER_TURNS_CHARS, IntentGate, intent_message, is_clearly_unrelated
-from paperagent_server.voice import Say, Situation
+from paperagent_server.situations import Say, Situation
 from paperagent_server.web_search import BRAVE_ENDPOINT, DDG_ENDPOINT, WebSearch, public_url
 
 

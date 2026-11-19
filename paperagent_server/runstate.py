@@ -17,12 +17,13 @@ from typing import TYPE_CHECKING, Any
 
 from .checks import Call, text_of
 from .context import REQUEST_MARKER
+from .evidence import Evidence, EvidenceSet, Origin
 from .llm import Completion
 from .playbooks import ATTO, PARERE, Playbook
-from .provenance import CaseFile, Evidence, EvidenceSet, Origin, page_evidence
+from .provenance import CaseFile, page_evidence
 
 if TYPE_CHECKING:
-    from .voice import Say
+    from .situations import Say
 
 # The shortest consultation answer worth a call (characters): with less room left, the tools that consult leave
 # the model's list, and an answer is clipped to what is left (rfc/001).

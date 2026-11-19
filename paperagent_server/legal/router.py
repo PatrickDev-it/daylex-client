@@ -20,12 +20,12 @@ from collections.abc import Callable, Iterable
 from itertools import zip_longest
 from typing import Any
 
-from ..language import not_italian
+from ..italian import not_italian
 from ..rules import refusal
 from . import temporal, terms, topics
 from .citations import UNVERIFIABLE, UNVERIFIED
 from .library import Article, Library, Ruling
-from .retrieval import LegalProvider
+from .retrieval import LegalProvider, retrieve_articles
 
 SOURCES_BUDGET = 5000
 _MIN_ARTICLE_CHARS = 300  # enough for the first comma of an article, where the rule usually is
@@ -174,7 +174,7 @@ def sources_for(library: Library | None, prompt: str, document_text: str, anchor
                 add_ruling(ruling)
         # Lexical search on "verifica le citazioni" or on English words only finds noise.
         if not _VERIFY.search(prompt) and not not_italian(prompt):
-            for article in library.retrieve_articles(UNVERIFIABLE.sub(" ", prompt), 2 if topical else 4):
+            for article in retrieve_articles(library, UNVERIFIABLE.sub(" ", prompt), 2 if topical else 4):
                 add(article)
     if wants_law or _VERIFY.search(prompt):
         for citation in library.citations(document_text):

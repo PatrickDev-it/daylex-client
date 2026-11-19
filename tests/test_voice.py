@@ -19,7 +19,8 @@ from paperagent_server.llm import LlmError
 from paperagent_server.runs import RunManager
 from paperagent_server.runstate import Plan
 from paperagent_server.scope import IntentGate
-from paperagent_server.voice import MAX_CHARS, SITUATIONS, VOICELESS, Say, Situation, Voice
+from paperagent_server.situations import SITUATIONS, Say, Situation
+from paperagent_server.voice import MAX_CHARS, VOICELESS, Voice
 
 PACKAGE = Path(__file__).resolve().parents[1] / "paperagent_server"
 

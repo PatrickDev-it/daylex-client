@@ -4,7 +4,7 @@ from __future__ import annotations
 import threading
 import time
 
-from .config import CASE_RETRIEVAL_MODE, retrieval_env
+from .config import CASE_RETRIEVAL_MODE, RETRIEVAL_URL, retrieval_env
 from .retrieval import (
     CANDIDATES,
     BackendUnavailable,
@@ -36,7 +36,7 @@ class CaseProvider:
     def __init__(self, store, session: str, *, doc_ids: list[int] | None = None,
                  backend: LocalBackend | None = None) -> None:
         self.store, self.session, self.doc_ids = store, session, doc_ids
-        self.backend = backend or LocalBackend()
+        self.backend = backend or LocalBackend(retrieval_env(RETRIEVAL_URL))
 
     def retrieve(self, query: str, *, limit: int = 5, mode: str = '') -> RetrievalResult:
         mode = mode or _mode()

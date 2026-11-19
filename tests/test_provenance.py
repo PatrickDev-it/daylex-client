@@ -11,20 +11,13 @@ import pytest
 
 from paperagent_server.checks import Call
 from paperagent_server.context import compact_tool_result
+from paperagent_server.evidence import Evidence, EvidenceSet, Origin
 from paperagent_server.gates import GateCall, _provenance
 from paperagent_server.hooks import FollowUp, _precedent_claims, _reply_provenance
 from paperagent_server.legal import build
 from paperagent_server.legal.library import Library
 from paperagent_server.llm import Completion
-from paperagent_server.provenance import (
-    ClaimStatus,
-    Evidence,
-    EvidenceSet,
-    Origin,
-    consultation_evidence,
-    page_evidence,
-    validate_claims,
-)
+from paperagent_server.provenance import ClaimStatus, consultation_evidence, page_evidence, validate_claims
 from paperagent_server.runstate import Plan, Run, RunMetrics, RunState, Session, read_in_sources
 
 

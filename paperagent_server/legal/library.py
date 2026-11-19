@@ -9,10 +9,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..dates import DATE, parse_date
-from ..lexicon import ITALIAN_STOPWORDS, REQUEST_WORDS, VERB_NOUNS, fts_query
+from ..lexicon import legal_query
 from .catalog import ACQUISITIONS, CODES, EXTRAS, NUMBER_PATTERN, num_key
 from .citations import CONSTITUTIONAL
 from .registry import CORTE_SITE, admitted, article_url
+from .temporal import resolve
 
 _NUM = NUMBER_PATTERN
 # "art. 1219", "artt. 633, 634 e 642", "art. 5, comma 1, lett. a)", "articolo 2043 del"
@@ -203,7 +204,6 @@ class Library:
 
     def article(self, act: str, num: str, as_of: str | None = None) -> Article | None:
         if as_of is not None:
-            from .temporal import resolve
             result = resolve(self, act, num, as_of)
             if result["evidence"] is None:
                 return None
@@ -258,11 +258,6 @@ class Library:
             "LIMIT ?", (match, *acts, *REPEALED, *(CORE if prioritized else ()), limit)).fetchall()
         return [(Article(*row[:8]), float(row[8])) for row in rows]
 
-    def retrieve_articles(self, query: str, limit: int = 5) -> list[Article]:
-        from .retrieval import LegalProvider
-        result = LegalProvider(self).retrieve(query, limit=limit)
-        return [a for item in result.items if (a := self.article(item.locator['act'], item.locator['num']))]
-
     def search_rulings(self, query: str, limit: int = 3) -> list[Ruling]:
         match = legal_query(query)
         if not match:
@@ -287,12 +282,3 @@ class Library:
     def release_id(self) -> str | None:
         row = self._db().execute("SELECT value FROM meta WHERE key='release_id'").fetchone()
         return row[0] if row else None
-
-
-# Words every request about law has: searched, they match every article.
-_LEGAL_WORDS = frozenset("norma norme articolo articoli legge codice prevede previsto".split())
-
-
-def legal_query(text: str) -> str:
-    """The FTS query for the norms and the rulings."""
-    return fts_query(text, ITALIAN_STOPWORDS | REQUEST_WORDS | _LEGAL_WORDS, VERB_NOUNS)

@@ -17,7 +17,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import re
 import sqlite3
 import sys
 import urllib.request
@@ -25,23 +24,13 @@ from collections import Counter
 from pathlib import Path
 
 from .config import ENV_DIR, llm_url, read_env_file
-from .lexicon import ENGLISH_MARKERS, ENGLISH_WORDS, ITALIAN_IN_ENGLISH, ITALIAN_MARKERS
+from .italian import foreign
+from .lexicon import ENGLISH_WORDS, ITALIAN_IN_ENGLISH
 
 BANNED = -100.0
 ENGLISH = -8.0
 # How often (in ~1M tokens of Italian law) a token must occur to count as Italian.
 _ITALIAN_MIN_COUNT = 25
-
-# UTF-8 lead bytes of the scripts to ban (bytes >= 0xC0 only ever start a character).
-# Allowed: C0-CF (accented Latin - foreign client names keep their letters - and Greek),
-# E2 (punctuation, €, arrows), EE-EF. E1 goes too: with English pushed down the model
-# otherwise drifts into Vietnamese ("của", "lớn"), which lives there.
-_FOREIGN_LEADS = frozenset([*range(0xD0, 0xE0), 0xE0, 0xE1, *range(0xE3, 0xEE), *range(0xF0, 0xF5)])
-# Fullwidth forms (U+FF00-FFEF) and CJK punctuation spelled with EF: "，" "：" "（".
-_FULLWIDTH = (0xFF00, 0xFFEF)
-# Vietnamese letters outside E1 (no Italian or European name uses them).
-_VIETNAMESE = frozenset("ơưƠƯ")
-
 
 
 def _bytes_to_unicode() -> dict[str, int]:
@@ -64,21 +53,12 @@ def token_bytes(piece: str, alphabet: dict[str, int]) -> bytes | None:
         return None  # a special or added token (<|im_start|>, <tool_call>): never touched
 
 
-def foreign(raw: bytes) -> bool:
-    if any(b in _FOREIGN_LEADS for b in raw):
-        return True
-    text = raw.decode("utf-8", "ignore")
-    return any(_FULLWIDTH[0] <= ord(ch) <= _FULLWIDTH[1] or ch in _VIETNAMESE for ch in text)
-
-
 def english(raw: bytes) -> bool:
     text = raw.decode("utf-8", "ignore")
     if not text.startswith(" "):
         return False  # JSON keys and word pieces ("page", "text") are never preceded by a space
     word = text[1:].lower()
     return word in ENGLISH_WORDS and word not in ITALIAN_IN_ENGLISH
-
-
 
 
 def _italian_corpus(db: Path | None, extra: list[str], limit_chars: int = 3_000_000) -> list[str]:
@@ -151,35 +131,6 @@ def build(gguf_path: Path, db: Path | None, llm_url: str) -> dict:
         "kept_because_italian": sorted(set(kept)),
         "bias": sorted([k, v] for k, v in bias.items()),
     }
-
-
-
-
-# What a reply quotes: someone else's words, in their language («...», “...”, "..." within a line).
-_QUOTED = re.compile(r'«[^»]*»|“[^”]*”|"[^"\n]*"')
-
-
-def unquoted(text: str) -> str:
-    """The text without what it quotes: the words that are its own."""
-    return _QUOTED.sub(" ", text)
-
-
-def not_italian(text: str) -> bool:
-    """A reply written in another language (the last line of defence after the bias)."""
-    if any(foreign(ch.encode()) for ch in text if ord(ch) > 0x7F):
-        return True
-    words = [w.lower() for w in re.findall(r"[A-Za-zÀ-ÿ']+", text)]
-    english_words = sum(w in ENGLISH_MARKERS for w in words)
-    italian_words = sum(w in ITALIAN_MARKERS for w in words)
-    return english_words >= 4 and english_words > 2 * italian_words
-
-
-def load(path: str) -> list[list[float]]:
-    """The [[token_id, bias], ...] list for llama-server, or [] when it was never built."""
-    try:
-        return json.loads(Path(path).read_text(encoding="utf-8"))["bias"]
-    except (OSError, ValueError, KeyError):
-        return []
 
 
 def main() -> None:

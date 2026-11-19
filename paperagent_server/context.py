@@ -17,10 +17,10 @@ import re
 from collections.abc import Sequence
 from typing import Any
 
-from .language import not_italian
+from .italian import not_italian
 from .legal.citations import UNVERIFIED
 from .references import CHAT_CITATION, DOCUMENT_CITATION, LEGAL_CITATION, evidence_notation
-from .scope import PURPOSE_POLICY
+from .rules import PURPOSE_POLICY
 from .tools import EXPORT_TOOLS
 
 # The model receives only this conversation (see the module docstring): what it "remembers" of another

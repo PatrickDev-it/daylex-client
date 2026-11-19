@@ -2,9 +2,10 @@ import sqlite3
 
 import pytest
 
+from paperagent_server.evidence import EvidenceSet
 from paperagent_server.legal.build import SCHEMA
 from paperagent_server.legal.library import Library
-from paperagent_server.provenance import ClaimStatus, EvidenceSet, validate_claims
+from paperagent_server.provenance import ClaimStatus, validate_claims
 
 
 @pytest.fixture

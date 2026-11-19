@@ -7,11 +7,10 @@ from test_temporal_obligations import NEW, OLD, database
 
 from paperagent_server import case_retrieval
 from paperagent_server.case_retrieval import CaseProvider
-from paperagent_server.evidence import EvidencePack
+from paperagent_server.evidence import Evidence, EvidencePack, Origin
 from paperagent_server.fascicolo import Store
 from paperagent_server.legal.evidence import citation, verify_citation
 from paperagent_server.legal.retrieval import LegalProvider
-from paperagent_server.provenance import Evidence, Origin
 from paperagent_server.retrieval import (
     BackendUnavailable,
     Candidate,

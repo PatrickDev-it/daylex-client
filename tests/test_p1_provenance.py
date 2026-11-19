@@ -5,13 +5,11 @@ from __future__ import annotations
 import asyncio
 
 from paperagent_server.dispatch import _fixed
+from paperagent_server.evidence import Evidence, EvidenceSet, Origin
 from paperagent_server.fascicolo import Store
 from paperagent_server.legal.router import legal_intent
 from paperagent_server.provenance import (
     ClaimStatus,
-    Evidence,
-    EvidenceSet,
-    Origin,
     consultation_evidence,
     page_evidence,
     source_conflicts,

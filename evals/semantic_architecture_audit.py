@@ -12,11 +12,12 @@ from types import SimpleNamespace
 
 from paperagent_server import analysis, hooks, semantic_audit
 from paperagent_server.checks import Call
+from paperagent_server.evidence import Evidence, Origin
 from paperagent_server.fascicolo import Store
 from paperagent_server.gates import MAX_REVIEWS, REVIEWS, GateCall, first_refusal
 from paperagent_server.legal.library import Library
 from paperagent_server.llm import Completion
-from paperagent_server.provenance import Evidence, Origin, classify_claim
+from paperagent_server.provenance import classify_claim
 from paperagent_server.runstate import Plan, Run, RunMetrics, RunState, Session
 
 ROOT = Path(__file__).resolve().parents[1]

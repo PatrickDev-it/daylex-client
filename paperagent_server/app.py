@@ -75,8 +75,9 @@ from .protocol import (
 from .runs import PreflightError, RunManager
 from .scheduler import Scheduler, pinging
 from .scope import is_clearly_unrelated
+from .situations import Say, Situation, preflight
 from .tools import APP_TOOLS, capability_catalog
-from .voice import VOICELESS, Say, Situation, preflight
+from .voice import VOICELESS
 
 log = logging.getLogger(__name__)
 # Case files unused past their TTL go at start and then this often.

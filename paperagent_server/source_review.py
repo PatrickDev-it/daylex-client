@@ -6,14 +6,13 @@ import asyncio
 import hashlib
 
 from .coverage import attests_full_review, verdict
-from .evidence import EvidencePack
+from .evidence import EvidencePack, Origin
 from .fascicolo import Store
 from .legal.library import Library
 from .legal.temporal import requested_date
 from .provenance import (
     ClaimResult,
     ClaimStatus,
-    Origin,
     consultation_evidence,
     literal_quotes,
     needs_pages,

@@ -13,7 +13,7 @@ from typing import Any
 import httpx
 
 from .config import Settings
-from .language import load as load_language_bias
+from .italian import load as load_language_bias
 
 # Qwen3.x non-thinking sampling, as recommended by the model card (also what the Qwen3.8 comparison used).
 SAMPLING = {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0.0}

@@ -13,7 +13,6 @@ from paperagent_server.config import RETRIEVAL_ENV, ConfigError, Settings, read_
 from paperagent_server.fascicolo import Store
 from paperagent_server.legal.library import Library
 from paperagent_server.protocol import MAX_ATTACHMENT_BYTES
-from paperagent_server.retrieval import LocalBackend
 from paperagent_server.runs import RunManager
 
 DEPLOY = Path(__file__).resolve().parents[1] / "deploy"
@@ -103,7 +102,7 @@ def test_only_config_reads_the_retrieval_keys(monkeypatch):
     assert readers == ["config.py"]
     monkeypatch.setenv("PAPERAGENT_RETRIEVAL_URL", "http://127.0.0.1:8086")
     monkeypatch.setenv("PAPERAGENT_CASE_RETRIEVAL_MODE", "rrf")
-    assert LocalBackend().endpoint == "http://127.0.0.1:8086"
+    assert case_retrieval.CaseProvider(None, "s").backend.endpoint == "http://127.0.0.1:8086"
     assert case_retrieval._mode() == "rrf"
 
 

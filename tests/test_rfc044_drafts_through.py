@@ -6,16 +6,8 @@ from __future__ import annotations
 
 from paperagent_server.checks import Call, invented, review_call
 from paperagent_server.dispatch import _fixed
-from paperagent_server.provenance import (
-    CaseFile,
-    ClaimStatus,
-    Evidence,
-    EvidenceSet,
-    Origin,
-    page_evidence,
-    production_number,
-    validate_claims,
-)
+from paperagent_server.evidence import Evidence, EvidenceSet, Origin
+from paperagent_server.provenance import CaseFile, ClaimStatus, page_evidence, production_number, validate_claims
 from paperagent_server.runstate import Plan, RunState
 
 TODAY = "13/11/2026"

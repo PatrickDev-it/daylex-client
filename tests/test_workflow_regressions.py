@@ -92,7 +92,8 @@ def test_versioned_source_link_roundtrip_and_identity_tampering():
 
 
 def test_page_range_checks_the_entire_range():
-    from paperagent_server.provenance import ClaimStatus, Evidence, EvidenceSet, Origin, validate_claims
+    from paperagent_server.evidence import Evidence, EvidenceSet, Origin
+    from paperagent_server.provenance import ClaimStatus, validate_claims
     pages = (Evidence.of(Origin.CASE_DOCUMENT, 'Istanza di udienza.', name='istanza.docx', page=1),)
     result = validate_claims('Istanza [istanza.docx, pp. 1-3]', EvidenceSet(pages), pages)
     assert any(r.status == ClaimStatus.UNSUPPORTED for r in result)
@@ -195,7 +196,7 @@ def test_source_keys_in_document_writes_use_the_existing_production_formatter():
                                   'Cerca sul web le ultime sentenze di stamattina'])
 def test_missing_executor_is_not_enabled_by_a_classifier_label(prompt):
     from paperagent_server.scope import route_intent
-    from paperagent_server.voice import Situation
+    from paperagent_server.situations import Situation
     assert route_intent('legal', 'available', {'prompt': prompt}).say.situation == Situation.MISSING_OPERATION
 
 

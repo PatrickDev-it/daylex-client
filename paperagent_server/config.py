@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .protocol import TOOL_RESULT_TIMEOUT_S
+from .retrieval import MODES, LocalBackend
 
 # Where deploy/install.sh puts the env files; the evals and scripts on the GPU host read them from here too.
 ENV_DIR = Path("/etc/paperagent")
@@ -61,8 +62,6 @@ def retrieval_env(key: str) -> str:
 def _retrieval(env: Mapping[str, str]) -> None:
     """The retrieval keys all given, the modes known, and the service's address a loopback one, present whenever a
     mode needs it; ConfigError naming the key otherwise."""
-    from .retrieval import MODES, LocalBackend  # retrieval.py reads its keys from here
-
     if missing := [key for key in RETRIEVAL_ENV if key not in env]:
         raise ConfigError(f"configurazione incompleta, mancano: {', '.join(missing)} (deploy/api.env)")
     for key in (RETRIEVAL_MODE, CASE_RETRIEVAL_MODE):

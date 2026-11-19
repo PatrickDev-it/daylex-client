@@ -19,20 +19,12 @@ from typing import Any
 from .amounts import amount_spans, amounts_in, derivable, has_amount, near_any, show_amount, whole_pattern
 from .dates import DATE, dates_in, has_date, parse_date, show_date
 from .docsim import DocSim, ToolError, parse_block
+from .evidence import EMPTY_EVIDENCE, EvidenceSet, Origin
 from .identifiers import IDENTIFIERS
 from .intents import ANONYMISE, OPENS_WITH_WORK
 from .legal import terms
 from .lexicon import COMMON_WORDS, PLAN_HEAD, PRIVATE_HEAD
-from .provenance import (
-    EMPTY_EVIDENCE,
-    CaseFile,
-    EvidenceSet,
-    Origin,
-    claim_sentences,
-    classify_claim,
-    is_given,
-    value_origin,
-)
+from .provenance import CaseFile, claim_sentences, classify_claim, is_given, value_origin
 from .rules import refusal
 from .textmatch import paragraphs
 from .tools import MUTATING, RENUMBERS_BLOCKS, RENUMBERS_PAGES, WRITES_TEXT

@@ -108,12 +108,7 @@ def validate_request(query: str, mode: str, limit: int) -> None:
 
 class LocalBackend:
     """Only a loopback CPU service; private source text cannot be configured to leave this host."""
-    def __init__(self, endpoint: str | None = None) -> None:
-        if endpoint is None:
-            # config imports pydantic (through protocol), which the retrieval service's own venv does not have: read
-            # here, where only the API builds a backend without an address.
-            from .config import RETRIEVAL_URL, retrieval_env
-            endpoint = retrieval_env(RETRIEVAL_URL)
+    def __init__(self, endpoint: str) -> None:
         self.endpoint = endpoint
         self._opener = build_opener(ProxyHandler({}), _NoRedirect())
         if self.endpoint:
@@ -159,8 +154,9 @@ def rank(query: str, lexical: list[Candidate], dense: list[Candidate], *, scope:
         try:
             selected = [replace(c, passages=select(query, c.text, c.passages)) for c in selected[:CANDIDATES]]
             texts = [c.text[a:b] for c in selected for a, b in c.passages]
-            result = (backend or LocalBackend()).call('rerank',
-                       {'query': query, 'texts': texts})
+            if backend is None:
+                raise BackendUnavailable('dense_backend_disabled')
+            result = backend.call('rerank', {'query': query, 'texts': texts})
             scores = result.get('scores', [])
             if len(scores) != len(texts) or any(
                     type(s) not in (float, int) or not math.isfinite(s) for s in scores):

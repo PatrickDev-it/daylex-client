@@ -10,8 +10,9 @@ from dataclasses import dataclass
 from typing import Any
 
 from .checks import written_text
+from .evidence import Origin
 from .llm import LlmError
-from .provenance import Origin, claim_sentences, classify_claim
+from .provenance import claim_sentences, classify_claim
 from .runstate import Phase, Run, read_in_sources
 from .scheduler import Scheduler
 from .semantic_review import LABELS, SCHEMA, SYSTEM, prompt, validate

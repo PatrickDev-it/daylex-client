@@ -18,7 +18,7 @@ from . import critique, protocol, support
 from .anchors import unfinished_atto
 from .checks import DROPS_NORMS, finish_note, text_of, writes, written_text
 from .intents import asks_in_writing
-from .language import not_italian, unquoted
+from .italian import not_italian, unquoted
 from .legal import router
 from .legal.library import Library
 from .llm import Completion, LlmError

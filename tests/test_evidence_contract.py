@@ -6,7 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from paperagent_server.provenance import Evidence, Origin, consultation_evidence, page_evidence
+from paperagent_server.evidence import Evidence, Origin
+from paperagent_server.provenance import consultation_evidence, page_evidence
 from paperagent_server.runstate import Plan, RunState, read_in_sources
 from paperagent_server.source_review import review_claims
 

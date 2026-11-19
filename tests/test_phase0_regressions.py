@@ -334,7 +334,8 @@ def test_literal_quote_cannot_change_numeric_word_boundaries():
 
 
 def test_a_calculated_balance_is_an_inference_not_a_fabricated_invoice():
-    from paperagent_server.provenance import Evidence, EvidenceSet, Origin, validate_claims
+    from paperagent_server.evidence import Evidence, EvidenceSet, Origin
+    from paperagent_server.provenance import validate_claims
     sources = EvidenceSet((Evidence.of(Origin.REQUEST, 'La fattura è di 1.000,00 euro; acconto di 200,00 euro.'),))
     result = validate_claims('Il credito residuo è di 800,00 euro.', sources)
     assert result[0].status == 'inference'

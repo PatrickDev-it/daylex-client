@@ -746,8 +746,7 @@ class Store:
 
     def citation(self, session: str, source_sha: str, page: int, *, quote: str = '',
                  start: int | None = None, end: int | None = None) -> dict:
-        from .evidence import EvidencePack
-        from .provenance import Evidence, Origin
+        from .evidence import Evidence, EvidencePack, Origin
 
         with self._lock(session), self._case(session) as db:
             docs = [d for d in self._docs(db) if d['sha'] == source_sha] if db else []

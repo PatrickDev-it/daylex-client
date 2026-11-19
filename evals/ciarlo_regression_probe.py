@@ -11,8 +11,9 @@ import httpx
 from paperagent_server.config import Settings, deploy_env
 from paperagent_server.context import SYSTEM_PROMPT
 from paperagent_server.critique import claim_problems, claims_problems_note
+from paperagent_server.evidence import Evidence, EvidenceSet, Origin
 from paperagent_server.llm import Completion, LlmClient, model_server_props
-from paperagent_server.provenance import Evidence, EvidenceSet, Origin, problems_note, validate_claims
+from paperagent_server.provenance import problems_note, validate_claims
 from paperagent_server.scheduler import Scheduler
 from paperagent_server.scope import IntentGate
 from paperagent_server.tools import LLM_TOOLS, capability_catalog

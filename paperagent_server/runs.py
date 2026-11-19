@@ -50,8 +50,9 @@ from .rules import system_note
 from .runstate import Outcome, Phase, Plan, Run, RunMetrics, RunState, Session
 from .scheduler import HEARTBEAT_S, TOOL_CALL_ERROR, Scheduler, drafting, is_flood, pinging
 from .scope import IntentGate
+from .situations import Say, Situation, preflight
 from .tools import capability_catalog, offered
-from .voice import Say, Situation, Voice, preflight
+from .voice import Voice
 
 __all__ = ["Plan", "PreflightError", "RunManager"]
 

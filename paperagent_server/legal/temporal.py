@@ -8,6 +8,7 @@ import sqlite3
 from datetime import date
 
 from ..dates import DATE, parse_date
+from ..lexicon import legal_query
 from .catalog import num_key
 from .jobs import canonical
 from .registry import admitted, article_url
@@ -157,8 +158,6 @@ def resolve(library, act: str, num: str, as_of: str | None = None) -> dict:
 
 
 def search(library, query: str, as_of: str, limit: int = 4) -> list[dict]:
-    from .library import legal_query
-
     iso(as_of)
     db = library._db()
     match = legal_query(query)

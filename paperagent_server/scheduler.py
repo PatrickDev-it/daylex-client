@@ -17,7 +17,6 @@ from contextlib import aclosing, asynccontextmanager
 from typing import Any
 
 from . import protocol
-from .analysis import STRUCTURED_SAMPLING
 from .config import Settings
 from .llm import STEP_MARGIN_TOKENS, Completion, LlmClient, LlmError, ToolArgs, ToolStart, structured_tokens
 from .protocol import Step
@@ -25,6 +24,8 @@ from .runstate import Phase, RunMetrics, RunState
 from .tools import offered
 
 HEARTBEAT_S = 15.0
+# How a structured generation samples unless it names its own sampling (cards, checks, plans).
+STRUCTURED_SAMPLING = {"temperature": 0.3, "top_p": 0.8, "top_k": 20, "min_p": 0.0}
 MAX_CALLS_PER_STEP = 8  # more in one message is a repetition loop, not a plan
 # A resample follows a degenerate step (usually a repetition loop): penalise repeats then only, since exact copies
 # of names and figures are what edits normally need. Not after a split: a long legitimate JSON repeats its keys.

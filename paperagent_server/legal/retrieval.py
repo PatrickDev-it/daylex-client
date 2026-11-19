@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from ..config import RETRIEVAL_MODE, retrieval_env
+from ..config import RETRIEVAL_MODE, RETRIEVAL_URL, retrieval_env
 from ..retrieval import (
     CANDIDATES,
     BackendUnavailable,
@@ -15,14 +15,14 @@ from ..retrieval import (
     validate_request,
 )
 from . import temporal
-from .library import REPEALED, Library
+from .library import REPEALED, Article, Library
 
 
 class LegalProvider:
     def __init__(self, library: Library, *, acts: tuple[str, ...] = (), as_of: str = '',
                  backend: LocalBackend | None = None) -> None:
         self.library, self.acts, self.as_of = library, acts, as_of
-        self.backend = backend or LocalBackend()
+        self.backend = backend or LocalBackend(retrieval_env(RETRIEVAL_URL))
         self.release_id = library.release_id()
         self.scope = 'legal:' + (self.release_id or 'unversioned') + ':' + as_of
 
@@ -79,3 +79,8 @@ class LegalProvider:
                 dense = []
         return rank(query, lexical, dense, scope=self.scope, mode=mode, limit=limit,
                     backend=self.backend, degraded=degraded)
+
+
+def retrieve_articles(library: Library, query: str, limit: int = 5) -> list[Article]:
+    result = LegalProvider(library).retrieve(query, limit=limit)
+    return [a for item in result.items if (a := library.article(item.locator['act'], item.locator['num']))]

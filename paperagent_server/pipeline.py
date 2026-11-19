@@ -29,8 +29,9 @@ from .llm import LlmError
 from .protocol import Component, Step
 from .provenance import consultation_evidence
 from .runstate import Phase, Run
-from .scheduler import Scheduler
-from .voice import Say, Situation, Voice
+from .scheduler import STRUCTURED_SAMPLING, Scheduler
+from .situations import Say, Situation
+from .voice import Voice
 
 # The analysis answered the request: the run ends with its card.
 ANSWERED: dict[str, Any] = {"type": "answered"}
@@ -274,7 +275,7 @@ class Phases:
                 for part in parts]
         identity = {"request": plan.prompt, "pages": [p for p in pages if p[0] == index], "jobs": jobs,
                     "model": self.scheduler.settings.model, "build": self.scheduler.settings.llm_build,
-                    "sampling": analysis.STRUCTURED_SAMPLING}
+                    "sampling": STRUCTURED_SAMPLING}
         digest = hashlib.sha256(json.dumps(identity, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
         key = f"matrix-v{matrix.VERSION}-{index}-{digest}"
         data = await asyncio.to_thread(self.store.note, plan.session_id, key)

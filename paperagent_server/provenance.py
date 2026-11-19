@@ -1,4 +1,4 @@
-"""Typed source provenance and high-precision checks on claims made from those sources.
+"""High-precision checks on claims made from typed sources (evidence.py).
 
 The model may reason freely. This module only rejects a claim when a cited page is absent or an exact
 date, amount, identifier or quotation contradicts the evidence it names. Semantic paraphrases remain unknown.
@@ -6,7 +6,6 @@ date, amount, identifier or quotation contradicts the evidence it names. Semanti
 
 from __future__ import annotations
 
-import hashlib
 import json
 import re
 import threading
@@ -18,106 +17,13 @@ from typing import TYPE_CHECKING
 
 from .amounts import amount_spans, amounts_in, arithmetic_totals, derivable, near_any, show_amount
 from .dates import DATE, dates_in, parse_date, show_date
+from .evidence import Evidence, EvidenceSet, Origin
 from .identifiers import IDENTIFIERS
+from .legal.evidence import article_evidence
 from .textmatch import quote_found, sentences
 
 if TYPE_CHECKING:
     from .legal.library import Library
-
-_EFFECTIVE = re.compile(r"testo vigente al\s+(\d{2}/\d{2}/\d{4})", re.IGNORECASE)
-
-
-class Origin(StrEnum):
-    REQUEST = "request"
-    OPEN_DOCUMENT = "open_document"
-    CASE_DOCUMENT = "case_document"
-    LEGAL_AUTHORITY = "legal_authority"
-    PRECEDENT = "precedent"
-    WEB_REFERENCE = "web_reference"  # search excerpt: neither case evidence nor verified legal authority
-    INFERENCE = "inference"
-    UNKNOWN = "unknown"
-
-
-@dataclass(frozen=True)
-class Evidence:
-    origin: Origin
-    source_id: str
-    text: str
-    document: int | None = None
-    name: str = ""
-    page: int | None = None
-    confidential: bool = False
-    verified: bool = False
-    effective_on: str = ""  # when known for a legal authority; never guessed from the run's clock
-    uncertain: bool = False  # OCR was used somewhere in the source document; exact transcription is not assured
-    voice: str = ""  # who speaks in this passage, independent of the page locator
-    scope: str = ""  # owning case/run; never emitted verbatim in audit records
-    source_sha256: str = ""  # original uploaded bytes, not extracted/OCR text
-    unit_kind: str = 'provided_text'  # snippets are not full pages merely because a page number is known
-
-    @property
-    def version(self) -> str:
-        """The content revision, also embedded in source_id."""
-        return self.source_id.rsplit(":", 1)[-1]
-
-    def record(self) -> dict[str, object]:
-        """Portable provenance, without pretending an extracted span is a PDF byte/page offset."""
-        return {"schema_version": 2, "source_id": self.source_id, "origin": self.origin,
-                "name": self.name or None, "document": self.document, "page": self.page,
-                "original_sha256": self.source_sha256 or None,
-                "text_sha256": hashlib.sha256(self.text.encode("utf-8")).hexdigest(),
-                "text_span": {"start": 0, "end": len(self.text), "unit": "unicode_code_point"},
-                "source_span": None, "unit_kind": self.unit_kind,
-                "scope_bound": bool(self.scope), "voice": self.voice or None,
-                "effective_on": self.effective_on or None, "confidential": self.confidential,
-                "verified_ingress": self.verified, "uncertain_transcription": self.uncertain,
-                "semantic_verdict": None}
-
-    @classmethod
-    def of(cls, origin: Origin, text: str, *, document: int | None = None, name: str = "",
-           page: int | None = None, confidential: bool = False, verified: bool = False,
-           effective_on: str = "", uncertain: bool = False, voice: str = "",
-           scope: str = "", source_sha256: str = "", unit_kind: str = 'provided_text') -> Evidence:
-        if source_sha256 and re.fullmatch(r"[0-9a-f]{64}", source_sha256) is None:
-            raise ValueError("original source must have a lowercase SHA-256 digest")
-        if unit_kind not in ('provided_text', 'extracted_page', 'article_text'):
-            raise ValueError('unknown evidence unit kind')
-        if unit_kind == 'extracted_page' and (type(page) is not int or page < 1):
-            raise ValueError('an extracted page requires a positive page number')
-        digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
-        if origin == Origin.LEGAL_AUTHORITY and not effective_on:
-            dates = set(_EFFECTIVE.findall(text))
-            effective_on = next(iter(dates)) if len(dates) == 1 else ""
-        identity = json.dumps([origin, scope, source_sha256, document, name, page, voice,
-                               effective_on, confidential, verified, uncertain, unit_kind], ensure_ascii=False,
-                              separators=(",", ":"))
-        context = hashlib.sha256(identity.encode("utf-8")).hexdigest()
-        source_id = f"{origin}:{context}:{digest}"
-        return cls(origin, source_id, text, document, name, page, confidential, verified, effective_on,
-                   uncertain, voice, scope, source_sha256, unit_kind)
-
-
-@dataclass(frozen=True)
-class EvidenceSet:
-    items: tuple[Evidence, ...] = ()
-
-    def text(self, *origins: Origin) -> str:
-        return "\n".join(e.text for e in self.items if e.origin in origins and e.text)
-
-    @property
-    def case_text(self) -> str:
-        return self.text(Origin.REQUEST, Origin.OPEN_DOCUMENT, Origin.CASE_DOCUMENT)
-
-    @property
-    def legal_text(self) -> str:
-        return self.text(Origin.LEGAL_AUTHORITY)
-
-    @property
-    def all_text(self) -> str:
-        return "\n".join(e.text for e in self.items if e.text)
-
-
-EMPTY_EVIDENCE = EvidenceSet()
 
 
 _PAGE = re.compile(r"\[([^\[\]\n]{1,256}?),\s*(?:pp?\.|pag(?:ina|ine)?\.?)\s*"
@@ -567,7 +473,6 @@ def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...]
                                       and (amounts_in(clean) or dates_in(clean))):
             refs = tuple(p.source_id for p in cited)
             if not refs and legal_articles:
-                from .legal.evidence import article_evidence
                 refs = tuple(e.source_id for a in legal_articles
                              if (e := article_evidence(library, a.act, a.num, as_of)))
             if not refs:

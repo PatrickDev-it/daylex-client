@@ -10,9 +10,8 @@ from evals.harness import parser
 from evals.legal_domains import DOMAINS
 from evals.temporal_benchmark import controls
 from paperagent_server.case_retrieval import CaseProvider
-from paperagent_server.evidence import EvidencePack
+from paperagent_server.evidence import Evidence, EvidencePack, Origin
 from paperagent_server.fascicolo import Store
-from paperagent_server.provenance import Evidence, Origin
 from paperagent_server.retrieval import BackendUnavailable
 
 

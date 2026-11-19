@@ -25,7 +25,7 @@ from paperagent_server.gates import Kind, whole_pages
 from paperagent_server.legal.library import Library
 from paperagent_server.runs import RunManager
 from paperagent_server.scope import IntentGate
-from paperagent_server.voice import Situation
+from paperagent_server.situations import Situation
 
 # A lawyer's short follow-ups: what the filter judged unclear four times in a row in one thread (2026-11-12).
 FOLLOW_UPS = ["la seconda", "quella più rischiosa", "sì, procedi così", "e per l'altra parte?"]

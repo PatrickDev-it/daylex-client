@@ -22,7 +22,7 @@ from .dates import has_date, show_date
 from .docsim import NO_SUCH_BLOCK_RE, NO_SUCH_PAGE_RE
 from .document_review import DocumentReview, ReviewUnavailable
 from .fascicolo import Store
-from .language import not_italian
+from .italian import not_italian
 from .legal import router
 from .legal.constants import OPPOSIZIONE_DI_GIORNI
 from .legal.library import Library

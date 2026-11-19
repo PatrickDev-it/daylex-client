@@ -12,7 +12,7 @@ nel nella nelle negli non o ogni per perché piu più può puo prima qual quale 
 questo se secondo senza si sia sono su sua sue suo sul sulla tra un una uno verso""".split())
 # What a request says around what it looks for: "dimmi", "cerca", "nel caso".
 REQUEST_WORDS = frozenset("caso casi fare deve devono dire dimmi spiega spiegami cerca trova".split())
-# The function words that tell an Italian reply (language.not_italian): common, and none an English word.
+# The function words that tell an Italian reply (italian.not_italian): common, and none an English word.
 ITALIAN_MARKERS = frozenset("il lo la le gli di del della dei delle che e è un una per con non si da al alla nel "
                             "nella sono come ma anche più questo questa ai dal sul".split())
 
@@ -90,3 +90,12 @@ vorrebbe potrebbe dovrebbe pensa pensano ritiene sembra società causa altro alt
 alcun alcuno alcuna stesso stessa qui ora oggi bene male vero vera fare fatta detto detta già circa
 dell nell sull dall all coll quell dagli dalle agli alle allo alla negli sugli email mail pec telefono euro
 """.split())
+
+
+# Words every request about law has: searched, they match every article.
+_LEGAL_WORDS = frozenset("norma norme articolo articoli legge codice prevede previsto".split())
+
+
+def legal_query(text: str) -> str:
+    """The FTS query for the norms and the rulings."""
+    return fts_query(text, ITALIAN_STOPWORDS | REQUEST_WORDS | _LEGAL_WORDS, VERB_NOUNS)
