@@ -8,12 +8,10 @@ import json
 from test_intent_web import DecisionModel
 from test_runs import ScriptedModel, _settings
 
-from paperagent_server.capability import _CATALOG
-from paperagent_server.context import RECALLED_MARKER, REQUEST_MARKER, resolved_request, user_message
-from paperagent_server.fascicolo import Store
-from paperagent_server.legal.library import Library
-from paperagent_server.runs import RunManager
-from paperagent_server.scope import (
+from paperagent_server.agent.capability import _CATALOG
+from paperagent_server.agent.context import RECALLED_MARKER, REQUEST_MARKER, resolved_request, user_message
+from paperagent_server.agent.runs import RunManager
+from paperagent_server.agent.scope import (
     INTENT_MAX_TOKENS,
     INTENT_SCHEMA,
     TASK_TURNS,
@@ -22,6 +20,8 @@ from paperagent_server.scope import (
     intent_message,
     resolution_of,
 )
+from paperagent_server.casefile.fascicolo import Store
+from paperagent_server.legal.library import Library
 
 DIRECTIVE = "e se sostenessimo l'eccezione di inadempimento ex 1460, tono asciutto, massimo tre pagine?"
 HISTORY = [{"role": "user", "text": "cosa dice il decreto"}, {"role": "assistant", "text": "Il decreto ingiunge."},

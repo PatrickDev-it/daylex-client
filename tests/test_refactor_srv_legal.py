@@ -4,9 +4,10 @@ extracted from long functions keep the behaviour they were cut from."""
 import inspect
 from xml.etree import ElementTree
 
-from paperagent_server import analysis, matrix, playbooks
+from paperagent_server.agent import playbooks
+from paperagent_server.casefile import analysis, matrix
+from paperagent_server.kit.constants import SPESE_GENERALI_RATE, pct, percent
 from paperagent_server.legal import build, router, terms
-from paperagent_server.legal.constants import SPESE_GENERALI_RATE, pct, percent
 
 AKN_ACT = (
     '<akomaNtoso xmlns="http://docs.oasis-open.org/legaldocml/ns/akn/3.0"><act><body>'

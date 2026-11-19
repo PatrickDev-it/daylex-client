@@ -4,11 +4,17 @@ production number, and a value sent back twice becomes its placeholder at the se
 
 from __future__ import annotations
 
-from paperagent_server.checks import Call, invented, review_call
-from paperagent_server.dispatch import _fixed
-from paperagent_server.evidence import Evidence, EvidenceSet, Origin
-from paperagent_server.provenance import CaseFile, ClaimStatus, page_evidence, production_number, validate_claims
-from paperagent_server.runstate import Plan, RunState
+from paperagent_server.agent.checks import Call, invented, review_call
+from paperagent_server.agent.dispatch import _fixed
+from paperagent_server.agent.runstate import Plan, RunState
+from paperagent_server.casefile.provenance import (
+    CaseFile,
+    ClaimStatus,
+    page_evidence,
+    production_number,
+    validate_claims,
+)
+from paperagent_server.kit.evidence import Evidence, EvidenceSet, Origin
 
 TODAY = "13/11/2026"
 PAGES = [(1, "contratto.pdf", 1, "Il corrispettivo pattuito è di € 48.500,00."),
@@ -107,9 +113,9 @@ def _in_writing(request: str, text: str, calls: list[Call] | None = None) -> lis
     import asyncio
     from types import SimpleNamespace
 
-    from paperagent_server.hooks import _in_writing as hook
-    from paperagent_server.llm import Completion
-    from paperagent_server.runstate import Run, RunMetrics, Session
+    from paperagent_server.agent.hooks import _in_writing as hook
+    from paperagent_server.agent.runstate import Run, RunMetrics, Session
+    from paperagent_server.kit.llm import Completion
 
     plan = Plan(session_id="s", history=[], messages=[], prompt_tokens=0, trimmed=[], request=request)
     state = RunState(messages=[], calls=calls or [])
@@ -121,7 +127,7 @@ def _in_writing(request: str, text: str, calls: list[Call] | None = None) -> lis
 
 
 def test_the_work_asked_in_writing_goes_in_the_document_not_the_chat() -> None:
-    from paperagent_server.intents import asks_in_writing
+    from paperagent_server.agent.intents import asks_in_writing
     for request in ("fammi l'atto", "ok procedi con quello che ti ho detto", "scrivila tu da capo",
                     "mettilo in un documento", "scrivimela", "redigi l'atto di citazione"):
         assert asks_in_writing(request), request

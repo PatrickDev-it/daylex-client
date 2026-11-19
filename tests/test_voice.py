@@ -11,16 +11,16 @@ import pytest
 from test_config import deploy_env
 from test_runs import ScriptedModel, _settings
 
-from paperagent_server.capability import _CATALOG
-from paperagent_server.config import ConfigError, Settings
-from paperagent_server.fascicolo import Store
+from paperagent_server.agent.capability import _CATALOG
+from paperagent_server.agent.runs import RunManager
+from paperagent_server.agent.runstate import Plan
+from paperagent_server.agent.scope import IntentGate
+from paperagent_server.agent.situations import SITUATIONS, Say, Situation
+from paperagent_server.agent.voice import MAX_CHARS, VOICELESS, Voice
+from paperagent_server.casefile.fascicolo import Store
+from paperagent_server.kit.config import ConfigError, Settings
+from paperagent_server.kit.llm import LlmError
 from paperagent_server.legal.library import Library
-from paperagent_server.llm import LlmError
-from paperagent_server.runs import RunManager
-from paperagent_server.runstate import Plan
-from paperagent_server.scope import IntentGate
-from paperagent_server.situations import SITUATIONS, Say, Situation
-from paperagent_server.voice import MAX_CHARS, VOICELESS, Voice
 
 PACKAGE = Path(__file__).resolve().parents[1] / "paperagent_server"
 
@@ -146,10 +146,10 @@ def test_the_main_model_speaks_first(tmp_path):
 
 def test_the_cpu_model_speaks_when_the_main_one_cannot_and_the_log_says_so(tmp_path, caplog):
     main, cpu = Lane(LlmError("down")), Lane({"testo": "dalla voce"})
-    log = logging.getLogger("paperagent_server.voice")  # the app's logging stops propagation at the package
+    log = logging.getLogger("paperagent_server.agent.voice")  # the app's logging stops propagation at the package
     log.addHandler(caplog.handler)
     try:
-        with caplog.at_level(logging.INFO, logger="paperagent_server.voice"):
+        with caplog.at_level(logging.INFO, logger="paperagent_server.agent.voice"):
             text = asyncio.run(_voice(tmp_path, main, cpu).write(Say(Situation.MODEL_ERROR, "x"), "r"))
     finally:
         log.removeHandler(caplog.handler)
@@ -168,7 +168,7 @@ def test_a_slow_main_model_costs_its_timeout_and_no_more(tmp_path, monkeypatch):
             await asyncio.sleep(0.15)
             yield {"type": "json", "data": {"testo": "dalla voce"}}
 
-    monkeypatch.setattr("paperagent_server.voice.MAIN_TIMEOUT_S", 0.2)
+    monkeypatch.setattr("paperagent_server.agent.voice.MAIN_TIMEOUT_S", 0.2)
     started = time.monotonic()
     text = asyncio.run(_voice(tmp_path, Slow(None), Paced(None)).write(Say(Situation.BUSY), "r"))
     assert text == "dalla voce" and time.monotonic() - started < 0.3  # not 0.2 + 0.15: the CPU lane ran alongside

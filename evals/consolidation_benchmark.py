@@ -9,10 +9,10 @@ from pathlib import Path
 from evals.harness import parser
 from evals.legal_domains import DOMAINS
 from evals.temporal_benchmark import controls
-from paperagent_server.case_retrieval import CaseProvider
-from paperagent_server.evidence import Evidence, EvidencePack, Origin
-from paperagent_server.fascicolo import Store
-from paperagent_server.retrieval import BackendUnavailable
+from paperagent_server.casefile.case_retrieval import CaseProvider
+from paperagent_server.casefile.fascicolo import Store
+from paperagent_server.kit.evidence import Evidence, EvidencePack, Origin
+from paperagent_server.kit.retrieval import BackendUnavailable
 
 
 class Offline:

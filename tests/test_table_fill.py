@@ -9,11 +9,11 @@ from test_runs import _para, _run
 
 from evals.table_fill_e2e import DOCX, HEADER, ROWS, VARIANTS, Variant, page_text
 from evals.table_fill_e2e import docx as _docx
+from paperagent_server.agent.gates import Kind
+from paperagent_server.agent.series import expand
+from paperagent_server.casefile.fascicolo import Store
+from paperagent_server.casefile.ooxml import read, tables
 from paperagent_server.docsim import DocSim
-from paperagent_server.fascicolo import Store
-from paperagent_server.gates import Kind
-from paperagent_server.ooxml import read, tables
-from paperagent_server.series import expand
 
 TEMPLATE = {"metadata": {"title": "Diffide"}, "pages": [{"title": "Diffida a NOME", "blocks": [
     _para("Spett.le NOME, codice fiscale CODICE, nato il DATA."),

@@ -8,8 +8,8 @@ import threading
 from dataclasses import dataclass
 from pathlib import Path
 
-from ..dates import DATE, parse_date
-from ..lexicon import legal_query
+from ..kit.dates import DATE, parse_date
+from ..kit.lexicon import legal_query
 from .catalog import ACQUISITIONS, CODES, EXTRAS, NUMBER_PATTERN, num_key
 from .citations import CONSTITUTIONAL
 from .registry import CORTE_SITE, admitted, article_url

@@ -21,15 +21,15 @@ import httpx
 import pytest
 from test_runs import ScriptedModel, _settings
 
-from paperagent_server.admission import opening
-from paperagent_server.capability import _CATALOG
-from paperagent_server.fascicolo import Store
+from paperagent_server.agent.admission import opening
+from paperagent_server.agent.capability import _CATALOG
+from paperagent_server.agent.runs import RunManager
+from paperagent_server.agent.runstate import Phase, RunMetrics
+from paperagent_server.agent.scheduler import Scheduler
+from paperagent_server.agent.scope import IntentGate
+from paperagent_server.casefile.fascicolo import Store
+from paperagent_server.kit.llm import LlmClient
 from paperagent_server.legal.library import Library
-from paperagent_server.llm import LlmClient
-from paperagent_server.runs import RunManager
-from paperagent_server.runstate import Phase, RunMetrics
-from paperagent_server.scheduler import Scheduler
-from paperagent_server.scope import IntentGate
 
 HISTORY = [{"role": "user", "text": "cosa dice il decreto"}, {"role": "assistant", "text": "Il decreto ingiunge."}]
 

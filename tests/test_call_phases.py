@@ -10,13 +10,13 @@ from pathlib import Path
 
 from test_runs import DOC, ScriptedModel, _para, _run, _settings
 
-from paperagent_server.fascicolo import Store
-from paperagent_server.hooks import REPAIR_PHASES
+from paperagent_server.agent.hooks import REPAIR_PHASES
+from paperagent_server.agent.runs import RunManager
+from paperagent_server.agent.runstate import Phase, RunMetrics, RunState, phase_totals
+from paperagent_server.agent.scope import IntentGate
+from paperagent_server.casefile.fascicolo import Store
+from paperagent_server.kit.llm import Completion, Timings
 from paperagent_server.legal.library import Library
-from paperagent_server.llm import Completion, Timings
-from paperagent_server.runs import RunManager
-from paperagent_server.runstate import Phase, RunMetrics, RunState, phase_totals
-from paperagent_server.scope import IntentGate
 
 PACKAGE = Path(__file__).resolve().parents[1] / "paperagent_server"
 # The scheduler's entry points, and the pipeline's one helper over them: every generation goes through one.

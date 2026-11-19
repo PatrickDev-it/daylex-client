@@ -3,7 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from paperagent_server.operations import DeviceDenied, OperationsStore
+from paperagent_server.operations.operations import DeviceDenied, OperationsStore
 
 
 def test_first_device_wins_atomically_and_survives_restart(tmp_path):

@@ -16,11 +16,11 @@ from typing import Any
 import pytest
 from test_runs import DOC, ScriptedModel, _settings
 
-from paperagent_server.config import RFC046_FLAGS, Settings
-from paperagent_server.context import LAST_REPLY_MARKER, TURN_CHARS, stable_history, trim_history
-from paperagent_server.fascicolo import Store
+from paperagent_server.agent.context import LAST_REPLY_MARKER, TURN_CHARS, stable_history, trim_history
+from paperagent_server.agent.runs import RunManager
+from paperagent_server.casefile.fascicolo import Store
+from paperagent_server.kit.config import RFC046_FLAGS, Settings
 from paperagent_server.legal.library import Library
-from paperagent_server.runs import RunManager
 
 
 def _render(messages: list[dict[str, Any]]) -> str:

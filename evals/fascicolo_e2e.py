@@ -25,9 +25,9 @@ from pathlib import Path
 import httpx
 
 from paperagent_server import client as agent
-from paperagent_server.dates import date_pattern, show_date
 from paperagent_server.docsim import DocSim
-from paperagent_server.legal.constants import OPPOSIZIONE_DI_GIORNI
+from paperagent_server.kit.constants import OPPOSIZIONE_DI_GIORNI
+from paperagent_server.kit.dates import date_pattern, show_date
 from paperagent_server.legal.terms import ROME, deadline
 from paperagent_server.protocol import ATTACHMENTS_PATH, Step
 

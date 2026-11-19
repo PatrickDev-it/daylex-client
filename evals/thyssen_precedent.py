@@ -29,11 +29,11 @@ from typing import Any
 import httpx
 
 from paperagent_server import client as agent
-from paperagent_server.config import deploy_env, llm_url
 from paperagent_server.docsim import DocSim
-from paperagent_server.llm import CHAT_PATH
+from paperagent_server.kit.config import deploy_env, llm_url
+from paperagent_server.kit.llm import CHAT_PATH
+from paperagent_server.kit.textmatch import collapse, fold, quote_found, sentences
 from paperagent_server.protocol import Step
-from paperagent_server.textmatch import collapse, fold, quote_found, sentences
 
 from .harness import CITES, case_file, parser, repeat_runs, write_json
 

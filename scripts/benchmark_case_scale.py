@@ -85,7 +85,7 @@ def generate(root: Path):
 
 
 def measure(root: Path, label: str):
-    from paperagent_server.fascicolo import Store
+    from paperagent_server.casefile.fascicolo import Store
     manifest = json.loads((root / 'manifest.json').read_text())
     target = root / ('store-' + label)
     if target.exists():

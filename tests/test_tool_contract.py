@@ -14,10 +14,11 @@ from typing import Any
 
 import pytest
 
-from paperagent_server import critique, tools
-from paperagent_server.checks import Call
+from paperagent_server import tools
+from paperagent_server.agent import critique
+from paperagent_server.agent.checks import Call
+from paperagent_server.agent.renumber import renumbered, shift_blocks
 from paperagent_server.docsim import DocSim
-from paperagent_server.renumber import renumbered, shift_blocks
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTRACT = json.loads((ROOT / "contract" / "tool_cases.json").read_text(encoding="utf-8"))

@@ -15,14 +15,15 @@ from fastapi.testclient import TestClient
 from test_config import deploy_env
 from test_runs import ScriptedModel, _run, _settings
 
-from paperagent_server import access, fascicolo
+from paperagent_server import access
 from paperagent_server import app as api
 from paperagent_server.access import AccessKeys
-from paperagent_server.config import ConfigError, Settings
-from paperagent_server.fascicolo import Store
+from paperagent_server.agent.runs import RunManager
+from paperagent_server.casefile import fascicolo
+from paperagent_server.casefile.fascicolo import Store
+from paperagent_server.kit.config import ConfigError, Settings
 from paperagent_server.legal.library import Library
 from paperagent_server.protocol import Step
-from paperagent_server.runs import RunManager
 
 TOKEN = "t" * 40
 

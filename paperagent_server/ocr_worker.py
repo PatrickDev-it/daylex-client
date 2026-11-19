@@ -7,7 +7,7 @@ from functools import partial
 
 from fastapi import FastAPI, HTTPException, Request
 
-from .ocr import MAX_IMAGE_BYTES, PAGE_TIMEOUT_S, QUEUE_SIZE, WORKERS, recognize
+from .casefile.ocr import MAX_IMAGE_BYTES, PAGE_TIMEOUT_S, QUEUE_SIZE, WORKERS, recognize
 
 
 def create_app(engine=recognize) -> FastAPI:

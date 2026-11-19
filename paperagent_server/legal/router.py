@@ -20,8 +20,8 @@ from collections.abc import Callable, Iterable
 from itertools import zip_longest
 from typing import Any
 
-from ..italian import not_italian
-from ..rules import refusal
+from ..kit.italian import not_italian
+from ..kit.rules import refusal
 from . import temporal, terms, topics
 from .citations import UNVERIFIABLE, UNVERIFIED
 from .library import Article, Library, Ruling

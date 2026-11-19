@@ -14,7 +14,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
-from .limits import MAX_DOCS
+from .kit.limits import MAX_DOCS
 
 # Sent by the app in PROTOCOL_HEADER; a server that speaks another version refuses the request.
 PROTOCOL_VERSION = 1

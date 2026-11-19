@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import inspect
 
-from paperagent_server import amounts, checks, critique, outline
+from paperagent_server.agent import checks, critique
+from paperagent_server.casefile import outline
+from paperagent_server.kit import amounts
 
 
 def test_grouped_whole_pattern_has_one_definition():
@@ -37,7 +39,7 @@ def test_every_app_tool_has_a_docsim_handler():
 
 
 def test_collapse_and_privacy_lists_live_in_one_place():
-    from paperagent_server import lexicon, textmatch
+    from paperagent_server.kit import lexicon, textmatch
 
     assert textmatch.collapse("  a \n\t b  ") == "a b"
     assert lexicon.PRIVATE_HEAD.search("NOTE RISERVATE") and lexicon.PLAN_HEAD.search("Piano")
@@ -47,8 +49,8 @@ def test_collapse_and_privacy_lists_live_in_one_place():
 
 
 def test_same_attempt_recognises_a_missing_page_or_block():
-    from paperagent_server.checks import Call
-    from paperagent_server.gates import same_attempt
+    from paperagent_server.agent.checks import Call
+    from paperagent_server.agent.gates import same_attempt
 
     gone_page = Call("update_block", {"page": 9, "block": 1, "content": {"a": 1}},
                      {"ok": False, "summary": "La pagina 9 non esiste (2 pagine)."})

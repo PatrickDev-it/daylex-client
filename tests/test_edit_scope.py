@@ -15,9 +15,9 @@ from typing import Any
 import pytest
 from test_runs import _para, _run
 
-from paperagent_server.checks import Call
-from paperagent_server.critique import beyond_request
-from paperagent_server.gates import Kind
+from paperagent_server.agent.checks import Call
+from paperagent_server.agent.critique import beyond_request
+from paperagent_server.agent.gates import Kind
 from paperagent_server.protocol import Step
 
 

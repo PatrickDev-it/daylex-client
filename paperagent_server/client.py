@@ -15,7 +15,7 @@ from typing import Any
 
 import httpx
 
-from .config import api_url, deploy_env, read_env_file
+from .kit.config import api_url, deploy_env, read_env_file
 from .protocol import HEALTH_PATH, PROTOCOL_HEADER, PROTOCOL_VERSION, RUNS_PATH, TOOL_RESULTS_PATH, Step
 
 # Runs a tool call the way the app would: (name, arguments) -> {"ok", "summary", ...}.

@@ -6,7 +6,9 @@ import inspect
 import re
 from pathlib import Path
 
-from paperagent_server import analysis, docsim, gates
+from paperagent_server import docsim
+from paperagent_server.agent import gates
+from paperagent_server.casefile import analysis
 from paperagent_server.legal import citations, router
 from paperagent_server.legal.library import Article
 

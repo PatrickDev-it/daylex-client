@@ -9,8 +9,9 @@ from pathlib import Path
 import pytest
 
 from evals import harness
-from paperagent_server import fascicolo, support
-from paperagent_server.fascicolo import Store
+from paperagent_server.agent import support
+from paperagent_server.casefile import fascicolo
+from paperagent_server.casefile.fascicolo import Store
 
 EVALS = Path(__file__).resolve().parents[1] / "evals"
 

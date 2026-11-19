@@ -16,9 +16,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from paperagent_server import critique, fascicolo, matrix, outline, playbooks, support
-from paperagent_server.checks import Call, text_of
-from paperagent_server.textmatch import sentences
+from paperagent_server.agent import critique, playbooks, support
+from paperagent_server.agent.checks import Call, text_of
+from paperagent_server.casefile import fascicolo, matrix, outline
+from paperagent_server.kit.textmatch import sentences
 
 HERE = Path(__file__).parent
 PDF = HERE.parent / "evals" / "fixtures" / "cass_pen_18_09_14.pdf"
@@ -417,7 +418,7 @@ def test_a_reply_claiming_edits_without_any_is_caught() -> None:
 # ---------------------------------------------------------------- guards for previously observed P1/P2 failures
 
 def test_p1_service_language_is_refused_before_apply() -> None:
-    from paperagent_server import gates
+    from paperagent_server.agent import gates
     assert gates.service_language("I dati che mancano sono il 2007, il 2009 e la città di Terni.")
 
 
@@ -427,7 +428,7 @@ def test_p1_identical_update_is_reported_as_no_change() -> None:
     blocks = {(i, j): b.get("text") for i, p in enumerate(created["args"]["pages"], 1)
               for j, b in enumerate(p["blocks"], 1)}
     assert blocks[(3, 1)] == same["args"]["content"]["text"]
-    from paperagent_server.checks import unchanged_block
+    from paperagent_server.agent.checks import unchanged_block
 
     assert unchanged_block(None, [Call("create_document", created["args"], {"ok": True})], same["args"])
 

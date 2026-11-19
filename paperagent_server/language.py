@@ -23,9 +23,9 @@ import urllib.request
 from collections import Counter
 from pathlib import Path
 
-from .config import ENV_DIR, llm_url, read_env_file
-from .italian import foreign
-from .lexicon import ENGLISH_WORDS, ITALIAN_IN_ENGLISH
+from .kit.config import ENV_DIR, llm_url, read_env_file
+from .kit.italian import foreign
+from .kit.lexicon import ENGLISH_WORDS, ITALIAN_IN_ENGLISH
 
 BANNED = -100.0
 ENGLISH = -8.0
@@ -94,8 +94,8 @@ def build(gguf_path: Path, db: Path | None, llm_url: str) -> dict:
     alphabet = _bytes_to_unicode()
 
     # Everything the model reads, so none of its words is penalised.
-    from .context import SYSTEM_PROMPT
-    from .playbooks import PLAYBOOKS
+    from .agent.context import SYSTEM_PROMPT
+    from .agent.playbooks import PLAYBOOKS
     from .tools import LLM_TOOLS
 
     extra = [SYSTEM_PROMPT, json.dumps(LLM_TOOLS, ensure_ascii=False), *(p.guide for p in PLAYBOOKS)]

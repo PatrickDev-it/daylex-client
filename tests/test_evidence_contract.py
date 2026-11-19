@@ -6,10 +6,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from paperagent_server.evidence import Evidence, Origin
-from paperagent_server.provenance import consultation_evidence, page_evidence
-from paperagent_server.runstate import Plan, RunState, read_in_sources
-from paperagent_server.source_review import review_claims
+from paperagent_server.agent.runstate import Plan, RunState, read_in_sources
+from paperagent_server.agent.source_review import review_claims
+from paperagent_server.casefile.provenance import consultation_evidence, page_evidence
+from paperagent_server.kit.evidence import Evidence, Origin
 
 
 def test_equal_text_in_different_sources_has_distinct_identity():

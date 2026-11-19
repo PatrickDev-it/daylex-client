@@ -1,8 +1,8 @@
 import asyncio
 from typing import Any
 
-from paperagent_server.capability import CapabilityGate
-from paperagent_server.llm import LlmError
+from paperagent_server.agent.capability import CapabilityGate
+from paperagent_server.kit.llm import LlmError
 
 
 class ScriptedScheduler:

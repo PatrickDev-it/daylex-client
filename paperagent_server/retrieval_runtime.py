@@ -15,8 +15,8 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from .retrieval import CANDIDATES, digest
-from .retrieval_passages import PASSAGES_PER_CANDIDATE, chunks
+from .kit.retrieval import CANDIDATES, digest
+from .kit.retrieval_passages import PASSAGES_PER_CANDIDATE, chunks
 
 MAX_BODY = 16 * 1024 * 1024
 PRIVATE_CACHE_BYTES = 64 * 1024 * 1024

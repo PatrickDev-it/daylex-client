@@ -14,11 +14,11 @@ import re
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from ..dates import DATE as _DATE
-from ..dates import parse_date as _parse
-from ..textmatch import sentence_spans
+from ..kit.constants import OPPOSIZIONE_DI_GIORNI, OPPOSIZIONE_DI_MAX_GIORNI, OPPOSIZIONE_DI_MIN_GIORNI
+from ..kit.dates import DATE as _DATE
+from ..kit.dates import parse_date as _parse
+from ..kit.textmatch import sentence_spans
 from .calendars import civil_days, ferial_label
-from .constants import OPPOSIZIONE_DI_GIORNI, OPPOSIZIONE_DI_MAX_GIORNI, OPPOSIZIONE_DI_MIN_GIORNI
 
 _NOTIFIED = re.compile(r"notific\w*", re.IGNORECASE)
 # An opposition to a decreto ingiuntivo: both words anywhere in the request, however far apart and across lines.

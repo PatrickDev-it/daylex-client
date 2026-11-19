@@ -29,7 +29,7 @@ from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import Any, BinaryIO
 
-from .config import ENV_DIR
+from .kit.config import ENV_DIR
 
 ARCHIVE_PREFIX, ARCHIVE_SUFFIX = "paperagent-", ".tar.gz"
 STAMP = "%Y%m%dT%H%M%SZ"

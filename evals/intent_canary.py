@@ -8,8 +8,8 @@ from pathlib import Path
 
 from evals import harness
 from paperagent_server import client as agent
+from paperagent_server.agent.voice import MAX_CHARS
 from paperagent_server.docsim import DocSim
-from paperagent_server.voice import MAX_CHARS
 
 # rfc/039: a stopped request is answered in a few words the voice writes; one the agent took is answered at length.
 STOPPED, ANSWERED = "stopped", "answered"

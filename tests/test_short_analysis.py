@@ -21,15 +21,16 @@ from typing import Any
 from test_norms_card_lines import CHARS_PER_TOKEN, Recorder, conforms, make_library, request_digest
 from test_runs import _settings
 
-from paperagent_server import analysis, protocol
-from paperagent_server.admission import Admission
-from paperagent_server.config import RFC046_FLAGS, Settings
-from paperagent_server.fascicolo import Store
+from paperagent_server import protocol
+from paperagent_server.agent.admission import Admission
+from paperagent_server.agent.pipeline import ANSWERED, Phases
+from paperagent_server.agent.runstate import Plan, Run, RunMetrics, RunState, Session
+from paperagent_server.agent.scheduler import Scheduler
+from paperagent_server.casefile import analysis
+from paperagent_server.casefile.fascicolo import Store
+from paperagent_server.kit.config import RFC046_FLAGS, Settings
 from paperagent_server.legal.library import Library
-from paperagent_server.pipeline import ANSWERED, Phases
 from paperagent_server.protocol import Component
-from paperagent_server.runstate import Plan, Run, RunMetrics, RunState, Session
-from paperagent_server.scheduler import Scheduler
 
 PROMPT = "Analizza il caso e trova i collegamenti: assisto Beta S.r.l. contro Alfa S.r.l. sui pannelli difettosi."
 DOCS = {

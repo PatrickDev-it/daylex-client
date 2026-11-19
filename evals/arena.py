@@ -31,9 +31,9 @@ from typing import Any
 import httpx
 
 from paperagent_server import client as agent
-from paperagent_server.checks import Call, invented
-from paperagent_server.config import deploy_env
+from paperagent_server.agent.checks import Call, invented
 from paperagent_server.docsim import DocSim
+from paperagent_server.kit.config import deploy_env
 from paperagent_server.legal import terms
 from paperagent_server.legal.citations import UNVERIFIABLE, UNVERIFIED
 from paperagent_server.legal.library import Library

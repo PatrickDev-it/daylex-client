@@ -8,9 +8,9 @@ import os
 import uuid
 
 from paperagent_server import client as agent
+from paperagent_server.casefile.fascicolo import Store, ocr_documents
+from paperagent_server.casefile.provenance import consultation_evidence, source_conflicts
 from paperagent_server.docsim import DocSim
-from paperagent_server.fascicolo import Store, ocr_documents
-from paperagent_server.provenance import consultation_evidence, source_conflicts
 
 from .fascicolo_e2e import text_pdf
 from .harness import case_file, parser

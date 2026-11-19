@@ -1,6 +1,6 @@
 """The model knows one conversation: beta testers saw it cite facts "from earlier chats" it never received."""
 
-from paperagent_server.context import SESSION_SCOPE, SYSTEM_PROMPT
+from paperagent_server.agent.context import SESSION_SCOPE, SYSTEM_PROMPT
 
 
 def test_the_prompt_confines_the_model_to_this_conversation():

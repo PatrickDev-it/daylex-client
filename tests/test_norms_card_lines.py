@@ -20,16 +20,18 @@ from typing import Any
 
 from test_runs import ScriptedModel, _settings
 
-from paperagent_server import analysis, context, protocol
-from paperagent_server.admission import Admission
-from paperagent_server.config import RFC046_FLAGS, Settings
-from paperagent_server.fascicolo import Store
+from paperagent_server import protocol
+from paperagent_server.agent import context
+from paperagent_server.agent.admission import Admission
+from paperagent_server.agent.pipeline import Phases
+from paperagent_server.agent.runstate import Plan, Run, RunMetrics, RunState, Session
+from paperagent_server.agent.scheduler import Scheduler
+from paperagent_server.casefile import analysis
+from paperagent_server.casefile.fascicolo import Store
+from paperagent_server.kit.config import RFC046_FLAGS, Settings
 from paperagent_server.legal import build
 from paperagent_server.legal.library import Library
-from paperagent_server.pipeline import Phases
 from paperagent_server.protocol import Component
-from paperagent_server.runstate import Plan, Run, RunMetrics, RunState, Session
-from paperagent_server.scheduler import Scheduler
 
 PROMPT = "La PEC di contestazione dei vizi del 20 marzo 2026 è tempestiva? Il bene è stato consegnato il 2 marzo 2026."
 REPLY = ("Il compratore decade dalla garanzia se non denuncia i vizi entro otto giorni dalla scoperta (art. 1495 c.c.); "

@@ -87,7 +87,7 @@ def _camel(name: str) -> str:
 
 
 def protocol() -> str:
-    from paperagent_server.limits import MAX_DOCS, MAX_FILE_BYTES
+    from paperagent_server.kit.limits import MAX_DOCS, MAX_FILE_BYTES
     from paperagent_server.protocol import (
         ACTIVITY_BY_STEP,
         DOCUMENT_REVIEW_PATH,
@@ -138,7 +138,7 @@ def protocol() -> str:
 
 
 def endpoint() -> str:
-    from paperagent_server.config import read_env_file
+    from paperagent_server.kit.config import read_env_file
 
     host = read_env_file(ROOT / "deploy" / "common.env").get("PUBLIC_HOST", "")
     url = f"'https://{host}'" if host else "null"
@@ -158,7 +158,7 @@ def channel_url(values: dict[str, str]) -> str | None:
 
 
 def update_channel() -> str:
-    from paperagent_server.config import read_env_file
+    from paperagent_server.kit.config import read_env_file
 
     values = read_env_file(ROOT / "deploy" / "common.env")
     url = channel_url(values)

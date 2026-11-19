@@ -19,9 +19,10 @@ import pytest
 from fastapi.testclient import TestClient
 from test_config import deploy_env as _env
 
-from paperagent_server import analysis, client, matrix, protocol
 from paperagent_server import app as api
-from paperagent_server.config import Settings
+from paperagent_server import client, protocol
+from paperagent_server.casefile import analysis, matrix
+from paperagent_server.kit.config import Settings
 from paperagent_server.legal.library import Article
 from paperagent_server.protocol import EVENT, PROPS, QUIET_STEPS, Component, Step
 
@@ -157,7 +158,7 @@ def test_source_link_opt_in_header_does_not_require_a_new_request_field() -> Non
 
     from starlette.requests import Request
 
-    from paperagent_server.capacity import Capacity
+    from paperagent_server.agent.capacity import Capacity
     captured = []
 
     class Runs:

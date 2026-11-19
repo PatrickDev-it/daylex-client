@@ -12,8 +12,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from paperagent_server.agent.runstate import CALL_NUMBERS
 from paperagent_server.goals import outcome_counts, phase_table, rows
-from paperagent_server.runstate import CALL_NUMBERS
 
 
 def report(runs: list[dict]) -> str:

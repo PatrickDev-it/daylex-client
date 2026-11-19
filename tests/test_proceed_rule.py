@@ -2,10 +2,10 @@
 import asyncio
 from types import SimpleNamespace
 
-from paperagent_server.hooks import GO_AHEAD_NOTE, IN_WRITING_NOTE, _in_writing
-from paperagent_server.intents import proceeds
-from paperagent_server.llm import Completion
-from paperagent_server.runstate import Plan, Run, RunMetrics, RunState, Session
+from paperagent_server.agent.hooks import GO_AHEAD_NOTE, IN_WRITING_NOTE, _in_writing
+from paperagent_server.agent.intents import proceeds
+from paperagent_server.agent.runstate import Plan, Run, RunMetrics, RunState, Session
+from paperagent_server.kit.llm import Completion
 
 LINE = [{"role": "user", "text": "cosa dice la sentenza sull'aggravante?"},
         {"role": "assistant", "text": "La Corte la fonda sul numero dei colpi e sulla durata dell'azione."},

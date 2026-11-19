@@ -1,8 +1,8 @@
 """Pages read with OCR: the lawyer is told to check them, the model is told to report them as read (rfc/002)."""
 
-from paperagent_server import fascicolo
-from paperagent_server.context import SYSTEM_PROMPT
-from paperagent_server.fascicolo import Extracted, Store
+from paperagent_server.agent.context import SYSTEM_PROMPT
+from paperagent_server.casefile import fascicolo
+from paperagent_server.casefile.fascicolo import Extracted, Store
 
 OCR_FOR_THE_LAWYER = "1 pagine lette con OCR (cifre e nomi da verificare)"
 

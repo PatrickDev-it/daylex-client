@@ -8,8 +8,8 @@ from test_config import deploy_env
 from paperagent_server import access
 from paperagent_server import app as api
 from paperagent_server.access import AccessKeys
-from paperagent_server.config import Settings
-from paperagent_server.fascicolo import Store
+from paperagent_server.casefile.fascicolo import Store
+from paperagent_server.kit.config import Settings
 
 
 def sample_pdf():

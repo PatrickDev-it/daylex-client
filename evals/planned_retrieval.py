@@ -7,10 +7,10 @@ from pathlib import Path
 
 import httpx
 
+from paperagent_server.kit.retrieval import LocalBackend
 from paperagent_server.legal import query_plan
 from paperagent_server.legal.library import Library
 from paperagent_server.legal.retrieval import LegalProvider
-from paperagent_server.retrieval import LocalBackend
 
 from .harness import parser
 from .multiarea_benchmark import quantiles

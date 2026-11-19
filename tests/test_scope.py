@@ -5,10 +5,10 @@ import json
 from types import SimpleNamespace
 
 from paperagent_server import protocol
+from paperagent_server.agent.capacity import Capacity
+from paperagent_server.agent.scope import is_clearly_unrelated
 from paperagent_server.app import start_run
-from paperagent_server.capacity import Capacity
 from paperagent_server.protocol import RunRequest
-from paperagent_server.scope import is_clearly_unrelated
 
 
 def test_obvious_nonlegal_request_is_refused_without_context() -> None:

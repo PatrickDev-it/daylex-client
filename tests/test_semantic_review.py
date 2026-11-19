@@ -1,4 +1,4 @@
-from paperagent_server.semantic_review import validate
+from paperagent_server.agent.semantic_review import validate
 
 
 def row(label='entailed', evidence=None, index=0):
@@ -46,6 +46,6 @@ def test_parity_corpus_keeps_all_areas_and_sectors_equal():
 def test_prompt_separates_source_id_from_its_description():
     import json
 
-    from paperagent_server.semantic_review import prompt
+    from paperagent_server.agent.semantic_review import prompt
     data = json.loads(prompt(['frase'], {'s0': 'testo'}, descriptions={'s0': 'case | atto.pdf | p. 1'}))
     assert data['fonti'] == [{'source_id': 's0', 'description': 'case | atto.pdf | p. 1', 'text': 'testo'}]

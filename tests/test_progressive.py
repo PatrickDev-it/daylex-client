@@ -8,9 +8,9 @@ import re
 import pytest
 from test_runs import DOC, ScriptedModel, _run
 
-from paperagent_server import hooks, progressive
-from paperagent_server.llm import Completion
-from paperagent_server.progressive import NARRATION_CHARS, Draft, settled
+from paperagent_server.agent import hooks, progressive
+from paperagent_server.agent.progressive import NARRATION_CHARS, Draft, settled
+from paperagent_server.kit.llm import Completion
 
 GOOD = ("Il documento è una diffida rivolta a Edilnord. Chiede il pagamento del credito indicato nella fattura. "
         "In mancanza del pagamento la parte annuncia che procederà per vie legali. "

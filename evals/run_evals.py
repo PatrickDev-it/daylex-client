@@ -18,7 +18,7 @@ from typing import Any
 import httpx
 
 from paperagent_server import client as agent
-from paperagent_server.checks import Call, invented
+from paperagent_server.agent.checks import Call, invented
 from paperagent_server.docsim import DocSim
 from paperagent_server.legal import terms
 

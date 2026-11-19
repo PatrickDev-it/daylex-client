@@ -11,9 +11,9 @@ from pathlib import Path
 
 import httpx
 
-from paperagent_server.capability import _CATALOG
-from paperagent_server.scope import INTENT_SCHEMA, intent_message, intent_system, route_intent
-from paperagent_server.web_search import search_description
+from paperagent_server.agent.capability import _CATALOG
+from paperagent_server.agent.scope import INTENT_SCHEMA, intent_message, intent_system, route_intent
+from paperagent_server.agent.web_search import search_description
 
 # Expected purposes and capabilities are fixed before observing any model outputs.
 CASES = [
@@ -95,10 +95,10 @@ async def main():
     system = intent_system(_CATALOG + "\n" + search_description("duckduckgo", ""))
     llm = gate = None
     if args.runtime:
-        from paperagent_server.config import Settings, deploy_env
-        from paperagent_server.llm import LlmClient, model_server_props
-        from paperagent_server.scheduler import Scheduler
-        from paperagent_server.scope import IntentGate
+        from paperagent_server.agent.scheduler import Scheduler
+        from paperagent_server.agent.scope import IntentGate
+        from paperagent_server.kit.config import Settings, deploy_env
+        from paperagent_server.kit.llm import LlmClient, model_server_props
         base = Settings.from_env(deploy_env())
         settings = base.with_model_server(await model_server_props(base.llm_url))
         llm = LlmClient(settings)

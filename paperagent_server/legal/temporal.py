@@ -7,8 +7,8 @@ import re
 import sqlite3
 from datetime import date
 
-from ..dates import DATE, parse_date
-from ..lexicon import legal_query
+from ..kit.dates import DATE, parse_date
+from ..kit.lexicon import legal_query
 from .catalog import num_key
 from .jobs import canonical
 from .registry import admitted, article_url

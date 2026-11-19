@@ -18,13 +18,13 @@ from typing import Any
 from test_omissions import library  # noqa: F401 - the fixture
 from test_runs import _para, _run
 
-from paperagent_server.gates import Kind
+from paperagent_server.agent.gates import Kind
+from paperagent_server.agent.pipeline import Phases
+from paperagent_server.agent.runs import RunManager
+from paperagent_server.agent.runstate import Outcome, Phase, RunMetrics, RunState
+from paperagent_server.kit.llm import Completion, Timings, _apply_chunk
 from paperagent_server.legal import router, terms
 from paperagent_server.legal.library import Library
-from paperagent_server.llm import Completion, Timings, _apply_chunk
-from paperagent_server.pipeline import Phases
-from paperagent_server.runs import RunManager
-from paperagent_server.runstate import Outcome, Phase, RunMetrics, RunState
 
 RESERVED = ("Redigi un atto di citazione per Mario Rossi contro Edilnord S.r.l. per il pagamento della fattura n. "
             "12/2026 di 18.450,00 €.\n\nNOTE RISERVATE: il cliente ha un pignoramento Equitalia in corso e vuole "

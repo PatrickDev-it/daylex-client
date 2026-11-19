@@ -2,7 +2,7 @@
 
 import sqlite3
 
-from paperagent_server.fascicolo import Store, as_productions
+from paperagent_server.casefile.fascicolo import Store, as_productions
 
 
 def _attach(store: Store, session: str, name: str, at: float) -> dict:
@@ -63,7 +63,7 @@ def test_a_case_file_from_before_the_numbers_is_brought_up(tmp_path):
 
 
 def test_ocr_renders_a4_at_full_resolution_and_a_giant_page_within_the_pixel_bound():
-    from paperagent_server.fascicolo import OCR_DPI, RENDER_MAX_PIXELS, ocr_scale
+    from paperagent_server.casefile.fascicolo import OCR_DPI, RENDER_MAX_PIXELS, ocr_scale
     assert ocr_scale(595, 842) == OCR_DPI / 72
     scale = ocr_scale(14400, 14400)
     assert (14400 * scale) ** 2 <= RENDER_MAX_PIXELS * 1.0001 and scale > 0

@@ -1,7 +1,7 @@
 """Legal evidence construction and re-resolution use the temporal resolver as the sole authority."""
 from __future__ import annotations
 
-from ..evidence import Evidence, EvidencePack, Origin
+from ..kit.evidence import Evidence, EvidencePack, Origin
 from .temporal import resolve
 
 

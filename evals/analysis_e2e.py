@@ -20,8 +20,8 @@ import uuid
 import httpx
 
 from paperagent_server import client as agent
+from paperagent_server.kit.textmatch import quote_found
 from paperagent_server.protocol import Component
-from paperagent_server.textmatch import quote_found
 
 from .fascicolo_e2e import text_pdf
 from .harness import case_file, finish, parser, print_checks, repeat_runs, save_run

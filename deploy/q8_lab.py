@@ -96,7 +96,7 @@ def wait_health(port: int, timeout=600):
 
 def public_probe():
     sys.path.insert(0, str(API))
-    from paperagent_server.config import deploy_env
+    from paperagent_server.kit.config import deploy_env
     from paperagent_server.protocol import PROTOCOL_HEADER, PROTOCOL_VERSION
     headers = {'Authorization': 'Bearer ' + deploy_env()['API_TOKEN'], PROTOCOL_HEADER: str(PROTOCOL_VERSION)}
     checks = {}
@@ -214,7 +214,7 @@ def api():
         raise RuntimeError('Start the isolated model first')
     # Import the installed configuration parser: one source of environment semantics.
     sys.path.insert(0, str(API))
-    from paperagent_server.config import deploy_env, read_env_file
+    from paperagent_server.kit.config import deploy_env, read_env_file
     env = deploy_env()
     env.update(read_env_file(ROOT / 'token.env'))
     env.update(LLM_PORT='8082', API_PORT='8788', RUN_LOG=str(ROOT / 'runs.jsonl'),

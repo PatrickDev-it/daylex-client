@@ -13,9 +13,9 @@ from fastapi.testclient import TestClient
 
 from paperagent_server import app as api
 from paperagent_server import goals, watchdog
-from paperagent_server.config import Settings, read_env_file
-from paperagent_server.operations import OperationsStore
-from paperagent_server.runstate import phase_totals
+from paperagent_server.agent.runstate import phase_totals
+from paperagent_server.kit.config import Settings, read_env_file
+from paperagent_server.operations.operations import OperationsStore
 
 NOW = datetime(2026, 11, 16, 12, 0, tzinfo=UTC)
 ADMIN = "admin-test-" * 5

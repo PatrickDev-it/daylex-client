@@ -13,8 +13,8 @@ from pathlib import Path
 import pytest
 from test_runs import DOC, _run
 
-from paperagent_server.repair import _MARKER, contested_spans, reply_sentences, splice
-from paperagent_server.runstate import Phase
+from paperagent_server.agent.repair import _MARKER, contested_spans, reply_sentences, splice
+from paperagent_server.agent.runstate import Phase
 
 BAD = "Il documento chiede una discussione [inesistente.pdf, p. 1]."
 GOOD = [f"Questo è il punto {n} della spiegazione dell'istanza, in termini generali." for n in range(19)]

@@ -14,13 +14,13 @@ from pathlib import Path
 import httpx
 
 from evals.harness import parser as shared_parser
-from paperagent_server.config import Settings, deploy_env
+from paperagent_server.agent.runs import RunManager
+from paperagent_server.agent.scheduler import Scheduler
+from paperagent_server.casefile.fascicolo import Store
 from paperagent_server.docsim import DocSim
-from paperagent_server.fascicolo import Store
+from paperagent_server.kit.config import Settings, deploy_env
+from paperagent_server.kit.llm import Completion, LlmClient, model_server_props
 from paperagent_server.legal.library import Library
-from paperagent_server.llm import Completion, LlmClient, model_server_props
-from paperagent_server.runs import RunManager
-from paperagent_server.scheduler import Scheduler
 
 CORPUS = Path('/srv/paperagent/datasets/legal-cases-v1')
 

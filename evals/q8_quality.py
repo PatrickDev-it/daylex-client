@@ -21,7 +21,7 @@ from evals.legal_domains import AREAS, SECTORS
 from evals.temporal_benchmark import request_for
 from paperagent_server import client as agent
 from paperagent_server.docsim import DocSim
-from paperagent_server.evidence import CitationSpan
+from paperagent_server.kit.evidence import CitationSpan
 from paperagent_server.legal.library import Library
 from paperagent_server.legal.obligations import Obligation, evaluate
 from paperagent_server.legal.temporal import resolve

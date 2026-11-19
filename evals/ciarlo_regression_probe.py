@@ -8,14 +8,14 @@ from pathlib import Path
 
 import httpx
 
-from paperagent_server.config import Settings, deploy_env
-from paperagent_server.context import SYSTEM_PROMPT
-from paperagent_server.critique import claim_problems, claims_problems_note
-from paperagent_server.evidence import Evidence, EvidenceSet, Origin
-from paperagent_server.llm import Completion, LlmClient, model_server_props
-from paperagent_server.provenance import problems_note, validate_claims
-from paperagent_server.scheduler import Scheduler
-from paperagent_server.scope import IntentGate
+from paperagent_server.agent.context import SYSTEM_PROMPT
+from paperagent_server.agent.critique import claim_problems, claims_problems_note
+from paperagent_server.agent.scheduler import Scheduler
+from paperagent_server.agent.scope import IntentGate
+from paperagent_server.casefile.provenance import problems_note, validate_claims
+from paperagent_server.kit.config import Settings, deploy_env
+from paperagent_server.kit.evidence import Evidence, EvidenceSet, Origin
+from paperagent_server.kit.llm import Completion, LlmClient, model_server_props
 from paperagent_server.tools import LLM_TOOLS, capability_catalog
 
 NAME = 'Istanza fissazione udienza Caso_Ente (2).docx'

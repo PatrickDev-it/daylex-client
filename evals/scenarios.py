@@ -13,9 +13,9 @@ from typing import Any
 
 from paperagent_server import client as agent
 from paperagent_server.docsim import DocSim, block_text
-from paperagent_server.italian import not_italian
+from paperagent_server.kit.italian import not_italian
+from paperagent_server.kit.moneywords import inconsistent_money_words
 from paperagent_server.legal.citations import UNVERIFIABLE
-from paperagent_server.moneywords import inconsistent_money_words
 from paperagent_server.tools import MUTATING
 
 # -- fixtures ----------------------------------------------------------------------

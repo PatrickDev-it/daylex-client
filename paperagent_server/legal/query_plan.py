@@ -4,8 +4,8 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 
-from ..retrieval import CANDIDATES, RRF_K, RetrievalResult, validate_request
-from ..retrieval_passages import select
+from ..kit.retrieval import CANDIDATES, RRF_K, RetrievalResult, validate_request
+from ..kit.retrieval_passages import select
 from .retrieval import LegalProvider
 
 MAX_TOKENS = 240

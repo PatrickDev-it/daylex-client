@@ -10,7 +10,7 @@ from pathlib import Path
 import httpx
 
 from evals.legal_domains import AREAS, SECTORS
-from paperagent_server.context import PROBATIVE_POLICY, SESSION_SCOPE, UI_TERMINOLOGY, compact_tool_result
+from paperagent_server.agent.context import PROBATIVE_POLICY, SESSION_SCOPE, UI_TERMINOLOGY, compact_tool_result
 from paperagent_server.docsim import DocSim
 from paperagent_server.legal.library import Library
 from paperagent_server.legal.router import historical_sources

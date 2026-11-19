@@ -18,8 +18,8 @@ import pytest
 
 from paperagent_server import backup
 from paperagent_server.backup import BackupError, BackupSettings, Refused
-from paperagent_server.config import read_env_file
-from paperagent_server.operations import OperationsStore
+from paperagent_server.kit.config import read_env_file
+from paperagent_server.operations.operations import OperationsStore
 
 DEPLOY = Path(__file__).resolve().parents[1] / "deploy"
 # What a client's file may be called: it must reach no output of the backup.

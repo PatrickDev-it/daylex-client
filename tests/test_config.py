@@ -8,12 +8,12 @@ from pathlib import Path
 import pytest
 from test_runs import ScriptedModel, _settings
 
-from paperagent_server import case_retrieval
-from paperagent_server.config import RETRIEVAL_ENV, ConfigError, Settings, read_env_file
-from paperagent_server.fascicolo import Store
+from paperagent_server.agent.runs import RunManager
+from paperagent_server.casefile import case_retrieval
+from paperagent_server.casefile.fascicolo import Store
+from paperagent_server.kit.config import RETRIEVAL_ENV, ConfigError, Settings, read_env_file
 from paperagent_server.legal.library import Library
 from paperagent_server.protocol import MAX_ATTACHMENT_BYTES
-from paperagent_server.runs import RunManager
 
 DEPLOY = Path(__file__).resolve().parents[1] / "deploy"
 PROPS = {"total_slots": 8, "model_alias": "qwen3-14b", "build_info": "b1-7fe450e",
@@ -99,7 +99,7 @@ def test_only_config_reads_the_retrieval_keys(monkeypatch):
     package = DEPLOY.parent / "paperagent_server"
     readers = sorted(path.relative_to(package).as_posix() for path in package.rglob("*.py")
                      if any(key in path.read_text(encoding="utf-8") for key in RETRIEVAL_ENV))
-    assert readers == ["config.py"]
+    assert readers == ["kit/config.py"]
     monkeypatch.setenv("PAPERAGENT_RETRIEVAL_URL", "http://127.0.0.1:8086")
     monkeypatch.setenv("PAPERAGENT_CASE_RETRIEVAL_MODE", "rrf")
     assert case_retrieval.CaseProvider(None, "s").backend.endpoint == "http://127.0.0.1:8086"

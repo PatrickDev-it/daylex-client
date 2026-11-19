@@ -13,21 +13,21 @@ from typing import Any
 
 import pytest
 
-from paperagent_server import runs, scheduler
-from paperagent_server.admission import MIN_STEP_TOKENS, Admission, PreflightError
-from paperagent_server.analysis import DIGEST_HEAD, explained_in
-from paperagent_server.config import Settings
-from paperagent_server.context import LAST_REPLY_CHARS, SUMMARY_KEPT, SYSTEM_PROMPT, summary_only, trim_history
+from paperagent_server.agent import runs, scheduler
+from paperagent_server.agent.admission import MIN_STEP_TOKENS, Admission, PreflightError
+from paperagent_server.agent.context import LAST_REPLY_CHARS, SUMMARY_KEPT, SYSTEM_PROMPT, summary_only, trim_history
+from paperagent_server.agent.gates import CALL_GATES, IDLE, GateCall, Kind, Parsed, Refusal, first_refusal
+from paperagent_server.agent.hooks import POST_REPLY_HOOKS
+from paperagent_server.agent.runs import RunManager
+from paperagent_server.agent.runstate import CONSULT_MIN, Plan, RunState
+from paperagent_server.agent.scheduler import Scheduler
+from paperagent_server.casefile.analysis import DIGEST_HEAD, explained_in
+from paperagent_server.casefile.fascicolo import Store
 from paperagent_server.docsim import DocSim
-from paperagent_server.fascicolo import Store
-from paperagent_server.gates import CALL_GATES, IDLE, GateCall, Kind, Parsed, Refusal, first_refusal
-from paperagent_server.hooks import POST_REPLY_HOOKS
+from paperagent_server.kit.config import Settings
+from paperagent_server.kit.llm import Completion, LlmError, ToolArgs, ToolCall, ToolStart
 from paperagent_server.legal import build
 from paperagent_server.legal.library import Library
-from paperagent_server.llm import Completion, LlmError, ToolArgs, ToolCall, ToolStart
-from paperagent_server.runs import RunManager
-from paperagent_server.runstate import CONSULT_MIN, Plan, RunState
-from paperagent_server.scheduler import Scheduler
 from paperagent_server.tools import SERVER_TOOLS
 
 PACKAGE = Path(__file__).resolve().parents[1] / "paperagent_server"
@@ -225,12 +225,12 @@ def test_the_log_keeps_numbers_and_names_never_what_was_written(tmp_path: Path) 
 def test_refusals_are_classified_by_the_gate_never_by_their_words() -> None:
     assert {g.kind for g in CALL_GATES} <= set(Kind) and IDLE <= set(Kind)
     assert len({h.name for h in POST_REPLY_HOOKS}) == len(POST_REPLY_HOOKS)
-    source = "\n".join(p.read_text("utf-8") for p in PACKAGE.glob("*.py"))
+    source = "\n".join(p.read_text("utf-8") for p in PACKAGE.rglob("*.py"))
     assert "_REFUSALS" not in source and "_refusal_kind" not in source
 
 
-_RUN_MODULES = ("runs.py", "admission.py", "dispatch.py", "gates.py", "hooks.py", "pipeline.py",
-                "scheduler.py", "source_review.py")
+_RUN_MODULES = ("agent/runs.py", "agent/admission.py", "agent/dispatch.py", "agent/gates.py", "agent/hooks.py",
+                "agent/pipeline.py", "agent/scheduler.py", "agent/source_review.py")
 
 
 @pytest.mark.parametrize("module", _RUN_MODULES)

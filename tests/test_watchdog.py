@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from paperagent_server import watchdog
-from paperagent_server.config import read_env_file
+from paperagent_server.kit.config import read_env_file
 from paperagent_server.watchdog import (
     CHANNELS,
     FAIL,

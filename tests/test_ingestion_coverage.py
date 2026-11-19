@@ -5,8 +5,8 @@ import threading
 import pytest
 from fastapi.testclient import TestClient
 
-from paperagent_server import fascicolo, ocr
-from paperagent_server.ingestion import IngestionQueue
+from paperagent_server.casefile import fascicolo, ocr
+from paperagent_server.kit.ingestion import IngestionQueue
 from paperagent_server.ocr_worker import create_app
 
 

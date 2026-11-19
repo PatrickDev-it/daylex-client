@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from paperagent_server import access
 from paperagent_server import app as api
 from paperagent_server.access import AccessKeys
-from paperagent_server.config import Settings, read_env_file
+from paperagent_server.kit.config import Settings, read_env_file
 
 DEPLOY = Path(__file__).resolve().parents[1] / "deploy"
 TOKEN = "t" * 40

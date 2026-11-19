@@ -3,8 +3,8 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from ..config import RETRIEVAL_MODE, RETRIEVAL_URL, retrieval_env
-from ..retrieval import (
+from ..kit.config import RETRIEVAL_MODE, RETRIEVAL_URL, retrieval_env
+from ..kit.retrieval import (
     CANDIDATES,
     BackendUnavailable,
     Candidate,

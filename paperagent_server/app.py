@@ -37,22 +37,27 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from . import __version__, protocol
 from .access import AccessKeys, digest
 from .access import read as read_access_keys
-from .capability import CapabilityGate
-from .capacity import Capacity
-from .case_retrieval import CaseProvider
-from .config import Settings
-from .document_review import ReviewUnavailable
-from .fascicolo import AttachmentError, Store
-from .ingestion import IngestionBusy
+from .agent.capability import CapabilityGate
+from .agent.capacity import Capacity
+from .agent.runs import PreflightError, RunManager
+from .agent.scheduler import Scheduler, pinging
+from .agent.scope import is_clearly_unrelated
+from .agent.situations import Say, Situation, preflight
+from .agent.voice import VOICELESS
+from .casefile.case_retrieval import CaseProvider
+from .casefile.document_review import ReviewUnavailable
+from .casefile.fascicolo import AttachmentError, Store
+from .kit.config import Settings
+from .kit.ingestion import IngestionBusy
+from .kit.llm import LlmClient, model_server_props
 from .legal.evidence import citation, verify_citation
 from .legal.library import Library
 from .legal.obligations import Obligation, StrictModel, evaluate
 from .legal.retrieval import LegalProvider
 from .legal.temporal import resolve
-from .llm import LlmClient, model_server_props
-from .operations import DeviceDenied, OperationsStore
-from .operations_api import AdministrativeBoundary, OperationsTiming
-from .operations_api import routes as operations_routes
+from .operations.operations import DeviceDenied, OperationsStore
+from .operations.operations_api import AdministrativeBoundary, OperationsTiming
+from .operations.operations_api import routes as operations_routes
 from .operations_contract import AREA_HEADER, AREAS, CONSENT_HEADER, DEVICE_HEADER, DISCLOSURE_VERSION, PRESENCE_PATH
 from .protocol import (
     ATTACHMENTS_PATH,
@@ -72,12 +77,7 @@ from .protocol import (
     UploadRequest,
     decode_file,
 )
-from .runs import PreflightError, RunManager
-from .scheduler import Scheduler, pinging
-from .scope import is_clearly_unrelated
-from .situations import Say, Situation, preflight
 from .tools import APP_TOOLS, capability_catalog
-from .voice import VOICELESS
 
 log = logging.getLogger(__name__)
 # Case files unused past their TTL go at start and then this often.
