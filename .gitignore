@@ -6,10 +6,7 @@
 .sinapsi/.tree-seen
 .sinapsi/journal
 
-# Backups, archives and run outputs kept on disk only
-paperagent-backup/
-model-bench-archive/
-output/
+# Run outputs kept on disk only
 src/reports/diagnostics/backtest/
 # The exporter's staging copy, with its own git (rfc/038 step 2)
 src/reports/diagnostics/github-source/
