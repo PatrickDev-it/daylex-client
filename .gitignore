@@ -11,7 +11,6 @@ paperagent-backup/
 model-bench-archive/
 output/
 src/reports/diagnostics/backtest/
-paper_agent_server/evals/out/
 # The exporter's staging copy, with its own git (rfc/038 step 2)
 src/reports/diagnostics/github-source/
 

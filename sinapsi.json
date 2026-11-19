@@ -2,8 +2,8 @@
 	"version": 1,
 	"ignore": [
 		"/src/reports/",
-		"/paper_agent_server/tests/fixtures/",
-		"/paper_agent_server/evals/fixtures/",
+		"/src/server/tests/fixtures/",
+		"/src/server/evals/fixtures/",
 		"/practices/000-template.md",
 		"/AGENTS.md",
 		"/.github/copilot-instructions.md",

@@ -2,7 +2,7 @@
 
 - **Stato:** aperto
 - **Creato:** 2026-10-05
-- **Ambito:** app Flutter (`app/` di daylex-client), server agente (`paper_agent_server/`), ricerca nelle fonti, modello, valutazione
+- **Ambito:** app Flutter (`app/` di daylex-client), server agente (`src/server/`), ricerca nelle fonti, modello, valutazione
 
 ## Perché esiste
 
