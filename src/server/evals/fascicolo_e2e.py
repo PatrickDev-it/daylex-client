@@ -25,15 +25,13 @@ from pathlib import Path
 import httpx
 
 from paperagent_server import client as agent
-from paperagent_server.dates import date_pattern, show_date
 from paperagent_server.docsim import DocSim
-from paperagent_server.legal.constants import OPPOSIZIONE_DI_GIORNI
+from paperagent_server.kit.constants import OPPOSIZIONE_DI_GIORNI
+from paperagent_server.kit.dates import date_pattern, show_date
 from paperagent_server.legal.terms import ROME, deadline
 from paperagent_server.protocol import ATTACHMENTS_PATH, Step
 
 from .harness import b64, parser, render, upload
-
-# -- the files ------------------------------------------------------------------------------------------
 
 
 def _escape(s: str) -> str:
@@ -115,16 +113,15 @@ class Timeline:
 
     @classmethod
     def now(cls) -> Timeline:
-        return cls(datetime.now(ROME).date() - timedelta(days=10))  # the server's Italian today
+        return cls(datetime.now(ROME).date() - timedelta(days=10))
 
     def before(self, days: int) -> date:
         return self.notified - timedelta(days=days)
 
     @property
     def deadline(self) -> date:
-        return deadline(self.notified, OPPOSIZIONE_DI_GIORNI)  # the server's own count: one rule, not two
+        return deadline(self.notified, OPPOSIZIONE_DI_GIORNI)
 
-    # The intervals of the original case: delivery, inspection, discovery, report (3 days, within 8), petition, decree.
     @property
     def delivered(self) -> date:
         return self.before(93)
@@ -196,16 +193,14 @@ def case_files(t: Timeline) -> tuple[list[tuple[str, str, bytes]], bytes]:
     return first, pec
 
 
-# -- the conversation -----------------------------------------------------------------------------------
-
 @dataclass
 class Turn:
     prompt: str
-    expect: list[str]                 # regexes the reply or the document must match
-    attach: list[tuple[str, str, bytes]] = field(default_factory=list)  # sent inline with the run
-    by_name: list[str] = field(default_factory=list)                    # uploaded before, sent by name
-    upload: list[tuple[str, str, bytes]] = field(default_factory=list)  # through the upload endpoint first
-    forbid: list[str] = field(default_factory=list)  # regexes the document must not match
+    expect: list[str]
+    attach: list[tuple[str, str, bytes]] = field(default_factory=list)
+    by_name: list[str] = field(default_factory=list)
+    upload: list[tuple[str, str, bytes]] = field(default_factory=list)
+    forbid: list[str] = field(default_factory=list)
     reply: str = ""
     doc_text: str = ""
     statuses: list[str] = field(default_factory=list)
@@ -241,7 +236,6 @@ def conversation(t: Timeline | None = None) -> list[Turn]:
              "documentati dalla perizia e la denuncia tempestiva.",
              [rf"4521/{year}|18733/{year}", r"27\.950", r"Tribunale di Milano", r"149[05]", r"\b31\b",
               date_pattern(t.reported), date_pattern(t.notified)],
-             # doc. 4 is the client's own notes: read for the facts, never produced.
              forbid=[r"notificat\w*[^.\n]{0,40}\[data\]", r"\.(?:pdf|docx|txt)\b", r"\(doc\.\s*4\)"]),
     ]
 

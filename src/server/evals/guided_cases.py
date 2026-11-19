@@ -1,7 +1,6 @@
 """Frozen authored retrieval questions, two per domain; not independent professional gold."""
 from .legal_domains import DOMAINS
 
-# Target locators are used only by the scorer, never injected into the planning prompt.
 AREA = {
  'contratti': [('c.c.', '1321', 'Quale disposizione definisce il contratto come accordo patrimoniale tra parti?'), ('c.c.', '1325', 'Quali elementi sono requisiti essenziali di un contratto?')],
  'credito': [('c.p.c.', '474', 'Quali documenti consentono di iniziare una esecuzione forzata?'), ('c.p.c.', '480', 'Come deve essere formulata la intimazione ad adempiere contenuta nel precetto?')],

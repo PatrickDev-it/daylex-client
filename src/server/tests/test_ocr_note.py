@@ -1,8 +1,8 @@
 """Pages read with OCR: the lawyer is told to check them, the model is told to report them as read (rfc/002)."""
 
-from paperagent_server import fascicolo
-from paperagent_server.context import SYSTEM_PROMPT
-from paperagent_server.fascicolo import Extracted, Store
+from paperagent_server.agent.context import SYSTEM_PROMPT
+from paperagent_server.casefile import fascicolo
+from paperagent_server.casefile.fascicolo import Extracted, Store
 
 OCR_FOR_THE_LAWYER = "1 pagine lette con OCR (cifre e nomi da verificare)"
 
@@ -16,7 +16,7 @@ def _scanned(monkeypatch, tmp_path) -> dict:
 
 def test_the_app_still_gets_the_ocr_warning_as_it_was(monkeypatch, tmp_path):
     card = _scanned(monkeypatch, tmp_path)
-    assert card["notes"] == [OCR_FOR_THE_LAWYER, "pagina 2 non letta"]  # agent_protocol.dart, and runs.py's "OCR"
+    assert card["notes"] == [OCR_FOR_THE_LAWYER, "pagina 2 non letta"]
 
 
 def test_the_model_reads_the_ocr_note_calm_and_apart_from_the_warnings(monkeypatch, tmp_path):

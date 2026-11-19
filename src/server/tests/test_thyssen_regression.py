@@ -16,9 +16,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from paperagent_server import critique, fascicolo, matrix, outline, playbooks, support
-from paperagent_server.checks import Call, text_of
-from paperagent_server.textmatch import sentences
+from paperagent_server.agent import critique, playbooks, support
+from paperagent_server.agent.checks import Call, text_of
+from paperagent_server.casefile import fascicolo, matrix, outline
+from paperagent_server.kit.textmatch import sentences
 
 HERE = Path(__file__).parent
 PDF = HERE.parent / "evals" / "fixtures" / "cass_pen_18_09_14.pdf"
@@ -47,8 +48,6 @@ def _first_draft() -> dict:
 def _validated(case: SimpleNamespace, data: dict, pages: tuple[int, ...]) -> dict:
     return matrix.validate(data, [(p, case.pages[p]) for p in pages], case.secs)
 
-
-# ---------------------------------------------------------------- RC2 · who speaks (P0, first)
 
 MERITS = [
     "La Corte torinese ipotizza il tempo di un anno occorrente in via puramente astratta.",
@@ -126,7 +125,7 @@ def test_party_criticism_is_not_a_fact_but_a_true_fact_stays_with_its_source(cas
     assert not any(f.startswith("La Corte di merito ha mancato") for f in facts)
     assert "ha mancato di trarre" in theses
     kept = next(f for k, f in facts.items() if k.startswith("L'omessa installazione"))
-    assert kept["fonte"]  # who reports it, or where it is found as accertato
+    assert kept["fonte"]
     assert all(f["fonte"] for f in out["fatti_accertati"])
 
 
@@ -202,7 +201,7 @@ def test_a_reason_copied_with_a_slip_is_kept_in_the_judgments_words() -> None:
     ("Il Tribunale trascura la consulenza tecnica d'ufficio.", True),
     ("La C.T.R. non considera la documentazione prodotta dal contribuente.", True),
     ("La sentenza manca di motivare sul punto.", True),
-    ("Il datore di lavoro omette di installare le protezioni.", False),  # no judge judged
+    ("Il datore di lavoro omette di installare le protezioni.", False),
     ("Se la sentenza abbia violato il principio del contraddittorio.", False),
     ("La Corte rileva che manca la prova del nesso.", False),
 ])
@@ -228,8 +227,6 @@ def test_passages_say_who_is_reported(case: SimpleNamespace) -> None:
     assert "parla la Corte" in label and "torinese" in label.lower()
 
 
-# ---------------------------------------------------------------- RC2.d / RC4 · the server's feedback (P0)
-
 def _gaps() -> tuple[list, str]:
     draft = text_of(_first_draft())
     return support.ratio_gaps(C_MATRIX, draft), draft
@@ -249,8 +246,6 @@ def test_feedback_links_only_the_data_of_its_own_reason() -> None:
             assert not {"Febbraio 2007", "Settembre 2007"} & set(g["missing"]), g
 
 
-# Run C's matrix tied p. 64's dates to its (misattributed) ratio only because they were on the same page - the link
-# the test above forbids. The Court's own reason of p. 64, as a correct matrix carries it, has those data itself.
 TERNI = {"perche": "A Terni l'impianto fu ultimato a metà 2009: a Torino non sarebbe stato pronto nel dicembre 2007.",
          "passo": "ove pure a Torino si fosse proceduto con la documentata celerità riscontrata nello stabilimento di "
                   "Terni, l'impianto non sarebbe stato certamente ultimato nel dicembre 2007", "pagina": 64}
@@ -317,8 +312,6 @@ def test_the_feedback_asks_for_the_passage_quoted_and_a_quote_answers_it() -> No
     assert support.ratio_gaps(VICENZA, quoted) == []
 
 
-# ---------------------------------------------------------------- RC3 · verification of meaning (P0)
-
 def test_claim_giving_the_court_the_merit_courts_reasoning_is_caught(case: SimpleNamespace) -> None:
     doc = {"pages": [{"blocks": [{"type": "paragraph", "text":
            "La Corte ipotizza un tempo di un anno per l'installazione dell'impianto, senza considerare le "
@@ -381,8 +374,6 @@ def test_the_matrix_status_counts_only_what_was_checked() -> None:
     assert "46 voci verificate" not in line and "verificat" in line
 
 
-# ---------------------------------------------------------------- RC1 · what the writer and the matrix read (P0)
-
 def test_the_matrix_reads_the_page_after_the_decisive_one(case: SimpleNamespace) -> None:
     read = {p for part in matrix.batches(case.rows, 1, PROMPT, secs=case.secs) for p, _ in part}
     assert {64, 65} <= read
@@ -407,17 +398,13 @@ def test_the_writer_reads_the_decisive_reasoning(case: SimpleNamespace, budget: 
     assert seen & {64, 65}, seen
 
 
-# ---------------------------------------------------------------- guards that already hold
-
 def test_a_reply_claiming_edits_without_any_is_caught() -> None:
     reply = "Il documento è stato corretto: sono state rimosse le ripetizioni e gli errori giuridici presenti."
     assert critique.claims_note(reply, [], True)
 
 
-# ---------------------------------------------------------------- guards for previously observed P1/P2 failures
-
 def test_p1_service_language_is_refused_before_apply() -> None:
-    from paperagent_server import gates
+    from paperagent_server.agent import gates
     assert gates.service_language("I dati che mancano sono il 2007, il 2009 e la città di Terni.")
 
 
@@ -427,7 +414,7 @@ def test_p1_identical_update_is_reported_as_no_change() -> None:
     blocks = {(i, j): b.get("text") for i, p in enumerate(created["args"]["pages"], 1)
               for j, b in enumerate(p["blocks"], 1)}
     assert blocks[(3, 1)] == same["args"]["content"]["text"]
-    from paperagent_server.checks import unchanged_block
+    from paperagent_server.agent.checks import unchanged_block
 
     assert unchanged_block(None, [Call("create_document", created["args"], {"ok": True})], same["args"])
 

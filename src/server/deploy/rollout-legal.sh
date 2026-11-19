@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Publish a verified immutable generation; restore the old manifest/index if activation fails.
 set -euo pipefail
 state=${1:?usage: rollout-legal.sh STATE GENERATION}
 generation=${2:?generation digest required}
@@ -20,7 +19,6 @@ PY
 )
 test -s "$state/generations/$previous/legal.sqlite"
 test -s "$state/generations/$generation/legal.sqlite"
-# Validate while the current API is still serving. Neither validation can change its original bytes.
 $python - "$state" "$generation" "$previous" <<'PY'
 import sys
 from pathlib import Path

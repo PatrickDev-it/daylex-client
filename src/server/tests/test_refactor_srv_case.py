@@ -9,8 +9,9 @@ from pathlib import Path
 import pytest
 
 from evals import harness
-from paperagent_server import fascicolo, support
-from paperagent_server.fascicolo import Store
+from paperagent_server.agent import support
+from paperagent_server.casefile import fascicolo
+from paperagent_server.casefile.fascicolo import Store
 
 EVALS = Path(__file__).resolve().parents[1] / "evals"
 
@@ -35,7 +36,7 @@ def test_case_connection_is_closed_after_use(tmp_path):
     with store._case("s", create=True) as db:
         assert db is not None
         db.execute("select 1")
-    with pytest.raises(sqlite3.ProgrammingError):  # closed database
+    with pytest.raises(sqlite3.ProgrammingError):
         db.execute("select 1")
 
 

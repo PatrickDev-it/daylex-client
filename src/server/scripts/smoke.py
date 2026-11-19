@@ -62,7 +62,6 @@ def _check(args: dict[str, Any], spec: dict[str, Any]) -> list[str]:
 
 
 async def run_user(client: httpx.AsyncClient, specs: dict[str, Any], prompt: str) -> dict[str, Any]:
-    # The user declines deletions, as the app's approval card lets them.
     app = DocSim(DOCUMENT, approve=False)
     problems: list[str] = []
 
@@ -79,7 +78,6 @@ async def run_user(client: httpx.AsyncClient, specs: dict[str, Any], prompt: str
 
     return {
         "prompt": prompt[:60],
-        # What the user sees first: the reply's text or the line naming the edit being prepared.
         "feedbackS": earliest(reply.first_text, reply.first(lambda e: e.get("kind") == Step.TOOL_PREP)),
         "firstOutputS": earliest(reply.first_text, reply.first(lambda e: e["type"] == "tool_call")),
         "totalS": reply.seconds,
@@ -103,7 +101,6 @@ async def main() -> int:
         results = await asyncio.gather(*(run_user(client, specs, p) for p in prompts))
         for result in results:
             print(json.dumps(result, ensure_ascii=False))
-        # Not served at the public address (deploy/Caddyfile.in): only the API is.
         health = await client.get(HEALTH_PATH)
         print(json.dumps({"users": options.users, "wallS": round(time.monotonic() - started, 2),
                           "health": health.json() if health.is_success else None}))

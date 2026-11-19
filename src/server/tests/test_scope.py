@@ -5,10 +5,10 @@ import json
 from types import SimpleNamespace
 
 from paperagent_server import protocol
+from paperagent_server.agent.capacity import Capacity
+from paperagent_server.agent.scope import is_clearly_unrelated
 from paperagent_server.app import start_run
-from paperagent_server.capacity import Capacity
 from paperagent_server.protocol import RunRequest
-from paperagent_server.scope import is_clearly_unrelated
 
 
 def test_obvious_nonlegal_request_is_refused_without_context() -> None:
@@ -22,7 +22,7 @@ def test_refusal_is_a_normal_stream_without_model_or_upload() -> None:
     from test_voice import StubVoice
 
     class ForbiddenRuns:
-        voice = StubVoice()  # the refusal is written by the voice (rfc/039), never by the agent
+        voice = StubVoice()
 
         def __getattr__(self, name: str) -> None:
             raise AssertionError(f"run manager called: {name}")

@@ -20,8 +20,8 @@ import uuid
 import httpx
 
 from paperagent_server import client as agent
+from paperagent_server.kit.textmatch import quote_found
 from paperagent_server.protocol import Component
-from paperagent_server.textmatch import quote_found
 
 from .fascicolo_e2e import text_pdf
 from .harness import case_file, finish, parser, print_checks, repeat_runs, save_run
@@ -77,7 +77,6 @@ NORMS_PROMPT = ("Edilnord può rifiutare il pagamento della fattura per i vizi d
 
 async def run(client: httpx.AsyncClient, session: str, prompt: str) -> agent.Reply:
     attachments = [{"name": n, "mimeType": "application/pdf", "data": ""} for n, _ in FILES]
-    # No document is open: anything that writes is refused, reads are served by the server itself.
     return await agent.run(client, agent.body(session, prompt, attachments=attachments),
                            agent.refuse("Nessun documento aperto."))
 

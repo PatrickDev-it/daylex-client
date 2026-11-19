@@ -96,7 +96,7 @@ def wait_health(port: int, timeout=600):
 
 def public_probe():
     sys.path.insert(0, str(API))
-    from paperagent_server.config import deploy_env
+    from paperagent_server.kit.config import deploy_env
     from paperagent_server.protocol import PROTOCOL_HEADER, PROTOCOL_VERSION
     headers = {'Authorization': 'Bearer ' + deploy_env()['API_TOKEN'], PROTOCOL_HEADER: str(PROTOCOL_VERSION)}
     checks = {}
@@ -142,7 +142,6 @@ def prepare():
 
 def restore():
     stop(*LAB_UNITS)
-    # Production configuration was never overwritten. Refuse silent configuration drift.
     hashes = json.loads((ROOT / 'config-hashes.json').read_text())
     drift = [name for name, sha in hashes.items()
              if hashlib.sha256(Path('/etc/paperagent', name).read_bytes()).hexdigest() != sha]
@@ -212,14 +211,12 @@ def start_model(path: Path, command: list[str], *, memory='80G', props=()):
 def api():
     if not active(name('model')):
         raise RuntimeError('Start the isolated model first')
-    # Import the installed configuration parser: one source of environment semantics.
     sys.path.insert(0, str(API))
-    from paperagent_server.config import deploy_env, read_env_file
+    from paperagent_server.kit.config import deploy_env, read_env_file
     env = deploy_env()
     env.update(read_env_file(ROOT / 'token.env'))
     env.update(LLM_PORT='8082', API_PORT='8788', RUN_LOG=str(ROOT / 'runs.jsonl'),
                FASCICOLI_DIR=str(ROOT / 'fascicoli'), ACCESS_KEYS=str(ROOT / 'keys.tsv'))
-    # Any separately configured intent endpoint must use the same experimental model.
     if env.get('CAPABILITY_LLM_URL'):
         env['CAPABILITY_LLM_URL'] = 'http://127.0.0.1:8082'
     path = ROOT / 'api.env'

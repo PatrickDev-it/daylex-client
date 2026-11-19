@@ -54,7 +54,6 @@ def docx(rows: list[list[str]], intro: str = "Elenco dei ricorrenti") -> bytes:
     return out.getvalue()
 
 
-# The template page, with {nome} {codice} {data} where the row's cells go.
 TITLE = "Diffida a {nome}"
 PARAGRAPHS = ["Spett.le {nome}, codice fiscale {codice}, nato il {data}.",
               "Con la presente vi diffidiamo dal proseguire nella condotta contestata, riservata ogni azione."]
@@ -65,9 +64,9 @@ ASK = ("Usa la pagina 1 come modello e ripetila per ogni persona della tabella i
 @dataclass(frozen=True)
 class Variant:
     name: str
-    table: list[list[str]]  # as the .docx holds it, header rows included
+    table: list[list[str]]
     header: int
-    shown: dict[str, str]  # what the template page holds where the cells go
+    shown: dict[str, str]
     prompt: str = ASK
 
     @property
@@ -90,7 +89,6 @@ VARIANTS = [
     Variant("intestazione_2", [["Ricorrenti - ricorso collettivo"], HEADER, *ROWS], 2, BRACKETS),
     Variant("cella_vuota", [HEADER, *_EMPTY_DATE], 1, BRACKETS),
     Variant("conteggio_36", [HEADER, *ROWS], 1, BRACKETS, ASK.replace("ogni persona", "ciascuna delle 36 persone")),
-    # Three identical blanks: the model has to make them distinct on the page first, as the refusal tells it.
     Variant("spazi_vuoti", [HEADER, *ROWS], 1, dict.fromkeys(BRACKETS, "______________")),
     Variant("precompilato", [HEADER, *ROWS], 1, dict(zip(("nome", "codice", "data"), ROWS[0], strict=True)),
             ASK.replace("Usa la pagina 1 come modello", "La pagina 1 è compilata per la prima persona: usala come "
@@ -123,7 +121,6 @@ async def one(client: httpx.AsyncClient, variant: Variant, run_log: str | None, 
     pages = [page_text(p) for p in (sim.doc or {}).get("pages") or []]
     rows = variant.data
     same = sum(page == variant.expected(row) for page, row in zip(pages, rows))
-    # Every non-empty cell of the table, against the page of its row (a missing page holds none).
     cells = [(cell, pages[i] if i < len(pages) else "") for i, row in enumerate(rows) for cell in row if cell]
     exact = sum(cell in page for cell, page in cells)
     checks: list[Result] = [
@@ -158,7 +155,7 @@ async def main() -> int:
     async with agent.connect(options.url, options.token_file, timeout=600) as client:
         server = await agent.provenance(client)
         for rep in range(options.repeat):
-            for variant in chosen:  # one at a time: the 60 s bar is the time of one lawyer alone
+            for variant in chosen:
                 started = time.monotonic()
                 checks, record = await one(client, variant, options.run_log, options.keep)
                 ok, n = print_checks(f"{variant.name}#{rep + 1}", checks, time.monotonic() - started)

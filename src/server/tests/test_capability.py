@@ -1,8 +1,8 @@
 import asyncio
 from typing import Any
 
-from paperagent_server.capability import CapabilityGate
-from paperagent_server.llm import LlmError
+from paperagent_server.agent.capability import CapabilityGate
+from paperagent_server.kit.llm import LlmError
 
 
 class ScriptedScheduler:
@@ -21,7 +21,7 @@ class ScriptedScheduler:
 def test_capability_decision_uses_live_tool_catalog_and_returns_the_reason() -> None:
     model = ScriptedScheduler("unsupported", "manca uno strumento per creare file Excel")
     reply = asyncio.run(CapabilityGate(model).refusal({"prompt": "Prepara il bilancio in Excel"}))  # type: ignore[arg-type]
-    assert reply == "manca uno strumento per creare file Excel"  # the voice writes the reply (rfc/039)
+    assert reply == "manca uno strumento per creare file Excel"
     assert "export_pdf" in model.messages[0]["content"]
     assert "export_xlsx" not in model.messages[0]["content"]
 

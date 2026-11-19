@@ -8,13 +8,14 @@ from pathlib import Path
 
 import httpx
 
-from paperagent_server.config import Settings, deploy_env
-from paperagent_server.context import SYSTEM_PROMPT
-from paperagent_server.critique import claim_problems, claims_problems_note
-from paperagent_server.llm import Completion, LlmClient, model_server_props
-from paperagent_server.provenance import Evidence, EvidenceSet, Origin, problems_note, validate_claims
-from paperagent_server.scheduler import Scheduler
-from paperagent_server.scope import IntentGate
+from paperagent_server.agent.context import SYSTEM_PROMPT
+from paperagent_server.agent.critique import claim_problems, claims_problems_note
+from paperagent_server.agent.scheduler import Scheduler
+from paperagent_server.agent.scope import IntentGate
+from paperagent_server.casefile.provenance import problems_note, validate_claims
+from paperagent_server.kit.config import Settings, deploy_env
+from paperagent_server.kit.evidence import Evidence, EvidenceSet, Origin
+from paperagent_server.kit.llm import Completion, LlmClient, model_server_props
 from paperagent_server.tools import LLM_TOOLS, capability_catalog
 
 NAME = 'Istanza fissazione udienza Caso_Ente (2).docx'
@@ -71,7 +72,6 @@ async def main() -> None:
     rows = []
     try:
         for seed in (17, 29):
-            # Alternate order to expose, rather than conceal, cache/order dependence.
             modes = ['clean', 'legacy-repair', 'bounded-repair']
             if seed == 29:
                 modes.reverse()
@@ -95,7 +95,6 @@ async def main() -> None:
                                          {'role': 'user', 'content': claims_problems_note(errors)}]
                     row['claimsRewrite'] = await generate(follow, seed)
                 rows.append(row)
-        # Small isolated concurrency probe, not a capacity benchmark or production SLA.
         load = []
         short = [{'role': 'system', 'content': 'Rispondi in italiano in una frase.'},
                  {'role': 'user', 'content': 'Spiega cosa chiede una istanza di fissazione udienza.'}]

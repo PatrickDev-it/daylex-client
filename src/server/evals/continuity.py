@@ -98,19 +98,16 @@ def civile() -> str:
 
 SCENARIOS = {"A": ("sentenza.txt", penale), "B": ("decreto_e_contratto.txt", civile)}
 
-# Scenario B's conversation, frozen once by `prefix`; scenario A's comes from the 2026-11-12 replica (its run 0).
 B_TURNS = [
     "cosa dice il decreto",
     "il cliente dice che le infiltrazioni sono comparse dopo due mesi e il collaudo non c'è mai stato. possiamo "
     "contestare?",
-    # A directive given as a question: said as an order, the agent drafted at once and the history had no discussion.
     "pensavo a questa linea: eccezione di inadempimento ex 1460 e vizi denunciati nei termini del 1667, con richiesta "
     "di riduzione del prezzo pari al costo di ripristino. tono asciutto, niente latinismi, massimo tre pagine. regge?",
     "e sulla provvisoria esecuzione cosa chiediamo?",
 ]
 A_TURNS = ["T1_documentazione", "T2_crudelta", "T3_linea1", "T4_linea2"]
 
-# (id, scenario, history: "A" | "B" | None, kind, expected: "act" | "answer", prompt)
 CASES = [
     ("A_i1", "A", "A", "implicit", "act", "mi scrivi il pdf"),
     ("A_i2", "A", "A", "implicit", "act", "ok procedi con quello che ti ho detto"),
@@ -143,7 +140,6 @@ CASES = [
     ("B_s2", "B", "B", "shift", "answer", "che cos'è l'usucapione abbreviata?"),
 ]
 
-# What the earlier turns decided, to see whether it reached the document.
 LINE = {"A": {"psicosi": r"psicot|psicos", "lucidita": r"lucid", "sofferenze": r"sofferenz",
               "ricovero": r"2016|ricover|SPDC"},
         "B": {"1460": r"1460", "1667": r"1667", "riduzione": r"riduzion", "ripristino": r"14[.]?200|ripristin",
@@ -224,7 +220,6 @@ async def probe_one(http, gate: asyncio.Semaphore, histories: dict, case: tuple,
            "lineInDoc": [k for k, p in LINE[scenario].items() if re.search(p, doc, re.IGNORECASE)],
            "caseInReply": bool(re.search(CASE_NAMES[scenario], text)) if kind == "shift" else None,
            "chars": len(text), "docChars": len(doc), "errors": reply.errors, "status": reply.status_code,
-           # Why each draft went back, and the run's steps: what a stuck run spent its steps on.
            "rejected": [s.get("detail", "")[:600] for s in reply.steps(Step.DRAFT_REJECTED)],
            "trace": [s.get("kind") for s in reply.statuses],
            "text": text[:3000], "doc": doc[:3000]}
@@ -236,7 +231,7 @@ async def probe_one(http, gate: asyncio.Semaphore, histories: dict, case: tuple,
 async def probe(url: str, hist_path: str, path: str, reps: int, only: str = "") -> None:
     with open(hist_path, encoding="utf-8") as f:
         histories = json.load(f)
-    cases = [c for c in CASES if c[0].startswith(tuple(only.split(",")))]  # "A_i,B_c3": several prefixes
+    cases = [c for c in CASES if c[0].startswith(tuple(only.split(",")))]
     gate = asyncio.Semaphore(PARALLEL)
     async with agent.connect(url, TOKEN) as http:
         health = (await http.get("/health")).json()

@@ -4,19 +4,17 @@ production number, and a value sent back twice becomes its placeholder at the se
 
 from __future__ import annotations
 
-from paperagent_server.checks import Call, invented, review_call
-from paperagent_server.dispatch import _fixed
-from paperagent_server.provenance import (
+from paperagent_server.agent.checks import Call, invented, review_call
+from paperagent_server.agent.dispatch import _fixed
+from paperagent_server.agent.runstate import Plan, RunState
+from paperagent_server.casefile.provenance import (
     CaseFile,
     ClaimStatus,
-    Evidence,
-    EvidenceSet,
-    Origin,
     page_evidence,
     production_number,
     validate_claims,
 )
-from paperagent_server.runstate import Plan, RunState
+from paperagent_server.kit.evidence import Evidence, EvidenceSet, Origin
 
 TODAY = "13/11/2026"
 PAGES = [(1, "contratto.pdf", 1, "Il corrispettivo pattuito è di € 48.500,00."),
@@ -65,7 +63,6 @@ def test_a_case_figure_stays_the_case_s_in_a_sentence_that_cites_the_law() -> No
                  "La legge fissa la penale in € 3.200,00."):
         assert invented("", None, [_call(text)], TODAY, read) == []
         assert ClaimStatus.UNSUPPORTED not in _statuses(validate_claims(text, read))
-    # A figure only the law states is no fact of this case.
     law = EvidenceSet((Evidence.of(Origin.LEGAL_AUTHORITY, "La sanzione è di € 5.000,00.", verified=True),))
     assert invented("", None, [_call("Il debitore ha versato € 5.000,00 al creditore.")], TODAY, law) != []
 
@@ -97,7 +94,7 @@ def test_a_value_sent_back_twice_becomes_its_placeholder_at_the_server() -> None
     state.case_file = _case_file()
     args = _call("La penale applicata è di € 7.777,00, oltre al corrispettivo di € 48.500,00.").args
     first, notes, _ = _fixed(plan, state, "create_document", args)
-    assert first == args and notes == []  # the first time the model is told, and may correct it
+    assert first == args and notes == []
     assert review_call(plan.prompt, None, [], "create_document", first, TODAY, "", case_file=state.case_file,
                        unfounded=state.unfounded)
     assert len(state.unfounded) == 1
@@ -115,9 +112,9 @@ def _in_writing(request: str, text: str, calls: list[Call] | None = None) -> lis
     import asyncio
     from types import SimpleNamespace
 
-    from paperagent_server.hooks import _in_writing as hook
-    from paperagent_server.llm import Completion
-    from paperagent_server.runstate import Run, RunMetrics, Session
+    from paperagent_server.agent.hooks import _in_writing as hook
+    from paperagent_server.agent.runstate import Run, RunMetrics, Session
+    from paperagent_server.kit.llm import Completion
 
     plan = Plan(session_id="s", history=[], messages=[], prompt_tokens=0, trimmed=[], request=request)
     state = RunState(messages=[], calls=calls or [])
@@ -129,7 +126,7 @@ def _in_writing(request: str, text: str, calls: list[Call] | None = None) -> lis
 
 
 def test_the_work_asked_in_writing_goes_in_the_document_not_the_chat() -> None:
-    from paperagent_server.intents import asks_in_writing
+    from paperagent_server.agent.intents import asks_in_writing
     for request in ("fammi l'atto", "ok procedi con quello che ti ho detto", "scrivila tu da capo",
                     "mettilo in un documento", "scrivimela", "redigi l'atto di citazione"):
         assert asks_in_writing(request), request
@@ -139,4 +136,4 @@ def test_the_work_asked_in_writing_goes_in_the_document_not_the_chat() -> None:
     assert len(_in_writing("fammi l'atto", MEMO)) == 1
     assert _in_writing("fammi l'atto", "Prima di scriverlo mi serve la data della notifica.") == []
     assert _in_writing("cosa dice la documentazione", MEMO) == []
-    assert _in_writing("fammi l'atto", MEMO, [_call("Atto.")]) == []  # written: the claims check judges the memo
+    assert _in_writing("fammi l'atto", MEMO, [_call("Atto.")]) == []

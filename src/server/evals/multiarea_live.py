@@ -27,7 +27,6 @@ LABELS = {"entailed": "A", "contradicted": "B", "insufficient": "C"}
 
 
 def score_reply(text: str) -> str | None:
-    # No substring/negation heuristic that would turn an explanation into a false pass.
     match = re.fullmatch(r"\s*([ABC])[.)]?\s*", text)
     return match[1] if match else None
 
@@ -60,7 +59,7 @@ def summarize(rows: list[dict], seconds: float) -> dict:
 async def main(args) -> None:
     selected = [c for c in cases() if c.layer == "semantic" and (args.split == "all" or c.split == args.split)]
     if args.limit:
-        selected = selected[:args.limit]  # explicitly a smoke test; never report balanced coverage
+        selected = selected[:args.limit]
     folder = args.output
     folder.mkdir(parents=True, exist_ok=True)
     raw = folder / "live-rows.jsonl"

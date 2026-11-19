@@ -8,14 +8,14 @@ import threading
 from dataclasses import dataclass
 from pathlib import Path
 
-from ..dates import DATE, parse_date
-from ..lexicon import ITALIAN_STOPWORDS, REQUEST_WORDS, VERB_NOUNS, fts_query
+from ..kit.dates import DATE, parse_date
+from ..kit.lexicon import legal_query
 from .catalog import ACQUISITIONS, CODES, EXTRAS, NUMBER_PATTERN, num_key
 from .citations import CONSTITUTIONAL
 from .registry import CORTE_SITE, admitted, article_url
+from .temporal import resolve
 
 _NUM = NUMBER_PATTERN
-# "art. 1219", "artt. 633, 634 e 642", "art. 5, comma 1, lett. a)", "articolo 2043 del"
 _ARTICLES = (r"\b(?:artt?\.|articol[io])\s*((?:" + _NUM + r")(?:\s*(?:,|e|ed|-|ss\.|e\s+ss\.|segg\.)\s*(?:" + _NUM
              + r"))*)(?:\s*,?\s*(?:comma|co\.|c\.)\s*\d+[\w-]*)?(?:\s*,?\s*(?:lett(?:era)?\.?|n\.)\s*\w+\)?)?"
              r"\s*,?\s*(?:(?:del|della|dello|dell')\s+)?")
@@ -27,13 +27,10 @@ _KINDS = {
     "R.D.": r"r\.?\s?d\.?|regio\s+decreto",
     "L.": r"l\.|legge",
 }
-# "D.Lgs. 231/2002", "d.lgs. n. 231 del 2002", "decreto legislativo 9 ottobre 2002, n. 231"
 _ACT_NUMBER = r"(?:n\.\s*)?(\d+)\s*(?:/|del\s+|,\s*)\s*(\d{4})"
 _ACT_DATED = r"(?:\d{1,2}\s+\w+\s+)?(\d{4}),?\s*n\.\s*(\d+)"
 
 
-# In the Normattiva "Codici" collection but repealed: the old public-contracts codes
-# (replaced by D.Lgs. 36/2023).
 REPEALED = ("D.Lgs. 163/2006", "D.Lgs. 50/2016")
 CORE = ("c.c.", "c.p.c.", "c.p.", "c.p.p.", "disp. prel. c.c.", "disp. att. c.c.", "disp. att. c.p.c.",
         *(extra.key for extra in EXTRAS))
@@ -84,9 +81,9 @@ class Ruling:
 
 @dataclass(frozen=True)
 class Citation:
-    act: str        # the act key as the library stores it ("c.c.", "D.Lgs. 231/2002")
-    num: str        # "1219", "2bis"
-    text: str       # as written
+    act: str
+    num: str
+    text: str
 
 
 def act_date_spans(text: str, references: list[Citation], articles: list[Article]) -> list[tuple[int, int]]:
@@ -120,7 +117,6 @@ class Library:
         for act in (*CODES, *EXTRAS, *ACQUISITIONS):
             for alias in act.aliases:
                 self._aliases.append((re.compile(alias, re.IGNORECASE if alias.lower() == alias else 0), act.key))
-        # Longest alias first, so "disp. att. c.p.c." wins over "c.p.c.".
         self._aliases.sort(key=lambda a: -len(a[0].pattern))
         self._act_pattern = "|".join(f"(?:{p.pattern})" for p, _ in self._aliases)
 
@@ -140,8 +136,6 @@ class Library:
                 raise
             self._local.db = db
         return db
-
-    # -- citations ---------------------------------------------------------------------------
 
     def _act_key(self, text: str) -> str | None:
         for pattern, key in self._aliases:
@@ -172,8 +166,6 @@ class Library:
             cited_at.add(m.start())
             for num in re.findall(_NUM, m[1]):
                 found.append(Citation(act, num_key(num), m[0].strip()))
-        # "D.Lgs. 231/2002, art. 5": the act before the article - unless that article names its own act,
-        # as in "art. 5 D.Lgs. 231/2002, art. 1284 c.c.".
         after = re.compile(rf"(?P<act>{generic})\s*,?\s*(?P<art>art\.)\s*(?P<num>{_NUM})", re.IGNORECASE)
         for m in after.finditer(text):
             if m.start("art") in cited_at:
@@ -185,11 +177,9 @@ class Library:
     def norms_in(self, text: str) -> dict[str, str]:
         """Every norm the text names, by key, and how to show it: "art. 1385 c.c." and the acts named on their
         own ("interessi ex D.Lgs. 231/2002"). The same key whatever the spelling, so two texts compare."""
-        # An article as its key: "artt. 1218 e 1219 c.c." is two norms, each shown alone.
         articles = [f"art. {c.num} {c.act}" for c in self.citations(text)]
         found = {key: key for key in articles}
         for kind, pattern in _KINDS.items():
-            # Not inside another kind: the "L. 18/2020" of "D.L. 18/2020" is no law.
             for m in re.finditer(rf"(?<![\w.])(?:{pattern})\s*(?:{_ACT_NUMBER}|{_ACT_DATED})", text, re.IGNORECASE):
                 number, year = (m[1], m[2]) if m[1] else (m[4], m[3])
                 if act := self._generic(kind, number, int(year)):
@@ -199,11 +189,8 @@ class Library:
     def rulings_cited(self, text: str) -> list[tuple[int, int, str]]:
         return [(int(m[1]), int(m[2]), m[0]) for m in CONSTITUTIONAL.finditer(text)]
 
-    # -- lookup ------------------------------------------------------------------------------
-
     def article(self, act: str, num: str, as_of: str | None = None) -> Article | None:
         if as_of is not None:
-            from .temporal import resolve
             result = resolve(self, act, num, as_of)
             if result["evidence"] is None:
                 return None
@@ -221,7 +208,7 @@ class Library:
         try:
             return self._db().execute("SELECT 1 FROM gaps WHERE act_key = ? AND num = ?",
                                       (act, num_key(num))).fetchone() is not None
-        except sqlite3.OperationalError:  # a library built before gaps were recorded
+        except sqlite3.OperationalError:
             return False
 
     def has_act(self, act: str) -> bool:
@@ -232,8 +219,6 @@ class Library:
                                  "FROM rulings WHERE number = ? AND year = ?", (number, year)).fetchone()
         return Ruling(*row) if row else None
 
-    # -- search ------------------------------------------------------------------------------
-
     def search_articles(self, query: str, limit: int = 5, acts: tuple[str, ...] = ()) -> list[Article]:
         return [article for article, _ in self.search_scored(query, limit, acts, prioritized=True)]
 
@@ -243,10 +228,7 @@ class Library:
         if not match:
             return []
         where = f" AND a.key IN ({','.join('?' * len(acts))})" if acts else ""
-        # Repealed codes stay citable by number, but a search must never offer them as the law.
         repealed = f" AND a.key NOT IN ({','.join('?' * len(REPEALED))})"
-        # Preserve the former priority bonus only for the explicit legacy baseline.
-        # The shared provider gives every matter the same lexical ranking policy.
         core = ",".join("?" * len(CORE))
         priority = (f" + CASE WHEN a.main = 1 THEN 0 ELSE 2 END + CASE WHEN a.key IN ({core}) "
                     f"THEN -{CORE_BONUS} ELSE 0 END") if prioritized else ''
@@ -257,11 +239,6 @@ class Library:
             f"WHERE articles_fts MATCH ?{where}{repealed} ORDER BY bm25(articles_fts, 4.0, 1.0){priority}, r.id "
             "LIMIT ?", (match, *acts, *REPEALED, *(CORE if prioritized else ()), limit)).fetchall()
         return [(Article(*row[:8]), float(row[8])) for row in rows]
-
-    def retrieve_articles(self, query: str, limit: int = 5) -> list[Article]:
-        from .retrieval import LegalProvider
-        result = LegalProvider(self).retrieve(query, limit=limit)
-        return [a for item in result.items if (a := self.article(item.locator['act'], item.locator['num']))]
 
     def search_rulings(self, query: str, limit: int = 3) -> list[Ruling]:
         match = legal_query(query)
@@ -287,12 +264,3 @@ class Library:
     def release_id(self) -> str | None:
         row = self._db().execute("SELECT value FROM meta WHERE key='release_id'").fetchone()
         return row[0] if row else None
-
-
-# Words every request about law has: searched, they match every article.
-_LEGAL_WORDS = frozenset("norma norme articolo articoli legge codice prevede previsto".split())
-
-
-def legal_query(text: str) -> str:
-    """The FTS query for the norms and the rulings."""
-    return fts_query(text, ITALIAN_STOPWORDS | REQUEST_WORDS | _LEGAL_WORDS, VERB_NOUNS)

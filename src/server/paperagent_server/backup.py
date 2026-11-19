@@ -29,16 +29,13 @@ from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import Any, BinaryIO
 
-from .config import ENV_DIR
+from .kit.config import ENV_DIR
 
 ARCHIVE_PREFIX, ARCHIVE_SUFFIX = "paperagent-", ".tar.gz"
 STAMP = "%Y%m%dT%H%M%SZ"
 SIDECAR = ".sha256"
-# The archive's last member: what was archived, with the hash of every file's bytes as the archive took them. It
-# lands inside the state directory, where a restore leaves it as the record of where the data came from.
 MANIFEST_NAME = "backup-manifest.json"
 SCHEMA = 1
-# One thread, as the host is shared; most of the bytes are PDFs, which gain little from more.
 COMPRESS_LEVEL = 6
 CHUNK = 1024 * 1024
 
@@ -218,7 +215,6 @@ def create(settings: BackupSettings, *, clock: Callable[[], float] = time.time) 
     if os.name != "nt":
         settings.directory.chmod(0o700)
     folders, entries = _sources(settings)
-    # Every source file counted whole (the archive is smaller): the room is checked before the first byte is written.
     needed = sum(p.stat().st_size for p in entries) + settings.operations_db.stat().st_size
     _require_room(settings.directory, needed, settings.min_free_percent)
     final = settings.directory / f"{ARCHIVE_PREFIX}{datetime.fromtimestamp(clock(), UTC).strftime(STAMP)}{ARCHIVE_SUFFIX}"
@@ -242,7 +238,7 @@ def create(settings: BackupSettings, *, clock: Callable[[], float] = time.time) 
                     try:
                         if recorded := _archive(tar, path, arcname(path)):
                             files[arcname(path)] = recorded
-                    except FileNotFoundError:  # a case file the purge removed since the walk
+                    except FileNotFoundError:
                         vanished += 1
                 if not (recorded := _archive(tar, copy, database, like=settings.operations_db)):
                     raise BackupError("la copia del database non è un file")
@@ -334,7 +330,6 @@ def verify(settings: BackupSettings, name: str | None = None) -> dict[str, Any]:
                 tar.extract(member, restore, filter="data")
                 written += member.size
                 last = member.name
-        # The manifest is the archive's last member, whatever the case files are called.
         if PurePosixPath(last).name != MANIFEST_NAME:
             raise BackupError("l'archivio non ha il suo manifesto")
         manifest = json.loads((restore / last).read_text(encoding="utf-8"))
@@ -347,7 +342,7 @@ def verify(settings: BackupSettings, name: str | None = None) -> dict[str, Any]:
             elif not path.is_file():
                 missing += 1
         restored_files = sum(1 for p in restore.rglob("*") if p.is_file())
-        extra = restored_files - len(files) - 1  # the manifest itself
+        extra = restored_files - len(files) - 1
         counts = check_database(restore / manifest["database"])
         rows_ok = sum(1 for t, n in manifest["tables"].items() if counts.get(t) == n)
         result = {"archive": archive.name, "archiveBytes": archive.stat().st_size, "restoredBytes": written,
@@ -394,7 +389,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"backup: {e}", file=sys.stderr)
         return 1
     except (OSError, sqlite3.Error, tarfile.TarError, ValueError, KeyError) as e:
-        # The class and the errno only: the rest of the message can hold a case file's name.
         print(f"backup: {type(e).__name__} {os.strerror(e.errno) if isinstance(e, OSError) and e.errno else ''}".strip(),
               file=sys.stderr)
         return 1

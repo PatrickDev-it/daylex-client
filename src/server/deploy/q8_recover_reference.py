@@ -48,7 +48,6 @@ def remove_protection():
 
 
 def restore():
-    # Guard owns cleanup even when the recovery controller exits unexpectedly.
     try:
         lab.restore()
         public_probe()
@@ -95,7 +94,6 @@ def main():
         try:
             subprocess.run(['perl', '-c', str(PROTECTION)], check=True)
             pipeline.phase('q8_reference_recovery_start', archived_attempt=str(ARCHIVE))
-            # Restore uses this wrapper so the temporary maintenance policy cannot survive the guard.
             lab.offline(restore_command=lab.PYTHON + ' ' + str(Path(__file__).resolve()) + ' restore')
             (ROOT / 'restored.json').unlink(missing_ok=True)
             monitor_thread.start()
@@ -135,7 +133,6 @@ def main():
 
 
 def launch():
-    # systemd refuses an existing name; never stop a healthy controller to replace it.
     subprocess.run([
         'systemd-run', '--unit=paperagent-q8-reference-recovery', '--collect',
         '--property=MemoryMax=2G', '--property=RuntimeMaxSec=43200', '--property=TimeoutStopSec=900',

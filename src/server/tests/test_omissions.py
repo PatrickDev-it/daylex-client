@@ -12,13 +12,13 @@ from typing import Any
 
 import pytest
 
-from paperagent_server.checks import Call, finish_note, review_call
-from paperagent_server.gates import GateCall, Kind, Refusal, first_refusal
-from paperagent_server.hooks import _missing_norms
+from paperagent_server.agent.checks import Call, finish_note, review_call
+from paperagent_server.agent.gates import GateCall, Kind, Refusal, first_refusal
+from paperagent_server.agent.hooks import _missing_norms
+from paperagent_server.agent.runstate import Plan, RunState, read_in_sources
+from paperagent_server.kit.evidence import Evidence, EvidenceSet, Origin
 from paperagent_server.legal import build, router, terms
 from paperagent_server.legal.library import Library
-from paperagent_server.provenance import Evidence, EvidenceSet, Origin
-from paperagent_server.runstate import Plan, RunState, read_in_sources
 
 
 def _para(text: str) -> dict[str, str]:
@@ -48,9 +48,6 @@ def library(tmp_path: Path) -> Library:
     return Library(path)
 
 
-# -- terms in days, months, years ---------------------------------------------------------
-
-
 def test_a_term_is_read_in_figures_or_in_words() -> None:
     found = terms.durations("entro 15 giorni, poi quindici giorni, 6 mesi, un anno, 10 gg")
     assert set(found) == {(15, "giorni"), (6, "mesi"), (1, "anni"), (10, "giorni")}
@@ -76,9 +73,6 @@ def test_the_servers_own_terms_are_not_asked_of_the_document() -> None:
     note = finish_note(facts, None, _created("Il decreto notificato il 03/09/2026 va opposto entro il 13/10/2026."),
                        request=request)
     assert note is None
-
-
-# -- norms the lawyer cited ---------------------------------------------------------------
 
 
 def _plan(request: str, **kw: Any) -> Plan:
@@ -117,9 +111,6 @@ def test_the_missing_norms_reach_the_closing_check() -> None:
     assert note is not None and "D.Lgs. 231/2002" in note and "CONTROLLO PRIMA DI CHIUDERE" in note
 
 
-# -- facts read in a source -------------------------------------------------------------
-
-
 def test_an_amount_read_in_a_consulted_source_is_given() -> None:
     plan = _plan("Aggiungi una sezione sui costi: contributo unificato per l'opposizione.")
     state = RunState(messages=[])
@@ -148,7 +139,6 @@ def test_a_legal_amount_does_not_become_a_case_fact() -> None:
 
 
 def test_the_laws_figures_never_crowd_out_the_cases_own_sums() -> None:
-    # Many brackets read in the law: the total of the two invoices is still the case's own sum.
     law = " ".join(f"euro {n}.000" for n in range(20, 60))
     prompt = "Diffida per le fatture da 8.200 € e da 10.250 €."
     call = {"page": 1, "position": 1, "block": _para("Il totale dovuto è di 18.450,00 €.")}
@@ -156,9 +146,6 @@ def test_the_laws_figures_never_crowd_out_the_cases_own_sums() -> None:
     assert review_call(prompt, None, [], "insert_block", call, "", "", sources) is None
     made_up = {"page": 1, "position": 1, "block": _para("Il totale dovuto è di 21.770,00 €.")}
     assert review_call(prompt, None, [], "insert_block", made_up, "", "", sources) is not None
-
-
-# -- the computed deadline ----------------------------------------------------------------
 
 
 DEADLINE_DOC = {"metadata": {"title": "Parere"}, "pages": [{"title": "Termini", "blocks": [
@@ -177,7 +164,6 @@ def test_the_computed_deadline_cannot_be_taken_out() -> None:
                        ("update_block", {"page": 1, "block": 1, "content": _para("Va notificata entro 20 giorni.")})):
         refused = _gate(plan, name, args)
         assert refused is not None and refused.kind == Kind.DEADLINE and "13/10/2026" in refused.message
-    # The same date in words, or another sentence of the block rewritten: the deadline is still there.
     assert _gate(plan, "replace_text", {"find": "13/10/2026", "replace": "13 ottobre 2026"}) is None
     assert _gate(plan, "replace_text", {"find": "(art. 641 c.p.c.)", "replace": "(artt. 641 e 645 c.p.c.)"}) is None
 

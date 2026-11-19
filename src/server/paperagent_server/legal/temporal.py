@@ -7,7 +7,8 @@ import re
 import sqlite3
 from datetime import date
 
-from ..dates import DATE, parse_date
+from ..kit.dates import DATE, parse_date
+from ..kit.lexicon import legal_query
 from .catalog import num_key
 from .jobs import canonical
 from .registry import admitted, article_url
@@ -149,7 +150,6 @@ def resolve(library, act: str, num: str, as_of: str | None = None) -> dict:
     if observations:
         key, r = observations[0]
         url = article_url(r["urn"], r["num"]) + "!vig=" + as_of
-        # A repeal marker is a text observation, not proof that no transitional use remains.
         repealed = bool(re.match(r"\s*(?:ARTICOLO|PROVVEDIMENTO|Art\.)[^\n]{0,40}\bABROGATO\b|\s*ABROGATO\b",
                                  r["text"], re.IGNORECASE))
         result.update(status="repealed" if repealed else "resolved", evidence={**r, "id": key, "url": url})
@@ -157,8 +157,6 @@ def resolve(library, act: str, num: str, as_of: str | None = None) -> dict:
 
 
 def search(library, query: str, as_of: str, limit: int = 4) -> list[dict]:
-    from .library import legal_query
-
     iso(as_of)
     db = library._db()
     match = legal_query(query)

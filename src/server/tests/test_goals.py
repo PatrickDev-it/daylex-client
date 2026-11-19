@@ -13,15 +13,15 @@ from fastapi.testclient import TestClient
 
 from paperagent_server import app as api
 from paperagent_server import goals, watchdog
-from paperagent_server.config import Settings, read_env_file
-from paperagent_server.operations import OperationsStore
-from paperagent_server.runstate import phase_totals
+from paperagent_server.agent.runstate import phase_totals
+from paperagent_server.kit.config import Settings, read_env_file
+from paperagent_server.operations.operations import OperationsStore
 
 NOW = datetime(2026, 11, 16, 12, 0, tzinfo=UTC)
 ADMIN = "admin-test-" * 5
 HOST = "operator-" * 5
 DEPLOY = Path(__file__).resolve().parents[1] / "deploy"
-SECRET = "Rossi contro Bianchi, atto di citazione"  # what a run line must never carry out of the log
+SECRET = "Rossi contro Bianchi, atto di citazione"
 
 
 def call(phase: str, prompt_n: int, gen_n: int, prompt_ms: int, gen_ms: int) -> dict:
@@ -52,8 +52,8 @@ LOG = [
     run(23, "model_error", duration=120, prompt=SECRET),
     run(48, first=8, duration=80, calls=[NORMS]),
     run(6 * 24, "stuck", duration=200),
-    run(8 * 24, first=1, duration=1),  # older than a week: in no window
-    run(1, session="s_bench", first=1, duration=1),  # a bench, not a lawyer
+    run(8 * 24, first=1, duration=1),
+    run(1, session="s_bench", first=1, duration=1),
 ]
 
 
@@ -75,7 +75,7 @@ def test_the_goals_of_the_last_day_and_the_last_week(log: Path) -> None:
     windows = goals.report(log, NOW)["windows"]
     day, week = windows["24h"], windows["7d"]
     assert (day["runs"], day["done"], day["donePercent"]) == (4, 2, 50.0)
-    assert day["firstTextS"] == {"n": 3, "p50": 10, "p90": 20}  # the run without a first text is not in it
+    assert day["firstTextS"] == {"n": 3, "p50": 10, "p90": 20}
     assert day["durationS"] == {"n": 4, "p50": 60, "p90": 120}
     assert day["outcomes"] == {"done": 2, "partial": 1, "model_error": 1}
     assert (week["runs"], week["done"], week["donePercent"]) == (6, 3, 50.0)
@@ -87,14 +87,14 @@ def test_the_goals_of_the_last_day_and_the_last_week(log: Path) -> None:
 
 def test_the_tokens_per_phase_are_the_run_states_own_totals(log: Path) -> None:
     week = goals.report(log, NOW)["windows"]["7d"]
-    expected = phase_totals([NORMS, REPLY, REPLY, NORMS])  # the runs of the week that logged their calls
+    expected = phase_totals([NORMS, REPLY, REPLY, NORMS])
     by_phase = {row["phase"]: row for row in week["phases"]}
     assert set(by_phase) == {"norms", "reply"}
     for phase, totals in expected.items():
         assert {k: by_phase[phase][k] for k in ("calls", "promptN", "genN", "promptMs", "genMs", "wallMs")} == {
             k: totals[k] for k in ("calls", "promptN", "genN", "promptMs", "genMs", "wallMs")}
-    assert [row["phase"] for row in week["phases"]] == ["norms", "reply"]  # the longest in the slot first
-    assert by_phase["norms"]["genPercent"] == 75.0 and by_phase["reply"]["genPercent"] == 25.0  # 600 of 800 written
+    assert [row["phase"] for row in week["phases"]] == ["norms", "reply"]
+    assert by_phase["norms"]["genPercent"] == 75.0 and by_phase["reply"]["genPercent"] == 25.0
 
 
 def test_no_text_of_a_run_reaches_the_report(log: Path) -> None:
@@ -106,12 +106,12 @@ def test_a_missing_or_unreadable_log_is_said_not_raised(tmp_path: Path) -> None:
     missing = goals.report(tmp_path / "none.jsonl", NOW)
     assert missing["runLog"] == "missing" and missing["windows"]["24h"]["runs"] == 0
     assert missing["windows"]["24h"]["donePercent"] is None and missing["windows"]["24h"]["firstTextS"]["p50"] is None
-    assert goals.report(tmp_path, NOW)["runLog"] == "unreadable"  # a folder where the log should be
+    assert goals.report(tmp_path, NOW)["runLog"] == "unreadable"
 
 
 def test_the_phase_report_script_prints_the_same_numbers() -> None:
     from scripts import phase_report
-    assert phase_report.rows is goals.rows  # one definition of "a lawyer's runs"
+    assert phase_report.rows is goals.rows
     table = phase_report.report([run(1, calls=[NORMS, REPLY])])
     norms = next(line for line in table.splitlines() if line.startswith("norms"))
     assert norms.split()[-3:] == ["75.0", "25.0", "75.0"]
@@ -120,13 +120,13 @@ def test_the_phase_report_script_prints_the_same_numbers() -> None:
 def test_the_deploy_files_give_the_api_the_watchdogs_state_and_it_stays_optional() -> None:
     env = {**read_env_file(DEPLOY / "common.env"), **read_env_file(DEPLOY / "api.env"), "API_TOKEN": "t" * 40}
     assert Settings.from_env(env).watchdog_state == "/run/paperagent-watchdog/state.json"
-    del env["WATCHDOG_STATE"]  # a host that has not run install.sh since: the API starts, the console says unconfigured
+    del env["WATCHDOG_STATE"]
     assert Settings.from_env(env).watchdog_state == ""
 
 
 @pytest.fixture
 def client(tmp_path: Path) -> TestClient:
-    now = datetime.now(UTC)  # the endpoint reads the log as of the real clock
+    now = datetime.now(UTC)
     recent = tmp_path / "recent.jsonl"
     lines = [run(1, now=now, first=4, duration=30, calls=[NORMS]), run(2, "partial", now=now, duration=50)]
     recent.write_text("".join(json.dumps(r) + "\n" for r in lines), encoding="utf-8")
@@ -144,7 +144,7 @@ def bearer(token: str) -> dict[str, str]:
 
 def test_the_goals_endpoint_is_the_administrators_only(client: TestClient) -> None:
     assert client.get("/v1/admin/goals").status_code == 401
-    assert client.get("/v1/admin/goals", headers=bearer(HOST)).status_code == 401  # the host's own token is not it
+    assert client.get("/v1/admin/goals", headers=bearer(HOST)).status_code == 401
     answer = client.get("/v1/admin/goals", headers=bearer(ADMIN))
     assert answer.status_code == 200 and "no-store" in answer.headers["cache-control"]
 
@@ -155,7 +155,7 @@ def test_the_endpoint_serves_the_goals_and_the_watchdogs_last_round(client: Test
     for window in ("24h", "7d"):
         assert (body["windows"][window]["runs"], body["windows"][window]["donePercent"]) == (2, 50.0)
     assert body["windows"]["24h"]["phases"][0]["phase"] == "norms"
-    assert body["watchdog"] == {"status": "missing"}  # installed, never ran
+    assert body["watchdog"] == {"status": "missing"}
     now = datetime.now(UTC).isoformat(timespec="seconds")
     check = {"status": "fail", "detail": "nessuna risposta", "since": now, "failures": 2, "waitingSince": None}
     watchdog.write_state(Path(client.app.state.settings.watchdog_state), {

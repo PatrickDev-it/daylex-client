@@ -5,22 +5,14 @@ from dataclasses import replace
 import pytest
 from test_temporal_obligations import NEW, OLD, database
 
-from paperagent_server import case_retrieval
-from paperagent_server.case_retrieval import CaseProvider
-from paperagent_server.evidence import EvidencePack
-from paperagent_server.fascicolo import Store
+from paperagent_server.casefile import case_retrieval
+from paperagent_server.casefile.case_retrieval import CaseProvider
+from paperagent_server.casefile.fascicolo import Store
+from paperagent_server.kit.evidence import Evidence, EvidencePack, Origin
+from paperagent_server.kit.retrieval import BackendUnavailable, Candidate, LocalBackend, digest, fuse, rank
+from paperagent_server.kit.retrieval_passages import chunks
 from paperagent_server.legal.evidence import citation, verify_citation
 from paperagent_server.legal.retrieval import LegalProvider
-from paperagent_server.provenance import Evidence, Origin
-from paperagent_server.retrieval import (
-    BackendUnavailable,
-    Candidate,
-    LocalBackend,
-    digest,
-    fuse,
-    rank,
-)
-from paperagent_server.retrieval_runtime import chunks
 
 
 def item(key='a', scope='tenant-a', text='Il credito non è pagato.'):
@@ -195,7 +187,7 @@ def test_dense_chunking_covers_tail_and_preserves_exact_spans():
 
 
 def test_rendering_round_trip_preserves_negation_numbers_and_quotation(monkeypatch):
-    from paperagent_server import references
+    from paperagent_server.casefile import references
 
     text = 'Non risultano versati 500 euro: «pagamento non ricevuto» [atto.pdf, p. 2].'
     ids = {'atto.pdf': 'a' * 64}
@@ -245,8 +237,8 @@ def test_final_review_every_source_id_resolves(tmp_path):
     import asyncio
     from types import SimpleNamespace
 
-    from paperagent_server.runstate import Plan, RunState
-    from paperagent_server.source_review import review_claims
+    from paperagent_server.agent.runstate import Plan, RunState
+    from paperagent_server.agent.source_review import review_claims
 
     library = database(tmp_path, [OLD, NEW])
     plan = Plan(session_id='case', history=[], messages=[], prompt_tokens=0, trimmed=[],
@@ -269,8 +261,8 @@ def test_final_review_every_source_id_resolves(tmp_path):
 def test_semantic_shadow_never_counts_unsupported_quote_as_entailed(quote):
     import asyncio
 
-    from paperagent_server.runstate import Plan, Run, RunMetrics, RunState, Session
-    from paperagent_server.semantic_audit import observe
+    from paperagent_server.agent.runstate import Plan, Run, RunMetrics, RunState, Session
+    from paperagent_server.agent.semantic_audit import observe
 
     class Scheduler:
         async def structured(self, *_args, **_kwargs):
@@ -349,7 +341,6 @@ def _two_documents(tmp_path):
 
 
 def test_a_case_is_embedded_ahead_a_few_chunks_at_a_time_and_only_its_own(tmp_path, monkeypatch):
-    # Measured 2026-11-12: a 400-chunk case made its first two searches wait 5 s each and fall back to bm25.
     monkeypatch.setenv('PAPERAGENT_CASE_RETRIEVAL_MODE', 'rrf')
     monkeypatch.setattr(case_retrieval, 'WARM_BATCH', 1)
     monkeypatch.setattr(case_retrieval, 'WARM_PAUSE_S', 0)
@@ -399,8 +390,6 @@ def test_with_lexical_search_only_nothing_is_embedded(tmp_path, monkeypatch):
 
 
 def test_while_its_case_is_embedded_a_search_takes_bm25_at_once(tmp_path, monkeypatch):
-    # Measured on staging: a run's first search came 5 s after it started, before the warm-up ended, and waited
-    # another 5 s for the service to embed the same chunks.
     monkeypatch.setenv('PAPERAGENT_CASE_RETRIEVAL_MODE', 'rrf')
     monkeypatch.setattr(case_retrieval, 'WARM_PAUSE_S', 0)
     store = _two_documents(tmp_path)

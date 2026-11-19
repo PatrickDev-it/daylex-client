@@ -87,7 +87,6 @@ class AccessKeys:
     def holder(self, key: str) -> str | None:
         try:
             stat = self.path.stat()
-            # The inode too: write() replaces the file, and a key renewed within one clock tick keeps size and time.
             stamp: tuple[int, int, int] | None = (stat.st_ino, stat.st_mtime_ns, stat.st_size)
         except FileNotFoundError:
             stamp = None

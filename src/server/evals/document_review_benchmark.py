@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 from evals.harness import parser as evaluation_parser
-from paperagent_server.document_review import DocumentReview
+from paperagent_server.casefile.document_review import DocumentReview
 
 CASES = [
     (False, "Il ricorrente chiede la fissazione dell’udienza."),

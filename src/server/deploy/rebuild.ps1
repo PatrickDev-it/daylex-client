@@ -11,10 +11,9 @@ what deploy/ changed, then restarts the services and runs a smoke test. Idempote
 
 The host needs an ssh alias (~/.ssh/config) and a user with sudo. Kept on this workstation, never only
 on the server:
-  paperagent-backup\legal.sqlite      the legal library, at the repository's root (dpapi.ps1); restored when the
-                                      host has none, refreshed after every rebuild (-FreshLegal downloads and
-                                      rebuilds it instead)
-  %LOCALAPPDATA%\PaperAgent\backup\state.tgz.dpapi  encrypted host data; recoverable by this Windows user
+  %LOCALAPPDATA%\Daylex\backup\legal.sqlite     the legal library (dpapi.ps1); restored when the host has none,
+                                                refreshed after every rebuild (-FreshLegal downloads and rebuilds it)
+  %LOCALAPPDATA%\Daylex\backup\state.tgz.dpapi  encrypted host data; recoverable by this Windows user
   ~\.paperagent\server.json           the app's token, pushed so the app keeps working
 #>
 param(
@@ -24,18 +23,14 @@ param(
     [switch]$PackageOnly
 )
 $ErrorActionPreference = "Stop"
-# Where the host's data is kept on this workstation and how it is protected (daylex.ps1 backup shares it).
 . (Join-Path $PSScriptRoot "dpapi.ps1")
 
 $deploy = $PSScriptRoot
 $src = Split-Path -Parent $deploy
-# Where bootstrap.sh installs the source tree on the host, whatever this folder is called here.
 $hostTree = "paper_agent_server"
-$backup = $PaperAgentBackupFolder
+$backup = $DaylexBackupFolder
 $savedLegal = Join-Path $backup "legal.sqlite"
-$legacyState = Join-Path $backup "state.tgz"
-$privateBackup = $PaperAgentPrivateFolder
-$savedState = Join-Path $privateBackup "state.tgz.dpapi"
+$savedState = Join-Path $backup "state.tgz.dpapi"
 $stage = Join-Path $env:TEMP "paperagent-rebuild"
 $remote = "/tmp/paperagent-rebuild-$PID"
 
@@ -44,7 +39,6 @@ function Assert-Ok([string]$what) {
 }
 
 function Send-Tree {
-    # /tmp is a tmpfs on the host: everything goes up again after a reboot.
     & ssh $HostName "mkdir -p -m 700 $remote"
     Assert-Ok "ssh $HostName"
     $files = @(Join-Path $stage "src.tgz")
@@ -64,24 +58,9 @@ function Send-Tree {
 }
 
 New-Item -ItemType Directory -Force $backup | Out-Null
-New-Item -ItemType Directory -Force $privateBackup | Out-Null
-if (Test-Path $legacyState) {
-    if (Test-Path $savedState) {
-        $original = [IO.File]::ReadAllBytes($legacyState)
-        $restored = [Security.Cryptography.ProtectedData]::Unprotect(
-            [IO.File]::ReadAllBytes($savedState), $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)
-        if ([Convert]::ToBase64String($original) -ne [Convert]::ToBase64String($restored)) {
-            throw "plaintext and encrypted state backups differ; resolve before rebuilding"
-        }
-    } else {
-        Protect-State $legacyState $savedState
-    }
-    Remove-Item -LiteralPath $legacyState -Force
-}
 Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $stage | Out-Null
 Write-Host "== package $src"
-# Archived under this folder's own name: bootstrap.sh finds the tree from where it lies and installs it as $hostTree.
 $name = Split-Path -Leaf $src
 & tar.exe -czf (Join-Path $stage "src.tgz") -C (Split-Path -Parent $src) `
     --exclude "$name/.git" --exclude "$name/contract" --exclude "$name/tests" `
@@ -96,14 +75,11 @@ try {
     $serverJson = Join-Path $env:USERPROFILE ".paperagent\server.json"
     if (Test-Path $serverJson) {
         $appToken = (Get-Content -Raw $serverJson | ConvertFrom-Json).token
-        # A lawyer's access key (dlx_..., entered in the app) is not the host's token: never pushed as it.
         if ($appToken -and -not $appToken.StartsWith("dlx_")) {
             [IO.File]::WriteAllText((Join-Path $stage "token.env"), "API_TOKEN=$appToken`n")
         }
     }
 
-    # The host's data before anything changes: case files, run log, eval reports.
-    # Written through the redirect, by this user: root cannot reopen a file of another user in the sticky /tmp.
     $stateCmd = 'if sudo test -d /var/lib/private/paperagent; then sudo tar -czf - -C / ' +
         '--ignore-failed-read var/lib/private/paperagent var/log/private/paperagent ' +
         "opt/paperagent/src/$hostTree/evals/out > $remote/state.tgz; " +
@@ -133,7 +109,6 @@ try {
         Write-Host "== bootstrap on $HostName"
         & ssh -t $HostName $run
         if ($LASTEXITCODE -eq 0) { break }
-        # 75: bootstrap.sh installed the NVIDIA driver and asks for a reboot.
         if ($LASTEXITCODE -ne 75 -or $attempt -ge 2) { throw "bootstrap failed (exit $LASTEXITCODE)" }
         Write-Host "== reboot $HostName (NVIDIA driver installed)"
         & ssh $HostName "sudo systemctl reboot"
@@ -156,7 +131,6 @@ try {
     Write-Host "PaperAgent rebuilt on $HostName"
 }
 finally {
-    # The upload holds the token: it never stays behind, here or there.
     & ssh $HostName "rm -rf $remote"
     Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
 }

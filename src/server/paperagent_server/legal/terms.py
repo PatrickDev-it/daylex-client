@@ -14,22 +14,17 @@ import re
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from ..dates import DATE as _DATE
-from ..dates import parse_date as _parse
-from ..textmatch import sentence_spans
+from ..kit.constants import OPPOSIZIONE_DI_GIORNI, OPPOSIZIONE_DI_MAX_GIORNI, OPPOSIZIONE_DI_MIN_GIORNI
+from ..kit.dates import DATE as _DATE
+from ..kit.dates import parse_date as _parse
+from ..kit.textmatch import sentence_spans
 from .calendars import civil_days, ferial_label
-from .constants import OPPOSIZIONE_DI_GIORNI, OPPOSIZIONE_DI_MAX_GIORNI, OPPOSIZIONE_DI_MIN_GIORNI
 
 _NOTIFIED = re.compile(r"notific\w*", re.IGNORECASE)
-# An opposition to a decreto ingiuntivo: both words anywhere in the request, however far apart and across lines.
-# The one definition: the router attaches the norms on it, and the opposition term is computed on it. The two
-# look-aheads are tried from the start only: tried at every character, they read the request once per character
-# (seconds on a long one, with the thread blocked).
 DI_OPPOSITION = re.compile(r"\A(?=.*\bdecret\w*\s+ingiuntiv)(?=.*\boppo)|\bd\.i\..{0,60}\boppo|"
                            r"\boppo\w*.{0,40}\bd\.i\.", re.IGNORECASE | re.DOTALL)
 
 
-# Italian law runs on Italian time, whatever the server's clock says.
 ROME = ZoneInfo("Europe/Rome")
 
 
@@ -66,7 +61,6 @@ def date_intervals(text: str, first: str = "") -> str:
 
     lines = [f"- dal {a:%d/%m/%Y} al {b:%d/%m/%Y}: {(b - a).days} giorni{against((b - a).days)}"
              for i, a in enumerate(found) for b in found[i + 1:] if 0 < (b - a).days <= 400]
-    # "Consegna entro il 15/02/2026": every later date of the case is past it.
     for due in deadline_dates(f"{first}\n{text}")[:3]:
         lines += [f"- {d:%d/%m/%Y} è OLTRE la scadenza del {due:%d/%m/%Y} ({(d - due).days} giorni dopo)"
                   for d in found if 0 < (d - due).days <= 400]
@@ -83,12 +77,10 @@ _DURATION_WORDS = {
     "ventitré": 23, "ventiquattro": 24, "venticinque": 25, "trenta": 30, "quaranta": 40, "quarantacinque": 45,
     "cinquanta": 50, "sessanta": 60, "novanta": 90, "centoventi": 120, "centottanta": 180,
 }
-# The words a term in days is written with: the round ones, not "due giorni" or "ventuno giorni".
 _NUMBER_WORDS = {word: _DURATION_WORDS[word] for word in (
     "tre", "cinque", "sette", "otto", "dieci", "quindici", "venti", "trenta", "quaranta", "sessanta", "novanta",
     "centoventi")}
 _N = r"(\d{1,3}|" + "|".join(_NUMBER_WORDS) + r")"
-# "entro otto giorni", "termine di 60 giorni", "nei quaranta giorni": the term; any other "20 giorni" is elapsed time.
 _LIMIT = re.compile(r"(?:entro|termine\s+(?:perentorio\s+)?(?:di|dei)|nei|negli|ne(?:gli|i)\s+successivi|(?:supera\w*|oltre|rispett\w*)\s+(?:i|gli))\s+(?:i\s+|gli\s+)?"
                     + _N + r"\s+giorni", re.IGNORECASE)
 _ELAPSED = re.compile(_N + r"\s+giorni", re.IGNORECASE)
@@ -120,7 +112,6 @@ def fix_day_counts(text: str) -> tuple[str, int]:
     25 giorni dopo la consegna del 20/02/2026" -> 20 giorni). Returns the text, fixed in place (its lines and
     spaces as they were), and the number of fixes."""
     fixes = 0
-    # From the last sentence back, so a fix never moves the sentences still to read.
     for start, end in reversed(sentence_spans(text)):
         sentence = text[start:end]
         dates = list(dict.fromkeys(filter(None, map(_parse, _DATE.finditer(sentence)))))
@@ -163,23 +154,15 @@ def numeric(text: str) -> str | None:
     return f"{parsed:%d/%m/%Y}" if parsed else None
 
 
-# "notificato ieri": the day of the notification said, not written. Days back from the day of the run; the vaguer
-# ones ("la settimana scorsa") are no day at all.
 _DAYS_AGO = "|".join(sorted(_DURATION_WORDS, key=len, reverse=True))
 _RELATIVE = re.compile(r"\b(?:(oggi|stamattina|stamani|stamane)|(l'altro\s*ieri|altroieri)|(ieri)|"
                        rf"(\d{{1,2}}|{_DAYS_AGO})\s+giorni\s+fa|(settimana\s+scors\w*|scors\w+\s+settimana|"
                        r"(?:lo|la)\s+scors[oa]\s+\w+))\b", re.IGNORECASE)
-# A date that is the document's own, not its notification's: "decreto ingiuntivo del 05/01/2026", "emesso dal
-# Tribunale di Milano il 05/01/2026" - the text right before the date ends so.
 _ISSUED = re.compile(r"(?:\b(?:decret|ricors|sentenz|ordinanz|provvediment|ingiunzion)\w*[^.;:\n]{0,40}?"
                      r"(?:\bdel|\bdell'|\bin\s+data)|\b(?:emess|deposit|pronunciat|pubblicat|firmat)\w*[^.;:\n]{0,40}?"
                      r"(?:\bil|\bdel|\bdell'|\bin\s+data))\s*$", re.IGNORECASE)
 _CLAUSE_END = re.compile(r"[.;:!?\n]")
-# A date that closes the sentence before is not the notification's: "Data della ripresa: 3 ottobre 2025.\n\n
-# Relata di notifica: ..." once read the photo's date as the notification's, and the deadline a year early.
 _SENTENCE_END = re.compile(r"(?<!S\.r\.l)(?<!S\.p\.A)[.!?](?=\s)|\n")
-# A "oggi" further from "notificato" is about something else ("e oggi vorrei opporre"): a day mistaken for the
-# notification's moves the deadline, so only the near ones count.
 _SAID_NEAR = 40
 
 
@@ -234,7 +217,6 @@ def _notification_date(text: str, today: str = "") -> tuple[date, str] | None:
     return None
 
 
-# Labour cases are not suspended in August (art. 3 L. 742/1969): the forty days run straight through it.
 _LABOUR = re.compile(r"rapporto\s+di\s+lavoro|lavorat(?:or|ric)\w*|giudice\s+del\s+lavoro|sezione\s+lavoro|"
                      r"controversi\w+\s+di\s+lavoro|credit\w+\s+di\s+lavoro|retribu\w+|\bTFR\b|trattamento\s+di\s+fine\s+"
                      r"rapporto|busta\s+paga|\b409\s+c\.p\.c", re.IGNORECASE)
@@ -247,13 +229,11 @@ def computed(prompt: str, notices: str = "", today: str = "") -> str:
     if not DI_OPPOSITION.search(prompt):
         return ""
     if (found := _opposition(prompt, notices, today)) is None:
-        # Art. 641 c.p.c. names two terms and a 14B model reads the first: the thirty days are the judge's.
         return (f"TERMINI (dal server): l'opposizione a decreto ingiuntivo si propone entro {OPPOSIZIONE_DI_GIORNI} "
                 f"giorni dalla NOTIFICA del decreto (art. 641 c.p.c.; il giudice può ridurli fino a "
                 f"{OPPOSIZIONE_DI_MIN_GIORNI} o aumentarli fino a {OPPOSIZIONE_DI_MAX_GIORNI} giorni). I "
                 "trenta giorni dal deposito del ricorso nell'art. 641 sono il tempo del giudice per emettere il "
                 "decreto, non il termine per opporsi.")
-    # The notification date as the user wrote it: the checks then ask the document for the deadline only.
     written, due, labour = found
     applied = ("Già applicata la proroga al primo giorno non festivo (art. 155 c.p.c.); nessuna sospensione feriale: "
                "materia di lavoro (art. 3 L. 742/1969)." if labour else
@@ -295,13 +275,12 @@ def _opposition(prompt: str, notices: str, today: str) -> tuple[str, date, bool]
         return None
 
 
-# The lawyer says the decree set another term: the server's forty days give way to the judge's.
 TERM_SET_BY_JUDGE = re.compile(r"termin\w*[^.\n]{0,60}?(?:ridott|ridur|abbreviat|aumentat|prorogat|divers|fissat|"
                                r"assegnat)|(?:ridott|abbreviat|aumentat|fissat|assegnat)\w*[^.\n]{0,40}?termin",
                                re.IGNORECASE)
 
 
-_UNITS = {"g": "giorni", "m": "mesi", "a": "anni"}  # "giorno", "gg", "mese", "anno"...
+_UNITS = {"g": "giorni", "m": "mesi", "a": "anni"}
 _DURATION = re.compile(r"(?<![\w/.,])(\d{1,3}|" + "|".join(sorted(_DURATION_WORDS, key=len, reverse=True))
                        + r")\s+(giorn[oi]|gg\b|mes[ei]|ann[oi])\b", re.IGNORECASE)
 

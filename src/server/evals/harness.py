@@ -21,9 +21,8 @@ from paperagent_server.docsim import DocSim, block_text
 from paperagent_server.protocol import ATTACHMENTS_PATH
 
 OUT = Path(__file__).parent / "out"
-# "p. 31", "pag. 31", "pp. 5", "pagina 31": the page a sentence cites.
 CITES = re.compile(r"(?i)(?:\bp(?:ag|p)?\.|\bpagin[ae]\b)\s*(\d{1,3})\b")
-Result = tuple[str, bool]  # what was looked for, and whether it held
+Result = tuple[str, bool]
 
 
 def parser(repeat: bool = True) -> argparse.ArgumentParser:
@@ -58,9 +57,6 @@ def save_provenance(folder: Path, server: Any) -> None:
     (folder / "provenance.json").write_text(json.dumps(server, indent=1), encoding="utf-8")
 
 
-# -- the case file of a session -------------------------------------------------------------------------
-
-
 async def upload(client: httpx.AsyncClient, session: str, name: str, mime: str, data: bytes) -> httpx.Response:
     return await client.post(ATTACHMENTS_PATH.format(session_id=session),
                              json={"name": name, "mimeType": mime, "data": b64(data)})
@@ -75,9 +71,6 @@ async def case_file(client: httpx.AsyncClient, session: str, files: Iterable[tup
         yield session
     finally:
         await client.delete(ATTACHMENTS_PATH.format(session_id=session))
-
-
-# -- reading a run --------------------------------------------------------------------------------------
 
 
 def reply_record(reply: agent.Reply, tool_chars: int = 120) -> dict[str, Any]:
@@ -114,9 +107,6 @@ async def converse(client: httpx.AsyncClient, session: str, sim: DocSim, prompts
             break
         history += [{"role": "user", "text": prompt}, {"role": "assistant", "text": reply.text}]
     return round(time.monotonic() - started, 1)
-
-
-# -- the document as a reader sees it -------------------------------------------------------------------
 
 
 def render(sim: DocSim) -> str:
@@ -157,9 +147,6 @@ def run_report(name: str, passed: int, total: int, seconds: float, turns: Sequen
             + sections
             + ("\n\n## Errors\n" + "\n".join(problems) if problems else "")
             + "\n\n## Final document\n" + render(sim) + "\n")
-
-
-# -- the console ----------------------------------------------------------------------------------------
 
 
 def count_ok(checks: Sequence[Result]) -> int:

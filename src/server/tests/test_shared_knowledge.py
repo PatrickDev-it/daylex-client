@@ -5,19 +5,19 @@ import re
 
 import pytest
 
-from paperagent_server import lexicon
-from paperagent_server.context import SYSTEM_PROMPT
-from paperagent_server.intents import ANONYMISE, ASKS_FOR_WORK, OPENS_WITH_WORK
+from paperagent_server.agent.context import SYSTEM_PROMPT
+from paperagent_server.agent.intents import ANONYMISE, ASKS_FOR_WORK, OPENS_WITH_WORK
+from paperagent_server.agent.playbooks import PLAYBOOKS, PRECEDENT_WRITING, atto_unfinished, request_text
+from paperagent_server.agent.runs import SPLIT_NOTE
+from paperagent_server.casefile.outline import map_note, sections
+from paperagent_server.kit import lexicon
+from paperagent_server.kit.constants import OPPOSIZIONE_DI_GIORNI
+from paperagent_server.kit.rules import COURT_SPEAKS, refusal, system_note
 from paperagent_server.legal import router, terms
 from paperagent_server.legal.catalog import CODES, EXTRAS, num_key
 from paperagent_server.legal.citations import ANY_RULING, CONSTITUTIONAL, UNVERIFIABLE, UNVERIFIED
-from paperagent_server.legal.constants import OPPOSIZIONE_DI_GIORNI
 from paperagent_server.legal.topics import TOPICS, norms
-from paperagent_server.outline import map_note, sections
-from paperagent_server.playbooks import PLAYBOOKS, PRECEDENT_WRITING, atto_unfinished, request_text
 from paperagent_server.protocol import MAX_PAGE_WORDS
-from paperagent_server.rules import COURT_SPEAKS, refusal, system_note
-from paperagent_server.runs import SPLIT_NOTE
 
 ACTS = {c.key for c in CODES} | {e.key for e in EXTRAS}
 

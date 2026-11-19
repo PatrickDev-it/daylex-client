@@ -6,8 +6,9 @@ import inspect
 import json
 from pathlib import Path
 
-from paperagent_server import admission, app, client, context, pipeline, protocol, runs, scheduler
-from paperagent_server.runstate import Outcome, RunState
+from paperagent_server import app, client, protocol
+from paperagent_server.agent import admission, context, pipeline, runs, scheduler
+from paperagent_server.agent.runstate import Outcome, RunState
 
 SOURCE = Path(protocol.__file__).parent
 
@@ -18,7 +19,7 @@ def _text(module: object) -> str:
 
 def test_request_marker_is_defined_once() -> None:
     assert context.REQUEST_MARKER == "RICHIESTA:\n"
-    for path in ("context.py", "runstate.py", "admission.py", "runs.py"):
+    for path in ("agent/context.py", "agent/runstate.py", "agent/admission.py", "agent/runs.py"):
         assert 'RICHIESTA:\\n"' not in (SOURCE / path).read_text(encoding="utf-8").replace(
             'REQUEST_MARKER = "RICHIESTA:\\n"', "")
 

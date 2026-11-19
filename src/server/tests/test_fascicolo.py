@@ -2,7 +2,7 @@
 
 import sqlite3
 
-from paperagent_server.fascicolo import Store, as_productions
+from paperagent_server.casefile.fascicolo import Store, as_productions
 
 
 def _attach(store: Store, session: str, name: str, at: float) -> dict:
@@ -19,7 +19,6 @@ def test_numbers_survive_a_removed_document(tmp_path):
     assert store.read_tool("s", "doc. 3")["summary"].startswith("perizia.txt")
     assert not store.read_tool("s", "doc. 2")["ok"]
 
-    # A new file never takes a freed number; the removed file attached again is a new document.
     assert _attach(store, "s", "contratto.txt", 10)["index"] == 4
     assert _attach(store, "s", "fattura.txt", 11)["index"] == 5
     assert [p[0] for p in store.pages("s")] == [1, 3, 4, 5]
@@ -31,7 +30,6 @@ def test_numbers_survive_a_removed_document(tmp_path):
 def test_the_copy_read_first_does_not_take_the_place_of_the_one_attached_first(tmp_path):
     store = Store(str(tmp_path))
     decree = " ".join(["Il Tribunale di Milano ingiunge a Beta S.p.A. di pagare 27.950,00 euro."] * 8).encode()
-    # Read in parallel: the signed copy, attached last, finishes first.
     store.add("s", "decreto_copia.txt", "text/plain", decree + b" ", added=3)
     store.add("s", "perizia.txt", "text/plain", b"Perizia sui pannelli.", added=1)
     assert store.add("s", "decreto.txt", "text/plain", decree, added=0).get("new")
@@ -63,7 +61,7 @@ def test_a_case_file_from_before_the_numbers_is_brought_up(tmp_path):
 
 
 def test_ocr_renders_a4_at_full_resolution_and_a_giant_page_within_the_pixel_bound():
-    from paperagent_server.fascicolo import OCR_DPI, RENDER_MAX_PIXELS, ocr_scale
+    from paperagent_server.casefile.fascicolo import OCR_DPI, RENDER_MAX_PIXELS, ocr_scale
     assert ocr_scale(595, 842) == OCR_DPI / 72
     scale = ocr_scale(14400, 14400)
     assert (14400 * scale) ** 2 <= RENDER_MAX_PIXELS * 1.0001 and scale > 0

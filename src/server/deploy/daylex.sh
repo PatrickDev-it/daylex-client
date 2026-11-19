@@ -1,26 +1,13 @@
 #!/usr/bin/env bash
-# Turns Daylex on or off on this shared GPU host, touching nothing else. Installed as
-# /opt/paperagent/bin/daylex; from the workstation: deploy/daylex.ps1.
-#   sudo daylex on             the GPU is freed (paperagent-priority), then the model and the API start
-#   sudo daylex off [--force]  stops them and resumes the paused workers; refused under runs or evals
-#   sudo daylex status         also whether the public address (PUBLIC_HOST) answers
-#   sudo daylex key add NAME   a lawyer's access key, printed once; key list; key revoke NAME
-#   sudo daylex publish windows|macos DIR   an app release uploaded by scripts/release.py (retired, rfc/048)
-#   sudo daylex backup [create|verify [NAME]|latest [NAME]|stream NAME]   the host's data saved (deploy/backup.sh)
-# The services do not start at boot: only "on", and a deploy, start them.
 set -euo pipefail
 
 [[ "$(id -u)" == 0 ]] || { echo "run as root" >&2; exit 1; }
 set -a
-# shellcheck source=/dev/null
 . /etc/paperagent/common.env
-# shellcheck source=/dev/null
 . /etc/paperagent/api.env
-# shellcheck source=/dev/null
 . /etc/paperagent/priority.env
 set +a
 
-# What the app meets at the public address: 401 (no key sent) means the API answers behind it.
 public_status() {
   [[ -n "${PUBLIC_HOST:-}" ]] || { echo "public address: none (PUBLIC_HOST empty)"; return; }
   local code
@@ -63,7 +50,6 @@ case "${1:-}" in
       [[ "${2:-}" == --force ]] || { echo "runs or evals in progress: retry later, or --force" >&2; exit 1; }
     fi
     systemctl stop paperagent-api paperagent-llm
-    # Normally stopped already with the model (StopWhenUnneeded).
     systemctl stop paperagent-priority
     echo "DAYLEX=off"
     ;;
@@ -89,10 +75,6 @@ case "${1:-}" in
     exec /opt/paperagent/api/venv/bin/python -m paperagent_server.access "$ACCESS_KEYS" "$@"
     ;;
   publish)
-    # A release scripts/release.py (retired, rfc/048) uploaded to DIR: the archive goes in first, then the manifest takes the
-    # place of the old one in one rename, so the app never reads a manifest whose archive is missing. The
-    # signature is checked by release.py and by the app; here, that the manifest names this archive, its
-    # hash and a newer build. The previous archive stays for an app still downloading it.
     [[ $# == 3 && "$2" =~ ^(windows|macos)$ && -d "$3" ]] || { echo "usage: daylex publish windows|macos DIR" >&2; exit 2; }
     python3 - "$2" "$3" "$UPDATES_DIR" <<'PY'
 import hashlib, json, os, shutil, sys
@@ -131,8 +113,6 @@ PY
     rm -rf -- "$3"
     ;;
   backup)
-    # create, verify and latest are deploy/backup.sh's (no argument: latest). "stream NAME" is the archive's bytes on
-    # stdout, for daylex.ps1 backup: root reads it, so the workstation needs no other way into the folder.
     if [[ "${2:-}" == stream ]]; then
       [[ "${3:-}" =~ ^paperagent-[0-9]{8}T[0-9]{6}Z\.tar\.gz$ ]] || { echo "usage: daylex backup stream ARCHIVE" >&2; exit 2; }
       exec cat -- "${BACKUP_DIR}/${3}"

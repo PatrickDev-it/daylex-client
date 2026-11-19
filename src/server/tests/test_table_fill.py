@@ -9,11 +9,11 @@ from test_runs import _para, _run
 
 from evals.table_fill_e2e import DOCX, HEADER, ROWS, VARIANTS, Variant, page_text
 from evals.table_fill_e2e import docx as _docx
+from paperagent_server.agent.gates import Kind
+from paperagent_server.agent.series import expand
+from paperagent_server.casefile.fascicolo import Store
+from paperagent_server.casefile.ooxml import read, tables
 from paperagent_server.docsim import DocSim
-from paperagent_server.fascicolo import Store
-from paperagent_server.gates import Kind
-from paperagent_server.ooxml import read, tables
-from paperagent_server.series import expand
 
 TEMPLATE = {"metadata": {"title": "Diffide"}, "pages": [{"title": "Diffida a NOME", "blocks": [
     _para("Spett.le NOME, codice fiscale CODICE, nato il DATA."),
@@ -36,7 +36,7 @@ def _fill(tmp_path: Path, script: list[tuple[Any, ...]], rows: list[list[str]], 
     return events, log, model, app.doc
 
 
-@pytest.mark.parametrize("edit_scope", [False, True])  # the series under the morning's switches too (rfc/046 D2)
+@pytest.mark.parametrize("edit_scope", [False, True])
 def test_37_rows_become_37_pages_with_every_cell_copied_exactly(tmp_path: Path, edit_scope: bool) -> None:
     script = [("tools", [("compila_da_tabella", FILL)]), ("text", "Ho preparato una diffida per ogni persona.")]
     events, log, model, doc = _fill(tmp_path, script, [HEADER, *ROWS], table_fill=True, edit_scope=edit_scope)
@@ -46,10 +46,10 @@ def test_37_rows_become_37_pages_with_every_cell_copied_exactly(tmp_path: Path, 
     for page, (name, code, born) in zip(doc["pages"], ROWS, strict=True):
         assert page_text(page) == (f"Diffida a {name}\nSpett.le {name}, codice fiscale {code}, nato il {born}.\n"
                                     "Con la presente vi diffidiamo dal proseguire nella condotta contestata.")
-    assert len({p["id"] for p in doc["pages"]}) == 37  # each copy is a page of its own
+    assert len({p["id"] for p in doc["pages"]}) == 37
     told = next(m["content"] for m in model.requests[1] if m["role"] == "tool")
     assert "37 pagine compilate" in told and "pagine 1-37" in told
-    assert not any(cell in told for row in ROWS for cell in row)  # numbers only: the cells never reach the model
+    assert not any(cell in told for row in ROWS for cell in row)
     assert [e["name"] for e in events if e["type"] == "tool_call"] == ["update_page"] + ["add_page"] * 36
 
 
@@ -98,7 +98,6 @@ def test_one_pass_a_value_holding_another_field_s_text_stays() -> None:
 
 
 def test_a_blank_that_repeats_is_refused_since_every_copy_of_it_would_get_one_value() -> None:
-    # The morning of 18-11: "____" for the name alone filled code and date with the name too, and the reply said done.
     table = [HEADER, *ROWS]
     blanks = {"pages": [{"title": "Diffida", "blocks": [_para("Spett.le ____, codice fiscale ____, nato il ____.")]}]}
     told = expand(blanks, {"pagina": 1, "campi": [{"testo": "____", "colonna": "1"}]}, "elenco.docx", [table])
@@ -111,8 +110,6 @@ def test_a_blank_that_repeats_is_refused_since_every_copy_of_it_would_get_one_va
 
 
 def test_a_blank_is_filled_among_its_words_and_one_no_field_covers_is_named_before_any_page() -> None:
-    # The morning of 18-11, again: a sentence of three blanks mapped to the name left the name alone on 37 pages, and
-    # a title "Diffida a ____" no field covered stayed so on every page.
     table = [HEADER, *ROWS]
     name, code, born = ROWS[0]
     blanks = {"pages": [{"title": "Diffida a ____",
@@ -153,8 +150,6 @@ def test_a_field_naming_one_column_and_sent_to_another_is_refused_and_words_arou
 
 
 def test_a_sentence_of_placeholders_is_refused_and_one_naming_a_column_left_without_a_field_is_named() -> None:
-    # The morning of 18-11 once more: "Spett.le [nome e cognome], codice fiscale [codice fiscale], nato il [data di
-    # nascita]." sent whole to the names left the name alone on 37 pages, and the title kept its placeholder.
     table = [HEADER, *ROWS]
     name, code, born = ROWS[0]
     doc = {"pages": [{"title": "Diffida a [nome e cognome]", "blocks": [_para(
@@ -205,12 +200,11 @@ def test_the_tables_are_the_ones_the_case_file_reads() -> None:
 
 @pytest.mark.parametrize("variant", VARIANTS, ids=lambda v: v.name)
 def test_the_eval_s_expected_pages_are_what_the_expansion_writes(variant: Variant) -> None:
-    # The night measurement checks the model's mapping; this checks its yardstick against the code, with no model.
     sim = DocSim(variant.document())
     fields = [{"testo": variant.shown[k], "colonna": i} for i, k in enumerate(("nome", "codice", "data"), 1)]
     fill = expand(sim.doc, {"pagina": 1, "campi": fields, "intestazione": variant.header}, "elenco.docx",
                   tables(_docx(variant.table), 10**8))
-    if variant.name == "spazi_vuoti":  # one blank cannot stand for three columns: the refusal says how to go on
+    if variant.name == "spazi_vuoti":
         assert isinstance(fill, str) and "spazio vuoto non dice quale dato" in fill and "parole vicine" in fill
         blank = variant.shown["nome"]
         fields = [{"testo": f"{words} {blank}", "colonna": column} for words, column in

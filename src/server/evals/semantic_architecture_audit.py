@@ -10,14 +10,16 @@ import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 
-from paperagent_server import analysis, hooks, semantic_audit
-from paperagent_server.checks import Call
-from paperagent_server.fascicolo import Store
-from paperagent_server.gates import MAX_REVIEWS, REVIEWS, GateCall, first_refusal
+from paperagent_server.agent import hooks, semantic_audit
+from paperagent_server.agent.checks import Call
+from paperagent_server.agent.gates import MAX_REVIEWS, REVIEWS, GateCall, first_refusal
+from paperagent_server.agent.runstate import Plan, Run, RunMetrics, RunState, Session
+from paperagent_server.casefile import analysis
+from paperagent_server.casefile.fascicolo import Store
+from paperagent_server.casefile.provenance import classify_claim
+from paperagent_server.kit.evidence import Evidence, Origin
+from paperagent_server.kit.llm import Completion
 from paperagent_server.legal.library import Library
-from paperagent_server.llm import Completion
-from paperagent_server.provenance import Evidence, Origin, classify_claim
-from paperagent_server.runstate import Plan, Run, RunMetrics, RunState, Session
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -25,7 +27,6 @@ ROOT = Path(__file__).resolve().parents[1]
 def inventory(app: Path | None = None) -> list[dict]:
     """The server's Python, and the app's Dart when its folder is named: the app is another area."""
     rows = []
-    # Named from a fixed base, whatever the folders are called on this machine: paperagent_server/..., app/lib/...
     for base, folder in [(ROOT, ROOT / "paperagent_server"), *([(app.parent, app / "lib")] if app else [])]:
         for path in sorted(folder.rglob("*")):
             if not path.is_file() or path.suffix not in {".py", ".dart"}:

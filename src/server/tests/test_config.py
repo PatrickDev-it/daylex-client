@@ -8,13 +8,12 @@ from pathlib import Path
 import pytest
 from test_runs import ScriptedModel, _settings
 
-from paperagent_server import case_retrieval
-from paperagent_server.config import RETRIEVAL_ENV, ConfigError, Settings, read_env_file
-from paperagent_server.fascicolo import Store
+from paperagent_server.agent.runs import RunManager
+from paperagent_server.casefile import case_retrieval
+from paperagent_server.casefile.fascicolo import Store
+from paperagent_server.kit.config import RETRIEVAL_ENV, ConfigError, Settings, read_env_file
 from paperagent_server.legal.library import Library
 from paperagent_server.protocol import MAX_ATTACHMENT_BYTES
-from paperagent_server.retrieval import LocalBackend
-from paperagent_server.runs import RunManager
 
 DEPLOY = Path(__file__).resolve().parents[1] / "deploy"
 PROPS = {"total_slots": 8, "model_alias": "qwen3-14b", "build_info": "b1-7fe450e",
@@ -34,7 +33,6 @@ def test_the_deploy_files_are_all_the_api_needs():
 
 
 def test_the_body_limit_takes_the_most_files_the_app_sends_at_once():
-    # base64 is 4 bytes for every 3; prompt, history and document fit in what is left.
     room = Settings.from_env(deploy_env()).max_body_bytes - MAX_ATTACHMENT_BYTES * 4 // 3
     assert room >= 8 * 1024 * 1024
 
@@ -75,7 +73,7 @@ def test_the_retrieval_keys_stop_the_server_when_missing_or_wrong():
         Settings.from_env(deploy_env(PAPERAGENT_RETRIEVAL_MODE="densa"))
     with pytest.raises(ConfigError, match="PAPERAGENT_CASE_RETRIEVAL_MODE"):
         Settings.from_env(deploy_env(PAPERAGENT_CASE_RETRIEVAL_MODE=""))
-    for url in ("http://10.0.0.2:8086", ""):  # not a loopback address; none while a mode needs the service
+    for url in ("http://10.0.0.2:8086", ""):
         with pytest.raises(ConfigError, match="PAPERAGENT_RETRIEVAL_URL"):
             Settings.from_env(deploy_env(PAPERAGENT_RETRIEVAL_URL=url))
     Settings.from_env(deploy_env(PAPERAGENT_RETRIEVAL_URL="", PAPERAGENT_RETRIEVAL_MODE="bm25",
@@ -100,10 +98,10 @@ def test_only_config_reads_the_retrieval_keys(monkeypatch):
     package = DEPLOY.parent / "paperagent_server"
     readers = sorted(path.relative_to(package).as_posix() for path in package.rglob("*.py")
                      if any(key in path.read_text(encoding="utf-8") for key in RETRIEVAL_ENV))
-    assert readers == ["config.py"]
+    assert readers == ["kit/config.py"]
     monkeypatch.setenv("PAPERAGENT_RETRIEVAL_URL", "http://127.0.0.1:8086")
     monkeypatch.setenv("PAPERAGENT_CASE_RETRIEVAL_MODE", "rrf")
-    assert LocalBackend().endpoint == "http://127.0.0.1:8086"
+    assert case_retrieval.CaseProvider(None, "s").backend.endpoint == "http://127.0.0.1:8086"
     assert case_retrieval._mode() == "rrf"
 
 

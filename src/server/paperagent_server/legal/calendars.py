@@ -27,7 +27,6 @@ def ferial_label(year: int) -> str:
 
 
 def ferial(day: date) -> bool:
-    # D.L.132/2014 art.16(3): the reduced period applies from 2015, not on textual amendment day.
     return day.month == 8 or (day.year < 2015 and day.month == 9 and day.day <= 15)
 
 

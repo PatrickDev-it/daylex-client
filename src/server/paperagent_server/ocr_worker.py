@@ -7,7 +7,7 @@ from functools import partial
 
 from fastapi import FastAPI, HTTPException, Request
 
-from .ocr import MAX_IMAGE_BYTES, PAGE_TIMEOUT_S, QUEUE_SIZE, WORKERS, recognize
+from .casefile.ocr import MAX_IMAGE_BYTES, PAGE_TIMEOUT_S, QUEUE_SIZE, WORKERS, recognize
 
 
 def create_app(engine=recognize) -> FastAPI:
@@ -25,7 +25,7 @@ def create_app(engine=recognize) -> FastAPI:
                         result = await asyncio.to_thread(partial(engine, image))
                         if not future.done():
                             future.set_result(result.wire())
-                except Exception:  # noqa: BLE001 - one failed image must not terminate the worker
+                except Exception:  # noqa: BLE001
                     if not future.done():
                         future.set_result({"status": "failed", "reason": "worker_error"})
                 finally:
@@ -63,7 +63,6 @@ def create_app(engine=recognize) -> FastAPI:
             future = asyncio.get_running_loop().create_future()
             app.state.queue.put_nowait((bytes(body), future))
             submitted = True
-            # Includes queue time. A request that times out is not reported as an empty page.
             async with asyncio.timeout(PAGE_TIMEOUT_S):
                 return await future
         except TimeoutError as error:

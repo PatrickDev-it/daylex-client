@@ -30,7 +30,6 @@ async def main(label):
             start = time.monotonic()
             runs = await asyncio.gather(*(one(n + 100 * concurrency) for n in range(concurrency)))
             results.append({"concurrency": concurrency, "wallSeconds": round(time.monotonic()-start, 3), "runs": runs})
-        # Matched ~15k prompt on both configurations; the separate 4-way probe tests beyond 16k.
         long = await one(999, 1250)
         report = {"label": label, "slots": props["total_slots"],
                   "ctx": props["default_generation_settings"]["n_ctx"], "results": results, "long": long}

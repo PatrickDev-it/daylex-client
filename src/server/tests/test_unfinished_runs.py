@@ -18,26 +18,23 @@ import pytest
 from test_intent_web import DecisionModel
 from test_runs import DOC, ScriptedModel, _para, _run, _settings
 
-from paperagent_server.capability import _CATALOG
-from paperagent_server.document_review import DocumentReview, ReviewUnavailable
-from paperagent_server.fascicolo import Store
-from paperagent_server.gates import Kind, whole_pages
+from paperagent_server.agent.capability import _CATALOG
+from paperagent_server.agent.gates import Kind, whole_pages
+from paperagent_server.agent.runs import RunManager
+from paperagent_server.agent.scope import IntentGate
+from paperagent_server.agent.situations import Situation
+from paperagent_server.casefile.document_review import DocumentReview, ReviewUnavailable
+from paperagent_server.casefile.fascicolo import Store
 from paperagent_server.legal.library import Library
-from paperagent_server.runs import RunManager
-from paperagent_server.scope import IntentGate
-from paperagent_server.voice import Situation
 
-# A lawyer's short follow-ups: what the filter judged unclear four times in a row in one thread (2026-11-12).
 FOLLOW_UPS = ["la seconda", "quella più rischiosa", "sì, procedi così", "e per l'altra parte?"]
 
 
 @pytest.mark.parametrize("capability", ["available", "partial", "unavailable"])
 def test_a_request_the_filter_finds_unclear_reaches_the_agent_whatever_it_says_of_the_tools(capability: str) -> None:
-    # 4 runs: the filter answered (unclear, unavailable) and the run ended at admission before the model wrote.
     gate = IntentGate(DecisionModel({"purpose": "unclear", "capability": capability}), _CATALOG)
     for prompt in FOLLOW_UPS:
         assert asyncio.run(gate.assess({"prompt": prompt})).say is None, prompt
-    # The control: a concrete operation the app does not have still stops.
     missing = IntentGate(DecisionModel({"purpose": "legal", "capability": "unavailable"}), _CATALOG)
     say = asyncio.run(missing.assess({"prompt": "Invia una PEC al cliente"})).say
     assert say is not None and say.situation == Situation.MISSING_OPERATION
@@ -66,8 +63,6 @@ class NoToolsWhenNone(ScriptedModel):
 
 
 def test_four_searches_sent_again_word_for_word_end_in_an_answer(tmp_path: Path) -> None:
-    # 1 run stuck after 7 steps (before answerNow, 38daed5): four searches a step, the refused ones sent again
-    # verbatim until the repeat limit, and no answer.
     first = ("tools", [("cerca_fonti", {"query": q}) for q in ("caparra confirmatoria", "recesso e caparra",
                                                              "art. 1385 c.c.", "ritenzione della caparra")])
     again = ("tools", [("cerca_fonti", {"query": q}) for q in ("caparra e risarcimento", "danno ulteriore",
@@ -82,7 +77,6 @@ def test_four_searches_sent_again_word_for_word_end_in_an_answer(tmp_path: Path)
 
 def test_an_italian_review_that_does_not_answer_refuses_no_draft_write(tmp_path: Path,
                                                                        monkeypatch: pytest.MonkeyPatch) -> None:
-    # 1 run at step_limit: four draft writes refused because the review engine did not answer, 4 of its 12 steps.
     asked: list[int] = []
 
     async def flaky(self: DocumentReview, text: str) -> list:  # type: ignore[type-arg]
@@ -100,13 +94,11 @@ def test_an_italian_review_that_does_not_answer_refuses_no_draft_write(tmp_path:
     _, log, _ = _run(tmp_path, "Rendi più formale la diffida.", [*writes, ("text", "Ho reso più formale la diffida.")],
                      copy.deepcopy(DOC), grammar_url="http://unused")
     assert log["outcome"] == "done" and Kind.GRAMMAR not in log.get("refused", {})
-    assert log["tools"] == {"replace_text": 8} and not asked  # a draft write is never reviewed
+    assert log["tools"] == {"replace_text": 8} and not asked
 
 
 def test_a_page_by_page_rewrite_longer_than_the_step_budget_ends_at_the_limit_with_the_pages_kept(
         tmp_path: Path) -> None:
-    # 1 run at step_limit: seven update_page and four readings in 12 steps. The limit works as designed: what is
-    # written stays written and the run says so; whether such a run deserves more steps is the lawyer's product call.
     pages = [{"title": f"Pagina {n}", "blocks": [_para(f"Testo della pagina {n} da rendere più formale.")]}
              for n in range(1, 13)]
     document = {"metadata": {"title": "Atto lungo"}, "pages": pages}
@@ -128,10 +120,8 @@ PARERE = [_page("Premessa", "Il parere riguarda la caparra versata da Rossi al v
 
 def test_an_atto_cut_at_the_output_limit_keeps_the_pages_written_whole_and_goes_on_from_the_next(
         tmp_path: Path) -> None:
-    # 1 run done_idle (2026-11-13): a create_document cut at 4096 tokens was refused whole, then rewritten as its
-    # first page only, and the run ended idle on edits with the document cut to page 1.
     whole = json.dumps({"title": "Parere sulla caparra", "pages": PARERE}, ensure_ascii=False)
-    cut_at = whole.index("La caparra confirmatoria resta")  # in the middle of page 3
+    cut_at = whole.index("La caparra confirmatoria resta")
     add = ("tools", [("add_page", {"page": {"title": "Diritto", "blocks": [_para(
         "La caparra confirmatoria resta acquisita alla parte non inadempiente.")]}})])
     events, log, model = _run(tmp_path, "Scrivi un parere sulla caparra confirmatoria.",
@@ -140,7 +130,6 @@ def test_an_atto_cut_at_the_output_limit_keeps_the_pages_written_whole_and_goes_
     assert [p["title"] for p in created["arguments"]["pages"]] == ["Premessa", "Fatto"]
     assert log["split"] is True and log["salvaged"] == 2 and log["outcome"] == "done"
     assert log["tools"] == {"create_document": 1, "add_page": 1} and Kind.ARGUMENTS not in log.get("refused", {})
-    # The history holds the call as it was applied, valid JSON, and the model is told where to go on from.
     sent = next(m for m in model.requests[1] if m["role"] == "assistant")["tool_calls"][0]["function"]["arguments"]
     assert len(json.loads(sent)["pages"]) == 2
     answer = json.loads(next(m for m in model.requests[1] if m["role"] == "tool")["content"])
@@ -158,11 +147,11 @@ def test_an_atto_cut_before_its_first_page_is_whole_is_still_redone_page_by_page
 
 def test_only_the_pages_of_a_create_document_are_kept() -> None:
     whole = json.dumps({"title": "Parere", "pages": PARERE[:2]}, ensure_ascii=False)
-    assert whole_pages("create_document", whole[:-1])[1] == 2  # cut after its pages: no page lost  # type: ignore[index]
+    assert whole_pages("create_document", whole[:-1])[1] == 2  # type: ignore[index]
     assert whole_pages("create_document", whole[:-2]) is not None
     assert whole_pages("add_page", json.dumps({"page": PARERE[0]})[:-3]) is None
     tail = json.dumps({"pages": PARERE[:1], "title": "Parere"}, ensure_ascii=False)
-    assert whole_pages("create_document", tail[:-4]) is None  # the title comes after the pages: nothing to keep
+    assert whole_pages("create_document", tail[:-4]) is None
     tricky = json.dumps({"title": "Parere \"pages\": [", "pages": [_page("A } ] \\ \"", "x"), _page("B", "y")]},
                         ensure_ascii=False)
     kept = whole_pages("create_document", tricky[:tricky.index('"B"')])

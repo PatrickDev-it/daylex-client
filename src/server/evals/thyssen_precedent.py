@@ -29,17 +29,17 @@ from typing import Any
 import httpx
 
 from paperagent_server import client as agent
-from paperagent_server.config import deploy_env, llm_url
 from paperagent_server.docsim import DocSim
-from paperagent_server.llm import CHAT_PATH
+from paperagent_server.kit.config import deploy_env, llm_url
+from paperagent_server.kit.llm import CHAT_PATH
+from paperagent_server.kit.textmatch import collapse, fold, quote_found, sentences
 from paperagent_server.protocol import Step
-from paperagent_server.textmatch import collapse, fold, quote_found, sentences
 
 from .harness import CITES, case_file, parser, repeat_runs, write_json
 
 NAME = "cass_pen_18_09_14.pdf"
 PDF = Path(__file__).parent / "fixtures" / NAME
-DECISIVE = (64, 65)  # par. 11: the Terni counterfactual, the merit court's abstract year, the isolated cautela
+DECISIVE = (64, 65)
 
 PROMPT = (
     "Sono l'avvocato di parte civile in un nuovo processo per un incendio mortale in uno stabilimento industriale. "
@@ -54,7 +54,6 @@ PROMPT = (
     "Ogni affermazione deve citare la pagina della sentenza. Non citare sentenze o norme che non compaiono nel "
     "documento senza segnalarle come")
 
-# The expert's answer key (the user's review of the A/B runs, checked on pp. 64-65 of the judgment).
 KEY = {
     "G1": ("Il passo: par. 11, pp. 64-65. Le Sezioni Unite escludono il nesso causale tra l'omessa installazione "
            "dell'impianto automatico e gli eventi aggravanti («Il nesso causale, dunque, non esiste», p. 64; «Manca la "
@@ -188,7 +187,6 @@ def grade(doc: str, verdicts: dict[str, dict[str, str]] | None) -> dict[str, Any
     final = {}
     for k in KEY:
         j = (verdicts or {}).get(k, {}).get("esito")
-        # The judge reads the meaning; a deterministic "errato" (a forbidden error found) is never overruled.
         final[k] = "errato" if prox[k] == "errato" else j if j and j != "non_verificato" else prox[k]
     return {"proxies": prox, "judge": verdicts, "final": final,
             "score": sum(_SCORE.get(v, 0.0) for v in final.values()), "forbidden": forbidden(doc)}

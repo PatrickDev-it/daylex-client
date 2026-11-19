@@ -3,7 +3,7 @@ from dataclasses import replace
 
 import pytest
 
-from paperagent_server.retrieval import Candidate, digest, fuse, rank
+from paperagent_server.kit.retrieval import Candidate, digest, fuse, rank
 
 
 def test_full_article_is_not_silently_sent_to_a_prefix_only_reranker():

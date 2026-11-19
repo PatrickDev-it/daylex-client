@@ -1,7 +1,7 @@
 """A quote is checked on the page, and the page named is the one it is on."""
 
-from paperagent_server.support import judge, page_of
-from paperagent_server.textmatch import quote_found
+from paperagent_server.agent.support import judge, page_of
+from paperagent_server.kit.textmatch import quote_found
 
 PAGES = {
     4: "Nel fatto la difesa sostiene che il teste non era attendibile.",

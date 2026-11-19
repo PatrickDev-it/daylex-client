@@ -12,7 +12,7 @@ class Domain:
     key: str
     axis: str
     label: str
-    scenarios: tuple[tuple[str, str], ...]  # supplied fact, explicitly contradicted assertion
+    scenarios: tuple[tuple[str, str], ...]
 
 
 AREAS = (

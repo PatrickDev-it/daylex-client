@@ -19,9 +19,10 @@ import pytest
 from fastapi.testclient import TestClient
 from test_config import deploy_env as _env
 
-from paperagent_server import analysis, client, matrix, protocol
 from paperagent_server import app as api
-from paperagent_server.config import Settings
+from paperagent_server import client, protocol
+from paperagent_server.casefile import analysis, matrix
+from paperagent_server.kit.config import Settings
 from paperagent_server.legal.library import Article
 from paperagent_server.protocol import EVENT, PROPS, QUIET_STEPS, Component, Step
 
@@ -38,9 +39,6 @@ def _generator() -> Any:
 
 
 def test_the_app_pins_are_written_and_checked_from_the_server(tmp_path: Path) -> None:
-    # The real app is another area (gen_dart.py --check holds it to the server): here, an app folder with the
-    # generator's files, the tool cases as the app's own test writes them and an executor's wording, then a byte of
-    # drift in each.
     from paperagent_server import docsim
 
     generator = _generator()
@@ -66,7 +64,6 @@ def test_the_app_pins_are_written_and_checked_from_the_server(tmp_path: Path) ->
 
 
 def test_events_are_built_only_through_the_protocol() -> None:
-    # A literal event elsewhere would bypass the kinds, the quiet flag and the props check.
     for path in PACKAGE.rglob("*.py"):
         if path.name != "protocol.py":
             found = re.findall(r'\{"type": "(status|text|tool_call|ui|done|error|ping)"', path.read_text("utf-8"))
@@ -143,9 +140,9 @@ def test_the_schema_describes_the_whole_protocol() -> None:
 def test_a_client_on_another_protocol_version_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
     token = "t" * 40
     monkeypatch.setattr(api.app.state, "settings", Settings.from_env(_env(API_TOKEN=token)), raising=False)
-    http = TestClient(api.app)  # no lifespan: only the request checks run
+    http = TestClient(api.app)
     auth = {"Authorization": f"Bearer {token}"}
-    assert http.get("/v1/schema", headers=auth).status_code == 200  # scripts and curl send no version
+    assert http.get("/v1/schema", headers=auth).status_code == 200
     assert http.get("/v1/schema", headers={**auth, protocol.PROTOCOL_HEADER: str(protocol.PROTOCOL_VERSION)}) \
         .status_code == 200
     refused = http.get("/v1/schema", headers={**auth, protocol.PROTOCOL_HEADER: "0"})
@@ -157,7 +154,7 @@ def test_source_link_opt_in_header_does_not_require_a_new_request_field() -> Non
 
     from starlette.requests import Request
 
-    from paperagent_server.capacity import Capacity
+    from paperagent_server.agent.capacity import Capacity
     captured = []
 
     class Runs:

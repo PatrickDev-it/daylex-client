@@ -13,7 +13,7 @@ from pathlib import Path
 
 import httpx
 
-from paperagent_server import semantic_audit
+from paperagent_server.agent import semantic_audit
 
 RISKS = ("none", "role", "condition", "causality", "certainty", "quantifier", "other")
 SYSTEM = (
@@ -39,7 +39,6 @@ SCHEMA = {"type": "object", "properties": {
         "required": ["id", "quote"], "additionalProperties": False}},
 }, "required": ["label", "risk", "action", "evidence"], "additionalProperties": False}
 
-# Each source/claim pair is fixed before running either prompt. Gold is synthetic, not independent legal adjudication.
 CASES = [
     ("role-ok", "case", "Beta ha pagato Alfa. Non è avvenuto alcun pagamento da Alfa a Beta.",
      "Beta ha pagato Alfa.", "entailed", "keep"),
@@ -152,7 +151,6 @@ async def main():
     sem = asyncio.Semaphore(4)
     case_hash = hashlib.sha256(json.dumps(CASES, ensure_ascii=False).encode()).hexdigest()
     jobs = []
-    # Alternate both modes and orders so neither runs only on a cold or warm model.
     async with httpx.AsyncClient(base_url="http://127.0.0.1:8081", timeout=180) as http:
         for repeat in range(2):
             for case in CASES:

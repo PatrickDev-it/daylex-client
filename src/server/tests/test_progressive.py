@@ -8,9 +8,9 @@ import re
 import pytest
 from test_runs import DOC, ScriptedModel, _run
 
-from paperagent_server import hooks, progressive
-from paperagent_server.llm import Completion
-from paperagent_server.progressive import NARRATION_CHARS, Draft, settled
+from paperagent_server.agent import hooks, progressive
+from paperagent_server.agent.progressive import NARRATION_CHARS, Draft, settled
+from paperagent_server.kit.llm import Completion
 
 GOOD = ("Il documento è una diffida rivolta a Edilnord. Chiede il pagamento del credito indicato nella fattura. "
         "In mancanza del pagamento la parte annuncia che procederà per vie legali. "
@@ -103,7 +103,7 @@ def test_a_chat_reply_arrives_a_sentence_at_a_time(tmp_path):
 def test_a_sentence_the_checks_send_back_is_never_shown_and_the_repair_goes_on(tmp_path, judged):
     texts, _, log, model = _streamed(tmp_path, "Spiegami cosa chiede il documento.", [
         ("text", GOOD + BAD + MORE),
-        ("text", GOOD.split(". ")[0] + ". " + MORE)])  # the repair says the first sentence again
+        ("text", GOOD.split(". ")[0] + ". " + MORE)])
     visible = "".join(texts)
     assert "inesistente" not in visible
     assert visible == GOOD.strip() + " " + MORE
@@ -111,7 +111,6 @@ def test_a_sentence_the_checks_send_back_is_never_shown_and_the_repair_goes_on(t
     repair = model.requests[1][-1]["content"]
     assert "L'avvocato legge già la tua risposta fino a" in repair and "non nominarlo" in repair
     assert model.requests[1][-2] == {"role": "assistant", "content": (GOOD + BAD + MORE).strip()}
-    # The continuation is judged after what the lawyer already reads, never alone.
     assert judged[-1] == visible
 
 
@@ -123,7 +122,6 @@ def test_when_the_repairs_run_out_the_verified_part_stays_and_the_voice_says_so(
     assert texts[-1].startswith("\n\n_([unverified_references] la parte della risposta già mostrata")
     assert log["outcome"] == "partial" and log["repairAttempts"]["reply_provenance"] == 2
     assert not any(e["type"] == "error" for e in events) and events[-1] == {"type": "done"}
-    # The evidence card is the one of what is shown, never of the sentence sent back.
     assert "inesistente" not in str([e for e in events if e["type"] == "evidence"])
 
 
@@ -215,7 +213,6 @@ MEMO = " ".join(f"La parte {i} del parere spiega con molti dettagli il fondament
 
 @pytest.mark.parametrize("document", [DOC, None])
 def test_a_long_explanation_shown_before_a_write_is_never_sent_back_as_a_memo(tmp_path, document):
-    # A repair could not move into the document what the lawyer already reads: the memo rule judges the rest.
     texts, _, log, _ = _streamed(tmp_path, "Scrivi un parere sulla richiesta di pagamento.", [
         ("tools", [("create_document", {"title": "Parere", "pages": [{"blocks": [
             {"type": "paragraph", "text": "Premessa."}]}]})], MEMO),
@@ -233,7 +230,6 @@ def test_a_memo_the_lawyer_has_not_read_is_still_sent_back_after_a_write(tmp_pat
 
 
 def test_after_any_change_to_the_document_a_memo_in_the_chat_is_sent_back_unseen(tmp_path):
-    # remove_block writes no text, and still arms the memo rule: the reply after it is judged whole.
     texts, _, log, _ = _streamed(tmp_path, "Elimina l'ultima riga della diffida.", [
         ("tools", [("remove_block", {"page": 1, "block": 3})]), ("text", MEMO), ("text", "Fatto.")])
     assert "La parte 3 del parere" not in "".join(texts) and log["claims"] == ["memo_in_chat"]
@@ -255,7 +251,7 @@ def test_an_open_quotation_does_not_cost_a_look_at_every_token(monkeypatch):
     monkeypatch.setattr(progressive, "PROBE_EVERY_S", 3600.0)
     draft = Draft({}, {}, live=True)
     draft.add('Il cliente dice: "non ho ricevuto nulla. ' + "Una frase di prova abbastanza lunga. " * 20)
-    assert draft.ready() is None  # looked at once: nothing settles inside the open quotation
+    assert draft.ready() is None
     looked = draft._looked
     draft.add("Altro testo. " * 50)
     assert draft.ready() is None and draft._looked == looked
@@ -285,7 +281,6 @@ def test_a_numbered_heading_is_never_cut_after_its_number(heading):
 
 
 def test_the_answer_asked_for_without_tools_is_never_streamed(tmp_path):
-    # It may end in a call written as text, and then the run stops stuck: no sentence of it was shown before.
     searches = [("tools", [("cerca_fonti", {"query": f"diffida {i}"})]) for i in range(7)]
     call = "<tool_call> <function=cerca_fonti> <parameter=query> diffida </parameter> </function> </tool_call>"
     shown, _, log, _ = _streamed(tmp_path, "Riassumi la diffida.", [*searches, ("text", GOOD + call)])
@@ -294,7 +289,6 @@ def test_the_answer_asked_for_without_tools_is_never_streamed(tmp_path):
 
 
 def test_an_atto_argued_in_the_chat_goes_back_once_into_the_document(tmp_path):
-    # rfc/044: the memo streams as it is written (its calls could follow), and the run then writes the document.
     texts, _, log, _ = _streamed(tmp_path, "Fammi l'atto.", [
         ("text", MEMO),
         ("tools", [("create_document", {"title": "Atto", "pages": [{"blocks": [

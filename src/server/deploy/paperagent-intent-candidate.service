@@ -1,5 +1,3 @@
-# Deliberately not enabled or wanted by API: the unadapted 270M failed admission evaluation.
-# Activate only for evaluation; production routing requires a separately accepted quality/load report.
 [Unit]
 Description=Daylex CPU intent candidate, evaluation only
 

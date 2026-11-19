@@ -1,0 +1,48 @@
+"""Italian only, at run time: the logit bias as llama-server takes it, and the check of a reply that drifted all
+the same. The bias is built once per model by language.py, which reads the prompts; here it is only read.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+from .lexicon import ENGLISH_MARKERS, ITALIAN_MARKERS
+
+_FOREIGN_LEADS = frozenset([*range(0xD0, 0xE0), 0xE0, 0xE1, *range(0xE3, 0xEE), *range(0xF0, 0xF5)])
+_FULLWIDTH = (0xFF00, 0xFFEF)
+_VIETNAMESE = frozenset("ơưƠƯ")
+
+
+def foreign(raw: bytes) -> bool:
+    if any(b in _FOREIGN_LEADS for b in raw):
+        return True
+    text = raw.decode("utf-8", "ignore")
+    return any(_FULLWIDTH[0] <= ord(ch) <= _FULLWIDTH[1] or ch in _VIETNAMESE for ch in text)
+
+
+_QUOTED = re.compile(r'«[^»]*»|“[^”]*”|"[^"\n]*"')
+
+
+def unquoted(text: str) -> str:
+    """The text without what it quotes: the words that are its own."""
+    return _QUOTED.sub(" ", text)
+
+
+def not_italian(text: str) -> bool:
+    """A reply written in another language (the last line of defence after the bias)."""
+    if any(foreign(ch.encode()) for ch in text if ord(ch) > 0x7F):
+        return True
+    words = [w.lower() for w in re.findall(r"[A-Za-zÀ-ÿ']+", text)]
+    english_words = sum(w in ENGLISH_MARKERS for w in words)
+    italian_words = sum(w in ITALIAN_MARKERS for w in words)
+    return english_words >= 4 and english_words > 2 * italian_words
+
+
+def load(path: str) -> list[list[float]]:
+    """The [[token_id, bias], ...] list for llama-server, or [] when it was never built."""
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8"))["bias"]
+    except (OSError, ValueError, KeyError):
+        return []

@@ -16,11 +16,11 @@ from typing import Any
 import pytest
 from test_runs import DOC, ScriptedModel, _settings
 
-from paperagent_server.config import RFC046_FLAGS, Settings
-from paperagent_server.context import LAST_REPLY_MARKER, TURN_CHARS, stable_history, trim_history
-from paperagent_server.fascicolo import Store
+from paperagent_server.agent.context import LAST_REPLY_MARKER, TURN_CHARS, stable_history, trim_history
+from paperagent_server.agent.runs import RunManager
+from paperagent_server.casefile.fascicolo import Store
+from paperagent_server.kit.config import RFC046_FLAGS, Settings
 from paperagent_server.legal.library import Library
-from paperagent_server.runs import RunManager
 
 
 def _render(messages: list[dict[str, Any]]) -> str:
@@ -51,7 +51,6 @@ def _exchanges(count: int, reply_chars: int) -> list[dict[str, str]]:
     return turns
 
 
-# name: (history before turn N, turn N's prompt, its reply, turn N+1's prompt, document)
 SCENARIOS: dict[str, tuple[list[dict[str, str]], str, str, str, dict[str, Any] | None]] = {
     "risposta breve": (_exchanges(2, 600), "E il recesso?", _reply(9, 700), "Grazie, e la clausola penale?", None),
     "risposta lunga": (_exchanges(2, 4200), "E il recesso, in tutti i suoi aspetti?", _reply(9, 4200), "Procedi con il punto 2.",
@@ -65,7 +64,6 @@ SCENARIOS: dict[str, tuple[list[dict[str, str]], str, str, str, dict[str, Any] |
 
 def _first_request(tmp_path: Path, history: list[dict[str, str]], prompt: str, document: dict[str, Any] | None,
                    stable: bool) -> list[dict[str, Any]]:
-    # Production's figures: a 32768-token slot (llm.env), so admission never drops an exchange to fit.
     settings = dataclasses.replace(_settings(tmp_path), history_budget_chars=10000, ctx_per_slot=32768,
                                    stable_history=stable)
     manager = RunManager(settings, ScriptedModel([]), Library(settings.legal_db),  # type: ignore[arg-type]
@@ -82,12 +80,11 @@ def _measure(tmp_path: Path, name: str, stable: bool) -> tuple[int, int, int]:
     this = _first_request(tmp_path, history, prompt, document, stable)
     after = history + [{"role": "user", "text": prompt}, {"role": "assistant", "text": reply}]
     nxt = _render(_first_request(tmp_path, after, following, document, stable))
-    resume = len(_render(this[:-1]))  # the checkpoint at the start of this turn's request
+    resume = len(_render(this[:-1]))
     common = _common(_render(this), nxt)
     return common, resume, len(nxt) - (resume if common >= resume else 0)
 
 
-# Measured on fixes-d's trim (rfc/046): where the plain history does not let the next turn resume.
 LOST_WITHOUT_SWITCH = ["modifica", "risposta lunga"]
 
 
@@ -95,7 +92,6 @@ LOST_WITHOUT_SWITCH = ["modifica", "risposta lunga"]
 def test_with_a_stable_history_the_next_turn_resumes_where_this_request_starts(tmp_path: Path, name: str) -> None:
     common, resume, reread = _measure(tmp_path, name, stable=True)
     assert common >= resume, (name, common, resume)
-    # What is read again is the new exchange and the new request only, never the history before them.
     assert reread < 22000, (name, reread)
 
 
@@ -112,21 +108,16 @@ def _resumed_turns(tmp_path: Path, stable: bool, turns: int = 12) -> int:
 
 
 def test_a_long_conversation_resumes_most_turns_only_with_a_stable_history(tmp_path: Path) -> None:
-    # Past the budget the plain cut moves the oldest turn every time; the stable one moves a block every few turns.
     assert _resumed_turns(tmp_path, stable=False) == 2
     assert _resumed_turns(tmp_path, stable=True) == 8
 
 
 def test_the_plain_history_loses_the_resume_point_where_it_reclips_or_drops_turns(tmp_path: Path) -> None:
-    # The baseline the switch is measured against: the last reply shrinks from 5000 to 2000 characters once it is
-    # not the last one, and a full budget drops or reclips the oldest turn, so everything is read again.
     lost = sorted(name for name in SCENARIOS if (m := _measure(tmp_path, name, stable=False))[0] < m[1])
     assert lost == LOST_WITHOUT_SWITCH
 
 
 def test_a_turn_that_changes_lane_reads_everything_again_either_way(tmp_path: Path) -> None:
-    # A known limit, not this switch's: a reading turn has its own system prompt and tools (rfc/045), so a turn
-    # after one of the other lane shares only the first characters of the chat template.
     history, _, reply, _, _ = SCENARIOS["risposta lunga"]
     this = _render(_first_request(tmp_path, history, "Spiegami il recesso.", None, True))
     after = history + [{"role": "user", "text": "Spiegami il recesso."}, {"role": "assistant", "text": reply}]
@@ -138,13 +129,11 @@ def test_each_turn_is_clipped_by_its_own_length_and_the_oldest_leave_three_at_a_
     kept = stable_history(history, 10000)
     assert kept is not None and kept[0]["role"] == "user"
     first = history.index(next(t for t in history if t["text"] == kept[0]["content"]))
-    assert (first // 2) % 3 == 0  # starts on the lawyer's turn 0, 3, 6, ...
+    assert (first // 2) % 3 == 0
     assert all(len(t["content"]) <= TURN_CHARS + 10 for t in kept)
     assert sum(len(t["content"]) for t in kept) <= 10000
-    # One more exchange: the start stays, or moves by a whole block.
     later = stable_history(history + _exchanges(1, 1400), 10000)
     assert later is not None and (later[:len(kept)] == kept or later[0] != kept[0])
-    # A block that cannot fit: the plain cut decides.
     assert stable_history(_exchanges(3, 9000), 4000) is None
     assert trim_history(_exchanges(3, 9000), 4000, stable=True) == trim_history(_exchanges(3, 9000), 4000)
 

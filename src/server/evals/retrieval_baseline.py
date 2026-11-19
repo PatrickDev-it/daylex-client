@@ -19,7 +19,6 @@ from .harness import parser
 from .multiarea_benchmark import quantiles, runtime_manifest
 
 FIXTURES = Path(__file__).with_name("fixtures") / "caucus-v2.3"
-# Translation of external identifiers, not hints injected into a search query.
 ACT_NAMES = {
     "cc": "c.c.", "cp": "c.p.", "cpp": "c.p.p.", "cpc": "c.p.c.", "cost": "Cost.", "cds": "c.d.s.",
     "cdc": "cod. consumo", "ccii": "CCII", "ccp": "cod. contratti pubblici", "cad": "CAD",

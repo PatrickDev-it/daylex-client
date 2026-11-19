@@ -15,8 +15,8 @@ from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from .retrieval import CANDIDATES, digest
-from .retrieval_passages import PASSAGES_PER_CANDIDATE, chunks
+from .kit.retrieval import CANDIDATES, digest
+from .kit.retrieval_passages import PASSAGES_PER_CANDIDATE, chunks
 
 MAX_BODY = 16 * 1024 * 1024
 PRIVATE_CACHE_BYTES = 64 * 1024 * 1024
@@ -132,7 +132,6 @@ def _build_index(models: Models, db_path: Path, output: Path) -> None:
                             'valid_from': row['valid_from'], 'valid_to': row['valid_to'] or '',
                             'checked_on': row['checked_on'], 'text': f'{act}, articolo {num}.\n{passage}'})
     db.close()
-    # Resumable, public-only cache; each vector belongs to one pinned model and exact input text.
     cache = sqlite3.connect(output / 'embedding-cache.sqlite')
     cache.execute('CREATE TABLE IF NOT EXISTS embeddings (key TEXT PRIMARY KEY, vector BLOB NOT NULL)')
     model_id = digest(json.dumps(models.manifest['embedding'], sort_keys=True))
@@ -182,7 +181,6 @@ class Engine:
             raise ValueError('index_version_mismatch')
         acts, as_of = set(data.get('acts') or []), data.get('as_of') or ''
         allowed = set(data.get('allowed') or []) if as_of else None
-        # Only authorized and temporally eligible rows are scored.
         ids = [i for i, r in enumerate(self.records) if (not acts or r['act'] in acts)
                and ((not as_of and not r['valid_from']) or (as_of and r['act'] + '\x1f' + r['num'] in allowed
                     and r['valid_from'] and r['valid_from'] <= as_of <= r['checked_on']

@@ -21,15 +21,16 @@ from typing import Any
 from test_norms_card_lines import CHARS_PER_TOKEN, Recorder, conforms, make_library, request_digest
 from test_runs import _settings
 
-from paperagent_server import analysis, protocol
-from paperagent_server.admission import Admission
-from paperagent_server.config import RFC046_FLAGS, Settings
-from paperagent_server.fascicolo import Store
+from paperagent_server import protocol
+from paperagent_server.agent.admission import Admission
+from paperagent_server.agent.pipeline import ANSWERED, Phases
+from paperagent_server.agent.runstate import Plan, Run, RunMetrics, RunState, Session
+from paperagent_server.agent.scheduler import Scheduler
+from paperagent_server.casefile import analysis
+from paperagent_server.casefile.fascicolo import Store
+from paperagent_server.kit.config import RFC046_FLAGS, Settings
 from paperagent_server.legal.library import Library
-from paperagent_server.pipeline import ANSWERED, Phases
 from paperagent_server.protocol import Component
-from paperagent_server.runstate import Plan, Run, RunMetrics, RunState, Session
-from paperagent_server.scheduler import Scheduler
 
 PROMPT = "Analizza il caso e trova i collegamenti: assisto Beta S.r.l. contro Alfa S.r.l. sui pannelli difettosi."
 DOCS = {
@@ -41,7 +42,6 @@ DOCS = {
     "pec.txt": ("PEC del 20 marzo 2026 di Beta S.r.l. ad Alfa S.r.l. Si contestano crepe diffuse sui pannelli e si "
                 "chiede la sostituzione della fornitura."),
 }
-# The model's analysis with the switch off: every field of the schema, written out.
 FULL = {
     "parti": {"assistito": "Beta S.r.l.", "controparte": "Alfa S.r.l."},
     "collegamenti": [
@@ -86,7 +86,6 @@ FULL = {
                                                 "inidonea all'uso o ne riducano il valore.",
          "collegamento": "Le crepe diffuse sui pannelli rendono la fornitura inidonea all'uso, se provate.",
          "perche": "Fonda la garanzia che l'art. 1495 c.c. subordina al termine.", "pertinenza": "dubbia"}]}
-# The same analysis as the model writes it with the switch on.
 SHORT = {
     "parti": FULL["parti"],
     "collegamenti": [
@@ -103,8 +102,6 @@ SHORT = {
     "norme": [{"norma": n["norma"], "collegamento": n["collegamento"], "pertinenza": n["pertinenza"]}
               for n in FULL["norme"]]}
 
-# The request the model got before the switch existed: messages, schema and output limit of this case, digested at
-# 3c55a61 (analysis.py untouched since 40fabf5). With the switch off they stay these exact bytes.
 BEFORE_SWITCH = "bda68ccd7b1873aac17067ba8e50921653bca0b038550ebe6e2fa26cb699d1ef"
 SYSTEM_BEFORE_SWITCH = "9601d0df99cc5f58ca2387f0316a7c6a76be1cfeca81314e61b1cecde9624e5e"
 
@@ -143,7 +140,6 @@ def test_with_the_switch_off_the_model_is_asked_what_it_was_asked_before(tmp_pat
     messages = analysis.analysis_messages(PROMPT, chosen, analysis.case_sources(library, PROMPT, chosen), 3, {})
     assert request_digest(messages, analysis.analysis_schema(), analysis.ANALYSIS_MAX_TOKENS) == BEFORE_SWITCH
     assert hashlib.sha256(analysis.ANALYSIS_SYSTEM.encode()).hexdigest() == SYSTEM_BEFORE_SWITCH
-    # And what the run really sends, whole: the same messages, the same schema, the same output limit.
     events, model = analyse(tmp_path, [FULL])
     assert len(model.asked) == 1 and request_digest(*model.asked[0]) == BEFORE_SWITCH
     assert events[-1] == ANSWERED and len(card(events)["links"]) == 3
@@ -154,7 +150,6 @@ def test_with_the_switch_on_the_model_writes_what_takes_judgment(tmp_path: Path)
     (messages, schema, limit), = model.asked
     link = schema["properties"]["collegamenti"]["items"]
     assert list(link["properties"]) == ["grado", "titolo", "fatti", "norme", "ragionamento", "effetto"] == link["required"]
-    # A link holds no more elements than before (6), and at least a fact.
     assert link["properties"]["fatti"]["maxItems"] + link["properties"]["norme"]["maxItems"] == 6
     assert link["properties"]["fatti"]["minItems"] == 1
     norm = schema["properties"]["norme"]["items"]
@@ -162,7 +157,7 @@ def test_with_the_switch_on_the_model_writes_what_takes_judgment(tmp_path: Path)
     assert schema["properties"]["strategie"] == analysis.analysis_schema()["properties"]["strategie"]
     assert limit == analysis.ANALYSIS_SHORT_MAX_TOKENS < analysis.ANALYSIS_MAX_TOKENS
     assert messages[0]["content"] == analysis.ANALYSIS_SHORT_SYSTEM != analysis.ANALYSIS_SYSTEM
-    assert messages[1:] == analysis.analysis_messages(PROMPT, *_material(tmp_path), 3, {})[1:]  # it reads the same
+    assert messages[1:] == analysis.analysis_messages(PROMPT, *_material(tmp_path), 3, {})[1:]
     assert events[-1] == ANSWERED and card(events)["links"]
 
 
@@ -177,13 +172,10 @@ def test_the_checks_and_the_card_get_the_same_analysis_whichever_way_it_was_writ
     on, _ = analyse(tmp_path, [SHORT], short_analysis=True)
     for props in (card(on), card(off)):
         protocol.PROPS[Component.CASE_ANALYSIS].model_validate(props)
-    # What the model wrote with ids, types, documents and pages, the code finds: links, quotes (with the document and
-    # page they are on), strategies, the parties and the digest the next turns read come out equal.
     for key in ("title", "parties", "links", "strategies", "dropped", "documents", "digest"):
         assert card(on)[key] == card(off)[key], key
-    assert [link["id"] for link in card(on)["links"]] == ["C2", "C3", "C1"]  # by degree, as ever
+    assert [link["id"] for link in card(on)["links"]] == ["C2", "C3", "C1"]
     assert {e["doc"] for link in card(on)["links"] for e in link["elements"] if e["kind"] == "fact"} == {1, 2, 3}
-    # The norms: the line, the reference and the verdict as written; what the article says from the library.
     library = make_library(tmp_path)
     for row_on, row_off in zip(card(on)["norms"], card(off)["norms"], strict=True):
         assert {k: v for k, v in row_on.items() if k not in ("summary", "why")} == {
@@ -204,7 +196,7 @@ def test_a_quote_the_case_file_does_not_hold_and_a_norm_the_library_does_not_hol
     assert full["collegamenti"][0]["elementi"][0] == {"tipo": "fatto", "doc": 0, "pagina": 0,
                                                       "testo": "Il fornitore ha riconosciuto i vizi per iscritto"}
     props = analysis.validate_analysis(full, pages, PROMPT, library)
-    assert [link["id"] for link in props["links"]] == ["C2"]  # the second is C2: the numbers follow what was written
+    assert [link["id"] for link in props["links"]] == ["C2"]
     assert "Collegamento 1: elementi non trovati negli atti" in props["dropped"]
     assert [row["ref"] for row in props["norms"]] == ["art. 1495 c.c."]
 
@@ -214,7 +206,6 @@ def test_the_code_finds_each_quote_where_the_case_file_has_it(tmp_path: Path) ->
     full = analysis.expand_analysis(SHORT, pages, PROMPT, library)
     found = [(e["doc"], e["pagina"]) for e in full["collegamenti"][0]["elementi"] if e["tipo"] == "fatto"]
     assert found == [(1, 1), (2, 1), (3, 1)]
-    # A passage the lawyer's request repeats is found in the case file first; one only the request has, in the request.
     pasted = analysis.expand_analysis(SHORT, pages, f"{PROMPT} Il cliente ha firmato per ricevuta. Beta paga a rate.",
                                       library)
     assert [(e["doc"], e["pagina"]) for e in pasted["collegamenti"][1]["elementi"]] == [(2, 1), (2, 1)]
@@ -223,7 +214,6 @@ def test_the_code_finds_each_quote_where_the_case_file_has_it(tmp_path: Path) ->
     assert lone["collegamenti"][0]["elementi"] == [{"tipo": "fatto", "doc": 0, "pagina": 0, "testo": "Beta paga a rate"}]
     assert [link["id"] for link in full["collegamenti"]] == ["C1", "C2", "C3"]
     assert full["collegamenti"][0]["elementi"][-1] == {"tipo": "norma", "doc": 0, "pagina": 0, "testo": "art. 1495 c.c."}
-    # Every field the checks read is there, and the norms carry what the library says.
     full_keys = set(analysis.analysis_schema()["properties"]["collegamenti"]["items"]["properties"])
     assert all(set(link) == full_keys for link in full["collegamenti"])
     assert all(set(n) >= {"norma", "sintesi", "collegamento", "pertinenza"} for n in full["norme"])

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Private, version-pinned Italian engine. Preserve the distribution's LGPL and third-party notices.
 set -euo pipefail
 here=$(cd -- "$(dirname -- "$0")" && pwd)
 root=/opt/paperagent/grammar

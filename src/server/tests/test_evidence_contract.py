@@ -6,9 +6,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from paperagent_server.provenance import Evidence, Origin, consultation_evidence, page_evidence
-from paperagent_server.runstate import Plan, RunState, read_in_sources
-from paperagent_server.source_review import review_claims
+from paperagent_server.agent.runstate import Plan, RunState, read_in_sources
+from paperagent_server.agent.source_review import review_claims
+from paperagent_server.casefile.provenance import consultation_evidence, page_evidence
+from paperagent_server.kit.evidence import Evidence, Origin
 
 
 def test_equal_text_in_different_sources_has_distinct_identity():
@@ -29,7 +30,7 @@ def test_evidence_is_bound_to_case_and_original_bytes():
     assert record["schema_version"] == 2
     assert record["text_sha256"] == hashlib.sha256(b"Testo").hexdigest()
     assert record["original_sha256"] == "a" * 64
-    assert record["source_span"] is None  # no fabricated offsets in an original PDF
+    assert record["source_span"] is None
     assert record["text_span"] == {"start": 0, "end": 5, "unit": "unicode_code_point"}
     assert record["scope_bound"] is True
     assert "case-a" not in json.dumps(record)
@@ -41,7 +42,7 @@ def test_ingress_preserves_case_hash_and_unknowns():
     page = page_evidence([(1, "atto.pdf", 2, "Testo")], **args)[0]
     tool = consultation_evidence("[ATTO.pdf, p. 2]\nTesto", {1: "atto.pdf"}, frozenset(), {},
                                  attachment=True, **args)[0]
-    assert tool.source_id != page.source_id  # a consultation fragment does not prove full-page coverage
+    assert tool.source_id != page.source_id
     assert tool.unit_kind == 'provided_text' and page.unit_kind == 'extracted_page'
     record = page.record()
     assert record["original_sha256"] == "a" * 64

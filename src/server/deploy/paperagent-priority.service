@@ -1,17 +1,13 @@
 [Unit]
 Description=PaperAgent GPU priority (pauses the other GPU queues, ends the other GPU processes)
-# Started by paperagent-llm (Requires=), stopped once nothing needs it: Daylex owns the GPU
-# exactly while it runs.
 StopWhenUnneeded=yes
 After=paperagent-tuning.service
 
 [Service]
-# Ready only once the GPU is free (systemd-notify from the script).
 Type=notify
 NotifyAccess=all
 EnvironmentFile=/etc/paperagent/priority.env
 ExecStart=/opt/paperagent/bin/gpu-priority hold
-# Resumes the paused workers even when hold died without doing it.
 ExecStopPost=/opt/paperagent/bin/gpu-priority release
 TimeoutStartSec=120
 TimeoutStopSec=30

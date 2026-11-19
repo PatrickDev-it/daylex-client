@@ -1,6 +1,5 @@
 [Unit]
 Description=PaperAgent agent API
-# The voice is wanted, not waited for: the API speaks through the main model until it is up (rfc/039).
 Wants=paperagent-llm.service paperagent-ocr.service paperagent-grammar.service paperagent-voice.service
 After=paperagent-llm.service paperagent-ocr.service paperagent-grammar.service
 
@@ -15,14 +14,12 @@ EnvironmentFile=-/etc/paperagent/admin.env
 EnvironmentFile=/etc/paperagent/token.env
 WorkingDirectory=/opt/paperagent/api
 LogsDirectory=paperagent
-# The conversations' case files (fascicolo.py): private to the service, deleted after FASCICOLO_TTL_DAYS.
 StateDirectory=paperagent
 StateDirectoryMode=0700
 ExecStart=/opt/paperagent/api/venv/bin/uvicorn paperagent_server.app:app \
     --host 127.0.0.1 --port ${API_PORT} --no-access-log --timeout-graceful-shutdown 10
 Restart=always
 RestartSec=2
-# Bounded extraction and PDF rendering; Tesseract runs in paperagent-ocr.service.
 MemoryMax=8G
 NoNewPrivileges=yes
 ProtectSystem=strict

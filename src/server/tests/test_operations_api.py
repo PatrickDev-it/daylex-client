@@ -1,14 +1,16 @@
 import dataclasses
 import json
+import re
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-from paperagent_server import access, operations_api, protocol
+from paperagent_server import access, protocol
 from paperagent_server import app as api
-from paperagent_server.config import Settings, read_env_file
-from paperagent_server.operations import OperationsStore
+from paperagent_server.kit.config import Settings, read_env_file
+from paperagent_server.operations import operations_api
+from paperagent_server.operations.operations import OperationsStore
 from paperagent_server.operations_contract import CONSENT_HEADER, DEVICE_HEADER
 
 ADMIN = "admin-test-" * 5
@@ -48,7 +50,12 @@ def test_admin_separation_device_binding_revocation_and_no_cache(client):
     assert client.get("/v1/tools", headers=headers()).status_code == 401
 
 
-# The console's pages are the admin-tools build, linked in as admin_dist by the rollout: present on the host only.
+def test_the_console_is_served_from_the_link_the_rollout_carries():
+    area = Path(__file__).resolve().parents[1]
+    link = re.search(r'admin_link="\$root/([^"]+)"', (area / "deploy" / "rollout-api.sh").read_text(encoding="utf-8"))
+    assert link and operations_api.STATIC.resolve() == (area / link[1]).resolve()
+
+
 @pytest.mark.skipif(not (operations_api.STATIC / "login.html").is_file(),
                     reason="no admin_dist here: the admin console's build is linked in on the host")
 def test_admin_console_serves_its_login_page_unframeable(client):

@@ -54,7 +54,6 @@ def analyze(root, plan):
             baseline = rows
         else:
             result = compare(cases, baseline, rows)
-            # The old comparator requires the full 384-case suite; retain that requirement explicitly.
             result['gates']['full_384_suite_required'] = result['gates'].pop('balanced')
             result['gates']['screening_parity_verified'] = True
             result['eligible_for_operational_validation'] = False

@@ -8,12 +8,10 @@ from pathlib import Path
 
 from evals import harness
 from paperagent_server import client as agent
+from paperagent_server.agent.voice import MAX_CHARS
 from paperagent_server.docsim import DocSim
-from paperagent_server.voice import MAX_CHARS
 
-# rfc/039: a stopped request is answered in a few words the voice writes; one the agent took is answered at length.
 STOPPED, ANSWERED = "stopped", "answered"
-# The questions refused four times on 2026-11-12, asked of a sentence in the case file.
 SENTENCE = ("CORTE D'ASSISE DI APPELLO. Sentenza. L'imputato e' condannato per omicidio colposo plurimo "
             "aggravato dalla violazione delle norme antinfortunistiche; la Corte esclude il dolo eventuale e "
             "riduce la pena, confermando le statuizioni civili in favore delle parti civili.")

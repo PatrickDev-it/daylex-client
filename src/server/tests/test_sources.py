@@ -8,8 +8,8 @@ from test_config import deploy_env
 from paperagent_server import access
 from paperagent_server import app as api
 from paperagent_server.access import AccessKeys
-from paperagent_server.config import Settings
-from paperagent_server.fascicolo import Store
+from paperagent_server.casefile.fascicolo import Store
+from paperagent_server.kit.config import Settings
 
 
 def sample_pdf():
@@ -42,7 +42,7 @@ def test_original_and_page_are_the_same_document_and_removed_together(tmp_path):
     assert store.source("other-session", identity, 2) is None
     assert "Pagina 2" in source["text"] and source["hasOriginal"]
     assert store.source("s", "quietanza.pdf", original=True) == data
-    assert store.source("s", "quietanza", 1) is None  # no fuzzy guesses
+    assert store.source("s", "quietanza", 1) is None
     assert store.source("s", "quietanza.pdf", 3) is None
     assert store.source("s", "../quietanza.pdf", 1) is None
     store.delete("s", "quietanza.pdf")
@@ -74,7 +74,6 @@ def test_aliases_cannot_be_silently_reassigned_to_different_documents(tmp_path):
     added = store.add("s", "b.txt", "text/plain", b"Il pagamento non e avvenuto.")
     assert added["name"] == "b (2).txt"
     assert store.source("s", "b.txt")["text"] == "Il pagamento e avvenuto."
-    # An ambiguous historical database fails closed rather than opening the wrong source.
     with sqlite3.connect(store._dir("s") / "fascicolo.sqlite") as db:
         db.execute("UPDATE docs SET name = 'b.txt' WHERE name = 'b (2).txt'")
     assert store.source("s", "b.txt") is None

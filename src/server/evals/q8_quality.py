@@ -21,7 +21,7 @@ from evals.legal_domains import AREAS, SECTORS
 from evals.temporal_benchmark import request_for
 from paperagent_server import client as agent
 from paperagent_server.docsim import DocSim
-from paperagent_server.evidence import CitationSpan
+from paperagent_server.kit.evidence import CitationSpan
 from paperagent_server.legal.library import Library
 from paperagent_server.legal.obligations import Obligation, evaluate
 from paperagent_server.legal.temporal import resolve
@@ -79,7 +79,7 @@ def freeze(root: Path, db: Path):
     library = Library(db)
     rows = []
     for i, (area, label, scenarios) in enumerate(AREAS):
-        fact, contrary = scenarios[1]  # scenario 0 belongs only to calibration
+        fact, contrary = scenarios[1]
         for j, flow in enumerate(FLOWS):
             sector, sector_label, sector_scenarios = SECTORS[(i + j) % len(SECTORS)]
             sector_fact = sector_scenarios[1][0]
@@ -167,8 +167,6 @@ def freeze(root: Path, db: Path):
 
 def visible_content(case, reply_text, sim):
     text = reply_text if case['read_only'] else sim.text()
-    # A two-column table is the same visible key/value assertion as a prose label.
-    # DocSim.text uses " | "; do not report correct structured fields as missing.
     if not case['read_only']:
         text += '\n' + '\n'.join(': '.join(row) for block in sim.blocks('table')
                                  for row in block['rows'] if len(row) == 2)
@@ -282,7 +280,7 @@ async def measure(args):
                 checks = grade(case, reply, sim, before, injected)
                 checks['engine_contract'] = engine_ok
                 row.update(checks=checks, passed=all(checks.values()), reply=asdict(reply), document=sim.doc)
-            except Exception as exc:  # noqa: BLE001 -- a recorded failed trial, never a successful fallback
+            except Exception as exc:  # noqa: BLE001
                 row.update(passed=False, exception=type(exc).__name__ + ': ' + str(exc), document=sim.doc)
             row['seconds'] = round(time.monotonic() - started, 2)
             with results.open('a', encoding='utf-8') as stream:

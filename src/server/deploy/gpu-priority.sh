@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-# Daylex owns the GPU while it runs: the host is shared, and the model needs ~14.3 of 15.8 GB.
-# Run by paperagent-priority.service, which paperagent-llm requires, as /opt/paperagent/bin/gpu-priority:
-#   hold     pause the other GPU queues' workers, end every other GPU process, tell systemd the
-#            GPU is free, then keep it free until stopped; SIGTERM resumes the paused workers
-#   release  resume the paused workers (ExecStopPost: also after hold died)
-#   status   GPU memory, the GPU processes that are not Daylex's, and the workers
-# Keys in /etc/paperagent/priority.env, no defaults.
 set -uo pipefail
 
 : "${PRIORITY_PAUSE_REGEX?missing in priority.env}" "${PRIORITY_GRACE_S:?missing in priority.env}" \
@@ -15,7 +8,6 @@ describe() { ps -o pid=,user=,etime=,args= -p "$1" 2>/dev/null | cut -c1-160; }
 
 state() { sed -n 's/^State:[[:space:]]*\([A-Za-z]\).*/\1/p' "/proc/$1/status" 2>/dev/null; }
 
-# Exited, or a zombie of a paused parent: either way it no longer holds GPU memory.
 gone() { local s; s="$(state "$1")"; [[ -z "$s" || "$s" == Z ]]; }
 
 gpu_used_mib() {
@@ -24,16 +16,12 @@ gpu_used_mib() {
   [[ "$used" =~ ^[0-9]+$ ]] && echo "$used"
 }
 
-# Every process with a CUDA context: nvidia-smi's list, and /dev/nvidia-uvm's users for when NVML
-# does not answer (driver/library mismatch).
 gpu_pids() {
   { nvidia-smi --query-compute-apps=pid --format=csv,noheader 2>/dev/null
     fuser /dev/nvidia-uvm 2>/dev/null
   } | tr -cs '0-9' '\n' | grep -E '^[0-9]+$' | sort -un
 }
 
-# Not Daylex's (the paperagent-* units' cgroups), not the driver's daemon, and not a process that
-# was given no GPU (CUDA_VISIBLE_DEVICES empty: a CPU job holds no GPU memory).
 foreign() {
   local pid
   for pid in $(gpu_pids); do
@@ -45,8 +33,6 @@ foreign() {
   done
 }
 
-# Paused rather than ended: a worker would start its next job the moment the current one is
-# evicted, and that would be evicted too, failing the whole queue instead of keeping it waiting.
 workers() { [[ -n "$PRIORITY_PAUSE_REGEX" ]] && pgrep -f -- "$PRIORITY_PAUSE_REGEX"; }
 
 pause() {
@@ -106,7 +92,6 @@ hold() {
   systemd-notify --ready
   echo "ready: the GPU is Daylex's"
   while :; do
-    # In the background, so that SIGTERM is handled at once.
     sleep "$PRIORITY_POLL_S" &
     wait $!
     pause

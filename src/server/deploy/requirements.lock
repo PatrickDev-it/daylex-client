@@ -1,8 +1,3 @@
-# The agent API's Python packages, exactly as deployed and measured (Python 3.14, linux x86_64).
-# install.sh installs these with --require-hashes and nothing newer: the same code runs on the same
-# libraries until this file changes. To move a version: change pyproject.toml, install it in a scratch
-# venv on the GPU host, run the tests and the eval baseline, then regenerate this file from that venv
-# (pip freeze, pip download --no-deps, sha256 of each wheel).
 annotated-doc==0.0.5 \
     --hash=sha256:117bac03a25ede5df5440e855b32d556049ca169ead221505badf432fed4b101
 annotated-types==0.8.0 \

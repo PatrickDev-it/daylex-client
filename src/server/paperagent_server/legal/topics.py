@@ -12,13 +12,12 @@ from dataclasses import dataclass
 
 from .terms import DI_OPPOSITION
 
-Norm = tuple[str, str]  # (act, article): ("c.p.c.", "645")
+Norm = tuple[str, str]
 
 
 @dataclass(frozen=True)
 class Topic:
     norms: tuple[Norm, ...]
-    # The words of a request about it; None for the norms only a drafting guide attaches.
     pattern: re.Pattern[str] | None = None
 
 
@@ -28,7 +27,6 @@ def _topic(pattern: str | re.Pattern[str] | None, *norms: Norm) -> Topic:
     return Topic(norms, pattern)
 
 
-# In the router's order: when a request touches several topics, their head norms come first in this order.
 TOPICS: dict[str, Topic] = {
     "opposizione_di": _topic(DI_OPPOSITION, ("c.p.c.", "641"), ("c.p.c.", "645"), ("c.p.c.", "648"),
                              ("c.p.c.", "649"), ("c.p.c.", "653"), ("D.Lgs. 28/2010", "5-bis")),
@@ -72,7 +70,6 @@ TOPICS: dict[str, Topic] = {
     "vizi_vendita": _topic(r"vizi\w*.{0,30}(?:cosa\s+vendut|compravendit|vendita|merce|fornitur|prodott|bene)|"
                            r"denunci\w*\s+(?:dei\s+)?vizi|garanzia\s+per\s+(?:i\s+)?vizi",
                            ("c.c.", "1490"), ("c.c.", "1495")),
-    # "La denuncia è stata tempestiva?": the eight days of the sale, the sixty of the appalto.
     "denuncia_tempestiva": _topic(r"denunci\w*\s+(?:\w+\s+){0,3}tempestiv|tempestivit\w*\s+(?:della\s+)?denunci",
                                   ("c.c.", "1495"), ("c.c.", "1667")),
     "appalto": _topic(r"appalt\w*.{0,60}(?:vizi|difformit|difett|collaud)|(?:vizi|difformit|difett)\w*.{0,60}appalt|"
@@ -83,7 +80,6 @@ TOPICS: dict[str, Topic] = {
                                   ("D.Lgs. 231/2001", "5"), ("D.Lgs. 231/2001", "6")),
     "sanzioni_amministrative": _topic(r"ordinanza[\s-]+ingiunzione|sanzion\w+\s+amministrativ",
                                       ("L. 689/1981", "22"), ("D.Lgs. 150/2011", "6")),
-    # Only the drafting guides attach these: the documents rest on them, a question rarely names them.
     "ricorso_di_prova": _topic(None, ("c.p.c.", "634"), ("c.p.c.", "641")),
     "incarico": _topic(None, ("c.c.", "2233")),
     "comparsa": _topic(None, ("c.p.c.", "167")),

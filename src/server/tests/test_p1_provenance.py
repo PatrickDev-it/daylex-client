@@ -4,22 +4,20 @@ from __future__ import annotations
 
 import asyncio
 
-from paperagent_server.dispatch import _fixed
-from paperagent_server.fascicolo import Store
-from paperagent_server.legal.router import legal_intent
-from paperagent_server.provenance import (
+from paperagent_server.agent.dispatch import _fixed
+from paperagent_server.agent.runstate import Plan, Run, RunMetrics, RunState, Session
+from paperagent_server.agent.semantic_audit import observe, sample
+from paperagent_server.casefile.fascicolo import Store
+from paperagent_server.casefile.provenance import (
     ClaimStatus,
-    Evidence,
-    EvidenceSet,
-    Origin,
     consultation_evidence,
     page_evidence,
     source_conflicts,
     validate_claims,
 )
-from paperagent_server.references import meta_source_note
-from paperagent_server.runstate import Plan, Run, RunMetrics, RunState, Session
-from paperagent_server.semantic_audit import observe, sample
+from paperagent_server.casefile.references import meta_source_note
+from paperagent_server.kit.evidence import Evidence, EvidenceSet, Origin
+from paperagent_server.legal.router import legal_intent
 
 
 def test_a_value_inside_a_statutory_bracket_is_not_hard_rejected() -> None:

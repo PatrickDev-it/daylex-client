@@ -9,23 +9,16 @@ from types import SimpleNamespace
 
 import pytest
 
-from paperagent_server.checks import Call
-from paperagent_server.context import compact_tool_result
-from paperagent_server.gates import GateCall, _provenance
-from paperagent_server.hooks import FollowUp, _precedent_claims, _reply_provenance
+from paperagent_server.agent.checks import Call
+from paperagent_server.agent.context import compact_tool_result
+from paperagent_server.agent.gates import GateCall, _provenance
+from paperagent_server.agent.hooks import FollowUp, _precedent_claims, _reply_provenance
+from paperagent_server.agent.runstate import Plan, Run, RunMetrics, RunState, Session, read_in_sources
+from paperagent_server.casefile.provenance import ClaimStatus, consultation_evidence, page_evidence, validate_claims
+from paperagent_server.kit.evidence import Evidence, EvidenceSet, Origin
+from paperagent_server.kit.llm import Completion
 from paperagent_server.legal import build
 from paperagent_server.legal.library import Library
-from paperagent_server.llm import Completion
-from paperagent_server.provenance import (
-    ClaimStatus,
-    Evidence,
-    EvidenceSet,
-    Origin,
-    consultation_evidence,
-    page_evidence,
-    validate_claims,
-)
-from paperagent_server.runstate import Plan, Run, RunMetrics, RunState, Session, read_in_sources
 
 
 def _sources(case: str = "", legal: str = "") -> EvidenceSet:
@@ -58,7 +51,6 @@ def test_public_grants_and_procedural_dates_are_case_values_not_statutory_tariff
     sources = _sources(case="Contributi pubblici di 19.252.358,18 €. Memoria del 12/02/2024.")
     assert _statuses("I contributi pubblici ammontano a 19.252.358,18 €.", sources) == [ClaimStatus.TRACEABLE]
     assert _statuses("Ha depositato la memoria di costituzione il 12/02/2024.", sources) == [ClaimStatus.TRACEABLE]
-    # A matching date does not prove deposit; TRACEABLE explicitly is not semantic entailment.
     legal_only = _sources(legal="Contributi pubblici di 19.252.358,18 €. Norma del 12/02/2024.")
     assert _statuses("I contributi pubblici ammontano a 19.252.358,18 €.", legal_only) == [ClaimStatus.UNSUPPORTED]
     assert _statuses("Ha depositato la memoria il 12/02/2024.", legal_only) == [ClaimStatus.UNSUPPORTED]
@@ -206,14 +198,11 @@ def test_the_norms_check_reads_the_private_candidate_before_publication() -> Non
 
 
 def test_the_lawyers_own_words_quoted_beside_an_article_are_not_a_quote_of_it(library: Library) -> None:
-    # Seen in the drafts: the lawyer's line, quoted in a sentence that also cites an article, refused as a misquote
-    # of that article and the whole document written again (30 of 46 such refusals in one night of evals).
     said = Evidence.of(Origin.REQUEST, "redigi la memoria\nla nostra linea: intenzione ma non dolo")
     sources = EvidenceSet((said, Evidence.of(Origin.LEGAL_AUTHORITY, "art. 13 D.P.R. 115/2002: euro 98",
                                              verified=True)))
     text = "La tesi «intenzione ma non dolo» non trova corrispettivo nell'art. 13 D.P.R. 115/2002."
     assert ClaimStatus.UNSUPPORTED not in _statuses(text, sources, library=library)
-    # A quote the lawyer never wrote is still a quote of the article, and checked against it.
     assert _statuses("L'art. 13 D.P.R. 115/2002 stabilisce «euro 518».", sources, library=library) == [
         ClaimStatus.UNSUPPORTED]
 

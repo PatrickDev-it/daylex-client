@@ -31,23 +31,17 @@ from typing import Any, NamedTuple, Protocol
 
 log = logging.getLogger(__name__)
 
-INTERVAL_S = 60  # the timer's period (deploy/paperagent-watchdog.timer); a state older than three of them is stale
+INTERVAL_S = 60
 SCHEMA = 1
 HTTP_TIMEOUT_S = 10
-# What the lawyers' app asks the public address for with no key: 401 while Daylex is on (the API answers behind Caddy),
-# 503 while it is off (Caddy's own words, deploy/Caddyfile.in). The same test as `daylex status`.
 PUBLIC_PATH = "/v1/legal/schema"
 PUBLIC_ON, PUBLIC_OFF = 401, 503
 
 OK, FAIL, WAIT, OFF = "ok", "fail", "wait", "off"
 CHECKS = ("public", "api", "llm", "units", "disk", "memory")
-# Daylex is on or off as these two units are (daylex.sh on|off starts and stops them together).
 DAYLEX_UNITS = ("paperagent-llm", "paperagent-api")
-# Active exactly while Daylex is on: stopped with the API or with the model (PartOf, StopWhenUnneeded in deploy/*.service).
 WITH_DAYLEX_UNITS = ("paperagent-priority", "paperagent-ocr", "paperagent-voice")
-# Active on or off: the public address is what the app is told even when Daylex is down.
 ALWAYS_UNITS = ("caddy",)
-# Not kept up by this check (the grammar and the retrieval run on or off; the backup runs once a day): only `failed` counts.
 FAILURE_ONLY_UNITS = ("paperagent-grammar", "paperagent-retrieval", "paperagent-backup")
 MODE_ON, MODE_OFF, MODE_CHANGING = "on", "off", "changing"
 
@@ -60,10 +54,10 @@ class Answer(NamedTuple):
 class Host(Protocol):
     """What the checks ask of the machine: the one place that touches it, so the checks run against a fake."""
 
-    def unit_state(self, name: str) -> str: ...  # systemctl is-active: active, inactive, activating, failed, ...
-    def unit_age(self, name: str) -> float | None: ...  # seconds since it became active
-    def http(self, url: str) -> Answer | None: ...  # None: no answer at all
-    def disk(self, path: Path) -> tuple[int, float] | None: ...  # (device, percent free), None if the path is not there
+    def unit_state(self, name: str) -> str: ...
+    def unit_age(self, name: str) -> float | None: ...
+    def http(self, url: str) -> Answer | None: ...
+    def disk(self, path: Path) -> tuple[int, float] | None: ...
     def memory_available_percent(self) -> float: ...
     def now(self) -> datetime: ...
 
@@ -91,7 +85,7 @@ class SystemHost:
             entered = int(done.stdout.strip()) / 1e6
         except ValueError:
             return None
-        return time.monotonic() - entered if entered else None  # the same clock as systemd's: seconds since boot
+        return time.monotonic() - entered if entered else None
 
     def http(self, url: str) -> Answer | None:
         try:
@@ -99,7 +93,7 @@ class SystemHost:
                 return Answer(response.status, response.read(4096))
         except urllib.error.HTTPError as e:
             return Answer(e.code, e.read(4096))
-        except (OSError, ValueError, http.client.HTTPException):  # refused, timed out, name or certificate not valid
+        except (OSError, ValueError, http.client.HTTPException):
             return None
 
     def disk(self, path: Path) -> tuple[int, float] | None:
@@ -361,7 +355,7 @@ def main() -> int:
     except WatchdogError as e:
         log.error("%s", e)
         return 1
-    last = read_state(settings.state_path)  # a missing or damaged state is a first round, never a stop
+    last = read_state(settings.state_path)
     state = run_round(settings, SystemHost(), CHANNELS[settings.alert](),
                       last if last["status"] in ("ok", "alert", "stale") else None)
     try:

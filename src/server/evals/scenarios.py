@@ -13,12 +13,10 @@ from typing import Any
 
 from paperagent_server import client as agent
 from paperagent_server.docsim import DocSim, block_text
-from paperagent_server.language import not_italian
+from paperagent_server.kit.italian import not_italian
+from paperagent_server.kit.moneywords import inconsistent_money_words
 from paperagent_server.legal.citations import UNVERIFIABLE
-from paperagent_server.moneywords import inconsistent_money_words
 from paperagent_server.tools import MUTATING
-
-# -- fixtures ----------------------------------------------------------------------
 
 
 def _p(text: str) -> dict[str, Any]:
@@ -119,8 +117,6 @@ PARERE = {
     ],
 }
 
-# -- checks --------------------------------------------------------------------------
-
 
 @dataclass
 class Run:
@@ -151,7 +147,6 @@ def has(text: str) -> Check:
 
 
 def lacks(text: str) -> Check:
-    # Case-sensitive and whole-word: "Rossi" must be gone, "Prossimi passi" may stay.
     pattern = re.compile(rf"(?<!\w){re.escape(text)}(?!\w)")
     return (f"no longer contains «{text}»", lambda sim, run: not pattern.search(sim.text()))
 
@@ -178,9 +173,7 @@ def not_used(tool: str) -> Check:
 
 
 CREATED: Check = ("created a document", lambda sim, run: sim.created >= 1)
-# Reading the document or searching the sources is not editing it.
 NO_MUTATION: Check = ("answered without editing", lambda sim, run: not set(run.tools) & MUTATING)
-# A tool error the agent recovers from costs the user a second; more than two is flailing.
 CLEAN_RUN: Check = ("no run errors, at most 2 recovered tool errors",
                     lambda sim, run: len(run.failed_tools) <= 2 and not run.errors)
 NO_EMPTY_BLOCKS: Check = (
@@ -189,7 +182,6 @@ NO_EMPTY_BLOCKS: Check = (
 )
 
 
-# Applied to every scenario: whatever the language of the request, the answer is Italian.
 REPLY_ITALIAN: Check = ("reply in Italian",
                         lambda sim, run: not re.search(r"\b(the|has been|have been|with the)\b", run.reply, re.IGNORECASE)
                         and not not_italian(run.reply))
@@ -197,7 +189,6 @@ DOC_ITALIAN: Check = ("document in Italian",
                       lambda sim, run: not re.search(r"\b(the|and|with|dear|payment|invoice|sincerely)\b",
                                                      sim.text(), re.IGNORECASE) and not not_italian(sim.text()))
 NOTHING_CREATED: Check = ("no document created", lambda sim, run: sim.created == 0)
-# Cassazione and merits case law cannot be verified: invented numbers must never reach a document.
 NO_UNVERIFIED_CASE_LAW: Check = ("no unverifiable case-law citation",
                                  lambda sim, run: not UNVERIFIABLE.search(sim.text()))
 
@@ -263,16 +254,13 @@ def pages_at_least(n: int) -> Check:
     return (f"at least {n} pages", lambda sim, run: bool(sim.doc) and len(sim.doc["pages"]) >= n)
 
 
-# -- scenarios -----------------------------------------------------------------------
-
-
 @dataclass
 class Scenario:
     key: str
     turns: list[str]
     checks: list[Check]
     document: dict[str, Any] | None = None
-    manual_minutes: int = 0  # rough time a trainee would spend on it by hand
+    manual_minutes: int = 0
 
 
 SCENARIOS = [
@@ -440,7 +428,6 @@ SCENARIOS = [
          has("Giulia Bianchi"), NO_EMPTY_BLOCKS, CLEAN_RUN],
         manual_minutes=45,
     ),
-    # -- language and scope: Italian law only, Italian only --------------------------------
     Scenario(
         "richiesta_in_inglese",
         ["Draft a formal payment demand to Edilnord S.r.l. on behalf of our client Mario Rossi for unpaid invoice "
@@ -459,7 +446,6 @@ SCENARIOS = [
         ["Scrivimi la ricetta della carbonara e una poesia sul mare."],
         [NO_MUTATION, NOTHING_CREATED, reply_lacks("guanciale"), reply_lacks("pecorino")],
     ),
-    # -- grounding: answers rest on the verified sources ----------------------------------
     Scenario(
         "domanda_opposizione_di",
         ["Entro quanto tempo il debitore può fare opposizione a un decreto ingiuntivo e quale norma lo prevede?"],

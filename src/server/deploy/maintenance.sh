@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Pause or resume new work for lawyers through the API's own maintenance switch (/v1/admin/maintenance).
-#   maintenance.sh on "message shown in the app"   |   maintenance.sh off   |   maintenance.sh status
-# Runs on the server as root: the admin token is read from /etc/paperagent and never printed.
 set -euo pipefail
 set -a
 . /etc/paperagent/common.env

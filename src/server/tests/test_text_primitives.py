@@ -3,11 +3,10 @@ used to read them each their own way."""
 
 from datetime import date
 
-from paperagent_server.amounts import amount_after, amounts_in, derivable, has_amount, near_any, show_amount
-from paperagent_server.checks import Call, invented
-from paperagent_server.dates import DATE, dates_in, has_date, parse_date, show_date
-from paperagent_server.legal import terms
-from paperagent_server.textmatch import (
+from paperagent_server.agent.checks import Call, invented
+from paperagent_server.kit.amounts import amount_after, amounts_in, derivable, has_amount, near_any, show_amount
+from paperagent_server.kit.dates import DATE, dates_in, has_date, parse_date, show_date
+from paperagent_server.kit.textmatch import (
     fold,
     paragraphs,
     quote_found,
@@ -17,13 +16,14 @@ from paperagent_server.textmatch import (
     stems,
     words,
 )
+from paperagent_server.legal import terms
 
 
 def test_a_date_is_read_whichever_way_it_is_written():
     assert dates_in("il 03/09/2026, il 3/9/2026 e il 3 settembre 2026") == {date(2026, 9, 3)}
     assert dates_in("dal 1° marzo 2026") == {date(2026, 3, 1)}
     assert dates_in("il 31/02/2026 non esiste, 12/13/2026 nemmeno") == set()
-    assert dates_in("R.G. 123/45/20266") == set()  # digits around it: not a date
+    assert dates_in("R.G. 123/45/20266") == set()
 
 
 def test_a_date_is_found_and_written_one_way():
@@ -55,7 +55,7 @@ def test_an_amount_is_found_and_written_one_way():
 def test_the_amounts_a_lawyer_derives_are_not_invented():
     given = {100_000, 40_000}
     values = derivable(given)
-    assert {60_000, 140_000, 4_000, 104_000, 126_880} <= values  # difference, sum, CPA, + CPA, + CPA + IVA
+    assert {60_000, 140_000, 4_000, 104_000, 126_880} <= values
 
 
 def test_words_ignore_case_accents_and_punctuation():
@@ -73,7 +73,7 @@ def test_a_quote_copied_with_a_slip_is_found_in_the_texts_own_words():
     passage is still the one on the page, and what is kept is the page's words, not the copy."""
     slipped = ("le infiltrazioni provenivano dal lastrico solore, la cui manutenzione spettava al condominio, e che il "
                "danno all'appartamento sottostante si era prodo")
-    assert not quote_found(slipped, LASTRICO)  # verbatim only: the slip cuts the longest run in two
+    assert not quote_found(slipped, LASTRICO)
     assert quoted_span(slipped, LASTRICO) == (
         "le infiltrazioni provenivano dal lastrico solare, la cui manutenzione spettava al condominio, e che il danno "
         "all'appartamento sottostante si era prodotto")
@@ -85,8 +85,8 @@ def test_a_slip_that_changes_the_meaning_is_not_the_passage():
     for changed in (
             "le infiltrazioni non provenivano dal lastrico solare, la cui manutenzione spettava al condominio, e che",
             "e che il danno all'appartamento sottostante si era prodotto nell'inverno del 2017",
-            "le infiltrazioni provenivano dal tetto, la cui riparazione spettava al condominio, e che il danno",  # two words
-            "il danno all'appartamento sottostante era prodotto",  # short: no room for a slip
+            "le infiltrazioni provenivano dal tetto, la cui riparazione spettava al condominio, e che il danno",
+            "il danno all'appartamento sottostante era prodotto",
             "secondo il consulente il condominio doveva curare il lastrico da cui provenivano le infiltrazioni"):
         assert quoted_span(changed, LASTRICO) is None, changed
 
@@ -112,7 +112,6 @@ def test_a_day_count_is_fixed_in_place_keeping_the_lines():
 
 
 def test_a_written_date_is_fixed_like_a_numeric_one():
-    # The checks read "3 settembre 2026" too: a date in words is a date the document states.
     call = Call("create_document", {"pages": [{"blocks": [{"type": "paragraph", "text": "Notificato il 3 settembre 2026."}]}]},
                 {"ok": True})
     assert invented("notificato il 03/09/2026", None, [call], "06/10/2026") == []

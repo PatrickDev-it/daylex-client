@@ -16,7 +16,6 @@ if sys.platform != 'win32':
 @unittest.skipIf(sys.platform == 'win32', 'Server-only flock controller')
 class RecoverySafetyTests(unittest.TestCase):
     def test_maintenance_selection_excludes_only_experiment_dependencies(self):
-        # Same override selection as installed needrestart, without restarting anything.
         program = 'our %nrconf = (override_rc => {});\n' + recovery.PROTECTION_TEXT + '''
 for my $rc (@ARGV) {
     my $restart = 1;
