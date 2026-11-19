@@ -5,6 +5,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
+
+pytest.importorskip("fcntl", reason="deploy/qseries_download.py locks with fcntl: POSIX only, run on the host")
 from deploy import qseries_download as download
 from deploy import qseries_place as place
 

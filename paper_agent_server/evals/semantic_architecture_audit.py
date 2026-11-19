@@ -1,6 +1,7 @@
 """Reproducible boundary probes against current code; no production policy or customer data changes."""
 from __future__ import annotations
 
+import argparse
 import ast
 import asyncio
 import hashlib
@@ -21,14 +22,16 @@ from paperagent_server.runstate import Plan, Run, RunMetrics, RunState, Session
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def inventory() -> list[dict]:
+def inventory(app: Path | None = None) -> list[dict]:
+    """The server's Python, and the app's Dart when its folder is named: the app is another area."""
     rows = []
-    for folder in (ROOT / "paperagent_server", ROOT.parent / "paper_agent/lib"):
+    # Named from a fixed base, whatever the folders are called on this machine: paperagent_server/..., app/lib/...
+    for base, folder in [(ROOT, ROOT / "paperagent_server"), *([(app.parent, app / "lib")] if app else [])]:
         for path in sorted(folder.rglob("*")):
             if not path.is_file() or path.suffix not in {".py", ".dart"}:
                 continue
             content = path.read_text(encoding="utf-8-sig")
-            row = {"file": path.relative_to(ROOT.parent).as_posix(), "lines": len(content.splitlines()),
+            row = {"file": path.relative_to(base).as_posix(), "lines": len(content.splitlines()),
                    "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "review": "static-inventory"}
             if path.suffix == ".py":
                 tree = ast.parse(content)
@@ -124,7 +127,9 @@ async def probe() -> dict:
 
 
 def main() -> None:
-    files = inventory()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--app", type=Path, help="the client's Flutter app folder, to inventory its Dart too")
+    files = inventory(parser.parse_args().app)
     observations = asyncio.run(probe())
     output = ROOT / "evals/out/semantic-architecture-audit.json"
     output.write_text(json.dumps({"files": files, "observations": observations}, ensure_ascii=False, indent=2),

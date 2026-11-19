@@ -124,7 +124,7 @@ echo "== access keys"
 chmod 0644 "$ACCESS_KEYS"
 
 echo "== app updates"
-# Written only by "daylex publish" (scripts/release.py); kept across deploys, readable by Caddy.
+# Written only by "daylex publish" (scripts/release.py, retired by rfc/048); kept across deploys, readable by Caddy.
 install -d -m 0755 -o root -g root "$UPDATES_DIR"
 
 echo "== backups"

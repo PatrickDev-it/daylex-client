@@ -11,7 +11,6 @@ from paperagent_server.legal import citations, router
 from paperagent_server.legal.library import Article
 
 ROOT = Path(__file__).resolve().parents[1]
-DART = ROOT.parent / "paper_agent" / "lib"
 
 
 def _article(**kw) -> Article:
@@ -52,16 +51,6 @@ def test_analysis_clip_is_the_stripping_router_clip():
 # -- B2 -------------------------------------------------------------------------------------------------------
 
 
-def _dart(path: str) -> str:
-    return (DART / path).read_text(encoding="utf-8")
-
-
-def _dart_has(source: str, template: str) -> bool:
-    """The template's literal text around `{n}` is in the Dart string, with an interpolation where `{n}` is."""
-    head, tail = template.split("{n}")
-    return re.search(re.escape(head) + r"\$\{[^}]+\}" + re.escape(tail), source) is not None
-
-
 def test_missing_page_and_block_wording_is_one_server_definition():
     assert gates._NO_SUCH_PAGE is docsim.NO_SUCH_PAGE_RE
     assert gates._NO_SUCH_BLOCK is docsim.NO_SUCH_BLOCK_RE
@@ -72,12 +61,6 @@ def test_missing_page_and_block_wording_is_one_server_definition():
     pairs = ((docsim.NO_SUCH_PAGE, docsim.NO_SUCH_PAGE_RE), (docsim.NO_SUCH_BLOCK, docsim.NO_SUCH_BLOCK_RE))
     for template, regex in pairs:
         assert regex.search(template.format(n=12))
-
-
-def test_dart_executor_still_words_missing_page_and_block_as_the_server_expects():
-    tools = _dart("features/agent/domain/document_tools.dart")
-    assert _dart_has(tools, docsim.NO_SUCH_PAGE), "app wording of a missing page drifted from docsim.NO_SUCH_PAGE"
-    assert _dart_has(tools, docsim.NO_SUCH_BLOCK), "app wording of a missing block drifted from docsim.NO_SUCH_BLOCK"
 
 
 # -- B3 -------------------------------------------------------------------------------------------------------

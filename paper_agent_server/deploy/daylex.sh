@@ -5,7 +5,7 @@
 #   sudo daylex off [--force]  stops them and resumes the paused workers; refused under runs or evals
 #   sudo daylex status         also whether the public address (PUBLIC_HOST) answers
 #   sudo daylex key add NAME   a lawyer's access key, printed once; key list; key revoke NAME
-#   sudo daylex publish windows|macos DIR   an app release uploaded by scripts/release.py
+#   sudo daylex publish windows|macos DIR   an app release uploaded by scripts/release.py (retired, rfc/048)
 #   sudo daylex backup [create|verify [NAME]|latest [NAME]|stream NAME]   the host's data saved (deploy/backup.sh)
 # The services do not start at boot: only "on", and a deploy, start them.
 set -euo pipefail
@@ -89,7 +89,7 @@ case "${1:-}" in
     exec /opt/paperagent/api/venv/bin/python -m paperagent_server.access "$ACCESS_KEYS" "$@"
     ;;
   publish)
-    # A release scripts/release.py uploaded to DIR: the archive goes in first, then the manifest takes the
+    # A release scripts/release.py (retired, rfc/048) uploaded to DIR: the archive goes in first, then the manifest takes the
     # place of the old one in one rename, so the app never reads a manifest whose archive is missing. The
     # signature is checked by release.py and by the app; here, that the manifest names this archive, its
     # hash and a newer build. The previous archive stays for an app still downloading it.

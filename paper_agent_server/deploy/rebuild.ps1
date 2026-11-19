@@ -1,23 +1,27 @@
 <#
 Rebuilds the PaperAgent GPU host from this workstation, in one command:
 
-    powershell -ExecutionPolicy Bypass -File paper_agent_server\deploy\rebuild.ps1 [-HostName gpu] [-FreshLegal] [-Force]
+    powershell -ExecutionPolicy Bypass -File deploy\rebuild.ps1 [-HostName gpu] [-FreshLegal] [-Force] [-PackageOnly]
 
+(the path from the server's own folder; the script finds everything else from where it is).
 On a freshly installed Ubuntu 26.04 it installs the NVIDIA driver (rebooting once), CUDA, llama.cpp,
 the model, the legal library, the language bias and the services. On a running host it redoes only
 what deploy/ changed, then restarts the services and runs a smoke test. Idempotent: run it again at will.
+-PackageOnly builds the source archive the host would get, names it, and stops: nothing leaves this machine.
 
 The host needs an ssh alias (~/.ssh/config) and a user with sudo. Kept on this workstation, never only
 on the server:
-  ..\paperagent-backup\legal.sqlite   the legal library; restored when the host has none, refreshed after
-                                      every rebuild (-FreshLegal downloads and rebuilds it instead)
+  paperagent-backup\legal.sqlite      the legal library, at the repository's root (dpapi.ps1); restored when the
+                                      host has none, refreshed after every rebuild (-FreshLegal downloads and
+                                      rebuilds it instead)
   %LOCALAPPDATA%\PaperAgent\backup\state.tgz.dpapi  encrypted host data; recoverable by this Windows user
   ~\.paperagent\server.json           the app's token, pushed so the app keeps working
 #>
 param(
     [string]$HostName = "gpu",
     [switch]$FreshLegal,
-    [switch]$Force
+    [switch]$Force,
+    [switch]$PackageOnly
 )
 $ErrorActionPreference = "Stop"
 # Where the host's data is kept on this workstation and how it is protected (daylex.ps1 backup shares it).
@@ -25,7 +29,8 @@ $ErrorActionPreference = "Stop"
 
 $deploy = $PSScriptRoot
 $src = Split-Path -Parent $deploy
-$root = Split-Path -Parent $src
+# Where bootstrap.sh installs the source tree on the host, whatever this folder is called here.
+$hostTree = "paper_agent_server"
 $backup = $PaperAgentBackupFolder
 $savedLegal = Join-Path $backup "legal.sqlite"
 $legacyState = Join-Path $backup "state.tgz"
@@ -75,14 +80,19 @@ if (Test-Path $legacyState) {
 }
 Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $stage | Out-Null
+Write-Host "== package $src"
+# Archived under this folder's own name: bootstrap.sh finds the tree from where it lies and installs it as $hostTree.
+$name = Split-Path -Leaf $src
+& tar.exe -czf (Join-Path $stage "src.tgz") -C (Split-Path -Parent $src) `
+    --exclude "$name/.git" --exclude "$name/contract" --exclude "$name/tests" `
+    --exclude "$name/evals/out" --exclude "__pycache__" --exclude ".pytest_cache" `
+    --exclude ".mypy_cache" --exclude ".ruff_cache" --exclude ".context-worker" $name
+Assert-Ok "tar"
+if ($PackageOnly) {
+    Write-Host "packaged $(Join-Path $stage 'src.tgz'); nothing sent"
+    return
+}
 try {
-    Write-Host "== package $src"
-    & tar.exe -czf (Join-Path $stage "src.tgz") -C $root `
-        --exclude "paper_agent_server/contract" --exclude "paper_agent_server/tests" `
-        --exclude "paper_agent_server/evals/out" --exclude "__pycache__" --exclude ".pytest_cache" `
-        --exclude ".mypy_cache" --exclude ".ruff_cache" --exclude ".context-worker" paper_agent_server
-    Assert-Ok "tar"
-
     $serverJson = Join-Path $env:USERPROFILE ".paperagent\server.json"
     if (Test-Path $serverJson) {
         $appToken = (Get-Content -Raw $serverJson | ConvertFrom-Json).token
@@ -96,7 +106,7 @@ try {
     # Written through the redirect, by this user: root cannot reopen a file of another user in the sticky /tmp.
     $stateCmd = 'if sudo test -d /var/lib/private/paperagent; then sudo tar -czf - -C / ' +
         '--ignore-failed-read var/lib/private/paperagent var/log/private/paperagent ' +
-        "opt/paperagent/src/paper_agent_server/evals/out > $remote/state.tgz; " +
+        "opt/paperagent/src/$hostTree/evals/out > $remote/state.tgz; " +
         "else rm -f $remote/state.tgz; fi"
     & ssh $HostName "mkdir -p -m 700 $remote"
     Assert-Ok "private backup directory"
@@ -116,7 +126,7 @@ try {
     $vars = @()
     if ($FreshLegal) { $vars += "LEGAL_FRESH=1" }
     if ($Force) { $vars += "FORCE=1" }
-    $run = "cd $remote && tar -xzf src.tgz && sudo $($vars -join ' ') bash paper_agent_server/deploy/bootstrap.sh $remote"
+    $run = "cd $remote && tar -xzf src.tgz && sudo $($vars -join ' ') bash '$name/deploy/bootstrap.sh' $remote"
     for ($attempt = 1; ; $attempt++) {
         Write-Host "== upload to $HostName"
         Send-Tree

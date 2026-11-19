@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from paperagent_server import access, protocol
+from paperagent_server import access, operations_api, protocol
 from paperagent_server import app as api
 from paperagent_server.config import Settings, read_env_file
 from paperagent_server.operations import OperationsStore
@@ -46,6 +46,12 @@ def test_admin_separation_device_binding_revocation_and_no_cache(client):
     key_hash = access.digest(KEY)
     assert client.post(f"/v1/admin/users/{key_hash}", json={"action": "revoke"}, headers=headers(ADMIN)).status_code == 200
     assert client.get("/v1/tools", headers=headers()).status_code == 401
+
+
+# The console's pages are the admin-tools build, linked in as admin_dist by the rollout: present on the host only.
+@pytest.mark.skipif(not (operations_api.STATIC / "login.html").is_file(),
+                    reason="no admin_dist here: the admin console's build is linked in on the host")
+def test_admin_console_serves_its_login_page_unframeable(client):
     assert client.get("/admin").status_code == 200
     assert "frame-ancestors 'none'" in client.get("/admin").headers["content-security-policy"]
 

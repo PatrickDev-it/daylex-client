@@ -45,3 +45,8 @@ ignore = [
     # Word lists ("che per non del ...".split()) read better as text than as 300 quoted literals.
     "SIM905",
 ]
+
+[tool.ruff.lint.per-file-ignores]
+# A command-line eval: it reads its input before the requests and writes its report after them, with no other task
+# on the loop to block.
+"evals/continuity.py" = ["ASYNC230"]
