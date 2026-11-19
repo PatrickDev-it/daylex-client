@@ -1,13 +1,4 @@
 #!/usr/bin/env bash
-# Rebuilds the PaperAgent GPU host from a fresh Ubuntu image, or brings a running one back to exactly
-# what deploy/ describes. Idempotent: every step checks first and only redoes what is missing or changed.
-# deploy/rebuild.ps1 on the workstation uploads the source tree and runs it:
-#   sudo bash deploy/bootstrap.sh [UPLOAD_DIR]
-# UPLOAD_DIR may hold token.env (the app's token, kept across rebuilds) and legal.sqlite (the saved legal
-# library, used only when the host has none). LEGAL_FRESH=1 downloads and rebuilds the legal library.
-# FORCE=1 restarts the services even while runs or evals are in progress.
-# Exit 75: the NVIDIA driver was just installed and is not loaded yet; reboot and run it again. (Not 100:
-# that is what apt exits with on any error.)
 set -euo pipefail
 readonly REBOOT_EXIT=75
 
@@ -15,13 +6,9 @@ readonly REBOOT_EXIT=75
 readonly here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 readonly upload="${1:-}"
 set -a
-# shellcheck source=/dev/null
 . "${here}/host.env"
-# shellcheck source=/dev/null
 . "${here}/common.env"
-# shellcheck source=/dev/null
 . "${here}/llm.env"
-# shellcheck source=/dev/null
 . "${here}/voice.env"
 set +a
 readonly tree=/opt/paperagent/src/paper_agent_server
@@ -38,22 +25,19 @@ cleanup() {
 }
 trap cleanup EXIT
 
-tools_python() {  # throwaway build venv: the API's locked dependencies plus the build-only tools
+tools_python() {
   if [[ ! -x "${tools}/bin/python" ]]; then
     python3 -m venv "$tools"
     "${tools}/bin/pip" install --quiet --disable-pip-version-check --require-hashes --no-deps \
         -r "${tree}/deploy/requirements.lock"
-    # shellcheck disable=SC2086
     "${tools}/bin/pip" install --quiet --disable-pip-version-check $BUILD_TOOLS
   fi
   echo "${tools}/bin/python"
 }
 
 step "preflight"
-# shellcheck source=/dev/null
 os_version="$(. /etc/os-release && echo "$VERSION_ID")"
 [[ "$os_version" == "$UBUNTU_VERSION" ]] || { echo "expected Ubuntu ${UBUNTU_VERSION}, found ${os_version}" >&2; exit 1; }
-# The services restart below: never under someone's run or an eval.
 if pgrep -f "[e]vals\." >/dev/null \
     || curl -fs --max-time 2 "http://127.0.0.1:${API_PORT}/health" | grep -q '"activeRuns":[1-9]'; then
   [[ "${FORCE:-}" == 1 ]] || { echo "runs or evals in progress: retry later, or FORCE=1" >&2; exit 1; }
@@ -62,10 +46,10 @@ install -d -m 0755 "$staging"
 
 step "packages"
 export DEBIAN_FRONTEND=noninteractive
-gpu_installed() {  # the installed driver and CUDA packages, whatever their branch
+gpu_installed() {
   dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' 'nvidia-*' 'libnvidia-*' 'linux-modules-nvidia-*' \
       'linux-objects-nvidia-*' 'linux-signatures-nvidia-*' 'cuda-*' 'libcublas*' 2>/dev/null \
-      | awk '$1 ~ /^[ih]i$/ {print $2}'  # installed, held or not
+      | awk '$1 ~ /^[ih]i$/ {print $2}'
 }
 installed() { [[ "$(dpkg-query -W -f '${db:Status-Status}' "$1" 2>/dev/null)" == installed ]]; }
 if ! installed cuda-keyring; then
@@ -74,7 +58,6 @@ if ! installed cuda-keyring; then
 fi
 mapfile -t gpu_packages < <(gpu_installed)
 if (( ${#gpu_packages[@]} )); then apt-mark unhold "${gpu_packages[@]}" >/dev/null; fi
-# Another driver branch or CUDA release than host.env names is purged: two never mix.
 stale=()
 for p in "${gpu_packages[@]}"; do
   if [[ "$p" =~ -([0-9]{3})(-|$) && "${BASH_REMATCH[1]}" != "${DRIVER_BRANCH%%-*}" ]]; then
@@ -90,7 +73,6 @@ if (( ${#stale[@]} )); then
   changed=1
 fi
 missing=()
-# shellcheck disable=SC2086
 for p in $HOST_PACKAGES $CUDA_PACKAGES $DRIVER_PACKAGES; do
   installed "$p" || missing+=("$p")
 done
@@ -103,7 +85,6 @@ if (( changed )); then
   apt-get autoremove -y -q --purge
   apt-get clean
 fi
-# Driver and CUDA move only when host.env says so.
 mapfile -t gpu_packages < <(gpu_installed)
 if (( ${#gpu_packages[@]} )); then apt-mark hold "${gpu_packages[@]}" >/dev/null; fi
 driver="$(dpkg-query -W -f '${Version}' "${DRIVER_PACKAGES%% *}")"
@@ -117,19 +98,16 @@ step "source"
 src="$(dirname -- "$here")"
 if [[ "$src" != "$tree" ]]; then
   install -d -m 0755 "$tree"
-  # evals/out holds every past eval report and is never part of the upload.
   rsync -rlpt --delete --chown=root:root --exclude=evals/out --exclude=__pycache__ "${src}/" "${tree}/"
 fi
 
 step "state"
-# Case files, run log and eval reports: put back from the workstation's copy on a host that has none.
 if [[ -n "$upload" && -s "${upload}/state.tgz" && ! -d /var/lib/private/paperagent ]]; then
   install -d -m 0700 /var/lib/private /var/log/private
   tar -xzf "${upload}/state.tgz" -C /
 fi
 
 step "llama.cpp ${LLAMA_TAG}"
-# Rebuilt when the tag, the CUDA release or the GPU architecture changes.
 stamp="${LLAMA_COMMIT} cuda-${CUDA_VERSION} sm_${CUDA_ARCH}"
 if [[ ! -x "${llama_bin}/llama-server" || "$(cat "${llama_bin}/BUILD_STAMP" 2>/dev/null)" != "$stamp" ]]; then
   rm -rf "$llama_src"
@@ -144,7 +122,6 @@ if [[ ! -x "${llama_bin}/llama-server" || "$(cat "${llama_bin}/BUILD_STAMP" 2>/d
 fi
 find /opt/paperagent/src -mindepth 1 -maxdepth 1 -name 'llama.cpp-*' ! -name "llama.cpp-${LLAMA_TAG}" -exec rm -rf {} +
 
-# A model file at its path, downloaded only when the file there is not the one its hash names.
 model_file() {
   local path=$1 url=$2 sha=$3 part="${1}.part"
   install -d -m 0755 "$(dirname -- "$path")"
@@ -158,10 +135,7 @@ model_file() {
 
 step "model ${LLM_MODEL}"
 model_file "$LLM_MODEL_PATH" "$LLM_MODEL_URL" "$LLM_MODEL_SHA256"
-# The voice (rfc/039), served on the CPU by paperagent-voice.
 model_file "$VOICE_MODEL_PATH" "$VOICE_MODEL_URL" "$VOICE_MODEL_SHA256"
-# Keep separately served models (for example the small capability classifier) across rebuilds.
-# A partial download is removed only when its checksum fails above.
 
 step "legal library"
 install -d -m 0755 "$legal"
@@ -178,14 +152,11 @@ if [[ "${LEGAL_FRESH:-}" == 1 || ! -s "$db" ]]; then
 fi
 
 step "language bias"
-# The bias names token ids of one vocabulary: rebuilt whenever the model (its first 16 MiB, as
-# paperagent_server.language records them) or the legal corpus changes.
 head_sha="$(head -c 16777216 "$LLM_MODEL_PATH" | sha256sum | cut -d' ' -f1)"
 have="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["sha256_head"])' \
     "${legal}/lang_bias.json" 2>/dev/null || true)"
 if [[ "$have" != "$head_sha" || "$db" == "${staging}/legal.sqlite" ]]; then
   python="$(tools_python)"
-  # A CPU-only copy of the model, for /tokenize: the GPU keeps serving.
   CUDA_VISIBLE_DEVICES="" LD_LIBRARY_PATH="$llama_bin" "${llama_bin}/llama-server" --model "$LLM_MODEL_PATH" \
       --host 127.0.0.1 --port "$BIAS_PORT" --n-gpu-layers 0 --ctx-size 2048 --parallel 1 --threads 4 \
       --no-webui > "${staging}/bias-server.log" 2>&1 &

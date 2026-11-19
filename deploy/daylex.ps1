@@ -46,7 +46,6 @@ if ($Action -eq "backup") {
     New-Item -ItemType Directory -Force $DaylexBackupFolder | Out-Null
     $plain = Join-Path $DaylexBackupFolder "$name.part"
     try {
-        # The bytes exactly as ssh writes them: a PowerShell pipeline would take them for text.
         $start = New-Object Diagnostics.ProcessStartInfo "ssh", "$HostName `"sudo /opt/paperagent/bin/daylex backup stream $name`""
         $start.UseShellExecute = $false
         $start.RedirectStandardOutput = $true
@@ -69,7 +68,6 @@ $command = "sudo /opt/paperagent/bin/daylex $Action"
 if ($Action -eq "key") {
     if (-not $KeyAction) { throw "key: add NAME, list or revoke NAME" }
     $command += " $KeyAction"
-    # One argument on the host, whatever the name holds.
     if ($Name) { $command += " '" + $Name.Replace("'", "'\''") + "'" }
 }
 if ($Force) { $command += " --force" }

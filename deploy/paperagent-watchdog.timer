@@ -2,8 +2,6 @@
 Description=PaperAgent watchdog, every minute
 
 [Timer]
-# The first round two minutes after boot, then one minute after the last one began. Whether Daylex is on or off.
-# The period is watchdog.INTERVAL_S (a state older than three of them is "stale" in the admin console).
 OnBootSec=2min
 OnUnitActiveSec=60s
 AccuracySec=5s

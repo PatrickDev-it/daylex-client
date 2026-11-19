@@ -7,7 +7,6 @@ dependencies = [
     "fastapi>=0.115",
     "uvicorn>=0.32",
     "httpx>=0.28",
-    # Attachments: PDF text and page rendering for OCR (Apache-2.0/BSD; not PyMuPDF, which is AGPL).
     "pypdfium2>=4.30",
     "pillow>=11",
 ]
@@ -31,22 +30,15 @@ testpaths = ["tests"]
 pythonpath = ["."]
 
 [tool.ruff]
-# The verdict depends on the ruff version (0.16 enables far more rules by default than 0.15): pinned, so the same
-# code gets the same findings on every machine.
 required-version = ">=0.16,<0.17"
 line-length = 120
 target-version = "py312"
 
 [tool.ruff.lint]
 ignore = [
-    # The prompts are long Italian texts split over lines inside lists: implicit concatenation is the style here,
-    # and every case was checked for a missing comma when this was set.
     "ISC004",
-    # Word lists ("che per non del ...".split()) read better as text than as 300 quoted literals.
     "SIM905",
 ]
 
 [tool.ruff.lint.per-file-ignores]
-# A command-line eval: it reads its input before the requests and writes its report after them, with no other task
-# on the loop to block.
 "evals/continuity.py" = ["ASYNC230"]

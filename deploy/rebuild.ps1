@@ -23,12 +23,10 @@ param(
     [switch]$PackageOnly
 )
 $ErrorActionPreference = "Stop"
-# Where the host's data is kept on this workstation and how it is protected (daylex.ps1 backup shares it).
 . (Join-Path $PSScriptRoot "dpapi.ps1")
 
 $deploy = $PSScriptRoot
 $src = Split-Path -Parent $deploy
-# Where bootstrap.sh installs the source tree on the host, whatever this folder is called here.
 $hostTree = "paper_agent_server"
 $backup = $DaylexBackupFolder
 $savedLegal = Join-Path $backup "legal.sqlite"
@@ -41,7 +39,6 @@ function Assert-Ok([string]$what) {
 }
 
 function Send-Tree {
-    # /tmp is a tmpfs on the host: everything goes up again after a reboot.
     & ssh $HostName "mkdir -p -m 700 $remote"
     Assert-Ok "ssh $HostName"
     $files = @(Join-Path $stage "src.tgz")
@@ -64,7 +61,6 @@ New-Item -ItemType Directory -Force $backup | Out-Null
 Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $stage | Out-Null
 Write-Host "== package $src"
-# Archived under this folder's own name: bootstrap.sh finds the tree from where it lies and installs it as $hostTree.
 $name = Split-Path -Leaf $src
 & tar.exe -czf (Join-Path $stage "src.tgz") -C (Split-Path -Parent $src) `
     --exclude "$name/.git" --exclude "$name/contract" --exclude "$name/tests" `
@@ -79,14 +75,11 @@ try {
     $serverJson = Join-Path $env:USERPROFILE ".paperagent\server.json"
     if (Test-Path $serverJson) {
         $appToken = (Get-Content -Raw $serverJson | ConvertFrom-Json).token
-        # A lawyer's access key (dlx_..., entered in the app) is not the host's token: never pushed as it.
         if ($appToken -and -not $appToken.StartsWith("dlx_")) {
             [IO.File]::WriteAllText((Join-Path $stage "token.env"), "API_TOKEN=$appToken`n")
         }
     }
 
-    # The host's data before anything changes: case files, run log, eval reports.
-    # Written through the redirect, by this user: root cannot reopen a file of another user in the sticky /tmp.
     $stateCmd = 'if sudo test -d /var/lib/private/paperagent; then sudo tar -czf - -C / ' +
         '--ignore-failed-read var/lib/private/paperagent var/log/private/paperagent ' +
         "opt/paperagent/src/$hostTree/evals/out > $remote/state.tgz; " +
@@ -116,7 +109,6 @@ try {
         Write-Host "== bootstrap on $HostName"
         & ssh -t $HostName $run
         if ($LASTEXITCODE -eq 0) { break }
-        # 75: bootstrap.sh installed the NVIDIA driver and asks for a reboot.
         if ($LASTEXITCODE -ne 75 -or $attempt -ge 2) { throw "bootstrap failed (exit $LASTEXITCODE)" }
         Write-Host "== reboot $HostName (NVIDIA driver installed)"
         & ssh $HostName "sudo systemctl reboot"
@@ -139,7 +131,6 @@ try {
     Write-Host "PaperAgent rebuilt on $HostName"
 }
 finally {
-    # The upload holds the token: it never stays behind, here or there.
     & ssh $HostName "rm -rf $remote"
     Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
 }

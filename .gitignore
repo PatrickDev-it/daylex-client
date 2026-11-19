@@ -1,5 +1,4 @@
 __pycache__/
 .pytest_cache/
 .ruff_cache/
-# Eval reports: written by the runs, kept on the host and copied into reports by hand.
 evals/out/

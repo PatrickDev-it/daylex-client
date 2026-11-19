@@ -1,7 +1,6 @@
 [Unit]
 Description=PaperAgent model server (llama-server, Qwen3.8-27B)
 Wants=paperagent-tuning.service
-# The host is shared: the GPU is freed of every other process first (deploy/gpu-priority.sh).
 Requires=paperagent-priority.service
 After=network.target paperagent-tuning.service paperagent-priority.service
 
@@ -12,9 +11,6 @@ SupplementaryGroups=video render
 EnvironmentFile=/etc/paperagent/common.env
 EnvironmentFile=/etc/paperagent/llm.env
 Environment=LD_LIBRARY_PATH=/opt/paperagent/bin
-# Loopback only. Fixed per-slot context (--no-kv-unified) so every admitted request is
-# guaranteed its room; --load-mode none keeps no 11 GB mmap of the weights in host RAM;
-# no --cache-reuse, so the prompt cache only ever reuses exact prefixes.
 ExecStart=/opt/paperagent/bin/llama-server \
     --model ${LLM_MODEL_PATH} --alias ${LLM_MODEL} \
     --host 127.0.0.1 --port ${LLM_PORT} \

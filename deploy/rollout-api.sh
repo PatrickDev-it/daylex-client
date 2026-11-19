@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Replace only the API source package; retain the previous directory for a direct rollback.
 set -euo pipefail
 
 bundle=${1:?usage: rollout-api.sh /path/to/source.tar.gz}
@@ -10,13 +9,10 @@ stage="$root/paperagent_server.stage.$stamp"
 backup="$backup_root/paperagent_server.$stamp"
 
 test -s "$bundle"
-# API_PORT: the port written once in common.env.
 . /etc/paperagent/common.env
 test -d "$root/paperagent_server"
 mkdir -p "$backup_root" "$stage"
 tar -xzf "$bundle" -C "$stage" paperagent_server
-# Bundles containing files without directory entries inherit the caller's umask.
-# An unreadable package makes Python fall back to a stale installed distribution.
 chmod -R u=rwX,go=rX "$stage/paperagent_server"
 "$root/venv/bin/python" -m compileall -q "$stage/paperagent_server"
 expected_source=$("$root/venv/bin/python" - "$stage" <<'PY'
@@ -26,9 +22,6 @@ from paperagent_server.app import SOURCE_SHA
 print(SOURCE_SHA)
 PY
 )
-# admin_dist is the admin console release: its one writer is the receiver
-# (/usr/local/lib/daylex-admin-release), which points it into /opt/paperagent/admin-assets.
-# The API bundle never owns it, so the published link moves across unchanged.
 admin_link="$root/paperagent_server/admin_dist"
 if test -L "$admin_link"; then
     rm -rf "$stage/paperagent_server/admin_dist"
