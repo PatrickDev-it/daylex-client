@@ -72,3 +72,10 @@ Every pack carries four lines. Read them independently; none implies another:
 - `STRUCTURE` → compiler-resolved relationships. `absent` means unknown, not none.
 - `FRESHNESS` → index staleness.
 <!-- sinapsi:end -->
+
+## The code
+
+Areas under `src/` (rfc/048), each opened, built and tested from its own folder; its `AREA.md` says what it
+owns, what it depends on and its `check` commands. `src/server/` is the agent API; `src/client/` mirrors daylex-client
+main and changes there; `src/reports/` holds records, never run. `python check.py` runs every area's checks, the
+checks that cross areas and the tripwire for retired paths.

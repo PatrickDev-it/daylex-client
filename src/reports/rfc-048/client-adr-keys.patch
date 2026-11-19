@@ -1,0 +1,65 @@
+--- a/app/lib/features/storage/local_store.dart
++++ b/app/lib/features/storage/local_store.dart
+@@ -64,7 +64,7 @@
+   String text(AppLocalizations l) => l.storeNoticeRecovered(documents, chats, project);
+ }
+ 
+-/// The lawyer's work on this computer: projects, chats, documents (see docs/adr/ADR-0001-dati-locali.md).
++/// The lawyer's work on this computer: projects, chats, documents (see adr/019).
+ ///
+ /// One JSON file per entity under [root], each written atomically (temp file, then rename), so a crash
+ /// mid-write never leaves half a file:
+--- a/app/lib/features/workspace/first_run.dart
++++ b/app/lib/features/workspace/first_run.dart
+@@ -5,7 +5,7 @@
+ import 'workspace_model.dart';
+ 
+ /// What a first launch opens on, when nothing was ever saved: one empty project for the lawyer's work, no chats,
+-/// no documents (docs/adr/ADR-0002-primo-avvio.md). One project is always there: a new chat goes in one.
++/// no documents (adr/020). One project is always there: a new chat goes in one.
+ WorkspaceState firstRunWorkspace(String projectName) => WorkspaceState(
+   projects: [Project(id: newId(), name: projectName, color: kProjectPalette.first)],
+   documents: const {},
+--- a/app/lib/features/workspace/legacy_demo.dart
++++ b/app/lib/features/workspace/legacy_demo.dart
+@@ -1,6 +1,6 @@
+ import 'workspace_model.dart';
+ 
+-// The demo older versions wrote on a first launch, before the app started empty (docs/adr/ADR-0002-primo-avvio.md).
++// The demo older versions wrote on a first launch, before the app started empty (adr/020).
+ // Its ids were fixed, so it is recognised on the disks of the installs that saved it. Never reuse them. Each with
+ // the name it had: a project or chat renamed was worked on.
+ const legacyDemoProjects = {'project-acme': 'Acme Corp', 'project-internal': 'Internal'};
+--- a/app/test/demo_fixture.dart
++++ b/app/test/demo_fixture.dart
+@@ -11,7 +11,7 @@
+ import 'package:paper_agent/features/workspace/first_run.dart';
+ import 'package:paper_agent/features/workspace/workspace_state.dart';
+ 
+-// The demo the app opened on before it started empty (docs/adr/ADR-0002-primo-avvio.md): a test fixture now, with
++// The demo the app opened on before it started empty (adr/020): a test fixture now, with
+ // the ids the betas have on disk (lib/features/workspace/legacy_demo.dart recognises them).
+ 
+ const demoProjectId = 'project-acme';
+--- a/app/test/first_run_test.dart
++++ b/app/test/first_run_test.dart
+@@ -13,7 +13,7 @@
+ import 'demo_fixture.dart';
+ 
+ /// A first launch opens on the lawyer's work only, and the demo older versions saved goes away unless it was
+-/// worked on (docs/adr/ADR-0002-primo-avvio.md).
++/// worked on (adr/020).
+ void main() {
+   TestWidgetsFlutterBinding.ensureInitialized();
+ 
+--- a/app/test/local_store_test.dart
++++ b/app/test/local_store_test.dart
+@@ -14,7 +14,7 @@
+ 
+ import 'demo_fixture.dart';
+ 
+-/// What the lawyer did is still there when the app opens again (docs/adr/ADR-0001-dati-locali.md).
++/// What the lawyer did is still there when the app opens again (adr/019).
+ void main() {
+   TestWidgetsFlutterBinding.ensureInitialized();
+ 
