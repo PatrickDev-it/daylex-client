@@ -95,23 +95,25 @@ def _fields_text(fields: Mapping[str, dict[str, Any]]) -> str:
     return "; ".join(f"{', '.join(names)}: {text}" for names, text in groups)
 
 
-# A style and the margins are objects whose fields a lawyer names in any order: "centrato e in grassetto", "destro 2 e
-# sinistro 3". llama-server holds a tool call to its schema with a grammar that writes declared properties only in
-# their declared order, so a field asked after a later one could not be written: the model closed the object without
-# it, or filled it with fields nobody asked for (rfc/055's evals). These objects declare no properties: their fields
-# are named in the description, and the app refuses, by name, one it does not read.
+# A style and the page are objects whose fields a lawyer names in any order: "centrato e in grassetto", "destro 2 e
+# sinistro 3", "piè di pagina a 1 cm e pagina orizzontale". llama-server holds a tool call to its schema with a grammar
+# that writes declared properties only in their declared order, so a field asked after a later one could not be
+# written: the model closed the object without it, or filled it with fields nobody asked for (rfc/055's evals). These
+# objects declare no properties: their fields are named in the description, and the app refuses, by name, one it
+# does not read.
 _STYLE = {"type": "object", "description": "campi: " + _fields_text(STYLE_FIELDS)}
 _SAME_STYLE = {"type": "object", "description": "uno stile, con i campi di format_block"}
 MARGIN_SIDES = ("top", "right", "bottom", "left")
 _MARGIN = {"type": "number", "minimum": 0, "maximum": 10}
 PAGE_FIELDS: dict[str, dict[str, Any]] = {
     "orientation": {"type": "string", "enum": ["portrait", "landscape"]},
-    "margins": {"type": "object", "additionalProperties": _MARGIN,
-                "description": f"cm, per lato: {', '.join(MARGIN_SIDES)}; laterali = left e right, verticali = top e "
-                               "bottom"},
+    "margins": {"type": "object",
+                "description": f"{{lato: {_MARGIN['minimum']}-{_MARGIN['maximum']} cm}} per {', '.join(MARGIN_SIDES)} "
+                               "(laterali = left e right, verticali = top e bottom)"},
     "header": {"type": "number", "minimum": 0, "maximum": 5, "description": "distanza dell'intestazione dal bordo, cm"},
     "footer": {"type": "number", "minimum": 0, "maximum": 5, "description": "distanza del piè di pagina dal bordo, cm"},
 }
+_PAGE_SETUP = {"type": "object", "description": "campi: " + _fields_text(PAGE_FIELDS)}
 # The page's fields one by one, a margin as margins.<side>, as docsim and the app's PageSetup read them; the app's test
 # holds its own to these, from the Dart that scripts/gen_dart.py writes.
 PAGE_SPECS: dict[str, dict[str, Any]] = {
@@ -294,7 +296,7 @@ TOOLS: tuple[Tool, ...] = (
             {
                 "base": {"type": "string", "enum": list(STYLE_BASES)},
                 "accent": {"type": "string", "description": "#RRGGBB"},
-                "page": {"type": "object", "properties": PAGE_FIELDS},
+                "page": _PAGE_SETUP,
                 "styles": {"type": "object", "description": "ruolo → stile, con i campi di format_block"},
                 "saveAsDefault": {"type": "boolean"},
             }

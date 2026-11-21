@@ -109,19 +109,23 @@ def _schema(tool: str, *path: str) -> dict:
     return node
 
 
-def test_a_style_and_the_margins_take_their_fields_in_the_order_the_lawyer_names_them() -> None:
+def test_a_style_and_the_page_take_their_fields_in_the_order_the_lawyer_names_them() -> None:
     # llama-server's grammar writes declared properties only in their declared order: with the fields declared, the
     # model asked for "centrato e in grassetto" wrote align and could no longer write bold.
-    style, margins = _schema("format_block", "style"), _schema("set_style", "page", "margins")
-    assert "properties" not in style and "properties" not in margins
-    assert all(f"{name}:" in style["description"] or f"{name}," in style["description"] for name in tools.STYLE_FIELDS)
-    assert all("|".join(spec["enum"]) in style["description"] for spec in tools.STYLE_FIELDS.values() if "enum" in spec)
-    assert margins["additionalProperties"] == tools.PAGE_SPECS["margins.left"]
-    assert all(side in margins["description"] for side in tools.MARGIN_SIDES)
+    for (tool, key), fields in ((("format_block", "style"), tools.STYLE_FIELDS),
+                                (("set_style", "page"), tools.PAGE_FIELDS)):
+        described = _schema(tool, key)
+        assert "properties" not in described, (tool, key)
+        text = described["description"]
+        assert all(f"{name}:" in text or f"{name}," in text for name in fields), (tool, key)
+        assert all("|".join(spec["enum"]) in text for spec in fields.values() if "enum" in spec), (tool, key)
+    assert all(side in _schema("set_style", "page")["description"] for side in tools.MARGIN_SIDES)
     sim = DocSim(DOC)
     for name, arguments in (("format_block", {"page": 1, "block": 2, "style": {"align": "right", "italic": True}}),
-                            ("set_style", {"page": {"margins": {"right": 2, "left": 3}}})):
+                            ("set_style", {"page": {"footer": 1, "margins": {"right": 2, "left": 3},
+                                                    "orientation": "landscape"}})):
         assert sim.execute(name, arguments)["ok"], (name, arguments)
-    assert sim.doc["theme"]["page"] == {"margins": {"right": 2.0, "left": 3.0}}
+    assert sim.doc["theme"]["page"] == {"orientation": "landscape", "margins": {"right": 2.0, "left": 3.0},
+                                        "footer": 1.0}
     refused = sim.execute("set_style", {"page": {"margins": {"laterali": 3}}})
     assert not refused["ok"] and "top, right, bottom, left" in refused["summary"]
