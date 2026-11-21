@@ -2,38 +2,49 @@
 ```
 # ranked map, not a listing: the largest, most-connected and most-recently-touched code,
 # the 3 newest docs, and anything new. Dates are last-modified.
-.github/ … 1 file, none ranked
-diagnostics/ … 4 files, none ranked
-docs/ … 3 files, none ranked
-download_site/
-  OPERATIONS.txt                              2026-11-07
-  … 12 more, none ranked
-paper_agent_server/
-  contract/tool_cases.json                    2026-11-12
-  deploy/
-    LEGAL-SOURCES.md                          2026-11-18
-    api.env                                   2026-11-18
-    retrieval-requirements.txt                2026-11-12
-  evals/
-    cases.py                                  2026-11-12
-    table_fill_e2e.py                         2026-11-18
-  paperagent_server/
-    admission.py                              2026-11-18
-    analysis.py                               2026-11-18
-    app.py                                    2026-11-18
-    checks.py                                 2026-11-18
-    fascicolo.py                              2026-11-18
-    playbooks.py                              2026-11-12
-    provenance.py                             2026-11-18
-    runs.py                                   2026-11-18
-    runstate.py                               2026-11-18
-  scripts/ … 8 files, none ranked
-  tests/ … 74 files, none ranked
-  … 1 more, none ranked
 practices/ … 6 files, none ranked
-.gitignore                                    2026-11-19
-sinapsi.json                                  2026-11-19
-# 18 of 307 files are on this map — the rest are unranked, not hidden.
+src/client/
+  .github/workflows/
+    release.yml                               2026-11-21  edited this session
+  app/
+    assets/
+      fonts/
+        Inter-Bold.ttf                        2026-11-19
+        Inter-Medium.ttf                      2026-11-19
+        Inter-Regular.ttf                     2026-11-19
+        Inter-SemiBold.ttf                    2026-11-19
+      icc/
+        LICENSE.txt                           2026-11-21  edited this session
+        sRGB2014.icc                          2026-11-21  edited this session
+    lib/
+      core/platform/
+        http_transport_web.dart               2026-11-21  edited this session
+        retired_whatsapp.dart                 2026-11-21  edited this session
+      features/
+        agent/
+          domain/
+            document_tools.dart               2026-11-21  edited this session
+          agent_controller.dart               2026-11-21  edited this session
+        document/model/
+          document.dart                       2026-11-19
+      l10n/
+        app_localizations.dart                2026-11-21  edited this session
+        app_localizations_en.dart             2026-11-21  edited this session
+        app_localizations_it.dart             2026-11-21  edited this session
+    build_macos.sh                            2026-11-21  edited this session
+  deploy/ … 2 files, none ranked
+  scripts/ … 32 files, none ranked
+  site/fonts/
+    Archivo.ttf                               2026-11-19
+    Inter-SemiBold.ttf                        2026-11-19
+  tests/ … 4 files, none ranked
+  web-tools/ … 5 files, none ranked
+  PRODUCT.md                                  2026-11-21  edited this session
+  README.md                                   2026-11-21  edited this session
+  … 7 more, none ranked
+.gitignore                                    2026-11-21  edited this session
+… 4 more, none ranked
+# 21 of 727 files are on this map — the rest are unranked, not hidden.
 ```
 <!-- sinapsi:end -->
 
@@ -52,24 +63,24 @@ sinapsi.json                                  2026-11-19
 
 ## Where things stand
 
-Production API 5b992f8b693b (perf-r 7587fc4) is live and out of maintenance since 18-11 09:24 UTC: R + rfc/046 switches B1 C1 C2 C3 D2 + rfc/047 table fill; B2 off.
-LLM unchanged: Qwen3.8-27B UD-IQ3_XXS on llama.cpp 7fe450e. The OK'd Qwen4-27B swap waits for official weights plus an unsloth/bartowski GGUF that passes the eval.
-Root master 768e429 = production byte for byte; eval instance 8797 serves the same package.
-Sinapsi's graph now indexes only live code (rfc/038 step 2, 19-11): 4247 nodes, no shadow copies, server structure unchanged.
-Next: watch preview runs with s1811_watch.py (counts only), measure B1 alone if work-turn first text or conv duration grows, re-measure 7bd5b8d with a step_limit cure.
-App b2001 live; client CI on the Ubuntu server; push and app release need the user's OK.
+Production API 35e14f3604b3 (rfc/051 formats) has been live since 21-11 03:13 UTC, and app v0.1.0-b2501 since 03:48 UTC on Windows, macOS and Linux. The server reads every common legal format, including legacy Office via LibreOffice on the host, takes chunked uploads to 2 GiB and 50,000 pages, and has only global caps. The app writes PDF/A-1b plus docx/odt/rtf/txt/md/html/xlsx/ods/csv through export_file. WhatsApp is gone from both.
+Evals on the exact released code: 48/52 and 398/420. On the shared scenarios, 44/48 against the production baseline's 43/48.
+Root master carries both areas: src/server = fafc97d, src/client = client main a0e66f8. check.py passes: 1262 server tests, gen_dart current, tripwire 0.
+Production is IN MAINTENANCE until Monday 23-11 09:30 Europe/Rome; a self-disabling systemd timer lifts it.
+Awaiting the user's OK: rfc/050 F1 and the admin key fix. Follow-ups: R0b reader isolation, signature verification and PAdES, and the gen_dart header in the next client release.
+Development phase with dummy data.
 
 ## Recent sessions
 
-- 2026-11-19T01:20 — sinapsi.json ignore: graph keeps only live code (8105 -> 4247 nodes, server nodes and SCIP edges identical, ambiguous server symbols 156 -> 8); rfc/038 step 2 done
-- 2026-11-18T09:38 — Qwen4-27B swap requested: its weights are not released (Qwen org newest LLM = Qwen3.8; third-party "Qwen4-27B" GGUF repos empty or mislabeled), nothing installed, production unchanged
-- 2026-11-18T09:25 — 18-11: rfc/046 switches (05:16) and rfc/047 table fill 5b992f8b693b (09:06) released after six morning measurements; master 768e429 = production; maintenance lifted 09:24 UTC
-- 2026-11-18T01:57 — Maintenance moved to 09:30 UTC; rfc/047 morning measurement chain, release script (dry-run passed) and analysis staged on the host, under the user's full-autonomy release mandate
-- 2026-11-18T01:25 — rfc/047 table fill implemented on branch table-fill-20261118 (8d6095b, TABLE_FILL off) with its night measurement script; nothing released
-- 2026-11-18T00:27 — Master aligned with production: subtree merge 1a3ce5b, paper_agent_server = perf-r byte for byte (SOURCE_SHA ffe5b9e74632), fast-forward, nothing else moved
-- 2026-11-18T00:16 — Night 18-11 (part 2): morning switch-release script dry-run tested, real-run monitor, maintenance message date fixed, R narrowed on a branch (not released), rfc/047 table fill proposed
-- 2026-11-17T23:10 — Night 17-11 (part 1): R + rfc/046 safe package live (ffe5b9e74632), watchdog E2 live, maintenance to 09:00 UTC, switch chain running; app b2001 released (install-at-opening, what's-new)
-- 2026-11-16T06:09 — rfc/046 safe package LIVE 05:59 UTC: ab4adf63d1ce (perf f3c38e7, switches off, retrieval keys required), all checks passed; E3 backup installed by hand, E2 not
-- 2026-11-16T05:47 — rfc/045 R (code rule for a bare "procedi" on a discussed line) measured 5 reps alternated against D: implicit 46/50 vs 44/50, A_i2 5/5 vs 3/5 under load and 4/5 each when idle; below the 47/50 bar, not released
+- 2026-11-21T03:52 — Released with the user's OK: server 35e14f3604b3 (rfc/051) with LibreOffice on the host, app v0.1.0-b2501 on Windows/macOS/Linux, root src/client = client main a0e66f8; production still in maintenance until Mon 23-11 09:30
+- 2026-11-21T02:30 — rfc/051 implemented locally (read everything, chunked uploads to 2 GiB/50,000 pages, app writes 9 formats + PDF/A-1b) and measured with evals: 50/52 vs baseline 43/52; production in maintenance until 23-11 09:30; NOT committed
+- 2026-11-20T22:41 — rfc/051 W1: every PDF the client renders, preview included, is PDF/A-1b; veraPDF 1b passes 129/129 rules on 8 samples; local, NOT committed
+- 2026-11-20T22:03 — rfc/051 proposed (formats: read everything, write md/txt/docx/xlsx/pdf-a/odf, each through its official validator); R0a DOCX hardening and the upload cap done locally with no per-user limit, NOT committed
+- 2026-11-20T21:46 — WhatsApp removed from server and client; the export card now touches only PDFs the app wrote itself (audit points 1-2), tested locally, NOT committed
+- 2026-11-20T21:23 — Security audit 20-11 (read-only): WhatsApp send without approval and a server-controlled export path in the client; a 400-byte DOCX and 200 MB uploads exhaust the server; nothing changed
+- 2026-11-20T21:02 — rfc/050 channel clarified: dev phase with dummy data; invited preview sessions via the Ultra API credit, owner's dev runs via setup-token; Agent SDK lockdown and no-persistence settings researched; concealment from Anthropic declined
+- 2026-11-20T20:55 — Research: running preview sessions through the Claude Ultra subscription login is outside Anthropic's terms; the allowed route is Ultra's $200/month API credit plus the Agent SDK with an API key (rfc/050 addendum)
+- 2026-11-20T20:49 — rfc/050 proposed: Claude as the brain, a local 9B as the only reader of documents, one outbound boundary, 20 preview participants on the same GPU; nothing built
+- 2026-11-20T14:39 — Admin "Nuova chiave": the replaced key vanished unseen (delivered before the panel closed); fixed and tested locally, NOT published
 
-<!-- Older entries: archive/session-0021.md (the latest archive). -->
+<!-- Older entries: archive/session-0023.md (the latest archive). -->

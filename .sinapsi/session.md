@@ -2,87 +2,78 @@
 
 **Sinapsi writes this file — you do not.** One entry per patch, appended by the `end_task` tool. Past its line or token budget the whole log moves to `archive/` and a fresh one starts holding the most recent entries; each new patch then evicts one of them, so the window slides instead of cutting. Editing this file by hand breaks that slide.
 
-<!-- Archived (191 lines, ~4268 tokens) to archive/session-0021.md — earlier logs live beside it (archive/session-0001.md is the oldest); archive/session-0021.md is the LATEST and the only one usually worth opening. -->
+<!-- Archived (198 lines, ~4581 tokens) to archive/session-0023.md — earlier logs live beside it (archive/session-0001.md is the oldest); archive/session-0023.md is the LATEST and the only one usually worth opening. -->
 
-<!-- sinapsi:carried 1 from archive/session-0021.md — inherited entries, oldest first: one leaves on every new patch until none is left. Sinapsi maintains this line. -->
+<!-- sinapsi:entry 2026-11-20T22:41 -->
+## 2026-11-20T22:41 — rfc/051 W1: every PDF the client renders, preview included, is PDF/A-1b; veraPDF 1b passes 129/129 rules on 8 samples; local, NOT committed
 
-<!-- sinapsi:entry 2026-11-18T09:25 -->
-## 2026-11-18T09:25 — 18-11: rfc/046 switches (05:16) and rfc/047 table fill 5b992f8b693b (09:06) released after six morning measurements; master 768e429 = production; maintenance lifted 09:24 UTC
+Goal: make every PDF the Daylex app exports PDF/A-1b (PCT, PAT and PTT accept it), verified by veraPDF flavour 1b, with the preview and the export staying one PDF.
+Where: client worktree <scratchpad>\client, branch security-client-20261120; touched only render/, assets/icc, the pubspec asset entry and tests.
+Changed:
+- render/pdfa.dart (new): newPdfaDocument is the one place a pw.Document is made; header 1.4 with a plain xref (no object or xref streams), catalog /Version removed, Info and XMP written from one set of values (part 1, level B), GTS_PDFA1 output intent with sRGB2014.icc, OpaqueImage flattens alpha on white and re-encodes CMYK JPEG as RGB.
+- render/pdf_renderer.dart: PdfFontSet.colorProfile (loaded from assets/icc), render() uses newPdfaDocument, images go through OpaqueImage.
+- assets/icc/sRGB2014.icc (ICC registry, unchanged, SHA-256 384b832d...) and LICENSE.txt ("without restriction"); pubspec asset line.
+- test/pdfa_test.dart (19 tests, one writes the samples when PDFA_SAMPLES_DIR is set), test/pdfa_samples.dart, 4 small image fixtures.
+Public pdf API only: analyze.py makes implementation_imports fatal, so unexported types are reached by subclassing PdfInfo and PdfMetadata and by dynamic access; a package upgrade that breaks them fails the tests loudly (StateError on an unknown date format).
+Verified:
+- veraPDF 1.30.4 --flavour 1b: 8 samples COMPLIANT, 129 passed, 0 failed (every-block, accents-symbols, long-20-pages, untitled, portrait-and-landscape, three large-image files). The pre-change output failed 11 rules.
+- pdfa_test.dart: 19 pass; run against the pre-change renderer 14 fail (the font test passes there too: the package already embeds fonts).
+- Existing PDF tests pass (renderer, failure, page_fit, agent_page_fit, italian_pdf_review, web_compatibility).
+- analyze.py: no issues. test.sh: 405 passed, 4 skipped, 1 failed: add_files_test (maxAttachmentBytes), attachment_files.dart edited by someone else, not PDF code.
+- Text extraction identical to the pre-change PDFs on all 4 samples (PyMuPDF).
+Cost, 20 pages of text, interleaved, three runs: median 35.8/47.0/38.7 ms before, 29.0/37.6/33.2 ms after; file 58,639 to 64,137 bytes. With small images +4.5 to +6 ms. 20 pages of 1600x1000 PNG: 3021 to 2850 ms (the package's PNG decode dominates, already so), 1.36 to 0.84 MB. JPEG 20 pages: 39 to 37 ms.
+Open: not committed; the renderer only makes portrait A4 (landscape is covered through newPdfaDocument); emoji and CJK have no glyph in Inter, as before; a CMYK JPEG comes out 1 px smaller and re-encoded.
 
-Goal: the user's full-autonomy mandate of 18-11. Release the best measured version before maintenance ends (09:30 UTC, a small delay allowed), aiming at a net gain for the agent and the API.
+<!-- sinapsi:entry 2026-11-21T02:30 -->
+## 2026-11-21T02:30 — rfc/051 implemented locally (read everything, chunked uploads to 2 GiB/50,000 pages, app writes 9 formats + PDF/A-1b) and measured with evals: 50/52 vs baseline 43/52; production in maintenance until 23-11 09:30; NOT committed
 
-Switches (rfc/046):
-- 05:16 UTC: /tmp/s1811_switches.sh turned B1 C1 C2 C3 D2 on, on ffe5b9e74632. B2 stays off.
-- All checks passed. Numbers are in rfc/046.
+Goal: carry out the rfc/051 decisions the user accepted on 20-11 (writing in the app, PDF/A-1b, validators, R2 dependencies, global caps only, files beyond 10,000 pages, the court rules), then measure with evals before any release. On 21-11 the user also asked for maintenance until Monday 09:30.
+What changed, all local and uncommitted in the session scratchpad worktrees:
+- Server (security-server-20261120): 36 files modified and 4 new (casefile/guard, formats, mail, markup).
+  - R0 sniffing and ZIP/XML guards; R1 and R2 readers; chunked uploads.
+  - kit/limits: 2 GiB per file, 64 MiB inline, 8 MiB per chunk; MAX_PAGES 50,000; BodyBudget; per-page source route.
+  - export_file(format) with tools.EXPORT_FORMATS and the format gate.
+- Client (security-client-20261120): features/document/export with docx/odt/rtf/txt/md/html/xlsx/ods/csv writers, PDF/A-1b, chunked upload, attachable types generated.
+- Fixes found by the evals:
+  - document_review protects legal Latin and abbreviations only inside the whole expression. «pro tempore» and «sig.ra» blocked every export, in production too since 04-11.
+  - New gates.Kind.EXPORTED, an IDLE refusal: the same export is refused while nothing has modified the document.
+  - capability._MISSING_OPERATIONS covers whatsapp/sms/telegram, so a WhatsApp request stops at intake.
+- Each fix has a test that fails without it (test_document_review, test_export_file, test_tool_contract).
+Verified:
+- server pytest: 1262 passed, 22 skipped; ruff clean; eol.py ok;
+- client: 520 passed, 5 skipped (last full run, earlier on 21-11).
+Evals on staging, candidate 8bb19a03eb91 (8798) against production code ed3ca33f5bbd (8797):
+- 50/52 perfect and 414/420 checks, against 43/52 and 387/420;
+- shared scenarios only: 46/48 and 388/394, against 43/48 and 373/394;
+- the new export scenarios: 8/8; intent_stress runtime and holdout: 0 wrong admissions or stops on both sides.
+- parere_caparra probe, 6 runs per side: baseline 1/6 stuck, candidate 0/6. Overall 1/8 against 2/10: pre-existing noise, not a regression.
+Maintenance:
+- PUT /v1/admin/maintenance on production;
+- daylex-maintenance-end.timer (OnCalendar 2026-11-23 09:30 Europe/Rome) turns it off and then disables itself.
+rfc/051 updated: the exported gate, legal Latin, the eval measurement. The Proposal section was compressed to stay under its target.
+Cleanup:
+- the candidate unit paperagent-eval-formats is stopped and /tmp/daylex-formats-eval/token.env deleted;
+- the rest of /tmp/daylex-formats-eval stays (eval reports).
+Open: commit and push, server release (with LibreOffice on the host) and app release, all awaiting the user's OK.
 
-Table fill (rfc/047), measured on eval 8797:
-- Six rounds, each 6 made-up variants × 3: t18, t18b, t18d, t18e, t18f, t18g.
-- Every silent wrong fill a round found was closed in series.expand by the next commit, each with a test that fails without it:
-  - f0a8531: repeated «____» blanks;
-  - 041bcfe: a sentence of blanks in one field; a title blank left unfilled; lascia_vuoti;
-  - 4b41ddd: swapped columns; the words around a placeholder dropped;
-  - 7f39337: a sentence of [..] placeholders; a «[nome]» title left unfilled;
-  - 7bd5b8d: a data row equal to its placeholder treated as a heading.
-- Choice: t18f (5b992f8b693b, 7f39337) is the only round with 0 silent wrong fills and every run under 60 s (max 40 s). Its named-field variants pass at least 2/3. Its failures are model deviations that the reply states.
-- t18g (7bd5b8d) measured worse: 2 step_limit, 84 s, and one 144 s fill by hand. Not released.
+<!-- sinapsi:entry 2026-11-21T03:52 -->
+## 2026-11-21T03:52 — Released with the user's OK: server 35e14f3604b3 (rfc/051) with LibreOffice on the host, app v0.1.0-b2501 on Windows/macOS/Linux, root src/client = client main a0e66f8; production still in maintenance until Mon 23-11 09:30
 
-Release and checks:
-- Release 09:06 UTC with t1811_release.sh: api.env backup, rollout-api.sh, health, /admin 200, smoke_terms, in-process test run 34 s, goals.
-- The maintenance-message rewrite got a 422 (the operations_api cap is 500 characters). Rewritten by hand at 467.
-- Repo: perf-r 7587fc4 sets TABLE_FILL=on in deploy/api.env; its keys and values equal the host's. Master 768e429 is a plumbing subtree merge, and hashing the code gives 5b992f8b693b.
-- Suite at 7f39337: 998 passed, plus only the 7 known failures. The eval instance was switched to 5b992f8b693b.
-- At 09:24 UTC the user asked to lift maintenance early. Lifted, the 1811b timer stopped, public /v1/client/status returns 200.
-- s1811_watch.py at 09:24: 0 real runs yet.
-
-Docs and memories:
-- rfc/047 rewritten as RELEASED, with the measurement table.
-- Memories updated: rfc047, rfc046, root repo, pgrep self-match via the ssh command line.
-
-Open:
-- Watch the real runs (counts only).
-- Re-measure 7bd5b8d together with a step_limit cure.
-- Measure B2 with a single API instance.
-
-<!-- sinapsi:entry 2026-11-18T09:38 -->
-## 2026-11-18T09:38 — Qwen4-27B swap requested: its weights are not released (Qwen org newest LLM = Qwen3.8; third-party "Qwen4-27B" GGUF repos empty or mislabeled), nothing installed, production unchanged
-
-Goal: the user asked to look online for a quantized Qwen 4 27B, equivalent to the current one, and to swap it in directly while activeRuns is 0.
-
-Checked, via web search and the Hugging Face API at 09:30 UTC:
-- The Qwen org has no Qwen4 repo. Its newest LLMs are Qwen3.8-27B (2026-08-05, plus FP8), Qwen3.8-Flash-Next and Qwen3.8-2.4T-A95B.
-- unsloth and bartowski, the source of the current quant, have no Qwen4.
-- The web sources agree: Qwen4-Max went out on 2026-11-16 through the API only, with no weights. Smaller open models were promised without naming the 27B or giving a date.
-- Every third-party "Qwen4-27B" repo checked holds a README only (Chungulus, thefutureofai, pirahansiah, devvexus, IndrasMirror, BurntSynapse, Mirai2k). The exception is Mirai2k/Qwen4-27B-abliterated-GGUF, which holds a 9B "Abliterated" file of architecture qwen35.
-
-Decision: nothing installed, since there is no genuine model to swap in. paperagent-llm was not touched.
-
-Production at 09:37: 5b992f8b693b, llmBuild b1-7fe450e, activeRuns 0, maintenance off.
-
-New memory: qwen4-availability.md. It lists what a real swap needs:
-- official weights, with a GGUF from unsloth or bartowski;
-- llama.cpp support;
-- a lang_bias rebuild;
-- a template check;
-- a VRAM fit at 8×16k;
-- an eval measurement before the swap.
-
-Open: when Qwen publishes the 27B weights, take that path with the user's go-ahead (given today for the swap).
-
-<!-- sinapsi:entry 2026-11-19T01:20 -->
-## 2026-11-19T01:20 — sinapsi.json ignore: graph keeps only live code (8105 -> 4247 nodes, server nodes and SCIP edges identical, ambiguous server symbols 156 -> 8); rfc/038 step 2 done
-
-Goal: the user asked for a deep clean of sinapsi.json `ignore`, so that query_graph, get_node, get_neighbors, the IR and the start_task map return only what reflects the live code.
-Analysis (sinapsi stats --json on the live graph, scratchpad scripts an.py/inv2.py/dup.py/cmp.py):
-- docs/t02-t04-2026-11-04/normattiva-terms.js, a downloaded Normattiva page script, alone was 2930 of 8105 nodes (36 %) and the top god node; the work-tree map ranked it, two regression JSONs and Inno Setup binaries.
-- 156 paper_agent_server symbols were also defined in docs/ and diagnostics/ copies (dated snapshots of tests, evals, release scripts), so get_node was ambiguous on names like write, main, api.
-- download_site/tools is vendored Inno Setup (99 files); diagnostics holds hash-named installer-smoke outputs and the Oct thyssen experiment.
-Semantics: the binary uses the `ignore` crate; a scratch project proved gitignore syntax (/ anchors, /dir/* plus !/dir/keep/ re-includes).
-Change (sinapsi.json only, uncommitted): /paper_agent/ anchored; /docs/* except docs/adr and docs/rfc; /diagnostics/* except the 4 files desktop-qa.yml runs; /download_site/tools/; test and eval fixtures; practices/000-template.md; generated AGENTS.md and its byte-identical .github/copilot-instructions.md; .mcp.json. No .gitignore rule repeated.
-Verified on the live graph after the watcher rebuild:
-- nodes 8105 -> 4247, edges 17580 -> 13184, artifacts 1038 -> 307;
-- paper_agent_server nodes 4051 -> 4051, its SCIP edges 3901 calls + 3522 refs identical;
-- ambiguous server labels 156 -> 8, the rest being real download_site and CI-script names;
-- get_node("write") is now exact (access.py) and a query_graph pack on temporal obligations held only server code;
-- the summary map now ranks only production files.
-Recorded: rfc/038 step 2 section with the numbers; lessons line on syntax and on measuring (a scratch build --out has no SCIP, edges not comparable). The 15-11 lessons line was wrapped (same words) to meet the prose-line ceiling.
-Open, not ignore-able by path: stdlib dependency nodes (json 121, pathlib 107) stay god nodes; 42 imports "assumed external, shadows a local module"; a stray "!-- sinapsi:end -->" line sits in the Sinapsi-owned summary.
+Goal: the user's explicit OK, with any terminal command, for three steps: commit and push, the server release (LibreOffice on the host), the app release plus the root subtree pull.
+Server: fafc97d on security-server-20261120, merged into root src/server as b36058d.
+- The first staging candidate was patched file by file. Its SOURCE_SHA was 8bb19a03eb91, not the commit's 35e14f3604b3, and only hashing the release bundle caught it.
+- I re-staged from `git archive` and re-ran the full eval: 48/52 and 398/420.
+- On the shared scenarios: 44/48 and 372/394, against the production baseline's 43/48 and 373/394. First-call prompt sizes were identical, so the gap from the earlier 50/52 is draw noise. Lesson written.
+Host: LibreOffice 26.2.6 nogui, olefile and pillow-heif installed (deploy/install.sh).
+- formats_host_check.py read real doc/xls/ppt/docx/xlsx/pptx/odt/ods/odp/rtf/eml/msg/p7m/zip/heic/html/xml/csv under the production unit's sandbox.
+- Rollout at 21-11 03:13:35 UTC: /health source 35e14f3604b3, activeRuns 0; /admin 200; installed files equal the bundle (only admin_dist differs).
+Client, PR #2 (3cda614). CI failed twice on leftovers from the WhatsApp removal:
+- the macOS build still signed the deleted Node helper (cbf2f0e), then echoed an unset app_archs (5c1b3fa);
+- the web test did not serve assets/icc (cbf2f0e copies the whole assets folder).
+release-notes.md still held b2001's list, which every updated computer had already shown, so I rewrote it in 05f53a7: 6 lines, validated by release_notes.read.
+Squash merge a0e66f8. Both release workflows (desktop and PWA) succeeded: GitHub release v0.1.0-b2501. The windows, macos and linux manifests at api.daylex.it/updates serve build 2501 with the new notes.
+Root: subtree merge a92d913 (git diff HEAD:src/client vs client main is empty). 9b07877 drops the whatsapp_bridge tsconfig line from .gitignore, plus its 36-byte indexer stub.
+Verified: root `python check.py` passes: ruff, 1262 passed / 22 skipped, gen_dart --check current against src/client, tripwire 0. CI is green on all five checks.
+Memory: rfc/051 Consequences got the release bullet. Lessons got the 21-11 staging lesson and a new section "Appended since 2026-11-21", since the 14-11 section was 1651/1600.
+Host scratch: /tmp/daylex-formats-eval rel, p2, base816 and the bundles removed. The reports (p1/evals/out), the logs and base were kept.
+Open: the gen_dart header still names paper_agent_server/ (check.py KNOWN); fixing it needs the next client release. Maintenance lifts Monday via the timer.

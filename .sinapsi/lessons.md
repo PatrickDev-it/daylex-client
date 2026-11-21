@@ -161,6 +161,9 @@ had dropped was restored the same day after an audit. Append from here on.)
   conservare grezzi e soglie, controllo off.
 - RFC035: bersaglio assente, fonte non consegnata, fusione che scarta e giudizio Q3 errato sono cause
   diverse: confrontare piani congelati ed evidenze, non attribuire tutto al modello.
+
+## Appended since 2026-11-14, any area
+
 - 2026-11-14 the 12-11 lesson above ("carry the admin_dist symlink") was a manual step and was missed
   again: the 05:33 rollout (080cddf) left admin.daylex.it on 500 for 5 h (login.html missing). A
   checklist line is not a fix: rollout-api.sh now copies the receiver's link into the stage and its
@@ -179,3 +182,44 @@ had dropped was restored the same day after an audit. Append from here on.)
   re-includes; tested). It adds to `.gitignore`, never repeats it. Measure a change with `sinapsi stats
   --json` before/after on the live graph: a scratch `build --out` has no SCIP index, so its edge count
   is not comparable. rfc/038 step 2 has the list and the numbers.
+- 2026-11-19 · rfc/048 path map (old → new): `paper_agent_server/` → `src/server/`; inside the package 60
+  modules → `kit/` (leaves), `casefile/`, `agent/`, `operations/`, while the public paths stay (app, ocr_worker,
+  watchdog, retrieval_runtime, backup, access, language, legal.*, client, docsim, goals, protocol, tools,
+  operations_contract); `paper_agent/`, `download_site/`, `diagnostics/`, dated `docs/` → `src/reports/`;
+  `docs/adr/ADR-0001|0002`, `docs/rfc/RFC-0001` → adr/019, adr/020, rfc/049; `paperagent-backup/` →
+  `%LOCALAPPDATA%\Daylex\backup` (dpapi.ps1). Host /tmp one-offs importing old module paths were left as they are.
+- 2026-11-19 · Removing comments needs a proof per language, or it is a guess: Python AST equality; bash: the script
+  wrapped in a function prints the same through `declare -f` (heredoc bodies untouched, `python3 -c '…'` strings
+  kept); env: `read_env_file` equal; PowerShell: its tokenizer's tokens equal. A comment between two `elif` with
+  the same body was all that kept ruff SIM114 quiet.
+- 2026-11-19 · A host script installed by hand drifts from the repo: `/opt/paperagent/bin/daylex` was the 28-10
+  copy, so `daylex.ps1 backup` (rfc/046 E3) could never pull an archive and the workstation's newest host
+  data was 3 weeks old. After any hand install, sha256 the installed file against `deploy/`.
+- 2026-11-19 · Split rollout `/admin` 500 → `operations_api` moved into `operations/` and `STATIC =
+  Path(__file__).parent / "admin_dist"` moved with it, while the host links the console at the package root →
+  `parents[1]` plus a test reading the link from `rollout-api.sh`. Byte-identical model calls and entry-point imports
+  prove nothing about files: grep every `__file__` path of a moved module and every package path a host script names
+  (`receive.py`, `rollout-api.sh`). The 14-11 `/admin` check in `rollout-api.sh` rolled back in 33 s: keep it.
+- 2026-11-19 · Table fill drops a person (`conteggio_36`, 5 of 20 runs on all packages) → the model sends `righe
+  "1-36"` from the lawyer's spoken count and reports "tutte le 36"; the summary's "righe dati 1-36 di 37" is not read
+  as a warning. A spoken count is not a range: candidate fill-count-20261119 85ce76a, measured 19-11, not released.
+- 2026-11-19 · A tool description line is prompt: rfc/047 A (85ce76a) rewrote the `righe` line and its argument
+  refusals went 0/10 → 4/10 (one step_limit, two template edits); B (816aa39) kept only the code-side summary, its
+  model calls captured byte-identical, and was released 07:48 UTC. Reach for the code lever first; measure a
+  description edit like a prompt edit, with a rule written before the runs (that rule is what caught A).
+
+## Appended since 2026-11-21, any area
+
+- 2026-11-21 · Every export of the eval DIFFIDA and RELAZIONE was blocked («tempore», «sig.», «dott.ssa») → the
+  Italian speller of LanguageTool (MORFOLOGIK) knows no legal Latin and no lowercase title (sig., avv., cfr., sez.),
+  and the grammar gate (live since 04-11) blocks on each; no eval exported until rfc/051's esporta_word →
+  `document_review._LEGAL_LATIN`/`_ABBREVIATIONS`, protected only inside the whole expression, checked on the real
+  engine. A gate on a path is unproven until an eval scenario walks that path.
+- 2026-11-21 · Removing a tool (WhatsApp) left its requests admitted as full runs (intent_stress 2 false admissions)
+  → the intake stop fires only for operations named in `capability._MISSING_OPERATIONS` → name the channel there in
+  the same patch that removes its tool.
+- 2026-11-21 · The staging candidate was patched file by file and missed three edited readers: its SOURCE_SHA
+  (8bb19a03eb91) was not the commit's (35e14f3604b3), caught only by hashing the release bundle. Stage an eval from
+  `git archive` of the commit you will release and compare /health `source` with the bundle's before rollout. The
+  re-run on the exact code drew 48/52 against 50/52 with identical prompt sizes: one eval swings by ±2 scenarios, so
+  judge against a production baseline on the shared scenarios, never against the previous candidate's draw.
