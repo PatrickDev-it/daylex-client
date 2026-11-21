@@ -12,7 +12,7 @@ from typing import Any
 
 import httpx
 
-from paperagent_server.agent.semantic_review import LABELS, SCHEMA, SYSTEM, prompt, validate
+from daylex_server.agent.semantic_review import LABELS, SCHEMA, SYSTEM, prompt, validate
 
 from .harness import parser
 from .semantic_gold import EXAMPLES, Example

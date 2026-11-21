@@ -20,12 +20,12 @@ import sys
 import time
 import uuid
 
-from paperagent_server import client as agent
-from paperagent_server.docsim import DocSim
-from paperagent_server.protocol import Step
+from daylex_server import client as agent
+from daylex_server.docsim import DocSim
+from daylex_server.protocol import Step
 
 ATTACH = "/v1/sessions/{s}/attachments"
-TOKEN = "/etc/paperagent/token.env"
+TOKEN = "/etc/daylex/token.env"
 PARALLEL = 3
 
 

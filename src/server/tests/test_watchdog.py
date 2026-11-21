@@ -12,9 +12,9 @@ from pathlib import Path
 
 import pytest
 
-from paperagent_server import watchdog
-from paperagent_server.kit.config import read_env_file
-from paperagent_server.watchdog import (
+from daylex_server import watchdog
+from daylex_server.kit.config import read_env_file
+from daylex_server.watchdog import (
     CHANNELS,
     FAIL,
     OFF,
@@ -30,8 +30,8 @@ T0 = datetime(2026, 11, 16, 3, 0, tzinfo=UTC)
 API = "http://127.0.0.1:8787/health"
 LLM = "http://127.0.0.1:8081/health"
 PUBLIC = "https://api.example.test/v1/legal/schema"
-ALL_UNITS = ("paperagent-llm", "paperagent-api", "paperagent-priority", "paperagent-ocr", "paperagent-voice", "caddy",
-             "paperagent-grammar", "paperagent-retrieval", "paperagent-backup")
+ALL_UNITS = ("daylex-llm", "daylex-api", "daylex-priority", "daylex-ocr", "daylex-voice", "caddy",
+             "daylex-grammar", "daylex-retrieval", "daylex-backup")
 
 
 class FakeHost:
@@ -43,7 +43,7 @@ class FakeHost:
         self.answers: dict[str, Answer | None] = {
             API: Answer(200, b'{"ok": true, "activeRuns": 0}'), LLM: Answer(200, b'{"status":"ok"}'),
             PUBLIC: Answer(401, b'{"detail":"no key"}')}
-        self.disks: dict[str, tuple[int, float]] = {"/": (1, 42.0), "/srv/paperagent": (1, 42.0)}
+        self.disks: dict[str, tuple[int, float]] = {"/": (1, 42.0), "/srv/daylex": (1, 42.0)}
         self.memory = 92.0
         self.clock = T0
 
@@ -67,7 +67,7 @@ class FakeHost:
 
     def daylex_off(self) -> None:
         """What "daylex off" leaves: the model, the API and what stops with them down, the public address saying so."""
-        for unit in ("paperagent-llm", "paperagent-api", "paperagent-priority", "paperagent-ocr", "paperagent-voice"):
+        for unit in ("daylex-llm", "daylex-api", "daylex-priority", "daylex-ocr", "daylex-voice"):
             self.units[unit] = "inactive"
         self.answers |= {API: None, LLM: None, PUBLIC: Answer(503, b'{"maintenance":true}')}
 
@@ -87,7 +87,7 @@ class RecordingChannel:
 def settings(tmp_path: Path) -> WatchdogSettings:
     return WatchdogSettings(state_path=tmp_path / "state.json", api_port=8787, llm_port=8081,
                             public_host="api.example.test", min_free_percent=15, min_memory_percent=10, failures=2,
-                            grace_s=600, disks=(Path("/"), Path("/srv/paperagent")), alert="nessuno")
+                            grace_s=600, disks=(Path("/"), Path("/srv/daylex")), alert="nessuno")
 
 
 def rounds(settings: WatchdogSettings, host: FakeHost, channel: RecordingChannel, count: int = 1, *,
@@ -166,8 +166,8 @@ def test_a_health_answer_that_says_not_ok_is_a_failure(settings: WatchdogSetting
 
 def test_a_model_that_is_loading_waits_and_after_the_grace_it_fails(settings: WatchdogSettings) -> None:
     host, channel = FakeHost(), RecordingChannel()
-    host.units["paperagent-llm"] = "activating"
-    host.units["paperagent-api"] = "inactive"
+    host.units["daylex-llm"] = "activating"
+    host.units["daylex-api"] = "inactive"
     host.answers |= {LLM: Answer(503, b'{"error":"Loading model"}'), API: None, PUBLIC: Answer(503, b"")}
     state = rounds(settings, host, channel, 5)
     assert state["daylex"] == "changing" and state["ok"] and channel.events == []
@@ -182,46 +182,46 @@ def test_a_model_that_is_loading_waits_and_after_the_grace_it_fails(settings: Wa
 def test_a_unit_that_became_active_a_minute_ago_is_given_the_grace(settings: WatchdogSettings) -> None:
     host = FakeHost()
     host.answers[API] = None
-    host.ages["paperagent-api"] = 30.0
+    host.ages["daylex-api"] = 30.0
     assert rounds(settings, host, RecordingChannel())["checks"]["api"]["status"] == WAIT
-    host.ages["paperagent-api"] = 3600.0
+    host.ages["daylex-api"] = 3600.0
     assert rounds(settings, host, RecordingChannel())["checks"]["api"]["status"] == FAIL
 
 
 def test_a_failed_unit_is_a_failure_even_when_daylex_looks_off(settings: WatchdogSettings) -> None:
     host = FakeHost()
     host.daylex_off()
-    host.units["paperagent-api"] = "failed"
+    host.units["daylex-api"] = "failed"
     state = rounds(settings, host, RecordingChannel())
     assert state["daylex"] == "on" and state["checks"]["units"]["status"] == FAIL
-    assert "paperagent-api failed" in state["checks"]["units"]["detail"]
+    assert "daylex-api failed" in state["checks"]["units"]["detail"]
 
 
 def test_a_unit_that_is_down_while_daylex_is_on_is_named(settings: WatchdogSettings) -> None:
     host = FakeHost()
-    host.units["paperagent-ocr"] = "inactive"
+    host.units["daylex-ocr"] = "inactive"
     host.units["caddy"] = "failed"
     state = rounds(settings, host, RecordingChannel())
     assert state["checks"]["units"]["status"] == FAIL
-    assert state["checks"]["units"]["detail"] == "caddy failed, paperagent-ocr inactive"
+    assert state["checks"]["units"]["detail"] == "caddy failed, daylex-ocr inactive"
 
 
 def test_the_grammar_the_retrieval_and_the_backup_alert_only_when_failed(settings: WatchdogSettings) -> None:
     host = FakeHost()
-    for unit in ("paperagent-grammar", "paperagent-retrieval", "paperagent-backup"):
+    for unit in ("daylex-grammar", "daylex-retrieval", "daylex-backup"):
         host.units[unit] = "inactive"
     assert rounds(settings, host, RecordingChannel())["checks"]["units"]["status"] == OK
-    host.units["paperagent-backup"] = "failed"
+    host.units["daylex-backup"] = "failed"
     state = rounds(settings, host, RecordingChannel())
-    assert state["checks"]["units"]["status"] == FAIL and "paperagent-backup failed" in state["checks"]["units"]["detail"]
+    assert state["checks"]["units"]["status"] == FAIL and "daylex-backup failed" in state["checks"]["units"]["detail"]
 
 
 def test_the_disk_alerts_below_the_limit_and_reads_a_device_once(settings: WatchdogSettings) -> None:
     host = FakeHost()
-    host.disks = {"/": (1, 14.9), "/srv/paperagent": (1, 14.9)}
+    host.disks = {"/": (1, 14.9), "/srv/daylex": (1, 14.9)}
     state = rounds(settings, host, RecordingChannel())
     assert state["checks"]["disk"]["status"] == FAIL and "1 dischi" in state["checks"]["disk"]["detail"]
-    host.disks = {"/": (1, 40.0), "/srv/paperagent": (2, 15.0)}
+    host.disks = {"/": (1, 40.0), "/srv/daylex": (2, 15.0)}
     state = rounds(settings, host, RecordingChannel())
     assert state["checks"]["disk"]["status"] == OK and "15.0%" in state["checks"]["disk"]["detail"]
     host.disks = {}
@@ -270,7 +270,7 @@ def test_what_the_console_is_told_when_there_is_no_state(settings: WatchdogSetti
 def test_a_state_older_than_three_rounds_means_the_watchdog_is_not_running(settings: WatchdogSettings) -> None:
     host = FakeHost()
     host.answers[API] = None
-    host.ages["paperagent-api"] = 9999.0
+    host.ages["daylex-api"] = 9999.0
     state = rounds(settings, host, RecordingChannel(), 2)
     watchdog.write_state(settings.state_path, state)
     written = T0 + timedelta(seconds=60)
@@ -305,7 +305,7 @@ def env_of_deploy(**override: str) -> dict[str, str]:
 def test_the_deploy_files_hold_every_key_the_watchdog_reads() -> None:
     settings = WatchdogSettings.from_env(env_of_deploy())
     assert (settings.failures, settings.min_free_percent, settings.alert) == (2, 15, "nessuno")
-    assert settings.state_path.as_posix() == "/run/paperagent-watchdog/state.json"
+    assert settings.state_path.as_posix() == "/run/daylex-watchdog/state.json"
     assert settings.public_host and settings.disks
 
 
@@ -341,27 +341,27 @@ def test_the_units_are_the_ones_the_deploy_files_define() -> None:
     names = {p.stem for p in DEPLOY.glob("*.service")} | {"caddy"}
     watched = {*watchdog.DAYLEX_UNITS, *watchdog.WITH_DAYLEX_UNITS, *watchdog.FAILURE_ONLY_UNITS}
     assert {u.removesuffix(".service") for u in watched} - names == set()
-    llm = (DEPLOY / "paperagent-llm.service").read_text(encoding="utf-8")
-    assert "Requires=paperagent-priority.service" in llm
+    llm = (DEPLOY / "daylex-llm.service").read_text(encoding="utf-8")
+    assert "Requires=daylex-priority.service" in llm
     for unit in ("ocr", "voice"):
-        assert "PartOf=paperagent-api.service" in (DEPLOY / f"paperagent-{unit}.service").read_text(encoding="utf-8")
+        assert "PartOf=daylex-api.service" in (DEPLOY / f"daylex-{unit}.service").read_text(encoding="utf-8")
 
 
 def test_the_watchdog_is_wired_into_the_install_and_asks_for_the_state_it_writes() -> None:
     install = (DEPLOY / "install.sh").read_text(encoding="utf-8")
-    assert re.search(r"paperagent-\{[^}]*\bwatchdog\b[^}]*\}\.service", install)
-    assert re.search(r"paperagent-\{[^}]*\bwatchdog\b[^}]*\}\.timer", install)
-    assert "enable --quiet --now paperagent-watchdog.timer" in install
-    assert '"${here}/watchdog.env" /etc/paperagent/watchdog.env' in install
-    timer = (DEPLOY / "paperagent-watchdog.timer").read_text(encoding="utf-8")
+    assert re.search(r"daylex-\{[^}]*\bwatchdog\b[^}]*\}\.service", install)
+    assert re.search(r"daylex-\{[^}]*\bwatchdog\b[^}]*\}\.timer", install)
+    assert "enable --quiet --now daylex-watchdog.timer" in install
+    assert '"${here}/watchdog.env" /etc/daylex/watchdog.env' in install
+    timer = (DEPLOY / "daylex-watchdog.timer").read_text(encoding="utf-8")
     assert f"OnUnitActiveSec={watchdog.INTERVAL_S}s" in timer
-    unit = (DEPLOY / "paperagent-watchdog.service").read_text(encoding="utf-8")
-    assert "ExecStart=/opt/paperagent/api/venv/bin/python -m paperagent_server.watchdog" in unit
-    assert "EnvironmentFile=/etc/paperagent/common.env" in unit and "EnvironmentFile=/etc/paperagent/watchdog.env" in unit
+    unit = (DEPLOY / "daylex-watchdog.service").read_text(encoding="utf-8")
+    assert "ExecStart=/opt/daylex/api/venv/bin/python -m daylex_server.watchdog" in unit
+    assert "EnvironmentFile=/etc/daylex/common.env" in unit and "EnvironmentFile=/etc/daylex/watchdog.env" in unit
     state = Path(read_env_file(DEPLOY / "common.env")["WATCHDOG_STATE"])
     assert state.parent == Path("/run") / re.search(r"^RuntimeDirectory=(\S+)$", unit, re.MULTILINE).group(1)
     assert "RuntimeDirectoryMode=0755" in unit and "RuntimeDirectoryPreserve=yes" in unit
     assert not re.search(r"^DynamicUser=", unit, re.MULTILINE)
-    assert re.search(r"^User=paperagent-watchdog$", unit, re.MULTILINE)
-    assert "useradd --system --user-group --no-create-home --shell /usr/sbin/nologin paperagent-watchdog" in install
+    assert re.search(r"^User=daylex-watchdog$", unit, re.MULTILINE)
+    assert "useradd --system --user-group --no-create-home --shell /usr/sbin/nologin daylex-watchdog" in install
     assert not {"WATCHDOG_STATE"} & set(read_env_file(DEPLOY / "watchdog.env"))

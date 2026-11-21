@@ -6,8 +6,8 @@ import statistics
 from collections import Counter
 from pathlib import Path
 
+from daylex_server.docsim import DocSim
 from evals.q8_quality import citation_integrity, content_checks, dump, sha, visible_content
-from paperagent_server.docsim import DocSim
 
 
 def regrade(root, variant, cases):

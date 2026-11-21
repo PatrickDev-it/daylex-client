@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 set -a
-. /etc/paperagent/common.env
-. /etc/paperagent/api.env
-. /etc/paperagent/admin.env
-. /etc/paperagent/admin-runtime.env
+. /etc/daylex/common.env
+. /etc/daylex/api.env
+. /etc/daylex/admin.env
+. /etc/daylex/admin-runtime.env
 set +a
 base="http://127.0.0.1:${API_PORT}"
 host=(-H "Host: ${ADMIN_HOST:-127.0.0.1}")

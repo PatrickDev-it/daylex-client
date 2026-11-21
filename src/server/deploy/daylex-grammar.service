@@ -1,0 +1,26 @@
+[Unit]
+Description=Daylex Italian grammar engine (private LanguageTool)
+After=network.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+WorkingDirectory=/opt/daylex/grammar/LanguageTool-6.6
+ExecStart=/usr/bin/java -Xms128m -Xmx768m -XX:ActiveProcessorCount=2 -cp languagetool-server.jar org.languagetool.server.HTTPServer --config /etc/daylex/grammar.properties --port 8084
+Restart=on-failure
+RestartSec=3
+CPUQuota=200%
+CPUAffinity=6 7 18 19
+MemoryMax=1G
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+StandardOutput=null
+StandardError=null
+
+[Install]
+WantedBy=multi-user.target

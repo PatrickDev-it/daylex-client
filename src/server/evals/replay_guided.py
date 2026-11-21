@@ -3,11 +3,11 @@ import json
 import time
 from pathlib import Path
 
-from paperagent_server.kit.retrieval import LocalBackend
-from paperagent_server.legal import query_plan
-from paperagent_server.legal.library import Library
-from paperagent_server.legal.retrieval import LegalProvider
-from paperagent_server.legal.router import article_head
+from daylex_server.kit.retrieval import LocalBackend
+from daylex_server.legal import query_plan
+from daylex_server.legal.library import Library
+from daylex_server.legal.retrieval import LegalProvider
+from daylex_server.legal.router import article_head
 
 from .guided_qualification import digest
 from .multiarea_benchmark import quantiles

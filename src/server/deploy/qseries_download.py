@@ -117,7 +117,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--fetch', action='store_true')
     args = parser.parse_args()
-    if os.geteuid() != 0 or not Path('/opt/paperagent/api').is_dir() or not ROOT.is_dir():
+    if os.geteuid() != 0 or not Path('/opt/daylex/api').is_dir() or not ROOT.is_dir():
         raise RuntimeError('Dedicated server and prepared private destination required')
     with (ROOT / 'download.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

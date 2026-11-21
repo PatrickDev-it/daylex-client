@@ -7,8 +7,8 @@ import urllib.request
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path('/srv/paperagent/experiments/q8-20261104')
-BASELINE = Path('/srv/paperagent/models/Qwen3.8-27B-UD-IQ3_XXS.gguf')
+ROOT = Path('/srv/daylex/experiments/q8-20261104')
+BASELINE = Path('/srv/daylex/models/Qwen3.8-27B-UD-IQ3_XXS.gguf')
 SIZES = {0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8}
 
 

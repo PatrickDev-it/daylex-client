@@ -11,11 +11,11 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from paperagent_server import app as api
-from paperagent_server import goals, watchdog
-from paperagent_server.agent.runstate import phase_totals
-from paperagent_server.kit.config import Settings, read_env_file
-from paperagent_server.operations.operations import OperationsStore
+from daylex_server import app as api
+from daylex_server import goals, watchdog
+from daylex_server.agent.runstate import phase_totals
+from daylex_server.kit.config import Settings, read_env_file
+from daylex_server.operations.operations import OperationsStore
 
 NOW = datetime(2026, 11, 16, 12, 0, tzinfo=UTC)
 ADMIN = "admin-test-" * 5
@@ -119,7 +119,7 @@ def test_the_phase_report_script_prints_the_same_numbers() -> None:
 
 def test_the_deploy_files_give_the_api_the_watchdogs_state_and_it_stays_optional() -> None:
     env = {**read_env_file(DEPLOY / "common.env"), **read_env_file(DEPLOY / "api.env"), "API_TOKEN": "t" * 40}
-    assert Settings.from_env(env).watchdog_state == "/run/paperagent-watchdog/state.json"
+    assert Settings.from_env(env).watchdog_state == "/run/daylex-watchdog/state.json"
     del env["WATCHDOG_STATE"]
     assert Settings.from_env(env).watchdog_state == ""
 

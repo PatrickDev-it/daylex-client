@@ -7,13 +7,13 @@ from typing import Any
 import pytest
 from test_runs import _para, _run
 
+from daylex_server.agent.gates import Kind
+from daylex_server.agent.series import expand
+from daylex_server.casefile.fascicolo import Store
+from daylex_server.casefile.ooxml import read, tables
+from daylex_server.docsim import DocSim
 from evals.table_fill_e2e import DOCX, HEADER, ROWS, VARIANTS, Variant, page_text
 from evals.table_fill_e2e import docx as _docx
-from paperagent_server.agent.gates import Kind
-from paperagent_server.agent.series import expand
-from paperagent_server.casefile.fascicolo import Store
-from paperagent_server.casefile.ooxml import read, tables
-from paperagent_server.docsim import DocSim
 
 TEMPLATE = {"metadata": {"title": "Diffide"}, "pages": [{"title": "Diffida a NOME", "blocks": [
     _para("Spett.le NOME, codice fiscale CODICE, nato il DATA."),

@@ -1,6 +1,6 @@
 """End to end: a precedent invoked by the other side, then a critique of a wrong memo, against the running API.
 
-    sudo env PYTHONPATH=. /opt/paperagent/api/venv/bin/python -m evals.precedent_e2e [--repeat N]
+    sudo env PYTHONPATH=. /opt/daylex/api/venv/bin/python -m evals.precedent_e2e [--repeat N]
 
 Built on the failures of a real conversation: a lawyer for the parte civile attached the judgment the defence will
 invoke, and the agent treated it as the decision to challenge (asking the court to annul it), claimed the confisca
@@ -22,9 +22,9 @@ from typing import Any
 
 import httpx
 
-from paperagent_server import client as agent
-from paperagent_server.docsim import DocSim
-from paperagent_server.protocol import Step
+from daylex_server import client as agent
+from daylex_server.docsim import DocSim
+from daylex_server.protocol import Step
 
 from .fascicolo_e2e import text_pdf
 from .harness import case_file, finish, parser, print_checks, repeat_runs, reply_record, save_run

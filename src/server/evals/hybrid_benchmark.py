@@ -7,12 +7,12 @@ import statistics
 import time
 from pathlib import Path
 
+from daylex_server.kit.retrieval import LocalBackend
+from daylex_server.legal.library import Library
+from daylex_server.legal.retrieval import LegalProvider
 from evals.harness import parser
 from evals.multiarea_benchmark import quantiles
 from evals.retrieval_baseline import FIXTURES, evaluate, ranking_metrics
-from paperagent_server.kit.retrieval import LocalBackend
-from paperagent_server.legal.library import Library
-from paperagent_server.legal.retrieval import LegalProvider
 
 MODES = ('bm25', 'dense', 'rrf', 'rerank')
 

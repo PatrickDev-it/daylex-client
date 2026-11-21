@@ -4,14 +4,14 @@ from types import SimpleNamespace
 import pytest
 from test_temporal_obligations import NEW, OLD, database
 
-from paperagent_server.agent.pipeline import Phases
-from paperagent_server.agent.runstate import Plan, Run, RunMetrics, RunState, Session
-from paperagent_server.legal import query_plan
-from paperagent_server.legal.retrieval import LegalProvider
+from daylex_server.agent.pipeline import Phases
+from daylex_server.agent.runstate import Plan, Run, RunMetrics, RunState, Session
+from daylex_server.legal import query_plan
+from daylex_server.legal.retrieval import LegalProvider
 
 
 def test_a_new_query_can_contribute_evidence_without_agreement_from_the_original_branch():
-    from paperagent_server.kit.retrieval import Candidate, RetrievalResult, digest
+    from daylex_server.kit.retrieval import Candidate, RetrievalResult, digest
 
     def candidate(key):
         return Candidate(key, 'scope', digest(key), key, {'act': 'fixture', 'num': key})

@@ -12,13 +12,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from paperagent_server.agent.runstate import CALL_NUMBERS
-from paperagent_server.goals import outcome_counts, phase_table, rows
+from daylex_server.agent.runstate import CALL_NUMBERS
+from daylex_server.goals import outcome_counts, phase_table, rows
 
 
 def report(runs: list[dict]) -> str:
     """The table: one line per phase, its share of the written tokens, of the reading and writing time. The numbers are
-    paperagent_server.goals', the ones the admin console shows."""
+    daylex_server.goals', the ones the admin console shows."""
     lines = [f"runs {len(runs)}, with per-call phases {sum(1 for r in runs if r.get('calls'))}",
              f"{'phase':18s} {'calls':>5s} {'capped':>6s} {'failed':>6s} " + " ".join(f"{k:>9s}" for k in CALL_NUMBERS)
              + f" {'gen%':>6s} {'read%':>6s} {'write%':>6s}"]

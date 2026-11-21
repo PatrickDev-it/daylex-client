@@ -19,10 +19,10 @@ from deploy import q8_pipeline as pipeline
 
 ROOT = lab.ROOT
 ARCHIVE = ROOT / 'reference-interrupted-needrestart'
-PROTECTION = Path('/etc/needrestart/conf.d/99-paperagent-q8-experiment.conf')
+PROTECTION = Path('/etc/needrestart/conf.d/99-daylex-q8-experiment.conf')
 PROTECTION_TEXT = (
     '# Temporary Q8 experiment protection; removed by its restore guard.\n'
-    '$nrconf{override_rc}->{qr(^paperagent-(?:q8-.*|priority)\\.service$)} = 0;\n'
+    '$nrconf{override_rc}->{qr(^daylex-(?:q8-.*|priority)\\.service$)} = 0;\n'
 )
 FROZEN = {
     'cases.json': '5a707ea14bc498b51c165780b810a07b6b28c24ec4685b1145635fe68fed75c1',
@@ -63,7 +63,7 @@ def archive_interrupted():
         raise RuntimeError('Unexpected interrupted reference; refusing automatic archival')
     ARCHIVE.mkdir()
     for name in ('comparison.json', 'progress.json', 'restored.json', 'resources.csv',
-                 'evaluation-q8-reference.log', 'paperagent-q8-api.log', 'paperagent-q8-model.log'):
+                 'evaluation-q8-reference.log', 'daylex-q8-api.log', 'daylex-q8-model.log'):
         shutil.copy2(ROOT / name, ARCHIVE / name)
     shutil.move(str(ROOT / 'q8-reference'), str(ARCHIVE / 'q8-reference'))
     lab.record('reference-recovery-archive', {
@@ -79,8 +79,8 @@ def main():
     os.environ['PYTHONPATH'] = str(ROOT) + ':' + str(lab.API)
     with (ROOT / 'reference-recovery.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        if any(lab.active(u) for u in ('paperagent-q8-pipeline', 'paperagent-q8-guard',
-                                      'paperagent-q8-api', 'paperagent-q8-model', 'apt-daily-upgrade')):
+        if any(lab.active(u) for u in ('daylex-q8-pipeline', 'daylex-q8-guard',
+                                      'daylex-q8-api', 'daylex-q8-model', 'apt-daily-upgrade')):
             raise RuntimeError('Another experiment or maintenance is active')
         verify_frozen()
         public_probe()
@@ -117,8 +117,8 @@ def main():
             raise
         finally:
             pipeline.phase('restoring_reference_recovery', error=error)
-            if lab.active('paperagent-q8-guard'):
-                lab.stop('paperagent-q8-guard')
+            if lab.active('daylex-q8-guard'):
+                lab.stop('daylex-q8-guard')
             else:
                 restore()
             stop_monitor.set()
@@ -134,7 +134,7 @@ def main():
 
 def launch():
     subprocess.run([
-        'systemd-run', '--unit=paperagent-q8-reference-recovery', '--collect',
+        'systemd-run', '--unit=daylex-q8-reference-recovery', '--collect',
         '--property=MemoryMax=2G', '--property=RuntimeMaxSec=43200', '--property=TimeoutStopSec=900',
         '--property=WorkingDirectory=' + str(ROOT),
         '--property=StandardOutput=append:' + str(ROOT / 'reference-recovery.log'),

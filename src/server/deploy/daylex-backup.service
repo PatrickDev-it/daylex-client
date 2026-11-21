@@ -1,0 +1,18 @@
+[Unit]
+Description=Daylex backup (database, case files, run log, configuration)
+
+[Service]
+Type=oneshot
+ExecStart=/opt/daylex/bin/backup create
+ReadWritePaths=/srv/daylex/backups
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+LockPersonality=yes
+UMask=0077

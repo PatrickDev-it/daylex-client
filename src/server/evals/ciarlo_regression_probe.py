@@ -8,15 +8,15 @@ from pathlib import Path
 
 import httpx
 
-from paperagent_server.agent.context import SYSTEM_PROMPT
-from paperagent_server.agent.critique import claim_problems, claims_problems_note
-from paperagent_server.agent.scheduler import Scheduler
-from paperagent_server.agent.scope import IntentGate
-from paperagent_server.casefile.provenance import problems_note, validate_claims
-from paperagent_server.kit.config import Settings, deploy_env
-from paperagent_server.kit.evidence import Evidence, EvidenceSet, Origin
-from paperagent_server.kit.llm import Completion, LlmClient, model_server_props
-from paperagent_server.tools import LLM_TOOLS, capability_catalog
+from daylex_server.agent.context import SYSTEM_PROMPT
+from daylex_server.agent.critique import claim_problems, claims_problems_note
+from daylex_server.agent.scheduler import Scheduler
+from daylex_server.agent.scope import IntentGate
+from daylex_server.casefile.provenance import problems_note, validate_claims
+from daylex_server.kit.config import Settings, deploy_env
+from daylex_server.kit.evidence import Evidence, EvidenceSet, Origin
+from daylex_server.kit.llm import Completion, LlmClient, model_server_props
+from daylex_server.tools import LLM_TOOLS, capability_catalog
 
 NAME = 'Istanza fissazione udienza Caso_Ente (2).docx'
 SOURCE = "I difensori della parte ricorrente chiedono al giudice la fissazione dell'udienza di discussione."

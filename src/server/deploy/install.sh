@@ -11,10 +11,10 @@ set -a
 . "${here}/api.env"
 . "${here}/voice.env"
 set +a
-readonly llama_build="${LLAMA_BUILD:-/opt/paperagent/src/llama.cpp-v0.5.0/build/bin}"
+readonly llama_build="${LLAMA_BUILD:-/opt/daylex/src/llama.cpp-v0.5.0/build/bin}"
 readonly model="${LLM_MODEL_PATH}"
 readonly models="$(dirname -- "$model")"
-readonly api_root=/opt/paperagent/api
+readonly api_root=/opt/daylex/api
 
 wait_healthy() {
   local url=$1 seconds=$2
@@ -37,19 +37,19 @@ rm -f "${models}/download.log"
 
 echo "== llama-server runtime"
 [[ -x "${llama_build}/llama-server" ]] || { echo "llama-server build missing: $llama_build" >&2; exit 1; }
-install -d -m 0755 /opt/paperagent/bin
-install -m 0755 "${llama_build}/llama-server" /opt/paperagent/bin/llama-server
-cp -P --preserve=mode "${llama_build}"/*.so* /opt/paperagent/bin/
-install -m 0755 "${here}/gpu-priority.sh" /opt/paperagent/bin/gpu-priority
-install -m 0755 "${here}/daylex.sh" /opt/paperagent/bin/daylex
-install -m 0755 "${here}/backup.sh" /opt/paperagent/bin/backup
-ln -sf /opt/paperagent/bin/daylex /usr/local/sbin/daylex
-chown -R root:root /opt/paperagent/bin
+install -d -m 0755 /opt/daylex/bin
+install -m 0755 "${llama_build}/llama-server" /opt/daylex/bin/llama-server
+cp -P --preserve=mode "${llama_build}"/*.so* /opt/daylex/bin/
+install -m 0755 "${here}/gpu-priority.sh" /opt/daylex/bin/gpu-priority
+install -m 0755 "${here}/daylex.sh" /opt/daylex/bin/daylex
+install -m 0755 "${here}/backup.sh" /opt/daylex/bin/backup
+ln -sf /opt/daylex/bin/daylex /usr/local/sbin/daylex
+chown -R root:root /opt/daylex/bin
 
 echo "== agent API"
 install -d -m 0755 "$api_root"
-rm -rf "${api_root}/paperagent_server"
-cp -r "${src}/paperagent_server" "${src}/pyproject.toml" "$api_root/"
+rm -rf "${api_root}/daylex_server"
+cp -r "${src}/daylex_server" "${src}/pyproject.toml" "$api_root/"
 find "$api_root" -name __pycache__ -prune -exec rm -rf {} +
 command -v tesseract >/dev/null && tesseract --list-langs 2>/dev/null | grep -qx ita \
     || DEBIAN_FRONTEND=noninteractive apt-get install -y -q tesseract-ocr tesseract-ocr-ita openssl >/dev/null
@@ -64,40 +64,40 @@ command -v soffice >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install 
 chown -R root:root "$api_root"
 
 echo "== config"
-install -d -m 0755 /etc/paperagent
-install -m 0644 "${here}/common.env" /etc/paperagent/common.env
-install -m 0644 "${here}/llm.env" /etc/paperagent/llm.env
-install -m 0644 "${here}/api.env" /etc/paperagent/api.env
-install -m 0644 "${here}/voice.env" /etc/paperagent/voice.env
-install -m 0644 "${here}/watchdog.env" /etc/paperagent/watchdog.env
-install -m 0644 "${here}/desktop.env" /etc/paperagent/desktop.env
-if [[ ! -s /etc/paperagent/admin.env ]]; then
-  (umask 077; printf 'ADMIN_TOKEN=%s\n' "$(openssl rand -hex 32)" > /etc/paperagent/admin.env)
-  echo "generated a separate admin credential in /etc/paperagent/admin.env"
+install -d -m 0755 /etc/daylex
+install -m 0644 "${here}/common.env" /etc/daylex/common.env
+install -m 0644 "${here}/llm.env" /etc/daylex/llm.env
+install -m 0644 "${here}/api.env" /etc/daylex/api.env
+install -m 0644 "${here}/voice.env" /etc/daylex/voice.env
+install -m 0644 "${here}/watchdog.env" /etc/daylex/watchdog.env
+install -m 0644 "${here}/desktop.env" /etc/daylex/desktop.env
+if [[ ! -s /etc/daylex/admin.env ]]; then
+  (umask 077; printf 'ADMIN_TOKEN=%s\n' "$(openssl rand -hex 32)" > /etc/daylex/admin.env)
+  echo "generated a separate admin credential in /etc/daylex/admin.env"
 fi
-chmod 0600 /etc/paperagent/admin.env
-install -m 0644 "${here}/priority.env" /etc/paperagent/priority.env
-if [[ ! -s /etc/paperagent/token.env ]]; then
-  (umask 077; printf 'API_TOKEN=%s\n' "$(openssl rand -hex 32)" > /etc/paperagent/token.env)
-  echo "generated a new API token in /etc/paperagent/token.env"
+chmod 0600 /etc/daylex/admin.env
+install -m 0644 "${here}/priority.env" /etc/daylex/priority.env
+if [[ ! -s /etc/daylex/token.env ]]; then
+  (umask 077; printf 'API_TOKEN=%s\n' "$(openssl rand -hex 32)" > /etc/daylex/token.env)
+  echo "generated a new API token in /etc/daylex/token.env"
 fi
-chmod 0600 /etc/paperagent/token.env
+chmod 0600 /etc/daylex/token.env
 
 echo "== legal sources"
-readonly legal=/opt/paperagent/legal
+readonly legal=/opt/daylex/legal
 install -d -m 0755 "$legal"
 if [[ -n "${LEGAL_BUILD:-}" ]]; then
   [[ -s "${LEGAL_BUILD}/legal.sqlite" && -s "${LEGAL_BUILD}/lang_bias.json" ]] \
       || { echo "LEGAL_BUILD needs legal.sqlite and lang_bias.json" >&2; exit 1; }
   legal_args=("${LEGAL_BUILD}/legal.sqlite")
   [[ ! -d "${LEGAL_BUILD}/raw" ]] || legal_args+=(--raw "${LEGAL_BUILD}/raw")
-  PYTHONPATH="$api_root" "${api_root}/venv/bin/python" -m paperagent_server.legal.verify "${legal_args[@]}"
+  PYTHONPATH="$api_root" "${api_root}/venv/bin/python" -m daylex_server.legal.verify "${legal_args[@]}"
   for f in legal.sqlite lang_bias.json; do
     install -m 0644 "${LEGAL_BUILD}/${f}" "${legal}/${f}.new"
     mv -f "${legal}/${f}.new" "${legal}/${f}"
   done
 elif [[ -s "${legal}/legal.sqlite" ]]; then
-  PYTHONPATH="$api_root" "${api_root}/venv/bin/python" -m paperagent_server.legal.verify "${legal}/legal.sqlite"
+  PYTHONPATH="$api_root" "${api_root}/venv/bin/python" -m daylex_server.legal.verify "${legal}/legal.sqlite"
 fi
 install -m 0644 "${here}/LEGAL-SOURCES.md" "${legal}/LEGAL-SOURCES.md"
 chown -R root:root "$legal"
@@ -105,7 +105,7 @@ chown -R root:root "$legal"
 
 echo "== access keys"
 [[ -e "$ACCESS_KEYS" ]] || access_keys_file="$ACCESS_KEYS" "${api_root}/venv/bin/python" -c \
-    'import os, pathlib; from paperagent_server import access; access.write(pathlib.Path(os.environ["access_keys_file"]), [])'
+    'import os, pathlib; from daylex_server import access; access.write(pathlib.Path(os.environ["access_keys_file"]), [])'
 chmod 0644 "$ACCESS_KEYS"
 
 echo "== app updates"
@@ -130,26 +130,26 @@ elif systemctl is-enabled --quiet caddy.service 2>/dev/null; then
 fi
 
 echo "== host tuning"
-install -m 0644 "${here}/90-paperagent.conf" /etc/sysctl.d/90-paperagent.conf
-sysctl --quiet --load=/etc/sysctl.d/90-paperagent.conf
+install -m 0644 "${here}/90-daylex.conf" /etc/sysctl.d/90-daylex.conf
+sysctl --quiet --load=/etc/sysctl.d/90-daylex.conf
 
 echo "== services"
 bash "${here}/install-grammar.sh"
-getent group paperagent-workers >/dev/null || groupadd --system paperagent-workers
-getent passwd paperagent-watchdog >/dev/null ||
-    useradd --system --user-group --no-create-home --shell /usr/sbin/nologin paperagent-watchdog
-install -m 0644 "${here}"/paperagent-{tuning,priority,llm,ocr,api,voice,backup,watchdog}.service /etc/systemd/system/
-install -m 0644 "${here}"/paperagent-{backup,watchdog}.timer /etc/systemd/system/
+getent group daylex-workers >/dev/null || groupadd --system daylex-workers
+getent passwd daylex-watchdog >/dev/null ||
+    useradd --system --user-group --no-create-home --shell /usr/sbin/nologin daylex-watchdog
+install -m 0644 "${here}"/daylex-{tuning,priority,llm,ocr,api,voice,backup,watchdog}.service /etc/systemd/system/
+install -m 0644 "${here}"/daylex-{backup,watchdog}.timer /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --quiet paperagent-tuning.service
-systemctl enable --quiet --now paperagent-backup.timer
-systemctl enable --quiet --now paperagent-watchdog.timer
-systemctl disable --quiet paperagent-llm.service paperagent-api.service
-systemctl restart paperagent-tuning.service
-systemctl stop paperagent-api.service paperagent-llm.service paperagent-priority.service
-systemctl start paperagent-llm.service
+systemctl enable --quiet daylex-tuning.service
+systemctl enable --quiet --now daylex-backup.timer
+systemctl enable --quiet --now daylex-watchdog.timer
+systemctl disable --quiet daylex-llm.service daylex-api.service
+systemctl restart daylex-tuning.service
+systemctl stop daylex-api.service daylex-llm.service daylex-priority.service
+systemctl start daylex-llm.service
 wait_healthy "http://127.0.0.1:${LLM_PORT}/health" 300 '"status":"ok"'
-systemctl start paperagent-api.service
+systemctl start daylex-api.service
 wait_healthy "http://127.0.0.1:${API_PORT}/health" 60 '"ok":true'
 
-echo "PAPERAGENT_READY=true"
+echo "DAYLEX_READY=true"

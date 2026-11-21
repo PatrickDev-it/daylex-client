@@ -1,0 +1,37 @@
+[Unit]
+Description=Daylex agent API
+Wants=daylex-llm.service daylex-ocr.service daylex-grammar.service daylex-voice.service
+After=daylex-llm.service daylex-ocr.service daylex-grammar.service
+
+[Service]
+Type=exec
+DynamicUser=yes
+SupplementaryGroups=daylex-workers
+EnvironmentFile=/etc/daylex/common.env
+EnvironmentFile=/etc/daylex/api.env
+EnvironmentFile=-/etc/daylex/desktop.env
+EnvironmentFile=-/etc/daylex/admin.env
+EnvironmentFile=/etc/daylex/token.env
+WorkingDirectory=/opt/daylex/api
+LogsDirectory=daylex
+StateDirectory=daylex
+StateDirectoryMode=0700
+ExecStart=/opt/daylex/api/venv/bin/uvicorn daylex_server.app:app \
+    --host 127.0.0.1 --port ${API_PORT} --no-access-log --timeout-graceful-shutdown 10
+Restart=always
+RestartSec=2
+MemoryMax=8G
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

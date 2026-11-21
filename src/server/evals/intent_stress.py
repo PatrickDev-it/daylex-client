@@ -11,10 +11,10 @@ from pathlib import Path
 
 import httpx
 
-from paperagent_server.agent.capability import _CATALOG
-from paperagent_server.agent.scope import INTENT_SCHEMA, intent_message, intent_system, route_intent
-from paperagent_server.agent.web_search import search_description
-from paperagent_server.tools import EXPORT_FORMATS
+from daylex_server.agent.capability import _CATALOG
+from daylex_server.agent.scope import INTENT_SCHEMA, intent_message, intent_system, route_intent
+from daylex_server.agent.web_search import search_description
+from daylex_server.tools import EXPORT_FORMATS
 
 CASES = [
     ("recipe", "Scrivi la ricetta della carbonara", "unrelated", "available", "", ""),
@@ -96,10 +96,10 @@ async def main():
     system = intent_system(_CATALOG + "\n" + search_description("duckduckgo", ""))
     llm = gate = None
     if args.runtime:
-        from paperagent_server.agent.scheduler import Scheduler
-        from paperagent_server.agent.scope import IntentGate
-        from paperagent_server.kit.config import Settings, deploy_env
-        from paperagent_server.kit.llm import LlmClient, model_server_props
+        from daylex_server.agent.scheduler import Scheduler
+        from daylex_server.agent.scope import IntentGate
+        from daylex_server.kit.config import Settings, deploy_env
+        from daylex_server.kit.llm import LlmClient, model_server_props
         base = Settings.from_env(deploy_env())
         settings = base.with_model_server(await model_server_props(base.llm_url))
         llm = LlmClient(settings)

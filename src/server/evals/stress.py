@@ -1,7 +1,7 @@
 """Stress test: advanced multi-turn legal requests that lean on the legal library (and ask for
 web research the agent does not have), run many at once to saturate the model's slots.
 
-    sudo /opt/paperagent/api/venv/bin/python -m evals.stress [--copies 4] [--concurrency 12]
+    sudo /opt/daylex/api/venv/bin/python -m evals.stress [--copies 4] [--concurrency 12]
 
 Prints one line per run plus latency figures; writes evals/out/stress-<stamp>/ like run_evals.
 """
@@ -17,10 +17,10 @@ from typing import Any
 
 import httpx
 
-from paperagent_server import client as agent
-from paperagent_server.docsim import DocSim
-from paperagent_server.legal import terms
-from paperagent_server.protocol import Step
+from daylex_server import client as agent
+from daylex_server.docsim import DocSim
+from daylex_server.legal import terms
+from daylex_server.protocol import Step
 
 from .harness import (
     converse,

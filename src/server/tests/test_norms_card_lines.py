@@ -20,18 +20,18 @@ from typing import Any
 
 from test_runs import ScriptedModel, _settings
 
-from paperagent_server import protocol
-from paperagent_server.agent import context
-from paperagent_server.agent.admission import Admission
-from paperagent_server.agent.pipeline import Phases
-from paperagent_server.agent.runstate import Plan, Run, RunMetrics, RunState, Session
-from paperagent_server.agent.scheduler import Scheduler
-from paperagent_server.casefile import analysis
-from paperagent_server.casefile.fascicolo import Store
-from paperagent_server.kit.config import RFC046_FLAGS, Settings
-from paperagent_server.legal import build
-from paperagent_server.legal.library import Library
-from paperagent_server.protocol import Component
+from daylex_server import protocol
+from daylex_server.agent import context
+from daylex_server.agent.admission import Admission
+from daylex_server.agent.pipeline import Phases
+from daylex_server.agent.runstate import Plan, Run, RunMetrics, RunState, Session
+from daylex_server.agent.scheduler import Scheduler
+from daylex_server.casefile import analysis
+from daylex_server.casefile.fascicolo import Store
+from daylex_server.kit.config import RFC046_FLAGS, Settings
+from daylex_server.legal import build
+from daylex_server.legal.library import Library
+from daylex_server.protocol import Component
 
 PROMPT = "La PEC di contestazione dei vizi del 20 marzo 2026 è tempestiva? Il bene è stato consegnato il 2 marzo 2026."
 REPLY = ("Il compratore decade dalla garanzia se non denuncia i vizi entro otto giorni dalla scoperta (art. 1495 c.c.); "

@@ -8,11 +8,11 @@ while read -r entry; do
   if [[ -r "$file" ]]; then
     . "$file"
   fi
-done < <(systemctl show paperagent-api --property=EnvironmentFiles --value)
+done < <(systemctl show daylex-api --property=EnvironmentFiles --value)
 set +a
 
-api_dir=$(systemctl show paperagent-api --property=WorkingDirectory --value)
-[[ -n "$api_dir" ]] || { echo "paperagent-api has no WorkingDirectory" >&2; exit 1; }
+api_dir=$(systemctl show daylex-api --property=WorkingDirectory --value)
+[[ -n "$api_dir" ]] || { echo "daylex-api has no WorkingDirectory" >&2; exit 1; }
 cd "$api_dir"
 
-exec nice -n 19 ionice -c3 /opt/paperagent/api/venv/bin/python -m paperagent_server.backup "$@"
+exec nice -n 19 ionice -c3 /opt/daylex/api/venv/bin/python -m daylex_server.backup "$@"

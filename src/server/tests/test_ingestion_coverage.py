@@ -5,9 +5,9 @@ import threading
 import pytest
 from fastapi.testclient import TestClient
 
-from paperagent_server.casefile import fascicolo, ocr
-from paperagent_server.kit.ingestion import IngestionQueue
-from paperagent_server.ocr_worker import create_app
+from daylex_server.casefile import fascicolo, ocr
+from daylex_server.kit.ingestion import IngestionQueue
+from daylex_server.ocr_worker import create_app
 
 
 def test_original_variants_preserved_and_deleted(tmp_path):

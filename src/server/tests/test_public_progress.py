@@ -1,5 +1,5 @@
-from paperagent_server import protocol
-from paperagent_server.protocol import Step
+from daylex_server import protocol
+from daylex_server.protocol import Step
 
 
 def test_document_progress_reaches_the_client_with_measured_detail():

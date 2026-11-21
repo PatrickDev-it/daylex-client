@@ -21,15 +21,15 @@ import httpx
 import pytest
 from test_runs import ScriptedModel, _settings
 
-from paperagent_server.agent.admission import opening
-from paperagent_server.agent.capability import _CATALOG
-from paperagent_server.agent.runs import RunManager
-from paperagent_server.agent.runstate import Phase, RunMetrics
-from paperagent_server.agent.scheduler import Scheduler
-from paperagent_server.agent.scope import IntentGate
-from paperagent_server.casefile.fascicolo import Store
-from paperagent_server.kit.llm import LlmClient
-from paperagent_server.legal.library import Library
+from daylex_server.agent.admission import opening
+from daylex_server.agent.capability import _CATALOG
+from daylex_server.agent.runs import RunManager
+from daylex_server.agent.runstate import Phase, RunMetrics
+from daylex_server.agent.scheduler import Scheduler
+from daylex_server.agent.scope import IntentGate
+from daylex_server.casefile.fascicolo import Store
+from daylex_server.kit.llm import LlmClient
+from daylex_server.legal.library import Library
 
 HISTORY = [{"role": "user", "text": "cosa dice il decreto"}, {"role": "assistant", "text": "Il decreto ingiunge."}]
 

@@ -26,9 +26,9 @@ for my $rc (@ARGV) {
     print "$rc=$restart\\n";
 }
 '''
-        services = ['paperagent-q8-guard.service', 'paperagent-priority.service',
-                    'paperagent-q8-reference-recovery.service', 'paperagent-q8-api.service',
-                    'paperagent-api.service', 'cron.service']
+        services = ['daylex-q8-guard.service', 'daylex-priority.service',
+                    'daylex-q8-reference-recovery.service', 'daylex-q8-api.service',
+                    'daylex-api.service', 'cron.service']
         result = subprocess.run(['perl', '-e', program, *services], capture_output=True, text=True, check=True)
         self.assertEqual(result.stdout.splitlines(),
                          [name + '=' + str(int(i >= 4)) for i, name in enumerate(services)])
@@ -72,7 +72,7 @@ for my $rc (@ARGV) {
             original = '\n'.join(map(json.dumps, rows))
             (ref / 'results.jsonl').write_text(original)
             for name in ('comparison.json', 'progress.json', 'restored.json', 'resources.csv',
-                         'evaluation-q8-reference.log', 'paperagent-q8-api.log', 'paperagent-q8-model.log'):
+                         'evaluation-q8-reference.log', 'daylex-q8-api.log', 'daylex-q8-model.log'):
                 (root / name).write_text('unchanged')
             archive = root / 'archive'
             with patch.object(recovery, 'ROOT', root), patch.object(recovery, 'ARCHIVE', archive), \

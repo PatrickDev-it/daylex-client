@@ -1,0 +1,18 @@
+[Unit]
+Description=Daylex CPU intent candidate, evaluation only
+
+[Service]
+Type=exec
+DynamicUser=yes
+Environment=CUDA_VISIBLE_DEVICES=
+Environment=OMP_THREAD_LIMIT=1
+ExecStart=/opt/daylex/bin/llama-server --model /srv/daylex/models/gemma-3-270m-it-Q8_0.gguf --alias daylex-intent --host 127.0.0.1 --port 8083 --n-gpu-layers 0 --threads 2 --threads-batch 2 --ctx-size 32768 --parallel 4 --jinja --no-webui
+CPUQuota=200%
+CPUAffinity=10 11 22 23
+MemoryMax=2G
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6

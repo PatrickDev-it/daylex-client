@@ -9,16 +9,16 @@ from test_config import deploy_env
 from test_runs import ScriptedModel, _settings
 from test_voice import speaking
 
-from paperagent_server.agent.capability import _CATALOG
-from paperagent_server.agent.runs import RunManager
-from paperagent_server.agent.runstate import Plan, Session
-from paperagent_server.agent.scope import USER_TURNS_CHARS, IntentGate, intent_message, is_clearly_unrelated
-from paperagent_server.agent.situations import Say, Situation
-from paperagent_server.agent.web_search import BRAVE_ENDPOINT, DDG_ENDPOINT, WebSearch, public_url
-from paperagent_server.casefile.fascicolo import Store
-from paperagent_server.kit.config import ConfigError, Settings
-from paperagent_server.kit.evidence import Evidence, EvidenceSet, Origin
-from paperagent_server.legal.library import Library
+from daylex_server.agent.capability import _CATALOG
+from daylex_server.agent.runs import RunManager
+from daylex_server.agent.runstate import Plan, Session
+from daylex_server.agent.scope import USER_TURNS_CHARS, IntentGate, intent_message, is_clearly_unrelated
+from daylex_server.agent.situations import Say, Situation
+from daylex_server.agent.web_search import BRAVE_ENDPOINT, DDG_ENDPOINT, WebSearch, public_url
+from daylex_server.casefile.fascicolo import Store
+from daylex_server.kit.config import ConfigError, Settings
+from daylex_server.kit.evidence import Evidence, EvidenceSet, Origin
+from daylex_server.legal.library import Library
 
 
 class DecisionModel:

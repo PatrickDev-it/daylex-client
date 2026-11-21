@@ -6,11 +6,11 @@ import statistics
 import time
 from pathlib import Path
 
+from daylex_server.legal.jobs import digest
+from daylex_server.legal.library import Library
+from daylex_server.legal.obligations import Obligation, evaluate
+from daylex_server.legal.temporal import resolve
 from evals.legal_domains import DOMAINS
-from paperagent_server.legal.jobs import digest
-from paperagent_server.legal.library import Library
-from paperagent_server.legal.obligations import Obligation, evaluate
-from paperagent_server.legal.temporal import resolve
 
 
 def request_for(library, area="civile", sector="persone"):

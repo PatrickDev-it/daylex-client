@@ -13,7 +13,7 @@ from pathlib import Path
 
 from deploy import qseries_download as download
 
-DESTINATION = Path('/srv/paperagent/experiments/qseries-20261105')
+DESTINATION = Path('/srv/daylex/experiments/qseries-20261105')
 DEVICE = '/dev/nvme0n1p3'
 
 
@@ -77,7 +77,7 @@ def main():
     parser.add_argument('--copy', action='store_true')
     parser.add_argument('--wait-seconds', type=int, default=0)
     args = parser.parse_args()
-    if os.geteuid() != 0 or not Path('/opt/paperagent/api').is_dir():
+    if os.geteuid() != 0 or not Path('/opt/daylex/api').is_dir():
         raise RuntimeError('Dedicated server and root required')
     DESTINATION.mkdir(mode=0o700, parents=True, exist_ok=True)
     data = download.validate_manifest(json.loads((download.ROOT / 'download-manifest.json').read_text()))

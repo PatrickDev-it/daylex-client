@@ -1,9 +1,9 @@
 """Negative controls for experiment grading; failures must never become promoted results."""
 from copy import deepcopy
 
+from daylex_server.docsim import DocSim
 from evals.q8_compare import compare
 from evals.q8_quality import citation_integrity, content_checks, docx, visible_content
-from paperagent_server.docsim import DocSim
 
 
 def test_structured_field_has_same_semantics_as_plain_label():

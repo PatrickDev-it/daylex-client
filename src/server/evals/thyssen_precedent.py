@@ -1,6 +1,6 @@
 """End to end on the REAL judgment: Cass. SU 38343/2014 (ThyssenKrupp), 136 pages - the A/B case of 5-7 Oct 2026.
 
-    sudo env PYTHONPATH=. /opt/paperagent/api/venv/bin/python -m evals.thyssen_precedent [--repeat N] [--no-judge]
+    sudo env PYTHONPATH=. /opt/daylex/api/venv/bin/python -m evals.thyssen_precedent [--repeat N] [--no-judge]
     python -m evals.thyssen_precedent --grade A_doc.json B_doc.json ...   # saved app documents, offline
 
 The lawyer (parte civile) sent the same prompt three times, with the judgment the defence will invoke; its last
@@ -28,12 +28,12 @@ from typing import Any
 
 import httpx
 
-from paperagent_server import client as agent
-from paperagent_server.docsim import DocSim
-from paperagent_server.kit.config import deploy_env, llm_url
-from paperagent_server.kit.llm import CHAT_PATH
-from paperagent_server.kit.textmatch import collapse, fold, quote_found, sentences
-from paperagent_server.protocol import Step
+from daylex_server import client as agent
+from daylex_server.docsim import DocSim
+from daylex_server.kit.config import deploy_env, llm_url
+from daylex_server.kit.llm import CHAT_PATH
+from daylex_server.kit.textmatch import collapse, fold, quote_found, sentences
+from daylex_server.protocol import Step
 
 from .harness import CITES, case_file, parser, repeat_runs, write_json
 

@@ -72,9 +72,9 @@ def qualification(rows: list[dict]) -> dict:
 
 
 def runtime_manifest() -> dict:
-    from paperagent_server.app import SOURCE_SHA
+    from daylex_server.app import SOURCE_SHA
     root = Path(__file__).parents[1]
-    files = [*sorted((root / "paperagent_server").rglob("*.py")),
+    files = [*sorted((root / "daylex_server").rglob("*.py")),
              *(Path(__file__).with_name(name) for name in (
                  "legal_domains.py", "multiarea_corpus.py", "semantic_benchmark.py", "semantic_gold.py",
                  "multiarea_benchmark.py", "multiarea_live.py"))]

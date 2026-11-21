@@ -10,16 +10,16 @@ import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 
-from paperagent_server.agent import hooks, semantic_audit
-from paperagent_server.agent.checks import Call
-from paperagent_server.agent.gates import MAX_REVIEWS, REVIEWS, GateCall, first_refusal
-from paperagent_server.agent.runstate import Plan, Run, RunMetrics, RunState, Session
-from paperagent_server.casefile import analysis
-from paperagent_server.casefile.fascicolo import Store
-from paperagent_server.casefile.provenance import classify_claim
-from paperagent_server.kit.evidence import Evidence, Origin
-from paperagent_server.kit.llm import Completion
-from paperagent_server.legal.library import Library
+from daylex_server.agent import hooks, semantic_audit
+from daylex_server.agent.checks import Call
+from daylex_server.agent.gates import MAX_REVIEWS, REVIEWS, GateCall, first_refusal
+from daylex_server.agent.runstate import Plan, Run, RunMetrics, RunState, Session
+from daylex_server.casefile import analysis
+from daylex_server.casefile.fascicolo import Store
+from daylex_server.casefile.provenance import classify_claim
+from daylex_server.kit.evidence import Evidence, Origin
+from daylex_server.kit.llm import Completion
+from daylex_server.legal.library import Library
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def inventory(app: Path | None = None) -> list[dict]:
     """The server's Python, and the app's Dart when its folder is named: the app is another area."""
     rows = []
-    for base, folder in [(ROOT, ROOT / "paperagent_server"), *([(app.parent, app / "lib")] if app else [])]:
+    for base, folder in [(ROOT, ROOT / "daylex_server"), *([(app.parent, app / "lib")] if app else [])]:
         for path in sorted(folder.rglob("*")):
             if not path.is_file() or path.suffix not in {".py", ".dart"}:
                 continue

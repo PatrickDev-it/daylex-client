@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 here=$(cd -- "$(dirname -- "$0")" && pwd)
-root=/opt/paperagent/grammar
+root=/opt/daylex/grammar
 archive=/tmp/daylex-languagetool-6.6.zip
 sha=53600506b399bb5ffe1e4c8dec794fd378212f14aaf38ccef9b6f89314d11631
 apt-get install -y --no-install-recommends openjdk-21-jre-headless
@@ -15,8 +15,8 @@ import sys, zipfile
 with zipfile.ZipFile(sys.argv[1]) as archive:
     archive.extractall(sys.argv[2])
 PY
-install -m 644 "$here/paperagent-grammar.service" /etc/systemd/system/paperagent-grammar.service
-install -m 644 "$here/grammar.properties" /etc/paperagent/grammar.properties
+install -m 644 "$here/daylex-grammar.service" /etc/systemd/system/daylex-grammar.service
+install -m 644 "$here/grammar.properties" /etc/daylex/grammar.properties
 systemctl daemon-reload
-systemctl enable --now paperagent-grammar
-systemctl is-active --quiet paperagent-grammar
+systemctl enable --now daylex-grammar
+systemctl is-active --quiet daylex-grammar

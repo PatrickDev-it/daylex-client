@@ -1,6 +1,6 @@
 """Runs the law-firm scenarios against the live agent API and scores them.
 
-    sudo /opt/paperagent/api/venv/bin/python -m evals.run_evals [--only key,key] [--repeat N]
+    sudo /opt/daylex/api/venv/bin/python -m evals.run_evals [--only key,key] [--repeat N]
 
 Writes evals/out/<stamp>/results.json and one <scenario>.md per run (the final document
 as a reader would see it, plus the tool calls), for review.
@@ -17,10 +17,10 @@ from typing import Any
 
 import httpx
 
-from paperagent_server import client as agent
-from paperagent_server.agent.checks import Call, invented
-from paperagent_server.docsim import DocSim
-from paperagent_server.legal import terms
+from daylex_server import client as agent
+from daylex_server.agent.checks import Call, invented
+from daylex_server.docsim import DocSim
+from daylex_server.legal import terms
 
 from .harness import (
     converse,

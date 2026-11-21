@@ -1,5 +1,5 @@
 <#
-Rebuilds the PaperAgent GPU host from this workstation, in one command:
+Rebuilds the Daylex GPU host from this workstation, in one command:
 
     powershell -ExecutionPolicy Bypass -File deploy\rebuild.ps1 [-HostName gpu] [-FreshLegal] [-Force] [-PackageOnly]
 
@@ -14,7 +14,7 @@ on the server:
   %LOCALAPPDATA%\Daylex\backup\legal.sqlite     the legal library (dpapi.ps1); restored when the host has none,
                                                 refreshed after every rebuild (-FreshLegal downloads and rebuilds it)
   %LOCALAPPDATA%\Daylex\backup\state.tgz.dpapi  encrypted host data; recoverable by this Windows user
-  ~\.paperagent\server.json           the app's token, pushed so the app keeps working
+  ~\.daylex\server.json           the app's token, pushed so the app keeps working
 #>
 param(
     [string]$HostName = "gpu",
@@ -27,12 +27,12 @@ $ErrorActionPreference = "Stop"
 
 $deploy = $PSScriptRoot
 $src = Split-Path -Parent $deploy
-$hostTree = "paper_agent_server"
+$hostTree = "server"
 $backup = $DaylexBackupFolder
 $savedLegal = Join-Path $backup "legal.sqlite"
 $savedState = Join-Path $backup "state.tgz.dpapi"
-$stage = Join-Path $env:TEMP "paperagent-rebuild"
-$remote = "/tmp/paperagent-rebuild-$PID"
+$stage = Join-Path $env:TEMP "daylex-rebuild"
+$remote = "/tmp/daylex-rebuild-$PID"
 
 function Assert-Ok([string]$what) {
     if ($LASTEXITCODE -ne 0) { throw "$what failed (exit $LASTEXITCODE)" }
@@ -44,9 +44,9 @@ function Send-Tree {
     $files = @(Join-Path $stage "src.tgz")
     $token = Join-Path $stage "token.env"
     if (Test-Path $token) { $files += $token }
-    & ssh $HostName "test -s /opt/paperagent/legal/legal.sqlite"
+    & ssh $HostName "test -s /opt/daylex/legal/legal.sqlite"
     if ($LASTEXITCODE -ne 0 -and -not $FreshLegal -and (Test-Path $savedLegal)) { $files += $savedLegal }
-    & ssh $HostName "sudo test -d /var/lib/private/paperagent"
+    & ssh $HostName "sudo test -d /var/lib/private/daylex"
     $restore = Join-Path $stage "state.tgz"
     if ($LASTEXITCODE -ne 0 -and (Test-Path $savedState)) {
         Unprotect-State $savedState $restore
@@ -72,7 +72,7 @@ if ($PackageOnly) {
     return
 }
 try {
-    $serverJson = Join-Path $env:USERPROFILE ".paperagent\server.json"
+    $serverJson = Join-Path $env:USERPROFILE ".daylex\server.json"
     if (Test-Path $serverJson) {
         $appToken = (Get-Content -Raw $serverJson | ConvertFrom-Json).token
         if ($appToken -and -not $appToken.StartsWith("dlx_")) {
@@ -80,9 +80,9 @@ try {
         }
     }
 
-    $stateCmd = 'if sudo test -d /var/lib/private/paperagent; then sudo tar -czf - -C / ' +
-        '--ignore-failed-read var/lib/private/paperagent var/log/private/paperagent ' +
-        "opt/paperagent/src/$hostTree/evals/out > $remote/state.tgz; " +
+    $stateCmd = 'if sudo test -d /var/lib/private/daylex; then sudo tar -czf - -C / ' +
+        '--ignore-failed-read var/lib/private/daylex var/log/private/daylex ' +
+        "opt/daylex/src/$hostTree/evals/out > $remote/state.tgz; " +
         "else rm -f $remote/state.tgz; fi"
     & ssh $HostName "mkdir -p -m 700 $remote"
     Assert-Ok "private backup directory"
@@ -120,15 +120,15 @@ try {
     }
 
     Write-Host "== backup of the legal library"
-    $remoteSha = ((& ssh $HostName "sha256sum /opt/paperagent/legal/legal.sqlite") -split " ")[0]
+    $remoteSha = ((& ssh $HostName "sha256sum /opt/daylex/legal/legal.sqlite") -split " ")[0]
     Assert-Ok "sha256sum"
     $localSha = ""
     if (Test-Path $savedLegal) { $localSha = (Get-FileHash -Algorithm SHA256 $savedLegal).Hash.ToLower() }
     if ($localSha -ne $remoteSha) {
-        & scp -q "${HostName}:/opt/paperagent/legal/legal.sqlite" $savedLegal
+        & scp -q "${HostName}:/opt/daylex/legal/legal.sqlite" $savedLegal
         Assert-Ok "download of legal.sqlite"
     }
-    Write-Host "PaperAgent rebuilt on $HostName"
+    Write-Host "Daylex rebuilt on $HostName"
 }
 finally {
     & ssh $HostName "rm -rf $remote"

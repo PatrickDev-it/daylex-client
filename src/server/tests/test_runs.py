@@ -13,24 +13,24 @@ from typing import Any
 
 import pytest
 
-from paperagent_server.agent import runs, scheduler
-from paperagent_server.agent.admission import MIN_STEP_TOKENS, Admission, PreflightError
-from paperagent_server.agent.context import LAST_REPLY_CHARS, SUMMARY_KEPT, SYSTEM_PROMPT, summary_only, trim_history
-from paperagent_server.agent.gates import CALL_GATES, IDLE, GateCall, Kind, Parsed, Refusal, first_refusal
-from paperagent_server.agent.hooks import POST_REPLY_HOOKS
-from paperagent_server.agent.runs import RunManager
-from paperagent_server.agent.runstate import CONSULT_MIN, Plan, RunState
-from paperagent_server.agent.scheduler import Scheduler
-from paperagent_server.casefile.analysis import DIGEST_HEAD, explained_in
-from paperagent_server.casefile.fascicolo import Store
-from paperagent_server.docsim import DocSim
-from paperagent_server.kit.config import Settings
-from paperagent_server.kit.llm import Completion, LlmError, ToolArgs, ToolCall, ToolStart
-from paperagent_server.legal import build
-from paperagent_server.legal.library import Library
-from paperagent_server.tools import SERVER_TOOLS
+from daylex_server.agent import runs, scheduler
+from daylex_server.agent.admission import MIN_STEP_TOKENS, Admission, PreflightError
+from daylex_server.agent.context import LAST_REPLY_CHARS, SUMMARY_KEPT, SYSTEM_PROMPT, summary_only, trim_history
+from daylex_server.agent.gates import CALL_GATES, IDLE, GateCall, Kind, Parsed, Refusal, first_refusal
+from daylex_server.agent.hooks import POST_REPLY_HOOKS
+from daylex_server.agent.runs import RunManager
+from daylex_server.agent.runstate import CONSULT_MIN, Plan, RunState
+from daylex_server.agent.scheduler import Scheduler
+from daylex_server.casefile.analysis import DIGEST_HEAD, explained_in
+from daylex_server.casefile.fascicolo import Store
+from daylex_server.docsim import DocSim
+from daylex_server.kit.config import Settings
+from daylex_server.kit.llm import Completion, LlmError, ToolArgs, ToolCall, ToolStart
+from daylex_server.legal import build
+from daylex_server.legal.library import Library
+from daylex_server.tools import SERVER_TOOLS
 
-PACKAGE = Path(__file__).resolve().parents[1] / "paperagent_server"
+PACKAGE = Path(__file__).resolve().parents[1] / "daylex_server"
 
 
 class ScriptedModel:
@@ -98,10 +98,10 @@ def _settings(tmp_path: Path, legal_db: Path | None = None, parallel: int = 2) -
 
 def _run(tmp_path: Path, prompt: str, script: list[tuple[Any, ...]], document: dict[str, Any] | None = None,
          legal_db: Path | None = None, capability: Any = None, model_type: type[ScriptedModel] | None = None,
-         export_formats: tuple[str, ...] = (),
+         export_formats: tuple[str, ...] = (), features: tuple[str, ...] = (),
          **settings: Any) -> tuple[list[dict[str, Any]], dict[str, Any], ScriptedModel]:
-    """One run of `prompt` against a scripted model, from an app writing `export_formats` besides the PDF;
-    `settings` override the test settings by field name."""
+    """One run of `prompt` against a scripted model, from an app writing `export_formats` besides the PDF and
+    declaring `features`; `settings` override the test settings by field name."""
     settings = dataclasses.replace(_settings(tmp_path, legal_db), **settings)
     model = (model_type or ScriptedModel)(script)
     manager = RunManager(settings, model, Library(settings.legal_db), Store(settings.fascicoli_dir),  # type: ignore[arg-type]
@@ -113,7 +113,8 @@ def _run(tmp_path: Path, prompt: str, script: list[tuple[Any, ...]], document: d
 
     async def go() -> list[dict[str, Any]]:
         plan = await manager.prepare({"sessionId": "s1", "prompt": prompt, "document": document, "history": [],
-                                      "attachments": [], "exportFormats": list(export_formats)})
+                                      "attachments": [], "exportFormats": list(export_formats),
+                                      **{feature: 1 for feature in features}})
         events = []
         async with aclosing(manager.execute(plan)) as stream:
             async for event in stream:
@@ -272,9 +273,9 @@ def test_the_slot_gives_up_the_oldest_readings_first_and_only_as_many_as_needed(
     messages: list[dict[str, Any]] = [{"role": "system", "content": "s"}, {"role": "user", "content": "scrivi"}]
     for _ in range(3):
         messages += [{"role": "assistant", "content": "", "tool_calls": call}, {"role": "tool", "content": reading}]
-    full = asyncio.run(Admission(settings, model, library, store).count(messages))  # type: ignore[arg-type]
+    full = asyncio.run(Admission(settings, model, library, store).count(messages, frozenset()))  # type: ignore[arg-type]
     tight = dataclasses.replace(settings, ctx_per_slot=full - 2000 + settings.max_output_tokens)
-    asyncio.run(Admission(tight, model, library, store).fit(messages))  # type: ignore[arg-type]
+    asyncio.run(Admission(tight, model, library, store).fit(messages, app=frozenset()))  # type: ignore[arg-type]
     tools = [m["content"] for m in messages if m["role"] == "tool"]
     assert len(tools[0]) < 1000 and tools[1] == reading and tools[2] == reading
 
@@ -474,16 +475,16 @@ def test_a_later_step_drops_old_exchanges_then_writes_in_what_the_slot_has_left(
 
     async def go() -> None:
         system, request = {"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": "Punto 1"}
-        base = await admission.count([system, request])
+        base = await admission.count([system, request], frozenset())
         history, call, result = _history_and_call(base, settings.ctx_per_slot)
         messages = [system, *history, request, call, result]
-        output = await admission.fit(messages, history=history)
+        output = await admission.fit(messages, history=history, app=frozenset())
         assert MIN_STEP_TOKENS <= output < settings.max_output_tokens
         assert history[0] not in messages and history[1] not in messages
         assert history[2] in messages and history[3] in messages
         call["tool_calls"][0]["function"]["arguments"] += "d" * 3 * 2000
         with pytest.raises(PreflightError):
-            await admission.fit(messages, history=history)
+            await admission.fit(messages, history=history, app=frozenset())
         assert history[3] not in messages
 
     asyncio.run(go())

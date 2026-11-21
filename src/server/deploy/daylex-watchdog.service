@@ -1,0 +1,29 @@
+[Unit]
+Description=Daylex watchdog (one round of checks, the state read by the admin console)
+
+[Service]
+Type=oneshot
+User=daylex-watchdog
+Group=daylex-watchdog
+EnvironmentFile=/etc/daylex/common.env
+EnvironmentFile=/etc/daylex/watchdog.env
+WorkingDirectory=/opt/daylex/api
+ExecStart=/opt/daylex/api/venv/bin/python -m daylex_server.watchdog
+RuntimeDirectory=daylex-watchdog
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+Nice=19
+IOSchedulingClass=idle
+TimeoutStartSec=55
+MemoryMax=256M
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+LockPersonality=yes

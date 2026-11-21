@@ -11,8 +11,8 @@ import json
 import time
 from pathlib import Path
 
+from daylex_server.casefile.document_review import DocumentReview
 from evals.harness import parser as evaluation_parser
-from paperagent_server.casefile.document_review import DocumentReview
 
 CASES = [
     (False, "Il ricorrente chiede la fissazione dell’udienza."),

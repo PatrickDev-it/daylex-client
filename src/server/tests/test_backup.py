@@ -16,10 +16,10 @@ from pathlib import Path
 
 import pytest
 
-from paperagent_server import backup
-from paperagent_server.backup import BackupError, BackupSettings, Refused
-from paperagent_server.kit.config import read_env_file
-from paperagent_server.operations.operations import OperationsStore
+from daylex_server import backup
+from daylex_server.backup import BackupError, BackupSettings, Refused
+from daylex_server.kit.config import read_env_file
+from daylex_server.operations.operations import OperationsStore
 
 DEPLOY = Path(__file__).resolve().parents[1] / "deploy"
 CLIENT_FILE = "Rossi_contro_Bianchi_atto_di_citazione.pdf"
@@ -28,7 +28,7 @@ NOW = datetime(2026, 11, 16, 3, 30, tzinfo=UTC).timestamp()
 
 @pytest.fixture
 def host(tmp_path: Path) -> BackupSettings:
-    state, config = tmp_path / "var" / "lib" / "paperagent", tmp_path / "etc" / "paperagent"
+    state, config = tmp_path / "var" / "lib" / "daylex", tmp_path / "etc" / "daylex"
     case = state / "fascicoli" / "u_3f9a" / "conv-1"
     case.mkdir(parents=True)
     (case / CLIENT_FILE).write_bytes(os.urandom(5000))
@@ -36,7 +36,7 @@ def host(tmp_path: Path) -> BackupSettings:
     (state / "fascicoli" / "u_3f9a" / "empty").mkdir()
     config.mkdir(parents=True)
     (config / "token.env").write_text("API_TOKEN=" + "t" * 40 + "\n", encoding="utf-8")
-    run_log = tmp_path / "var" / "log" / "paperagent" / "runs.jsonl"
+    run_log = tmp_path / "var" / "log" / "daylex" / "runs.jsonl"
     run_log.parent.mkdir(parents=True)
     run_log.write_text('{"outcome": "done"}\n' * 20, encoding="utf-8")
     database = state / "operations.sqlite"
@@ -51,7 +51,7 @@ def host(tmp_path: Path) -> BackupSettings:
 
 def test_the_archive_restores_with_every_hash_and_every_row_count(host: BackupSettings) -> None:
     made = backup.create(host, clock=lambda: NOW)
-    assert made["archive"] == "paperagent-20261116T033000Z.tar.gz" and made["files"] == 5
+    assert made["archive"] == "daylex-20261116T033000Z.tar.gz" and made["files"] == 5
     checked = backup.verify(host)
     assert (checked["files"], checked["matched"], checked["missing"], checked["extra"]) == (5, 5, 0, 0)
     assert checked["integrity"] == "ok" and checked["seal"] == "ok"
@@ -83,7 +83,7 @@ def test_the_database_in_the_archive_is_the_committed_state_of_the_live_one(host
 def test_an_archive_that_differs_from_its_manifest_is_refused(host: BackupSettings) -> None:
     backup.create(host, clock=lambda: NOW)
     archive = backup.archives(host)[-1]
-    forged = archive.with_name("paperagent-20261116T033001Z.tar.gz")
+    forged = archive.with_name("daylex-20261116T033001Z.tar.gz")
     with tarfile.open(archive) as source, tarfile.open(forged, "w:gz") as tar:
         for member in source:
             data = source.extractfile(member)
@@ -124,12 +124,12 @@ def test_archives_older_than_the_keep_days_go_the_newest_never(host: BackupSetti
     ages = {"20261001T033000Z": "old", "20261101T033000Z": "old", "20261102T033000Z": "kept",
             "20261115T033000Z": "kept", "20261116T033000Z": "kept"}
     for stamp in ages:
-        (host.directory / f"paperagent-{stamp}.tar.gz").write_bytes(b"x")
-        (host.directory / f"paperagent-{stamp}.tar.gz.sha256").write_text("x", encoding="utf-8")
+        (host.directory / f"daylex-{stamp}.tar.gz").write_bytes(b"x")
+        (host.directory / f"daylex-{stamp}.tar.gz.sha256").write_text("x", encoding="utf-8")
     (host.directory / "notes.txt").write_text("not an archive", encoding="utf-8")
     assert backup.rotate(host, clock=lambda: NOW) == 2
     assert sorted(p.name for p in host.directory.iterdir()) == sorted(
-        [f"paperagent-{s}.tar.gz{x}" for s, v in ages.items() if v == "kept" for x in ("", ".sha256")] + ["notes.txt"])
+        [f"daylex-{s}.tar.gz{x}" for s, v in ages.items() if v == "kept" for x in ("", ".sha256")] + ["notes.txt"])
     assert backup.rotate(host, clock=lambda: NOW + 365 * 86400) == 2 and len(backup.archives(host)) == 1
 
 
@@ -179,21 +179,21 @@ def test_the_deploy_files_hold_every_key_the_backup_reads() -> None:
            **read_env_file(DEPLOY / "desktop.env")}
     settings = BackupSettings.from_env(env)
     assert (settings.keep_days, settings.min_free_percent) == (14, 15)
-    assert settings.directory.as_posix() == "/srv/paperagent/backups"
+    assert settings.directory.as_posix() == "/srv/daylex/backups"
     with pytest.raises(BackupError, match="BACKUP_DIR, DISK_MIN_FREE_PERCENT"):
         BackupSettings.from_env({k: v for k, v in env.items() if k not in ("BACKUP_DIR", "DISK_MIN_FREE_PERCENT")})
 
 
 def test_the_backup_is_wired_into_the_install() -> None:
     install = (DEPLOY / "install.sh").read_text(encoding="utf-8")
-    assert re.search(r"paperagent-\{[^}]*\bbackup\b[^}]*\}\.service", install) and "paperagent-backup.timer" in install
-    assert "enable --quiet --now paperagent-backup.timer" in install
-    assert '"${here}/backup.sh" /opt/paperagent/bin/backup' in install
+    assert re.search(r"daylex-\{[^}]*\bbackup\b[^}]*\}\.service", install) and "daylex-backup.timer" in install
+    assert "enable --quiet --now daylex-backup.timer" in install
+    assert '"${here}/backup.sh" /opt/daylex/bin/backup' in install
     script = (DEPLOY / "backup.sh").read_text(encoding="utf-8")
-    assert "systemctl show paperagent-api --property=EnvironmentFiles" in script
-    assert "systemctl show paperagent-api --property=WorkingDirectory" in script
-    assert script.index('cd "$api_dir"') < script.index("-m paperagent_server.backup")
-    assert "Persistent=true" in (DEPLOY / "paperagent-backup.timer").read_text(encoding="utf-8")
-    unit = (DEPLOY / "paperagent-backup.service").read_text(encoding="utf-8")
-    assert "ExecStart=/opt/paperagent/bin/backup create" in unit
+    assert "systemctl show daylex-api --property=EnvironmentFiles" in script
+    assert "systemctl show daylex-api --property=WorkingDirectory" in script
+    assert script.index('cd "$api_dir"') < script.index("-m daylex_server.backup")
+    assert "Persistent=true" in (DEPLOY / "daylex-backup.timer").read_text(encoding="utf-8")
+    unit = (DEPLOY / "daylex-backup.service").read_text(encoding="utf-8")
+    assert "ExecStart=/opt/daylex/bin/backup create" in unit
     assert f"ReadWritePaths={read_env_file(DEPLOY / 'common.env')['BACKUP_DIR']}" in unit

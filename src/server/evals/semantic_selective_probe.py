@@ -13,7 +13,7 @@ from pathlib import Path
 
 import httpx
 
-from paperagent_server.agent import semantic_audit
+from daylex_server.agent import semantic_audit
 
 RISKS = ("none", "role", "condition", "causality", "certainty", "quantifier", "other")
 SYSTEM = (

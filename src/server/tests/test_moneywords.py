@@ -1,8 +1,8 @@
 import pytest
 
-from paperagent_server.agent.checks import unchanged_block
-from paperagent_server.agent.gates import CALL_GATES, Kind
-from paperagent_server.kit.moneywords import inconsistent_money_words, italian_integer
+from daylex_server.agent.checks import unchanged_block
+from daylex_server.agent.gates import CALL_GATES, Kind
+from daylex_server.kit.moneywords import inconsistent_money_words, italian_integer
 
 
 @pytest.mark.parametrize(("number", "words"), [

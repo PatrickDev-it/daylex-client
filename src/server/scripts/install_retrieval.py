@@ -10,7 +10,7 @@ from pathlib import Path
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--root', type=Path, default=Path('/opt/paperagent/retrieval'))
+    parser.add_argument('--root', type=Path, default=Path('/opt/daylex/retrieval'))
     args = parser.parse_args()
     deploy = Path(__file__).resolve().parents[1] / 'deploy'
     manifest = json.loads((deploy / 'retrieval-models.json').read_text())

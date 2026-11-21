@@ -13,9 +13,9 @@ from pathlib import Path
 from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKAGE = ROOT / "paperagent_server"
+PACKAGE = ROOT / "daylex_server"
 PKG = PACKAGE.name
-AREA = ("contract", "deploy", "evals", "paperagent_server", "scripts", "tests")
+AREA = ("contract", "deploy", "evals", "daylex_server", "scripts", "tests")
 SKIPPED = {"__pycache__", "out", "fixtures"}
 
 LEAF, SLICE, SHELL = "leaf", "slice", "shell"
@@ -30,7 +30,7 @@ class Unit(NamedTuple):
 UNITS: dict[str, Unit] = {
     "__init__": Unit(LEAF),
     "access": Unit(LEAF),
-    "docsim": Unit(LEAF),
+    "docsim": Unit(LEAF, frozenset({"tools"})),
     "tools": Unit(LEAF),
     "watchdog": Unit(LEAF),
     "protocol": Unit(LEAF, frozenset({"kit"}), frozenset({"pydantic"})),
@@ -246,7 +246,7 @@ def resolves(dotted: str) -> bool:
 
 
 def unresolved(lines: list[tuple[str, str]]) -> list[str]:
-    """Every `paperagent_server.<path>` or `paperagent_server/<path>.py` in (where, line) that names nothing."""
+    """Every `daylex_server.<path>` or `daylex_server/<path>.py` in (where, line) that names nothing."""
     bad = []
     for where, line in lines:
         bad += [f"{where}: {PKG}{m[1]}" for m in DOTTED.finditer(line) if not resolves(m[1][1:])]

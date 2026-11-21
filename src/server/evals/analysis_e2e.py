@@ -1,6 +1,6 @@
 """End to end: the norms card and the case analysis card, against the running API.
 
-    sudo env PYTHONPATH=. /opt/paperagent/api/venv/bin/python -m evals.analysis_e2e [--repeat N]
+    sudo env PYTHONPATH=. /opt/daylex/api/venv/bin/python -m evals.analysis_e2e [--repeat N]
 
 The case is built so its links are known: a supply contract with an 8-day term to report defects (a clause that
 repeats art. 1495 c.c.), a delivery note dated after the contractual date and signed without reserve, an invoice,
@@ -19,9 +19,9 @@ import uuid
 
 import httpx
 
-from paperagent_server import client as agent
-from paperagent_server.kit.textmatch import quote_found
-from paperagent_server.protocol import Component
+from daylex_server import client as agent
+from daylex_server.kit.textmatch import quote_found
+from daylex_server.protocol import Component
 
 from .fascicolo_e2e import text_pdf
 from .harness import case_file, finish, parser, print_checks, repeat_runs, save_run

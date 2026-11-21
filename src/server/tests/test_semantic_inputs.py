@@ -1,6 +1,6 @@
-from paperagent_server.agent.runstate import Plan, Run, RunMetrics, RunState, Session
-from paperagent_server.agent.semantic_audit import sample
-from paperagent_server.kit.evidence import Evidence, Origin
+from daylex_server.agent.runstate import Plan, Run, RunMetrics, RunState, Session
+from daylex_server.agent.semantic_audit import sample
+from daylex_server.kit.evidence import Evidence, Origin
 
 
 def run_with(*evidence, sources=''):
@@ -31,7 +31,7 @@ def test_consulted_conflict_keeps_distinct_sources():
 def test_over_budget_does_not_certify_a_truncated_source():
     import asyncio
 
-    from paperagent_server.agent.semantic_audit import MAX_SOURCE_CHARS, observe
+    from daylex_server.agent.semantic_audit import MAX_SOURCE_CHARS, observe
     run = run_with(sources='x' * (MAX_SOURCE_CHARS + 1))
 
     class NeverCalled:
@@ -47,7 +47,7 @@ def test_over_budget_does_not_certify_a_truncated_source():
 
 
 def test_source_packet_does_not_cross_case_scopes():
-    from paperagent_server.agent.semantic_audit import source_packet
+    from daylex_server.agent.semantic_audit import source_packet
     run = run_with(Evidence.of(Origin.CASE_DOCUMENT, 'Il saldo è pagato.', scope='other'))
     assert not source_packet(run).complete
     assert source_packet(run).sources == {}

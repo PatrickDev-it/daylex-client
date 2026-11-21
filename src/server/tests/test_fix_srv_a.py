@@ -15,15 +15,15 @@ from fastapi.testclient import TestClient
 from test_config import deploy_env
 from test_runs import ScriptedModel, _run, _settings
 
-from paperagent_server import access
-from paperagent_server import app as api
-from paperagent_server.access import AccessKeys
-from paperagent_server.agent.runs import RunManager
-from paperagent_server.casefile import fascicolo
-from paperagent_server.casefile.fascicolo import Store
-from paperagent_server.kit.config import ConfigError, Settings
-from paperagent_server.legal.library import Library
-from paperagent_server.protocol import Step
+from daylex_server import access
+from daylex_server import app as api
+from daylex_server.access import AccessKeys
+from daylex_server.agent.runs import RunManager
+from daylex_server.casefile import fascicolo
+from daylex_server.casefile.fascicolo import Store
+from daylex_server.kit.config import ConfigError, Settings
+from daylex_server.legal.library import Library
+from daylex_server.protocol import Step
 
 TOKEN = "t" * 40
 
@@ -69,8 +69,8 @@ def test_a_chunked_body_over_the_limit_is_refused(monkeypatch: pytest.MonkeyPatc
 
 def test_one_file_upload_is_refused_at_its_declared_length_past_the_largest_file(
         monkeypatch: pytest.MonkeyPatch) -> None:
-    from paperagent_server import protocol
-    from paperagent_server.kit.limits import MAX_INLINE_FILE_BYTES
+    from daylex_server import protocol
+    from daylex_server.kit.limits import MAX_INLINE_FILE_BYTES
     assert protocol.MAX_UPLOAD_CHARS == len(base64.b64encode(bytes(MAX_INLINE_FILE_BYTES)))
     monkeypatch.setattr(api.app.state, "settings", Settings.from_env(deploy_env(MAX_BODY_BYTES=str(10**8))),
                         raising=False)

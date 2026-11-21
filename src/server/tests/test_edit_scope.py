@@ -15,10 +15,10 @@ from typing import Any
 import pytest
 from test_runs import _para, _run
 
-from paperagent_server.agent.checks import Call
-from paperagent_server.agent.critique import beyond_request
-from paperagent_server.agent.gates import Kind
-from paperagent_server.protocol import Step
+from daylex_server.agent.checks import Call
+from daylex_server.agent.critique import beyond_request
+from daylex_server.agent.gates import Kind
+from daylex_server.protocol import Step
 
 
 def opposition() -> dict[str, Any]:

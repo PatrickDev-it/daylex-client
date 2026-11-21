@@ -6,12 +6,12 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from paperagent_server import access, protocol
-from paperagent_server import app as api
-from paperagent_server.kit.config import Settings, read_env_file
-from paperagent_server.operations import operations_api
-from paperagent_server.operations.operations import OperationsStore
-from paperagent_server.operations_contract import CONSENT_HEADER, DEVICE_HEADER
+from daylex_server import access, protocol
+from daylex_server import app as api
+from daylex_server.kit.config import Settings, read_env_file
+from daylex_server.operations import operations_api
+from daylex_server.operations.operations import OperationsStore
+from daylex_server.operations_contract import CONSENT_HEADER, DEVICE_HEADER
 
 ADMIN = "admin-test-" * 5
 KEY = "dlx_" + "x" * 43

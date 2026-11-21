@@ -1,7 +1,7 @@
 [project]
-name = "paperagent-server"
+name = "daylex-server"
 version = "0.1.0"
-description = "Agent API for the PaperAgent desktop app, backed by a local llama-server."
+description = "Agent API for the Daylex desktop app, backed by a local llama-server."
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",
@@ -22,10 +22,10 @@ requires = ["setuptools>=75"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["paperagent_server*"]
+include = ["daylex_server*"]
 
 [tool.setuptools.package-data]
-paperagent_server = ["admin/*.html", "admin/*.css", "admin/*.js", "admin/*.ttf"]
+daylex_server = ["admin/*.html", "admin/*.css", "admin/*.js", "admin/*.ttf"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

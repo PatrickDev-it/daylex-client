@@ -7,8 +7,8 @@ import re
 from datetime import datetime, timedelta
 from unittest.mock import patch
 
+from daylex_server.legal.terms import ROME, computed_deadline
 from evals.fascicolo_e2e import Timeline, conversation
-from paperagent_server.legal.terms import ROME, computed_deadline
 
 
 def test_the_opposition_term_of_the_eval_is_still_open_today() -> None:

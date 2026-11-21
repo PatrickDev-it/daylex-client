@@ -10,15 +10,15 @@ from pathlib import Path
 
 from test_runs import DOC, ScriptedModel, _para, _run, _settings
 
-from paperagent_server.agent.hooks import REPAIR_PHASES
-from paperagent_server.agent.runs import RunManager
-from paperagent_server.agent.runstate import Phase, RunMetrics, RunState, phase_totals
-from paperagent_server.agent.scope import IntentGate
-from paperagent_server.casefile.fascicolo import Store
-from paperagent_server.kit.llm import Completion, Timings
-from paperagent_server.legal.library import Library
+from daylex_server.agent.hooks import REPAIR_PHASES
+from daylex_server.agent.runs import RunManager
+from daylex_server.agent.runstate import Phase, RunMetrics, RunState, phase_totals
+from daylex_server.agent.scope import IntentGate
+from daylex_server.casefile.fascicolo import Store
+from daylex_server.kit.llm import Completion, Timings
+from daylex_server.legal.library import Library
 
-PACKAGE = Path(__file__).resolve().parents[1] / "paperagent_server"
+PACKAGE = Path(__file__).resolve().parents[1] / "daylex_server"
 ENTRY_POINTS = {"generate", "structured", "gather", "_json"}
 
 

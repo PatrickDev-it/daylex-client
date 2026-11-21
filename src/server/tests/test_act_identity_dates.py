@@ -2,10 +2,10 @@ import sqlite3
 
 import pytest
 
-from paperagent_server.casefile.provenance import ClaimStatus, validate_claims
-from paperagent_server.kit.evidence import EvidenceSet
-from paperagent_server.legal.build import SCHEMA
-from paperagent_server.legal.library import Library
+from daylex_server.casefile.provenance import ClaimStatus, validate_claims
+from daylex_server.kit.evidence import EvidenceSet
+from daylex_server.legal.build import SCHEMA
+from daylex_server.legal.library import Library
 
 
 @pytest.fixture
