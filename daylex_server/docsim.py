@@ -302,8 +302,12 @@ _REPORT_REGION = {"size": 7.5, "color": "#64748b", "lineHeight": 1.0, "borderCol
                   "padding": 8.0}
 # The headers and footers of each base (style.dart's styleBases): what a page shows where the document sets none.
 BASE_REGIONS: dict[str, dict[str, dict[str, Any]]] = {
-    "legal": {"footer": _region("", "{pagina}", "", {"size": 10.0, "lineHeight": 1.0, "spaceBefore": 12.0}, False,
-                                None)},
+    "legal": {
+        "header": _region("", "", "", {"size": 10.0, "lineHeight": 1.0, "padding": 6.0, "spaceAfter": 12.0}, False,
+                          None),
+        "footer": _region("", "{pagina}", "", {"size": 10.0, "lineHeight": 1.0, "padding": 6.0, "spaceBefore": 12.0},
+                          False, None),
+    },
     "report": {
         "header": _region("{studio}", "", "{sezione}", {**_REPORT_REGION, "spaceAfter": 18.0}, True, None),
         "footer": _region("{titolo} · {cliente}", "", "{pagina} / {pagine}", {**_REPORT_REGION, "spaceBefore": 12.0},
