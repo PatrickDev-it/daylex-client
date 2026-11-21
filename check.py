@@ -1,5 +1,6 @@
 """Every area's checks from its own folder (the `check` block of src/<area>/AREA.md), the checks that cross areas, and
-the tripwire: no live tracked file names a path rfc/048 retired. Exit 1 when anything fails.
+the tripwire: no live tracked file names a path rfc/048 retired, or the PaperAgent name rfc/054 retired. Exit 1 when
+anything fails.
 usage: python check.py"""
 import re
 import subprocess
@@ -8,11 +9,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 CROSS = [("server", f'"{sys.executable}" scripts/gen_dart.py --app "{ROOT / "src" / "client" / "app"}" --check')]
-RETIRED = re.compile(r"(^|[^\w/.-])paper_agent_server/|(^|[^\w/.:-])paper_agent/|download_site/|docs/(adr|rfc)/"
-                     r"|paperagent-backup[/\\]")
+RETIRED = re.compile(r"download_site/|docs/(adr|rfc)/|(?i:paper_?agent)")
 RECORDS = ("src/reports/", "src/client/", ".sinapsi/", "check.py")
-KNOWN = {"src/server/scripts/gen_dart.py": "the header it writes into the app's generated files changes with the next "
-                                           "daylex-client release"}
+KNOWN = {"src/server/deploy/rename-host.sh": "it undoes the rfc/054 rename of the host; it leaves with its journal on or "
+                                             "after 28-11-2026"}
 
 
 def run(where: Path, command: str) -> bool:

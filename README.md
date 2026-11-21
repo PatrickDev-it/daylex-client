@@ -2,7 +2,7 @@
 
 One versioned root that holds no product (rfc/048):
 
-- `src/server/` — the agent API (`paperagent_server/`), its tests, evals, deploy and scripts. Released from its own
+- `src/server/` — the agent API (`daylex_server/`), its tests, evals, deploy and scripts. Released from its own
   branch: `deploy/rollout-api.sh` swaps the package on the host.
 - `src/client/` — daylex-client main, byte for byte (git subtree). Changed in daylex-client; a merge to its main is a
   release.
