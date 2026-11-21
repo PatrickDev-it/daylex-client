@@ -2,95 +2,111 @@
 
 <!-- Written by the `end_task` tool, replaced whole on every patch. Do not edit by hand: the next close overwrites it. Target 150 lines, hard ceiling 200. -->
 
-LIVE:
-- Production API 35e14f3604b3 since 21-11 03:13:35 UTC (server commit fafc97d, rfc/051). LLM Qwen3.8-27B UD-IQ3_XXS b1-7fe450e, unchanged.
-- App v0.1.0-b2501 since 21-11 03:48 UTC (daylex-client main a0e66f8). The windows, macos and linux manifests at https://api.daylex.it/updates/<platform>.json serve build 2501.
-- Admin console eec8a35.
-- Rollback for the API: /opt/paperagent/api-backups/paperagent_server.20261121T031335Z (the previous ed3ca33f5bbd).
-- Standing staging `paperagent-eval` (/opt/paperagent/api-eval, port 8797) still runs the OLD ed3ca33f5bbd, up since 19-11. Restage it at 35e14f3604b3 before the next eval baseline.
-
-PRODUCTION IS IN MAINTENANCE until Monday 23-11-2026 09:30 Europe/Rome (user's request, 21-11).
-- Set with PUT /v1/admin/maintenance (OperationsStore control row 'maintenance'). Public view: https://api.daylex.it/v1/client/status (maintenance true).
-- Runs, document reviews and uploads answer 503; the app shows the message; local work stays available.
-- Automatic end: /etc/systemd/system/daylex-maintenance-end.{service,timer} on the GPU host (sources in <scratchpad>\maintenance-end\).
-  - The timer is armed for Mon 2026-11-23 08:30 UTC, Persistent=true.
-  - The service PUTs {"enabled": false} through the admin Host, then disables the timer; Restart=on-failure every 60 s for up to 2 h.
-- After Monday:
-  - `deploy/maintenance.sh status` must say off;
-  - remove the two unit files;
-  - check the first real runs on 35e14f3604b3: exports, a large upload, an old-format file.
-- To end it earlier: `deploy/maintenance.sh off`, then disable the timer.
-
 Scratchpad = C:\Users\Patrick\AppData\Local\Temp\claude\c--Users-Patrick-Downloads-Daylex\1c816170-7901-4afe-b0ec-5b331b6cc7e4\scratchpad
 
-REPOS:
-- Root C:\Users\Patrick\Downloads\Daylex, master (no remote of its own; remote daylex-client is the client):
-  - b36058d: src/server = fafc97d;
-  - a92d913: src/client = client main a0e66f8 (subtree merge, history kept);
-  - 9b07877: .gitignore without the whatsapp_bridge line.
-  - `python check.py` passes: ruff, 1262 passed / 22 skipped, gen_dart --check, tripwire 0.
-- Server worktree <scratchpad>\server, branch security-server-20261120 = fafc97d. It has no remote; root src/server carries it.
-- Client worktree <scratchpad>\client, branch security-client-20261120 at 05f53a7, squash-merged as main a0e66f8 (PR #2, merged).
-- runs.py and runstate.py are CRLF in HEAD: keep their endings. Everything else is LF; check with <scratchpad>\eol.py <repo>.
+LIVE
+- Production API b1cdfe3e0e77 = server f184cf9 (rfc/051 formats, rfc/054 rename, rfc/055 style tools with fields in
+  any order), installed 21-11 21:46:24 UTC by rollout-api.sh. Rollback: the previous package (ea28113,
+  433fb3d1bd17) is /opt/daylex/api-backups/daylex_server.20261121T214624Z.
+- LLM Qwen3.8-27B b1-7fe450e on 127.0.0.1:8081. The API is on 8787. /health is local only (public 404, by design);
+  the admin login page is /admin (200), /admin/ is an API route (401).
+- App v0.1.0-b3201 = daylex-client main cf25b47 (PR #4, squash), published 21-11 22:45:09 UTC on Windows, macOS,
+  Linux (manifests verified: size and sha256 of each archive) and the PWA; GitHub release v0.1.0-b3201 is Latest.
+  It carries rfc/053 (ISRG X1/X2 roots), rfc/054 (Daylex everywhere, data moved on update), rfc/055 (the page is
+  the lawyer's), and 8 release-note lines.
+- Root repo (local only, branch master): 8bde273. src/client == client main cf25b47; src/server ==
+  daylex-server-20261121 921d887 (f184cf9 + a test import order fix; production code unchanged).
+  `python check.py` exits 0 (ruff, 1319 passed, gen_dart --check, tripwire 0).
+- The host was renamed to daylex-* on 21-11 16:50 UTC. To undo: `deploy/rename-host.sh rollback`; journal
+  /var/backups/daylex-rename. Remove the journal, the script and check.py's KNOWN entry for it on or after 28-11.
 
-WHAT rfc/051 SHIPPED (rfc/051 Consequences has the details and the numbers):
-- Server:
-  - reads doc/xls/ppt via LibreOffice 26.2.6 nogui on the host, plus olefile and pillow-heif; also docx/xlsx/pptx, odt/ods/odp, rtf, eml/msg (attachments as sections), p7m/tsd/m7m, zip, heic, html, xml (FatturaPA), csv;
-  - formats.ATTACHABLE is the single list, and gen_dart writes it into the app;
-  - chunked uploads of 8 MiB up to 2 GiB per file (kit/limits.py), fascicolo up to 50,000 pages, a global BodyBudget, never per lawyer;
-  - export_file(format) for docx/odt/rtf/txt/md/html/xlsx/ods/csv, gated on the run's declared exportFormats; installed apps keep export_pdf;
-  - fixes found by the evals: legal Latin and lowercase titles no longer block exports (document_review._LEGAL_LATIN/_ABBREVIATIONS); a repeated identical export is refused until a MUTATING tool succeeds (gates._exported_unchanged); WhatsApp/PEC/SMS sending stops at intake (capability._MISSING_OPERATIONS).
-- App:
-  - every PDF is PDF/A-1b (veraPDF 1b 129/129 rules);
-  - writers for the 9 formats in features/document/export/;
-  - chunked upload with resume;
-  - WhatsApp removed, and the old local folder is deleted at startup;
-  - ExportCard touches only the app's own files.
-- Evals on staging, on the exact released code: 48/52, 398/420. Shared scenarios: 44/48, 372/394, against the production baseline's 43/48, 373/394. One eval swings ±2 scenarios. Reports are in /tmp/daylex-formats-eval/p1/evals/out/ on the GPU host (20261121-033806 is the release run, 20261121-000538 the baseline).
+PRODUCTION IS IN MAINTENANCE until Monday 23-11-2026 09:30 Europe/Rome (user's request).
+- Timer daylex-maintenance-end fires Mon 08:30 UTC: it PUTs {"enabled": false} and disables itself.
+- Timer daylex-vm-stop fires Mon 08:25 UTC and stops daylex-vm-win and daylex-vm-linux.
+- Afterwards: `deploy/maintenance.sh status` should say off and both VM units be inactive; remove those unit files and
+  /usr/local/sbin/daylex-vm-stop.
 
-KNOWN, NOT DONE:
-- The gen_dart.py HEADER still says paper_agent_server/… in the 5 generated Dart files; check.py lists it as KNOWN. Fix it in src/server/scripts/gen_dart.py and regenerate in the NEXT client release, not alone: every push to client main publishes.
+JUST RELEASED — what to watch
+- First Windows start after the update takes about 27 s (Defender's cloud lookup of the unsigned new executables,
+  under the splash); later starts ~1 s. Authenticode signing removes it.
+- The Mac WebKit login move (rfc/054) is unverified on a real Mac; CI unit tests cover the moves.
+- The intent_stress eval was skipped: the intent gate code is identical in both trees.
+- macOS CI once failed `hdiutil verify` with EAGAIN on the fresh DMG (passed on rerun). If it recurs, retry the verify
+  in app/build_macos.sh rather than rerunning by hand.
+- Remove the paper_agent launcher and renamed_data.dart once the status heartbeat shows no build ≤ 2901.
+
+WORKTREES (both done; keep until the next change or delete)
+- <scratchpad>\client: branch daylex-20261121 (merged; the remote branch still exists on daylex-client).
+  app/test_shots/ is untracked VM-only scratch: never commit it.
+- <scratchpad>\server: branch daylex-server-20261121 of the root repo, at 921d887.
+- Host: /tmp/daylex-style-eval holds the style eval trees and logs (no secrets), gone at reboot; the transient eval
+  units daylex-eval (8797) and daylex-eval-style (8798) are stopped, so they no longer exist.
+
+LLAMA TOOL GRAMMAR (rfc/055 addendum, lessons 21-11)
+- llama-server builds a grammar from a tool's schema that allows declared properties only in their declared order.
+  A field the lawyer names after a later-declared one cannot be written; the model then adds fields nobody asked for.
+- An object a lawyer fills in free order declares no `properties`. Its fields are named in the description, generated
+  by `_fields_text`, and the app refuses unknown fields by name.
+- A tool's own top-level arguments measured fine (12/12 in reverse order).
+- To probe: change only the schema, ask the same thing, run at production sampling (kit/llm.SAMPLING) with no thinking.
+
+TEST VMs (GPU host 45.155.175.129, ssh alias trainer; production shares it)
+- daylex-vm-win and daylex-vm-linux run until Monday 08:25 UTC. Reach them with `ssh trainer 'ssh vm-win|vm-linux …'`.
+  The input helper is ~/vms/qmp.py <sock> click|shot|keys|type.
+- Windows VM: Daylex updated 2901 → a pre-release build of b3201 by 2901's own updater (data in %APPDATA%\Daylex).
+  ~/vms/win/app.sh install|start|stop|kill|log|shot|click|keys|type. Click the title bar (700,55) before sending keys.
+- Linux VM (GNOME on Wayland; xdotool sees nothing, so stop the app by PID): the pre-release build in
+  ~/.local/share/daylex/app, data in ~/.local/share/it.daylex.desktop; ~/daylex-linux-0.1.0-b2901.zip and
+  ~/install-linux2901.sh re-test the update. The rfc/052 harness is ~/build.sh, ~/app.sh and ~/client.
+- A Windows build from the scratchpad path needs `subst X: <scratchpad>\client` (MAX_PATH).
+
+USER'S PC: the installed Daylex is 0.1.0+1301 and cannot self-update. Reinstall it from the v0.1.0-b3201 setup.
+
+KNOWN, NOT DONE
+- Browser audit notes from rfc/052, awaiting the user's choice:
+  - popups open at (0,0);
+  - the toast covers the download bar;
+  - a page can be attached twice;
+  - WebView2's native dialogs are light;
+  - going back reloads the page;
+  - two sidebar items can be highlighted at once;
+  - session cookies are lost on restart;
+  - tab labels shrink from 5 tabs on.
 - rfc/051 follow-ups:
-  - R0b: each reader in a child process with RLIMIT_AS, and PDFium out of the server process;
-  - the evidence_card unit is guessed from the name;
-  - p7m/tsd signatures are not verified, and written PDFs get no PAdES;
-  - the renderer has no landscape page; emoji and CJK have no glyph in Inter;
-  - "opens in Word without repair" is a manual check at each release;
-  - the court rules come from secondary sources: compare them with the official texts.
-- Pre-existing eval failures:
-  - diffida_iban forgets the IBAN, on the baseline too;
-  - parere_caparra sometimes stops without a document under provenance refusals.
+  - readers in a child process with RLIMIT_AS;
+  - p7m/tsd signatures not verified, no PAdES;
+  - no emoji or CJK glyphs.
+- rfc/055 follow-ups: a style panel in the editor; paragraph numbering; footnotes.
+- Recurring eval misses, before and after:
+  - diffida_iban forgets the IBAN;
+  - parere_caparra sometimes stops early;
+  - crea_diffida «recipient is Edilnord»;
+  - scadenze_excel «exported as xlsx only».
+- Audit from 20-11:
+  - MEDIUM: delete is not erasure; no disk quota; the legacy ~/.daylex/server.json redirects in release builds; data
+    at rest is not 0700.
+  - LOW: session_id is logged unescaped; the updater uses robocopy /MIR; one release key, with no expiry.
+- The grammar engine exits 143 on stop: add SuccessExitStatus=143 to its unit.
 
-REMAINING AUDIT ITEMS (20-11):
-- MEDIUM:
-  - delete is not erasure;
-  - no disk quota (the upload disk reserve covers uploads only);
-  - ~/.paperagent/server.json redirects url and key in release builds;
-  - data at rest is plaintext without 0700.
-- LOW:
-  - public https://api.daylex.it/health and /v1/health answer 404 today (Caddy does not route them), so that item may be moot; confirm;
-  - session_id is logged unescaped;
-  - web_search does not filter names;
-  - the updater uses robocopy /MIR;
-  - one Ed25519 release key with no expiry.
+AWAITING THE USER'S OK
+- rfc/050 F1, the admin key-rotation fix (…\0a0125f9-…\scratchpad\repo, uncommitted), the browser audit notes.
 
-AWAITING THE USER'S OK:
-- rfc/050 F1 (Claude orchestrates, a local 9B reads the documents). It is over its token target: compress it on its next edit.
-- The admin key-rotation fix in …\0a0125f9-…\scratchpad\repo\paper_agent_server, main eec8a35, uncommitted. On OK: commit, push and publish, then verify the symlink, the sha256 and /admin 200.
-
-RULES:
-- Never open .sinapsi/ by path: use read_doc/write_doc. new_doc for RFCs and ADRs.
-- Push, releases, LLM or prompt changes and external data flows need the user's OK; the 21-11 OK covered only the three steps above. Only the admin explainer may be published autonomously.
-- A tool-description or system-prompt edit is a prompt change: evals before the server release. Stage the eval from `git archive` of the commit you will release, and compare /health `source` with the bundle's.
-- Bench on staging only; check activeRuns=0 on production.
-- Stop processes by PID or by unit, never by pgrep -f. Inside `ssh 'a; b'`, `pgrep -f X` matches its own bash.
-- Detach long remote jobs with `setsid nohup … </dev/null &` and pass `</dev/null` to the local ssh.
-- A script run outside /opt/paperagent/api needs PYTHONPATH: the venv's site-packages holds an old paperagent_server.
-- Flutter is pinned at 3.47.9 in C:\Users\Patrick\AppData\Local\Daylex\toolchains\flutter-3.47.9\bin, never C:\src\flutter. No dart format on edited files.
-- release-notes.md in the client is rewritten at EVERY release: lawyer-facing Italian, 1-12 lines, at most 220 characters each, validated by scripts/release_notes.py.
-
-NEXT:
-1. After Monday 09:30: confirm the maintenance is off, remove the timer units, and watch the first real runs on 35e14f3604b3.
-2. Restage paperagent-eval (port 8797) at 35e14f3604b3 as the new baseline.
-3. Wait for the user's OK on rfc/050 F1 and the admin key fix.
-4. Next client release: carry the gen_dart header fix.
+RULES
+- Sinapsi: never open .sinapsi/ by path; use read_doc/write_doc, and new_doc for RFCs and ADRs; ADRs are superseded,
+  never edited; end_task last.
+- Push, releases, LLM or prompt changes (tool descriptions and schemas included), external data flows and TLS or
+  security boundaries need the user's OK. A merge to client main publishes the app (desktop and PWA).
+- GUI tests NEVER on the user's PC: only in the VMs or CI.
+- Stop processes by PID or unit, never `pkill -f` (`-x` is fine). Detach with `setsid nohup … </dev/null &`, and pass
+  </dev/null to the local ssh.
+- Flutter is pinned at C:\Users\Patrick\AppData\Local\Daylex\toolchains\flutter-3.47.9\bin. No dart format on edited
+  files; keep each file's width. After touching a file behind a conditional export (http_transport.dart and the
+  like), run `flutter build web --release --no-pub` locally: analyze and tests see only the dart:io branch.
+- Files are LF, except runs.py and runstate.py (CRLF). Windows python prints CRLF: `tr -d '\r'` before comparing.
+- Prove each test fails without its fix. Restore a mutated file from its cp backup, never from git.
+- release-notes.md is rewritten at every release: Italian, 1-12 lines, ≤ 220 chars.
+- Stage an eval from `git archive` of the commit to release, and compare /health `source` before the rollout.
+- Root syncs: `git merge --no-ff -X subtree=src/client daylex-client/main` and
+  `git merge --no-ff -X subtree=src/server <server branch>`; then `git diff --stat <branch> HEAD:src/<area>` must be
+  empty and `python check.py` exit 0.
+- Reply to the user in Italian.
