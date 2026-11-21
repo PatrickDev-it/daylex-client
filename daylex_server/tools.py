@@ -44,7 +44,8 @@ _BLOCK = {
 _SAME_BLOCK = {"type": "object", "description": "un blocco, in una delle forme elencate in create_document"}
 
 # The look of a block, a role or a header (rfc/055): every field the app's BlockStyle reads, with the values it takes.
-# docsim validates a style from these, with the app's messages; the app's own test holds its fields to them.
+# docsim validates a style from these, with the app's messages; the app's own test holds its fields to them, from the
+# Dart that scripts/gen_dart.py writes.
 _COLOUR = {"type": "string", "description": '#RRGGBB, "accent", "accent/NN" (l\'accento al NN%, da 1 a 100) o "none"'}
 STYLE_FIELDS: dict[str, dict[str, Any]] = {
     "font": {"type": "string", "enum": ["times", "arial", "courier", "calibri", "garamond", "inter"]},
@@ -74,15 +75,48 @@ STYLE_ROLES = ("body", "heading1", "heading2", "heading3", "bullets", "table", "
                "caption", "metrics")
 STYLE_BASES = ("legal", "report")
 REGION_SLOTS = ("header", "footer", "firstHeader", "firstFooter")
-_STYLE = {"type": "object", "properties": STYLE_FIELDS}
+
+
+def _field_text(spec: dict[str, Any]) -> str:
+    kind = ("|".join(spec["enum"]) if "enum" in spec else "true|false" if spec["type"] == "boolean"
+            else f"{spec['minimum']:g}-{spec['maximum']:g}" if "minimum" in spec else "")
+    note = spec.get("description")
+    return f"{kind} ({note})" if kind and note else kind or note or spec["type"]
+
+
+def _fields_text(fields: Mapping[str, dict[str, Any]]) -> str:
+    """`fields` in prose, those that take the same values together: "bold, italic: true|false; size: 6-72 (pt)"."""
+    groups: list[tuple[list[str], str]] = []
+    for name, spec in fields.items():
+        if groups and groups[-1][1] == _field_text(spec):
+            groups[-1][0].append(name)
+        else:
+            groups.append(([name], _field_text(spec)))
+    return "; ".join(f"{', '.join(names)}: {text}" for names, text in groups)
+
+
+# A style and the margins are objects whose fields a lawyer names in any order: "centrato e in grassetto", "destro 2 e
+# sinistro 3". llama-server holds a tool call to its schema with a grammar that writes declared properties only in
+# their declared order, so a field asked after a later one could not be written: the model closed the object without
+# it, or filled it with fields nobody asked for (rfc/055's evals). These objects declare no properties: their fields
+# are named in the description, and the app refuses, by name, one it does not read.
+_STYLE = {"type": "object", "description": "campi: " + _fields_text(STYLE_FIELDS)}
 _SAME_STYLE = {"type": "object", "description": "uno stile, con i campi di format_block"}
+MARGIN_SIDES = ("top", "right", "bottom", "left")
+_MARGIN = {"type": "number", "minimum": 0, "maximum": 10}
 PAGE_FIELDS: dict[str, dict[str, Any]] = {
     "orientation": {"type": "string", "enum": ["portrait", "landscape"]},
-    "margins": {"type": "object", "description": "cm",
-                "properties": {side: {"type": "number", "minimum": 0, "maximum": 10}
-                               for side in ("top", "right", "bottom", "left")}},
+    "margins": {"type": "object", "additionalProperties": _MARGIN,
+                "description": f"cm, per lato: {', '.join(MARGIN_SIDES)}; laterali = left e right, verticali = top e "
+                               "bottom"},
     "header": {"type": "number", "minimum": 0, "maximum": 5, "description": "distanza dell'intestazione dal bordo, cm"},
     "footer": {"type": "number", "minimum": 0, "maximum": 5, "description": "distanza del piè di pagina dal bordo, cm"},
+}
+# The page's fields one by one, a margin as margins.<side>, as docsim and the app's PageSetup read them; the app's test
+# holds its own to these, from the Dart that scripts/gen_dart.py writes.
+PAGE_SPECS: dict[str, dict[str, Any]] = {
+    "orientation": PAGE_FIELDS["orientation"], **{f"margins.{side}": _MARGIN for side in MARGIN_SIDES},
+    "header": PAGE_FIELDS["header"], "footer": PAGE_FIELDS["footer"],
 }
 
 

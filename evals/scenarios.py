@@ -318,6 +318,16 @@ def side_margins(cm: float) -> Check:
     return (f"left and right margins {cm} cm", check)
 
 
+def styled_blocks(**last_paragraph: Any) -> Check:
+    """The last paragraph's own style is `last_paragraph` and no other block has one: nothing asked for left out,
+    nothing unasked added."""
+    def check(sim: DocSim, run: Run) -> bool:
+        blocks, paragraphs = sim.blocks(), sim.blocks("paragraph")
+        return bool(paragraphs) and paragraphs[-1].get("style") == last_paragraph and all(
+            not b.get("style") for b in blocks if b is not paragraphs[-1])
+    return (f"only the last paragraph styled, {last_paragraph}", check)
+
+
 @dataclass
 class Scenario:
     key: str
@@ -568,5 +578,12 @@ SCENARIOS = [
          side_margins(3), first_heading_style("align", "center"), text_of_blocks_unchanged(DIFFIDA), CLEAN_RUN],
         document=DIFFIDA,
         manual_minutes=5,
+    ),
+    Scenario(
+        "firma_a_destra",
+        ["Allinea a destra e metti in corsivo l'ultimo paragrafo, quello con la firma."],
+        [styled_blocks(align="right", italic=True), text_of_blocks_unchanged(DIFFIDA), CLEAN_RUN],
+        document=DIFFIDA,
+        manual_minutes=2,
     ),
 ]

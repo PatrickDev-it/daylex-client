@@ -15,6 +15,7 @@ from daylex_server.agent.admission import Admission
 from daylex_server.agent.checks import text_of, walk_text
 from daylex_server.agent.context import SYSTEM_PROMPT, _strip
 from daylex_server.agent.gates import Kind
+from daylex_server.docsim import DocSim
 from daylex_server.casefile.fascicolo import Store
 from daylex_server.legal.library import Library
 from daylex_server.protocol import RunRequest
@@ -99,3 +100,28 @@ def test_the_model_reads_an_image_with_its_style_and_a_logo_without_its_bytes() 
 def test_the_prompt_offers_no_layout_that_draws_a_look_of_its_own() -> None:
     assert "premium" not in SYSTEM_PROMPT
     assert "- Layout: cover (frontespizio), standard, twoColumn." in SYSTEM_PROMPT
+
+
+def _schema(tool: str, *path: str) -> dict:
+    node = next(t for t in tools.APP_TOOLS if t["name"] == tool)["parameters"]
+    for key in path:
+        node = node["properties"][key]
+    return node
+
+
+def test_a_style_and_the_margins_take_their_fields_in_the_order_the_lawyer_names_them() -> None:
+    # llama-server's grammar writes declared properties only in their declared order: with the fields declared, the
+    # model asked for "centrato e in grassetto" wrote align and could no longer write bold.
+    style, margins = _schema("format_block", "style"), _schema("set_style", "page", "margins")
+    assert "properties" not in style and "properties" not in margins
+    assert all(f"{name}:" in style["description"] or f"{name}," in style["description"] for name in tools.STYLE_FIELDS)
+    assert all("|".join(spec["enum"]) in style["description"] for spec in tools.STYLE_FIELDS.values() if "enum" in spec)
+    assert margins["additionalProperties"] == tools.PAGE_SPECS["margins.left"]
+    assert all(side in margins["description"] for side in tools.MARGIN_SIDES)
+    sim = DocSim(DOC)
+    for name, arguments in (("format_block", {"page": 1, "block": 2, "style": {"align": "right", "italic": True}}),
+                            ("set_style", {"page": {"margins": {"right": 2, "left": 3}}})):
+        assert sim.execute(name, arguments)["ok"], (name, arguments)
+    assert sim.doc["theme"]["page"] == {"margins": {"right": 2.0, "left": 3.0}}
+    refused = sim.execute("set_style", {"page": {"margins": {"laterali": 3}}})
+    assert not refused["ok"] and "top, right, bottom, left" in refused["summary"]

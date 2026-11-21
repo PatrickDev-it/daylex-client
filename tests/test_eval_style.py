@@ -70,6 +70,17 @@ def test_a_style_short_of_the_request_fails_where_it_falls_short() -> None:
     assert "used set_style" in failed and "every paragraph has font garamond" in failed
 
 
+def test_the_signature_styled_as_asked_passes_a_field_lost_or_one_unasked_fails() -> None:
+    asked = {"align": "right", "italic": True}
+    assert _failed("firma_a_destra", [("format_block", {"page": 1, "block": 9, "style": asked})]) == []
+    # What the grammar of a schema with declared fields let the model write: align, then no italic but a border.
+    lost = ("format_block", {"page": 1, "block": 9, "style": {"align": "right", "border": "left"}})
+    assert _failed("firma_a_destra", [lost]) == ["only the last paragraph styled, {'align': 'right', 'italic': True}"]
+    elsewhere = [("format_block", {"page": 1, "block": n, "style": asked}) for n in (8, 9)]
+    assert _failed("firma_a_destra", elsewhere) == ["only the last paragraph styled, {'align': 'right', 'italic': True}"]
+
+
 def test_the_scenarios_start_from_the_diffida_as_saved_before_rfc055() -> None:
     assert SCENARIO["carta_intestata"].document is DIFFIDA is SCENARIO["stile_documento"].document
+    assert SCENARIO["firma_a_destra"].document is DIFFIDA
     assert DocSim(DIFFIDA).doc["theme"]["base"] == "report"

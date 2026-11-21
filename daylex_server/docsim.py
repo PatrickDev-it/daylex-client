@@ -9,7 +9,7 @@ results: a change to the app's executor fails its Dart test until this twin and 
 
 The style of rfc/055 is read as the app's style.dart reads it: strictly in a tool call (a StyleError with the app's
 message), leniently in a document (what cannot be read is left out). Its fields and values are the registry's
-(tools.STYLE_FIELDS), which the app's own test holds its fields to.
+(tools.STYLE_FIELDS, tools.PAGE_SPECS), which the app's own test holds its fields to.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from base64 import b64decode
 from collections.abc import Callable
 from typing import Any
 
-from .tools import PAGE_FIELDS, REGION_SLOTS, STYLE_BASES, STYLE_FIELDS, STYLE_ROLES
+from .tools import MARGIN_SIDES, PAGE_SPECS, REGION_SLOTS, STYLE_BASES, STYLE_FIELDS, STYLE_ROLES
 
 _ids = itertools.count(1)
 # What the app reads; `premium` reads as `standard` there and is no longer offered (tools._LAYOUT).
@@ -125,10 +125,6 @@ class StyleError(Exception):
 
 _HEX = re.compile(r"#?([0-9a-f]{6})")
 _ACCENT_TINT = re.compile(r"accent/([0-9]{1,3})")
-_SIDES = ("top", "right", "bottom", "left")
-_PAGE_SPECS = {"orientation": PAGE_FIELDS["orientation"],
-               **{f"margins.{side}": PAGE_FIELDS["margins"]["properties"][side] for side in _SIDES},
-               "header": PAGE_FIELDS["header"], "footer": PAGE_FIELDS["footer"]}
 _FLAG = {"type": "boolean"}
 
 
@@ -198,10 +194,10 @@ def patch_page(page: dict[str, Any], patch: Any) -> dict[str, Any]:
     values.update({f"margins.{side}": v for side, v in (page.get("margins") or {}).items()})
 
     def put(key: str, value: Any) -> None:
-        spec = _PAGE_SPECS.get(key)
+        spec = PAGE_SPECS.get(key)
         if spec is None:
             raise StyleError(f'Stile non valido: "{key}" non è un campo della pagina. Campi: orientation, margins '
-                             '(top, right, bottom, left), header, footer.')
+                             f'({", ".join(MARGIN_SIDES)}), header, footer.')
         if value is None:
             values.pop(key, None)
         else:
@@ -216,7 +212,7 @@ def patch_page(page: dict[str, Any], patch: Any) -> dict[str, Any]:
                 del values[k]
         else:
             put(key, value)
-    margins = {side: values[f"margins.{side}"] for side in _SIDES if f"margins.{side}" in values}
+    margins = {side: values[f"margins.{side}"] for side in MARGIN_SIDES if f"margins.{side}" in values}
     return {**({"orientation": values["orientation"]} if "orientation" in values else {}),
             **({"margins": margins} if margins else {}),
             **{k: values[k] for k in ("header", "footer") if k in values}}
