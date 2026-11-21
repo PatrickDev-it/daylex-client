@@ -1,0 +1,13 @@
+[Unit]
+Description=Daylex GPU priority (pauses the other GPU queues, ends the other GPU processes)
+StopWhenUnneeded=yes
+After=daylex-tuning.service
+
+[Service]
+Type=notify
+NotifyAccess=all
+EnvironmentFile=/etc/daylex/priority.env
+ExecStart=/opt/daylex/bin/gpu-priority hold
+ExecStopPost=/opt/daylex/bin/gpu-priority release
+TimeoutStartSec=120
+TimeoutStopSec=30

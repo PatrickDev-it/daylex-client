@@ -1,6 +1,6 @@
 """End to end: one conversation that lives on its case file, against the running API.
 
-    sudo /opt/paperagent/api/venv/bin/python -m evals.fascicolo_e2e [--parallel N]
+    sudo /opt/daylex/api/venv/bin/python -m evals.fascicolo_e2e [--parallel N]
 
 A lawyer attaches a whole case at once (text PDF, scanned report, DOCX contract, notes, the notified .p7m)
 and then keeps asking about it, turn after turn, without attaching anything again; later uploads one more
@@ -24,12 +24,12 @@ from pathlib import Path
 
 import httpx
 
-from paperagent_server import client as agent
-from paperagent_server.docsim import DocSim
-from paperagent_server.kit.constants import OPPOSIZIONE_DI_GIORNI
-from paperagent_server.kit.dates import date_pattern, show_date
-from paperagent_server.legal.terms import ROME, deadline
-from paperagent_server.protocol import ATTACHMENTS_PATH, Step
+from daylex_server import client as agent
+from daylex_server.docsim import DocSim
+from daylex_server.kit.constants import OPPOSIZIONE_DI_GIORNI
+from daylex_server.kit.dates import date_pattern, show_date
+from daylex_server.legal.terms import ROME, deadline
+from daylex_server.protocol import ATTACHMENTS_PATH, Step
 
 from .harness import b64, parser, render, upload
 

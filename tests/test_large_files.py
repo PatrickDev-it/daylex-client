@@ -11,15 +11,15 @@ from fastapi.testclient import TestClient
 from test_config import deploy_env
 from test_sources import one_page_text, sample_pdf
 
-from paperagent_server import access
-from paperagent_server import app as api
-from paperagent_server.access import AccessKeys
-from paperagent_server.agent.runs import RunManager
-from paperagent_server.casefile import fascicolo, ocr
-from paperagent_server.casefile.fascicolo import AttachmentError, Store, UploadOffset
-from paperagent_server.kit.config import Settings
-from paperagent_server.kit.ingestion import IngestionBusy, IngestionQueue
-from paperagent_server.kit.limits import MAX_FILE_BYTES
+from daylex_server import access
+from daylex_server import app as api
+from daylex_server.access import AccessKeys
+from daylex_server.agent.runs import RunManager
+from daylex_server.casefile import fascicolo, ocr
+from daylex_server.casefile.fascicolo import AttachmentError, Store, UploadOffset
+from daylex_server.kit.config import Settings
+from daylex_server.kit.ingestion import IngestionBusy, IngestionQueue
+from daylex_server.kit.limits import MAX_FILE_BYTES
 
 CHUNK = 500
 

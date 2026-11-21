@@ -6,11 +6,11 @@ import inspect
 import re
 from pathlib import Path
 
-from paperagent_server import docsim
-from paperagent_server.agent import gates
-from paperagent_server.casefile import analysis
-from paperagent_server.legal import citations, router
-from paperagent_server.legal.library import Article
+from daylex_server import docsim
+from daylex_server.agent import gates
+from daylex_server.casefile import analysis
+from daylex_server.legal import citations, router
+from daylex_server.legal.library import Article
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -81,7 +81,7 @@ def test_docsim_text_count_and_replace_unchanged():
 
 
 def test_citations_source_respects_line_length_and_pattern():
-    lines = (ROOT / "paperagent_server" / "legal" / "citations.py").read_text(encoding="utf-8").splitlines()
+    lines = (ROOT / "daylex_server" / "legal" / "citations.py").read_text(encoding="utf-8").splitlines()
     assert max(len(line) for line in lines) <= 120
     assert citations.CONSTITUTIONAL.pattern == (
         r"(?:Corte\s+cost(?:ituzionale)?\.?|C\.\s?cost\.)[^;\n]{0,40}?(?:n\.\s*)?(\d{1,4})\s*(?:/|del\s+)\s*(\d{4})")

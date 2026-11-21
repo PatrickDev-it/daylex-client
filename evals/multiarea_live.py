@@ -15,8 +15,8 @@ from pathlib import Path
 
 import httpx
 
-from paperagent_server import client as agent
-from paperagent_server.protocol import HEALTH_PATH
+from daylex_server import client as agent
+from daylex_server.protocol import HEALTH_PATH
 
 from .harness import parser
 from .legal_domains import DOMAINS

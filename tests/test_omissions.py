@@ -12,13 +12,13 @@ from typing import Any
 
 import pytest
 
-from paperagent_server.agent.checks import Call, finish_note, review_call
-from paperagent_server.agent.gates import GateCall, Kind, Refusal, first_refusal
-from paperagent_server.agent.hooks import _missing_norms
-from paperagent_server.agent.runstate import Plan, RunState, read_in_sources
-from paperagent_server.kit.evidence import Evidence, EvidenceSet, Origin
-from paperagent_server.legal import build, router, terms
-from paperagent_server.legal.library import Library
+from daylex_server.agent.checks import Call, finish_note, review_call
+from daylex_server.agent.gates import GateCall, Kind, Refusal, first_refusal
+from daylex_server.agent.hooks import _missing_norms
+from daylex_server.agent.runstate import Plan, RunState, read_in_sources
+from daylex_server.kit.evidence import Evidence, EvidenceSet, Origin
+from daylex_server.legal import build, router, terms
+from daylex_server.legal.library import Library
 
 
 def _para(text: str) -> dict[str, str]:

@@ -13,16 +13,16 @@ from pathlib import Path
 
 import httpx
 
+from daylex_server.agent.runs import RunManager
+from daylex_server.agent.scheduler import Scheduler
+from daylex_server.casefile.fascicolo import Store
+from daylex_server.docsim import DocSim
+from daylex_server.kit.config import Settings, deploy_env
+from daylex_server.kit.llm import Completion, LlmClient, model_server_props
+from daylex_server.legal.library import Library
 from evals.harness import parser as shared_parser
-from paperagent_server.agent.runs import RunManager
-from paperagent_server.agent.scheduler import Scheduler
-from paperagent_server.casefile.fascicolo import Store
-from paperagent_server.docsim import DocSim
-from paperagent_server.kit.config import Settings, deploy_env
-from paperagent_server.kit.llm import Completion, LlmClient, model_server_props
-from paperagent_server.legal.library import Library
 
-CORPUS = Path('/srv/paperagent/datasets/legal-cases-v1')
+CORPUS = Path('/srv/daylex/datasets/legal-cases-v1')
 
 
 class TraceClient(LlmClient):

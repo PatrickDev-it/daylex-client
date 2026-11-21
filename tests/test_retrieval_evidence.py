@@ -5,14 +5,14 @@ from dataclasses import replace
 import pytest
 from test_temporal_obligations import NEW, OLD, database
 
-from paperagent_server.casefile import case_retrieval
-from paperagent_server.casefile.case_retrieval import CaseProvider
-from paperagent_server.casefile.fascicolo import Store
-from paperagent_server.kit.evidence import Evidence, EvidencePack, Origin
-from paperagent_server.kit.retrieval import BackendUnavailable, Candidate, LocalBackend, digest, fuse, rank
-from paperagent_server.kit.retrieval_passages import chunks
-from paperagent_server.legal.evidence import citation, verify_citation
-from paperagent_server.legal.retrieval import LegalProvider
+from daylex_server.casefile import case_retrieval
+from daylex_server.casefile.case_retrieval import CaseProvider
+from daylex_server.casefile.fascicolo import Store
+from daylex_server.kit.evidence import Evidence, EvidencePack, Origin
+from daylex_server.kit.retrieval import BackendUnavailable, Candidate, LocalBackend, digest, fuse, rank
+from daylex_server.kit.retrieval_passages import chunks
+from daylex_server.legal.evidence import citation, verify_citation
+from daylex_server.legal.retrieval import LegalProvider
 
 
 def item(key='a', scope='tenant-a', text='Il credito non è pagato.'):
@@ -187,7 +187,7 @@ def test_dense_chunking_covers_tail_and_preserves_exact_spans():
 
 
 def test_rendering_round_trip_preserves_negation_numbers_and_quotation(monkeypatch):
-    from paperagent_server.casefile import references
+    from daylex_server.casefile import references
 
     text = 'Non risultano versati 500 euro: «pagamento non ricevuto» [atto.pdf, p. 2].'
     ids = {'atto.pdf': 'a' * 64}
@@ -204,7 +204,7 @@ def test_api_citation_authentication_scope_and_tampering(tmp_path):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    from paperagent_server import app as api
+    from daylex_server import app as api
 
     library = database(tmp_path, [OLD, NEW])
     store = Store(str(tmp_path / 'cases'))
@@ -237,8 +237,8 @@ def test_final_review_every_source_id_resolves(tmp_path):
     import asyncio
     from types import SimpleNamespace
 
-    from paperagent_server.agent.runstate import Plan, RunState
-    from paperagent_server.agent.source_review import review_claims
+    from daylex_server.agent.runstate import Plan, RunState
+    from daylex_server.agent.source_review import review_claims
 
     library = database(tmp_path, [OLD, NEW])
     plan = Plan(session_id='case', history=[], messages=[], prompt_tokens=0, trimmed=[],
@@ -261,8 +261,8 @@ def test_final_review_every_source_id_resolves(tmp_path):
 def test_semantic_shadow_never_counts_unsupported_quote_as_entailed(quote):
     import asyncio
 
-    from paperagent_server.agent.runstate import Plan, Run, RunMetrics, RunState, Session
-    from paperagent_server.agent.semantic_audit import observe
+    from daylex_server.agent.runstate import Plan, Run, RunMetrics, RunState, Session
+    from daylex_server.agent.semantic_audit import observe
 
     class Scheduler:
         async def structured(self, *_args, **_kwargs):
@@ -283,7 +283,7 @@ def test_embedding_checkpoint_reuses_duplicates_within_and_across_batches():
     import sqlite3
     from types import SimpleNamespace
 
-    from paperagent_server.retrieval_runtime import cached_batch
+    from daylex_server.retrieval_runtime import cached_batch
 
     calls = []
     def embed(texts):
@@ -314,7 +314,7 @@ def test_published_dense_index_is_never_overwritten(tmp_path, monkeypatch):
     import sqlite3
     from types import SimpleNamespace
 
-    from paperagent_server import retrieval_runtime as runtime
+    from daylex_server import retrieval_runtime as runtime
 
     library = database(tmp_path, [OLD, NEW])
     output = tmp_path / 'index'
@@ -341,7 +341,7 @@ def _two_documents(tmp_path):
 
 
 def test_a_case_is_embedded_ahead_a_few_chunks_at_a_time_and_only_its_own(tmp_path, monkeypatch):
-    monkeypatch.setenv('PAPERAGENT_CASE_RETRIEVAL_MODE', 'rrf')
+    monkeypatch.setenv('DAYLEX_CASE_RETRIEVAL_MODE', 'rrf')
     monkeypatch.setattr(case_retrieval, 'WARM_BATCH', 1)
     monkeypatch.setattr(case_retrieval, 'WARM_PAUSE_S', 0)
     calls = []
@@ -357,7 +357,7 @@ def test_a_case_is_embedded_ahead_a_few_chunks_at_a_time_and_only_its_own(tmp_pa
 
 
 def test_a_busy_service_is_asked_again_and_a_failing_one_ends_the_warm_up(tmp_path, monkeypatch):
-    monkeypatch.setenv('PAPERAGENT_CASE_RETRIEVAL_MODE', 'rrf')
+    monkeypatch.setenv('DAYLEX_CASE_RETRIEVAL_MODE', 'rrf')
     monkeypatch.setattr(case_retrieval, 'WARM_BUSY_S', 0)
     monkeypatch.setattr(case_retrieval, 'WARM_PAUSE_S', 0)
     answers = [BackendUnavailable('busy'), {'items': []}]
@@ -379,7 +379,7 @@ def test_a_busy_service_is_asked_again_and_a_failing_one_ends_the_warm_up(tmp_pa
 
 
 def test_with_lexical_search_only_nothing_is_embedded(tmp_path, monkeypatch):
-    monkeypatch.setenv('PAPERAGENT_CASE_RETRIEVAL_MODE', 'bm25')
+    monkeypatch.setenv('DAYLEX_CASE_RETRIEVAL_MODE', 'bm25')
 
     class Never:
         def call(self, *_args):
@@ -390,7 +390,7 @@ def test_with_lexical_search_only_nothing_is_embedded(tmp_path, monkeypatch):
 
 
 def test_while_its_case_is_embedded_a_search_takes_bm25_at_once(tmp_path, monkeypatch):
-    monkeypatch.setenv('PAPERAGENT_CASE_RETRIEVAL_MODE', 'rrf')
+    monkeypatch.setenv('DAYLEX_CASE_RETRIEVAL_MODE', 'rrf')
     monkeypatch.setattr(case_retrieval, 'WARM_PAUSE_S', 0)
     store = _two_documents(tmp_path)
     seen = []

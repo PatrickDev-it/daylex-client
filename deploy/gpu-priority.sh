@@ -26,7 +26,7 @@ foreign() {
   local pid
   for pid in $(gpu_pids); do
     [[ -r "/proc/${pid}/cgroup" ]] || continue
-    grep -q 'paperagent-' "/proc/${pid}/cgroup" && continue
+    grep -q 'daylex-' "/proc/${pid}/cgroup" && continue
     [[ "$(cat "/proc/${pid}/comm" 2>/dev/null)" == nvidia-persistenced ]] && continue
     tr '\0' '\n' < "/proc/${pid}/environ" 2>/dev/null | grep -qx 'CUDA_VISIBLE_DEVICES=' && continue
     echo "$pid"

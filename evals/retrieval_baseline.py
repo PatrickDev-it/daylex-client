@@ -12,8 +12,8 @@ import statistics
 import time
 from pathlib import Path
 
-from paperagent_server.legal.catalog import ACQUISITIONS, num_key
-from paperagent_server.legal.library import Library
+from daylex_server.legal.catalog import ACQUISITIONS, num_key
+from daylex_server.legal.library import Library
 
 from .harness import parser
 from .multiarea_benchmark import quantiles, runtime_manifest

@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 
-from paperagent_server import client as agent
+from daylex_server import client as agent
 
 from .run_evals import play
 from .scenarios import SCENARIOS
@@ -13,7 +13,7 @@ from .scenarios import SCENARIOS
 
 async def main() -> None:
     scenario = next(s for s in SCENARIOS if s.key == "diffida_domanda")
-    async with agent.connect("https://api.daylex.it", "/etc/paperagent/token.env") as client:
+    async with agent.connect("https://api.daylex.it", "/etc/daylex/token.env") as client:
         sim, run, _ = await play(client, scenario, 0)
     checks = [(label, bool(check(sim, run))) for label, check in scenario.checks]
     print(json.dumps({"checks": checks, "seconds": run.seconds, "errors": run.errors,

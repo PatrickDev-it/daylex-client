@@ -5,9 +5,9 @@ import urllib.error
 
 import pytest
 
-from paperagent_server.legal import build, router
-from paperagent_server.legal.catalog import Extra
-from paperagent_server.legal.library import Library
+from daylex_server.legal import build, router
+from daylex_server.legal.catalog import Extra
+from daylex_server.legal.library import Library
 
 
 def test_legal_download_sets_content_type_only_for_a_post(monkeypatch):

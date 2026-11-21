@@ -8,9 +8,9 @@ The holder's name scopes what the server keeps per conversation (case files, too
 lawyer reaches only their own conversations. A holder given a new key under the same name keeps them. The host's
 own token (API_TOKEN: evals, smoke test, the developer's app) is not scoped.
 
-    python -m paperagent_server.access FILE add NAME      prints the new key, once
-    python -m paperagent_server.access FILE list
-    python -m paperagent_server.access FILE revoke NAME
+    python -m daylex_server.access FILE add NAME      prints the new key, once
+    python -m daylex_server.access FILE list
+    python -m daylex_server.access FILE revoke NAME
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ log = logging.getLogger(__name__)
 PREFIX = "dlx_"
 KEY_BYTES = 32
 MAX_NAME_CHARS = 60
-_HEADER = "# sha256(key)\tholder\tissued: written by paperagent_server.access, never by hand\n"
+_HEADER = "# sha256(key)\tholder\tissued: written by daylex_server.access, never by hand\n"
 
 
 def digest(key: str) -> str:
@@ -99,7 +99,7 @@ class AccessKeys:
 
 def main(argv: list[str]) -> int:
     if len(argv) < 2 or argv[1] not in ("add", "list", "revoke") or (argv[1] != "list") != (len(argv) == 3):
-        print("usage: python -m paperagent_server.access FILE add NAME | list | revoke NAME", file=sys.stderr)
+        print("usage: python -m daylex_server.access FILE add NAME | list | revoke NAME", file=sys.stderr)
         return 2
     path, command = Path(argv[0]), argv[1]
     rows = read(path)

@@ -33,7 +33,7 @@ STREAMING = httpx.Timeout(30.0, read=None)
 
 def connect(url: str | None = None, token_file: str | None = None,
             timeout: httpx.Timeout | float = STREAMING) -> httpx.AsyncClient:
-    """The API on this host, as its env files in /etc/paperagent describe it (port and token); `url` and
+    """The API on this host, as its env files in /etc/daylex describe it (port and token); `url` and
     `token_file` only to point elsewhere."""
     env = deploy_env() if url is None or token_file is None else {}
     bearer = token(token_file) if token_file else env["API_TOKEN"]

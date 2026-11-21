@@ -3,10 +3,10 @@ used to read them each their own way."""
 
 from datetime import date
 
-from paperagent_server.agent.checks import Call, invented
-from paperagent_server.kit.amounts import amount_after, amounts_in, derivable, has_amount, near_any, show_amount
-from paperagent_server.kit.dates import DATE, dates_in, has_date, parse_date, show_date
-from paperagent_server.kit.textmatch import (
+from daylex_server.agent.checks import Call, invented
+from daylex_server.kit.amounts import amount_after, amounts_in, derivable, has_amount, near_any, show_amount
+from daylex_server.kit.dates import DATE, dates_in, has_date, parse_date, show_date
+from daylex_server.kit.textmatch import (
     fold,
     paragraphs,
     quote_found,
@@ -16,7 +16,7 @@ from paperagent_server.kit.textmatch import (
     stems,
     words,
 )
-from paperagent_server.legal import terms
+from daylex_server.legal import terms
 
 
 def test_a_date_is_read_whichever_way_it_is_written():

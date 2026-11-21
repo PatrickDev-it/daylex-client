@@ -5,19 +5,19 @@ import re
 
 import pytest
 
-from paperagent_server.agent.context import SYSTEM_PROMPT
-from paperagent_server.agent.intents import ANONYMISE, ASKS_FOR_WORK, OPENS_WITH_WORK
-from paperagent_server.agent.playbooks import PLAYBOOKS, PRECEDENT_WRITING, atto_unfinished, request_text
-from paperagent_server.agent.runs import SPLIT_NOTE
-from paperagent_server.casefile.outline import map_note, sections
-from paperagent_server.kit import lexicon
-from paperagent_server.kit.constants import OPPOSIZIONE_DI_GIORNI
-from paperagent_server.kit.rules import COURT_SPEAKS, refusal, system_note
-from paperagent_server.legal import router, terms
-from paperagent_server.legal.catalog import CODES, EXTRAS, num_key
-from paperagent_server.legal.citations import ANY_RULING, CONSTITUTIONAL, UNVERIFIABLE, UNVERIFIED
-from paperagent_server.legal.topics import TOPICS, norms
-from paperagent_server.protocol import MAX_PAGE_WORDS
+from daylex_server.agent.context import SYSTEM_PROMPT
+from daylex_server.agent.intents import ANONYMISE, ASKS_FOR_WORK, OPENS_WITH_WORK
+from daylex_server.agent.playbooks import PLAYBOOKS, PRECEDENT_WRITING, atto_unfinished, request_text
+from daylex_server.agent.runs import SPLIT_NOTE
+from daylex_server.casefile.outline import map_note, sections
+from daylex_server.kit import lexicon
+from daylex_server.kit.constants import OPPOSIZIONE_DI_GIORNI
+from daylex_server.kit.rules import COURT_SPEAKS, refusal, system_note
+from daylex_server.legal import router, terms
+from daylex_server.legal.catalog import CODES, EXTRAS, num_key
+from daylex_server.legal.citations import ANY_RULING, CONSTITUTIONAL, UNVERIFIABLE, UNVERIFIED
+from daylex_server.legal.topics import TOPICS, norms
+from daylex_server.protocol import MAX_PAGE_WORDS
 
 ACTS = {c.key for c in CODES} | {e.key for e in EXTRAS}
 
@@ -94,7 +94,7 @@ def test_guides_and_checks_read_the_same_intent():
 def test_no_module_spells_a_refusal_by_hand():
     from pathlib import Path
 
-    package = Path(__file__).resolve().parents[1] / "paperagent_server"
+    package = Path(__file__).resolve().parents[1] / "daylex_server"
     hand = [f"{p.name}:{n}" for p in package.rglob("*.py") if p.name != "rules.py"
             for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1)
             if re.search(r"Non applicato:|\(Sistema:", line)]

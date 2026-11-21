@@ -16,11 +16,11 @@ from typing import Any
 import pytest
 from test_runs import DOC, ScriptedModel, _settings
 
-from paperagent_server.agent.context import LAST_REPLY_MARKER, TURN_CHARS, stable_history, trim_history
-from paperagent_server.agent.runs import RunManager
-from paperagent_server.casefile.fascicolo import Store
-from paperagent_server.kit.config import RFC046_FLAGS, Settings
-from paperagent_server.legal.library import Library
+from daylex_server.agent.context import LAST_REPLY_MARKER, TURN_CHARS, stable_history, trim_history
+from daylex_server.agent.runs import RunManager
+from daylex_server.casefile.fascicolo import Store
+from daylex_server.kit.config import RFC046_FLAGS, Settings
+from daylex_server.legal.library import Library
 
 
 def _render(messages: list[dict[str, Any]]) -> str:

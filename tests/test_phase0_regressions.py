@@ -15,17 +15,17 @@ from unittest.mock import patch
 import pytest
 from test_runs import ScriptedModel, _settings
 
-from paperagent_server.agent.admission import Admission
-from paperagent_server.agent.pipeline import Phases
-from paperagent_server.agent.runs import RunManager
-from paperagent_server.agent.runstate import Phase, Plan, Run, RunMetrics, RunState, Session
-from paperagent_server.casefile import analysis, matrix
-from paperagent_server.casefile.fascicolo import Extracted, Store
-from paperagent_server.casefile.provenance import consultation_evidence
-from paperagent_server.kit.llm import Completion
-from paperagent_server.legal.build import SCHEMA
-from paperagent_server.legal.library import Library
-from paperagent_server.legal.verify import verify
+from daylex_server.agent.admission import Admission
+from daylex_server.agent.pipeline import Phases
+from daylex_server.agent.runs import RunManager
+from daylex_server.agent.runstate import Phase, Plan, Run, RunMetrics, RunState, Session
+from daylex_server.casefile import analysis, matrix
+from daylex_server.casefile.fascicolo import Extracted, Store
+from daylex_server.casefile.provenance import consultation_evidence
+from daylex_server.kit.llm import Completion
+from daylex_server.legal.build import SCHEMA
+from daylex_server.legal.library import Library
+from daylex_server.legal.verify import verify
 
 
 def plan(prompt='Esamina il caso'):
@@ -136,12 +136,12 @@ def delete_inflight(tmp):
         entered.set()
         if not resume.wait(3): raise TimeoutError('probe synchronization')
         return Extracted(['Documento sintetico per audit.'])
-    with patch('paperagent_server.casefile.fascicolo.extract_file', slow), ThreadPoolExecutor(1) as pool:
+    with patch('daylex_server.casefile.fascicolo.extract_file', slow), ThreadPoolExecutor(1) as pool:
         job = pool.submit(store.add, 'audit', 'audit.txt', 'text/plain', b'synthetic')
         if not entered.wait(3): raise TimeoutError('probe synchronization')
         deleted = store.delete('audit', 'audit.txt')
         resume.set()
-        from paperagent_server.casefile.fascicolo import AttachmentError
+        from daylex_server.casefile.fascicolo import AttachmentError
         with pytest.raises(AttachmentError, match="annullata"):
             job.result(timeout=3)
     names = [c['name'] for c in store.cards('audit')]
@@ -149,7 +149,7 @@ def delete_inflight(tmp):
 
 
 def negated_quote():
-    from paperagent_server.kit.textmatch import quote_found, quoted_span
+    from daylex_server.kit.textmatch import quote_found, quoted_span
     source = 'Il debitore deve corrispondere al creditore la somma prevista dal contratto entro trenta giorni dalla ricezione della fattura.'
     changed = 'Il debitore non deve corrispondere al creditore la somma prevista dal contratto entro trenta giorni dalla ricezione della fattura.'
     fuzzy = quote_found(changed, source)
@@ -183,7 +183,7 @@ def test_negated_quote_is_not_literal():
     negated_quote()
 
 def test_labor_guide_requires_applicable_regime():
-    from paperagent_server.agent.playbooks import _LAVORO
+    from daylex_server.agent.playbooks import _LAVORO
     assert '2 mensilità per anno' not in _LAVORO
     assert '1 mensilità per anno' not in _LAVORO
     assert '194/2018' in _LAVORO and '150/2020' in _LAVORO
@@ -191,13 +191,13 @@ def test_labor_guide_requires_applicable_regime():
 
 @pytest.mark.parametrize("page,refused", [(1, True), (2, False)])
 def test_dispatch_checks_the_page_before_rendering_productions(tmp_path, page, refused):
-    from paperagent_server.agent.dispatch import Dispatcher
-    from paperagent_server.kit.llm import ToolCall
+    from daylex_server.agent.dispatch import Dispatcher
+    from daylex_server.kit.llm import ToolCall
     cfg = _settings(tmp_path)
     store = Store(cfg.fascicoli_dir)
     source = ['Il credito della fattura ammonta a 1.000,00 euro.',
               'Un diverso credito ammonta a 7.543,00 euro.']
-    with patch('paperagent_server.casefile.fascicolo.extract_file', return_value=Extracted(source)):
+    with patch('daylex_server.casefile.fascicolo.extract_file', return_value=Extracted(source)):
         store.add('audit', 'fattura.txt', 'text/plain', b'synthetic')
     p = dataclasses.replace(plan('Redigi una nota sul credito.'), doc_names={1: 'fattura.txt'},
                             evidence='\n'.join(source), case_evidence='\n'.join(source))
@@ -214,8 +214,8 @@ def test_dispatch_checks_the_page_before_rendering_productions(tmp_path, page, r
 
 
 def test_structured_budget_stops_generation_for_an_oversized_schema(tmp_path):
-    from paperagent_server.agent.scheduler import Scheduler
-    from paperagent_server.kit.llm import LlmError
+    from daylex_server.agent.scheduler import Scheduler
+    from daylex_server.kit.llm import LlmError
     model = ScriptedModel([('text', '{}')])
     engine = Scheduler(_settings(tmp_path), model)
     async def go():
@@ -232,7 +232,7 @@ def test_structured_budget_stops_generation_for_an_oversized_schema(tmp_path):
 def test_repeated_token_count_uses_one_request_and_keeps_message_overhead(tmp_path):
     import httpx
 
-    from paperagent_server.kit.llm import TEMPLATE_TOKENS_PER_MESSAGE, LlmClient
+    from daylex_server.kit.llm import TEMPLATE_TOKENS_PER_MESSAGE, LlmClient
     calls = []
     def tokenize(request):
         calls.append(json.loads(request.content))
@@ -270,7 +270,7 @@ def test_every_strategy_field_checks_figures_and_dates(field):
 
 
 def test_deleted_generation_cannot_commit_after_identical_reupload(tmp_path):
-    from paperagent_server.casefile.fascicolo import AttachmentError
+    from daylex_server.casefile.fascicolo import AttachmentError
     store = Store(str(tmp_path))
     entered, resume = threading.Event(), threading.Event()
     def slow(*args):
@@ -278,11 +278,11 @@ def test_deleted_generation_cannot_commit_after_identical_reupload(tmp_path):
         assert resume.wait(5)
         return Extracted(['Vecchio testo da non ripristinare.'])
     with ThreadPoolExecutor(1) as pool:
-        with patch('paperagent_server.casefile.fascicolo.extract_file', slow):
+        with patch('daylex_server.casefile.fascicolo.extract_file', slow):
             job = pool.submit(store.add, 's', 'atto.txt', 'text/plain', b'identical')
             assert entered.wait(5)
             assert store.delete('s') == 1
-        with patch('paperagent_server.casefile.fascicolo.extract_file', return_value=Extracted(['Nuovo testo valido.'])):
+        with patch('daylex_server.casefile.fascicolo.extract_file', return_value=Extracted(['Nuovo testo valido.'])):
             store.add('s', 'atto.txt', 'text/plain', b'identical')
         resume.set()
         with pytest.raises(AttachmentError, match='annullata'):
@@ -326,15 +326,15 @@ def test_fts_rebuild_passes_but_stale_postings_fail(tmp_path):
 
 
 def test_literal_quote_cannot_change_numeric_word_boundaries():
-    from paperagent_server.kit.textmatch import quote_found, quoted_span
+    from daylex_server.kit.textmatch import quote_found, quoted_span
     assert not quote_found('euro 100', 'euro 1000')
     assert not quote_found('debitore deve pagare', 'Il debitore non deve pagare')
     assert quoted_span('La somma dovuta ammonta a euro 100', 'La somma dovuta ammonta a euro 1000') is None
 
 
 def test_a_calculated_balance_is_an_inference_not_a_fabricated_invoice():
-    from paperagent_server.casefile.provenance import validate_claims
-    from paperagent_server.kit.evidence import Evidence, EvidenceSet, Origin
+    from daylex_server.casefile.provenance import validate_claims
+    from daylex_server.kit.evidence import Evidence, EvidenceSet, Origin
     sources = EvidenceSet((Evidence.of(Origin.REQUEST, 'La fattura è di 1.000,00 euro; acconto di 200,00 euro.'),))
     result = validate_claims('Il credito residuo è di 800,00 euro.', sources)
     assert result[0].status == 'inference'

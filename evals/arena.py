@@ -1,6 +1,6 @@
 """Adversarial arena: the agent argues both sides of a litigation case, then a third session judges it.
 
-    sudo /opt/paperagent/api/venv/bin/python -m evals.arena [--only key,key] [--repeat N] [--concurrency 8]
+    sudo /opt/daylex/api/venv/bin/python -m evals.arena [--only key,key] [--repeat N] [--concurrency 8]
 
 For every case in `evals.cases` two isolated projects (separate sessions, separate documents) work
 against each other. Neither ever sees the other's confidential notes or strategic plan; each receives
@@ -30,14 +30,14 @@ from typing import Any
 
 import httpx
 
-from paperagent_server import client as agent
-from paperagent_server.agent.checks import Call, invented
-from paperagent_server.docsim import DocSim
-from paperagent_server.kit.config import deploy_env
-from paperagent_server.legal import terms
-from paperagent_server.legal.citations import UNVERIFIABLE, UNVERIFIED
-from paperagent_server.legal.library import Library
-from paperagent_server.protocol import Step as Kind
+from daylex_server import client as agent
+from daylex_server.agent.checks import Call, invented
+from daylex_server.docsim import DocSim
+from daylex_server.kit.config import deploy_env
+from daylex_server.legal import terms
+from daylex_server.legal.citations import UNVERIFIABLE, UNVERIFIED
+from daylex_server.legal.library import Library
+from daylex_server.protocol import Step as Kind
 
 from .cases import CASES, HOLDOUT, PLAN_REQUEST, Case, Point, Side, Step
 from .harness import parser, render, save_provenance, tool_trace, write_json

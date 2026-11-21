@@ -1,4 +1,4 @@
-"""HTTP API for the PaperAgent app.
+"""HTTP API for the Daylex app.
 
   GET  /health                                   no auth; model + queue state, protocolVersion
   GET  /v1/schema                                the protocol as JSON Schema (requests, events, components)
@@ -90,7 +90,7 @@ PURGE_INTERVAL_S = 6 * 3600
 def _log_to_journal() -> None:
     """uvicorn sets up only its own loggers. The package's info lines (the configuration read at start, the
     purges) reach the journal too, without httpx's line for every llama-server request."""
-    package = logging.getLogger("paperagent_server")
+    package = logging.getLogger("daylex_server")
     if not package.handlers:
         handler = logging.StreamHandler()
         handler.setFormatter(logging.Formatter("%(levelname)s:     %(name)s: %(message)s"))
@@ -173,7 +173,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if small_llm is not None:
                 await small_llm.close()
 
-    app = FastAPI(title="PaperAgent", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None)
+    app = FastAPI(title="Daylex", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None)
     app.state.capacity = Capacity()
     app.state.bodies = BodyBudget(BODY_BUDGET_BYTES)
     app.state.review_capacity = Capacity(total=6, per_holder=2)

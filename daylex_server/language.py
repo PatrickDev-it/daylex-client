@@ -8,7 +8,7 @@ The prompt already asks for Italian; this makes drifting away almost impossible 
   from a real Italian corpus rather than guessed.
 
 Token ids belong to one model file, so the list is built once per model on the server:
-    python -m paperagent_server.language --gguf MODEL.gguf --db legal.sqlite --out lang_bias.json
+    python -m daylex_server.language --gguf MODEL.gguf --db legal.sqlite --out lang_bias.json
 It needs the `gguf` package (only here, never at runtime) and the running llama-server.
 """
 
@@ -133,7 +133,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--gguf", type=Path, required=True)
     parser.add_argument("--db", type=Path)
-    parser.add_argument("--llm-url", help="default: this host's llama-server, from /etc/paperagent/common.env")
+    parser.add_argument("--llm-url", help="default: this host's llama-server, from /etc/daylex/common.env")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     url = args.llm_url or llm_url(read_env_file(ENV_DIR / "common.env"))

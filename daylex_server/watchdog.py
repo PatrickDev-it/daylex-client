@@ -1,7 +1,7 @@
 """The watchdog (rfc/046 E2): once a minute, is Daylex answering where the lawyers reach it, and is the host healthy?
 One round writes one state file, which the admin console reads (operations_api: GET /v1/admin/goals).
 
-    python -m paperagent_server.watchdog      one round; deploy/paperagent-watchdog.timer runs it every INTERVAL_S
+    python -m daylex_server.watchdog      one round; deploy/daylex-watchdog.timer runs it every INTERVAL_S
 
 The host is shared and Daylex is off on purpose at times (`daylex off`, the maintenance window): then the model, the API
 and everything that stops with them are expected to be down, and the public address to say so (503). That is the check's
@@ -39,10 +39,10 @@ PUBLIC_ON, PUBLIC_OFF = 401, 503
 
 OK, FAIL, WAIT, OFF = "ok", "fail", "wait", "off"
 CHECKS = ("public", "api", "llm", "units", "disk", "memory")
-DAYLEX_UNITS = ("paperagent-llm", "paperagent-api")
-WITH_DAYLEX_UNITS = ("paperagent-priority", "paperagent-ocr", "paperagent-voice")
+DAYLEX_UNITS = ("daylex-llm", "daylex-api")
+WITH_DAYLEX_UNITS = ("daylex-priority", "daylex-ocr", "daylex-voice")
 ALWAYS_UNITS = ("caddy",)
-FAILURE_ONLY_UNITS = ("paperagent-grammar", "paperagent-retrieval", "paperagent-backup")
+FAILURE_ONLY_UNITS = ("daylex-grammar", "daylex-retrieval", "daylex-backup")
 MODE_ON, MODE_OFF, MODE_CHANGING = "on", "off", "changing"
 
 
@@ -266,9 +266,9 @@ def run_checks(settings: WatchdogSettings, host: Host) -> tuple[str, dict[str, R
     mode = daylex_mode(host)
     return mode, {
         "public": check_public(settings, mode, host),
-        "api": check_health(settings, mode, host, "paperagent-api", f"http://127.0.0.1:{settings.api_port}/health",
+        "api": check_health(settings, mode, host, "daylex-api", f"http://127.0.0.1:{settings.api_port}/health",
                             "ok=true"),
-        "llm": check_health(settings, mode, host, "paperagent-llm", f"http://127.0.0.1:{settings.llm_port}/health",
+        "llm": check_health(settings, mode, host, "daylex-llm", f"http://127.0.0.1:{settings.llm_port}/health",
                             "status=ok"),
         "units": check_units(settings, mode, host),
         "disk": check_disk(settings, host),

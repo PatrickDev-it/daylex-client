@@ -19,7 +19,7 @@ backup  downloads the host's newest backup archive (deploy/backup.sh, made every
         %LOCALAPPDATA%\Daylex\backup\ (dpapi.ps1), checked against the host's sha256 and protected with Windows DPAPI like the data rebuild.ps1
         saves (rfc/006): NAME.tar.gz.dpapi, readable only by this Windows user; Unprotect-State (dpapi.ps1) gives the
         .tar.gz back. An archive already there is never replaced. -DryRun only names the newest archive on the host.
-The services do not start at boot. The host side is deploy/daylex.sh (/opt/paperagent/bin/daylex).
+The services do not start at boot. The host side is deploy/daylex.sh (/opt/daylex/bin/daylex).
 #>
 param(
     [Parameter(Mandatory, Position = 0)][ValidateSet("on", "off", "status", "key", "backup")][string]$Action,
@@ -33,12 +33,12 @@ param(
 if ($Action -eq "backup") {
     $ErrorActionPreference = "Stop"
     . (Join-Path $PSScriptRoot "dpapi.ps1")
-    $lines = & ssh $HostName "sudo /opt/paperagent/bin/daylex backup latest"
+    $lines = & ssh $HostName "sudo /opt/daylex/bin/daylex backup latest"
     if ($LASTEXITCODE -ne 0) { throw "no backup archive on $HostName (ssh exit $LASTEXITCODE)" }
     $latest = @{}
     foreach ($line in $lines) { $key, $value = $line -split " ", 2; $latest[$key] = $value }
     $name = $latest["archive"]
-    if ($name -notmatch '^paperagent-\d{8}T\d{6}Z\.tar\.gz$') { throw "the host named no archive" }
+    if ($name -notmatch '^daylex-\d{8}T\d{6}Z\.tar\.gz$') { throw "the host named no archive" }
     Write-Host "newest archive on ${HostName}: $name, $($latest['archiveBytes']) bytes, sha256 $($latest['sha256'])"
     if ($DryRun) { exit 0 }
     $target = Join-Path $DaylexBackupFolder "$name.dpapi"
@@ -46,7 +46,7 @@ if ($Action -eq "backup") {
     New-Item -ItemType Directory -Force $DaylexBackupFolder | Out-Null
     $plain = Join-Path $DaylexBackupFolder "$name.part"
     try {
-        $start = New-Object Diagnostics.ProcessStartInfo "ssh", "$HostName `"sudo /opt/paperagent/bin/daylex backup stream $name`""
+        $start = New-Object Diagnostics.ProcessStartInfo "ssh", "$HostName `"sudo /opt/daylex/bin/daylex backup stream $name`""
         $start.UseShellExecute = $false
         $start.RedirectStandardOutput = $true
         $process = [Diagnostics.Process]::Start($start)
@@ -64,7 +64,7 @@ if ($Action -eq "backup") {
     exit 0
 }
 
-$command = "sudo /opt/paperagent/bin/daylex $Action"
+$command = "sudo /opt/daylex/bin/daylex $Action"
 if ($Action -eq "key") {
     if (-not $KeyAction) { throw "key: add NAME, list or revoke NAME" }
     $command += " $KeyAction"

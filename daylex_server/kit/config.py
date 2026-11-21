@@ -17,7 +17,7 @@ from pathlib import Path
 from ..protocol import TOOL_RESULT_TIMEOUT_S
 from .retrieval import MODES, LocalBackend
 
-ENV_DIR = Path("/etc/paperagent")
+ENV_DIR = Path("/etc/daylex")
 ENV_FILES = ("common.env", "api.env", "token.env")
 
 
@@ -41,7 +41,7 @@ RFC046_FLAGS: dict[str, str] = {
     "TABLE_FILL": "table_fill",
 }
 RETRIEVAL_URL, RETRIEVAL_MODE, CASE_RETRIEVAL_MODE = (
-    "PAPERAGENT_RETRIEVAL_URL", "PAPERAGENT_RETRIEVAL_MODE", "PAPERAGENT_CASE_RETRIEVAL_MODE")
+    "DAYLEX_RETRIEVAL_URL", "DAYLEX_RETRIEVAL_MODE", "DAYLEX_CASE_RETRIEVAL_MODE")
 RETRIEVAL_ENV: dict[str, str] = {RETRIEVAL_URL: "", RETRIEVAL_MODE: "bm25", CASE_RETRIEVAL_MODE: "bm25"}
 
 
@@ -59,7 +59,7 @@ def _retrieval(env: Mapping[str, str]) -> None:
         if env[key] not in MODES:
             raise ConfigError(f"{key} deve essere uno di: {', '.join(sorted(MODES))}")
     if not env[RETRIEVAL_URL] and {env[RETRIEVAL_MODE], env[CASE_RETRIEVAL_MODE]} != {"bm25"}:
-        raise ConfigError(f"{RETRIEVAL_URL} serve a ogni modo diverso da bm25 (paperagent-retrieval, RETRIEVAL_PORT)")
+        raise ConfigError(f"{RETRIEVAL_URL} serve a ogni modo diverso da bm25 (daylex-retrieval, RETRIEVAL_PORT)")
     try:
         LocalBackend(env[RETRIEVAL_URL])
     except ValueError as e:

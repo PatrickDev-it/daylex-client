@@ -1,5 +1,5 @@
 [Unit]
-Description=PaperAgent host tuning (GPU persistence, CPU governor)
+Description=Daylex host tuning (GPU persistence, CPU governor)
 After=systemd-modules-load.service systemd-udev-settle.service
 
 [Service]

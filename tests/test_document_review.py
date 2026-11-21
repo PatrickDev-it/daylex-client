@@ -6,9 +6,9 @@ import io
 
 import pytest
 
-from paperagent_server.agent.gates import GateCall, _grammar
-from paperagent_server.agent.runstate import Plan, RunState
-from paperagent_server.casefile.document_review import (
+from daylex_server.agent.gates import GateCall, _grammar
+from daylex_server.agent.runstate import Plan, RunState
+from daylex_server.casefile.document_review import (
     DocumentReview,
     ReviewUnavailable,
     Unit,
@@ -119,7 +119,7 @@ def test_a_giant_page_is_reviewed_within_the_pixel_bound(monkeypatch):
     import pypdfium2 as pdfium
     from reportlab.pdfgen.canvas import Canvas
 
-    from paperagent_server.casefile.fascicolo import RENDER_MAX_PIXELS
+    from daylex_server.casefile.fascicolo import RENDER_MAX_PIXELS
     stream = io.BytesIO()
     canvas = Canvas(stream, pagesize=(14400, 14400))
     canvas.drawString(30, 800, 'Istanza Ho riletto il documento.')
@@ -149,9 +149,9 @@ def test_authenticated_endpoint_cannot_return_a_pass_when_engine_is_down(monkeyp
     from fastapi.testclient import TestClient
     from test_config import deploy_env
 
-    from paperagent_server import app as api
-    from paperagent_server.kit.config import Settings
-    from paperagent_server.protocol import DOCUMENT_REVIEW_PATH
+    from daylex_server import app as api
+    from daylex_server.kit.config import Settings
+    from daylex_server.protocol import DOCUMENT_REVIEW_PATH
 
     token = 't' * 40
     app = api.create_app()

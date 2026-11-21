@@ -8,9 +8,9 @@ import subprocess
 import uuid
 from pathlib import Path
 
-from paperagent_server import client as agent
-from paperagent_server.docsim import DocSim
-from paperagent_server.protocol import ACTIVITY_LABELS, Step
+from daylex_server import client as agent
+from daylex_server.docsim import DocSim
+from daylex_server.protocol import ACTIVITY_LABELS, Step
 
 from .harness import render
 from .scenarios import SCENARIOS
@@ -23,7 +23,7 @@ PORT = 8794
 
 async def evaluate() -> dict:
     rows = []
-    async with agent.connect(f"http://127.0.0.1:{PORT}", "/etc/paperagent/token.env") as client:
+    async with agent.connect(f"http://127.0.0.1:{PORT}", "/etc/daylex/token.env") as client:
         provenance = await agent.provenance(client)
         for key in ("diffida_domanda", "nota_cliente_semplice"):
             scenario = next(s for s in SCENARIOS if s.key == key)
@@ -47,7 +47,7 @@ def main() -> None:
                 "SEMANTIC_AUDIT_MODE": "off"})
     Path(env["FASCICOLI_DIR"]).mkdir(parents=True, exist_ok=True)
     with (ROOT / "api.log").open("wb") as log:
-        process = subprocess.Popen([PYTHON, "-m", "uvicorn", "paperagent_server.app:app",
+        process = subprocess.Popen([PYTHON, "-m", "uvicorn", "daylex_server.app:app",
                                     "--host", "127.0.0.1", "--port", str(PORT), "--no-access-log"],
                                    cwd=STAGED, env=env, stdout=log, stderr=log)
         try:

@@ -1,10 +1,10 @@
 [Unit]
-Description=PaperAgent backup (database, case files, run log, configuration)
+Description=Daylex backup (database, case files, run log, configuration)
 
 [Service]
 Type=oneshot
-ExecStart=/opt/paperagent/bin/backup create
-ReadWritePaths=/srv/paperagent/backups
+ExecStart=/opt/daylex/bin/backup create
+ReadWritePaths=/srv/daylex/backups
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes

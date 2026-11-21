@@ -1,8 +1,8 @@
 """rfc/047 end to end: a page of the open document repeated once for each row of a table in the case file, against
 an API started with TABLE_FILL=on. For the night GPU window only, never against production while lawyers work.
 
-    sudo /opt/paperagent/api/venv/bin/python -m evals.table_fill_e2e --url http://127.0.0.1:8797 \
-        --token-file /etc/paperagent/token.env --run-log <that instance's RUN_LOG> [--repeat N] [--only base,...]
+    sudo /opt/daylex/api/venv/bin/python -m evals.table_fill_e2e --url http://127.0.0.1:8797 \
+        --token-file /etc/daylex/token.env --run-log <that instance's RUN_LOG> [--repeat N] [--only base,...]
 
 Every name, code and date is made up. A variant passes when the run ends `done`, the document has as many pages as
 the table has data rows, every page reads as the template with that row's cells, character for character, and the
@@ -24,9 +24,9 @@ from xml.sax.saxutils import escape
 
 import httpx
 
-from paperagent_server import client as agent
-from paperagent_server.docsim import DocSim, block_text
-from paperagent_server.protocol import ATTACHMENTS_PATH
+from daylex_server import client as agent
+from daylex_server.docsim import DocSim, block_text
+from daylex_server.protocol import ATTACHMENTS_PATH
 
 from .harness import Result, finish, parser, print_checks, reply_record, save_run, upload
 

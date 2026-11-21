@@ -1,9 +1,9 @@
 """The host's data, saved and checked (rfc/046 E3): the operations database, the case files, the run log and the
 configuration, in one archive that deploy/bootstrap.sh puts back as it is (`tar -xzf ARCHIVE -C /`).
 
-    python -m paperagent_server.backup create            the archive, then the rotation
-    python -m paperagent_server.backup verify [NAME]     the newest archive (or NAME) restored in a new folder, checked
-    python -m paperagent_server.backup latest            the newest archive: name, bytes, sha256
+    python -m daylex_server.backup create            the archive, then the rotation
+    python -m daylex_server.backup verify [NAME]     the newest archive (or NAME) restored in a new folder, checked
+    python -m daylex_server.backup latest            the newest archive: name, bytes, sha256
 
 Run as root by deploy/backup.sh. It prints counts, sizes and hashes, never a file name or a byte of content: the
 case files' names can hold a client's. Every setting comes from the deploy env files (BackupSettings.from_env).
@@ -31,7 +31,7 @@ from typing import Any, BinaryIO
 
 from .kit.config import ENV_DIR
 
-ARCHIVE_PREFIX, ARCHIVE_SUFFIX = "paperagent-", ".tar.gz"
+ARCHIVE_PREFIX, ARCHIVE_SUFFIX = "daylex-", ".tar.gz"
 STAMP = "%Y%m%dT%H%M%SZ"
 SIDECAR = ".sha256"
 MANIFEST_NAME = "backup-manifest.json"
@@ -81,7 +81,7 @@ class BackupSettings:
 
 def arcname(path: Path) -> str:
     """Where a path sits in the archive: its real location without the root, so that extracting at / puts it back
-    (the state directory is a symlink to /var/lib/private/paperagent while the API runs under a dynamic user)."""
+    (the state directory is a symlink to /var/lib/private/daylex while the API runs under a dynamic user)."""
     real = path.resolve()
     return real.relative_to(real.anchor).as_posix()
 
@@ -372,7 +372,7 @@ def _print(result: Mapping[str, Any]) -> None:
 def main(argv: Sequence[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     if not args or args[0] not in ("create", "verify", "latest") or len(args) > (1 if args[0] == "create" else 2):
-        print("usage: python -m paperagent_server.backup create | verify [NAME] | latest [NAME]", file=sys.stderr)
+        print("usage: python -m daylex_server.backup create | verify [NAME] | latest [NAME]", file=sys.stderr)
         return 2
     try:
         settings = BackupSettings.from_env()

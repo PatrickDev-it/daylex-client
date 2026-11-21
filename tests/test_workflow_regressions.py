@@ -2,7 +2,7 @@
 import pytest
 from test_runs import DOC, _run
 
-from paperagent_server.agent.critique import claim_problems
+from daylex_server.agent.critique import claim_problems
 
 
 @pytest.mark.parametrize("reply", [
@@ -54,7 +54,7 @@ def test_explanation_cannot_apply_an_unrequested_write(tmp_path):
 
 
 def test_capacity_releases_once_and_does_not_starve_other_holders():
-    from paperagent_server.agent.capacity import Capacity
+    from daylex_server.agent.capacity import Capacity
     capacity = Capacity(total=2, per_holder=1)
     release_a = capacity.take('a')
     assert capacity.take('a') is None
@@ -70,9 +70,9 @@ def test_capacity_releases_once_and_does_not_starve_other_holders():
 def test_intent_uses_injected_scheduler_without_main_model_fallback(tmp_path):
     from test_runs import ScriptedModel, _settings
 
-    from paperagent_server.agent.runs import RunManager
-    from paperagent_server.casefile.fascicolo import Store
-    from paperagent_server.legal.library import Library
+    from daylex_server.agent.runs import RunManager
+    from daylex_server.casefile.fascicolo import Store
+    from daylex_server.legal.library import Library
     dedicated = object()
     settings = _settings(tmp_path)
     manager = RunManager(settings, ScriptedModel([]), Library(settings.legal_db),
@@ -82,7 +82,7 @@ def test_intent_uses_injected_scheduler_without_main_model_fallback(tmp_path):
 
 
 def test_versioned_source_link_roundtrip_and_identity_tampering():
-    from paperagent_server.casefile.references import evidence_notation, source_links
+    from daylex_server.casefile.references import evidence_notation, source_links
     ids = {'Istanza udienza.docx': 'a' * 64}
     text = 'La fonte [Istanza udienza.docx, p. 1-2].'
     link = source_links(text, ids)
@@ -92,8 +92,8 @@ def test_versioned_source_link_roundtrip_and_identity_tampering():
 
 
 def test_page_range_checks_the_entire_range():
-    from paperagent_server.casefile.provenance import ClaimStatus, validate_claims
-    from paperagent_server.kit.evidence import Evidence, EvidenceSet, Origin
+    from daylex_server.casefile.provenance import ClaimStatus, validate_claims
+    from daylex_server.kit.evidence import Evidence, EvidenceSet, Origin
     pages = (Evidence.of(Origin.CASE_DOCUMENT, 'Istanza di udienza.', name='istanza.docx', page=1),)
     result = validate_claims('Istanza [istanza.docx, pp. 1-3]', EvidenceSet(pages), pages)
     assert any(r.status == ClaimStatus.UNSUPPORTED for r in result)
@@ -102,8 +102,8 @@ def test_page_range_checks_the_entire_range():
 def test_repairs_replace_stale_candidates_but_preserve_tool_receipts():
     from types import SimpleNamespace
 
-    from paperagent_server.agent.repair import replace_candidate
-    from paperagent_server.agent.runstate import Plan
+    from daylex_server.agent.repair import replace_candidate
+    from daylex_server.agent.runstate import Plan
     plan: Plan = SimpleNamespace(request='Spiega il contenuto', prompt='', doc_names={})
     messages = [{'role': 'user', 'content': plan.request}]
     replace_candidate(messages, plan, 'prima bozza', 'prima anomalia')
@@ -122,17 +122,17 @@ def test_repairs_replace_stale_candidates_but_preserve_tool_receipts():
     'Cosa dice il documento?',
 ])
 def test_document_followups_do_not_load_unrelated_statutes(prompt):
-    from paperagent_server.legal.router import legal_intent
+    from daylex_server.legal.router import legal_intent
     assert not legal_intent(prompt)
 
 
 def test_document_question_can_still_request_law():
-    from paperagent_server.legal.router import legal_intent
+    from daylex_server.legal.router import legal_intent
     assert legal_intent("Spiegami il documento e le norme applicabili.")
 
 
 def test_source_keys_are_resolved_before_validation_and_publication(tmp_path):
-    from paperagent_server.casefile.references import resolve_keys
+    from daylex_server.casefile.references import resolve_keys
     assert resolve_keys('[S2, pp. 1-3]', {2: 'Ricorso.docx'}) == '[Ricorso.docx, p. 1-3]'
     assert resolve_keys('[S99, p. 1]', {2: 'Ricorso.docx'}) == '[S99, p. 1]'
     assert resolve_keys('[p. 1, p. 3]', {2: 'Ricorso.docx'}) == '[p. 1, p. 3]'
@@ -140,7 +140,7 @@ def test_source_keys_are_resolved_before_validation_and_publication(tmp_path):
 
 
 def test_conceptual_quote_is_not_mistaken_for_a_literal_but_attribution_is_checked():
-    from paperagent_server.casefile.provenance import literal_quotes
+    from daylex_server.casefile.provenance import literal_quotes
     assert literal_quotes('Lo “splittamento” delle domande è una tesi difensiva.') == []
     assert literal_quotes('Sostiene la necessità dello «splittamento» delle domande.') == []
     assert literal_quotes('Il documento riporta “splittamento”.') == ['splittamento']
@@ -151,7 +151,7 @@ def test_conceptual_quote_is_not_mistaken_for_a_literal_but_attribution_is_check
 
 
 def test_reading_lane_hides_actions_and_keeps_its_toolset_stable(tmp_path):
-    from paperagent_server.tools import READ_TOOLS
+    from daylex_server.tools import READ_TOOLS
     events, log, model = _run(tmp_path, 'Spiegami il contenuto, senza modificare nulla', [
         ('tools', [('export_pdf', {})]),
         ('text', 'Il documento contiene una richiesta di pagamento.')], DOC)
@@ -161,15 +161,15 @@ def test_reading_lane_hides_actions_and_keeps_its_toolset_stable(tmp_path):
 
 
 def test_reading_lane_uses_a_smaller_task_specific_prompt(tmp_path):
-    from paperagent_server.agent.context import READ_SYSTEM_PROMPT, SYSTEM_PROMPT
+    from daylex_server.agent.context import READ_SYSTEM_PROMPT, SYSTEM_PROMPT
     _, _, model = _run(tmp_path, 'Spiegami il contenuto', [('text', 'Richiede il pagamento.')], DOC)
     assert model.requests[0][0]['content'] == READ_SYSTEM_PROMPT
     assert len(READ_SYSTEM_PROMPT) < len(SYSTEM_PROMPT) * .65
 
 
 def test_whole_document_reference_does_not_invent_a_cited_page():
-    from paperagent_server.casefile.provenance import needs_pages
-    from paperagent_server.casefile.references import evidence_notation, resolve_keys, source_links
+    from daylex_server.casefile.provenance import needs_pages
+    from daylex_server.casefile.references import evidence_notation, resolve_keys, source_links
     ids = {'Istanza.docx': 'a' * 64}
     canonical = resolve_keys('La domanda [S2].', {2: 'Istanza.docx'})
     assert canonical == 'La domanda [Istanza.docx].'
@@ -180,8 +180,8 @@ def test_whole_document_reference_does_not_invent_a_cited_page():
 
 
 def test_source_keys_in_document_writes_use_the_existing_production_formatter():
-    from paperagent_server.agent.dispatch import _fixed
-    from paperagent_server.agent.runstate import Plan, RunState
+    from daylex_server.agent.dispatch import _fixed
+    from daylex_server.agent.runstate import Plan, RunState
     plan = Plan(session_id='s', history=[], messages=[], prompt_tokens=0, trimmed=[],
                 doc_names={2: 'Istanza.docx'})
     args, _, evidence = _fixed(plan, RunState(messages=[]), 'replace_text',
@@ -194,8 +194,8 @@ def test_source_keys_in_document_writes_use_the_existing_production_formatter():
 @pytest.mark.parametrize('prompt', ['Invia una email al cliente con la diffida',
                                   'Cerca sul web le ultime sentenze di stamattina'])
 def test_missing_executor_is_not_enabled_by_a_classifier_label(prompt):
-    from paperagent_server.agent.scope import route_intent
-    from paperagent_server.agent.situations import Situation
+    from daylex_server.agent.scope import route_intent
+    from daylex_server.agent.situations import Situation
     assert route_intent('legal', 'available', {'prompt': prompt}).say.situation == Situation.MISSING_OPERATION
 
 
@@ -203,14 +203,14 @@ def test_missing_executor_is_not_enabled_by_a_classifier_label(prompt):
     'Invia la PEC e prepara anche una nota per il cliente', 'Spiegami come inviare una PEC',
     'Non inviare email: voglio solo una spiegazione'])
 def test_missing_executor_check_preserves_useful_partial_tasks(prompt):
-    from paperagent_server.agent.scope import route_intent
+    from daylex_server.agent.scope import route_intent
     assert route_intent('legal', 'partial', {'prompt': prompt}).say is None
 
 
 def test_editor_status_is_not_exposed_as_a_case_fact_in_document_or_tool_context():
     import json
 
-    from paperagent_server.agent.context import compact_document, compact_tool_result
+    from daylex_server.agent.context import compact_document, compact_tool_result
     doc = {'metadata': {'title': 'Istanza', 'status': 'draft'}, 'pages': [
         {'blocks': [{'type': 'paragraph', 'text': 'Testo originale: bozza da verificare.'}]}]}
     compact = compact_document(doc, 10000)
@@ -226,9 +226,9 @@ def test_startup_warms_only_the_admission_prefix_and_accounts_for_its_capacity(t
 
     from test_runs import ScriptedModel, _settings
 
-    from paperagent_server.agent.runs import RunManager
-    from paperagent_server.casefile.fascicolo import Store
-    from paperagent_server.legal.library import Library
+    from daylex_server.agent.runs import RunManager
+    from daylex_server.casefile.fascicolo import Store
+    from daylex_server.legal.library import Library
     model = ScriptedModel([])
     settings = replace(_settings(tmp_path, parallel=8), intent_gate_mode='enforce')
     manager = RunManager(settings, model, Library(settings.legal_db), Store(settings.fascicoli_dir))

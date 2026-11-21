@@ -26,7 +26,7 @@ SCOPE = ROOT / 'scope-q5'
 STAGING = Path('/mnt/daylex-model-audit/daylex-qseries-20261105')
 ALLOWED = ('original-iq3', 'ud-iq4_xs', 'ud-q4_k_m', 'ud-q5_k_m')
 EXCLUDED = ('ud-q6_k', 'ud-q6_k_l', 'q8-reference')
-UNIT = 'paperagent-qseries-scope-q5'
+UNIT = 'daylex-qseries-scope-q5'
 
 
 def save(name, value):
@@ -85,7 +85,7 @@ def prepare():
     targets = []
     for row in selected:
         path = Path(row['path'])
-        permitted = ROOT if row['variant'] != 'q8-reference' else Path('/srv/paperagent/experiments/q8-20261104')
+        permitted = ROOT if row['variant'] != 'q8-reference' else Path('/srv/daylex/experiments/q8-20261104')
         targets.append((path, permitted, row))
         if row['variant'] != 'q8-reference':
             targets.append((STAGING / path.name, STAGING, row))
@@ -219,5 +219,5 @@ if __name__ == '__main__':
     args = parser.parse_args()
     if os.geteuid() != 0:
         raise RuntimeError('Dedicated server root required')
-    lab.configure(RUN, 'paperagent-qseries')
+    lab.configure(RUN, 'daylex-qseries')
     globals()[args.action]()

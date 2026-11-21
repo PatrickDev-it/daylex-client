@@ -8,8 +8,8 @@ import time
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from paperagent_server.casefile.provenance import ClaimStatus, page_evidence, validate_claims
-from paperagent_server.kit.evidence import Evidence, EvidenceSet, Origin
+from daylex_server.casefile.provenance import ClaimStatus, page_evidence, validate_claims
+from daylex_server.kit.evidence import Evidence, EvidenceSet, Origin
 
 from .harness import parser
 from .semantic_gold import EXAMPLES, Example

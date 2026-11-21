@@ -11,11 +11,11 @@ set -a
 . "${here}/llm.env"
 . "${here}/voice.env"
 set +a
-readonly tree=/opt/paperagent/src/paper_agent_server
-readonly llama_src="/opt/paperagent/src/llama.cpp-${LLAMA_TAG}"
+readonly tree=/opt/daylex/src/server
+readonly llama_src="/opt/daylex/src/llama.cpp-${LLAMA_TAG}"
 readonly llama_bin="${llama_src}/build/bin"
-readonly legal=/opt/paperagent/legal
-readonly staging=/var/tmp/paperagent-build
+readonly legal=/opt/daylex/legal
+readonly staging=/var/tmp/daylex-build
 readonly tools="${staging}/tools"
 
 step() { echo "== $*"; }
@@ -102,7 +102,7 @@ if [[ "$src" != "$tree" ]]; then
 fi
 
 step "state"
-if [[ -n "$upload" && -s "${upload}/state.tgz" && ! -d /var/lib/private/paperagent ]]; then
+if [[ -n "$upload" && -s "${upload}/state.tgz" && ! -d /var/lib/private/daylex ]]; then
   install -d -m 0700 /var/lib/private /var/log/private
   tar -xzf "${upload}/state.tgz" -C /
 fi
@@ -116,11 +116,12 @@ if [[ ! -x "${llama_bin}/llama-server" || "$(cat "${llama_bin}/BUILD_STAMP" 2>/d
   cmake -S "$llama_src" -B "${llama_src}/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
       -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES="$CUDA_ARCH" \
       -DCMAKE_CUDA_COMPILER="/usr/local/cuda-${CUDA_VERSION}/bin/nvcc" \
-      -DGGML_NATIVE=ON -DLLAMA_CURL=OFF -DBUILD_SHARED_LIBS=ON > /opt/paperagent/src/build.log
-  cmake --build "${llama_src}/build" --target llama-server -j "$(nproc)" >> /opt/paperagent/src/build.log
+      -DGGML_NATIVE=ON -DLLAMA_CURL=OFF -DBUILD_SHARED_LIBS=ON -DCMAKE_BUILD_RPATH_USE_ORIGIN=ON \
+      > /opt/daylex/src/build.log
+  cmake --build "${llama_src}/build" --target llama-server -j "$(nproc)" >> /opt/daylex/src/build.log
   echo "$stamp" > "${llama_bin}/BUILD_STAMP"
 fi
-find /opt/paperagent/src -mindepth 1 -maxdepth 1 -name 'llama.cpp-*' ! -name "llama.cpp-${LLAMA_TAG}" -exec rm -rf {} +
+find /opt/daylex/src -mindepth 1 -maxdepth 1 -name 'llama.cpp-*' ! -name "llama.cpp-${LLAMA_TAG}" -exec rm -rf {} +
 
 model_file() {
   local path=$1 url=$2 sha=$3 part="${1}.part"
@@ -145,7 +146,7 @@ if [[ "${LEGAL_FRESH:-}" == 1 || ! -s "$db" ]]; then
     cp "${upload}/legal.sqlite" "${staging}/legal.sqlite"
   else
     python="$(tools_python)"
-    (cd "$tree" && "$python" -m paperagent_server.legal.build --raw "${staging}/raw" \
+    (cd "$tree" && "$python" -m daylex_server.legal.build --raw "${staging}/raw" \
         --out "${staging}/legal.sqlite" --download)
   fi
   db="${staging}/legal.sqlite"
@@ -164,15 +165,15 @@ if [[ "$have" != "$head_sha" || "$db" == "${staging}/legal.sqlite" ]]; then
     curl -fs --max-time 2 "http://127.0.0.1:${BIAS_PORT}/health" | grep -q '"status":"ok"' && break
     sleep 1
   done
-  (cd "$tree" && "$python" -m paperagent_server.language --gguf "$LLM_MODEL_PATH" --db "$db" \
+  (cd "$tree" && "$python" -m daylex_server.language --gguf "$LLM_MODEL_PATH" --db "$db" \
       --llm-url "http://127.0.0.1:${BIAS_PORT}" --out "${staging}/lang_bias.json")
   pkill -f "[l]lama-server.*--port ${BIAS_PORT}" || true
 fi
 
 step "token"
-install -d -m 0755 /etc/paperagent
+install -d -m 0755 /etc/daylex
 if [[ -n "$upload" && -s "${upload}/token.env" ]]; then
-  install -m 0600 "${upload}/token.env" /etc/paperagent/token.env
+  install -m 0600 "${upload}/token.env" /etc/daylex/token.env
 fi
 
 step "install"
@@ -182,5 +183,5 @@ step "verify"
 health="$(curl -fs --max-time 5 "http://127.0.0.1:${API_PORT}/health")"
 echo "$health"
 grep -q "\"model\":\"${LLM_MODEL}\"" <<< "$health" || { echo "the API reports another model" >&2; exit 1; }
-(cd "$tree" && /opt/paperagent/api/venv/bin/python scripts/smoke.py --users 1)
-echo "PAPERAGENT_REBUILT=true"
+(cd "$tree" && /opt/daylex/api/venv/bin/python scripts/smoke.py --users 1)
+echo "DAYLEX_REBUILT=true"

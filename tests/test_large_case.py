@@ -4,8 +4,8 @@ import zipfile
 
 import pytest
 
-from paperagent_server.casefile import formats, ooxml
-from paperagent_server.casefile.fascicolo import MAX_DOCX_XML_BYTES, Store, _docx, extract
+from daylex_server.casefile import formats, ooxml
+from daylex_server.casefile.fascicolo import MAX_DOCX_XML_BYTES, Store, _docx, extract
 
 W_NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
 
@@ -47,8 +47,8 @@ def test_docx_notes_and_table_survive_without_claiming_physical_pages():
 def test_global_attestation_is_gated_on_actual_document_delivery(tmp_path):
     import asyncio
 
-    from paperagent_server.agent.runstate import Plan, RunState
-    from paperagent_server.agent.source_review import review_claims
+    from daylex_server.agent.runstate import Plan, RunState
+    from daylex_server.agent.source_review import review_claims
     store = Store(str(tmp_path))
     a = store.add("s", "uno.txt", "text/plain", b"Pagamento eseguito.")
     store.add("s", "due.txt", "text/plain", b"Pagamento contestato.")
@@ -57,7 +57,7 @@ def test_global_attestation_is_gated_on_actual_document_delivery(tmp_path):
     state = RunState(messages=[])
     result = asyncio.run(review_claims("Ho esaminato integralmente il fascicolo.", plan, state, store, None))
     assert any("Esame integrale non dimostrato" in r.reason for r in result)
-    from paperagent_server.casefile.provenance import ClaimStatus
+    from daylex_server.casefile.provenance import ClaimStatus
     negative = asyncio.run(review_claims("Non ho esaminato integralmente il fascicolo.", plan, state, store, None))
     assert not any(r.status == ClaimStatus.UNSUPPORTED for r in negative)
     assert store.review_coverage("s", {(a["index"], 1): ["Pagamento eseguito."]}) == (False, 1)
@@ -73,7 +73,7 @@ def test_evidence_after_old_prefix_and_targeted_citations(tmp_path):
 
 
 def test_corrupt_long_text_layer_is_not_accepted_by_length():
-    from paperagent_server.casefile.text_quality import issue
+    from daylex_server.casefile.text_quality import issue
     assert issue("\ufffd" * 200) == "corrupt_encoding"
     assert issue("Il giudice dispone la fissazione dell'udienza di discussione.") == ""
 
@@ -101,7 +101,7 @@ def test_analysis_selection_recovers_tail_without_loading_full_corpus(tmp_path):
 
 
 def test_docx_public_link_names_sections():
-    from paperagent_server.casefile.references import evidence_notation, source_links
+    from daylex_server.casefile.references import evidence_notation, source_links
     sha = 'a' * 64
     value = source_links('[atto.docx, p. 2]', {'atto.docx': sha}, {'atto.docx': 'section'})
     assert 'sezione 2' in value and 'unit=section' in value
@@ -109,7 +109,7 @@ def test_docx_public_link_names_sections():
 
 
 def test_coverage_gate_does_not_treat_a_single_page_as_whole_case():
-    from paperagent_server.casefile.coverage import attests_full_review
+    from daylex_server.casefile.coverage import attests_full_review
     assert not attests_full_review('Ho letto integralmente la pagina 2 del ricorso.')
     assert attests_full_review('Ho letto integralmente tutti i documenti.')
 
@@ -117,7 +117,7 @@ def test_coverage_gate_does_not_treat_a_single_page_as_whole_case():
 def test_low_confidence_ocr_retries_once_with_shared_budget(monkeypatch):
     from types import SimpleNamespace
 
-    from paperagent_server.casefile import ocr
+    from daylex_server.casefile import ocr
     calls = []
     def run(args, **kwargs):
         calls.append((args, kwargs['timeout']))

@@ -18,14 +18,14 @@ import pytest
 from test_intent_web import DecisionModel
 from test_runs import DOC, ScriptedModel, _para, _run, _settings
 
-from paperagent_server.agent.capability import _CATALOG
-from paperagent_server.agent.gates import Kind, whole_pages
-from paperagent_server.agent.runs import RunManager
-from paperagent_server.agent.scope import IntentGate
-from paperagent_server.agent.situations import Situation
-from paperagent_server.casefile.document_review import DocumentReview, ReviewUnavailable
-from paperagent_server.casefile.fascicolo import Store
-from paperagent_server.legal.library import Library
+from daylex_server.agent.capability import _CATALOG
+from daylex_server.agent.gates import Kind, whole_pages
+from daylex_server.agent.runs import RunManager
+from daylex_server.agent.scope import IntentGate
+from daylex_server.agent.situations import Situation
+from daylex_server.casefile.document_review import DocumentReview, ReviewUnavailable
+from daylex_server.casefile.fascicolo import Store
+from daylex_server.legal.library import Library
 
 FOLLOW_UPS = ["la seconda", "quella più rischiosa", "sì, procedi così", "e per l'altra parte?"]
 

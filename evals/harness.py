@@ -16,10 +16,10 @@ from typing import Any
 
 import httpx
 
-from paperagent_server import client as agent
-from paperagent_server.docsim import DocSim, block_text
-from paperagent_server.protocol import ATTACHMENTS_PATH
-from paperagent_server.tools import EXPORT_FORMATS
+from daylex_server import client as agent
+from daylex_server.docsim import DocSim, block_text
+from daylex_server.protocol import ATTACHMENTS_PATH
+from daylex_server.tools import EXPORT_FORMATS
 
 OUT = Path(__file__).parent / "out"
 CITES = re.compile(r"(?i)(?:\bp(?:ag|p)?\.|\bpagin[ae]\b)\s*(\d{1,3})\b")
@@ -29,8 +29,8 @@ Result = tuple[str, bool]
 def parser(repeat: bool = True) -> argparse.ArgumentParser:
     """The options every script has: where the API is and, for the end-to-end ones, how many times to run."""
     p = argparse.ArgumentParser()
-    p.add_argument("--url", help="default: this host's API, from /etc/paperagent")
-    p.add_argument("--token-file", help="default: /etc/paperagent/token.env")
+    p.add_argument("--url", help="default: this host's API, from /etc/daylex")
+    p.add_argument("--token-file", help="default: /etc/daylex/token.env")
     if repeat:
         p.add_argument("--repeat", type=int, default=1)
     return p

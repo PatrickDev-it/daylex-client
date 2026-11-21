@@ -7,8 +7,8 @@ import subprocess
 import time
 from pathlib import Path
 
-HOLD = Path('/etc/paperagent/production-hold.json')
-UNITS = ('paperagent-api', 'paperagent-llm')
+HOLD = Path('/etc/daylex/production-hold.json')
+UNITS = ('daylex-api', 'daylex-llm')
 SYSTEMD = Path('/etc/systemd/system')
 
 

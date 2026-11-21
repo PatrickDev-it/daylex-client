@@ -20,7 +20,7 @@ _SCHEMA = {
 }
 _CATALOG = capability_catalog()
 _SYSTEM = (
-    "Classifica se PaperAgent può soddisfare la richiesta con gli strumenti elencati. "
+    "Classifica se Daylex può soddisfare la richiesta con gli strumenti elencati. "
     "Rispondi unsupported SOLO quando l'utente chiede esplicitamente un risultato o un'azione "
     "che nessuno strumento può produrre. Una risposta giuridica in chat non richiede strumenti. "
     "Un file citato come input non è un formato di output richiesto. "

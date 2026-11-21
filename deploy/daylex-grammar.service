@@ -5,8 +5,8 @@ After=network.target
 [Service]
 Type=simple
 DynamicUser=yes
-WorkingDirectory=/opt/paperagent/grammar/LanguageTool-6.6
-ExecStart=/usr/bin/java -Xms128m -Xmx768m -XX:ActiveProcessorCount=2 -cp languagetool-server.jar org.languagetool.server.HTTPServer --config /etc/paperagent/grammar.properties --port 8084
+WorkingDirectory=/opt/daylex/grammar/LanguageTool-6.6
+ExecStart=/usr/bin/java -Xms128m -Xmx768m -XX:ActiveProcessorCount=2 -cp languagetool-server.jar org.languagetool.server.HTTPServer --config /etc/daylex/grammar.properties --port 8084
 Restart=on-failure
 RestartSec=3
 CPUQuota=200%

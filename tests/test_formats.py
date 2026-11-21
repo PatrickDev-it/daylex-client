@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 from fixtures.formats import builders as fx
 
-from paperagent_server.casefile import formats, guard, mail, signed
+from daylex_server.casefile import formats, guard, mail, signed
 
 MB = 1024 * 1024
 FAST = 5.0  # seconds: every hostile input is judged in far less; the margin is for a loaded machine

@@ -1,15 +1,15 @@
 [Unit]
-Description=PaperAgent watchdog (one round of checks, the state read by the admin console)
+Description=Daylex watchdog (one round of checks, the state read by the admin console)
 
 [Service]
 Type=oneshot
-User=paperagent-watchdog
-Group=paperagent-watchdog
-EnvironmentFile=/etc/paperagent/common.env
-EnvironmentFile=/etc/paperagent/watchdog.env
-WorkingDirectory=/opt/paperagent/api
-ExecStart=/opt/paperagent/api/venv/bin/python -m paperagent_server.watchdog
-RuntimeDirectory=paperagent-watchdog
+User=daylex-watchdog
+Group=daylex-watchdog
+EnvironmentFile=/etc/daylex/common.env
+EnvironmentFile=/etc/daylex/watchdog.env
+WorkingDirectory=/opt/daylex/api
+ExecStart=/opt/daylex/api/venv/bin/python -m daylex_server.watchdog
+RuntimeDirectory=daylex-watchdog
 RuntimeDirectoryMode=0755
 RuntimeDirectoryPreserve=yes
 Nice=19

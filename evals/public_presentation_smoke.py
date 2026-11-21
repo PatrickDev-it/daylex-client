@@ -6,9 +6,9 @@ import asyncio
 import json
 import uuid
 
-from paperagent_server import client as agent
-from paperagent_server.docsim import DocSim
-from paperagent_server.protocol import ACTIVITY_LABELS, Step
+from daylex_server import client as agent
+from daylex_server.docsim import DocSim
+from daylex_server.protocol import ACTIVITY_LABELS, Step
 
 from .scenarios import SCENARIOS
 
@@ -16,7 +16,7 @@ from .scenarios import SCENARIOS
 async def main() -> None:
     scenario = next(s for s in SCENARIOS if s.key == "diffida_domanda")
     sim = DocSim(scenario.document)
-    async with agent.connect("https://api.daylex.it", "/etc/paperagent/token.env") as client:
+    async with agent.connect("https://api.daylex.it", "/etc/daylex/token.env") as client:
         reply = await agent.run(client, agent.body("chat-smoke-" + uuid.uuid4().hex[:12],
                                 scenario.turns[0], sim.doc), sim.execute)
     assert reply.status_code == 200 and not reply.errors

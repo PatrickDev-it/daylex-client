@@ -16,8 +16,8 @@ from PIL import Image
 from test_formats import fake_soffice, heic_photo
 from test_sources import sample_pdf
 
-from paperagent_server.casefile import fascicolo, formats
-from paperagent_server.casefile.fascicolo import OCR_PENDING, Extracted, _ocr_left
+from daylex_server.casefile import fascicolo, formats
+from daylex_server.casefile.fascicolo import OCR_PENDING, Extracted, _ocr_left
 
 PDF_TEXT = "fattura 17"
 CONVERTED = "Convertito con LibreOffice in PDF per la lettura: impaginazione approssimativa"

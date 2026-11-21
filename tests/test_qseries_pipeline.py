@@ -18,29 +18,29 @@ if sys.platform != 'win32':
 class ControllerSafetyTests(unittest.TestCase):
     def test_context_cannot_reuse_legacy_root_or_unit_names(self):
         with self.assertRaises(ValueError):
-            lab.configure(Path('/srv/paperagent/experiments/q8-20261104'), 'paperagent-qseries')
+            lab.configure(Path('/srv/daylex/experiments/q8-20261104'), 'daylex-qseries')
         with self.assertRaises(ValueError):
-            lab.configure(Path('/srv/paperagent/experiments/new'), 'paperagent-q8')
+            lab.configure(Path('/srv/daylex/experiments/new'), 'daylex-q8')
         with self.assertRaises(ValueError):
-            lab.configure(Path('/etc'), 'paperagent-qseries')
+            lab.configure(Path('/etc'), 'daylex-qseries')
 
     def test_new_context_changes_all_lab_unit_names(self):
         with patch.object(lab, 'ROOT'), patch.object(lab, 'PREFIX'), patch.object(lab, 'LAB_UNITS'):
-            lab.configure(Path('/srv/paperagent/experiments/qseries-20261105/comparativo/screening'), 'paperagent-qseries')
-            self.assertEqual(lab.name('guard'), 'paperagent-qseries-guard')
-            self.assertTrue(all(n.startswith('paperagent-qseries-') for n in lab.LAB_UNITS))
+            lab.configure(Path('/srv/daylex/experiments/qseries-20261105/comparativo/screening'), 'daylex-qseries')
+            self.assertEqual(lab.name('guard'), 'daylex-qseries-guard')
+            self.assertTrue(all(n.startswith('daylex-qseries-') for n in lab.LAB_UNITS))
 
     def test_persistent_hold_overrides_old_active_initial_state(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / 'config-hashes.json').write_text('{}')
-            (root / 'initial-state.json').write_text(json.dumps({'paperagent-api': True, 'paperagent-llm': True}))
+            (root / 'initial-state.json').write_text(json.dumps({'daylex-api': True, 'daylex-llm': True}))
             with patch.object(lab, 'ROOT', root), patch.object(lab, 'held', return_value=True), \
                     patch.object(lab, 'stop') as stop, patch.object(lab, 'run') as run, patch.object(lab, 'wait_health') as health:
                 lab.restore()
             run.assert_not_called()
             health.assert_not_called()
-            stop.assert_any_call('paperagent-api', 'paperagent-llm')
+            stop.assert_any_call('daylex-api', 'daylex-llm')
             self.assertTrue(json.loads((root / 'restored.json').read_text())['production_held_off'])
 
     def test_existing_guard_not_replaced(self):
@@ -56,8 +56,8 @@ class ControllerSafetyTests(unittest.TestCase):
     def test_stopping_a_deactivating_model_waits_for_systemd(self):
         with patch.object(lab.subprocess, 'run') as command, patch.object(lab, 'run') as stop:
             command.return_value.stdout = 'deactivating\n'
-            lab.stop('paperagent-qseries-model')
-            stop.assert_called_once_with('systemctl', 'stop', 'paperagent-qseries-model')
+            lab.stop('daylex-qseries-model')
+            stop.assert_called_once_with('systemctl', 'stop', 'daylex-qseries-model')
 
     def test_changed_frozen_cases_refused(self):
         with tempfile.TemporaryDirectory() as directory:

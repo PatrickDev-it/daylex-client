@@ -12,13 +12,13 @@ from xml.etree import ElementTree as ET
 import pytest
 from test_legal_verify import snapshot
 
-from paperagent_server.legal import acquisition, build, pipeline
-from paperagent_server.legal.acquisition import formex_articles, retry_delay, xhtml_articles
-from paperagent_server.legal.catalog import num_key
-from paperagent_server.legal.jobs import Jobs, RetryLater, canonical, digest
-from paperagent_server.legal.library import Library
-from paperagent_server.legal.registry import admitted
-from paperagent_server.legal.verify import verify
+from daylex_server.legal import acquisition, build, pipeline
+from daylex_server.legal.acquisition import formex_articles, retry_delay, xhtml_articles
+from daylex_server.legal.catalog import num_key
+from daylex_server.legal.jobs import Jobs, RetryLater, canonical, digest
+from daylex_server.legal.library import Library
+from daylex_server.legal.registry import admitted
+from daylex_server.legal.verify import verify
 
 
 def test_unknown_source_cannot_be_promoted_to_a_verified_snapshot(tmp_path):
@@ -111,7 +111,7 @@ def test_checkpoint_survives_process_exit_and_is_not_downloaded_twice(tmp_path):
     script = """
 import os,sys
 from pathlib import Path
-from paperagent_server.legal.jobs import Jobs
+from daylex_server.legal.jobs import Jobs
 j=Jobs(Path(sys.argv[1]))
 with j.writer():
  i=j.enqueue('normattiva-export', {'as_of':'2026-11-04'})

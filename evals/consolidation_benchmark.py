@@ -6,13 +6,13 @@ import tempfile
 import time
 from pathlib import Path
 
+from daylex_server.casefile.case_retrieval import CaseProvider
+from daylex_server.casefile.fascicolo import Store
+from daylex_server.kit.evidence import Evidence, EvidencePack, Origin
+from daylex_server.kit.retrieval import BackendUnavailable
 from evals.harness import parser
 from evals.legal_domains import DOMAINS
 from evals.temporal_benchmark import controls
-from paperagent_server.casefile.case_retrieval import CaseProvider
-from paperagent_server.casefile.fascicolo import Store
-from paperagent_server.kit.evidence import Evidence, EvidencePack, Origin
-from paperagent_server.kit.retrieval import BackendUnavailable
 
 
 class Offline:
@@ -73,7 +73,7 @@ def measure(library, root: Path) -> dict:
 
 
 def main():
-    from paperagent_server.legal.library import Library
+    from daylex_server.legal.library import Library
 
     options = parser(repeat=False)
     options.add_argument('--db', type=Path, required=True)

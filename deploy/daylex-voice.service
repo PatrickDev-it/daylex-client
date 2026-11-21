@@ -1,16 +1,16 @@
 [Unit]
 Description=Daylex voice: the CPU model that writes refusals, interruptions and failures (rfc/039)
-PartOf=paperagent-api.service
+PartOf=daylex-api.service
 After=network.target
 
 [Service]
 Type=exec
 DynamicUser=yes
-EnvironmentFile=/etc/paperagent/common.env
-EnvironmentFile=/etc/paperagent/voice.env
+EnvironmentFile=/etc/daylex/common.env
+EnvironmentFile=/etc/daylex/voice.env
 Environment=CUDA_VISIBLE_DEVICES=
-Environment=LD_LIBRARY_PATH=/opt/paperagent/bin
-ExecStart=/opt/paperagent/bin/llama-server \
+Environment=LD_LIBRARY_PATH=/opt/daylex/bin
+ExecStart=/opt/daylex/bin/llama-server \
     --model ${VOICE_MODEL_PATH} --alias ${VOICE_MODEL} \
     --host 127.0.0.1 --port ${VOICE_PORT} \
     --n-gpu-layers 0 --threads ${VOICE_THREADS} --threads-batch ${VOICE_THREADS} \

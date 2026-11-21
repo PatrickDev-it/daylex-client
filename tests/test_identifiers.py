@@ -1,6 +1,6 @@
 import pytest
 
-from paperagent_server.kit.identifiers import IDENTIFIERS
+from daylex_server.kit.identifiers import IDENTIFIERS
 
 EXAMPLES = (
     ("Via Roma 12", "Corso Vittorio Emanuele II, 45b"),

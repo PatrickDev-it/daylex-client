@@ -1,17 +1,17 @@
 [Unit]
 Description=Daylex isolated Italian page OCR
-PartOf=paperagent-api.service
-Before=paperagent-api.service
+PartOf=daylex-api.service
+Before=daylex-api.service
 
 [Service]
 Type=exec
 DynamicUser=yes
-Group=paperagent-workers
-WorkingDirectory=/opt/paperagent/api
-RuntimeDirectory=paperagent-ocr
+Group=daylex-workers
+WorkingDirectory=/opt/daylex/api
+RuntimeDirectory=daylex-ocr
 RuntimeDirectoryMode=0750
 UMask=0007
-ExecStart=/opt/paperagent/api/venv/bin/uvicorn paperagent_server.ocr_worker:app --uds /run/paperagent-ocr/worker.sock --no-access-log --timeout-graceful-shutdown 10
+ExecStart=/opt/daylex/api/venv/bin/uvicorn daylex_server.ocr_worker:app --uds /run/daylex-ocr/worker.sock --no-access-log --timeout-graceful-shutdown 10
 Restart=on-failure
 RestartSec=2
 CPUQuota=200%

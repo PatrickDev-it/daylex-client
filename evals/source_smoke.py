@@ -8,14 +8,14 @@ import json
 import uuid
 from pathlib import Path
 
-from paperagent_server import client as agent
+from daylex_server import client as agent
 
 
 async def evaluate(url: str = "https://api.daylex.it") -> dict:
     session = "source-smoke-" + uuid.uuid4().hex
     data = (Path(__file__).parent / "fixtures" / "source-navigation.pdf").read_bytes()
     path = f"/v1/sessions/{session}"
-    async with agent.connect(url, "/etc/paperagent/token.env") as client:
+    async with agent.connect(url, "/etc/daylex/token.env") as client:
         try:
             upload = await client.post(path + "/attachments", json={"name": "quietanza.pdf", "mimeType": "application/pdf",
                                        "data": base64.b64encode(data).decode()})
@@ -34,7 +34,7 @@ async def evaluate(url: str = "https://api.daylex.it") -> dict:
             missing = await client.get(path + "/source", params={"name": "quietanza.pdf", "page": 3})
             assert missing.status_code == 404
             if url.startswith("https://"):
-                async with agent.connect("http://127.0.0.1:8787", "/etc/paperagent/token.env") as local:
+                async with agent.connect("http://127.0.0.1:8787", "/etc/daylex/token.env") as local:
                     health = await agent.provenance(local)
             else:
                 health = await agent.provenance(client)

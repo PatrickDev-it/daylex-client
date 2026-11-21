@@ -21,7 +21,7 @@ def main() -> None:
     log_path = ROOT / "p1-final-api.log"
     with log_path.open("wb") as log:
         process = subprocess.Popen(
-            [PYTHON, "-m", "uvicorn", "paperagent_server.app:app", "--host", "127.0.0.1",
+            [PYTHON, "-m", "uvicorn", "daylex_server.app:app", "--host", "127.0.0.1",
              "--port", str(PORT), "--no-access-log"], cwd=FINAL, env=env, stdout=log, stderr=log)
         try:
             wait_health(PORT, process)
@@ -29,7 +29,7 @@ def main() -> None:
                           if "--parere" in sys.argv else [PYTHON, "-m", "evals.p1_e2e"])
             result = subprocess.run(
                 [*evaluation, "--url", f"http://127.0.0.1:{PORT}",
-                 "--token-file", "/etc/paperagent/token.env"],
+                 "--token-file", "/etc/daylex/token.env"],
                 cwd=FINAL, env=env, capture_output=True, text=True, timeout=600, check=False)
             print(result.stdout, end="")
             if result.returncode:

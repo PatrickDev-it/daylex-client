@@ -13,7 +13,7 @@ def main():
     env.update({"PYTHONPATH": str(STAGED), "FASCICOLI_DIR": str(ROOT / "source-cases"),
                 "ACCESS_KEYS": str(ROOT / "no-access-keys"), "SEMANTIC_AUDIT_MODE": "off"})
     with (ROOT / "source-api.log").open("wb") as log:
-        process = subprocess.Popen([PYTHON, "-m", "uvicorn", "paperagent_server.app:app", "--host", "127.0.0.1",
+        process = subprocess.Popen([PYTHON, "-m", "uvicorn", "daylex_server.app:app", "--host", "127.0.0.1",
                                     "--port", str(PORT), "--no-access-log"], cwd=STAGED, env=env, stdout=log, stderr=log)
         try:
             wait_health(PORT, process)

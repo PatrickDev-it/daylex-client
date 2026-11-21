@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
+from daylex_server.agent import support
+from daylex_server.casefile import fascicolo
+from daylex_server.casefile.fascicolo import Store
 from evals import harness
-from paperagent_server.agent import support
-from paperagent_server.casefile import fascicolo
-from paperagent_server.casefile.fascicolo import Store
 
 EVALS = Path(__file__).resolve().parents[1] / "evals"
 

@@ -1,5 +1,5 @@
 [Unit]
-Description=PaperAgent watchdog, every minute
+Description=Daylex watchdog, every minute
 
 [Timer]
 OnBootSec=2min

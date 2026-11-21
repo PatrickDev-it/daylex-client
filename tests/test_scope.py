@@ -4,11 +4,11 @@ import asyncio
 import json
 from types import SimpleNamespace
 
-from paperagent_server import protocol
-from paperagent_server.agent.capacity import Capacity
-from paperagent_server.agent.scope import is_clearly_unrelated
-from paperagent_server.app import start_run
-from paperagent_server.protocol import RunRequest
+from daylex_server import protocol
+from daylex_server.agent.capacity import Capacity
+from daylex_server.agent.scope import is_clearly_unrelated
+from daylex_server.app import start_run
+from daylex_server.protocol import RunRequest
 
 
 def test_obvious_nonlegal_request_is_refused_without_context() -> None:

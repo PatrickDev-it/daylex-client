@@ -9,12 +9,12 @@ from pathlib import Path
 
 import httpx
 
+from daylex_server.agent.context import PROBATIVE_POLICY, SESSION_SCOPE, UI_TERMINOLOGY, compact_tool_result
+from daylex_server.docsim import DocSim
+from daylex_server.legal.library import Library
+from daylex_server.legal.router import historical_sources
+from daylex_server.tools import LLM_TOOLS
 from evals.legal_domains import AREAS, SECTORS
-from paperagent_server.agent.context import PROBATIVE_POLICY, SESSION_SCOPE, UI_TERMINOLOGY, compact_tool_result
-from paperagent_server.docsim import DocSim
-from paperagent_server.legal.library import Library
-from paperagent_server.legal.router import historical_sources
-from paperagent_server.tools import LLM_TOOLS
 
 
 def main():
@@ -27,7 +27,7 @@ def main():
     destination = root / (args.name + '.txt')
     if destination.exists():
         raise FileExistsError(destination)
-    library = Library(Path('/opt/paperagent/legal/legal.sqlite'))
+    library = Library(Path('/opt/daylex/legal/legal.sqlite'))
     heldout = json.loads((root / 'cases.json').read_text())
     excluded = {c['fact'] for c in heldout}
     excluded |= {scenarios[1][0] for _, _, scenarios in SECTORS}

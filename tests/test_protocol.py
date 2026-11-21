@@ -19,15 +19,15 @@ import pytest
 from fastapi.testclient import TestClient
 from test_config import deploy_env as _env
 
-from paperagent_server import app as api
-from paperagent_server import client, protocol
-from paperagent_server.casefile import analysis, matrix
-from paperagent_server.kit.config import Settings
-from paperagent_server.legal.library import Article
-from paperagent_server.protocol import EVENT, PROPS, QUIET_STEPS, Component, Step
+from daylex_server import app as api
+from daylex_server import client, protocol
+from daylex_server.casefile import analysis, matrix
+from daylex_server.kit.config import Settings
+from daylex_server.legal.library import Article
+from daylex_server.protocol import EVENT, PROPS, QUIET_STEPS, Component, Step
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKAGE = ROOT / "paperagent_server"
+PACKAGE = ROOT / "daylex_server"
 
 
 def _generator() -> Any:
@@ -39,7 +39,7 @@ def _generator() -> Any:
 
 
 def test_the_app_pins_are_written_and_checked_from_the_server(tmp_path: Path) -> None:
-    from paperagent_server import docsim
+    from daylex_server import docsim
 
     generator = _generator()
     cases, copy = generator.TOOL_CASES
@@ -154,7 +154,7 @@ def test_source_link_opt_in_header_does_not_require_a_new_request_field() -> Non
 
     from starlette.requests import Request
 
-    from paperagent_server.agent.capacity import Capacity
+    from daylex_server.agent.capacity import Capacity
     captured = []
 
     class Runs:

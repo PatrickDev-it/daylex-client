@@ -6,9 +6,9 @@ import inspect
 import json
 from pathlib import Path
 
-from paperagent_server import app, client, protocol
-from paperagent_server.agent import admission, context, pipeline, runs, scheduler
-from paperagent_server.agent.runstate import Outcome, RunState
+from daylex_server import app, client, protocol
+from daylex_server.agent import admission, context, pipeline, runs, scheduler
+from daylex_server.agent.runstate import Outcome, RunState
 
 SOURCE = Path(protocol.__file__).parent
 

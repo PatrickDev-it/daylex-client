@@ -2,47 +2,47 @@
 set -euo pipefail
 
 bundle=${1:?usage: rollout-api.sh /path/to/source.tar.gz}
-root=/opt/paperagent/api
-backup_root=/opt/paperagent/api-backups
+root=/opt/daylex/api
+backup_root=/opt/daylex/api-backups
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
-stage="$root/paperagent_server.stage.$stamp"
-backup="$backup_root/paperagent_server.$stamp"
+stage="$root/daylex_server.stage.$stamp"
+backup="$backup_root/daylex_server.$stamp"
 
 test -s "$bundle"
-. /etc/paperagent/common.env
-test -d "$root/paperagent_server"
+. /etc/daylex/common.env
+test -d "$root/daylex_server"
 mkdir -p "$backup_root" "$stage"
-tar -xzf "$bundle" -C "$stage" paperagent_server
-chmod -R u=rwX,go=rX "$stage/paperagent_server"
-"$root/venv/bin/python" -m compileall -q "$stage/paperagent_server"
+tar -xzf "$bundle" -C "$stage" daylex_server
+chmod -R u=rwX,go=rX "$stage/daylex_server"
+"$root/venv/bin/python" -m compileall -q "$stage/daylex_server"
 expected_source=$("$root/venv/bin/python" - "$stage" <<'PY'
 import sys
 sys.path.insert(0, sys.argv[1])
-from paperagent_server.app import SOURCE_SHA
+from daylex_server.app import SOURCE_SHA
 print(SOURCE_SHA)
 PY
 )
-admin_link="$root/paperagent_server/admin_dist"
+admin_link="$root/daylex_server/admin_dist"
 if test -L "$admin_link"; then
-    rm -rf "$stage/paperagent_server/admin_dist"
-    cp -P "$admin_link" "$stage/paperagent_server/admin_dist"
+    rm -rf "$stage/daylex_server/admin_dist"
+    cp -P "$admin_link" "$stage/daylex_server/admin_dist"
 fi
 
 rollback() {
-    systemctl stop paperagent-api || true
-    if test -d "$root/paperagent_server"; then
-        mv "$root/paperagent_server" "$backup.failed"
+    systemctl stop daylex-api || true
+    if test -d "$root/daylex_server"; then
+        mv "$root/daylex_server" "$backup.failed"
     fi
-    mv "$backup" "$root/paperagent_server"
-    systemctl start paperagent-api
+    mv "$backup" "$root/daylex_server"
+    systemctl start daylex-api
     echo "rollback restored $backup"
 }
 
-systemctl stop paperagent-api
-mv "$root/paperagent_server" "$backup"
-mv "$stage/paperagent_server" "$root/paperagent_server"
+systemctl stop daylex-api
+mv "$root/daylex_server" "$backup"
+mv "$stage/daylex_server" "$root/daylex_server"
 rmdir "$stage"
-if ! systemctl start paperagent-api; then
+if ! systemctl start daylex-api; then
     rollback
     exit 1
 fi

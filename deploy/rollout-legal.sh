@@ -2,15 +2,15 @@
 set -euo pipefail
 state=${1:?usage: rollout-legal.sh STATE GENERATION}
 generation=${2:?generation digest required}
-root=/opt/paperagent/api
-target=/opt/paperagent/legal/legal.sqlite
+root=/opt/daylex/api
+target=/opt/daylex/legal/legal.sqlite
 python=$root/venv/bin/python
 export PYTHONPATH=$root
 
 previous=$($python - "$target" <<'PY'
 import sys, sqlite3
 from pathlib import Path
-from paperagent_server.legal.jobs import digest
+from daylex_server.legal.jobs import digest
 p=Path(sys.argv[1])
 with sqlite3.connect(f'file:{p}?mode=ro',uri=True) as db:
     row=db.execute("SELECT value FROM meta WHERE key='release_id'").fetchone()
@@ -22,7 +22,7 @@ test -s "$state/generations/$generation/legal.sqlite"
 $python - "$state" "$generation" "$previous" <<'PY'
 import sys
 from pathlib import Path
-from paperagent_server.legal.verify import verify
+from daylex_server.legal.verify import verify
 for generation in sys.argv[2:]:
     root=Path(sys.argv[1])/'generations'/generation
     result=verify(root/'legal.sqlite',root/'raw')
@@ -31,19 +31,19 @@ PY
 
 restore() {
     trap - ERR
-    systemctl stop paperagent-api || true
-    $python -m paperagent_server.legal.pipeline publish --state "$state" --generation "$previous" --out "$target"
-    systemctl start paperagent-api
+    systemctl stop daylex-api || true
+    $python -m daylex_server.legal.pipeline publish --state "$state" --generation "$previous" --out "$target"
+    systemctl start daylex-api
     echo "legal corpus rollback: $previous" >&2
     exit 1
 }
 trap restore ERR
-systemctl stop paperagent-api
-$python -m paperagent_server.legal.pipeline publish --state "$state" --generation "$generation" --out "$target"
-systemctl start paperagent-api
+systemctl stop daylex-api
+$python -m daylex_server.legal.pipeline publish --state "$state" --generation "$generation" --out "$target"
+systemctl start daylex-api
 $python - "$target" "$generation" <<'PY'
 import json, sqlite3, sys, time, urllib.request
-from paperagent_server.legal.library import Library
+from daylex_server.legal.library import Library
 for _ in range(30):
     try:
         health=json.load(urllib.request.urlopen('http://127.0.0.1:8787/health',timeout=2))

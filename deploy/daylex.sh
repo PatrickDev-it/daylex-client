@@ -3,9 +3,9 @@ set -euo pipefail
 
 [[ "$(id -u)" == 0 ]] || { echo "run as root" >&2; exit 1; }
 set -a
-. /etc/paperagent/common.env
-. /etc/paperagent/api.env
-. /etc/paperagent/priority.env
+. /etc/daylex/common.env
+. /etc/daylex/api.env
+. /etc/daylex/priority.env
 set +a
 
 public_status() {
@@ -29,18 +29,18 @@ wait_healthy() {
   return 1
 }
 
-priority_log() { journalctl -u paperagent-priority --since "$1" -o cat --no-pager; }
+priority_log() { journalctl -u daylex-priority --since "$1" -o cat --no-pager; }
 
 case "${1:-}" in
   on)
     since="$(date '+%Y-%m-%d %H:%M:%S')"
-    if ! systemctl start paperagent-llm; then
+    if ! systemctl start daylex-llm; then
       priority_log "$since" | tail -20 >&2
       exit 1
     fi
     priority_log "$since" | grep -E '^(pause|evict|kill|warning):' || echo "the GPU was already free"
     wait_healthy "http://127.0.0.1:${LLM_PORT}/health" 300 '"status":"ok"'
-    systemctl start paperagent-api
+    systemctl start daylex-api
     wait_healthy "http://127.0.0.1:${API_PORT}/health" 60 '"ok":true'
     echo "DAYLEX=on"
     ;;
@@ -49,18 +49,18 @@ case "${1:-}" in
         || curl -fs --max-time 2 "http://127.0.0.1:${API_PORT}/health" | grep -q '"activeRuns":[1-9]'; then
       [[ "${2:-}" == --force ]] || { echo "runs or evals in progress: retry later, or --force" >&2; exit 1; }
     fi
-    systemctl stop paperagent-api paperagent-llm
-    systemctl stop paperagent-priority
+    systemctl stop daylex-api daylex-llm
+    systemctl stop daylex-priority
     echo "DAYLEX=off"
     ;;
   status)
-    for unit in paperagent-api paperagent-llm paperagent-priority; do
+    for unit in daylex-api daylex-llm daylex-priority; do
       printf '%-20s %-9s at boot: %s\n' "$unit" "$(systemctl is-active "$unit" || true)" \
         "$(systemctl is-enabled "$unit" 2>/dev/null || true)"
     done
     runs="$(curl -fs --max-time 2 "http://127.0.0.1:${API_PORT}/health" | grep -o '"activeRuns":[0-9]*' || true)"
     echo "active runs: ${runs#*:}"
-    /opt/paperagent/bin/gpu-priority status
+    /opt/daylex/bin/gpu-priority status
     public_status
     for p in windows macos; do
       if [[ -s "${UPDATES_DIR}/${p}.json" ]]; then
@@ -72,7 +72,8 @@ case "${1:-}" in
     ;;
   key)
     shift
-    exec /opt/paperagent/api/venv/bin/python -m paperagent_server.access "$ACCESS_KEYS" "$@"
+    # The code the API runs, not the copy pip left in the venv at the first install.
+    PYTHONPATH=/opt/daylex/api exec /opt/daylex/api/venv/bin/python -m daylex_server.access "$ACCESS_KEYS" "$@"
     ;;
   publish)
     [[ $# == 3 && "$2" =~ ^(windows|macos)$ && -d "$3" ]] || { echo "usage: daylex publish windows|macos DIR" >&2; exit 2; }
@@ -114,11 +115,11 @@ PY
     ;;
   backup)
     if [[ "${2:-}" == stream ]]; then
-      [[ "${3:-}" =~ ^paperagent-[0-9]{8}T[0-9]{6}Z\.tar\.gz$ ]] || { echo "usage: daylex backup stream ARCHIVE" >&2; exit 2; }
+      [[ "${3:-}" =~ ^daylex-[0-9]{8}T[0-9]{6}Z\.tar\.gz$ ]] || { echo "usage: daylex backup stream ARCHIVE" >&2; exit 2; }
       exec cat -- "${BACKUP_DIR}/${3}"
     fi
     shift
-    exec /opt/paperagent/bin/backup "${@:-latest}"
+    exec /opt/daylex/bin/backup "${@:-latest}"
     ;;
   *) echo "usage: daylex on|off [--force]|status|key add NAME|key list|key revoke NAME|publish windows|macos DIR|backup [...]" >&2; exit 2 ;;
 esac

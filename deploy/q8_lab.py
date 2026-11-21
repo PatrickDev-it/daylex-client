@@ -19,12 +19,12 @@ if __package__:
 else:
     from production_hold import held
 
-ROOT = Path('/srv/paperagent/experiments/q8-20261104')
-API = Path('/opt/paperagent/api')
-BUILD = Path('/opt/paperagent/src/llama.cpp-v0.5.0/build/bin')
-BASELINE = Path('/srv/paperagent/models/Qwen3.8-27B-UD-IQ3_XXS.gguf')
+ROOT = Path('/srv/daylex/experiments/q8-20261104')
+API = Path('/opt/daylex/api')
+BUILD = Path('/opt/daylex/src/llama.cpp-v0.5.0/build/bin')
+BASELINE = Path('/srv/daylex/models/Qwen3.8-27B-UD-IQ3_XXS.gguf')
 PYTHON = str(API / 'venv/bin/python')
-PREFIX = 'paperagent-q8'
+PREFIX = 'daylex-q8'
 LAB_KINDS = ('eval', 'imatrix', 'quantize', 'api', 'model')
 LAB_UNITS = tuple(PREFIX + '-' + kind for kind in LAB_KINDS)
 
@@ -36,13 +36,13 @@ def name(kind: str):
 def configure(root: Path, prefix: str):
     """One explicit experiment context per controller process; legacy defaults stay unchanged."""
     global ROOT, PREFIX, LAB_UNITS
-    base = Path('/srv/paperagent/experiments')
+    base = Path('/srv/daylex/experiments')
     if root.resolve() != root or not root.is_relative_to(base) or root == base:
         raise ValueError('Experiment root must be a real path under the dedicated experiments directory')
-    if not re.fullmatch(r'paperagent-[a-z0-9]+', prefix):
+    if not re.fullmatch(r'daylex-[a-z0-9]+', prefix):
         raise ValueError('Invalid experiment service prefix')
     legacy = base / 'q8-20261104'
-    if (root == legacy) != (prefix == 'paperagent-q8'):
+    if (root == legacy) != (prefix == 'daylex-q8'):
         raise ValueError('Legacy Q8 root and namespace cannot be reused separately')
     ROOT, PREFIX = root, prefix
     LAB_UNITS = tuple(name(kind) for kind in LAB_KINDS)
@@ -96,8 +96,8 @@ def wait_health(port: int, timeout=600):
 
 def public_probe():
     sys.path.insert(0, str(API))
-    from paperagent_server.kit.config import deploy_env
-    from paperagent_server.protocol import PROTOCOL_HEADER, PROTOCOL_VERSION
+    from daylex_server.kit.config import deploy_env
+    from daylex_server.protocol import PROTOCOL_HEADER, PROTOCOL_VERSION
     headers = {'Authorization': 'Bearer ' + deploy_env()['API_TOKEN'], PROTOCOL_HEADER: str(PROTOCOL_VERSION)}
     checks = {}
     for path in ('/v1/tools', '/v1/schema'):
@@ -125,7 +125,7 @@ def prepare():
     for name in ('common.env', 'api.env', 'llm.env', 'token.env'):
         target = backup / name
         if not target.exists():
-            shutil.copyfile('/etc/paperagent/' + name, target)
+            shutil.copyfile('/etc/daylex/' + name, target)
             target.chmod(0o600)
     token = ROOT / 'token.env'
     if not token.exists():
@@ -133,7 +133,7 @@ def prepare():
         token.chmod(0o600)
     (ROOT / 'keys.tsv').touch()
     (ROOT / 'fascicoli').mkdir(mode=0o700, exist_ok=True)
-    state = {name: active(name) for name in ('paperagent-api', 'paperagent-llm')}
+    state = {name: active(name) for name in ('daylex-api', 'daylex-llm')}
     if not (ROOT / 'initial-state.json').exists():
         record('initial-state', state)
     record('config-hashes', {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in backup.iterdir()})
@@ -144,18 +144,18 @@ def restore():
     stop(*LAB_UNITS)
     hashes = json.loads((ROOT / 'config-hashes.json').read_text())
     drift = [name for name, sha in hashes.items()
-             if hashlib.sha256(Path('/etc/paperagent', name).read_bytes()).hexdigest() != sha]
+             if hashlib.sha256(Path('/etc/daylex', name).read_bytes()).hexdigest() != sha]
     if drift:
         record('restore-config-drift', drift)
     initial = json.loads((ROOT / 'initial-state.json').read_text())
     if held():
-        stop('paperagent-api', 'paperagent-llm')
+        stop('daylex-api', 'daylex-llm')
         health = {'production_held_off': True}
     else:
-        for service in ('paperagent-llm', 'paperagent-api'):
+        for service in ('daylex-llm', 'daylex-api'):
             if initial[service]:
                 run('systemctl', 'start', service)
-        health = wait_health(8787) if initial['paperagent-api'] else {'initial_api_off': True}
+        health = wait_health(8787) if initial['daylex-api'] else {'initial_api_off': True}
     record('restored', {'time': time.time(), 'health': health, 'config_drift': drift,
                         'production_held_off': held()})
     print('RESTORED', json.dumps(health))
@@ -165,7 +165,7 @@ def offline(*, restore_command: str | None = None):
     if not (ROOT / 'config-hashes.json').exists():
         raise RuntimeError('Run prepare before offline')
     if held():
-        if active('paperagent-api') or active('paperagent-llm'):
+        if active('daylex-api') or active('daylex-llm'):
             raise RuntimeError('Production hold requires both services inactive')
         health = {'production_held_off': True}
     else:
@@ -173,14 +173,14 @@ def offline(*, restore_command: str | None = None):
     if any(health.get(k, 0) for k in ('activeRuns', 'inFlightRequests', 'generating', 'queued')):
         raise RuntimeError('Production has active requests')
     script = str(Path(__file__).resolve())
-    if PREFIX != 'paperagent-q8' and not restore_command:
+    if PREFIX != 'daylex-q8' and not restore_command:
         raise RuntimeError('An explicit restore entry point is required for a new experiment')
     if active(name('guard')):
         raise RuntimeError('A healthy restore guard already exists')
     unit(name('guard'), ['/usr/bin/sleep', '129600'], memory='128M', props=(
-        'Requires=paperagent-priority.service', 'After=paperagent-priority.service',
+        'Requires=daylex-priority.service', 'After=daylex-priority.service',
         'ExecStopPost=' + (restore_command or '/usr/bin/python3 ' + script + ' restore'), 'TimeoutStopSec=900'))
-    stop('paperagent-api', 'paperagent-llm')
+    stop('daylex-api', 'daylex-llm')
     record('offline', {'time': time.time(), 'before': health})
     print('OFFLINE_WITH_RESTORE_GUARD')
 
@@ -197,7 +197,7 @@ def model(path: Path, layers: int, slots: int, context: int):
 
 
 def start_model(path: Path, command: list[str], *, memory='80G', props=()):
-    if not active(name('guard')) or active('paperagent-api') or active('paperagent-llm'):
+    if not active(name('guard')) or active('daylex-api') or active('daylex-llm'):
         raise RuntimeError('Model experiments require guard and production offline')
     if not path.is_file() or path.stat().st_size < 1_000_000_000:
         raise ValueError('Missing or incomplete model')
@@ -212,7 +212,7 @@ def api():
     if not active(name('model')):
         raise RuntimeError('Start the isolated model first')
     sys.path.insert(0, str(API))
-    from paperagent_server.kit.config import deploy_env, read_env_file
+    from daylex_server.kit.config import deploy_env, read_env_file
     env = deploy_env()
     env.update(read_env_file(ROOT / 'token.env'))
     env.update(LLM_PORT='8082', API_PORT='8788', RUN_LOG=str(ROOT / 'runs.jsonl'),
@@ -222,7 +222,7 @@ def api():
     path = ROOT / 'api.env'
     path.write_text(''.join(f'{k}={v}\n' for k, v in env.items()))
     path.chmod(0o600)
-    unit(name('api'), [PYTHON, '-m', 'uvicorn', 'paperagent_server.app:app',
+    unit(name('api'), [PYTHON, '-m', 'uvicorn', 'daylex_server.app:app',
          '--host', '127.0.0.1', '--port', '8788', '--no-access-log'], memory='8G',
          props=('EnvironmentFile=' + str(path), 'WorkingDirectory=' + str(API),
                 'Requires=' + name('guard') + '.service'))

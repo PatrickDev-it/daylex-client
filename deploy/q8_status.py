@@ -8,7 +8,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--failures', action='store_true')
     parser.add_argument('--audit', action='store_true')
-    parser.add_argument('--root', type=Path, default=Path('/srv/paperagent/experiments/q8-20261104'))
+    parser.add_argument('--root', type=Path, default=Path('/srv/daylex/experiments/q8-20261104'))
     args = parser.parse_args()
     root = args.root
     for path in root.glob('*/results.jsonl'):

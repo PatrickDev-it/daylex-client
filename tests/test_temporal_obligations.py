@@ -10,14 +10,14 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from paperagent_server import app as api
-from paperagent_server.casefile import analysis
-from paperagent_server.legal import router, temporal, terms
-from paperagent_server.legal.build import SCHEMA
-from paperagent_server.legal.calendars import civil_days
-from paperagent_server.legal.library import Library
-from paperagent_server.legal.obligations import Obligation, evaluate
-from paperagent_server.legal.registry import NORMATTIVA_API
+from daylex_server import app as api
+from daylex_server.casefile import analysis
+from daylex_server.legal import router, temporal, terms
+from daylex_server.legal.build import SCHEMA
+from daylex_server.legal.calendars import civil_days
+from daylex_server.legal.library import Library
+from daylex_server.legal.obligations import Obligation, evaluate
+from daylex_server.legal.registry import NORMATTIVA_API
 
 
 def observation(text, start, end=None, as_of="2020-01-01"):
@@ -113,8 +113,8 @@ def test_norms_card_cannot_reintroduce_the_current_version(library):
 
 
 def test_provenance_gate_checks_the_historical_version_and_accepts_exact_gap_notice(library):
-    from paperagent_server.casefile.provenance import ClaimStatus, validate_claims
-    from paperagent_server.kit.evidence import EvidenceSet
+    from daylex_server.casefile.provenance import ClaimStatus, validate_claims
+    from daylex_server.kit.evidence import EvidenceSet
     correct = f'Art. 183 c.p.c.: «{OLD["text"]}»'
     wrong = f'Art. 183 c.p.c.: «{NEW["text"]}»'
     assert all(r.status != ClaimStatus.UNSUPPORTED for r in
@@ -186,8 +186,8 @@ def test_abbreviated_article_question_is_legal_even_with_an_open_document():
 
 @pytest.mark.parametrize('stamp', ['2020-01-01', '01/01/2020', '1 gennaio 2020'])
 def test_verified_version_date_is_metadata_not_an_operative_provision(library, stamp):
-    from paperagent_server.casefile.provenance import ClaimStatus, validate_claims
-    from paperagent_server.kit.evidence import EvidenceSet
+    from daylex_server.casefile.provenance import ClaimStatus, validate_claims
+    from daylex_server.kit.evidence import EvidenceSet
 
     text = f'Art. 183 c.p.c. vigente al {stamp}: il termine della fixture è di trenta giorni.'
     assert temporal.requested_date(text) == '2020-01-01'
@@ -202,8 +202,8 @@ def test_verified_version_date_is_metadata_not_an_operative_provision(library, s
     'vigente al 01/01/2020: «Il termine vigente al 01/01/2020 è di trenta giorni.»',
 ])
 def test_version_metadata_never_excuses_wrong_dates_or_fabricated_quotes(library, suffix):
-    from paperagent_server.casefile.provenance import ClaimStatus, validate_claims
-    from paperagent_server.kit.evidence import EvidenceSet
+    from daylex_server.casefile.provenance import ClaimStatus, validate_claims
+    from daylex_server.kit.evidence import EvidenceSet
 
     results = validate_claims('Art. 183 c.p.c. ' + suffix, EvidenceSet(()),
                               library=library, as_of='2020-01-01')
@@ -211,8 +211,8 @@ def test_version_metadata_never_excuses_wrong_dates_or_fabricated_quotes(library
 
 
 def test_snapshot_does_not_certify_an_asserted_version_date(library):
-    from paperagent_server.casefile.provenance import ClaimStatus, validate_claims
-    from paperagent_server.kit.evidence import EvidenceSet
+    from daylex_server.casefile.provenance import ClaimStatus, validate_claims
+    from daylex_server.kit.evidence import EvidenceSet
 
     results = validate_claims('Art. 183 c.p.c. vigente al 01/01/2020: il termine è di dieci giorni.',
                              EvidenceSet(()), library=library)
@@ -331,9 +331,9 @@ def test_serialized_observation_rejects_inverted_interval():
 def test_incremental_release_preserves_earlier_versions_and_originals(tmp_path):
     from test_legal_registry_jobs import base_corpus
 
-    from paperagent_server.legal import pipeline
-    from paperagent_server.legal.jobs import Jobs, canonical
-    from paperagent_server.legal.verify import verify
+    from daylex_server.legal import pipeline
+    from daylex_server.legal.jobs import Jobs, canonical
+    from daylex_server.legal.verify import verify
 
     base, raw = base_corpus(tmp_path / "base")
     jobs = Jobs(tmp_path / "state")
@@ -366,7 +366,7 @@ def test_incremental_release_preserves_earlier_versions_and_originals(tmp_path):
 
 @pytest.mark.parametrize("fault", ["number", "act", "interval", "ambiguous", "none"])
 def test_official_adapter_checks_identity_and_interval(monkeypatch, fault):
-    from paperagent_server.legal import acquisition
+    from daylex_server.legal import acquisition
     article = {"titolo": "Fixture", "articoloHtml": "<h2>Art. 183</h2><p>Testo della fixture.</p>",
                "annoProvvedimento": 1940, "meseProvvedimento": 10, "giornoProvvedimento": 28,
                "numeroProvvedimento": 1443, "articoloDataInizioVigenza": "20100101",
@@ -392,7 +392,7 @@ def test_official_adapter_checks_identity_and_interval(monkeypatch, fault):
 
 @pytest.mark.parametrize('wrong', [False, True])
 def test_constitution_identity_uses_its_official_publication_not_zero_act_numbers(monkeypatch, wrong):
-    from paperagent_server.legal import acquisition
+    from daylex_server.legal import acquisition
     article = {'titolo': 'COSTITUZIONE.', 'tipoProvvedimentoCodice': 'COS',
                'annoGU': 1947, 'meseGU': 12, 'giornoGU': 28 if wrong else 27, 'numeroGU': 298,
                'articoloHtml': '<h2>Art. 38</h2><p>Testo costituzionale di prova.</p>',

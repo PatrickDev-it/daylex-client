@@ -13,14 +13,14 @@ from pathlib import Path
 ROOT = Path("/tmp/daylex-semantic-eval")
 STAGED = ROOT / "p1"
 BASELINE = ROOT / "p0"
-PYTHON = "/opt/paperagent/api/venv/bin/python"
+PYTHON = "/opt/daylex/api/venv/bin/python"
 CASES = "nota_cliente_semplice,diffida_domanda,domanda_opposizione_di,parere_caparra"
 
 
 def service_env(label: str, port: int) -> dict[str, str]:
     env = os.environ.copy()
     for name in ("common.env", "api.env", "token.env"):
-        for line in (Path("/etc/paperagent") / name).read_text(encoding="utf-8").splitlines():
+        for line in (Path("/etc/daylex") / name).read_text(encoding="utf-8").splitlines():
             line = line.strip()
             if line and not line.startswith("#") and "=" in line:
                 key, value = line.split("=", 1)
@@ -57,7 +57,7 @@ def one(label: str, source: Path, port: int) -> dict[str, object]:
         env["SEMANTIC_AUDIT_MODE"] = "off"
     with (ROOT / f"{label}-api.log").open("wb") as log:
         process = subprocess.Popen(
-            [PYTHON, "-m", "uvicorn", "paperagent_server.app:app", "--host", "127.0.0.1",
+            [PYTHON, "-m", "uvicorn", "daylex_server.app:app", "--host", "127.0.0.1",
              "--port", str(port), "--no-access-log"], cwd=source, env=env, stdout=log, stderr=log)
         try:
             wait_health(port, process)
@@ -65,7 +65,7 @@ def one(label: str, source: Path, port: int) -> dict[str, object]:
                 provenance = json.load(response)
             bench = subprocess.run(
                 [PYTHON, "-m", "evals.run_evals", "--url", f"http://127.0.0.1:{port}",
-                 "--token-file", "/etc/paperagent/token.env", "--only", CASES, "--concurrency", "1"],
+                 "--token-file", "/etc/daylex/token.env", "--only", CASES, "--concurrency", "1"],
                 cwd=STAGED, env=service_env(label, port), capture_output=True, text=True,
                 timeout=1800, check=False)
             (ROOT / f"{label}-eval.log").write_text(bench.stdout + "\nSTDERR\n" + bench.stderr,

@@ -1,5 +1,5 @@
 [Unit]
-Description=PaperAgent daily backup
+Description=Daylex daily backup
 
 [Timer]
 OnCalendar=*-*-* 03:30:00

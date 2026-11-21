@@ -1,6 +1,6 @@
 """Drives the agent API the way the app does, with N users at once.
 
-    sudo /opt/paperagent/api/venv/bin/python scripts/smoke.py --users 8
+    sudo /opt/daylex/api/venv/bin/python scripts/smoke.py --users 8
 
 Each simulated user starts a run, answers every tool call the way the app would (checking
 the arguments against /v1/tools first, then running them on docsim, the app executor's twin),
@@ -19,9 +19,9 @@ from typing import Any
 
 import httpx
 
-from paperagent_server import client as agent
-from paperagent_server.docsim import DocSim
-from paperagent_server.protocol import HEALTH_PATH, TOOLS_PATH, Step
+from daylex_server import client as agent
+from daylex_server.docsim import DocSim
+from daylex_server.protocol import HEALTH_PATH, TOOLS_PATH, Step
 
 DOCUMENT = {
     "id": "doc-smoke",
@@ -90,8 +90,8 @@ async def run_user(client: httpx.AsyncClient, specs: dict[str, Any], prompt: str
 
 async def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--url", help="default: this host's API, from /etc/paperagent")
-    parser.add_argument("--token-file", help="default: /etc/paperagent/token.env")
+    parser.add_argument("--url", help="default: this host's API, from /etc/daylex")
+    parser.add_argument("--token-file", help="default: /etc/daylex/token.env")
     parser.add_argument("--users", type=int, default=1)
     options = parser.parse_args()
     async with agent.connect(options.url, options.token_file) as client:

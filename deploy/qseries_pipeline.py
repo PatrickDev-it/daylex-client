@@ -19,13 +19,13 @@ from deploy import production_hold
 from deploy import q8_lab as lab
 from deploy import qseries_probe as probe
 
-ROOT = Path('/srv/paperagent/experiments/qseries-20261105')
+ROOT = Path('/srv/daylex/experiments/qseries-20261105')
 RUN = ROOT / 'comparativo/screening'
 PLAN = ROOT / 'comparativo/benchmark-plan.json'
 EXECUTION = ROOT / 'execution-manifest.json'
-PROTECTION = Path('/etc/needrestart/conf.d/99-paperagent-qseries-experiment.conf')
+PROTECTION = Path('/etc/needrestart/conf.d/99-daylex-qseries-experiment.conf')
 PROTECTION_TEXT = ('# Temporary Qseries experiment protection; removed by its restore guard.\n'
-                   '$nrconf{override_rc}->{qr(^paperagent-(?:qseries-.*|priority)\\.service$)} = 0;\n')
+                   '$nrconf{override_rc}->{qr(^daylex-(?:qseries-.*|priority)\\.service$)} = 0;\n')
 
 
 def digest(path):
@@ -55,7 +55,7 @@ def verify_inputs(plan, *, weights=False):
     if digest(RUN / 'cases.json') != expected or digest(ROOT / 'evals/q8_quality.py') != plan['verifier_sha256']:
         raise RuntimeError('Frozen cases or verifier changed')
     manifest = json.loads((RUN / 'manifest.json').read_text())
-    if digest(Path('/opt/paperagent/legal/legal.sqlite')) != manifest['db_sha256']:
+    if digest(Path('/opt/daylex/legal/legal.sqlite')) != manifest['db_sha256']:
         raise RuntimeError('Legal corpus changed')
     if weights:
         for row in plan['models']:
@@ -73,7 +73,7 @@ def freeze_execution():
              lab.BUILD / 'llama-server']
     paths += sorted((ROOT / 'deploy').glob('*.py'))
     paths += sorted((ROOT / 'evals').glob('*.py'))
-    paths += sorted((lab.API / 'paperagent_server').rglob('*.py'))
+    paths += sorted((lab.API / 'daylex_server').rglob('*.py'))
     data = {'time': time.time(), 'production_policy': 'held_off_until_validated_specialization',
             'log_verbosity': 4,
             'files': {str(path): digest(path) for path in paths},
@@ -201,7 +201,7 @@ def main(action):
     os.environ['PYTHONPATH'] = str(ROOT) + ':' + str(lab.API)
     with (RUN / 'pipeline.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        if any(lab.active(u) for u in (lab.name('guard'), 'paperagent-q8-guard', 'apt-daily-upgrade')):
+        if any(lab.active(u) for u in (lab.name('guard'), 'daylex-q8-guard', 'apt-daily-upgrade')):
             raise RuntimeError('Another experiment or system maintenance is active')
         plan = json.loads(PLAN.read_text())
         if shutil.disk_usage(ROOT).free < 20_000_000_000:
@@ -249,7 +249,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('freeze', 'validate', 'screen', 'restore', 'finish', 'launch-validation', 'launch-screening'))
     action = parser.parse_args().action
-    lab.configure(RUN, 'paperagent-qseries')
+    lab.configure(RUN, 'daylex-qseries')
     if action == 'freeze':
         freeze_execution()
     elif action in ('restore', 'finish'):

@@ -1,5 +1,5 @@
-from paperagent_server.agent.anchors import opposed
-from paperagent_server.agent.playbooks import ATTO
+from daylex_server.agent.anchors import opposed
+from daylex_server.agent.playbooks import ATTO
 
 
 def _card(index, kind, rg, amounts):

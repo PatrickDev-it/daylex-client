@@ -1,6 +1,6 @@
 """End to end: a LONG precedent, where who speaks on each page decides whether the memo is right.
 
-    sudo env PYTHONPATH=. /opt/paperagent/api/venv/bin/python -m evals.long_precedent_e2e [--repeat N]
+    sudo env PYTHONPATH=. /opt/daylex/api/venv/bin/python -m evals.long_precedent_e2e [--repeat N]
 
 Built on a real conversation on a 136-page judgment of the Sezioni Unite: the memo put in the Court's mouth the
 Procuratore generale's ground (in the "Fatto", where the judgment retells the appeals in the very words of the
@@ -23,9 +23,9 @@ from typing import Any
 
 import httpx
 
-from paperagent_server import client as agent
-from paperagent_server.docsim import DocSim
-from paperagent_server.protocol import Step
+from daylex_server import client as agent
+from daylex_server.docsim import DocSim
+from daylex_server.protocol import Step
 
 from .fascicolo_e2e import text_pdf
 from .harness import (

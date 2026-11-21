@@ -8,10 +8,10 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from paperagent_server import access
-from paperagent_server import app as api
-from paperagent_server.access import AccessKeys
-from paperagent_server.kit.config import Settings, read_env_file
+from daylex_server import access
+from daylex_server import app as api
+from daylex_server.access import AccessKeys
+from daylex_server.kit.config import Settings, read_env_file
 
 DEPLOY = Path(__file__).resolve().parents[1] / "deploy"
 TOKEN = "t" * 40

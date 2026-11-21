@@ -1,6 +1,6 @@
 """Isolated optional ONNX CPU worker. No GPU, external inference or private-text logging.
 
-Run `python -m paperagent_server.retrieval_runtime --help` in the dedicated retrieval venv.
+Run `python -m daylex_server.retrieval_runtime --help` in the dedicated retrieval venv.
 """
 from __future__ import annotations
 

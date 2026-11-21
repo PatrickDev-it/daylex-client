@@ -13,24 +13,24 @@ from typing import Any
 
 import pytest
 
-from paperagent_server.agent import runs, scheduler
-from paperagent_server.agent.admission import MIN_STEP_TOKENS, Admission, PreflightError
-from paperagent_server.agent.context import LAST_REPLY_CHARS, SUMMARY_KEPT, SYSTEM_PROMPT, summary_only, trim_history
-from paperagent_server.agent.gates import CALL_GATES, IDLE, GateCall, Kind, Parsed, Refusal, first_refusal
-from paperagent_server.agent.hooks import POST_REPLY_HOOKS
-from paperagent_server.agent.runs import RunManager
-from paperagent_server.agent.runstate import CONSULT_MIN, Plan, RunState
-from paperagent_server.agent.scheduler import Scheduler
-from paperagent_server.casefile.analysis import DIGEST_HEAD, explained_in
-from paperagent_server.casefile.fascicolo import Store
-from paperagent_server.docsim import DocSim
-from paperagent_server.kit.config import Settings
-from paperagent_server.kit.llm import Completion, LlmError, ToolArgs, ToolCall, ToolStart
-from paperagent_server.legal import build
-from paperagent_server.legal.library import Library
-from paperagent_server.tools import SERVER_TOOLS
+from daylex_server.agent import runs, scheduler
+from daylex_server.agent.admission import MIN_STEP_TOKENS, Admission, PreflightError
+from daylex_server.agent.context import LAST_REPLY_CHARS, SUMMARY_KEPT, SYSTEM_PROMPT, summary_only, trim_history
+from daylex_server.agent.gates import CALL_GATES, IDLE, GateCall, Kind, Parsed, Refusal, first_refusal
+from daylex_server.agent.hooks import POST_REPLY_HOOKS
+from daylex_server.agent.runs import RunManager
+from daylex_server.agent.runstate import CONSULT_MIN, Plan, RunState
+from daylex_server.agent.scheduler import Scheduler
+from daylex_server.casefile.analysis import DIGEST_HEAD, explained_in
+from daylex_server.casefile.fascicolo import Store
+from daylex_server.docsim import DocSim
+from daylex_server.kit.config import Settings
+from daylex_server.kit.llm import Completion, LlmError, ToolArgs, ToolCall, ToolStart
+from daylex_server.legal import build
+from daylex_server.legal.library import Library
+from daylex_server.tools import SERVER_TOOLS
 
-PACKAGE = Path(__file__).resolve().parents[1] / "paperagent_server"
+PACKAGE = Path(__file__).resolve().parents[1] / "daylex_server"
 
 
 class ScriptedModel:

@@ -9,12 +9,12 @@ from pathlib import Path
 
 from test_runs import DOC, _para, _run
 
-from paperagent_server import tools
-from paperagent_server.agent.capability import explicit_missing_operation, only_missing_operation
-from paperagent_server.agent.gates import FINAL, GateCall, Kind, _format
-from paperagent_server.agent.runstate import Plan, RunState
-from paperagent_server.docsim import DocSim
-from paperagent_server.protocol import RunRequest
+from daylex_server import tools
+from daylex_server.agent.capability import explicit_missing_operation, only_missing_operation
+from daylex_server.agent.gates import FINAL, GateCall, Kind, _format
+from daylex_server.agent.runstate import Plan, RunState
+from daylex_server.docsim import DocSim
+from daylex_server.protocol import RunRequest
 
 
 def test_one_tool_names_every_format_and_leaves_the_pdf_to_export_pdf() -> None:

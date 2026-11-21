@@ -1,12 +1,12 @@
 # Server — the agent API
 
-**Owns.** The API the app talks to (`paperagent_server/`, one deployable package), what installs and runs it on the
+**Owns.** The API the app talks to (`daylex_server/`, one deployable package), what installs and runs it on the
 GPU host (`deploy/`), its evals (`evals/`), and its side of the contract with the client (`contract/`,
 `scripts/gen_dart.py`). Its decisions are the root repository's RFCs and ADRs; this layout is rfc/048.
 
 **Public surface.** What other code, the host and apps already installed depend on; changing it is a protocol or a
 deploy change, never a refactor:
-- HTTP routes and the NDJSON event stream, versioned in `paperagent_server/protocol.py` (`PROTOCOL_VERSION`).
+- HTTP routes and the NDJSON event stream, versioned in `daylex_server/protocol.py` (`PROTOCOL_VERSION`).
 - The contract with the app, held by `python scripts/gen_dart.py --app <client>/app --check`: five `.g.dart` files
   the server generates (`gen_dart.py` without `--check` writes them) from `protocol.py`, `tools.py`,
   `operations_contract.py` and `deploy/common.env`; `contract/tool_cases.json`, a copy of the app's
@@ -15,9 +15,9 @@ deploy change, never a refactor:
 - Module paths named on the host: units `app:app`, `ocr_worker:app`, `watchdog`, `retrieval_runtime`; `backup`,
   `access`, `language`, `legal.build`, `legal.verify`, `legal.pipeline`, `legal.jobs`, `legal.library` from
   `deploy/*.sh`; `app.SOURCE_SHA`, `client`, `docsim`, `goals`, `protocol` from the eval tools run on the host.
-  `tests/test_layers.py` (`PUBLIC`) fails if one stops resolving, and so does any `paperagent_server.<path>` or
-  `paperagent_server/<path>.py` spelled anywhere in this area.
-- The release bundle: `git archive --format=tar.gz <commit>` of the server branch (`paperagent_server/` at its root),
+  `tests/test_layers.py` (`PUBLIC`) fails if one stops resolving, and so does any `daylex_server.<path>` or
+  `daylex_server/<path>.py` spelled anywhere in this area.
+- The release bundle: `git archive --format=tar.gz <commit>` of the server branch (`daylex_server/` at its root),
   installed by `deploy/rollout-api.sh` and fingerprinted by `app.SOURCE_SHA`. In the root repository the same files
   are `git archive <commit> src/server`.
 
@@ -44,7 +44,7 @@ the third-party packages, and the suite holds the code to it both ways (nothing 
   extra `test` (`pytest`, `ruff` 0.16 pinned, `reportlab`): checks only; `gguf`, the tokenizer-bias build's only
   (`language`), is a build tool the host pins in `deploy/host.env` (`BUILD_TOOLS`).
 - At run time, over HTTP or files on the host: llama-server, the retrieval, OCR, grammar and voice services,
-  `/etc/paperagent/*.env`; as programs, LibreOffice headless (`soffice`, for .doc, .xls, .ppt) and `openssl` (a
+  `/etc/daylex/*.env`; as programs, LibreOffice headless (`soffice`, for .doc, .xls, .ppt) and `openssl` (a
   .p7m the reader cannot open), both installed by `deploy/install.sh`.
 
 **Commands**, from this folder (the root's `check.py` runs the `check` block):

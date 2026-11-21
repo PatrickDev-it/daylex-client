@@ -1,8 +1,8 @@
-# Fonti giuridiche verificate di PaperAgent
+# Fonti giuridiche verificate di Daylex
 
-`/opt/paperagent/legal/legal.sqlite` contiene soltanto testi ufficiali pubblicati in open data.
+`/opt/daylex/legal/legal.sqlite` contiene soltanto testi ufficiali pubblicati in open data.
 Il file `meta` del database registra lo SHA-256 dei file sorgente e la data di costruzione.
-Prima di ogni installazione, `paperagent_server.legal.verify` controlla integrità SQLite,
+Prima di ogni installazione, `daylex_server.legal.verify` controlla integrità SQLite,
 schema, conteggi, indice FTS, hash delle sorgenti disponibili e un'età massima di 30 giorni.
 `/health` espone `legalBuiltAt` per il monitoraggio. Se il controllo fallisce, ricostruire
 con `deploy/rebuild.ps1 -FreshLegal`; uno snapshot assente non prova che una norma non esista.
@@ -28,7 +28,7 @@ libreria, e il bias di lingua viene rigenerato da solo quando cambiano modello o
 A mano, sull'host GPU, con un llama-server attivo per il bias di lingua:
 
 ```
-python -m paperagent_server.legal.build --raw RAW_DIR --out RAW_DIR/legal.sqlite --download
-python -m paperagent_server.language --gguf MODEL.gguf --db RAW_DIR/legal.sqlite --out RAW_DIR/lang_bias.json
+python -m daylex_server.legal.build --raw RAW_DIR --out RAW_DIR/legal.sqlite --download
+python -m daylex_server.language --gguf MODEL.gguf --db RAW_DIR/legal.sqlite --out RAW_DIR/lang_bias.json
 sudo LEGAL_BUILD=RAW_DIR bash deploy/install.sh
 ```

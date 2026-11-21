@@ -27,8 +27,8 @@ def command(name, args, gpu_job=False):
     phase(name, command=args)
     with (ROOT / (name + '.log')).open('a') as stream:
         if gpu_job:
-            args = ['systemd-run', '--wait', '--pipe', '--collect', '--unit=paperagent-q8-' + name,
-                    '--property=Requires=paperagent-q8-guard.service', '--property=MemoryMax=80G', *args]
+            args = ['systemd-run', '--wait', '--pipe', '--collect', '--unit=daylex-q8-' + name,
+                    '--property=Requires=daylex-q8-guard.service', '--property=MemoryMax=80G', *args]
         subprocess.run(args, stdout=stream, stderr=subprocess.STDOUT, check=True)
 
 
@@ -61,9 +61,9 @@ def main():
     monitor_thread = threading.Thread(target=monitor, args=(stop_monitor,), daemon=True)
     monitor_thread.start()
     try:
-        if not lab.active('paperagent-q8-guard'):
+        if not lab.active('daylex-q8-guard'):
             raise RuntimeError('Restore guard not active')
-        while lab.active('paperagent-q8-eval'):
+        while lab.active('daylex-q8-eval'):
             time.sleep(5)
         source = json.loads((ROOT / 'source-verified.json').read_text())
         if Q8.stat().st_size != source['bytes']:
@@ -72,7 +72,7 @@ def main():
         if hash_file(CALIBRATION) != calibration['corpus_sha256']:
             raise RuntimeError('Calibration changed')
         phase('calibration_start')
-        lab.stop('paperagent-q8-api', 'paperagent-q8-model')
+        lab.stop('daylex-q8-api', 'daylex-q8-model')
         command('imatrix', [str(lab.BUILD / 'llama-imatrix'), '-m', str(Q8), '-f', str(CALIBRATION),
             '-o', str(IMATRIX), '-c', str(calibration['context']), '--chunks', str(calibration['chunks']),
             '-ngl', '32', '-fa', 'on', '-b', '512', '-ub', '128', '-t', '12', '-tb', '12',
@@ -106,8 +106,8 @@ def main():
         raise
     finally:
         phase('restoring')
-        if lab.active('paperagent-q8-guard'):
-            lab.stop('paperagent-q8-guard')
+        if lab.active('daylex-q8-guard'):
+            lab.stop('daylex-q8-guard')
         else:
             lab.restore()
         stop_monitor.set()

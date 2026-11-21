@@ -11,12 +11,12 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from paperagent_server import client as agent
-from paperagent_server.docsim import DocSim, block_text
-from paperagent_server.kit.italian import not_italian
-from paperagent_server.kit.moneywords import inconsistent_money_words
-from paperagent_server.legal.citations import UNVERIFIABLE
-from paperagent_server.tools import MUTATING
+from daylex_server import client as agent
+from daylex_server.docsim import DocSim, block_text
+from daylex_server.kit.italian import not_italian
+from daylex_server.kit.moneywords import inconsistent_money_words
+from daylex_server.legal.citations import UNVERIFIABLE
+from daylex_server.tools import MUTATING
 
 
 def _p(text: str) -> dict[str, Any]:

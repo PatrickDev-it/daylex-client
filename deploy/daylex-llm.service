@@ -1,17 +1,17 @@
 [Unit]
-Description=PaperAgent model server (llama-server, Qwen3.8-27B)
-Wants=paperagent-tuning.service
-Requires=paperagent-priority.service
-After=network.target paperagent-tuning.service paperagent-priority.service
+Description=Daylex model server (llama-server, Qwen3.8-27B)
+Wants=daylex-tuning.service
+Requires=daylex-priority.service
+After=network.target daylex-tuning.service daylex-priority.service
 
 [Service]
 Type=exec
 DynamicUser=yes
 SupplementaryGroups=video render
-EnvironmentFile=/etc/paperagent/common.env
-EnvironmentFile=/etc/paperagent/llm.env
-Environment=LD_LIBRARY_PATH=/opt/paperagent/bin
-ExecStart=/opt/paperagent/bin/llama-server \
+EnvironmentFile=/etc/daylex/common.env
+EnvironmentFile=/etc/daylex/llm.env
+Environment=LD_LIBRARY_PATH=/opt/daylex/bin
+ExecStart=/opt/daylex/bin/llama-server \
     --model ${LLM_MODEL_PATH} --alias ${LLM_MODEL} \
     --host 127.0.0.1 --port ${LLM_PORT} \
     --n-gpu-layers 999 --flash-attn on \

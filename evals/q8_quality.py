@@ -16,15 +16,15 @@ from decimal import Decimal
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+from daylex_server import client as agent
+from daylex_server.docsim import DocSim
+from daylex_server.kit.evidence import CitationSpan
+from daylex_server.legal.library import Library
+from daylex_server.legal.obligations import Obligation, evaluate
+from daylex_server.legal.temporal import resolve
 from evals.harness import upload
 from evals.legal_domains import AREAS, SECTORS
 from evals.temporal_benchmark import request_for
-from paperagent_server import client as agent
-from paperagent_server.docsim import DocSim
-from paperagent_server.kit.evidence import CitationSpan
-from paperagent_server.legal.library import Library
-from paperagent_server.legal.obligations import Obligation, evaluate
-from paperagent_server.legal.temporal import resolve
 
 FLOWS = ('create', 'patch', 'review', 'recovery', 'grounding', 'citation',
          'temporal_known', 'temporal_gap', 'obligation_known', 'obligation_gap',
@@ -249,7 +249,7 @@ async def measure(args):
 
             def execute(name, arguments, case=case, sim=sim):
                 nonlocal injected
-                from paperagent_server.tools import MUTATING
+                from daylex_server.tools import MUTATING
                 if case['flow'] == 'recovery' and not injected and name in MUTATING:
                     injected = True
                     return {'ok': False, 'summary': 'Errore transitorio simulato: modifica non applicata. Il documento è invariato; riprova la stessa operazione.'}
@@ -299,7 +299,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('freeze', 'measure'))
     parser.add_argument('--root', type=Path, required=True)
-    parser.add_argument('--db', type=Path, default=Path('/opt/paperagent/legal/legal.sqlite'))
+    parser.add_argument('--db', type=Path, default=Path('/opt/daylex/legal/legal.sqlite'))
     parser.add_argument('--variant', default='baseline')
     parser.add_argument('--limit', type=int, default=0)
     parser.add_argument('--reference', action='store_true')

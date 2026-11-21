@@ -1,7 +1,7 @@
 """Build the legal library: official open data -> one read-only SQLite file with FTS5.
 
-    python -m paperagent_server.legal.build --raw /opt/paperagent/legal/raw \
-        --out /opt/paperagent/legal/legal.sqlite [--download]
+    python -m daylex_server.legal.build --raw /opt/daylex/legal/raw \
+        --out /opt/daylex/legal/legal.sqlite [--download]
 
 Every raw archive is kept next to the database with its SHA-256 in the manifest, so each answer
 can be traced to the exact official file it came from. Articles are indexed one by one (the unit
@@ -36,7 +36,7 @@ from .registry import CODICI_URL, CORTE_URL, NORMATTIVA_API, RAW_FILES, admitted
 from .temporal import install as install_versions
 
 AKN = "{http://docs.oasis-open.org/legaldocml/ns/akn/3.0}"
-USER_AGENT = "PaperAgent-legal-library/1 (+studio legale; open data)"
+USER_AGENT = "Daylex-legal-library/1 (+studio legale; open data)"
 GAPS_KEY = "_gaps"
 FETCHED_KEY = "_fetched"
 SCHEMA = """

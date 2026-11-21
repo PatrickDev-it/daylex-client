@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from paperagent_server.kit.italian import foreign, load, not_italian, unquoted
+from daylex_server.kit.italian import foreign, load, not_italian, unquoted
 
 
 @pytest.mark.parametrize(("text", "expected"), [
