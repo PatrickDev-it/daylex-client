@@ -344,8 +344,8 @@ undo_caddy() { restore /etc/caddy/Caddyfile; systemctl reload caddy; }
 
 accounts() {
   begin accounts
-  sed "$map" /etc/sudoers.d/paperagent > /etc/sudoers.d/daylex.new
-  chmod 0440 /etc/sudoers.d/daylex.new
+  cp -a /etc/sudoers.d/paperagent /etc/sudoers.d/daylex.new
+  sed -i "$map" /etc/sudoers.d/daylex.new
   visudo -cqf /etc/sudoers.d/daylex.new
   mv /etc/sudoers.d/daylex.new /etc/sudoers.d/daylex
   usermod -l daylex -d /home/daylex -m paperagent
@@ -397,8 +397,8 @@ archives() {
     name=${archive##*/}
     echo "$name" >> "$journal/archives"
     if [[ -f "$archive.sha256" ]]; then
-      sed "s/  $name\$/  $(renamed "$name")/" "$archive.sha256" > "$dir/$(renamed "$name").sha256"
-      rm "$archive.sha256"
+      mv "$archive.sha256" "$dir/$(renamed "$name").sha256"
+      sed -i "s/  $name\$/  $(renamed "$name")/" "$dir/$(renamed "$name").sha256"
     fi
     mv "$archive" "$dir/$(renamed "$name")"
   done
@@ -409,8 +409,8 @@ undo_archives() {
   while read -r name; do
     if [[ -f "$dir/$(renamed "$name")" ]]; then mv "$dir/$(renamed "$name")" "$dir/$name"; fi
     if [[ -f "$dir/$(renamed "$name").sha256" ]]; then
-      sed "s/  $(renamed "$name")\$/  $name/" "$dir/$(renamed "$name").sha256" > "$dir/$name.sha256"
-      rm "$dir/$(renamed "$name").sha256"
+      mv "$dir/$(renamed "$name").sha256" "$dir/$name.sha256"
+      sed -i "s/  $(renamed "$name")\$/  $name/" "$dir/$name.sha256"
     fi
   done < "$journal/archives"
 }
