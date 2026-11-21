@@ -74,6 +74,46 @@ def test_presence_and_maintenance_block_new_work(client):
     assert client.get("/v1/tools", headers=headers()).status_code == 200
 
 
+def test_maintenance_lets_the_holders_it_exempts_work_and_names_them_to_no_one(client, monkeypatch):
+    lawyer = "dlx_" + "y" * 43
+    keys = Path(client.app.state.settings.access_keys)
+    access.write(keys, [(access.digest(KEY), "Studio Prova", "2026-11-07"), (access.digest(lawyer), "Avvocato", "2026-11-07")])
+    client.app.state.keys = access.AccessKeys(str(keys))
+
+    def seen(key):
+        reply = client.post("/v1/client/presence", json={"area": "chat"}, headers=headers(key))
+        assert reply.status_code == 200
+        return reply.json()
+
+    seen(KEY), seen(lawyer)
+    switch = {"enabled": True, "message": "Rientro lunedì", "exempt": ["Studio Prova"]}
+    assert client.put("/v1/admin/maintenance", json=switch, headers=headers(ADMIN)).json()["exempt"] == ["Studio Prova"]
+    public = client.get("/v1/client/status").json()
+    assert public["maintenance"] is True and public["message"] == "Rientro lunedì" and "exempt" not in public
+    assert client.get("/v1/client/status", params={"holder": "Studio Prova"}).json()["maintenance"] is True
+    assert seen(KEY)["maintenance"] is False
+    assert seen(lawyer)["maintenance"] is True and "exempt" not in seen(lawyer)
+    assert client.get("/v1/admin/overview", headers=headers(ADMIN)).json()["status"]["exempt"] == ["Studio Prova"]
+
+    class Runs:
+        async def prepare(self, run): return run
+        async def execute(self, plan):
+            yield protocol.DONE
+    client.app.state.runs = Runs()
+    monkeypatch.setattr(api, "is_clearly_unrelated", lambda _: False)
+    client.app.state.settings = dataclasses.replace(client.app.state.settings, intent_gate_mode="off")
+    run = {"sessionId": "s", "prompt": "Richiesta di prova"}
+    assert client.post(protocol.RUNS_PATH, json=run, headers=headers(lawyer)).status_code == 503
+    assert client.post(protocol.RUNS_PATH, json=run, headers=headers()).status_code == 200
+
+    unknown = client.put("/v1/admin/maintenance", json={"enabled": True, "exempt": ["Nessuno"]}, headers=headers(ADMIN))
+    assert unknown.status_code == 404 and "Nessuno" in unknown.json()["detail"]
+    assert client.get("/v1/client/status").json()["message"] == "Rientro lunedì"
+    client.put("/v1/admin/maintenance", json={"enabled": False}, headers=headers(ADMIN))
+    assert seen(lawyer)["maintenance"] is False
+    assert client.get("/v1/admin/overview", headers=headers(ADMIN)).json()["status"]["exempt"] == []
+
+
 def test_stream_error_is_not_reported_as_http_success_and_prompt_requires_disclosure(client, monkeypatch):
     class Runs:
         async def prepare(self, run): return run

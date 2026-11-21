@@ -345,7 +345,7 @@ def caller(request: Request, authorization: str = Header(default=""),
                                                     request.scope.get("route").path)
     if store and request.method == "POST" and (request.url.path in (RUNS_PATH, DOCUMENT_REVIEW_PATH)
                                                 or request.url.path.endswith("/attachments")):
-        status = store.status()
+        status = store.status(holder)
         if status["maintenance"]:
             raise HTTPException(503, status["message"] or "Servizio in manutenzione. Riprova più tardi.",
                                 headers={"Retry-After": "60"})

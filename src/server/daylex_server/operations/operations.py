@@ -10,7 +10,7 @@ import secrets
 import sqlite3
 import time
 import uuid
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -217,16 +217,31 @@ class OperationsStore:
                 "SELECT id,started,prompt,outcome,seconds FROM requests WHERE holder=? AND session_id=? ORDER BY started LIMIT 500",
                 (holder, session_id))]
 
-    def status(self) -> dict:
+    def control(self) -> dict:
+        """The maintenance switch as the administrator set it, the holders it exempts included."""
         with self.connection() as db:
             row = db.execute("SELECT value FROM control WHERE name='maintenance'").fetchone()
         return {"schema": 1, **(json.loads(row[0]) if row else {"maintenance": False, "message": ""})}
 
-    def maintenance(self, enabled: bool, message: str) -> dict:
-        value = {"maintenance": enabled, "message": message, "updatedAt": self.clock()}
+    def status(self, holder: str | None = None) -> dict:
+        """The service as a caller sees it, which never names the exempt: to a holder the maintenance exempts, open."""
+        value = self.control()
+        if holder in value.pop("exempt", []):
+            value.update(maintenance=False, message="")
+        return value
+
+    def maintenance(self, enabled: bool, message: str, exempt: Iterable[str] = ()) -> dict:
+        """While on, new work is refused to every holder but those in `exempt`, each a holder with an active key
+        (else KeyError). Turning it off clears them."""
+        holders = sorted(set(exempt)) if enabled else []
+        value = {"maintenance": enabled, "message": message, "exempt": holders, "updatedAt": self.clock()}
         with self.connection() as db:
+            for holder in holders:
+                if not db.execute("SELECT 1 FROM users WHERE holder=? AND revoked=0", (holder,)).fetchone():
+                    raise KeyError(holder)
             db.execute("INSERT OR REPLACE INTO control VALUES('maintenance',?)", (json.dumps(value),))
-            db.execute("INSERT INTO admin_audit VALUES(?,?,NULL)", (self.clock(), f"maintenance:{enabled}"))
+            db.execute("INSERT INTO admin_audit VALUES(?,?,NULL)",
+                       (self.clock(), f"maintenance:{enabled}" + (f" exempt:{','.join(holders)}" if holders else "")))
         return {"schema": 1, **value}
 
     def workflow(self) -> dict:
@@ -297,5 +312,5 @@ class OperationsStore:
         counts["errors"] = counts["errors"] or 0
         counts["p95Seconds"] = p95[0] if p95 else None
         return {"at": now, "hours": hours, "users": users, "metrics": counts, "requests": rows,
-                "areas": groups, "status": self.status(), "onlineSeconds": ONLINE_SECONDS,
+                "areas": groups, "status": self.control(), "onlineSeconds": ONLINE_SECONDS,
                 "series": series, "conversations": conversations, "audit": audit}
