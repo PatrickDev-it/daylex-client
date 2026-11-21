@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from daylex_server import client as agent
-from daylex_server.docsim import DocSim, block_text
+from daylex_server.docsim import DocSim, block_text, shown_region
 from daylex_server.kit.italian import not_italian
 from daylex_server.kit.moneywords import inconsistent_money_words
 from daylex_server.legal.citations import UNVERIFIABLE
@@ -259,6 +259,65 @@ def pages_at_least(n: int) -> Check:
     return (f"at least {n} pages", lambda sim, run: bool(sim.doc) and len(sim.doc["pages"]) >= n)
 
 
+def text_of_blocks_unchanged(document: dict[str, Any]) -> Check:
+    """Style is not content: every block still says what it said, in the same order (rfc/055)."""
+    before = [block_text(b) for p in document["pages"] for b in p["blocks"]]
+    return ("the text of every block unchanged", lambda sim, run: [block_text(b) for b in sim.blocks()] == before)
+
+
+def _region_text(sim: DocSim, slot: str, side: str | None = None) -> str:
+    """What a page shows in `slot` (one side, or all three): the document's region, else its base's."""
+    region = shown_region(sim.doc["theme"], slot) if sim.doc else {}
+    return "\n".join(region.get(s, "") for s in ((side,) if side else ("left", "center", "right")))
+
+
+def region_has(slot: str, *texts: str, side: str | None = None) -> Check:
+    where = f"{slot}{f' ({side})' if side else ''}"
+    return (f"{where} shows {texts}",
+            lambda sim, run: all(t.lower() in _region_text(sim, slot, side).lower() for t in texts))
+
+
+def region_lacks(slot: str, text: str) -> Check:
+    return (f"{slot} does not show «{text}»", lambda sim, run: text.lower() not in _region_text(sim, slot).lower())
+
+
+# style.dart's styleBases: the only `legal` values these checks rely on, where the document sets nothing itself.
+_LEGAL_BASE = {"body": {"lineHeight": 1.5}, "heading1": {"align": "center"}}
+
+
+def _role_style(sim: DocSim, role: str, key: str) -> Any:
+    theme = sim.doc["theme"] if sim.doc else {}
+    value = theme.get("styles", {}).get(role, {}).get(key)
+    if value is None and theme.get("base") == "legal":
+        return _LEGAL_BASE.get(role, {}).get(key)
+    return value
+
+
+def body_style(key: str, value: Any) -> Check:
+    """Every paragraph has `key` = `value`, from its own style or from the body's."""
+    def check(sim: DocSim, run: Run) -> bool:
+        paragraphs = sim.blocks("paragraph")
+        return bool(paragraphs) and all(
+            b.get("style", {}).get(key, _role_style(sim, "body", key)) == value for b in paragraphs)
+    return (f"every paragraph has {key} {value}", check)
+
+
+def first_heading_style(key: str, value: Any) -> Check:
+    def check(sim: DocSim, run: Run) -> bool:
+        heading = next(iter(sim.blocks("heading")), None)
+        role = f"heading{heading.get('level', 1)}" if heading else ""
+        return heading is not None and heading.get("style", {}).get(key, _role_style(sim, role, key)) == value
+    return (f"the first heading has {key} {value}", check)
+
+
+def side_margins(cm: float) -> Check:
+    def check(sim: DocSim, run: Run) -> bool:
+        margins = (sim.doc["theme"].get("page", {}) if sim.doc else {}).get("margins", {})
+        return all(isinstance(margins.get(side), (int, float)) and abs(margins[side] - cm) < 0.01
+                   for side in ("left", "right"))
+    return (f"left and right margins {cm} cm", check)
+
+
 @dataclass
 class Scenario:
     key: str
@@ -489,5 +548,25 @@ SCENARIOS = [
             len(b.get("rows") or []) >= 3 for b in sim.blocks("table"))), has("10/02/2027"), has("18/03/2027"),
          exported("xlsx"), CLEAN_RUN],
         manual_minutes=10,
+    ),
+    Scenario(
+        "carta_intestata",
+        ["Metti la carta intestata dello studio solo sulla prima pagina: Studio Legale Bianchi, Via Larga 8, 20122 "
+         "Milano, PEC giulia.bianchi@milano.pecavvocati.it, tel. 02 7654321. In fondo a ogni pagina, a destra, il "
+         "numero di pagina nel formato «pag. 1 di 3»."],
+        [used("set_header_footer"), region_has("firstHeader", "Via Larga 8", "pecavvocati", "02 7654321"),
+         region_lacks("header", "Via Larga"), region_has("footer", "{pagina}", "{pagine}", side="right"),
+         region_has("firstFooter", "{pagina}", "{pagine}", side="right"), text_of_blocks_unchanged(DIFFIDA),
+         CLEAN_RUN],
+        document=DIFFIDA,
+        manual_minutes=10,
+    ),
+    Scenario(
+        "stile_documento",
+        ["Imposta questa diffida in Garamond 13 con interlinea 1,5 e margini laterali di 3 cm; il titolo centrato."],
+        [used("set_style"), body_style("font", "garamond"), body_style("size", 13), body_style("lineHeight", 1.5),
+         side_margins(3), first_heading_style("align", "center"), text_of_blocks_unchanged(DIFFIDA), CLEAN_RUN],
+        document=DIFFIDA,
+        manual_minutes=5,
     ),
 ]
