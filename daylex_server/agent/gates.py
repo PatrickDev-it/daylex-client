@@ -38,6 +38,7 @@ from ..tools import (
     SERVER_TOOLS,
     TOOL_NAMES,
     WRITES_TEXT,
+    offers,
 )
 from . import critique
 from .anchors import unanchored
@@ -133,8 +134,11 @@ class Gate:
     redo: bool = False
 
 
-def parse_arguments(name: str, raw: str) -> tuple[dict[str, Any] | None, Refusal | None]:
-    if name not in TOOL_NAMES:
+def parse_arguments(name: str, raw: str, settings: Any, app: frozenset[str]
+                    ) -> tuple[dict[str, Any] | None, Refusal | None]:
+    """A call's arguments. A tool the run was not offered (switched off in `settings`, or needing a feature its `app`
+    does not declare) is unknown to it: an app before rfc/055 would not know what to do with format_block."""
+    if name not in TOOL_NAMES or not offers(BY_NAME[name], settings, app):
         return None, Refusal(Kind.UNKNOWN_TOOL, f'Strumento sconosciuto "{name}".')
     try:
         args = json.loads(raw or "{}")

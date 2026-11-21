@@ -24,7 +24,7 @@ from ..legal import router, temporal
 from ..legal.citations import UNVERIFIED
 from ..legal.library import Library
 from ..protocol import MAX_PAGE_WORDS, Step
-from ..tools import ATTACHMENT_TOOLS, BY_NAME, SERIES_TOOLS, SERVER_TOOLS, WRITES_TEXT, offers
+from ..tools import ATTACHMENT_TOOLS, SERIES_TOOLS, SERVER_TOOLS, WRITES_TEXT
 from . import critique
 from .checks import Call, fix_call, resent_unfounded, text_of, walk_text
 from .context import compact_tool_result
@@ -157,7 +157,7 @@ class Dispatcher:
         merged: set[str] = set()
         for call in completion.tool_calls:
             call_id = call.id or f"call_{uuid.uuid4().hex[:10]}"
-            args, refused = parse_arguments(call.name, call.arguments)
+            args, refused = parse_arguments(call.name, call.arguments, self.settings, state.app)
             if args is not None and call.name in SERIES_TOOLS:
                 series = await self._series(run, call_id, call.name, args, parsed, len(completion.tool_calls) == 1)
                 if series.refusal is not None:
@@ -261,8 +261,6 @@ class Dispatcher:
         def refused(kind: Kind, message: str) -> Parsed:
             return Parsed(call_id, name, args, Refusal(kind, message))
 
-        if not offers(BY_NAME[name], self.settings):
-            return refused(Kind.UNKNOWN_TOOL, f'Strumento sconosciuto "{name}".')
         if not alone:
             return refused(Kind.ARGUMENTS, refusal(f"{name} va inviata da sola, in un messaggio senza altre chiamate: "
                                                    "le pagine che aggiunge spostano i numeri delle pagine successive."))

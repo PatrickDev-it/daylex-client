@@ -116,7 +116,8 @@ class Phases:
                 return
             note = "FONTI RECUPERATE DAL CORPUS (verificare pertinenza e applicabilità):\n" + block
             run.state.put_in_request(note, original[-1]['content'])
-            await self.admission.fit(run.state.messages, run.plan.sources, run.plan.passages, run.state.matrix_note)
+            await self.admission.fit(run.state.messages, run.plan.sources, run.plan.passages, run.state.matrix_note,
+                                     app=run.state.app)
             if note not in run.state.messages[-1]['content']:
                 run.state.messages = original
                 run.metrics.legal_retrieval['skippedCapacity'] = 1
@@ -202,7 +203,7 @@ class Phases:
             original = state.messages[-1]
             state.put_in_request(critique.checklist_note(state.checklist), original["content"])
             try:
-                await self.admission.fit(state.messages, plan.sources, plan.passages, state.matrix_note)
+                await self.admission.fit(state.messages, plan.sources, plan.passages, state.matrix_note, app=state.app)
             except PreflightError:
                 state.messages[-1] = original
             yield protocol.status(Step.CHECKLIST_READY, f"Punti della critica da correggere: {len(state.checklist)}",
@@ -235,16 +236,16 @@ class Phases:
             state.put_in_request(state.matrix_note, original)
             metrics.matrix_room = "full"
             lean = original.replace(plan.passages, PASSAGES_OMITTED) if plan.passages else original
-            if await self.admission.count(state.messages) > self.admission.limit and lean != original:
+            if await self.admission.count(state.messages, state.app) > self.admission.limit and lean != original:
                 metrics.matrix_room = "no_passages"
                 state.put_in_request(state.matrix_note, lean)
-            if await self.admission.count(state.messages) > self.admission.limit:
+            if await self.admission.count(state.messages, state.app) > self.admission.limit:
                 metrics.matrix_room = "short"
                 state.matrix_note = "\n\n".join(
                     n for i, label in _cited(plan) if i in state.matrices
                     and (n := matrix.note(label, state.matrices[i], matrix.NOTE_CHARS // 2)))
                 state.put_in_request(state.matrix_note, lean)
-            if await self.admission.count(state.messages) > self.admission.limit:
+            if await self.admission.count(state.messages, state.app) > self.admission.limit:
                 state.messages[-1] = {**state.messages[-1], "content": original}
                 state.matrix_note = ""
                 metrics.matrix_room = "dropped"

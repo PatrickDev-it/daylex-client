@@ -23,7 +23,7 @@ from ..kit.config import Settings
 from ..kit.llm import STEP_MARGIN_TOKENS, TOOLS_TEMPLATE_FACTOR, LlmClient, LlmError, structured_tokens
 from ..legal import router, terms
 from ..legal.library import Library
-from ..tools import EXPORT_FORMATS, offered
+from ..tools import EXPORT_FORMATS, app_features, offered
 from . import critique
 from .anchors import opposed
 from .checks import text_of
@@ -79,6 +79,8 @@ class _Draft:
 
     session_id: str
     prompt: str
+    # The features the run's app declares: the tools it is offered, and counted.
+    app: frozenset[str]
     doc: Any
     document: dict[str, Any] | None
     page_count: int
@@ -130,7 +132,8 @@ def opening(settings: Settings, request: dict[str, Any]) -> tuple[list[dict[str,
     the beginning the intake filter shares with it (rfc/046 B2b)."""
     reading = reading_lane(settings, request["prompt"])
     system = READ_SYSTEM_PROMPT if reading else SYSTEM_PROMPT
-    return [{"role": "system", "content": system}, *kept_history(settings, request)], offered(reading, settings)
+    return ([{"role": "system", "content": system}, *kept_history(settings, request)],
+            offered(reading, settings, app_features(request)))
 
 
 class Admission:
@@ -141,7 +144,7 @@ class Admission:
         self.library = library
         self.store = store
         self.today = today
-        self._fixed_tokens: dict[bool, int] = {}
+        self._fixed_tokens: dict[tuple[bool, frozenset[str]], int] = {}
 
     @property
     def limit(self) -> int:
@@ -157,17 +160,18 @@ class Admission:
         return (await structured_tokens(self.llm, messages, schema or {}) + max_tokens
                 <= self.settings.ctx_per_slot - STEP_MARGIN_TOKENS)
 
-    async def count(self, messages: list[dict[str, Any]]) -> int:
+    async def count(self, messages: list[dict[str, Any]], app: frozenset[str]) -> int:
+        """The prompt tokens of `messages` in the run of an app declaring `app`: with the tools that run is offered."""
         reading = bool(messages and messages[0].get("content") == READ_SYSTEM_PROMPT)
+        tools = json.dumps(offered(reading, self.settings, app))
         canonical = READ_SYSTEM_PROMPT if reading else SYSTEM_PROMPT
         actual = messages[0].get("content") if messages and messages[0].get("role") == "system" else None
-        if reading not in self._fixed_tokens:
-            fixed = await self._tokens([READ_SYSTEM_PROMPT if reading else SYSTEM_PROMPT,
-                                        json.dumps(offered(reading, self.settings))])
-            self._fixed_tokens[reading] = int(fixed * TOOLS_TEMPLATE_FACTOR)
-        fixed = self._fixed_tokens[reading]
+        if (reading, app) not in self._fixed_tokens:
+            fixed = await self._tokens([READ_SYSTEM_PROMPT if reading else SYSTEM_PROMPT, tools])
+            self._fixed_tokens[reading, app] = int(fixed * TOOLS_TEMPLATE_FACTOR)
+        fixed = self._fixed_tokens[reading, app]
         if actual != canonical:
-            fixed = int(await self._tokens([actual or "", json.dumps(offered(reading, self.settings))])
+            fixed = int(await self._tokens([actual or "", tools])
                         * TOOLS_TEMPLATE_FACTOR)
         texts = []
         for message in messages[1:] if actual is not None else messages:
@@ -216,7 +220,7 @@ class Admission:
         if uses(playbooks, PRECEDENT) and not critique_text:
             guides.append(PRECEDENT_WRITING)
         draft = _Draft(
-            session_id=session_id, prompt=prompt, doc=doc, document=document,
+            session_id=session_id, prompt=prompt, app=app_features(request), doc=doc, document=document,
             page_count=len(doc.get("pages") or []) if document is not None else 0,
             current_page=request.get("currentPage"),
             attachments=[(a["name"], a["mimeType"]) for a in request.get("attachments", [])],
@@ -258,7 +262,7 @@ class Admission:
                                draft.previous_reply)
         system = READ_SYSTEM_PROMPT if reading_lane(self.settings, draft.prompt) else SYSTEM_PROMPT
         messages = [{"role": "system", "content": system}, *draft.history, {"role": "user", "content": message}]
-        return messages, await self.count(messages)
+        return messages, await self.count(messages, draft.app)
 
     async def _give_way(self, draft: _Draft) -> bool:
         """Takes one more thing out of a request that does not fit, False when nothing is left to take."""
@@ -292,7 +296,7 @@ class Admission:
         cards = draft.cards or (await asyncio.to_thread(self.store.cards, draft.session_id) if draft.fascicolo else [])
         return Plan(
             session_id=draft.session_id, history=draft.history, messages=messages, prompt_tokens=tokens,
-            reading=reading_lane(self.settings, draft.prompt),
+            reading=reading_lane(self.settings, draft.prompt), app=draft.app,
             trimmed=draft.trimmed, degraded=tuple(draft.degraded), playbooks=draft.playbooks, prompt=facts,
             request=prompt, document=draft.document,
             today=draft.today, sources=draft.sources,
@@ -364,7 +368,7 @@ class Admission:
             return "", "", "", ""
 
     async def fit(self, messages: list[dict[str, Any]], sources: str = "", passages: str = "",
-                  matrix_note: str = "", history: Sequence[dict[str, Any]] = ()) -> int:
+                  matrix_note: str = "", history: Sequence[dict[str, Any]] = (), *, app: frozenset[str]) -> int:
         """Keeps a run inside its slot: the attachments' raw passages leave first (the tools fetch any page
         again), then the matrix of a precedent (the checks keep their copy), older tool results shrink to their
         summary, the older exchanges of the conversation leave, refused drafts shrink to a stub, the verified
@@ -376,7 +380,7 @@ class Admission:
         reserve = self.settings.max_output_tokens
 
         async def room() -> int:
-            return self.settings.ctx_per_slot - await self.count(messages)
+            return self.settings.ctx_per_slot - await self.count(messages, app)
 
         if await room() >= reserve:
             return reserve

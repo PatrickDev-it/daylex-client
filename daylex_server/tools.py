@@ -11,17 +11,22 @@ model reads is, so that it never drifts into another language.
 
 Server tools run here and never reach the app (the legal library and the case file live on the server). A series
 tool runs here too, as calls of an app tool the app already knows (rfc/047). A tool behind a switch (`switch`, a
-Settings field) is offered only with it on: off, every list the model reads is what it was before the tool.
+Settings field) is offered only with it on: off, every list the model reads is what it was before the tool. A tool
+that `needs` an app feature (APP_FEATURES) is offered only to an app that declares it on its run: an older app reads
+the tool list it knows.
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Literal
 
 _PAGE = {"type": "integer", "minimum": 1, "description": "numero di pagina, da 1"}
 _BLOCK_NUMBER = {"type": "integer", "minimum": 1, "description": "numero del blocco nella pagina, da 1"}
-_LAYOUT = {"type": "string", "enum": ["cover", "standard", "twoColumn", "premium"]}
+# A cover is a page without header and footer (rfc/055). The app still reads `premium`, as `standard`: it is no longer
+# offered.
+_LAYOUT = {"type": "string", "enum": ["cover", "standard", "twoColumn"]}
 _BLOCK = {
     "type": "object",
     "description": (
@@ -38,6 +43,48 @@ _BLOCK = {
 }
 _SAME_BLOCK = {"type": "object", "description": "un blocco, in una delle forme elencate in create_document"}
 
+# The look of a block, a role or a header (rfc/055): every field the app's BlockStyle reads, with the values it takes.
+# docsim validates a style from these, with the app's messages; the app's own test holds its fields to them.
+_COLOUR = {"type": "string", "description": '#RRGGBB, "accent", "accent/NN" (l\'accento al NN%, da 1 a 100) o "none"'}
+STYLE_FIELDS: dict[str, dict[str, Any]] = {
+    "font": {"type": "string", "enum": ["times", "arial", "courier", "calibri", "garamond", "inter"]},
+    "size": {"type": "number", "minimum": 6, "maximum": 72, "description": "pt"},
+    "bold": {"type": "boolean"},
+    "italic": {"type": "boolean"},
+    "underline": {"type": "boolean"},
+    "caps": {"type": "boolean"},
+    "color": _COLOUR,
+    "background": _COLOUR,
+    "align": {"type": "string", "enum": ["left", "center", "right", "justify"]},
+    "lineHeight": {"type": "number", "minimum": 0.8, "maximum": 3, "description": "1 singola, 1.5 una riga e mezza"},
+    "spaceBefore": {"type": "number", "minimum": 0, "maximum": 72, "description": "pt"},
+    "spaceAfter": {"type": "number", "minimum": 0, "maximum": 72, "description": "pt"},
+    "indent": {"type": "number", "minimum": 0, "maximum": 10, "description": "rientro, cm"},
+    "firstLineIndent": {"type": "number", "minimum": 0, "maximum": 5, "description": "rientro della prima riga, cm"},
+    "border": {"type": "string", "enum": ["none", "left", "top", "bottom", "box"]},
+    "borderColor": _COLOUR,
+    "borderWidth": {"type": "number", "minimum": 0, "maximum": 6, "description": "pt"},
+    "padding": {"type": "number", "minimum": 0, "maximum": 72, "description": "pt, tra il bordo e il testo"},
+    "marker": {"type": "string", "enum": ["disc", "dash", "number", "letter", "none"],
+               "description": "elenchi: •, –, 1., a), nessuno"},
+    "grid": {"type": "string", "enum": ["rows", "all", "none"], "description": "tabelle: linee tra le righe, ovunque, nessuna"},
+    "stripe": {**_COLOUR, "description": "tabelle, righe alterne: " + _COLOUR["description"]},
+}
+STYLE_ROLES = ("body", "heading1", "heading2", "heading3", "bullets", "table", "tableHeader", "quote", "callout",
+               "caption", "metrics")
+STYLE_BASES = ("legal", "report")
+REGION_SLOTS = ("header", "footer", "firstHeader", "firstFooter")
+_STYLE = {"type": "object", "properties": STYLE_FIELDS}
+_SAME_STYLE = {"type": "object", "description": "uno stile, con i campi di format_block"}
+PAGE_FIELDS: dict[str, dict[str, Any]] = {
+    "orientation": {"type": "string", "enum": ["portrait", "landscape"]},
+    "margins": {"type": "object", "description": "cm",
+                "properties": {side: {"type": "number", "minimum": 0, "maximum": 10}
+                               for side in ("top", "right", "bottom", "left")}},
+    "header": {"type": "number", "minimum": 0, "maximum": 5, "description": "distanza dell'intestazione dal bordo, cm"},
+    "footer": {"type": "number", "minimum": 0, "maximum": 5, "description": "distanza del piè di pagina dal bordo, cm"},
+}
+
 
 def _page_object(block: dict[str, Any]) -> dict[str, Any]:
     return {
@@ -52,6 +99,17 @@ def _page_object(block: dict[str, Any]) -> dict[str, Any]:
 
 def _object(properties: dict[str, Any], required: list[str] | None = None) -> dict[str, Any]:
     return {"type": "object", "properties": properties, "required": required or []}
+
+
+# What an app declares it can do, by the RunRequest field it declares it with. `documentStyle`: it styles its
+# documents (rfc/055), and set_style, set_header_footer and format_block are offered to it.
+DOCUMENT_STYLE = "documentStyle"
+APP_FEATURES = (DOCUMENT_STYLE,)
+
+
+def app_features(request: Mapping[str, Any]) -> frozenset[str]:
+    """The features the run's app declares."""
+    return frozenset(f for f in APP_FEATURES if request.get(f))
 
 
 # The files the app writes besides its PDF (rfc/051), as export_file names them. A run declares those its app writes
@@ -73,6 +131,7 @@ class Tool:
     reads_attachments: bool = False
     series: bool = False
     switch: str | None = None
+    needs: str | None = None
 
 
 TOOLS: tuple[Tool, ...] = (
@@ -190,6 +249,67 @@ TOOLS: tuple[Tool, ...] = (
         edits="details",
     ),
     Tool(
+        "set_style",
+        "Cambia lo stile dell'intero documento. base: legal (DM 110/2023: Times 12, interlinea 1,5, margini 2,5 cm, "
+        "giustificato) o report. page: orientamento, margini e distanza di intestazione e piè di pagina dal bordo. "
+        f"styles: per ruolo ({', '.join(STYLE_ROLES)}) uno stile con i campi di format_block. Manda solo ciò che "
+        "cambia; null riporta un campo, un ruolo, la pagina o tutti gli stili alla base. Per un solo blocco usa "
+        "format_block. saveAsDefault: true solo se l'avvocato chiede che diventi lo stile dello studio, da cui "
+        "partono i nuovi documenti.",
+        _object(
+            {
+                "base": {"type": "string", "enum": list(STYLE_BASES)},
+                "accent": {"type": "string", "description": "#RRGGBB"},
+                "page": {"type": "object", "properties": PAGE_FIELDS},
+                "styles": {"type": "object", "description": "ruolo → stile, con i campi di format_block"},
+                "saveAsDefault": {"type": "boolean"},
+            }
+        ),
+        edits="details", needs=DOCUMENT_STYLE,
+    ),
+    Tool(
+        "set_header_footer",
+        "Imposta l'intestazione o il piè di pagina. region: header e footer valgono per ogni pagina, firstHeader e "
+        "firstFooter per la sola prima (la carta intestata: studio, indirizzo, PEC, telefono, CF/P.IVA, logo). left, "
+        "center, right: il testo di ogni lato, righe separate da \\n, con **grassetto**, *corsivo*, __sottolineato__ e "
+        "i segnaposto {pagina} {pagine} {titolo} {sottotitolo} {cliente} {autore} {data} {studio} {sezione}; manda "
+        "solo i lati che cambiano, \"\" ne svuota uno. style: uno stile con i campi di format_block. line: una linea "
+        "tra la regione e il testo. logo: un'immagine allegata, null la toglie. remove: true lascia la regione vuota; "
+        "reset: true la riporta alla base. Le pagine con layout cover non hanno intestazione né piè di pagina. "
+        "saveAsDefault come in set_style.",
+        _object(
+            {
+                "region": {"type": "string", "enum": list(REGION_SLOTS)},
+                "left": {"type": "string"},
+                "center": {"type": "string"},
+                "right": {"type": "string"},
+                "style": _SAME_STYLE,
+                "line": {"type": "boolean"},
+                "logo": _object(
+                    {
+                        "attachment": {"type": "string", "description": "nome del file allegato"},
+                        "height": {"type": "number", "minimum": 8, "maximum": 200, "description": "pt"},
+                        "align": {"type": "string", "enum": ["left", "center", "right"]},
+                    },
+                    ["attachment"],
+                ),
+                "remove": {"type": "boolean"},
+                "reset": {"type": "boolean"},
+                "saveAsDefault": {"type": "boolean"},
+            },
+            ["region"],
+        ),
+        edits="details", writes="text", needs=DOCUMENT_STYLE,
+    ),
+    Tool(
+        "format_block",
+        "Cambia lo stile di un blocco: manda solo i campi che cambiano, null riporta un campo allo stile del suo "
+        "ruolo, style null li riporta tutti. Lo stesso \"style\" vale in ogni blocco di create_document, add_page, "
+        "update_page, insert_block e update_block. Nel testo di un blocco: **grassetto**, *corsivo*, __sottolineato__.",
+        _object({"page": _PAGE, "block": _BLOCK_NUMBER, "style": _STYLE}, ["page", "block", "style"]),
+        edits="block", needs=DOCUMENT_STYLE,
+    ),
+    Tool(
         "update_metadata",
         "Cambia titolo, sottotitolo, cliente, autore (\"a cura di\" in copertina) o stato del documento.",
         _object(
@@ -293,15 +413,17 @@ TOOLS: tuple[Tool, ...] = (
 BY_NAME: dict[str, Tool] = {t.name: t for t in TOOLS}
 
 
-def offers(tool: Tool, settings: Any = None) -> bool:
-    """Whether the model is offered the tool: always, or with its switch on in `settings`."""
-    return tool.switch is None or bool(getattr(settings, tool.switch, False))
+def offers(tool: Tool, settings: Any = None, app: frozenset[str] = frozenset()) -> bool:
+    """Whether the model is offered the tool: always, or with its switch on in `settings` and the feature it needs
+    among those the run's `app` declares."""
+    return ((tool.switch is None or bool(getattr(settings, tool.switch, False)))
+            and (tool.needs is None or tool.needs in app))
 
 
 def capability_catalog(settings: Any = None) -> str:
-    """A concise view of the same registry for bounded admission decisions."""
+    """A concise view of the same registry for bounded admission decisions: what the service can do, with any app."""
     return "\n".join(f"- {tool.name}: {tool.description.split('. ', 1)[0]}" for tool in TOOLS
-                     if offers(tool, settings))
+                     if offers(tool, settings, frozenset(APP_FEATURES)))
 
 
 def _names(keep: Any) -> frozenset[str]:
@@ -331,11 +453,12 @@ READ_TOOLS = SERVER_TOOLS | frozenset({"read_document"})
 READ_LLM_TOOLS = [t for t in LLM_TOOLS if t["function"]["name"] in READ_TOOLS]
 
 
-def offered(reading: bool, settings: Any = None) -> list[dict[str, Any]]:
-    """The tools in a run's requests: the reading lane's, or all those `settings` switch on."""
+def offered(reading: bool, settings: Any = None, app: frozenset[str] = frozenset()) -> list[dict[str, Any]]:
+    """The tools in a run's requests: the reading lane's, or all those `settings` switch on and the run's `app`
+    has. Those behind a switch or a feature come last, so every list starts as LLM_TOOLS (a shared prefix)."""
     if reading:
         return READ_LLM_TOOLS
-    on = [t for t in TOOLS if t.switch is not None and offers(t, settings)]
+    on = [t for t in TOOLS if (t.switch is not None or t.needs is not None) and offers(t, settings, app)]
     return [*LLM_TOOLS, *map(_function, on)] if on else LLM_TOOLS
 
 APP_TOOLS: list[dict[str, Any]] = [

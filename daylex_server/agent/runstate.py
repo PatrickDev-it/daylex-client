@@ -75,6 +75,7 @@ class Plan:
     prompt_tokens: int
     trimmed: list[str]
     reading: bool = False
+    app: frozenset[str] = frozenset()
     proceeds: bool = False
     admission: Say | None = None
     preflight_metrics: dict[str, int | float] = field(default_factory=dict)
@@ -132,6 +133,7 @@ Support = tuple[str, list[dict[str, Any]], list[dict[str, Any]], list[dict[str, 
 class RunState:
     messages: list[dict[str, Any]]
     reading: bool = False
+    app: frozenset[str] = frozenset()
     calls: list[Call] = field(default_factory=list)
     reply: list[str] = field(default_factory=list)
     checklist: list[dict[str, Any]] = field(default_factory=list)
@@ -193,6 +195,7 @@ class RunState:
     def start(cls, plan: Plan) -> RunState:
         state = cls(messages=[*plan.messages[:-1], {**plan.messages[-1]}])
         state.reading = plan.reading
+        state.app = plan.app
         return state
 
     def put_in_request(self, block: str, base: str) -> None:

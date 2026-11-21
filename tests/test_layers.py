@@ -30,7 +30,7 @@ class Unit(NamedTuple):
 UNITS: dict[str, Unit] = {
     "__init__": Unit(LEAF),
     "access": Unit(LEAF),
-    "docsim": Unit(LEAF),
+    "docsim": Unit(LEAF, frozenset({"tools"})),
     "tools": Unit(LEAF),
     "watchdog": Unit(LEAF),
     "protocol": Unit(LEAF, frozenset({"kit"}), frozenset({"pydantic"})),

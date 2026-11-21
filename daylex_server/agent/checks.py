@@ -58,7 +58,8 @@ def written_text(calls: list[Call]) -> str:
     return "\n".join(text_of(c.args) for c in writes(calls))
 
 
-NON_TEXT_KEYS = frozenset({"id", "type", "layout", "accent", "data"})
+# A style's values (fonts, colours like #334155, sizes) are not text: no figure or name of the case is in them.
+NON_TEXT_KEYS = frozenset({"id", "type", "layout", "accent", "data", "style", "styles"})
 
 
 def text_of(value: Any) -> str:

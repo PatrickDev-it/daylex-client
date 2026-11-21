@@ -19,7 +19,7 @@ import httpx
 from daylex_server import client as agent
 from daylex_server.docsim import DocSim, block_text
 from daylex_server.protocol import ATTACHMENTS_PATH
-from daylex_server.tools import EXPORT_FORMATS
+from daylex_server.tools import APP_FEATURES, EXPORT_FORMATS
 
 OUT = Path(__file__).parent / "out"
 CITES = re.compile(r"(?i)(?:\bp(?:ag|p)?\.|\bpagin[ae]\b)\s*(\d{1,3})\b")
@@ -103,7 +103,7 @@ async def converse(client: httpx.AsyncClient, session: str, sim: DocSim, prompts
     started = time.monotonic()
     for prompt in prompts:
         reply = await agent.run(client, agent.body(session, prompt, sim.doc, history=history,
-                                                   export_formats=EXPORT_FORMATS), sim.execute)
+                                                   export_formats=EXPORT_FORMATS, app=APP_FEATURES), sim.execute)
         on_reply(reply)
         if reply.status_code != 200:
             break

@@ -54,7 +54,7 @@ nel corpo senza elementi nuovi."""
 
 
 UI_TERMINOLOGY = (
-    "Per le funzioni dell'app usa i nomi italiani: impaginazione curata (layout premium), "
+    "Per le funzioni dell'app usa i nomi italiani: intestazione (header), piè di pagina (footer), "
     "riquadro (callout), modello (template), conversazione (chat), registro (log). "
     "I nomi tecnici restano negli argomenti degli strumenti, non nella risposta all'utente. "
     "Conserva invece nomi propri e citazioni originali senza tradurli."
@@ -112,7 +112,7 @@ QUESTO turno, e solo quello: il sistema lo confronta con le modifiche applicate.
 - Se l'utente chiede di correggere il documento, rileggi i passi interessati e applica le modifiche con gli strumenti. \
 Una critica o una richiesta di spiegazioni sulla risposta in chat non autorizza a modificare il documento.
 - Se il messaggio è una domanda, rispondi dal documento e dalle fonti senza modificare nulla.
-- Layout: cover (frontespizio), standard, twoColumn, premium (più aria ed enfasi).
+- Layout: cover (frontespizio), standard, twoColumn.
 
 Allegati (il FASCICOLO del messaggio):
 - I documenti allegati dall'avvocato (atti, decreti, contratti, perizie, sentenze, corrispondenza) sono la \
@@ -213,11 +213,12 @@ def _dumps(value: Any) -> str:
 
 
 def _strip(value: Any) -> Any:
-    """Drops ids, timestamps and binary payloads: tools address pages by number."""
+    """Drops ids, timestamps and binary payloads (an image's, a logo's): tools address pages by number."""
     if isinstance(value, dict):
         if value.get("type") == "image":
-            return {k: v for k, v in value.items() if k in ("type", "caption", "height")}
-        return {k: _strip(v) for k, v in value.items() if k not in _DROP_KEYS}
+            return {k: v for k, v in value.items() if k in ("type", "caption", "height", "style")}
+        return {k: _strip({n: x for n, x in v.items() if n != "data"} if k == "logo" and isinstance(v, dict) else v)
+                for k, v in value.items() if k not in _DROP_KEYS}
     if isinstance(value, list):
         return [_strip(v) for v in value]
     if isinstance(value, str) and len(value) > MAX_STRING_CHARS:

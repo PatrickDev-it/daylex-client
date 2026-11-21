@@ -36,7 +36,7 @@ from ..kit.rules import system_note
 from ..legal import router, terms
 from ..legal.library import Library
 from ..protocol import MAX_PAGE_WORDS, Step
-from ..tools import capability_catalog, offered
+from ..tools import APP_FEATURES, capability_catalog, offered
 from .admission import CHARS_PER_TOKEN, DEGRADED, WRITE_ROOM_TOKENS, Admission, PreflightError, opening
 from .capability import CapabilityGate
 from .checks import edits, writes
@@ -121,7 +121,8 @@ class RunManager:
         intent = self.settings.intent_gate_mode != "off" and not self.settings.intake_prefix
         scheduler = self.intent.scheduler if intent else self.scheduler
         prompt = self.intent.system if intent else READ_SYSTEM_PROMPT if self.settings.reading_workflow else SYSTEM_PROMPT
-        tools = [] if intent else offered(self.settings.reading_workflow, self.settings)
+        # The prefix of an app with every feature: once released, every run's.
+        tools = [] if intent else offered(self.settings.reading_workflow, self.settings, frozenset(APP_FEATURES))
         deadline = time.monotonic() + timeout_s
         while not await scheduler.llm.healthy():
             if time.monotonic() > deadline:
@@ -382,7 +383,7 @@ class RunManager:
             async with aclosing(phases.checklist(run)) as events:
                 async for event in events:
                     yield event
-        room = self.admission.limit - await self.admission.count(state.messages) - WRITE_ROOM_TOKENS
+        room = self.admission.limit - await self.admission.count(state.messages, state.app) - WRITE_ROOM_TOKENS
         state.consult_room = max(0, room) * CHARS_PER_TOKEN
         if not state.can_consult():
             state.consult_closed = True
@@ -395,7 +396,7 @@ class RunManager:
             if step > 1:
                 try:
                     output = await self.admission.fit(state.messages, plan.sources, plan.passages, state.matrix_note,
-                                                      plan.history)
+                                                      plan.history, app=state.app)
                 except PreflightError:
                     if not writes(state.calls):
                         raise

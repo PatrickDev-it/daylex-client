@@ -57,7 +57,7 @@ async def count_system(tmp):
     admission = Admission(cfg, ScriptedModel([]), Library(cfg.legal_db), Store(cfg.fascicoli_dir))
     short = [{'role': 'system', 'content': 'breve'}, {'role': 'user', 'content': 'domanda'}]
     long = [{'role': 'system', 'content': 'lungo ' * 20000}, short[1]]
-    a, b = await admission.count(short), await admission.count(long)
+    a, b = await admission.count(short, frozenset()), await admission.count(long, frozenset())
     fits = await admission.fits_structured(long, 100)
     assert b > a + 30000 and not fits
 

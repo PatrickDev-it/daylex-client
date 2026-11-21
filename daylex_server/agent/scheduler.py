@@ -189,7 +189,7 @@ class Scheduler:
         async with self.slot(key) as placed:
             yield protocol.status(Step.THINKING, "Sto elaborando")
             sampling = RESAMPLE_SAMPLING if state.resampled and not state.split else None
-            tools = offered(state.reading, self.settings)
+            tools = offered(state.reading, self.settings, state.app)
             choice = "none" if state.answer_now else None
             stream = self.llm.stream(messages, tools, max_tokens or self.settings.max_output_tokens, sampling,
                                      tool_choice=choice, slot=placed)

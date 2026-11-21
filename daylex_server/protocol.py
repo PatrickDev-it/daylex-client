@@ -68,6 +68,8 @@ class RunRequest(BaseModel):
     # The export_file formats this app writes (rfc/051): none from an app before it, which writes PDF only. A name
     # this server does not know is kept out of the run, never refused: a newer app still runs.
     exportFormats: list[Annotated[str, Field(max_length=16)]] = Field(default_factory=list, max_length=32)
+    # 1 from an app that styles its documents (rfc/055): it is offered set_style, set_header_footer and format_block.
+    documentStyle: Literal[0, 1] = 0
 
 
 class ToolResultRequest(BaseModel):
