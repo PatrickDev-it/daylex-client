@@ -94,6 +94,7 @@ class Maintenance(BaseModel):
     model_config = ConfigDict(extra="forbid")
     enabled: bool
     message: str = Field(default="", max_length=500)
+    exempt: list[str] = Field(default_factory=list, max_length=20)
 
 
 class UserAction(BaseModel):
@@ -237,12 +238,15 @@ def routes(caller) -> APIRouter:
         response.delete_cookie(SESSION_COOKIE, path='/', secure=True, httponly=True, samesite='strict')
         return response
 
-    @router.get(STATUS_PATH)
-    def status(request: Request):
+    def service(request: Request, holder: str | None = None) -> dict:
         store = getattr(request.app.state, "operations", None)
-        return {**(store.status() if store else {"schema": 1, "maintenance": False, "message": ""}),
+        return {**(store.status(holder) if store else {"schema": 1, "maintenance": False, "message": ""}),
                 "capturePrompts": request.app.state.settings.capture_prompts,
                 "retentionDays": request.app.state.settings.analytics_retention_days}
+
+    @router.get(STATUS_PATH)
+    def status(request: Request):
+        return service(request)
 
     @router.post(PRESENCE_PATH)
     def presence(body: Presence, request: Request, holder: str = Depends(caller)):
@@ -251,7 +255,7 @@ def routes(caller) -> APIRouter:
         store = getattr(request.app.state, "operations", None)
         if store and holder:
             store.presence(request.state.key_hash, body.area, body.platform, body.version, body.foreground)
-        return {"accepted": True, "holder": holder, **status(request)}
+        return {"accepted": True, "holder": holder, **service(request, holder)}
 
     @router.get("/v1/admin/overview", dependencies=[Depends(administrator)])
     def overview(request: Request, hours: int = Query(default=24, ge=1, le=24 * 365),
@@ -308,7 +312,10 @@ def routes(caller) -> APIRouter:
 
     @router.put("/v1/admin/maintenance", dependencies=[Depends(administrator)])
     def maintenance(body: Maintenance, request: Request):
-        return request.app.state.operations.maintenance(body.enabled, body.message.strip())
+        try:
+            return request.app.state.operations.maintenance(body.enabled, body.message.strip(), body.exempt)
+        except KeyError as exc:
+            raise HTTPException(404, f"Utente non trovato: {exc.args[0]}.") from exc
 
     @router.get(WORKFLOW_PATH, dependencies=[Depends(administrator)])
     def workflow(request: Request):
