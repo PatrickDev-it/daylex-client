@@ -15,8 +15,8 @@ from daylex_server.agent.admission import Admission
 from daylex_server.agent.checks import text_of, walk_text
 from daylex_server.agent.context import SYSTEM_PROMPT, _strip
 from daylex_server.agent.gates import Kind
-from daylex_server.docsim import DocSim
 from daylex_server.casefile.fascicolo import Store
+from daylex_server.docsim import DocSim
 from daylex_server.legal.library import Library
 from daylex_server.protocol import RunRequest
 
