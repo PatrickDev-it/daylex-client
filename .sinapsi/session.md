@@ -4,25 +4,6 @@
 
 <!-- Archived (124 lines, ~4133 tokens) to archive/session-0024.md — earlier logs live beside it (archive/session-0001.md is the oldest); archive/session-0024.md is the LATEST and the only one usually worth opening. -->
 
-<!-- sinapsi:carried 1 from archive/session-0024.md — inherited entries, oldest first: one leaves on every new patch until none is left. Sinapsi maintains this line. -->
-
-<!-- sinapsi:entry 2026-11-21T15:08 -->
-## 2026-11-21T15:08 — rfc/052 browser released with the user's OK: app v0.1.0-b2901 (client main 816c721, root 7329e5c); real WebKit and WebView2 tested in CI; 2501→2901 self-update verified in the Windows VM
-
-Goal: the user approved points 1 (release the browser) and 2 (a macOS run), asked to stop the test VMs when production returns on Monday, and to delete the 218 MB dev-run backup. Point 3 (TLS root-store fix) was NOT answered: untouched.
-- VM stop: daylex-vm-stop.{service,timer} on the GPU host, Mon 23-11 08:25 UTC (09:25 Rome), self-disabling; SSH/QMP paths dry-tested. Backup and seen.json removed from %APPDATA%\PaperAgent.
-- macOS run done inside the PR CI (workflow_dispatch only runs from the default branch). New app/integration_test/browser_engine_test.dart drives the REAL engine on pages a local HttpServer serves: title, back/forward, HTML and PDF capture, target=_blank + mailto + Ctrl+T from the page, unreachable port, self-signed certificate, shared login cleared by clearData. release.yml runs it on Windows and macOS (screencapture every 3 s on the Mac, artifact browser-shots-macos).
-- What the Mac taught (fixed, commits 22079f5, fea74ea, 50ad86e):
-  · ATS blocks http in WKWebView: Info.plist NSAllowsArbitraryLoadsInWebContent.
-  · webkit_page.dart: webKitProblem() maps NSURLErrorDomain codes (-1003/-1004/-1005/-1006/-1009 unreachable, -1001 timeout, -1200..-1206 certificate); a refused certificate ends as -999 and is told apart by the host onSslAuthError saw; 102/204 are no failure.
-  · onPageStarted arrives late (after the failure): a counter of decided main-frame loads keeps a failed load failed.
-  · Root cause of the last failure: `current = current.copyWith(x: await …)` reads `current` BEFORE the awaits; the KVO URL change after a failed load (address null) wrote back the pre-failure state (loading, no problem, empty url). Now _history() is awaited first and an address-less change is ignored.
-- Windows: WebView2 reports a refused connection as WebErrorStatus.unknown (measured); webView2Problem() (top-level, @visibleForTesting) maps unknown to unreachable.
-Verified: unit test for webView2Problem fails without the mapping (Expected unreachable, Actual other), passes with it; browser_test 46/46; PR #3 CI green on Windows, macOS, Linux, web, updater; integration test 6/6 on WebKit and 6/6 on WebView2.
-Released: PR #3 squash-merged as 816c721; run 28 published v0.1.0-b2901 at 15:02 UTC; updates/{windows,macos,linux}.json serve 2901 with the browser notes. In the Windows VM the installed 2501 updated itself to 2901 at launch and showed «Novità di Daylex 0.1.0» (shot scratchpad\upd2901\upd2901a.png).
-Root: 7329e5c merges client main into src/client (tree equal to 816c721); `python check.py` exit 0 (ruff, 1262 passed / 22 skipped, gen_dart --check, tripwire 0). rfc/052 status → RELEASED.
-Open: TLS decision; gen_dart header fix (missed this release, carry in the next); the audit notes listed in the handoff.
-
 <!-- sinapsi:entry 2026-11-21T20:57 -->
 ## 2026-11-21T20:57 — rfc/053-055 built and verified, not released: the app trusts its own roots, PaperAgent renamed (host migrated, update tested in VMs), the agent styles the PDF; style schemas freed from llama's property order
 
@@ -95,3 +76,27 @@ one case-insensitive pattern `paper_?agent` replaces the three paper_agent alter
 rfc/053-055 marked RELEASED; rfc/053 records the web compile miss; lessons: build web after touching a file behind a
 conditional export. Cleaned /tmp/daylex-rollout-f184cf9 and the scratchpad bundles.
 Open: Monday maintenance end and VM stop; launcher removal after the heartbeat; rename-host.sh after 28-11.
+
+<!-- sinapsi:entry 2026-11-21T23:25 -->
+## 2026-11-21T23:25 — Maintenance exempts named holders (server ab39302, production 6133b67ddb8e): allowlisted accounts use the agent and other sessions receive the maintenance response; the public status never names the exempt
+
+Goal (user, 22-11): put the agent/API back online so the team can use the app, while other preview sessions continue to receive the maintenance response.
+Found: maintenance was one switch — `caller` refused POST runs/review/attachments with 503 to every caller (host token
+included); the app only shows a banner from presence/status. No per-key exemption existed, so a server change.
+Change (server ab39302 on branch maintenance-exempt-20261122 from 921d887):
+- OperationsStore: `control()` is the switch as set (exempt included, used by the admin overview); `status(holder)`
+  is what a caller sees, never naming the exempt, open for an exempt holder; `maintenance(enabled, message, exempt)`
+  checks each holder has an active key (KeyError → 404 "Utente non trovato: X."), audits the list, clears it on off.
+- app.py gate: `store.status(holder)`. operations_api: Maintenance.exempt (≤ 20); presence passes the holder through
+  an internal `service()`; the public GET takes no holder. I first added `holder` to the GET's signature — that is a
+  query parameter anyone could probe; reverted before commit, and the test now asserts `?holder=` still says
+  maintenance.
+- deploy/maintenance.sh: `on MESSAGE [EXEMPT_HOLDER...]`, prints the switch as set and the public status.
+Verified: new test fails without the gate change (exempt run 503) and without the probe guard; 1320 passed, ruff
+clean. Rollout: the auto-mode classifier denied the first attempt; the user confirmed explicitly; rollout-api.sh
+installed 6133b67ddb8e at 23:23:12 UTC (preflight: live == f184cf9, 3 files differ, activeRuns 0; admin 200).
+/usr/local/sbin/daylex-maintenance replaced by the new script (750 root:root, same sha256 as the repo's). Then
+`daylex-maintenance on "<same message>" u_b885f2a9… u_a42ebdd2…` (allowlisted test accounts). Public status from outside:
+maintenance true, same message, no exempt list; `?holder=u_b885…` probe still true. LLM answered. Root: merge
+a478a8f, src/server == ab39302, `python check.py` exit 0. Host and scratchpad temp files removed.
+Open: the user has not yet confirmed a run from an allowlisted app session; Monday's timer turns maintenance off and clears the list.
