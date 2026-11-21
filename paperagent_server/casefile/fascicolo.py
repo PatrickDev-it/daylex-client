@@ -2,8 +2,9 @@
 
 A lawyer's request is about the papers ("opponi questo decreto", "cosa dice la perizia sui vizi?"), and a
 case often arrives as many files at once. So every attachment - sent with a run, or uploaded on its own as
-soon as it is picked - is read into pages (the PDF text layer, OCR for scanned pages and photos, signed
-.p7m envelopes, DOCX, plain text), split into passages and indexed in the thread's own SQLite file.
+soon as it is picked - is read into pages (the PDF text layer, OCR for scanned pages and photos, DOCX; every
+other format a lawyer receives, from spreadsheets to PEC mail, archives and signed envelopes, through `formats`),
+split into passages and indexed in the thread's own SQLite file.
 Every later turn of the same conversation then gets, without spending a model call:
 - a card per document: kind, court and R.G., dates, amounts, pages - what the lawyer writes on the folder;
 - the passages that match the request, each with [file, p. N];
@@ -21,7 +22,6 @@ import os
 import re
 import shutil
 import sqlite3
-import subprocess
 import threading
 import time
 import uuid
@@ -37,8 +37,8 @@ from xml.etree import ElementTree
 from ..kit.amounts import amounts_in, show_amount
 from ..kit.dates import dates_in, show_date
 from ..kit.lexicon import ITALIAN_STOPWORDS, REQUEST_WORDS, VERB_NOUNS, fts_query
-from ..kit.limits import MAX_DOCS, MAX_FILE_BYTES
-from . import ocr, outline
+from ..kit.limits import MAX_DOCS, MAX_FILE_BYTES, UPLOAD_CHUNK_BYTES
+from . import formats, ocr, ooxml, outline
 from .matrix import ranked
 from .precedents import card_note
 from .provenance import render_passage
@@ -48,13 +48,23 @@ from .text_quality import issue as text_issue
 _MB = 1024 * 1024
 MAX_DOCX_XML_BYTES = 60 * _MB
 STAMP_STEP_S = 0.001
-MAX_PAGES = 5000
+MAX_PAGES = 50_000
 OCR_MAX_PAGES = MAX_PAGES
 OCR_DOCUMENT_SECONDS = 900
+# The scanned pages one background OCR step reads past the deadline, between other uploads (a minute or two).
+OCR_BATCH_PAGES = 40
+OCR_PENDING = "OCR in corso in sottofondo"
+# A format other than PDF is read whole in memory: past this it is kept, not read.
+MAX_READ_BYTES = 512 * _MB
+# Free disk an upload must leave, for every other case file and for the server itself.
+DISK_RESERVE_BYTES = 2 * 1024 * _MB
+# A chunked upload never completed is removed after this.
+SPOOL_TTL_S = 86400
 OCR_PARALLEL = ocr.WORKERS
 OCR_DPI = 300
 RENDER_MAX_PIXELS = 40_000_000
-P7M_TIMEOUT_S = 60
+# What `extract_file` reads of a file before it knows its format: enough for every signature `formats.sniff` looks at.
+SNIFF_BYTES = 4096
 CHUNK_CHARS = 1100
 SECTION_CHARS = 3000
 CONTEXT_BUDGET = 7000
@@ -114,6 +124,14 @@ class AttachmentError(Exception):
     """A file that cannot be added: too big, empty, too many files."""
 
 
+class UploadOffset(Exception):
+    """A chunk sent at another offset than the end of what arrived: the app resumes from `received`."""
+
+    def __init__(self, received: int) -> None:
+        super().__init__(received)
+        self.received = received
+
+
 @dataclass
 class Extracted:
     pages: list[str]
@@ -124,6 +142,9 @@ class Extracted:
     quality: list[dict[str, Any]] = field(default_factory=list)
     total_pages: int = 0
     content_complete: bool = True
+    # Whether the background OCR can reopen the original for the pages the deadline left: only a PDF the lawyer gave
+    # as it is, never one read out of a mail, an archive or an envelope.
+    resumable: bool = True
 
     def coverage(self) -> dict[str, Any]:
         pages = self.quality or [{"page": n, "method": "text", "status": "read" if text else "empty",
@@ -132,7 +153,7 @@ class Extracted:
         total = self.total_pages or len(self.pages)
         return {"total": total, "indexed": len(self.pages), "omitted": max(0, total-len(self.pages)),
                 "unit": "section" if self.sections else "page", "pages": pages,
-                "unextracted_content": not self.content_complete,
+                "unextracted_content": not self.content_complete, "resumable": self.resumable,
                 "complete": self.content_complete and bool(total) and total == len(pages) and all(p["status"] == "read" for p in pages)}
 
 
@@ -178,9 +199,10 @@ def _read_scans(pdf: Any, scans: list[int], out: Extracted) -> int:
             out.pages[index] = text
             out.ocr += 1
 
-    for i in scans:
+    for done, i in enumerate(scans):
         if time.monotonic() > deadline:
-            out.notes.append("Tempo OCR esaurito: pagine residue non lette; usare riesamina_allegato per pagine mirate")
+            out.notes.append(f"{OCR_PENDING}: {len(scans) - done} pagine scansionate ancora da leggere; usare "
+                             "riesamina_allegato per pagine urgenti")
             break
         with _PDFIUM:
             page = pdf[i]
@@ -196,12 +218,13 @@ def _read_scans(pdf: Any, scans: list[int], out: Extracted) -> int:
     return failed
 
 
-def _pdf(data: bytes) -> Extracted:
+def _pdf(source: bytes | Path) -> Extracted:
+    """A PDF's pages: from bytes, or from a file PDFium reads page by page (a court file of gigabytes)."""
     import pypdfium2 as pdfium
 
     try:
         with _PDFIUM:
-            pdf = pdfium.PdfDocument(data)
+            pdf = pdfium.PdfDocument(source if isinstance(source, bytes) else str(source))
     except pdfium.PdfiumError as e:
         protected = "password" in str(e).lower()
         return Extracted([], notes=["PDF protetto da password" if protected else "PDF danneggiato o non leggibile"])
@@ -255,9 +278,8 @@ def _image(data: bytes) -> Extracted:
 
 
 def _docx(data: bytes) -> Extracted:
-    from .ooxml import read
     try:
-        text, notes = read(data, MAX_DOCX_XML_BYTES)
+        text, notes = ooxml.read(data, MAX_DOCX_XML_BYTES)
     except (zipfile.BadZipFile, KeyError, ValueError, ElementTree.ParseError):
         return Extracted([], notes=["DOCX danneggiato o troppo grande"])
     result = _sections(text)
@@ -277,44 +299,87 @@ def _sections(text: str) -> Extracted:
     return Extracted(sections or [""], sections=True)
 
 
-def _plain_text(data: bytes) -> Extracted:
-    for encoding in ("utf-8", "cp1252"):
-        try:
-            return _sections(data.decode(encoding))
-        except UnicodeDecodeError:
-            continue
-    return _sections(data.decode("latin-1"))
-
-
-def _p7m(data: bytes) -> bytes | None:
-    """The signed file inside a CAdES envelope (atti notificati via PEC, PCT): openssl unwraps DER or PEM."""
-    for form in ("DER", "PEM"):
-        try:
-            done = subprocess.run(["openssl", "cms", "-verify", "-noverify", "-inform", form, "-binary"], input=data,
-                                  capture_output=True, timeout=P7M_TIMEOUT_S, check=False)
-        except (OSError, subprocess.TimeoutExpired):
-            return None
-        if done.returncode == 0 and done.stdout:
-            return done.stdout
-    return None
+def _as_pdf(kind: str | None, name: str, mime: str) -> bool:
+    """Whether a file goes to the PDF reader: its content says PDF; or nothing in it says what it is, and its name or
+    type says PDF, so the lawyer hears it is damaged rather than of an unknown format."""
+    return kind == "pdf" or kind is None and (name.lower().endswith(".pdf") or mime == "application/pdf")
 
 
 def extract(name: str, mime: str, data: bytes, depth: int = 0) -> Extracted:
-    lower = name.lower()
-    if lower.endswith(".p7m") and depth < 3:
-        inner = _p7m(data)
-        if inner is None:
-            return Extracted([], notes=["busta firmata .p7m non apribile"])
-        return extract(name[:-4], "", inner, depth + 1)
-    if data[:5] == b"%PDF-" or lower.endswith(".pdf") or mime == "application/pdf":
+    """A file's pages, whatever its format (rfc/051): `formats.sniff` names it from its content. PDF, photos and Word
+    have their readers here; every other format is read by `formats`, and the files it holds are read again, one
+    level deeper (`depth`)."""
+    kind = formats.sniff(name, data)
+    if _as_pdf(kind, name, mime):
         return _pdf(data)
-    if mime.startswith("image/") or re.search(r"\.(?:png|jpe?g|tiff?|bmp|webp)$", lower):
+    if kind == "image":
         return _image(data)
-    if lower.endswith(".docx") or data[:2] == b"PK":
+    if kind == "docx":
         return _docx(data)
-    if mime.startswith("text/") or re.search(r"\.(?:txt|md|csv|eml|xml|html?)$", lower):
-        return _plain_text(data)
-    return Extracted([], notes=["formato non supportato (usa PDF, DOCX, immagini o testo)"])
+    if kind is None:
+        return Extracted([], notes=["formato non riconosciuto: file conservato, non letto"], content_complete=False)
+    return _read(formats.read(kind, name, data), depth)
+
+
+_CONTAINED_OCR = ("{} pagine scansionate non lette nel tempo dell'OCR: per leggerle, caricare da solo il PDF che le "
+                  "contiene")
+
+
+def _read(found: formats.Read, depth: int) -> Extracted:
+    """What `formats` read, as the case file keeps it: the text in sections, each sheet or slide starting its own, then
+    every file inside, read again and appended as sections under its name (rfc/051). An envelope that holds one file
+    and says nothing else (.p7m, a photo turned PNG, a PDF LibreOffice made) is that file, page by page."""
+    if not found.text.strip() and not found.units and len(found.parts) == 1:
+        out = _part(*found.parts[0], depth)
+        out.notes[:0] = found.notes
+    else:
+        units = found.units if found.units is not None else [found.text]
+        out = Extracted([s for unit in units for s in _sections(unit).pages if s], sections=True,
+                        notes=list(found.notes))
+        for name, mime, data in found.parts:
+            _append(out, name, _part(name, mime, data, depth))
+        out.resumable = not found.parts
+    out.content_complete = out.content_complete and found.complete
+    return out
+
+
+def _part(name: str, mime: str, data: bytes, depth: int) -> Extracted:
+    """A file read out of another, one level deeper. The background OCR reopens only a file the lawyer gave as it is,
+    so the scanned pages the deadline left here are said to be unread, with what to do."""
+    if depth >= formats.MAX_DEPTH:
+        return Extracted([], notes=[f"file annidato oltre {formats.MAX_DEPTH} livelli: non letto"], content_complete=False)
+    out = extract(name, mime, data, depth + 1)
+    out.resumable = False
+    left = len(_ocr_left({"coverage": {"pages": out.quality}}))
+    out.notes = [n for n in out.notes if not n.startswith(OCR_PENDING)] + ([_CONTAINED_OCR.format(left)] if left else [])
+    return out
+
+
+def _append(out: Extracted, name: str, inner: Extracted) -> None:
+    """`inner`, a file inside the one `out` reads, after the sections `out` has: its first headed by its name, its
+    pages numbered on, its notes naming it."""
+    if not out.quality:
+        out.quality = out.coverage()["pages"]
+    offset = len(out.pages)
+    if inner.pages:
+        out.pages += [f"— allegato: {name} —\n{inner.pages[0]}".rstrip(), *inner.pages[1:]]
+        out.quality += [{**p, "page": p["page"] + offset} for p in inner.coverage()["pages"]]
+    out.notes += [f"{name}: {note}" for note in inner.notes]
+    out.scanned += inner.scanned
+    out.ocr += inner.ocr
+    out.content_complete = out.content_complete and inner.content_complete and len(inner.pages) >= inner.total_pages
+
+
+def extract_file(name: str, mime: str, path: Path) -> Extracted:
+    """`extract` for a file on disk. A PDF is read from the file, never whole in memory; any other format is read
+    whole, up to MAX_READ_BYTES."""
+    with path.open("rb") as f:
+        head = f.read(SNIFF_BYTES)
+    if _as_pdf(formats.sniff(name, head), name, mime):
+        return _pdf(path)
+    if path.stat().st_size > MAX_READ_BYTES:
+        return Extracted([], notes=[f"file oltre {MAX_READ_BYTES // _MB} MB in questo formato: conservato, non letto"])
+    return extract(name, mime, path.read_bytes())
 
 
 _KINDS = [(kind, re.compile(pattern, re.IGNORECASE)) for kind, pattern in (
@@ -583,38 +648,125 @@ class Store:
                 self._stamped[session] = first + (count - 1) * STAMP_STEP_S
         return [first + i * STAMP_STEP_S for i in range(count)]
 
+    def _files(self, session: str) -> Path:
+        """The originals of a case file, one file per content (`files/<sha256>`): never whole in memory, never twice."""
+        return self._dir(session) / "files"
+
+    def _spool(self, session: str) -> Path:
+        """Files still arriving, or arrived and not yet read."""
+        return self._dir(session) / "spool"
+
+    def _room_for(self, name: str, size: int) -> None:
+        """Refuses a file the disk could hold only by going under DISK_RESERVE_BYTES: one rule for every caller."""
+        self.root.mkdir(parents=True, exist_ok=True)
+        if shutil.disk_usage(self.root).free - size < DISK_RESERVE_BYTES:
+            raise AttachmentError(f"{name}: spazio insufficiente sul server per questo file; riprova più tardi")
+
+    def _new_part(self, session: str) -> Path:
+        """A new empty file in the session's spool. Called holding the session's lock."""
+        spool = self._spool(session)
+        spool.mkdir(parents=True, exist_ok=True, mode=0o700)
+        part = spool / f"{uuid.uuid4().hex}.part"
+        part.touch(mode=0o600, exist_ok=False)
+        return part
+
+    def begin_upload(self, session: str, name: str, mime: str, size: int) -> dict[str, Any]:
+        """A file the app sends next, in chunks of at most UPLOAD_CHUNK_BYTES: its id, and what has arrived."""
+        if not 1 <= size <= MAX_FILE_BYTES:
+            raise AttachmentError(f"{name}: oltre {MAX_FILE_BYTES // _MB} MB")
+        self._room_for(name, size)
+        with self._lock(session), self._case(session, create=True):
+            part = self._new_part(session)
+            part.with_suffix(".json").write_text(json.dumps({"name": name, "mime": mime, "size": size}))
+        return {"id": part.stem, "received": 0, "chunkBytes": UPLOAD_CHUNK_BYTES}
+
+    def _upload(self, session: str, upload: str) -> tuple[Path, dict[str, Any]]:
+        """The part and the description of an upload begun in this case file; LookupError for any other id."""
+        if not re.fullmatch(r"[0-9a-f]{32}", upload):
+            raise LookupError(upload)
+        part = self._spool(session) / f"{upload}.part"
+        try:
+            return part, json.loads(part.with_suffix(".json").read_text())
+        except (OSError, ValueError) as e:
+            raise LookupError(upload) from e
+
+    def upload_chunk(self, session: str, upload: str, offset: int, data: bytes) -> int:
+        """Adds one chunk at `offset`, the end of what arrived; returns the bytes received. A chunk at another
+        offset raises UploadOffset, so the app resumes from what arrived instead of corrupting the file."""
+        with self._lock(session):
+            part, meta = self._upload(session, upload)
+            received = part.stat().st_size
+            if offset != received:
+                raise UploadOffset(received)
+            if not data or len(data) > UPLOAD_CHUNK_BYTES or received + len(data) > meta["size"]:
+                raise AttachmentError(f"{meta['name']}: parte del file non valida")
+            with part.open("ab") as f:
+                f.write(data)
+            return received + len(data)
+
+    def finish_upload(self, session: str, upload: str, added: float | None = None) -> dict[str, Any]:
+        """Reads an upload whose every byte arrived into the case file, as `add` does. Returns its card."""
+        with self._lock(session):
+            part, meta = self._upload(session, upload)
+            if part.stat().st_size != meta["size"]:
+                raise AttachmentError(f"{meta['name']}: il file non è arrivato per intero")
+            part.with_suffix(".json").unlink()
+        return self.add_file(session, meta["name"], meta["mime"], part, added)
+
     def add(self, session: str, name: str, mime: str, data: bytes, added: float | None = None) -> dict[str, Any]:
-        """Reads one file into the case file; the same bytes twice are read once. Returns its card.
-        `added` places it in the case file (files read together keep the order they were attached in, taken with
-        `reserve`); without it the file goes last."""
-        added = self.reserve(session)[0] if added is None else added
+        """Reads one file sent whole (the base64 routes) into the case file: written to disk, then read as
+        `add_file` reads every file. Returns its card."""
         if not data:
             raise AttachmentError(f"{name}: file vuoto")
         if len(data) > MAX_FILE_BYTES:
             raise AttachmentError(f"{name}: oltre {MAX_FILE_BYTES // _MB} MB")
-        sha = hashlib.sha256(data).hexdigest()
-        lease = uuid.uuid4().hex
-        with self._lock(session), self._case(session, create=True) as db:
-            assert db is not None
-            if row := _doc_with_sha(db, sha):
-                with db:
-                    _alias(db, name, row["id"], added)
-                    _keep_original(db, row["id"], data)
-                previous = self._card_of(db, row["id"])
-                if not _retryable_ocr(previous):
-                    return previous
-            if row is None and db.execute("SELECT count(*) FROM docs WHERE NOT removed").fetchone()[0] >= MAX_DOCS:
-                raise AttachmentError(f"{name}: il fascicolo ha già {MAX_DOCS} documenti")
-            with db:
-                db.execute("INSERT OR IGNORE INTO uploads VALUES(?,NULL,?,?,?,?)", (sha, name, mime, data, added))
-                db.execute("INSERT INTO ingestions VALUES(?,?,?)", (lease, sha, name))
+        added = self.reserve(session)[0] if added is None else added
+        self._room_for(name, len(data))
+        with self._lock(session), self._case(session, create=True):
+            part = self._new_part(session)
+            part.write_bytes(data)
+        return self.add_file(session, name, mime, part, added)
+
+    def add_file(self, session: str, name: str, mime: str, path: Path, added: float | None = None) -> dict[str, Any]:
+        """Reads the file at `path`, which it takes over (moved into the case file, or deleted), into the case file;
+        the same bytes twice are read once. Returns its card.
+        `added` places it in the case file (files read together keep the order they were attached in, taken with
+        `reserve`); without it the file goes last."""
         try:
-            extracted = extract(name, mime, data)
+            added = self.reserve(session)[0] if added is None else added
+            size = path.stat().st_size
+            if not size:
+                raise AttachmentError(f"{name}: file vuoto")
+            if size > MAX_FILE_BYTES:
+                raise AttachmentError(f"{name}: oltre {MAX_FILE_BYTES // _MB} MB")
+            sha = _file_sha(path)
+            lease = uuid.uuid4().hex
+            with self._lock(session), self._case(session, create=True) as db:
+                assert db is not None
+                if row := _doc_with_sha(db, sha):
+                    self._keep(session, path, sha)
+                    with db:
+                        _alias(db, name, row["id"], added)
+                        _link_upload(db, row["id"], sha)
+                    previous = self._card_of(db, row["id"])
+                    if not _retryable_ocr(previous):
+                        return previous
+                if row is None and db.execute("SELECT count(*) FROM docs WHERE NOT removed").fetchone()[0] >= MAX_DOCS:
+                    raise AttachmentError(f"{name}: il fascicolo ha già {MAX_DOCS} documenti")
+                original = self._keep(session, path, sha)
+                with db:
+                    db.execute("INSERT OR IGNORE INTO uploads VALUES(?,NULL,?,?,NULL,?)", (sha, name, mime, added))
+                    db.execute("INSERT INTO ingestions VALUES(?,?,?)", (lease, sha, name))
+        finally:
+            path.unlink(missing_ok=True)
+        try:
+            extracted = extract_file(name, mime, original)
         except Exception:
             with self._lock(session), self._case(session) as db:
                 if db is not None:
                     with db:
                         db.execute("DELETE FROM ingestions WHERE token=?", (lease,))
+                    self._drop_unused(db, session, sha)
             raise
         card = _card(name, mime, extracted)
         card["coverage"] = extracted.coverage()
@@ -624,10 +776,11 @@ class Store:
                 raise AttachmentError(f"{name}: estrazione annullata dalla cancellazione del fascicolo")
             with db:
                 if not db.execute("DELETE FROM ingestions WHERE token=?", (lease,)).rowcount:
+                    self._drop_unused(db, session, sha)
                     raise AttachmentError(f"{name}: estrazione annullata dalla cancellazione dell'allegato")
                 if row := _doc_with_sha(db, sha):
                     _alias(db, name, row["id"], added)
-                    _keep_original(db, row["id"], data)
+                    _link_upload(db, row["id"], sha)
                     if _retryable_ocr(self._card_of(db, row["id"])):
                         _drop_pages(db, row["id"])
                         db.execute("UPDATE docs SET text_sha=?,pages=?,chars=?,card=? WHERE id=?",
@@ -641,10 +794,38 @@ class Store:
                     "INSERT INTO docs(sha, text_sha, name, mime, pages, chars, card, added) VALUES(?,?,?,?,?,?,?,?)",
                     (sha, text_sha, _free_name(db, name), mime, len(extracted.pages), sum(map(len, extracted.pages)),
                      json.dumps(card, ensure_ascii=False), added)).lastrowid
-                _keep_original(db, doc_id, data)
+                _link_upload(db, doc_id, sha)
                 for number, text in enumerate(extracted.pages, 1):
                     _index_page(db, doc_id, number, text)
             return {**self._card_of(db, doc_id), "new": True}
+
+    def _keep(self, session: str, path: Path, sha: str) -> Path:
+        """The case file's copy of these bytes, `path` moved there unless it already holds them. Called holding the
+        session's lock."""
+        kept = self._files(session) / sha
+        if not kept.exists():
+            kept.parent.mkdir(exist_ok=True, mode=0o700)
+            os.replace(path, kept)
+        return kept
+
+    def _drop_unused(self, db: sqlite3.Connection, session: str, sha: str | None) -> None:
+        """Deletes the file of `sha` once no document, upload or reading refers to it."""
+        if sha and not db.execute("SELECT 1 FROM docs WHERE sha = ? UNION SELECT 1 FROM uploads WHERE sha = ? "
+                                  "UNION SELECT 1 FROM ingestions WHERE sha = ?", (sha, sha, sha)).fetchone():
+            try:
+                (self._files(session) / sha).unlink(missing_ok=True)
+            except OSError:
+                pass  # still open by a reading (Windows): it goes with the case file
+
+    def _original(self, session: str, db: sqlite3.Connection, doc: sqlite3.Row) -> Path | bytes | None:
+        """The bytes the lawyer gave for a document: its file, or the copy a case file kept in the database before
+        the files (rfc/051)."""
+        kept = self._files(session) / doc["sha"]
+        if kept.is_file():
+            return kept
+        row = (db.execute("SELECT data FROM uploads WHERE sha = ? AND data IS NOT NULL", (doc["sha"],)).fetchone()
+               or db.execute("SELECT data FROM originals WHERE doc_id = ?", (doc["id"],)).fetchone())
+        return bytes(row[0]) if row else None
 
     def _card_of(self, db: sqlite3.Connection, doc_id: int) -> dict[str, Any]:
         d = next(d for d in self._docs(db) if d["id"] == doc_id)
@@ -673,13 +854,17 @@ class Store:
                     return 0
                 gone = [d for d in self._docs(db) if d["name"] == ref]
                 if not gone:
+                    shas = {r[0] for r in db.execute("SELECT sha FROM uploads WHERE name = ? UNION "
+                                                     "SELECT sha FROM ingestions WHERE name = ?", (ref, ref))}
                     with db:
                         cancelled = db.execute("DELETE FROM ingestions WHERE name=?", (ref,)).rowcount
                         pending = db.execute("DELETE FROM uploads WHERE name = ? AND doc_id IS NULL", (ref,)).rowcount
                         aliases = db.execute("DELETE FROM aliases WHERE name = ?", (ref,)).rowcount
                         if aliases:
                             db.execute("DELETE FROM uploads WHERE name = ?", (ref,))
-                        return aliases or pending or int(bool(cancelled))
+                    for sha in shas:
+                        self._drop_unused(db, session, sha)
+                    return aliases or pending or int(bool(cancelled))
                 with db:
                     for d in gone:
                         db.execute("DELETE FROM ingestions WHERE sha=? OR name=?", (d["sha"], ref))
@@ -690,6 +875,8 @@ class Store:
                         db.execute("UPDATE docs SET removed = 1, sha = NULL, text_sha = NULL, pages = 0, chars = 0 "
                                    "WHERE id = ?", (d["id"],))
                     db.execute("DELETE FROM notes")
+                for d in gone:
+                    self._drop_unused(db, session, d["sha"])
                 return len(gone)
 
     def purge(self) -> int:
@@ -697,6 +884,7 @@ class Store:
         if not self.root.exists():
             return 0
         cutoff = time.time() - self.ttl_s
+        stale = time.time() - SPOOL_TTL_S
         removed = 0
         for folder in self.root.iterdir():
             try:
@@ -704,6 +892,11 @@ class Store:
                     if folder.is_dir() and folder.stat().st_mtime < cutoff:
                         shutil.rmtree(folder)
                         removed += 1
+                        continue
+                    for part in (folder / "spool").glob("*.part"):
+                        if part.stat().st_mtime < stale:
+                            part.with_suffix(".json").unlink(missing_ok=True)
+                            part.unlink(missing_ok=True)
             except OSError:
                 continue
         return removed
@@ -730,31 +923,54 @@ class Store:
             result['locator'] = {'source_sha256': source_sha, 'page': page}
             return result
 
-    def source(self, session: str, name: str, page: int = 1, *, original: bool = False) -> dict[str, Any] | bytes | None:
+    def _referenced(self, db: sqlite3.Connection, name: str) -> sqlite3.Row | None:
+        """The live document an exact name, alias or `sha256:` identity names; never the model's fuzzy resolution."""
+        if re.fullmatch(r"sha256:[a-f0-9]{64}", name):
+            found = db.execute("SELECT * FROM docs WHERE NOT removed AND sha = ?", (name[7:],)).fetchall()
+        else:
+            found = db.execute("SELECT * FROM docs WHERE NOT removed AND (name = ? OR id IN "
+                               "(SELECT doc_id FROM aliases WHERE name = ?))", (name, name)).fetchall()
+        return found[0] if len(found) == 1 else None
+
+    def source(self, session: str, name: str, page: int = 1) -> dict[str, Any] | None:
         """An exact, live case-file reference. Never use the model's fuzzy name resolution for navigation.
 
         Original PDFs keep the same page map as extraction. Older files and other formats expose extracted
         text instead; a text-duplicate alias always points to the canonical document and its own page map.
         """
         with self._lock(session), self._case(session) as db:
-            if db is None:
+            row = self._referenced(db, name) if db is not None else None
+            if row is None or not 1 <= page <= row["pages"]:
                 return None
-            if re.fullmatch(r"sha256:[a-f0-9]{64}", name):
-                found = db.execute("SELECT * FROM docs WHERE NOT removed AND sha = ?", (name[7:],)).fetchall()
-            else:
-                found = db.execute("SELECT * FROM docs WHERE NOT removed AND (name = ? OR id IN "
-                                   "(SELECT doc_id FROM aliases WHERE name = ?))", (name, name)).fetchall()
-            if len(found) != 1 or not 1 <= page <= found[0]["pages"]:
-                return None
-            row = found[0]
-            blob = db.execute("SELECT data FROM originals WHERE doc_id = ?", (row["id"],)).fetchone()
-            pdf = _as_pdf(blob[0]) if blob else None
-            if original:
-                return pdf
+            pdf = _pdf_original(self._original(session, db, row))
             text = db.execute("SELECT text FROM pages WHERE doc_id = ? AND page = ?", (row["id"], page)).fetchone()
             return {"name": row["name"], "sourceId": row["sha"], "page": page, "pages": row["pages"],
                     "unit": _card_data(row).get("coverage", {}).get("unit", "page"),
                     "text": text[0] if text else "", "hasOriginal": pdf is not None}
+
+    def original_pdf(self, session: str, name: str, page: int | None = None) -> Path | bytes | None:
+        """The original PDF of a document: the file, or with `page` that page alone as a PDF of one page, so the
+        app shows one page of a court file of gigabytes without downloading it. None when it has no PDF original."""
+        import pypdfium2 as pdfium
+
+        with self._lock(session), self._case(session) as db:
+            row = self._referenced(db, name) if db is not None else None
+            pdf = _pdf_original(self._original(session, db, row)) if row is not None else None
+            if pdf is None or page is None:
+                return pdf
+            if not 1 <= page <= row["pages"]:
+                return None
+        out = io.BytesIO()
+        with _PDFIUM:
+            source = pdfium.PdfDocument(pdf if isinstance(pdf, bytes) else str(pdf))
+            single = pdfium.PdfDocument.new()
+            try:
+                single.import_pages(source, [page - 1])
+                single.save(out)
+            finally:
+                single.close()
+                source.close()
+        return out.getvalue()
 
     def cards(self, session: str) -> list[dict[str, Any]]:
         with self._case(session) as db:
@@ -1126,52 +1342,80 @@ class Store:
 
     def reprocess_tool(self, session: str, ref: str, pages: str) -> dict[str, Any]:
         """Explicit, bounded OCR reinspection; changes derived text, never the original evidence."""
-        import pypdfium2 as pdfium
         with self._lock(session), self._case(session) as db:
             found = _resolve(self._docs(db), ref) if db is not None else []
             if len(found) != 1:
                 return {"ok": False, "summary": "Indica un singolo PDF da riesaminare."}
             d = found[0]
-            row = db.execute("SELECT data FROM originals WHERE doc_id=?", (d["id"],)).fetchone()
+            pdf = _pdf_original(self._original(session, db, d))
             wanted = _pages(pages, d["pages"]) if pages else []
-            if not row or not wanted or len(wanted) > 10:
+            if pdf is None or not wanted or len(wanted) > 10:
                 return {"ok": False, "summary": "Riesame disponibile per PDF originali, da 1 a 10 pagine indicate per chiamata."}
-            raw, doc_id, sha = bytes(row[0]), d["id"], d["sha"]
-        with _PDFIUM:
-            pdf = pdfium.PdfDocument(raw)
-        extracted = Extracted([""] * d["pages"], quality=[{} for _ in range(d["pages"])])
-        try:
-            _read_scans(pdf, [n-1 for n in wanted], extracted)
-        finally:
-            with _PDFIUM:
-                pdf.close()
-        with self._lock(session), self._case(session) as db:
-            live = db.execute("SELECT * FROM docs WHERE id=? AND sha=? AND NOT removed", (doc_id, sha)).fetchone()
-            if live is None:
-                return {"ok": False, "summary": "Documento rimosso durante il riesame."}
-            card = _card_data(live)
-            quality = {p["page"]: p for p in card.get("coverage", {}).get("pages", [])}
-            with db:
-                for n in wanted:
-                    q = extracted.quality[n-1]
-                    if q.get("status") != "read":
-                        continue
-                    for cid, body in db.execute("SELECT id,text FROM chunks WHERE doc_id=? AND page=?", (doc_id, n)):
-                        db.execute("INSERT INTO chunks_fts(chunks_fts,rowid,text) VALUES('delete',?,?)", (cid, body))
-                    db.execute("DELETE FROM chunks WHERE doc_id=? AND page=?", (doc_id, n))
-                    db.execute("DELETE FROM pages WHERE doc_id=? AND page=?", (doc_id, n))
-                    _index_page(db, doc_id, n, extracted.pages[n-1])
-                    quality[n] = q
-                c = card.get("coverage", {})
-                c.update(pages=list(quality.values()), complete=len(quality) == c.get("total", -1) and
-                         all(q.get("status") == "read" for q in quality.values()))
-                card["coverage"] = c
-                db.execute("UPDATE docs SET card=?,chars=(SELECT sum(length(text)) FROM pages WHERE doc_id=?) WHERE id=?",
-                           (json.dumps(card, ensure_ascii=False), doc_id, doc_id))
-                db.execute("DELETE FROM notes")
+        extracted = _ocr_pages(pdf, d["pages"], wanted)
+        if not self._write_ocr(session, d["id"], d["sha"], extracted, wanted, outcomes=False):
+            return {"ok": False, "summary": "Documento rimosso durante il riesame."}
         success = sum(extracted.quality[n-1].get("status") == "read" for n in wanted)
         return {"ok": success > 0, "summary": f"Riesaminate {success}/{len(wanted)} pagine. "
                 "Leggi nuovamente i passaggi con leggi_allegato; controlla copertura_fascicolo."}
+
+    def pending_ocr(self, session: str) -> list[str]:
+        """The documents whose scanned pages the OCR deadline left for the background, by sha."""
+        if not ocr_available():
+            return []
+        with self._case(session) as db:
+            return [] if db is None else [d["sha"] for d in self._docs(db) if _ocr_left(_card_data(d))]
+
+    def continue_ocr(self, session: str, sha: str) -> bool:
+        """Reads the next OCR_BATCH_PAGES scanned pages the deadline left unread, in the background, into a document
+        still there with the same bytes; True while pages are left and the batch reached some, so a batch that ran out
+        of time on its first page stops the background instead of repeating forever."""
+        with self._lock(session), self._case(session) as db:
+            doc = db.execute("SELECT * FROM docs WHERE sha = ? AND NOT removed", (sha,)).fetchone() if db else None
+            left = _ocr_left(_card_data(doc)) if doc is not None else []
+            pdf = _pdf_original(self._original(session, db, doc)) if left else None
+            if pdf is None or not ocr_available():
+                return False
+        batch = left[:OCR_BATCH_PAGES]
+        extracted = _ocr_pages(pdf, doc["pages"], batch)
+        reached = any(extracted.quality[n-1] for n in batch)
+        return self._write_ocr(session, doc["id"], sha, extracted, batch, outcomes=True) and reached and \
+            len(left) > len(batch)
+
+    def _write_ocr(self, session: str, doc_id: int, sha: str, extracted: Extracted, numbers: list[int], *,
+                   outcomes: bool) -> bool:
+        """Writes the OCR of the pages `numbers` into a document still there with the same bytes: the text of every
+        page read; with `outcomes`, also a page that could not be read, so the background never tries it again.
+        False when the document went meanwhile."""
+        with self._lock(session), self._case(session) as db:
+            live = db.execute("SELECT * FROM docs WHERE id=? AND sha=? AND NOT removed", (doc_id, sha)).fetchone() \
+                if db is not None else None
+            if live is None:
+                return False
+            card = _card_data(live)
+            quality = {p["page"]: p for p in card.get("coverage", {}).get("pages", [])}
+            with db:
+                for n in numbers:
+                    q = extracted.quality[n-1]
+                    if q.get("status") == "read":
+                        for cid, body in db.execute("SELECT id,text FROM chunks WHERE doc_id=? AND page=?", (doc_id, n)):
+                            db.execute("INSERT INTO chunks_fts(chunks_fts,rowid,text) VALUES('delete',?,?)", (cid, body))
+                        db.execute("DELETE FROM chunks WHERE doc_id=? AND page=?", (doc_id, n))
+                        db.execute("DELETE FROM pages WHERE doc_id=? AND page=?", (doc_id, n))
+                        _index_page(db, doc_id, n, extracted.pages[n-1])
+                    elif not (outcomes and q):
+                        continue
+                    quality[n] = q
+                c = card.get("coverage", {})
+                c.update(pages=[quality[n] for n in sorted(quality)], complete=len(quality) == c.get("total", -1) and
+                         all(q.get("status") == "read" for q in quality.values()))
+                card["coverage"] = c
+                left = len(_ocr_left(card))
+                card["notes"] = [n for n in card.get("notes", []) if not n.startswith((OCR_PENDING, "Tempo OCR"))] + (
+                    [f"{OCR_PENDING}: {left} pagine scansionate ancora da leggere"] if left else [])
+                db.execute("UPDATE docs SET card=?,chars=(SELECT sum(length(text)) FROM pages WHERE doc_id=?) WHERE id=?",
+                           (json.dumps(card, ensure_ascii=False), doc_id, doc_id))
+                db.execute("DELETE FROM notes")
+        return True
 
     def search_tool(self, session: str, query: str, ref: str = "") -> dict[str, Any]:
         from .case_retrieval import CaseProvider
@@ -1251,7 +1495,6 @@ class Store:
     def tables(self, session: str, ref: str) -> tuple[str, list[list[list[str]]]]:
         """The name and the tables of one .docx of the case file, read again from the bytes uploaded (rfc/047): no
         table is stored, so a case file uploaded before needs nothing. LookupError says, to the model, why not."""
-        from .ooxml import tables
         with self._case(session) as db:
             if db is None:
                 raise LookupError("Questa conversazione non ha allegati.")
@@ -1262,9 +1505,11 @@ class Store:
                 what = f"«{ref}» corrisponde a più allegati" if found else f"Allegato «{ref}» non trovato"
                 raise LookupError(f"{what}. Documenti: {listing}.")
             name = found[0]["name"]
-            row = db.execute("SELECT data FROM uploads WHERE sha = ?", (found[0]["sha"],)).fetchone()
+            original = self._original(session, db, found[0])
+        if isinstance(original, Path):
+            original = original.read_bytes() if original.stat().st_size <= MAX_READ_BYTES else None
         try:
-            return name, tables(bytes(row[0]), MAX_DOCX_XML_BYTES) if row else []
+            return name, ooxml.tables(original, MAX_DOCX_XML_BYTES) if original else []
         except (zipfile.BadZipFile, KeyError, ValueError, ElementTree.ParseError):
             return name, []
 
@@ -1281,6 +1526,29 @@ def _doc_with_sha(db: sqlite3.Connection, sha: str) -> sqlite3.Row | None:
     return db.execute("SELECT id FROM docs WHERE sha = ?", (sha,)).fetchone()
 
 
+def _ocr_left(card: dict[str, Any]) -> list[int]:
+    """The scanned pages of a document the OCR has not reached yet; none the background can reach in a document read
+    out of another file (`Extracted.resumable`)."""
+    coverage = card.get("coverage", {})
+    return [] if coverage.get("resumable") is False else [
+        p["page"] for p in coverage.get("pages", []) if p.get("method") == "ocr" and p.get("status") == "unread"]
+
+
+def _ocr_pages(pdf: Path | bytes, count: int, numbers: list[int]) -> Extracted:
+    """The OCR of the pages `numbers` of a PDF of `count` pages, the others left empty."""
+    import pypdfium2 as pdfium
+
+    extracted = Extracted([""] * count, quality=[{} for _ in range(count)])
+    with _PDFIUM:
+        document = pdfium.PdfDocument(pdf if isinstance(pdf, bytes) else str(pdf))
+    try:
+        _read_scans(document, [n-1 for n in numbers], extracted)
+    finally:
+        with _PDFIUM:
+            document.close()
+    return extracted
+
+
 def _retryable_ocr(card: dict[str, Any]) -> bool:
     return any(p.get("status") == "failed" for p in card.get("coverage", {}).get("pages", []))
 
@@ -1292,17 +1560,29 @@ def _drop_pages(db: sqlite3.Connection, doc_id: int) -> None:
     db.execute("DELETE FROM pages WHERE doc_id = ?", (doc_id,))
 
 
-def _as_pdf(data: bytes) -> bytes | None:
-    return data if data.lstrip().startswith(b"%PDF-") else None
+def _pdf_original(original: Path | bytes | None) -> Path | bytes | None:
+    """`original` when it is a PDF, else None (a .p7m envelope, a DOCX, a photo)."""
+    if isinstance(original, Path):
+        with original.open("rb") as f:
+            head = f.read(1024)
+    else:
+        head = (original or b"")[:1024]
+    return original if head.lstrip().startswith(b"%PDF-") else None
 
 
-def _keep_original(db: sqlite3.Connection, doc_id: int, data: bytes) -> None:
-    """Archive every byte variant; the existing viewer endpoint remains PDF-only."""
-    sha = hashlib.sha256(data).hexdigest()
-    db.execute("INSERT OR IGNORE INTO uploads SELECT ?,id,name,mime,?,added FROM docs WHERE id=?", (sha, data, doc_id))
+def _link_upload(db: sqlite3.Connection, doc_id: int, sha: str) -> None:
+    """The upload of `sha` belongs to the document; its bytes are the case file's `files/<sha>`."""
+    db.execute("INSERT OR IGNORE INTO uploads SELECT ?,id,name,mime,NULL,added FROM docs WHERE id=?", (sha, doc_id))
     db.execute("UPDATE uploads SET doc_id = ? WHERE sha = ?", (doc_id, sha))
-    if _as_pdf(data) is not None:
-        db.execute("INSERT OR IGNORE INTO originals VALUES(?, ?)", (doc_id, data))
+
+
+def _file_sha(path: Path) -> str:
+    """The SHA-256 of a file, read a megabyte at a time."""
+    digest = hashlib.sha256()
+    with path.open("rb") as f:
+        while block := f.read(_MB):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def _free_name(db: sqlite3.Connection, name: str) -> str:

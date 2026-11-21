@@ -90,6 +90,8 @@ class RunManager:
         self.ingestion = IngestionQueue()
         self._sessions: dict[str, Session] = {}
         self._prewarms: set[asyncio.Task[tuple[str, int]]] = set()
+        # The scanned pages an OCR deadline left, read in the background, one task per (session, document).
+        self._ocr: dict[tuple[str, str], asyncio.Task[None]] = {}
         self.scheduler = Scheduler(settings, llm)
         self.admission = Admission(settings, llm, library, store, today)
         self.voice = Voice(self.scheduler, settings)
@@ -178,7 +180,45 @@ class RunManager:
     async def add_attachment(self, session_id: str, name: str, mime: str, data: bytes,
                              added: float | None = None) -> dict[str, Any]:
         """One file into the conversation's case file (the upload endpoint and `ingest`)."""
-        return await self.ingestion.run(self._case_files().add, session_id, name, mime, data, added)
+        card = await self.ingestion.run(self._case_files().add, session_id, name, mime, data, added)
+        await self.continue_ocr(session_id)
+        return card
+
+    async def begin_upload(self, session_id: str, name: str, mime: str, size: int) -> dict[str, Any]:
+        return await asyncio.to_thread(self._case_files().begin_upload, session_id, name, mime, size)
+
+    async def upload_chunk(self, session_id: str, upload: str, offset: int, data: bytes) -> int:
+        return await asyncio.to_thread(self._case_files().upload_chunk, session_id, upload, offset, data)
+
+    async def finish_upload(self, session_id: str, upload: str) -> dict[str, Any]:
+        """A file sent in chunks into the case file, read in its turn with every other upload."""
+        card = await self.ingestion.run(self._case_files().finish_upload, session_id, upload)
+        await self.continue_ocr(session_id)
+        return card
+
+    async def continue_ocr(self, session_id: str) -> None:
+        """Starts the background OCR of every document of the case file a deadline left part-read and no task reads
+        yet: after an upload, and at a run, so a restart of the server only delays it."""
+        for sha in await asyncio.to_thread(self._case_files().pending_ocr, session_id):
+            key = (session_id, sha)
+            if key not in self._ocr:
+                self._ocr[key] = asyncio.create_task(self._read_left(session_id, sha))
+
+    async def _read_left(self, session_id: str, sha: str) -> None:
+        """One batch at a time through the reading queue, so the uploads in between wait one batch at most."""
+        try:
+            while await self.ingestion.run(self._case_files().continue_ocr, session_id, sha):
+                pass
+        except Exception:  # the pages stay unread, and the next upload or run starts again
+            logging.getLogger(__name__).exception("background OCR stopped")
+        finally:
+            self._ocr.pop((session_id, sha), None)
+
+    def close(self) -> None:
+        """Stops the background OCR and the reading queue."""
+        for task in self._ocr.values():
+            task.cancel()
+        self.ingestion.close()
 
     async def list_attachments(self, session_id: str) -> list[dict[str, Any]]:
         return await asyncio.to_thread(self._case_files().cards, session_id)
@@ -198,7 +238,7 @@ class RunManager:
         rejected = []
         for a in attachments:
             try:
-                data = protocol.decode_file(a.get("data") or "")
+                data = await asyncio.to_thread(protocol.decode_file, a.get("data") or "")
             except ValueError:
                 rejected.append(a["name"])
                 continue
@@ -211,6 +251,7 @@ class RunManager:
 
     async def ingest(self, session_id: str, attachments: list[dict[str, Any]]) -> AsyncIterator[dict[str, Any]]:
         """Reads the files a run brought, all at once, with progress for the app; then the run starts."""
+        await self.continue_ocr(session_id)
         jobs, rejected = await self._start_reading(session_id, attachments)
         if not jobs and not rejected:
             return

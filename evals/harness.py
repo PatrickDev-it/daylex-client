@@ -19,6 +19,7 @@ import httpx
 from paperagent_server import client as agent
 from paperagent_server.docsim import DocSim, block_text
 from paperagent_server.protocol import ATTACHMENTS_PATH
+from paperagent_server.tools import EXPORT_FORMATS
 
 OUT = Path(__file__).parent / "out"
 CITES = re.compile(r"(?i)(?:\bp(?:ag|p)?\.|\bpagin[ae]\b)\s*(\d{1,3})\b")
@@ -101,7 +102,8 @@ async def converse(client: httpx.AsyncClient, session: str, sim: DocSim, prompts
     history: list[dict[str, str]] = []
     started = time.monotonic()
     for prompt in prompts:
-        reply = await agent.run(client, agent.body(session, prompt, sim.doc, history=history), sim.execute)
+        reply = await agent.run(client, agent.body(session, prompt, sim.doc, history=history,
+                                                   export_formats=EXPORT_FORMATS), sim.execute)
         on_reply(reply)
         if reply.status_code != 200:
             break

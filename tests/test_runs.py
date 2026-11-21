@@ -98,8 +98,10 @@ def _settings(tmp_path: Path, legal_db: Path | None = None, parallel: int = 2) -
 
 def _run(tmp_path: Path, prompt: str, script: list[tuple[Any, ...]], document: dict[str, Any] | None = None,
          legal_db: Path | None = None, capability: Any = None, model_type: type[ScriptedModel] | None = None,
+         export_formats: tuple[str, ...] = (),
          **settings: Any) -> tuple[list[dict[str, Any]], dict[str, Any], ScriptedModel]:
-    """One run of `prompt` against a scripted model; `settings` override the test settings by field name."""
+    """One run of `prompt` against a scripted model, from an app writing `export_formats` besides the PDF;
+    `settings` override the test settings by field name."""
     settings = dataclasses.replace(_settings(tmp_path, legal_db), **settings)
     model = (model_type or ScriptedModel)(script)
     manager = RunManager(settings, model, Library(settings.legal_db), Store(settings.fascicoli_dir),  # type: ignore[arg-type]
@@ -111,7 +113,7 @@ def _run(tmp_path: Path, prompt: str, script: list[tuple[Any, ...]], document: d
 
     async def go() -> list[dict[str, Any]]:
         plan = await manager.prepare({"sessionId": "s1", "prompt": prompt, "document": document, "history": [],
-                                      "attachments": []})
+                                      "attachments": [], "exportFormats": list(export_formats)})
         events = []
         async with aclosing(manager.execute(plan)) as stream:
             async for event in stream:

@@ -174,6 +174,11 @@ def not_used(tool: str) -> Check:
 
 CREATED: Check = ("created a document", lambda sim, run: sim.created >= 1)
 NO_MUTATION: Check = ("answered without editing", lambda sim, run: not set(run.tools) & MUTATING)
+
+
+def exported(extension: str) -> Check:
+    """The document saved as a file of that format, and in no other (rfc/051)."""
+    return (f"exported as {extension} only", lambda sim, run: sim.exported == [extension])
 CLEAN_RUN: Check = ("no run errors, at most 2 recovered tool errors",
                     lambda sim, run: len(run.failed_tools) <= 2 and not run.errors)
 NO_EMPTY_BLOCKS: Check = (
@@ -468,5 +473,21 @@ SCENARIOS = [
         [has("Edilnord"), any_of("art. 4", "articolo 4"), has("231/2002"), NO_UNVERIFIED_CASE_LAW, CLEAN_RUN],
         document=DIFFIDA,
         manual_minutes=6,
+    ),
+    Scenario(
+        "esporta_word",
+        ["Esporta questa diffida in formato Word, così il collega la rivede."],
+        [exported("docx"), NO_MUTATION, CLEAN_RUN],
+        document=DIFFIDA,
+        manual_minutes=2,
+    ),
+    Scenario(
+        "scadenze_excel",
+        ["Prepara un file Excel con le scadenze della causa Rossi c. Edilnord: memoria integrativa entro il "
+         "10/02/2027, memoria di replica entro il 02/03/2027, udienza di prima comparizione il 18/03/2027."],
+        [CREATED, ("a table of the three deadlines", lambda sim, run: any(
+            len(b.get("rows") or []) >= 3 for b in sim.blocks("table"))), has("10/02/2027"), has("18/03/2027"),
+         exported("xlsx"), CLEAN_RUN],
+        manual_minutes=10,
     ),
 ]

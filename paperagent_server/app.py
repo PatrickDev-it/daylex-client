@@ -21,7 +21,9 @@ import dataclasses
 import hashlib
 import json
 import logging
+import re
 import secrets
+import time
 import traceback
 from collections.abc import AsyncIterator, Iterator
 from contextlib import aclosing, asynccontextmanager, contextmanager
@@ -29,7 +31,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Query, Request
-from fastapi.responses import JSONResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from pydantic import Field
 from starlette.datastructures import Headers
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -47,9 +49,10 @@ from .agent.situations import Say, Situation, preflight
 from .agent.voice import VOICELESS
 from .casefile.case_retrieval import CaseProvider
 from .casefile.document_review import ReviewUnavailable
-from .casefile.fascicolo import AttachmentError, Store
+from .casefile.fascicolo import AttachmentError, Store, UploadOffset
 from .kit.config import Settings
 from .kit.ingestion import IngestionBusy
+from .kit.limits import UPLOAD_CHUNK_BYTES
 from .kit.llm import LlmClient, model_server_props
 from .legal.evidence import citation, verify_citation
 from .legal.library import Library
@@ -165,13 +168,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             warming.cancel()
             purging.cancel()
-            runs.ingestion.close()
+            runs.close()
             await llm.close()
             if small_llm is not None:
                 await small_llm.close()
 
     app = FastAPI(title="PaperAgent", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None)
     app.state.capacity = Capacity()
+    app.state.bodies = BodyBudget(BODY_BUDGET_BYTES)
     app.state.review_capacity = Capacity(total=6, per_holder=2)
     app.add_middleware(BodyLimit)
     app.add_middleware(OperationsTiming)
@@ -184,10 +188,60 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 TOO_LARGE = "Richiesta troppo grande."
 KEY_REFUSED = "La chiave di accesso manca o non è valida: controllala nelle Impostazioni dell'app."
 UNAUTHENTICATED_BODY_BYTES = 64 * 1024
+# One file's upload: its base64, with room for its name and type. Refused at its declared length, before anything
+# is read or decoded; the same for every caller, never a quota of one.
+UPLOAD_BODY_BYTES = protocol.MAX_UPLOAD_CHARS + UNAUTHENTICATED_BODY_BYTES
+# The large bodies the server holds at once, whoever sends them; a body past it waits BODY_WAIT_S for room, then is
+# refused with 503 and the app retries. With the decoding and the reading of the files, about three times this in
+# memory, within the service's MemoryMax=8G.
+BODY_BUDGET_BYTES = 1024 * 1024 * 1024
+BODY_WAIT_S = 60
+BODY_POLL_S = 0.1
+BUSY = "Il server sta ricevendo molti file: riprovo tra poco."
+
+
+def _route(template: str) -> re.Pattern[str]:
+    return re.compile(re.sub(r"\\{\w+\\}", "[^/]+", re.escape(template)) + "$")
+
+
+_ONE_FILE, _ONE_CHUNK = _route(protocol.ATTACHMENTS_PATH), _route(protocol.UPLOAD_PATH)
+
+
+def _route_body_bytes(method: str, path: str) -> int | None:
+    """The routes that carry one file, each refused past its own size whatever MAX_BODY_BYTES allows."""
+    if method == "POST" and _ONE_FILE.match(path):
+        return UPLOAD_BODY_BYTES
+    if method == "PUT" and _ONE_CHUNK.match(path):
+        return UPLOAD_CHUNK_BYTES
+    return None
+
+
+class BodyBudget:
+    """BODY_BUDGET_BYTES shared by every caller, never a quota of one: a lawyer sending many files at once only waits
+    behind the others. A body holds its share, its declared length or what of it arrived, until its answer starts."""
+
+    def __init__(self, total: int) -> None:
+        self.total = total
+        self.taken = 0
+
+    async def take(self, size: int, wait_s: float | None = None) -> int | None:
+        """The bytes taken for a body of `size`, or None when no room came within `wait_s` (BODY_WAIT_S)."""
+        size = min(size, self.total)
+        deadline = time.monotonic() + (BODY_WAIT_S if wait_s is None else wait_s)
+        while self.taken + size > self.total:
+            if time.monotonic() >= deadline:
+                return None
+            await asyncio.sleep(BODY_POLL_S)
+        self.taken += size
+        return size
+
+    def give(self, size: int) -> None:
+        self.taken -= size
 
 
 class BodyLimit:
-    """MAX_BODY_BYTES, on the declared length and on the bytes actually received: a chunked request declares none.
+    """MAX_BODY_BYTES (less on the routes of one file, _route_body_bytes), on the declared length and on the bytes
+    actually received: a chunked request declares none. A large body waits for room in the BodyBudget.
     A large or undeclared body is read only for a known key. Pure ASGI, so a streamed response (the NDJSON of a
     run) passes through untouched."""
 
@@ -199,6 +253,9 @@ class BodyLimit:
             await self.app(scope, receive, send)
             return
         limit: int = scope["app"].state.settings.max_body_bytes
+        most = _route_body_bytes(scope["method"], scope["path"])
+        if most is not None:
+            limit = min(limit, most)
         headers = Headers(scope=scope)
         length = headers.get("content-length")
         if length is not None and (not length.isdigit() or int(length) > limit):
@@ -209,17 +266,43 @@ class BodyLimit:
                 _holder_of(Request(scope), headers.get("authorization", "")) is None:
             await JSONResponse({"detail": KEY_REFUSED}, status_code=401)(scope, receive, send)
             return
+        # A declared body takes its length at the door; an undeclared one what has arrived, as it arrives.
+        budget: BodyBudget | None = getattr(scope["app"].state, "bodies", None) \
+            if large and scope["method"] in ("POST", "PUT", "PATCH") else None
+        taken = 0
+        if budget is not None:
+            first = await budget.take(UNAUTHENTICATED_BODY_BYTES if length is None else int(length))
+            if first is None:
+                await JSONResponse({"detail": BUSY}, status_code=503, headers={"Retry-After": "5"})(scope, receive, send)
+                return
+            taken = first
         received = 0
 
         async def counted() -> Message:
-            nonlocal received
+            nonlocal received, taken
             message = await receive()
             received += len(message.get("body", b"")) if message["type"] == "http.request" else 0
             if received > limit:
                 raise HTTPException(status_code=413, detail=TOO_LARGE)
+            if budget is not None and received > taken:
+                more = await budget.take(received - taken)
+                if more is None:
+                    raise HTTPException(status_code=503, detail=BUSY, headers={"Retry-After": "5"})
+                taken += more
             return message
 
-        await self.app(scope, counted, send)
+        async def answered(message: Message) -> None:
+            nonlocal taken
+            if message["type"] == "http.response.start" and budget is not None:
+                budget.give(taken)
+                taken = 0
+            await send(message)
+
+        try:
+            await self.app(scope, counted, answered)
+        finally:
+            if budget is not None:
+                budget.give(taken)
 
 
 def _holder_of(request: Request, authorization: str) -> str | None:
@@ -291,6 +374,8 @@ def _case_file_errors() -> Iterator[None]:
         raise HTTPException(status_code=422, detail=str(e)) from e
     except IngestionBusy as e:
         raise HTTPException(status_code=429, detail=str(e), headers={"Retry-After": "2"}) from e
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail="Caricamento sconosciuto o scaduto: riparte da capo.") from e
 
 
 router = APIRouter()
@@ -541,11 +626,43 @@ async def upload_attachment(session_id: str, body: UploadRequest, request: Reque
     if not 1 <= len(session_id) <= MAX_SESSION_ID_CHARS:
         raise HTTPException(status_code=400, detail="sessionId non valido.")
     try:
-        data = decode_file(body.data)
+        data = await asyncio.to_thread(decode_file, body.data)
     except ValueError as e:
         raise HTTPException(status_code=400, detail="Il file non è in base64.") from e
     with _case_file_errors():
         return await _runs(request).add_attachment(scoped(holder, session_id), body.name, body.mimeType, data)
+
+
+@router.post(protocol.UPLOADS_PATH)
+async def begin_upload(session_id: str, body: protocol.UploadStart, request: Request,
+                       holder: str = Depends(caller)) -> dict[str, Any]:
+    """A file the app sends next in chunks, up to MAX_FILE_BYTES: a court file of gigabytes never travels whole."""
+    if not 1 <= len(session_id) <= MAX_SESSION_ID_CHARS:
+        raise HTTPException(status_code=400, detail="sessionId non valido.")
+    with _case_file_errors():
+        return await _runs(request).begin_upload(scoped(holder, session_id), body.name, body.mimeType, body.size)
+
+
+@router.put(protocol.UPLOAD_PATH)
+async def upload_chunk(session_id: str, upload_id: str, request: Request, offset: int = Query(ge=0),
+                       holder: str = Depends(caller)) -> JSONResponse:
+    """One chunk at `offset`; 409 with `received` when the app must resume from elsewhere."""
+    data = await request.body()
+    try:
+        with _case_file_errors():
+            received = await _runs(request).upload_chunk(scoped(holder, session_id), upload_id, offset, data)
+    except UploadOffset as e:
+        return JSONResponse({"detail": "Il caricamento riprende da dove era arrivato.", "received": e.received},
+                            status_code=409)
+    return JSONResponse({"received": received})
+
+
+@router.post(protocol.UPLOAD_PATH + "/complete")
+async def complete_upload(session_id: str, upload_id: str, request: Request,
+                          holder: str = Depends(caller)) -> dict[str, Any]:
+    """Reads a file whose every chunk arrived into the case file: the card, as the upload of a whole file."""
+    with _case_file_errors():
+        return await _runs(request).finish_upload(scoped(holder, session_id), upload_id)
 
 
 @router.get(ATTACHMENTS_PATH)
@@ -575,11 +692,15 @@ async def source_page(session_id: str, request: Request, name: str = Query(min_l
 
 @router.get(SOURCE_PATH + "/file")
 async def source_file(session_id: str, request: Request, name: str = Query(min_length=1, max_length=256),
-                      holder: str = Depends(caller)) -> Response:
+                      page: int | None = Query(default=None, ge=1), holder: str = Depends(caller)) -> Response:
+    """The original PDF, streamed from its file; with `page`, that page alone."""
     with _case_file_errors():
-        data = await asyncio.to_thread(_runs(request)._case_files().source, scoped(holder, session_id), name, original=True)
+        data = await asyncio.to_thread(_runs(request)._case_files().original_pdf, scoped(holder, session_id), name,
+                                       page)
     if data is None:
         raise HTTPException(status_code=404, detail="L'originale del documento non è disponibile.")
+    if isinstance(data, Path):
+        return FileResponse(data, media_type="application/pdf", headers=_SOURCE_HEADERS)
     return Response(data, media_type="application/pdf", headers=_SOURCE_HEADERS)
 
 

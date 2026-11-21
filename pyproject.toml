@@ -9,6 +9,8 @@ dependencies = [
     "httpx>=0.28",
     "pypdfium2>=4.30",
     "pillow>=11",
+    "olefile==0.47",
+    "pillow-heif==1.8.1",
 ]
 
 [project.optional-dependencies]

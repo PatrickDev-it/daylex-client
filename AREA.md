@@ -38,12 +38,14 @@ the third-party packages, and the suite holds the code to it both ways (nothing 
 
 **Depends on**, all declared in `pyproject.toml`, nothing from another area:
 - `fastapi`, `uvicorn`: the API; `httpx`: its calls to the model and the services; `pypdfium2`, `pillow`: PDF text
-  and pages for OCR (not PyMuPDF, which is AGPL).
+  and pages for OCR (not PyMuPDF, which is AGPL); `olefile`, `pillow-heif`: Outlook .msg and old Office files, phone
+  photos in HEIC (rfc/051).
 - extra `retrieval` (`onnxruntime`, `numpy`, `tokenizers`): the retrieval service only, pinned for its model;
   extra `test` (`pytest`, `ruff` 0.16 pinned, `reportlab`): checks only; `gguf`, the tokenizer-bias build's only
   (`language`), is a build tool the host pins in `deploy/host.env` (`BUILD_TOOLS`).
 - At run time, over HTTP or files on the host: llama-server, the retrieval, OCR, grammar and voice services,
-  `/etc/paperagent/*.env`.
+  `/etc/paperagent/*.env`; as programs, LibreOffice headless (`soffice`, for .doc, .xls, .ppt) and `openssl` (a
+  .p7m the reader cannot open), both installed by `deploy/install.sh`.
 
 **Commands**, from this folder (the root's `check.py` runs the `check` block):
 

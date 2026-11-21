@@ -201,6 +201,7 @@ class DocSim:
         self.approve = approve
         self.attachment = attachment
         self.created = 0
+        self.exported: list[str] = []
 
     def text(self) -> str:
         if not self.doc:
@@ -410,7 +411,18 @@ class DocSim:
             doc["metadata"]["status"] = a["status"]
         return {"ok": True, "summary": "Dati aggiornati"}
 
+    def _exported(self, extension: str) -> dict[str, Any]:
+        """A file saved on the lawyer's disk, as the app answers it; the twin keeps the formats, in order."""
+        self.exported.append(extension)
+        path = f"C:/Users/avvocato/Documenti/documento.{extension}"
+        return {"ok": True, "summary": f"Salvato in {path}", "data": {"path": path}}
+
     @_tool("export_pdf")
     def _export_pdf(self, a: dict[str, Any], doc: dict[str, Any]) -> dict[str, Any]:
-        return {"ok": True, "summary": "Salvato in C:/Users/avvocato/Documenti/documento.pdf",
-                "data": {"path": "C:/Users/avvocato/Documenti/documento.pdf"}}
+        return self._exported("pdf")
+
+    @_tool("export_file")
+    def _export_file(self, a: dict[str, Any], doc: dict[str, Any]) -> dict[str, Any]:
+        if not a.get("format"):
+            raise ToolError('Manca "format".')
+        return self._exported(str(a["format"]))

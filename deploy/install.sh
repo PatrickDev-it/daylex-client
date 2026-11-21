@@ -53,6 +53,9 @@ cp -r "${src}/paperagent_server" "${src}/pyproject.toml" "$api_root/"
 find "$api_root" -name __pycache__ -prune -exec rm -rf {} +
 command -v tesseract >/dev/null && tesseract --list-langs 2>/dev/null | grep -qx ita \
     || DEBIAN_FRONTEND=noninteractive apt-get install -y -q tesseract-ocr tesseract-ocr-ita openssl >/dev/null
+# LibreOffice without a display reads .doc, .xls and .ppt, and Office files the readers could not parse (rfc/051 R2).
+command -v soffice >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends \
+    libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui >/dev/null
 [[ -x "${api_root}/venv/bin/python" ]] || python3 -m venv "${api_root}/venv"
 "${api_root}/venv/bin/pip" install --quiet --disable-pip-version-check --require-hashes --no-deps \
     -r "${here}/requirements.lock"

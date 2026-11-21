@@ -14,7 +14,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
-from .kit.limits import MAX_DOCS
+from .kit.limits import MAX_DOCS, MAX_FILE_BYTES, MAX_INLINE_FILE_BYTES
 
 PROTOCOL_VERSION = 1
 PROTOCOL_HEADER = "X-Protocol-Version"
@@ -24,10 +24,15 @@ TOOLS_PATH = "/v1/tools"
 RUNS_PATH = "/v1/agent/runs"
 TOOL_RESULTS_PATH = RUNS_PATH + "/{session_id}/tool-results"
 ATTACHMENTS_PATH = "/v1/sessions/{session_id}/attachments"
+# A file sent in chunks: started here, each chunk PUT at its offset to UPLOAD_PATH, then read at UPLOAD_PATH/complete.
+UPLOADS_PATH = "/v1/sessions/{session_id}/uploads"
+UPLOAD_PATH = UPLOADS_PATH + "/{upload_id}"
 SOURCE_PATH = "/v1/sessions/{session_id}/source"
 DOCUMENT_REVIEW_PATH = "/v1/documents/review"
 TOOL_RESULT_TIMEOUT_S = 900
 MAX_PROMPT_CHARS = 20_000
+# The base64 of the largest file sent whole: a longer one could only be refused, after decoding it.
+MAX_UPLOAD_CHARS = 4 * -(-MAX_INLINE_FILE_BYTES // 3)
 MAX_HISTORY_TURNS = 200
 MAX_SESSION_ID_CHARS = 128
 MAX_ATTACHMENT_BYTES = 140 * 1024 * 1024
@@ -42,7 +47,7 @@ class Turn(BaseModel):
 class Attachment(BaseModel):
     name: str = Field(max_length=256)
     mimeType: str = Field(max_length=128)
-    data: str = ""
+    data: str = Field(default="", max_length=MAX_UPLOAD_CHARS)
 
 
 class DocumentReviewRequest(BaseModel):
@@ -60,6 +65,9 @@ class RunRequest(BaseModel):
     attachments: list[Attachment] = Field(default_factory=list, max_length=MAX_DOCS)
     history: list[Turn] = Field(default_factory=list, max_length=MAX_HISTORY_TURNS)
     sourceLinksVersion: Literal[0, 1] = 0
+    # The export_file formats this app writes (rfc/051): none from an app before it, which writes PDF only. A name
+    # this server does not know is kept out of the run, never refused: a newer app still runs.
+    exportFormats: list[Annotated[str, Field(max_length=16)]] = Field(default_factory=list, max_length=32)
 
 
 class ToolResultRequest(BaseModel):
@@ -74,7 +82,15 @@ class UploadRequest(BaseModel):
 
     name: str = Field(min_length=1, max_length=256)
     mimeType: str = Field(default="", max_length=128)
-    data: str = Field(min_length=1)
+    data: str = Field(min_length=1, max_length=MAX_UPLOAD_CHARS)
+
+
+class UploadStart(BaseModel):
+    """POST /v1/sessions/{sessionId}/uploads: a file the app sends next, in chunks."""
+
+    name: str = Field(min_length=1, max_length=256)
+    mimeType: str = Field(default="", max_length=128)
+    size: int = Field(ge=1, le=MAX_FILE_BYTES)
 
 
 def decode_file(data: str) -> bytes:

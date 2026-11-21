@@ -23,7 +23,7 @@ from ..kit.config import Settings
 from ..kit.llm import STEP_MARGIN_TOKENS, TOOLS_TEMPLATE_FACTOR, LlmClient, LlmError, structured_tokens
 from ..legal import router, terms
 from ..legal.library import Library
-from ..tools import offered
+from ..tools import EXPORT_FORMATS, offered
 from . import critique
 from .anchors import opposed
 from .checks import text_of
@@ -306,6 +306,7 @@ class Admission:
             source_ids={c["name"]: c["sourceId"] for c in cards if "sourceId" in c},
             source_units={c["name"]: c.get("coverage", {}).get("unit", "page") for c in cards},
             source_links_version=request.get("sourceLinksVersion", 0),
+            export_formats=frozenset(request.get("exportFormats") or ()) & frozenset(EXPORT_FORMATS),
             anchors=opposed(prompt, draft.playbooks, [c for c in cards if c["index"] not in draft.cited]),
             internal=frozenset(c["index"] for c in cards if c["kind"] == INTERNAL),
             ocr_docs=ocr_documents(cards),
