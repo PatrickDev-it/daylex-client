@@ -37,7 +37,7 @@ UNITS: dict[str, Unit] = {
     "operations_contract": Unit(LEAF, frozenset({"access"})),
     "kit": Unit(LEAF, frozenset({"protocol"}), frozenset({"httpx"})),
     "legal": Unit(SLICE, frozenset({"kit"}), frozenset({"pydantic"})),
-    "casefile": Unit(SLICE, frozenset({"kit", "legal"}), frozenset({"httpx", "pypdfium2"})),
+    "casefile": Unit(SLICE, frozenset({"kit", "legal"}), frozenset({"httpx", "olefile", "pillow_heif", "pypdfium2"})),
     "agent": Unit(SLICE, frozenset({"casefile", "docsim", "kit", "legal", "protocol", "tools"}), frozenset({"httpx"})),
     "goals": Unit(SLICE, frozenset({"agent"})),
     "operations": Unit(SLICE, frozenset({"access", "goals", "operations_contract", "protocol", "watchdog"}),

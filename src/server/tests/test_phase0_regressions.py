@@ -136,7 +136,7 @@ def delete_inflight(tmp):
         entered.set()
         if not resume.wait(3): raise TimeoutError('probe synchronization')
         return Extracted(['Documento sintetico per audit.'])
-    with patch('paperagent_server.casefile.fascicolo.extract', slow), ThreadPoolExecutor(1) as pool:
+    with patch('paperagent_server.casefile.fascicolo.extract_file', slow), ThreadPoolExecutor(1) as pool:
         job = pool.submit(store.add, 'audit', 'audit.txt', 'text/plain', b'synthetic')
         if not entered.wait(3): raise TimeoutError('probe synchronization')
         deleted = store.delete('audit', 'audit.txt')
@@ -197,7 +197,7 @@ def test_dispatch_checks_the_page_before_rendering_productions(tmp_path, page, r
     store = Store(cfg.fascicoli_dir)
     source = ['Il credito della fattura ammonta a 1.000,00 euro.',
               'Un diverso credito ammonta a 7.543,00 euro.']
-    with patch('paperagent_server.casefile.fascicolo.extract', return_value=Extracted(source)):
+    with patch('paperagent_server.casefile.fascicolo.extract_file', return_value=Extracted(source)):
         store.add('audit', 'fattura.txt', 'text/plain', b'synthetic')
     p = dataclasses.replace(plan('Redigi una nota sul credito.'), doc_names={1: 'fattura.txt'},
                             evidence='\n'.join(source), case_evidence='\n'.join(source))
@@ -278,11 +278,11 @@ def test_deleted_generation_cannot_commit_after_identical_reupload(tmp_path):
         assert resume.wait(5)
         return Extracted(['Vecchio testo da non ripristinare.'])
     with ThreadPoolExecutor(1) as pool:
-        with patch('paperagent_server.casefile.fascicolo.extract', slow):
+        with patch('paperagent_server.casefile.fascicolo.extract_file', slow):
             job = pool.submit(store.add, 's', 'atto.txt', 'text/plain', b'identical')
             assert entered.wait(5)
             assert store.delete('s') == 1
-        with patch('paperagent_server.casefile.fascicolo.extract', return_value=Extracted(['Nuovo testo valido.'])):
+        with patch('paperagent_server.casefile.fascicolo.extract_file', return_value=Extracted(['Nuovo testo valido.'])):
             store.add('s', 'atto.txt', 'text/plain', b'identical')
         resume.set()
         with pytest.raises(AttachmentError, match='annullata'):

@@ -85,7 +85,8 @@ def _camel(name: str) -> str:
 
 
 def protocol() -> str:
-    from paperagent_server.kit.limits import MAX_DOCS, MAX_FILE_BYTES
+    from paperagent_server.casefile.formats import ATTACHABLE
+    from paperagent_server.kit.limits import MAX_DOCS, MAX_FILE_BYTES, MAX_INLINE_FILE_BYTES, UPLOAD_CHUNK_BYTES
     from paperagent_server.protocol import (
         ACTIVITY_BY_STEP,
         DOCUMENT_REVIEW_PATH,
@@ -114,8 +115,17 @@ def protocol() -> str:
         f"const maxHistoryTurns = {MAX_HISTORY_TURNS};", "",
         *_doc("The bytes of the files one request may carry, and the most the app reads into memory at once.", ""),
         f"const maxAttachmentBytes = {MAX_ATTACHMENT_BYTES};", "",
+        *_doc("One file of the case file, sent in chunks of [uploadChunkBytes] read from disk; a file sent whole, "
+              "base64 inside a request, is at most [maxInlineFileBytes].", ""),
         f"const maxFileBytes = {MAX_FILE_BYTES};",
+        f"const maxInlineFileBytes = {MAX_INLINE_FILE_BYTES};",
+        f"const uploadChunkBytes = {UPLOAD_CHUNK_BYTES};",
         f"const maxCaseDocuments = {MAX_DOCS};", "",
+        *_doc("The files a case file takes, by extension, with the media type sent for each: every one is read, or "
+              "kept and said unread (recordings, DICOM).", ""),
+        "const attachableMediaTypes = <String, String>{",
+        *(f"  '{extension}': '{mime}'," for extension, mime in ATTACHABLE.items()),
+        "};", "",
         *_doc("What one page of a document holds: the PDF lays each page on one A4 sheet, and the agent writes at "
               "most this many words per page.", ""),
         f"const maxPageWords = {MAX_PAGE_WORDS};", "",

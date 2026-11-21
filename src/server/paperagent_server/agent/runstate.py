@@ -94,6 +94,7 @@ class Plan:
     source_ids: dict[str, str] = field(default_factory=dict)
     source_units: dict[str, str] = field(default_factory=dict)
     source_links_version: int = 0
+    export_formats: frozenset[str] = frozenset()
     anchors: list[tuple[int, str, list[str]]] = field(default_factory=list)
     internal: frozenset[int] = frozenset()
     ocr_docs: frozenset[int] = frozenset()

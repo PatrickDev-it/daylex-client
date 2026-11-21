@@ -16,7 +16,9 @@ import pytest
 
 from paperagent_server import tools
 from paperagent_server.agent import critique
+from paperagent_server.agent.capability import only_missing_operation
 from paperagent_server.agent.checks import Call
+from paperagent_server.agent.context import READ_SYSTEM_PROMPT, SYSTEM_PROMPT
 from paperagent_server.agent.renumber import renumbered, shift_blocks
 from paperagent_server.docsim import DocSim
 
@@ -54,14 +56,24 @@ def test_docsim_does_what_the_app_does(case: dict[str, Any]) -> None:
 
 def test_every_document_tool_has_a_case() -> None:
     covered = {c["call"]["name"] for c in CONTRACT["cases"]}
-    missing = {t.name for t in tools.TOOLS if t.runs_on == "app"} - covered - set(tools.WHATSAPP_TOOLS) - {"export_pdf"}
+    missing = {t.name for t in tools.TOOLS if t.runs_on == "app"} - covered - tools.EXPORT_TOOLS
     assert not missing
 
 
-def test_whatsapp_tools_are_client_only_and_do_not_edit_documents() -> None:
-    assert tools.WHATSAPP_TOOLS == {"whatsapp_status", "whatsapp_find_contact", "whatsapp_send_message"}
-    assert all(tools.BY_NAME[name].runs_on == "app" and tools.BY_NAME[name].edits is None
-               for name in tools.WHATSAPP_TOOLS)
+def test_no_tool_and_no_prompt_line_reaches_whatsapp() -> None:
+    assert not [t.name for t in tools.TOOLS if "whatsapp" in t.name.lower() or "whatsapp" in t.description.lower()]
+    assert "whatsapp" not in (SYSTEM_PROMPT + READ_SYSTEM_PROMPT).lower()
+
+
+def test_a_message_on_a_channel_the_app_does_not_have_is_stopped_at_once() -> None:
+    for prompt in ("Manda un messaggio WhatsApp al cliente per confermare l'appuntamento",
+                   "Invia un SMS al cliente con l'orario dell'udienza"):
+        assert only_missing_operation({"prompt": prompt}, full_web=False), prompt
+
+
+def test_every_tool_is_declared_once() -> None:
+    names = [t.name for t in tools.TOOLS]
+    assert len(names) == len(set(names)) == len(tools.BY_NAME)
 
 
 def test_derived_sets_nest() -> None:

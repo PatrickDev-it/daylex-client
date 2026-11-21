@@ -153,7 +153,7 @@ def test_conceptual_quote_is_not_mistaken_for_a_literal_but_attribution_is_check
 def test_reading_lane_hides_actions_and_keeps_its_toolset_stable(tmp_path):
     from paperagent_server.tools import READ_TOOLS
     events, log, model = _run(tmp_path, 'Spiegami il contenuto, senza modificare nulla', [
-        ('tools', [('whatsapp_send_message', {'contactId': 'x', 'message': 'non richiesto'})]),
+        ('tools', [('export_pdf', {})]),
         ('text', 'Il documento contiene una richiesta di pagamento.')], DOC)
     assert model.tools[0] == READ_TOOLS == model.tools[1]
     assert not any(e['type'] == 'tool_call' for e in events)

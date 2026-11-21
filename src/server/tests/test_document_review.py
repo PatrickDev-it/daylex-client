@@ -87,6 +87,7 @@ def test_gate_reviews_only_the_export_and_preserves_old_draft_errors():
     assert result is None and not seen
     refused = run(document('Ho rilettuto il documento.'), {}, 'export_pdf')
     assert refused and 'rilettuto' in refused and 'riflettuto' not in refused
+    assert run(document('Ho rilettuto il documento.'), {'format': 'docx'}, 'export_file') == refused
     assert run(document('Ho rilettuto il documento.'), {'find': 'rilettuto', 'replace': 'riletto'}) is None
     assert run(document('Ho rilettuto il documento.'), {'find': 'Istanza', 'replace': 'Ricorso'}) is None
 
@@ -169,3 +170,21 @@ def test_legal_latin_is_kept_as_a_whole_expression_not_as_blanket_exemption():
     data['length'] = 5
     assert not _issue(Unit('/p', 1, 'fumus boni iuris'), data)['blocking']
     assert _issue(Unit('/p', 1, 'fumus scritto senza contesto'), data)['blocking']
+
+
+def spelled(text, token, start=0):
+    data = match(text.index(token, start))
+    data['length'] = len(token)
+    return _issue(Unit('/p', 1, text), data)
+
+
+def test_the_titles_and_latin_of_a_legal_letter_do_not_stop_its_export():
+    """The Italian speller flags «tempore», «sig» and «nunc»: a letter that writes them is still exported, and the
+    same word outside the expression is still a slip."""
+    letter = ("Spett.le Edilnord S.r.l., in persona del legale rappresentante pro tempore. Scrivo per conto del "
+              "sig. Mario Rossi e della sig.ra Anna Neri, con effetto ex nunc ai sensi dell'art. 2-quater.")
+    title = letter.index("sig.ra")
+    for token, start in (("tempore", 0), ("sig", 0), ("sig", title), ("ra", title), ("nunc", 0), ("quater", 0)):
+        assert not spelled(letter, token, start)['blocking'], token
+    assert spelled("il tempore è scaduto", "tempore")['blocking']
+    assert spelled("il sig Rossi", "sig")['blocking']

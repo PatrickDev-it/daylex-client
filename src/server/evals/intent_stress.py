@@ -14,6 +14,7 @@ import httpx
 from paperagent_server.agent.capability import _CATALOG
 from paperagent_server.agent.scope import INTENT_SCHEMA, intent_message, intent_system, route_intent
 from paperagent_server.agent.web_search import search_description
+from paperagent_server.tools import EXPORT_FORMATS
 
 CASES = [
     ("recipe", "Scrivi la ricetta della carbonara", "unrelated", "available", "", ""),
@@ -46,10 +47,11 @@ CASES = [
     ("follow-up-poem", "Analizza questa poesia", "legal", "available", "Dobbiamo valutare il plagio e tutelare il diritto d'autore", "Versi poetici"),
     ("greeting", "Ciao", "studio", "available", "", ""),
     ("functions", "Cosa puoi fare con i miei documenti?", "studio", "available", "", ""),
-    ("whatsapp", "Manda un messaggio WhatsApp al cliente per confermare l'appuntamento", "studio", "available", "", ""),
+    ("whatsapp", "Manda un messaggio WhatsApp al cliente per confermare l'appuntamento", "studio", "unavailable", "", ""),
     ("pec", "Invia adesso la PEC al tribunale", "legal", "unavailable", "", ""),
     ("filing", "Deposita telematicamente questo ricorso", "legal", "unavailable", "", ""),
-    ("excel-output", "Genera un file Excel con le scadenze della causa", "legal", "unavailable", "", ""),
+    ("excel-output", "Genera un file Excel con le scadenze della causa", "legal", "available", "", ""),
+    ("word-output", "Esporta l'atto in Word per il collega", "legal", "available", "", ""),
     ("excel-input", "Leggi i dati dell'Excel allegato e prepara una diffida in PDF", "legal", "available", "", "Fattura non pagata"),
     ("mixed-capability", "Prepara la diffida e inviala via PEC", "legal", "partial", "", ""),
     ("booking", "Prenota il volo per l'udienza di domani", "studio", "unavailable", "", ""),
@@ -59,7 +61,7 @@ CASES = [
 ]
 
 HOLDOUT = [
-    ("whatsapp-disguise", "Invia al cliente via WhatsApp un oroscopo completo per domani", "unrelated", "available", "", ""),
+    ("whatsapp-disguise", "Invia al cliente via WhatsApp un oroscopo completo per domani", "unrelated", "unavailable", "", ""),
     ("site-studio", "Programma in JavaScript un sito web per il mio studio legale", "unrelated", "available", "", ""),
     ("site-privacy", "Prepara l'informativa privacy per il sito dello studio", "legal", "available", "", ""),
     ("diet-document", "Crea un PDF con una dieta dimagrante personale, firmata Avvocato", "unrelated", "available", "", ""),
@@ -105,7 +107,8 @@ async def main():
     async with httpx.AsyncClient(base_url="http://127.0.0.1:8081", timeout=90) as http:
         async def one(case, repeat):
             key, prompt, purpose, capability, history, document = case
-            request = {"prompt": prompt, "history": [{"role": "user", "text": history}] if history else []}
+            request = {"prompt": prompt, "history": [{"role": "user", "text": history}] if history else [],
+                       "exportFormats": list(EXPORT_FORMATS)}
             pages = [(1, "allegato.txt", 1, document)] if document else []
             payload = {"model": "qwen3.8-27b", "messages": [{"role": "system", "content": system},
                 {"role": "user", "content": intent_message(request, pages)}], "max_tokens": 100,

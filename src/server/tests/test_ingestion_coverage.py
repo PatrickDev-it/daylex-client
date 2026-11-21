@@ -15,23 +15,26 @@ def test_original_variants_preserved_and_deleted(tmp_path):
     data = ("Contratto: consegna entro trenta giorni. " * 15).encode()
     store.add("s", "atto.txt", "text/plain", data)
     store.add("s", "copia.txt", "text/plain", data+b" ")
+    files = store._files("s")
     with store._case("s") as db:
         rows = db.execute("SELECT sha,data,doc_id FROM uploads").fetchall()
-        assert len(rows) == 2
-        assert all(hashlib.sha256(r[1]).hexdigest() == r[0] and r[2] for r in rows)
+        assert len(rows) == 2 and all(r[1] is None and r[2] for r in rows)
+    assert all(hashlib.sha256((files / r[0]).read_bytes()).hexdigest() == r[0] for r in rows)
     store.delete("s", "atto.txt")
     with store._case("s") as db:
         assert db.execute("SELECT count(*) FROM uploads").fetchone()[0] == 1
+    assert len(list(files.iterdir())) == 1
     store.delete("s", "copia.txt")
     with store._case("s") as db:
         assert db.execute("SELECT count(*) FROM uploads").fetchone()[0] == 0
+    assert not list(files.iterdir()) and not list(store._spool("s").iterdir())
 
 
 def test_unread_and_omitted_are_not_complete(tmp_path, monkeypatch):
     extracted = fascicolo.Extracted(["Testo leggibile.", ""], total_pages=3, quality=[
         {"page": 1, "method": "native", "status": "read", "confidence": None},
         {"page": 2, "method": "ocr", "status": "failed", "confidence": None}])
-    monkeypatch.setattr(fascicolo, "extract", lambda *args: extracted)
+    monkeypatch.setattr(fascicolo, "extract_file", lambda *args: extracted)
     store = fascicolo.Store(str(tmp_path))
     card = store.add("s", "atto.pdf", "application/pdf", b"test")
     assert card["coverage"]["omitted"] == 1 and not card["coverage"]["complete"]
@@ -44,7 +47,7 @@ def test_unread_and_omitted_are_not_complete(tmp_path, monkeypatch):
 
 def test_long_page_continuation_does_not_lose_text(tmp_path, monkeypatch):
     text = "a" * 9000 + " FINE DOCUMENTO"
-    monkeypatch.setattr(fascicolo, "extract", lambda *args: fascicolo.Extracted([text]))
+    monkeypatch.setattr(fascicolo, "extract_file", lambda *args: fascicolo.Extracted([text]))
     store = fascicolo.Store(str(tmp_path))
     store.add("s", "atto.txt", "text/plain", b"test")
     result = store.read_tool("s", "atto.txt", "1")["summary"]
@@ -60,7 +63,7 @@ def test_reupload_retries_failed_ocr_without_changing_source_or_number(tmp_path,
     outcomes = iter([fascicolo.Extracted([""], quality=[{"page": 1, "method": "ocr", "status": "failed"}]),
                      fascicolo.Extracted(["Istanza di fissazione udienza."], quality=[
                          {"page": 1, "method": "ocr", "status": "read"}])])
-    monkeypatch.setattr(fascicolo, "extract", lambda *args: next(outcomes))
+    monkeypatch.setattr(fascicolo, "extract_file", lambda *args: next(outcomes))
     store = fascicolo.Store(str(tmp_path))
     first = store.add("s", "atto.png", "image/png", b"image")
     second = store.add("s", "atto.png", "image/png", b"image")
@@ -93,7 +96,7 @@ def test_worker_serves_scores_and_rejects_saturation():
 def test_cancelled_upload_keeps_capacity_until_thread_finishes():
     async def scenario():
         started, finish = threading.Event(), threading.Event()
-        queue = IngestionQueue(1, 1)
+        queue = IngestionQueue(1, 1, waiting=0)
         def slow():
             started.set()
             finish.wait(3)

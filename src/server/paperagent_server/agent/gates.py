@@ -28,7 +28,17 @@ from ..kit.moneywords import inconsistent_money_words
 from ..kit.rules import refusal
 from ..legal import router
 from ..legal.library import Library
-from ..tools import ATTACHMENT_TOOLS, BY_NAME, EDITS_OPEN, READ_TOOLS, SERVER_TOOLS, TOOL_NAMES, WRITES_TEXT
+from ..tools import (
+    ATTACHMENT_TOOLS,
+    BY_NAME,
+    EDITS_OPEN,
+    EXPORT_TOOLS,
+    MUTATING,
+    READ_TOOLS,
+    SERVER_TOOLS,
+    TOOL_NAMES,
+    WRITES_TEXT,
+)
 from . import critique
 from .anchors import unanchored
 from .checks import Call, original_block, private_leak, review_call, text_of, unchanged_block
@@ -51,6 +61,7 @@ REDO = (" Non è stato creato nulla: chiama di nuovo create_document con il docu
 
 class Kind(StrEnum):
     READ_ONLY = "read_only"
+    FORMAT = "format"
     UNKNOWN_TOOL = "unknown_tool"
     ARGUMENTS = "arguments"
     SEARCH_LIMIT = "search_limit"
@@ -58,6 +69,7 @@ class Kind(StrEnum):
     TOO_MANY = "too_many"
     REPEAT = "repeat"
     UNCHANGED = "unchanged"
+    EXPORTED = "exported"
     REPLACES_DOCUMENT = "replaces_document"
     NO_DOCUMENT = "no_document"
     PRIVATE = "private"
@@ -76,7 +88,7 @@ class Kind(StrEnum):
     BEYOND_REQUEST = "beyond_request"
 
 
-IDLE = frozenset({Kind.UNCHANGED, Kind.DUPLICATE})
+IDLE = frozenset({Kind.UNCHANGED, Kind.DUPLICATE, Kind.EXPORTED})
 
 
 @dataclass(frozen=True)
@@ -194,6 +206,18 @@ async def _read_only(c: GateCall) -> str | None:
     return None
 
 
+async def _format(c: GateCall) -> str | None:
+    """export_file only in a format the app of this run said it writes: an app before rfc/051 writes the PDF alone."""
+    asked = c.args.get("format")
+    if c.name != "export_file" or asked in c.plan.export_formats:
+        return None
+    if not c.plan.export_formats:
+        return refusal(f"questa versione dell'app esporta soltanto in PDF (export_pdf). Di' all'avvocato, in una "
+                       f"frase, che per un file {asked} deve aggiornare l'app; non esportare in un altro formato.")
+    return refusal(f"l'app non scrive file {asked}: scrive {', '.join(sorted(c.plan.export_formats))} e, con "
+                   "export_pdf, il PDF. Dillo all'avvocato in una frase; non esportare in un altro formato.")
+
+
 async def _consulted(c: GateCall) -> str | None:
     """The library and the case file have their own allowance: reading a long attachment page by page must not use
     up the searches for the law. A consultation let through is counted here, whatever a later gate says."""
@@ -239,6 +263,20 @@ async def _failed_before(c: GateCall) -> str | None:
 
 async def _unchanged(c: GateCall) -> str | None:
     return unchanged_block(c.plan.document, c.state.calls, c.args) if c.name == "update_block" else None
+
+
+async def _exported_unchanged(c: GateCall) -> str | None:
+    """The document already went out as this export and nothing changed since: the app would ask the lawyer again
+    where to save the same file."""
+    if c.name not in EXPORT_TOOLS:
+        return None
+    for done in reversed(c.state.calls):
+        if done.ok and done.name in MUTATING:
+            return None
+        if done.ok and done.name == c.name and done.args == c.args:
+            return refusal(f"il documento è già stato esportato così e da allora non è cambiato "
+                           f"({done.result.get('summary')}): non ripetere l'esportazione, rispondi all'utente.")
+    return None
 
 
 async def _replaces_document(c: GateCall) -> str | None:
@@ -392,7 +430,7 @@ def _reviews(plan: Plan) -> int:
 
 
 async def _grammar(c: GateCall) -> str | None:
-    if c.name != "export_pdf" or c.document_review is None or not c.document_review.url:
+    if c.name not in EXPORT_TOOLS or c.document_review is None or not c.document_review.url:
         return None
     candidate = critique.apply(c.plan.document, _applied(c) + [Call(c.name, c.args, {"ok": True})])
     if candidate is None:
@@ -412,11 +450,13 @@ async def _grammar(c: GateCall) -> str | None:
 
 CALL_GATES: list[Gate] = [
     Gate(Kind.READ_ONLY, _read_only),
+    Gate(Kind.FORMAT, _format),
     Gate(Kind.SEARCH_LIMIT, _consulted),
     Gate(Kind.DUPLICATE, _twice),
     Gate(Kind.TOO_MANY, _too_many),
     Gate(Kind.REPEAT, _failed_before),
     Gate(Kind.UNCHANGED, _unchanged),
+    Gate(Kind.EXPORTED, _exported_unchanged),
     Gate(Kind.REPLACES_DOCUMENT, _replaces_document),
     Gate(Kind.NO_DOCUMENT, _no_document),
     Gate(Kind.BEYOND_REQUEST, _beyond_request, BEYOND_REQUEST, lambda plan: 1),

@@ -67,6 +67,22 @@ def test_a_chunked_body_over_the_limit_is_refused(monkeypatch: pytest.MonkeyPatc
     assert declared.status_code == 413 and declared.json() == {"detail": "Richiesta troppo grande."}
 
 
+def test_one_file_upload_is_refused_at_its_declared_length_past_the_largest_file(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    from paperagent_server import protocol
+    from paperagent_server.kit.limits import MAX_INLINE_FILE_BYTES
+    assert protocol.MAX_UPLOAD_CHARS == len(base64.b64encode(bytes(MAX_INLINE_FILE_BYTES)))
+    monkeypatch.setattr(api.app.state, "settings", Settings.from_env(deploy_env(MAX_BODY_BYTES=str(10**8))),
+                        raising=False)
+    monkeypatch.setattr(api.app.state, "keys", AccessKeys("none"), raising=False)
+    monkeypatch.setattr(api, "UPLOAD_BODY_BYTES", 2000)
+    http = TestClient(api.app)
+    headers = {"Authorization": f"Bearer {TOKEN}", "Content-Type": "application/json"}
+    refused = http.post("/v1/sessions/s1/attachments", content=b" " * 3000, headers=headers)
+    assert refused.status_code == 413 and refused.json() == {"detail": "Richiesta troppo grande."}
+    assert http.post("/v1/agent/runs", content=b" " * 3000, headers=headers).status_code != 413
+
+
 def _manager(tmp_path: Path) -> RunManager:
     settings = _settings(tmp_path)
     return RunManager(settings, ScriptedModel([]), Library(settings.legal_db),  # type: ignore[arg-type]

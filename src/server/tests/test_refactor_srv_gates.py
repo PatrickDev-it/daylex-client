@@ -31,7 +31,7 @@ def test_unused_page_label_stays_removed():
 def test_every_app_tool_has_a_docsim_handler():
     from paperagent_server import docsim, tools
 
-    app_tools = {t.name for t in tools.TOOLS if t.runs_on == "app"} - set(tools.WHATSAPP_TOOLS) - {"create_document"}
+    app_tools = {t.name for t in tools.TOOLS if t.runs_on == "app"} - {"create_document"}
     assert set(docsim.TOOL_HANDLERS) == app_tools
     assert docsim.DocSim().execute("nope", {})["summary"] == "Nessun documento aperto."
     assert docsim.DocSim({"pages": []}).execute("nope", {})["summary"] == 'Strumento sconosciuto "nope".'

@@ -23,9 +23,39 @@ _ADVISORY_RULES = frozenset({"UPPERCASE_SENTENCE_START", "GR_09_004", "DATE_WEEK
                            "ST_03_001", "WHITESPACE_PUNCTUATION", "COMMA_PARENTHESIS_WHITESPACE"})
 MAX_UNIT = 19000
 _QUOTES = re.compile(r'«[^»]*»|“[^”]*”|"[^"\n]*"')
-_LATIN = re.compile(r"\b(?:fumus boni iuris|periculum in mora|legitimatio ad causam|"
-                    r"ne bis in idem|reformatio in peius|iura novit curia|onus probandi|"
-                    r"pacta sunt servanda|in dubio pro reo|mutatio libelli|emendatio libelli)\b", re.IGNORECASE)
+# What a legal letter writes and the Italian dictionary does not know: a word in one of these is protected only
+# inside the whole expression, never on its own.
+_LEGAL_LATIN = (
+    "fumus boni iuris", "periculum in mora", "legitimatio ad causam", "legitimatio ad processum", "ne bis in idem",
+    "reformatio in peius", "iura novit curia", "onus probandi", "mutatio libelli", "emendatio libelli", "causa petendi",
+    "petitum", "in limine litis", "inaudita altera parte", "ius superveniens", "sub iudice", "res iudicata",
+    "ultra petita", "extra petita", "ultra vires", "ope legis", "ope iudicis", "ex officio", "de plano", "in executivis",
+    "ad litem", "ad lites", "ad negotia", "a quo", "ad quem", "dies a quo", "dies ad quem", "ratio decidendi",
+    "obiter dictum", "obiter dicta", "an debeatur", "quantum debeatur", "prima facie", "erga omnes", "inter partes",
+    "pacta sunt servanda", "rebus sic stantibus", "inadimplenti non est adimplendum", "exceptio inadimpleti contractus",
+    "culpa in contrahendo", "culpa in vigilando", "culpa in eligendo", "damnum emergens", "lucrum cessans",
+    "restitutio in integrum", "condicio sine qua non", "conditio sine qua non", "ius variandi", "ius poenitendi",
+    "in solido", "pro quota", "pro rata", "una tantum", "ad nutum", "in re ipsa", "mortis causa", "inter vivos",
+    "de cuius", "iure proprio", "iure hereditatis", "in itinere", "in dubio pro reo", "favor rei",
+    "nullum crimen sine lege", "nulla poena sine lege", "nemo tenetur se detegere", "in bonam partem", "in malam partem",
+    "pro tempore", "ex lege", "ex nunc", "ex tunc", "ex ante", "ex post", "de iure", "de facto", "de iure condito",
+    "de iure condendo", "contra legem", "praeter legem", "secundum legem", "lex specialis", "a fortiori", "a contrario",
+    "ad abundantiam", "ad colorandum", "ad hoc", "ad personam", "a latere", "inter alia", "mutatis mutandis",
+    "per relationem", "status quo", "brevi manu", "ab origine", "ab initio", "in claris non fit interpretatio",
+    "quater", "quinquies", "sexies", "septies", "octies", "novies", "decies",
+)
+_ABBREVIATIONS = (
+    "sig.", "sigg.", "sig.ra", "sig.re", "sig.na", "avv.", "avv.ti", "dott.", "dott.ri", "dott.ssa", "prof.",
+    "prof.ssa", "ing.", "arch.", "geom.", "rag.", "on.", "ill.mo", "ill.ma", "ill.mi", "ecc.mo", "ecc.ma", "ecc.mi",
+    "gent.mo", "gent.ma", "gent.mi", "egr.", "preg.mo", "preg.ma", "chiar.mo", "spett.le", "cfr.", "ss.", "segg.",
+    "cit.", "op. cit.", "pag.", "pagg.", "par.", "cap.", "lett.", "cpv.", "co.", "nn.", "c.a.", "p.c.", "all.", "doc.",
+    "docc.", "trib.", "cass.", "sez.", "sent.", "ord.", "decr.", "ric.", "r.g.", "r.g.n.r.", "c.t.u.", "c.t.p.",
+    "proc.", "cod.", "disp. att.", "d.lgs.", "d.l.", "d.p.r.", "d.m.", "r.d.", "g.u.", "c.c.", "c.p.", "c.p.c.",
+    "c.p.p.", "cost.", "s.m.i.", "ecc.",
+)
+_LATIN = re.compile(r"\b(?:" + "|".join(sorted((r"\s+".join(map(re.escape, term.split()))
+                                                for term in _LEGAL_LATIN + _ABBREVIATIONS), key=len, reverse=True))
+                    + r")(?!\w)", re.IGNORECASE)
 _FIELDS = frozenset({"text", "title", "subtitle", "caption", "author", "client", "label", "value", "delta"})
 
 

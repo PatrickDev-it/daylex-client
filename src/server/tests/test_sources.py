@@ -2,6 +2,7 @@
 import sqlite3
 from types import SimpleNamespace
 
+import pypdfium2 as pdfium
 from fastapi.testclient import TestClient
 from test_config import deploy_env
 
@@ -30,6 +31,15 @@ def sample_pdf():
     return pdf + f"trailer << /Size {len(offsets)} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF".encode()
 
 
+def one_page_text(pdf: bytes) -> str:
+    document = pdfium.PdfDocument(pdf)
+    try:
+        assert len(document) == 1
+        return document[0].get_textpage().get_text_range()
+    finally:
+        document.close()
+
+
 def test_original_and_page_are_the_same_document_and_removed_together(tmp_path):
     store = Store(str(tmp_path))
     data = sample_pdf()
@@ -41,7 +51,9 @@ def test_original_and_page_are_the_same_document_and_removed_together(tmp_path):
     assert store.source("s", identity, 2) == source
     assert store.source("other-session", identity, 2) is None
     assert "Pagina 2" in source["text"] and source["hasOriginal"]
-    assert store.source("s", "quietanza.pdf", original=True) == data
+    assert store.original_pdf("s", "quietanza.pdf").read_bytes() == data
+    assert "Pagina 2" in one_page_text(store.original_pdf("s", "copia.pdf", 2))
+    assert store.original_pdf("s", "quietanza.pdf", 3) is None
     assert store.source("s", "quietanza", 1) is None
     assert store.source("s", "quietanza.pdf", 3) is None
     assert store.source("s", "../quietanza.pdf", 1) is None
@@ -50,19 +62,37 @@ def test_original_and_page_are_the_same_document_and_removed_together(tmp_path):
     assert store.source("s", identity) is None
     with sqlite3.connect(store._dir("s") / "fascicolo.sqlite") as db:
         assert db.execute("SELECT count(*) FROM originals").fetchone()[0] == 0
+    assert not list(store._files("s").iterdir())
+
+
+def test_a_case_file_kept_before_the_files_still_opens_its_originals(tmp_path):
+    # rfc/051: the originals moved from the database to files; a case file written before keeps them in its rows.
+    store = Store(str(tmp_path))
+    data = sample_pdf()
+    doc = store.add("s", "quietanza.pdf", "application/pdf", data)
+    (store._files("s") / doc["sourceId"]).unlink()
+    for legacy in ("UPDATE uploads SET data = ?", "INSERT INTO originals SELECT id, ? FROM docs"):
+        with sqlite3.connect(store._dir("s") / "fascicolo.sqlite") as db:
+            db.execute("UPDATE uploads SET data = NULL")
+            db.execute("DELETE FROM originals")
+            db.execute(legacy, (data,))
+        assert store.source("s", "quietanza.pdf", 2)["hasOriginal"]
+        assert store.original_pdf("s", "quietanza.pdf") == data
+        assert "Pagina 2" in one_page_text(store.original_pdf("s", "quietanza.pdf", 2))
 
 
 def test_old_storage_migrates_without_inventing_an_original_and_can_backfill_identical_bytes(tmp_path):
     store = Store(str(tmp_path))
     data = sample_pdf()
-    store.add("s", "quietanza.pdf", "application/pdf", data)
+    doc = store.add("s", "quietanza.pdf", "application/pdf", data)
+    (store._files("s") / doc["sourceId"]).unlink()
     with sqlite3.connect(store._dir("s") / "fascicolo.sqlite") as db:
         db.execute("DROP TABLE originals")
     page = store.source("s", "quietanza.pdf", 2)
     assert "Pagina 2" in page["text"] and not page["hasOriginal"]
-    assert store.source("s", "quietanza.pdf", original=True) is None
+    assert store.original_pdf("s", "quietanza.pdf") is None
     store.add("s", "quietanza.pdf", "application/pdf", data)
-    assert store.source("s", "quietanza.pdf", original=True) == data
+    assert store.original_pdf("s", "quietanza.pdf").read_bytes() == data
 
 
 def test_aliases_cannot_be_silently_reassigned_to_different_documents(tmp_path):
@@ -104,6 +134,11 @@ def test_source_http_auth_scope_original_bytes_and_private_cache(tmp_path, monke
     assert response.headers["x-content-type-options"] == "nosniff"
     original = get("rossi", "/file")
     assert original.content == pdf and original.headers["content-type"] == "application/pdf"
+    assert original.headers["cache-control"] == "private, no-store"
+    page = get("rossi", "/file", page=2)
+    assert page.headers["content-type"] == "application/pdf" and "Pagina 2" in one_page_text(page.content)
+    assert get("rossi", "/file", page=3).status_code == 404
+    assert get("rossi", "/file", page=0).status_code == 422
     assert get("bianchi", "/file").status_code == 404
     assert get("rossi", page=0).status_code == 422
     assert get("rossi", page=3).status_code == 404

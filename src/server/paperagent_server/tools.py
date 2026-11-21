@@ -54,6 +54,12 @@ def _object(properties: dict[str, Any], required: list[str] | None = None) -> di
     return {"type": "object", "properties": properties, "required": required or []}
 
 
+# The files the app writes besides its PDF (rfc/051), as export_file names them. A run declares those its app writes
+# (RunRequest.exportFormats): an app before rfc/051 declares none. The app's own list is held equal to this by its
+# tests, against the tool's enum it receives.
+EXPORT_FORMATS = ("docx", "odt", "rtf", "txt", "md", "html", "xlsx", "ods", "csv")
+
+
 @dataclass(frozen=True)
 class Tool:
     name: str
@@ -199,6 +205,13 @@ TOOLS: tuple[Tool, ...] = (
     ),
     Tool("export_pdf", "Esporta il documento in PDF.", _object({})),
     Tool(
+        "export_file",
+        "Esporta il documento in un file Word (docx), Excel (xlsx), LibreOffice (odt, ods), rtf, csv, testo (txt), "
+        "Markdown (md) o pagina web (html). Per il PDF usa export_pdf. "
+        "xlsx, ods e csv contengono le tabelle del documento; un documento senza tabelle vi va come testo.",
+        _object({"format": {"type": "string", "enum": list(EXPORT_FORMATS)}}, ["format"]),
+    ),
+    Tool(
         "cerca_web",
         "Consulta un'API ufficiale esterna per una ricerca pertinente alla pratica. "
         "Lo stato nel messaggio distingue Brave (ricerca web) da DuckDuckGo (sole risposte sintetiche). "
@@ -251,22 +264,6 @@ TOOLS: tuple[Tool, ...] = (
          _object({"allegato": {"type": "string"}, "pagine": {"type": "string"}}, ["allegato", "pagine"]),
          runs_on="server", reads_attachments=True),
     Tool(
-        "whatsapp_status",
-        "Verifica se WhatsApp è collegato sul computer dell'utente. Se manca il login, l'app mostra un QR.",
-        _object({}),
-    ),
-    Tool(
-        "whatsapp_find_contact",
-        "Cerca un contatto WhatsApp per nome o numero. Prima di inviare, usa l'ID restituito; se ci sono più persone, chiedi quale scegliere.",
-        _object({"query": {"type": "string", "description": "almeno due caratteri del nome o numero"}}, ["query"]),
-    ),
-    Tool(
-        "whatsapp_send_message",
-        "Invia solo testo a un contatto trovato con whatsapp_find_contact in questa sessione dell'app. Usa l'ID esatto, mai un numero inventato. Comunica l'invio solo se il risultato conferma il successo.",
-        _object({"contactId": {"type": "string"}, "message": {"type": "string"}},
-                ["contactId", "message"]),
-    ),
-    Tool(
         "compila_da_tabella",
         "Ripete una pagina modello del documento aperto per ogni riga di una tabella di un allegato .docx: il server "
         "copia le celle esatte, tu non riscrivi i dati. pagina: la pagina modello; campi: per ogni dato, il testo "
@@ -316,7 +313,6 @@ EXPORT_TOOLS = _names(lambda t: t.name.startswith("export_"))
 SERVER_TOOLS = _names(lambda t: t.runs_on == "server" and not t.series)
 SERIES_TOOLS = _names(lambda t: t.series)
 ATTACHMENT_TOOLS = _names(lambda t: t.reads_attachments)
-WHATSAPP_TOOLS = _names(lambda t: t.name.startswith("whatsapp_"))
 MUTATING = _names(lambda t: t.edits is not None)
 EDITS_OPEN = _names(lambda t: t.edits is not None and t.edits != "new")
 WRITES_CONTENT = _names(lambda t: t.writes == "content")

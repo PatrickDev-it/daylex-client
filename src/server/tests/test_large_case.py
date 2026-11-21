@@ -1,7 +1,21 @@
 import io
+import time
 import zipfile
 
-from paperagent_server.casefile.fascicolo import Store, _docx
+import pytest
+
+from paperagent_server.casefile import formats, ooxml
+from paperagent_server.casefile.fascicolo import MAX_DOCX_XML_BYTES, Store, _docx, extract
+
+W_NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
+
+
+def _word(body: str, prolog: str = "", encoding: str = "utf-8") -> bytes:
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("word/document.xml", (prolog + f"<w:document {W_NS}><w:body>{body}</w:body></w:document>")
+                   .encode(encoding))
+    return out.getvalue()
 
 
 def test_equal_text_different_bytes_are_distinct_evidence(tmp_path):
@@ -117,3 +131,38 @@ def test_low_confidence_ocr_retries_once_with_shared_budget(monkeypatch):
     assert calls[0][0][-2] == '1' and calls[1][0][-2] == '6'
     assert calls[1][1] <= calls[0][1] <= ocr.PAGE_TIMEOUT_S
     assert ocr.OcrResult('Atto', 'read', 30, 1).quality(1)['status'] == 'uncertain'
+
+
+def test_paragraphs_nested_in_a_cell_are_read_once_in_linear_time():
+    # Audit 20-11: each nested paragraph was read again with all the ones inside it, 9 s for 8000 levels in 402 bytes.
+    n = 20_000
+    data = _word("<w:tbl><w:tr><w:tc>" + "<w:p>" * n + "<w:r><w:t>Importo</w:t></w:r>" + "</w:p>" * n
+                 + "</w:tc></w:tr></w:tbl>")
+    started = time.perf_counter()
+    result = _docx(data)
+    assert time.perf_counter() - started < 2
+    assert " ".join(result.pages).count("Importo") == 1
+
+
+def test_a_body_nested_deeper_than_python_recursion_is_read():
+    data = _word("<w:sdt><w:sdtContent>" * 5000 + "<w:p><w:r><w:t>Atto</w:t></w:r></w:p>"
+                 + "</w:sdtContent></w:sdt>" * 5000)
+    assert "Atto" in " ".join(_docx(data).pages)
+    assert ooxml.tables(data, MAX_DOCX_XML_BYTES) == []
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-16"])
+def test_a_word_part_with_a_dtd_is_refused_before_parsing(encoding):
+    prolog = f'<?xml version="1.0" encoding="{encoding.upper()}"?><!DOCTYPE w:document [<!ENTITY a "Espanso">]>'
+    result = _docx(_word("<w:p><w:r><w:t>&a;</w:t></w:r></w:p>", prolog, encoding))
+    assert result.pages == [] and result.notes == ["DOCX danneggiato o troppo grande"]
+
+
+def test_a_zip_without_a_word_body_is_not_called_a_damaged_docx(monkeypatch):
+    """A spreadsheet goes to the spreadsheet reader (rfc/051): one it cannot parse is said to be a damaged XLSX."""
+    monkeypatch.setattr(formats, "soffice_path", lambda: None)
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as z:
+        z.writestr("[Content_Types].xml", "<Types/>")
+        z.writestr("xl/workbook.xml", "<workbook/>")
+    assert extract("conti.xlsx", "", out.getvalue()).notes == ["XLSX: convertitore non installato (LibreOffice)"]

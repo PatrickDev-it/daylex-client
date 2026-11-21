@@ -61,11 +61,13 @@ async def provenance(http: httpx.AsyncClient) -> dict[str, Any]:
 
 
 def body(session: str, prompt: str, document: dict[str, Any] | None = None, *, on_page: bool = True,
-         attachments: Iterable[dict[str, str]] = (), history: Iterable[dict[str, str]] = ()) -> dict[str, Any]:
-    """A run request; with a document the lawyer is on its first page unless on_page is False."""
+         attachments: Iterable[dict[str, str]] = (), history: Iterable[dict[str, str]] = (),
+         export_formats: Iterable[str] = ()) -> dict[str, Any]:
+    """A run request; with a document the lawyer is on its first page unless on_page is False. `export_formats`
+    are those the app writes besides the PDF: none, as an app before rfc/051."""
     return {"sessionId": session, "prompt": prompt, "document": document,
             "currentPage": 1 if document and on_page else None, "attachments": list(attachments),
-            "history": list(history)}
+            "history": list(history), "exportFormats": list(export_formats)}
 
 
 @dataclass

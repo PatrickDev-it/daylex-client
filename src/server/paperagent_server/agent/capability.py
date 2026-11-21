@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from ..tools import capability_catalog
+from ..tools import EXPORT_FORMATS, capability_catalog
 from .runstate import Phase, RunMetrics
 from .scheduler import Scheduler, first_structured
 
@@ -31,15 +31,19 @@ _SYSTEM = (
 )
 
 _MISSING_OPERATIONS = (
-    r"\b(?:invia|manda|spedisci)\b.{0,100}\b(?:pec|email|e-mail|posta elettronica)\b",
+    r"\b(?:invia|manda|spedisci)\b.{0,100}\b(?:pec|email|e-mail|posta elettronica|whatsapp|sms|telegram)\b",
     r"\bdeposita\b.{0,100}\b(?:telematic\w*|ricorso|atto)\b",
     r"\b(?:apponi|applica|firma)\b.{0,80}\b(?:firma digitale|firma qualificata|digitalmente)\b",
-    r"\b(?:crea|genera|prepara|esporta)\b.{0,60}\b(?:file|foglio|cartella)\s+(?:excel|xlsx|csv)\b",
     r"\bprenota\b",
     r"\b(?:inserisci|aggiungi|sincronizza)\b.{0,100}\b(?:calendario google|google calendar|outlook)\b",
     r"\b(?:apri|recupera|leggi)\b.{0,130}\b(?:altra chat|altre chat|chat precedente|altra conversazione)\b",
 )
 _MISSING = re.compile("|".join(_MISSING_OPERATIONS), re.IGNORECASE | re.DOTALL)
+# A spreadsheet asked for by name: missing only from an app that does not write that format (rfc/051).
+_SHEET = re.compile(r"\b(?:crea|genera|prepara|esporta)\b.{0,60}\b(?:file|foglio|cartella)\s+(excel|xlsx|csv)\b",
+                    re.IGNORECASE | re.DOTALL)
+_SHEET_FORMAT = {"excel": "xlsx", "xlsx": "xlsx", "csv": "csv"}
+assert set(_SHEET_FORMAT.values()) <= set(EXPORT_FORMATS)
 _FULL_WEB = re.compile(r"\b(?:cerca|trova|ricerca)\b.{0,120}\b(?:web|online|internet|ultim\w*|recent\w*|oggi|stamattina)\b",
                        re.IGNORECASE | re.DOTALL)
 
@@ -53,10 +57,18 @@ def _operation_prompt(request: dict[str, Any]) -> str:
     return prompt.strip()
 
 
+def _missing(request: dict[str, Any], prompt: str, full_web: bool) -> re.Match[str] | None:
+    """Where the prompt asks for an operation no tool performs for this request's app, if it does."""
+    sheet = _SHEET.search(prompt)
+    if sheet is not None and _SHEET_FORMAT[sheet[1].lower()] in (request.get("exportFormats") or ()):
+        sheet = None
+    found = [m for m in (_MISSING.search(prompt), sheet, None if full_web else _FULL_WEB.search(prompt)) if m]
+    return min(found, key=lambda m: m.start()) if found else None
+
+
 def explicit_missing_operation(request: dict[str, Any], *, full_web: bool) -> bool:
     """A concrete unavailable operation, possibly one part of a mixed task."""
-    prompt = _operation_prompt(request)
-    return bool(_MISSING.search(prompt) or not full_web and _FULL_WEB.search(prompt))
+    return _missing(request, _operation_prompt(request), full_web) is not None
 
 
 _USEFUL_TASK = re.compile(r"(?i)\b(?:prepara|redigi|analizza|riassumi|spiega\w*|scrivi|esamina|valuta|"
@@ -66,7 +78,7 @@ _USEFUL_TASK = re.compile(r"(?i)\b(?:prepara|redigi|analizza|riassumi|spiega\w*|
 def only_missing_operation(request: dict[str, Any], *, full_web: bool) -> bool:
     """A direct unavailable command with no separate useful task; a model label cannot enable its executor."""
     prompt = _operation_prompt(request)
-    match = _MISSING.search(prompt) or (None if full_web else _FULL_WEB.search(prompt))
+    match = _missing(request, prompt, full_web)
     return bool(match and match.start() == 0 and not _USEFUL_TASK.search(prompt))
 
 
