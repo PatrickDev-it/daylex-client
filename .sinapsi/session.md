@@ -100,3 +100,18 @@ installed 6133b67ddb8e at 23:23:12 UTC (preflight: live == f184cf9, 3 files diff
 maintenance true, same message, no exempt list; `?holder=u_b885…` probe still true. LLM answered. Root: merge
 a478a8f, src/server == ab39302, `python check.py` exit 0. Host and scratchpad temp files removed.
 Open: the user has not yet confirmed a run from an allowlisted app session; Monday's timer turns maintenance off and clears the list.
+
+<!-- sinapsi:entry 2026-11-22T12:57 -->
+## 2026-11-22T12:57 — Maintenance ended early at the user's request (22-11 ~12:57 UTC): Daylex open to every user, Monday's maintenance-end timer retired
+
+Goal (user, 22-11): «rimetti tutto online disponibile, senza distinzione di utenti» — end the maintenance for everyone.
+Done on the host (production 6133b67ddb8e, no code change):
+- `sudo /usr/local/sbin/daylex-maintenance off`: the PUT reply was maintenance false, exempt [] (off clears the list).
+- daylex-maintenance-end.timer and .service (Mon 08:30 UTC one-shot PUT enabled:false) disabled with --now, unit
+  files removed, daemon-reload. Its job was done, and left armed it would have silently ended any maintenance
+  someone turns on before Monday.
+- daylex-vm-stop.timer left as is: it still stops the test VMs Mon 23-11 08:25 UTC.
+Verified: public https://api.daylex.it/v1/client/status from outside → maintenance false, empty message; local
+/health source 6133b67ddb8e, activeRuns 0; llama /health ok; admin_audit's last row is `maintenance:False`;
+list-timers shows only daylex-vm-stop.
+Open: nothing for this; apps drop the banner at their next status check (or restart).

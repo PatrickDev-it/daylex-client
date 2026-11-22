@@ -31,14 +31,14 @@ src/
   server/
     daylex_server/
       operations/
-        operations.py                         2026-11-21  edited this session
-        operations_api.py                     2026-11-21  edited this session
-      app.py                                  2026-11-21  edited this session
+        operations.py                         2026-11-21
+        operations_api.py                     2026-11-21
+      app.py                                  2026-11-21
     deploy/
-      maintenance.sh                          2026-11-21  edited this session
+      maintenance.sh                          2026-11-21
     tests/
       test_document_style.py                  2026-11-21
-      test_operations_api.py                  2026-11-21  edited this session
+      test_operations_api.py                  2026-11-21
 … 5 more, none ranked
 # 21 of 790 files are on this map — the rest are unranked, not hidden.
 ```
@@ -60,14 +60,15 @@ src/
 ## Where things stand
 
 Production runs server 6133b67ddb8e (ab39302: f184cf9 + maintenance exemptions) and app v0.1.0-b3201 (client main
-cf25b47: rfc/052 browser, rfc/053 roots, rfc/054 Daylex everywhere, rfc/055 styleable PDF). Production stays in
-maintenance for other preview sessions until Mon 23-11 09:30 Rome, while the allowlisted accounts are exempt and use
-the agent; the public status never names them. Timers end the maintenance (clearing the exemptions) and stop the
-test VMs on Monday. The root mirrors both areas and `python check.py` is green. Open: browser audit notes, rfc/050
-F1 and the admin key-rotation fix await the user. Development phase, dummy data.
+cf25b47: rfc/052 browser, rfc/053 roots, rfc/054 Daylex everywhere, rfc/055 styleable PDF). Maintenance ended early
+on 22-11 at the user's request: Daylex is open to every user, and the scheduled end timer is gone; the switch can
+still exempt named holders when turned on again. The test VMs stop Mon 23-11 08:25 UTC. The root mirrors both areas
+and `python check.py` is green. Open: browser audit notes, rfc/050 F1 and the admin key-rotation fix await the user.
+Development phase, dummy data.
 
 ## Recent sessions
 
+- 2026-11-22T12:57 — Maintenance ended early at the user's request (22-11 ~12:57 UTC): Daylex open to every user, Monday's maintenance-end timer retired
 - 2026-11-21T23:25 — Maintenance exempts named holders (server ab39302, production 6133b67ddb8e): allowlisted accounts use the agent and other sessions receive the maintenance response; the public status never names the exempt
 - 2026-11-21T22:51 — Released with the user's OK: server f184cf9 (b1cdfe3e0e77, rfc/055 + field order) at 21:46 UTC and app v0.1.0-b3201 (client main cf25b47: rfc/053 roots, rfc/054 Daylex everywhere, rfc/055 page) at 22:45 UTC; root merged, tripwire names PaperAgent, adr/019 archived
 - 2026-11-21T20:57 — rfc/053-055 built and verified, not released: the app trusts its own roots, PaperAgent renamed (host migrated, update tested in VMs), the agent styles the PDF; style schemas freed from llama's property order
@@ -77,6 +78,5 @@ F1 and the admin key-rotation fix await the user. Development phase, dummy data.
 - 2026-11-21T02:30 — rfc/051 implemented locally (read everything, chunked uploads to 2 GiB/50,000 pages, app writes 9 formats + PDF/A-1b) and measured with evals: 50/52 vs baseline 43/52; production in maintenance until 23-11 09:30; NOT committed
 - 2026-11-20T22:41 — rfc/051 W1: every PDF the client renders, preview included, is PDF/A-1b; veraPDF 1b passes 129/129 rules on 8 samples; local, NOT committed
 - 2026-11-20T22:03 — rfc/051 proposed (formats: read everything, write md/txt/docx/xlsx/pdf-a/odf, each through its official validator); R0a DOCX hardening and the upload cap done locally with no per-user limit, NOT committed
-- 2026-11-20T21:46 — WhatsApp removed from server and client; the export card now touches only PDFs the app wrote itself (audit points 1-2), tested locally, NOT committed
 
 <!-- Older entries: archive/session-0024.md (the latest archive). -->
