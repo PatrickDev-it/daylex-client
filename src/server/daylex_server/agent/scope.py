@@ -64,6 +64,7 @@ class IntentDecision:
     say: Say | None = None
     resolution: Resolution | None = None
     public_goals: tuple[str, ...] = ()
+    edit_target: str = ""
 
 
 def user_turns(request: dict[str, Any]) -> list[tuple[int, str]]:
@@ -158,10 +159,15 @@ class IntentGate:
         if plan_cloud:
             labels = [goal.value for goal in Goal]
             self.system += ("\nClassifica tutti gli obiettivi espliciti, risolvendo i riferimenti ai turni precedenti. "
-                            "Inserisci in goals le categorie applicabili nell'ordine richiesto: " + ", ".join(labels) + ".")
-            self.schema = {**INTENT_SCHEMA, "properties": {**INTENT_SCHEMA["properties"], "goals": {
+                            "Inserisci in goals le categorie applicabili nell'ordine richiesto: " + ", ".join(labels) + ". "
+                            "edit_target riguarda solo il documento aperto. Usa edit quando chiede di modificarlo "
+                            "ora, anche se sta sollecitando una modifica già richiesta. Usa fill_examples quando "
+                            "chiede di compilare i campi liberi con dati manichino/fittizi; se indica solo alcuni campi usa edit. Usa none per sole "
+                            "spiegazioni, verifiche, esempi in chat, modifiche vietate o creazione di un nuovo documento.")
+            self.schema = {**INTENT_SCHEMA, "properties": {**INTENT_SCHEMA["properties"],
+                "edit_target": {"type": "string", "enum": ["none", "edit", "fill_examples"]}, "goals": {
                 "type": "array", "minItems": 1, "maxItems": len(labels), "items": {"type": "string", "enum": labels}}},
-                "required": [*INTENT_SCHEMA["required"], "goals"]}
+                "required": [*INTENT_SCHEMA["required"], "goals", "edit_target"]}
 
     def messages(self, request: dict[str, Any], pages: list[tuple] = (), total_pages: int | None = None,
                  shared: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
@@ -197,7 +203,9 @@ class IntentGate:
                         safe = (tuple(dict.fromkeys(Goal(g).value for g in goals))
                                 if isinstance(goals, list) and len(goals) <= len(Goal) else ())
                         return replace(route_intent(purpose, capability, request, full_web=self.full_web),
-                                       resolution=resolution_of(data, request), public_goals=safe)
+                                       resolution=resolution_of(data, request), public_goals=safe,
+                                       edit_target=target if (target := data.get("edit_target")) in
+                                       ("edit", "fill_examples") and request.get("document") is not None else "")
         except (TimeoutError, LlmError, OSError, ValueError, TypeError):
             pass
         logging.getLogger(__name__).warning("intent classification unavailable, admitted")

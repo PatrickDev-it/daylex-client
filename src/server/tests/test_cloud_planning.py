@@ -136,3 +136,60 @@ def test_worker_rebuilds_prompt_and_rejects_unrecognized_data_before_provider(mo
 def test_private_planning_profile_requires_local_readers(override):
     with pytest.raises(ConfigError):
         Settings.from_env(deploy_env(PLANNER_PROVIDER="claude", **override))
+
+@pytest.mark.parametrize("repair", [False, True])
+def test_requested_edit_requires_an_actual_change(tmp_path, monkeypatch, repair):
+    cloud = AsyncMock(return_value='{"actions":["deliver"],"cover":"Procederò."}')
+    monkeypatch.setattr(orchestration, "mirror", cloud)
+    decision_data = json.loads(decision(["revise"])[1]) | {"edit_target": "fill_examples"}
+    boast = "La bozza contiene già tutti i dati manichino."
+    doc = {"pages": [{"blocks": [_para("Parte: [nome]")]}]}
+    script = [("text", json.dumps(decision_data)), ("text", boast)]
+    if repair:
+        script += [("tools", [("replace_text", {"find": "[nome]", "replace": "Parte Alfa (esempio)"})]),
+                   ("text", "Ho compilato il campo.")]
+    else:
+        script += [("text", boast)]
+    events, log, _ = _run(tmp_path, "Riempi i campi con valori di fantasia.", script, doc,
+                          planner_provider="claude", intent_gate_mode="enforce", stream_reply=True)
+    assert log["repairAttempts"]["edit_delivery"] == 1
+    assert boast not in "".join(e.get("text", "") for e in events)
+    assert log["outcome"] == ("done" if repair else "stuck")
+    assert any(e["type"] == "error" for e in events) != repair
+    assert "edit_target" not in cloud.await_args.args[-1].prompt()
+
+
+@pytest.mark.parametrize("request_text", ["Non inserisci dati fittizi", "Metti dati fittizi in chat.",
+    "Se ti dico metti dati fittizi?", "Mostra solo un esempio, e metti dati fittizi."])
+def test_unqualified_example_request_does_not_override_restrictions(request_text):
+    from daylex_server.agent.edit_delivery import requested_target
+
+    assert not requested_target(request_text, "")
+
+
+def test_explicit_sample_fill_uses_confirmed_tools_even_with_a_missed_intake_label(tmp_path, monkeypatch):
+    cloud = AsyncMock(return_value='{"actions":["deliver"],"cover":"Procederò."}')
+    monkeypatch.setattr(orchestration, "mirror", cloud)
+    doc = {"pages": [{"blocks": [_para("[nome] e [società], vedi [art. 2]")]}]}
+    script = [decision(["revise"]), ("text", '{"v1":"Alfa","v2":"Beta"}')]
+    events, log, _ = _run(tmp_path, "Metti dati manichino al momento.", script, doc,
+                          planner_provider="claude", intent_gate_mode="enforce")
+    calls = [e for e in events if e["type"] == "tool_call"]
+    assert {e["arguments"]["find"] for e in calls} == {"[nome]", "[società]"}
+    assert len({e["id"] for e in calls}) == 2
+    assert log["outcome"] == "done"
+    assert any("documento: 2" in e.get("text", "") for e in events)
+
+
+def test_receipts_exclude_noop_reversal_deletion_and_partial_fill():
+    from daylex_server.agent.checks import Call
+    from daylex_server.agent.edit_delivery import delivery_gap
+
+    doc = {"pages": [{"blocks": [_para("[nome] e [luogo]")]}]}
+    name = Call("replace_text", {"find": "[nome]", "replace": "Alfa"}, {"ok": True})
+    restore = Call("replace_text", {"find": "Alfa", "replace": "[nome]"}, {"ok": True})
+    assert delivery_gap("edit", doc, [name, restore])
+    assert delivery_gap("fill_examples", doc, [name])
+    assert delivery_gap("fill_examples", doc, [Call("remove_block", {"page": 1, "block": 1}, {"ok": True})])
+    assert delivery_gap("fill_examples", doc, [Call(name.name, name.args, {"ok": False})])
+    assert not delivery_gap("fill_examples", doc, [name, Call("replace_text", {"find": "[luogo]", "replace": "Beta"}, {"ok": True})])

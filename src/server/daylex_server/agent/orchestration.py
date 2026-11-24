@@ -86,7 +86,10 @@ async def prepare_work(run: Run, scheduler: Scheduler, settings: Settings, phase
         planning.cancel()
         await asyncio.gather(planning, return_exceptions=True)
 
-    yield protocol.text(schedule.cover + "\n\n")
+    if run.plan.edit_target:
+        yield protocol.status(protocol.Step.SELF_CHECK, "Piano pronto. Preparo le modifiche al documento")
+    else:
+        yield protocol.text(schedule.cover + "\n\n")
     for action in schedule.actions[:-1]:
         if action in operations:
             async with aclosing(operations[action](run)) as events:

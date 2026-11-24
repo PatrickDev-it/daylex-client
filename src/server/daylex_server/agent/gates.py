@@ -284,6 +284,8 @@ async def _exported_unchanged(c: GateCall) -> str | None:
 
 
 async def _replaces_document(c: GateCall) -> str | None:
+    if c.plan.edit_target and c.name == "create_document":
+        return refusal("Modifica il documento aperto con gli strumenti dedicati. Crearne uno nuovo cambierebbe il destinatario della modifica.")
     return critique.replaces_document(c.plan.prompt, c.plan.document, c.name) if c.plan.critique else None
 
 

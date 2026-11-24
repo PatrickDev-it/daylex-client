@@ -78,6 +78,7 @@ class Plan:
     reading: bool = False
     app: frozenset[str] = frozenset()
     proceeds: bool = False
+    edit_target: str = ""
     public_goals: tuple[str, ...] = ()
     planner_holder: str | None = ""
     planner_selection: dict[str, str] | None = None

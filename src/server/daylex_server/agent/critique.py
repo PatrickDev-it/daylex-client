@@ -376,7 +376,7 @@ def report(points: list[dict[str, Any]]) -> str:
 
 _CLAIMS_EDIT = re.compile(r"(?i)\b(?:ho|abbiamo|è\s+stat[oa]|sono\s+stat[ie])\s+(?:\w+\s+){0,2}?"
                           r"(?:modificat|aggiornat|corrett|inserit|aggiunt|eliminat|rimoss|sostituit|riscritt|"
-                          r"integrat|completat|rivist)[oaie]\b")
+                          r"integrat|completat|rivist|ampliat|apportat|compilat)[oaie]\b")
 _ALREADY = re.compile(r"(?i)\bgià\s+(?:\w+\s+)?(?:corrett|conform|in\s+linea|aggiornat|adeguat|"
                       r"coerent|allineat)\w*|non\s+(?:richiede|richiedono|necessita|necessitano|serv\w+)\s+"
                       r"(?:alcuna\s+|ulteriori\s+)?modific\w*")
@@ -408,6 +408,9 @@ def edit_claims(reply: str) -> list[str]:
             if re.search(r"(?i)\bnon\b", match.group()):
                 continue
             target = clause[match.end():]
+            if match.group().lower().endswith("completato") and re.match(
+                    r"(?i)\s+(?:quanto richiesto|la risposta|il riepilogo)\b", target):
+                continue
             if re.search(r"(?i)\b(?:nella|della|alla)\s+(?:mia\s+)?risposta\b|\bin\s+chat\b", target):
                 continue
             claims.append(clause)
