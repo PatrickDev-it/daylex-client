@@ -135,4 +135,4 @@ def test_worker_rebuilds_prompt_and_rejects_unrecognized_data_before_provider(mo
                                       {"CAPABILITY_LLM_URL": "http://other.example"}, {"WEB_SEARCH_PROVIDER": "auto"}])
 def test_private_planning_profile_requires_local_readers(override):
     with pytest.raises(ConfigError):
-        Settings.from_env(deploy_env(**override))
+        Settings.from_env(deploy_env(PLANNER_PROVIDER="claude", **override))

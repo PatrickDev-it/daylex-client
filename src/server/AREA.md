@@ -62,7 +62,7 @@ Not in the block, each for its reason:
 
 ## Personal cloud orchestration
 
-The fresh-install profile runs the owner's Claude subscription through the Claude Agent SDK.
+New installations start locally. The optional personal planner uses the owner's Claude subscription through the Claude Agent SDK.
 The local model resolves private references and classifies ordered goals. The planner gets public task
 categories and available or required actions. It returns an introduction for the app and an ordered schedule.
 The worker on the dedicated host reads the materials, searches its library, prepares notes and executes app tools.
@@ -75,14 +75,15 @@ binary, and creates the restricted Unix account and socket. Sign in to the owner
 through Anthropic's own login flow on this host. Run these commands in a private terminal on the host.
 
 ```sh
-sudo -u daylex-planner -H /opt/daylex/bin/planner-claude auth login --claudeai
-sudo -u daylex-planner -H /opt/daylex/bin/planner-claude auth status
+sudo daylex-personal-planner status
+sudo daylex-personal-planner enable
+sudo daylex-personal-planner disable
 ```
 
-Use the host's own Daylex access token in the app. Claude Code owns credential storage and refresh in the
+The enable command signs in when necessary and checks a synthetic schedule on the restricted socket before switching the API. Disable returns the API to local execution and closes the socket. Claude Code owns credential storage and refresh in the
 persistent home `/var/lib/daylex-planner`. The app and API never receive Claude OAuth tokens. The home
 survives API and planner restarts. Revocation, expiry requiring interaction or replacement of the host
-may require a new login. Repeat the same official login command if the session needs reauthorization.
+may require a new login. Run the enable command in an interactive terminal to reauthorize.
 
 The API contacts the planner through a Unix socket. The hybrid installation limits the API's IP traffic
 to loopback using systemd network filtering. A separate worker rebuilds the cloud prompt from a fixed

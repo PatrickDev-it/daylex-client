@@ -44,6 +44,7 @@ install -m 0755 "${here}/gpu-priority.sh" /opt/daylex/bin/gpu-priority
 install -m 0755 "${here}/daylex.sh" /opt/daylex/bin/daylex
 install -m 0755 "${here}/backup.sh" /opt/daylex/bin/backup
 ln -sf /opt/daylex/bin/daylex /usr/local/sbin/daylex
+install -m 0755 "${here}/personal-planner.sh" /usr/local/sbin/daylex-personal-planner
 chown -R root:root /opt/daylex/bin
 
 echo "== agent API"
@@ -151,7 +152,7 @@ id daylex-planner >/dev/null 2>&1 || useradd --system --user-group --create-home
     --shell /usr/sbin/nologin daylex-planner
 chmod 0700 /var/lib/daylex-planner
 install -m 0644 "${here}/daylex-planner.socket" "${here}/daylex-planner@.service" /etc/systemd/system/
-if [[ "$PLANNER_PROVIDER" != local ]]; then
+if [[ "$PLANNER_PROVIDER" != local || "$WEB_SEARCH_PROVIDER" == off ]]; then
   install -D -m 0644 "${here}/private-network.conf" /etc/systemd/system/daylex-api.service.d/private-network.conf
 else
   rm -f /etc/systemd/system/daylex-api.service.d/private-network.conf
@@ -161,7 +162,16 @@ getent passwd daylex-watchdog >/dev/null ||
 install -m 0644 "${here}"/daylex-{tuning,priority,llm,ocr,api,voice,backup,watchdog}.service /etc/systemd/system/
 install -m 0644 "${here}"/daylex-{backup,watchdog}.timer /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --quiet --now daylex-planner.socket
+planner_mode="$PLANNER_PROVIDER"
+if [[ -f /etc/daylex/owner-planner.env ]]; then
+  planner_mode=$(sed -n 's/^PLANNER_PROVIDER=//p' /etc/daylex/owner-planner.env | tail -1)
+  planner_mode=${planner_mode:-$PLANNER_PROVIDER}
+fi
+if [[ "$planner_mode" != local ]]; then
+  systemctl enable --quiet --now daylex-planner.socket
+else
+  systemctl disable --quiet --now daylex-planner.socket
+fi
 systemctl enable --quiet daylex-tuning.service
 systemctl enable --quiet --now daylex-backup.timer
 systemctl enable --quiet --now daylex-watchdog.timer

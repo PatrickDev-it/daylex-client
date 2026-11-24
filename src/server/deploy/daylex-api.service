@@ -12,6 +12,7 @@ EnvironmentFile=/etc/daylex/api.env
 EnvironmentFile=-/etc/daylex/desktop.env
 EnvironmentFile=-/etc/daylex/admin.env
 EnvironmentFile=/etc/daylex/token.env
+EnvironmentFile=-/etc/daylex/owner-planner.env
 WorkingDirectory=/opt/daylex/api
 LogsDirectory=daylex
 StateDirectory=daylex
