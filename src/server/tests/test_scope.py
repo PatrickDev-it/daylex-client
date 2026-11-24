@@ -45,6 +45,7 @@ def test_capability_checker_does_not_replace_the_main_agent() -> None:
     class Runs:
         async def prepare(self, request: dict[str, object]) -> str:
             assert request["prompt"] == "Fammi un file Excel"
+            assert request["_holder"] == "lawyer"
             return "plan"
 
         async def execute(self, plan: str):
