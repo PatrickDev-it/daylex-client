@@ -539,6 +539,7 @@ async def start_run(body: RunRequest, request: Request, holder: str = Depends(ca
                                 session_id=body.sessionId)
     runs = _runs(request)
     run = body.model_dump()
+    run["_holder"] = holder
     run["_planner_holder"] = planner_holder(
         holder, getattr(getattr(request.app.state, "settings", None), "planner_owner_device", ""),
         getattr(getattr(request, "state", None), "key_hash", ""), request.headers.get(DEVICE_HEADER, ""),

@@ -177,7 +177,7 @@ class RunManager:
         go_ahead = proceeds(str(request.get("prompt") or ""), list(request.get("history") or []))
         preflight["proceedRule"] = int(go_ahead)
         return replace(plan, preflight_metrics=preflight, preflight_calls=calls, proceeds=go_ahead,
-                       planner_holder=request.get("_planner_holder", ""), public_goals=public_goals,
+                       planner_holder=request.get("_planner_holder", request.get("_holder", "")), public_goals=public_goals,
                        planner_selection=request.get("plannerSelection"))
 
     def _case_files(self) -> Store:
