@@ -112,7 +112,7 @@ class _Draft:
 
 
 def _lacks(degraded: list[str] | None, key: str) -> None:
-    """Notes that the run goes on without `key` (once): the lawyer is told, the run log keeps the name."""
+    """Notes that the run goes on without `key` (once): the user is told, the run log keeps the name."""
     if degraded is not None and key not in degraded:
         degraded.append(key)
 
@@ -336,7 +336,7 @@ class Admission:
             return ""
 
     def _precedents(self, session_id: str, conversation: str, degraded: list[str] | None = None) -> dict[int, str]:
-        """The attached decisions of another trial the lawyer treats as case law (precedents.py)."""
+        """The attached decisions of another trial the user treats as case law (precedents.py)."""
         try:
             cards = self.store.cards(session_id)
             if not cards:

@@ -106,7 +106,7 @@ async def model_server_props(url: str, wait_s: float = PROPS_WAIT_S) -> dict[str
     """llama-server's GET /props once it has loaded the model (it answers 503 while loading, and at boot it may
     not listen yet). Raises LlmError past `wait_s`: the service restarts and tries again."""
     deadline = asyncio.get_running_loop().time() + wait_s
-    async with httpx.AsyncClient(base_url=url, timeout=PROPS_TIMEOUT_S) as http:
+    async with httpx.AsyncClient(base_url=url, timeout=PROPS_TIMEOUT_S, trust_env=False) as http:
         while True:
             try:
                 response = await http.get("/props")
@@ -126,6 +126,7 @@ class LlmClient:
         self.language_bias = load_language_bias(settings.lang_bias)
         self._http = httpx.AsyncClient(
             base_url=settings.llm_url,
+            trust_env=False,
             timeout=httpx.Timeout(connect=CONNECT_TIMEOUT_S, read=STREAM_READ_TIMEOUT_S, write=WRITE_TIMEOUT_S,
                                    pool=POOL_TIMEOUT_S),
             limits=httpx.Limits(max_connections=settings.parallel * 2 + 4, max_keepalive_connections=settings.parallel),

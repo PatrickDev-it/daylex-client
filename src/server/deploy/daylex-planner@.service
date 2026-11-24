@@ -1,0 +1,25 @@
+[Unit]
+Description=Daylex personal planning request
+
+[Service]
+User=daylex-planner
+Group=daylex-planner
+WorkingDirectory=/opt/daylex/api
+EnvironmentFile=/etc/daylex/api.env
+Environment=HOME=/var/lib/daylex-planner
+LoadCredential=planner-profiles.json:/etc/daylex/planner-profiles.json
+ExecStart=/opt/daylex/api/venv/bin/python -m daylex_server.agent.planner_worker
+StandardInput=socket
+StandardOutput=inherit
+StandardError=null
+RuntimeMaxSec=50
+KillMode=control-group
+UMask=0077
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/daylex-planner
+InaccessiblePaths=-/var/lib/daylex -/var/lib/private -/var/log/daylex -/var/log/private -/etc/daylex -/srv/daylex/backups
+NoNewPrivileges=yes
+CapabilityBoundingSet=

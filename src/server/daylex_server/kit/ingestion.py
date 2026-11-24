@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 DOCUMENT_WORKERS = 2
 DOCUMENT_QUEUE = 8
-# Readings waiting for a place: one lawyer's many files wait their turn; past this many, the caller retries.
+# Readings waiting for a place: one user's many files wait their turn; past this many, the caller retries.
 DOCUMENT_WAITING = 512
 WAIT_POLL_S = 0.25
 

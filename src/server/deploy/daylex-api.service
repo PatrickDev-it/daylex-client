@@ -6,7 +6,7 @@ After=daylex-llm.service daylex-ocr.service daylex-grammar.service
 [Service]
 Type=exec
 DynamicUser=yes
-SupplementaryGroups=daylex-workers
+SupplementaryGroups=daylex-workers daylex-planning
 EnvironmentFile=/etc/daylex/common.env
 EnvironmentFile=/etc/daylex/api.env
 EnvironmentFile=-/etc/daylex/desktop.env

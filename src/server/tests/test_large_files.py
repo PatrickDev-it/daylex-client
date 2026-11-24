@@ -239,9 +239,9 @@ def test_a_body_that_declares_no_length_takes_the_budget_as_it_arrives(http, mon
         yield from (body[i:i + 30_000] for i in range(0, len(body), 30_000))
 
     json = {"Content-Type": "application/json"}
-    monkeypatch.setattr(api.app.state, "bodies", api.BodyBudget(100_000))
+    api.app.state.bodies = api.BodyBudget(100_000)
     busy = http.call("POST", "/attachments", content=undeclared(), headers=json)
     assert busy.status_code == 503 and api.app.state.bodies.taken == 0
-    monkeypatch.setattr(api.app.state, "bodies", api.BodyBudget(api.BODY_BUDGET_BYTES))
+    api.app.state.bodies = api.BodyBudget(api.BODY_BUDGET_BYTES)
     assert http.call("POST", "/attachments", content=undeclared(), headers=json).status_code == 200
     assert api.app.state.bodies.taken == 0

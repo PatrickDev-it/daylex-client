@@ -1,11 +1,11 @@
-"""Access keys: one per lawyer (or studio) using Daylex over the internet, revocable one by one.
+"""Access keys: one per user (or studio) using Daylex over the internet, revocable one by one.
 
 The file (ACCESS_KEYS in deploy/api.env) holds one line per key: the key's sha256, a tab, its holder's name, a tab,
 the day it was issued. Hashes only: a key is printed once, when issued, and stored nowhere. The API reads the file
 again whenever it changes, so a key issued or revoked counts from the next request, with no restart.
 
 The holder's name scopes what the server keeps per conversation (case files, tool calls awaiting their result): a
-lawyer reaches only their own conversations. A holder given a new key under the same name keeps them. The host's
+user reaches only their own conversations. A holder given a new key under the same name keeps them. The host's
 own token (API_TOKEN: evals, smoke test, the developer's app) is not scoped.
 
     python -m daylex_server.access FILE add NAME      prints the new key, once
@@ -33,6 +33,15 @@ _HEADER = "# sha256(key)\tholder\tissued: written by daylex_server.access, never
 
 def digest(key: str) -> str:
     return hashlib.sha256(key.encode()).hexdigest()
+
+
+def planner_holder(holder: str, owner_device: str, key_hash: str, device: str) -> str | None:
+    """Select a planner profile after authentication, independently of the case-file namespace."""
+    if not holder or not owner_device:
+        return holder
+    if key_hash and device and secrets.compare_digest(digest(key_hash + ":" + device), owner_device):
+        return ""
+    return None
 
 
 def valid_name(name: str) -> bool:

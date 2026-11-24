@@ -33,7 +33,7 @@ def _codec(page: int) -> str:
 
 
 def text(data: bytes) -> tuple[str, list[str], bool]:
-    """The text of an RTF file, its notes for the lawyer and whether it was all there."""
+    """The text of an RTF file, its notes for the user and whether it was all there."""
     out: list[str] = []
     stack: list[tuple[int, bool]] = []
     notes: list[str] = []

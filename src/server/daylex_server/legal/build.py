@@ -5,7 +5,7 @@
 
 Every raw archive is kept next to the database with its SHA-256 in the manifest, so each answer
 can be traced to the exact official file it came from. Articles are indexed one by one (the unit
-a lawyer cites), rulings of the Corte costituzionale one by one.
+a user cites), rulings of the Corte costituzionale one by one.
 """
 
 from __future__ import annotations

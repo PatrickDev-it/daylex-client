@@ -10,8 +10,8 @@
   DELETE /v1/sessions/{sessionId}/attachments[/{ref}]  one document (name or number), or all of them
 
 Stream events, one JSON object per line, are defined in protocol.py. A client that sends X-Protocol-Version
-must speak this server's version. Every /v1 request carries the host's token or a lawyer's access key (access.py);
-with a key, the sessionId is the holder's own: two lawyers never reach each other's conversations.
+must speak this server's version. Every /v1 request carries the host's token or a user's access key (access.py);
+with a key, the sessionId is the holder's own: two users never reach each other's conversations.
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ from starlette.datastructures import Headers
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from . import __version__, protocol
-from .access import AccessKeys, digest
+from .access import AccessKeys, digest, planner_holder
 from .access import read as read_access_keys
 from .agent.admission import PreflightError
 from .agent.capability import CapabilityGate
@@ -217,7 +217,7 @@ def _route_body_bytes(method: str, path: str) -> int | None:
 
 
 class BodyBudget:
-    """BODY_BUDGET_BYTES shared by every caller, never a quota of one: a lawyer sending many files at once only waits
+    """BODY_BUDGET_BYTES shared by every caller, never a quota of one: a user sending many files at once only waits
     behind the others. A body holds its share, its declared length or what of it arrived, until its answer starts."""
 
     def __init__(self, total: int) -> None:
@@ -539,6 +539,10 @@ async def start_run(body: RunRequest, request: Request, holder: str = Depends(ca
                                 session_id=body.sessionId)
     runs = _runs(request)
     run = body.model_dump()
+    run["_planner_holder"] = planner_holder(
+        holder, getattr(getattr(request.app.state, "settings", None), "planner_owner_device", ""),
+        getattr(getattr(request, "state", None), "key_hash", ""), request.headers.get(DEVICE_HEADER, ""),
+    )
     if request.headers.get("X-Source-Links-Version") == "1":
         run["sourceLinksVersion"] = 1
     contextual = getattr(getattr(request.app.state, "settings", None), "intent_gate_mode", "off") == "enforce"
@@ -621,7 +625,7 @@ async def start_run(body: RunRequest, request: Request, holder: str = Depends(ca
 @router.post(ATTACHMENTS_PATH)
 async def upload_attachment(session_id: str, body: UploadRequest, request: Request,
                             holder: str = Depends(caller)) -> dict[str, Any]:
-    """One file into the conversation's case file, as soon as the lawyer picks it: the app uploads many in
+    """One file into the conversation's case file, as soon as the user picks it: the app uploads many in
     parallel and the run that follows sends their names only."""
     if not 1 <= len(session_id) <= MAX_SESSION_ID_CHARS:
         raise HTTPException(status_code=400, detail="sessionId non valido.")

@@ -1,7 +1,7 @@
-"""The goals (rfc/046 E1): are the lawyers' runs finishing, how soon do they show text, how long do they take, and where do
+"""The goals (rfc/046 E1): are the users' runs finishing, how soon do they show text, how long do they take, and where do
 the tokens go. Read off the run log (one line per run, numbers only: RunMetrics.entry is its whitelist) for the last 24 hours and
 the last 7 days, for the admin console (operations_api: GET /v1/admin/goals) and for scripts/phase_report.py, which prints
-the same table. Only a lawyer's runs: sessions "u_", not the benches and the evals that write to the same log.
+the same table. Only a user's runs: sessions "u_", not the benches and the evals that write to the same log.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ LAWYER_SESSIONS = "u_"
 
 
 def rows(path: Path, since: str, everyone: bool) -> list[dict]:
-    """The log's runs from `since` (an ISO time: the log's own ts, which sort as text) on; a lawyer's only, unless
+    """The log's runs from `since` (an ISO time: the log's own ts, which sort as text) on; a user's only, unless
     `everyone`. A line that is not a run (half written, damaged) is skipped."""
     out = []
     with path.open(encoding="utf-8", errors="replace") as handle:

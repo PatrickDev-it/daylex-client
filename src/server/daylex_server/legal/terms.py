@@ -224,7 +224,7 @@ _LABOUR = re.compile(r"rapporto\s+di\s+lavoro|lavorat(?:or|ric)\w*|giudice\s+del
 
 def computed(prompt: str, notices: str = "", today: str = "") -> str:
     """The TERMINI CALCOLATI block for the request, or "". `notices` is the text of the attached decree and
-    relata di notifica: the lawyer asks "entro quando ci opponiamo?" and the date is on the relata. `today`
+    relata di notifica: the user asks "entro quando ci opponiamo?" and the date is on the relata. `today`
     (dd/mm/YYYY) dates a notification the request says happened "ieri"."""
     if not DI_OPPOSITION.search(prompt):
         return ""

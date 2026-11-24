@@ -153,6 +153,9 @@ class Settings:
     table_fill: bool = False
     semantic_audit_mode: str = "off"
     intent_gate_mode: str = "off"
+    planner_provider: str = "local"
+    planner_owner_device: str = dataclasses.field(default="", repr=False)
+    planner_socket: str = "/run/daylex-planner.sock"
     reading_workflow: bool = True
     web_search_provider: str = "off"
     brave_search_api_key: str = dataclasses.field(default="", repr=False)
@@ -204,6 +207,19 @@ class Settings:
             raise ConfigError("SEMANTIC_AUDIT_MODE deve essere off o shadow")
         if env.get("INTENT_GATE_MODE", "off") not in ("off", "shadow", "enforce"):
             raise ConfigError("INTENT_GATE_MODE deve essere off, shadow o enforce")
+        planner = env.get("PLANNER_PROVIDER", "local")
+        if planner not in {"claude", "codex", "gemini", "local"}:
+            raise ConfigError("PLANNER_PROVIDER deve essere claude, codex, gemini o local")
+        if planner != "local":
+            if env.get("WEB_SEARCH_PROVIDER", "off") != "off":
+                raise ConfigError("La pianificazione privata richiede WEB_SEARCH_PROVIDER=off")
+            if env.get("INTENT_GATE_MODE") != "enforce":
+                raise ConfigError("La pianificazione cloud richiede INTENT_GATE_MODE=enforce")
+            for name in ("CAPABILITY_LLM_URL", "GRAMMAR_URL"):
+                try:
+                    LocalBackend(env.get(name, ""))
+                except ValueError as e:
+                    raise ConfigError(f"{name} richiede un endpoint HTTP di loopback") from e
         if env.get("READING_WORKFLOW", "on") not in ("on", "off"):
             raise ConfigError("READING_WORKFLOW deve essere on oppure off")
         if env.get("WEB_SEARCH_PROVIDER", "off") not in ("off", "auto", "brave", "duckduckgo"):
@@ -248,6 +264,9 @@ class Settings:
             case_prewarm=env.get("CASE_PREWARM", "off") == "on",
             semantic_audit_mode=env.get("SEMANTIC_AUDIT_MODE", "off"),
             intent_gate_mode=env.get("INTENT_GATE_MODE", "off"),
+            planner_provider=planner,
+            planner_owner_device=env.get("PLANNER_OWNER_DEVICE", ""),
+            planner_socket=env.get("PLANNER_SOCKET", "/run/daylex-planner.sock"),
             reading_workflow=env.get("READING_WORKFLOW", "on") == "on",
             web_search_provider=env.get("WEB_SEARCH_PROVIDER", "off"),
             brave_search_api_key=env.get("BRAVE_SEARCH_API_KEY", ""),

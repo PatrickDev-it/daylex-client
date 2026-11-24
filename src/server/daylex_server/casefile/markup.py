@@ -225,7 +225,7 @@ def _body(body: ET.Element) -> list[str]:
 
 
 def fattura(root: ET.Element) -> tuple[str, list[tuple[str, bytes]], list[str]]:
-    """An electronic invoice as the lawyer would read it, and the files it carries (the Allegati, base64 inside)."""
+    """An electronic invoice as the user would read it, and the files it carries (the Allegati, base64 inside)."""
     header = _kid(root, "FatturaElettronicaHeader")
     lines = ["Fattura elettronica (FatturaPA)",
              f"Cedente/prestatore: {_party(_kid(header, 'CedentePrestatore'))}",

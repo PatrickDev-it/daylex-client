@@ -15,7 +15,7 @@ _MARKER = "Controllo interno sul candidato precedente, non un nuovo incarico. "
 def replace_candidate(messages: list[dict[str, Any]], plan: Plan, candidate: str, issue: str,
                       shown: str = "") -> None:
     """Keep one rejected draft, without removing intervening tool calls or their receipts. `shown` is what the
-    lawyer already reads of it (rfc/040): the repair goes on from there."""
+    user already reads of it (rfc/040): the repair goes on from there."""
     if (len(messages) >= 2 and messages[-1].get("role") == "user"
             and str(messages[-1].get("content", "")).startswith(_MARKER)
             and messages[-2].get("role") == "assistant" and not messages[-2].get("tool_calls")):
@@ -28,7 +28,7 @@ SHOWN_TAIL_CHARS = 200
 
 
 def shown_note(shown: str) -> str:
-    """The reply the lawyer already reads (rfc/040), told to a step that goes on from it."""
+    """The reply the user already reads (rfc/040), told to a step that goes on from it."""
     tail = " ".join(shown.split())[-SHOWN_TAIL_CHARS:]
     return (f"L'avvocato legge già la tua risposta fino a «…{tail}»: quella parte è verificata e resta. Non ripeterla "
             "e non riassumerla: scrivi solo il seguito da quel punto. ")

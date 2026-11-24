@@ -17,7 +17,7 @@ _IN_WRITING = re.compile(rf"\b(?:(?:{'|'.join(DRAFT_VERBS)})(?:mel[aoie]|l[aoie]
 
 
 def asks_in_writing(request: str) -> bool:
-    """Whether the lawyer's words ask for the work as a document, not for an answer in the chat."""
+    """Whether the user's words ask for the work as a document, not for an answer in the chat."""
     return not request.rstrip().endswith("?") and bool(_IN_WRITING.search(request))
 
 

@@ -45,6 +45,7 @@ from .dispatch import Dispatcher, Superseded
 from .gates import Kind
 from .hooks import FollowUp, amend, follow_up, probe
 from .intents import proceeds
+from .orchestration import OrchestrationError, prepare_work
 from .pipeline import ANSWERED, Phases
 from .progressive import Draft
 from .repair import replace_candidate, shown_note
@@ -100,6 +101,7 @@ class RunManager:
         self.capability: CapabilityGate | None = None
         self.intent = IntentGate(intent_scheduler or self.scheduler,
                                  capability_catalog(settings) + "\n" + self.dispatcher.web.description,
+                                 plan_cloud=settings.planner_provider != "local",
                                  full_web=self.dispatcher.web.mode == "brave" and bool(settings.brave_search_api_key))
 
     def status(self) -> dict[str, int]:
@@ -110,6 +112,7 @@ class RunManager:
         return {"ok": await self.llm.healthy(), **self.status(), "legalSources": self.library.available,
                 "legalBuiltAt": legal.get("built_at"), "languageBias": len(self.llm.language_bias),
                 "intentGate": self.settings.intent_gate_mode, "webSearch": self.dispatcher.web.mode,
+                "plannerProvider": self.settings.planner_provider,
                 "documentReviewConfigured": bool(self.settings.grammar_url),
                 "intentModel": self.settings.capability_model or self.settings.model,
                 "intentIsolated": self.intent.scheduler is not self.scheduler,
@@ -143,6 +146,7 @@ class RunManager:
         preflight: dict[str, int | float] = {}
         calls: tuple[dict[str, Any], ...] = ()
         resolution = None
+        public_goals = ()
         if self.settings.intent_gate_mode != "off":
             pages, total = await asyncio.to_thread(self.store.page_samples, request["sessionId"]) \
                 if self.store.available else ([], 0)
@@ -164,6 +168,7 @@ class RunManager:
                             trimmed=[], admission=decision.say, request=str(request.get("prompt") or ""),
                             preflight_metrics=preflight, preflight_calls=calls)
             resolution = decision.resolution
+            public_goals = decision.public_goals
             preflight["resolved"] = int(resolution is not None)
             preflight["resolvedTurns"] = len(resolution.recalled) if resolution else 0
         started = time.monotonic()
@@ -171,7 +176,9 @@ class RunManager:
         preflight["admissionMs"] = round((time.monotonic() - started) * 1000)
         go_ahead = proceeds(str(request.get("prompt") or ""), list(request.get("history") or []))
         preflight["proceedRule"] = int(go_ahead)
-        return replace(plan, preflight_metrics=preflight, preflight_calls=calls, proceeds=go_ahead)
+        return replace(plan, preflight_metrics=preflight, preflight_calls=calls, proceeds=go_ahead,
+                       planner_holder=request.get("_planner_holder", ""), public_goals=public_goals,
+                       planner_selection=request.get("plannerSelection"))
 
     def _case_files(self) -> Store:
         if not self.store.available:
@@ -234,7 +241,7 @@ class RunManager:
     async def _start_reading(self, session_id: str, attachments: list[dict[str, Any]]
                              ) -> tuple[dict[asyncio.Task[dict[str, Any]], str], list[str]]:
         """One task per file with bytes, each with its name, and the names of the files whose bytes cannot be
-        decoded. Read in parallel, numbered in the order attached: doc. 1 is the first file the lawyer picked."""
+        decoded. Read in parallel, numbered in the order attached: doc. 1 is the first file the user picked."""
         decoded = []
         rejected = []
         for a in attachments:
@@ -325,11 +332,16 @@ class RunManager:
         try:
             async with aclosing(self._run(run)) as events:
                 async for event in events:
+                    if self._sessions.get(plan.session_id) is not session:
+                        raise Superseded()
                     if event.get("type") == "text" and run.metrics.first_text_s is None:
                         run.metrics.first_text_s = round(time.monotonic() - started, 2)
                     yield event
         except Superseded:
             run.state.outcome = Outcome.SUPERSEDED
+        except OrchestrationError as e:
+            run.state.outcome = Outcome.MODEL_ERROR
+            yield protocol.error(str(e))
         except PreflightError as e:
             run.state.outcome = Outcome.MODEL_ERROR if e.status == 503 else Outcome.CONTEXT_FULL
             async with aclosing(self.voice.speak(preflight(e.status), plan.request, "error",
@@ -354,16 +366,21 @@ class RunManager:
 
     async def _run(self, run: Run) -> AsyncIterator[dict[str, Any]]:
         plan, state, phases = run.plan, run.state, self.phases
+        hybrid = self.settings.planner_provider != "local" and plan.planner_holder is not None
+        if hybrid:
+            async with aclosing(prepare_work(run, self.scheduler, self.settings, phases)) as events:
+                async for event in events:
+                    yield event
         if plan.degraded:
             yield protocol.status(Step.DEGRADED, "Non riesco a usare tutto il materiale",
                                   "; ".join(DEGRADED[key] for key in plan.degraded))
         if plan.trimmed:
             yield protocol.status(Step.CONTEXT_TRIMMED, "Ho ridotto il contesto più vecchio per farlo entrare")
-        if self.settings.legal_query_planning:
+        if not hybrid and self.settings.legal_query_planning:
             async with aclosing(phases.retrieve_law(run)) as events:
                 async for event in events:
                     yield event
-        if plan.analysis:
+        if plan.analysis and (not hybrid or set(plan.public_goals) <= {"summarize", "compare", "answer"}):
             answered = False
             async with aclosing(phases.analyse(run)) as events:
                 async for event in events:
@@ -375,11 +392,11 @@ class RunManager:
                 state.outcome = Outcome.ANALYSIS
                 yield protocol.DONE
                 return
-        if plan.precedents:
+        if not hybrid and plan.precedents:
             async with aclosing(phases.matrix(run)) as events:
                 async for event in events:
                     yield event
-        if plan.critique:
+        if not hybrid and plan.critique:
             async with aclosing(phases.checklist(run)) as events:
                 async for event in events:
                     yield event
@@ -393,7 +410,7 @@ class RunManager:
         for step in range(1, self.settings.max_steps + 1):
             run.metrics.steps = step
             output = self.settings.max_output_tokens
-            if step > 1:
+            if step > 1 or hybrid:
                 try:
                     output = await self.admission.fit(state.messages, plan.sources, plan.passages, state.matrix_note,
                                                       plan.history, app=state.app)
@@ -604,7 +621,7 @@ class RunManager:
                 and not edits(run.state.calls) and not run.state.answer_now)
 
     def _show(self, run: Run, draft: Draft, reviewed: str, writing: bool = False) -> Iterator[dict[str, Any]]:
-        """The part of `reviewed`, a checked prefix of the step's reply, that the lawyer does not have yet."""
+        """The part of `reviewed`, a checked prefix of the step's reply, that the user does not have yet."""
         plan, state = run.plan, run.state
         piece = draft.take(reviewed)
         if piece is None:

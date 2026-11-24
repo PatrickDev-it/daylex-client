@@ -89,7 +89,7 @@ class CapabilityGate:
 
     async def refusal(self, request: dict[str, Any]) -> str | None:
         """The missing capability that stops the request, in the model's words ("" when it named none); None when
-        the request can go on. The voice tells the lawyer (rfc/039)."""
+        the request can go on. The voice tells the user (rfc/039)."""
         history = request.get("history") or []
         recent = "\n".join(str(t.get("text") or t.get("content") or "")[:350]
                            for t in history[-2:] if isinstance(t, dict))

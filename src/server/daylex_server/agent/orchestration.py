@@ -1,0 +1,110 @@
+"""Daylex's public task vocabulary and the private worker that executes a validated schedule."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import time
+from collections.abc import AsyncIterator
+from contextlib import aclosing
+from functools import partial
+from typing import TYPE_CHECKING, Any
+
+from .. import protocol
+from ..kit.config import Settings
+from ..kit.llm import LlmError
+from .public_task import Action, Goal
+from .runstate import Phase, Run
+from .scheduler import Scheduler, pinging
+
+if TYPE_CHECKING:
+    from bounded_planner import PublicTask
+
+    from .pipeline import Phases
+
+
+WORK = {
+    Action.EXTRACT: "Ricava i requisiti, i vincoli e gli elementi mancanti dalla richiesta e dai turni pertinenti.",
+    Action.COMPARE: "Confronta i materiali ammessi. Indica riscontri, divergenze e limiti delle prove.",
+    Action.CALCULATE: "Controlla importi, date e passaggi di calcolo richiesti sui dati disponibili.",
+    Action.OUTLINE: "Elenca i prodotti richiesti, i loro vincoli e le dipendenze nell'ordine operativo.",
+}
+NOTE_SCHEMA = {"type": "object", "properties": {"note": {"type": "string", "maxLength": 1500}},
+               "required": ["note"], "additionalProperties": False}
+
+
+class OrchestrationError(Exception):
+    """Only locally authored messages are exposed to the app."""
+
+
+async def mirror(socket_path: str, holder: str, selection: dict[str, str] | None, public: PublicTask) -> str:
+    # The worker receives only the public codes, and reconstructs even the instructions independently.
+    reader, writer = await asyncio.open_unix_connection(socket_path)
+    try:
+        message = {"holder": holder, "public": public.codes()}
+        if selection is not None:
+            message["selection"] = selection
+        writer.write(json.dumps(message).encode() + b"\n")
+        await writer.drain()
+        return (await reader.readline()).decode()
+    finally:
+        writer.close()
+        await writer.wait_closed()
+
+
+async def prepare_work(run: Run, scheduler: Scheduler, settings: Settings, phases: Phases) -> AsyncIterator[dict[str, Any]]:
+    """Only enum members reach the planner. Local working notes go only into this run's private context."""
+    if not run.plan.public_goals:
+        raise OrchestrationError("Non ho identificato gli obiettivi della richiesta. Puoi precisare il risultato atteso?")
+    try:
+        from bounded_planner import Language, Planner, PlanningError
+        if run.plan.planner_holder is None:
+            raise OrchestrationError("Profilo di pianificazione non disponibile.")
+        transport = partial(mirror, settings.planner_socket, run.plan.planner_holder, run.plan.planner_selection)
+    except ImportError:
+        raise OrchestrationError("Il modulo di pianificazione non è installato sul server.") from None
+    operations = {}
+    if settings.legal_query_planning:
+        operations[Action.SEARCH] = phases.retrieve_law
+    if run.plan.precedents:
+        operations[Action.MATRIX] = phases.matrix
+    if run.plan.critique:
+        operations[Action.CHECKLIST] = phases.checklist
+    planner = Planner(Goal, Action, Action.DELIVER, Language.ITALIAN)
+    started = time.monotonic()
+    planning = asyncio.create_task(planner.plan((Goal(code) for code in run.plan.public_goals), transport,
+        available=[*WORK, *operations, Action.DELIVER], required=operations))
+    try:
+        async for beat in pinging(planning):
+            yield beat
+        schedule = await planning
+        run.metrics.preflight["plannerActions"] = len(schedule.actions)
+    except PlanningError:
+        raise OrchestrationError("Pianificazione cloud non disponibile. Riprova più tardi.") from None
+    finally:
+        run.metrics.preflight["plannerMs"] = round((time.monotonic() - started) * 1000)
+        planning.cancel()
+        await asyncio.gather(planning, return_exceptions=True)
+
+    yield protocol.text(schedule.cover + "\n\n")
+    for action in schedule.actions[:-1]:
+        if action in operations:
+            async with aclosing(operations[action](run)) as events:
+                async for event in events:
+                    yield event
+            continue
+        instruction = WORK[action] + " Scrivi una nota di lavoro privata e concisa, usando solo le evidenze disponibili."
+        messages = [*run.state.messages[:-1], {**run.state.messages[-1],
+                    "content": run.state.messages[-1]["content"] + "\n\n" + instruction}]
+        note = None
+        async with aclosing(scheduler.structured(messages, NOTE_SCHEMA, 512, run.metrics,
+                                                 phase=Phase.PREPARATION, key=run.plan.session_id)) as events:
+            async for event in events:
+                if event.get("type") == "json":
+                    note = event["data"].get("note") if isinstance(event["data"], dict) else None
+                else:
+                    yield event
+        if not isinstance(note, str) or not note.strip() or len(note) > 1500:
+            raise LlmError("invalid local work note")
+        run.state.put_in_request("Appunti di lavoro da verificare sui materiali (" + action.value + "):\n" + note,
+                                 run.state.messages[-1]["content"])

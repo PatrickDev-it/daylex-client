@@ -52,9 +52,9 @@ def _quoted(sentence: str) -> str:
 
 
 def find(conversation: str, cards: list[dict[str, Any]], texts: dict[int, str]) -> dict[int, str]:
-    """{document number: how to cite it} for the attached decisions the lawyer treats as precedents.
+    """{document number: how to cite it} for the attached decisions the user treats as precedents.
 
-    `conversation` is what the lawyer wrote (this request and the earlier ones), `texts` the full text of the
+    `conversation` is what the user wrote (this request and the earlier ones), `texts` the full text of the
     attachments by number. Only when the conversation speaks of case law more than of a challenge: "la difesa
     invocherà la sentenza" is a precedent, "appello contro la sentenza" the decision of this case."""
     invoked = _count(_INVOKED, conversation)
@@ -87,7 +87,7 @@ def card_note(label: str) -> str:
 
 
 def ours(conversation: str) -> str:
-    """What the lawyer wrote about our case: without the sentences on the precedent. "I 500.000 euro non sono un
+    """What the user wrote about our case: without the sentences on the precedent. "I 500.000 euro non sono un
     risarcimento: sono la confisca confermata in quel processo" does not make 500.000 euro ours."""
     return " ".join(s for s in sentences(conversation) if not ATTRIBUTED.search(s))
 

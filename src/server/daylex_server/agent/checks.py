@@ -400,7 +400,7 @@ def private_leak(prompt: str, text: str, vocabulary: str = "") -> str | None:
 
 
 def _missing_facts(prompt: str, document: dict[str, Any] | None, calls: list[Call], request: str = "") -> list[str]:
-    """`request` is the lawyer's words alone, without the deadlines the server added: the terms they gave
+    """`request` is the user's words alone, without the deadlines the server added: the terms they gave
     ("entro 15 giorni") are asked of the document, the server's "40 giorni" are not."""
     written = f"{text_of(document)}\n{written_text(calls)}"
     missing = [show_date(d) for d in sorted(dates_in(prompt)) if not has_date(written, d)]
@@ -560,7 +560,7 @@ def finish_note(prompt: str, document: dict[str, Any] | None, calls: list[Call],
     litigation request the case file and the client's confidential notes are context, and demanding that each of
     their dates and figures reach the atto would push confidential facts into a document served on the opponent.
     `evidence` is the text of the attachments: a fact from there is given (never demanded in the document, as
-    the attachments hold far more than any one atto uses). `request` is the lawyer's words without the server's
+    the attachments hold far more than any one atto uses). `request` is the user's words without the server's
     deadlines, `norms` the norms they cited that the document does not (the caller holds the library) and `read`
     what the model read in the sources (see `invented`)."""
     if not writes(calls):

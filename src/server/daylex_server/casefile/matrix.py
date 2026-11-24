@@ -392,7 +392,7 @@ def merge(parts: list[dict[str, list[dict[str, Any]]]]) -> dict[str, list[dict[s
 
 
 def card(label: str, data: dict[str, list[dict[str, Any]]], pages: list[int]) -> dict[str, Any]:
-    """The matrix as the lawyer sees it in the chat, before the writing starts."""
+    """The matrix as the user sees it in the chat, before the writing starts."""
     return {"title": f"Matrice di {label}", "pages": pages,
             "sections": [{"title": title, "items": [_line(key, item) for item in data[key]]}
                          for key, title in _TITLES if data.get(key)]}

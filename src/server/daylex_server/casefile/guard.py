@@ -57,7 +57,7 @@ SOFFICE_PARALLEL = 2  # conversions at once; each LibreOffice takes 300 MB or mo
 
 
 class Refused(ValueError):
-    """A file that is hostile or over a limit: the message is the note for the lawyer, and nothing is tried again."""
+    """A file that is hostile or over a limit: the message is the note for the user, and nothing is tried again."""
 
 
 class Damaged(ValueError):
@@ -111,7 +111,7 @@ def clean_name(name: str, fallback: str) -> str:
 
 
 def decode_text(data: bytes) -> str:
-    """Text as the lawyer's own program wrote it: a BOM decides, then UTF-8, then the Windows code page."""
+    """Text as the user's own program wrote it: a BOM decides, then UTF-8, then the Windows code page."""
     if data[:3] == b"\xef\xbb\xbf":
         return data[3:].decode("utf-8", "replace")
     if data[:2] in (b"\xff\xfe", b"\xfe\xff"):

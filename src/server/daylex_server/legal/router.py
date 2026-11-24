@@ -120,7 +120,7 @@ def sources_for(library: Library | None, prompt: str, document_text: str, anchor
 
     `attachments` is the text of the case file's passages: the subject its facts are about ("vizi della merce" in
     the contract) also brings its norms, when the question itself does not name it ("può rifiutare il
-    pagamento?"). `conversation` is what the lawyer wrote in the thread: the deadline computed on an earlier
+    pagamento?"). `conversation` is what the user wrote in the thread: the deadline computed on an earlier
     turn stays in front of the model on the later ones, which recounted it from memory."""
     if library is None or not library.available:
         return ""

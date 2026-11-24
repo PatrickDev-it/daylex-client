@@ -1,4 +1,4 @@
-"""E-mail as the lawyer reads it (rfc/051): .eml, .m7m and Outlook's .msg become a header block, a body and the files
+"""E-mail as the user reads it (rfc/051): .eml, .m7m and Outlook's .msg become a header block, a body and the files
 attached, which the caller extracts again. A message is walked with a stack, never by recursion: a mail of ten thousand
 nested multiparts costs a refusal, not the interpreter's stack."""
 

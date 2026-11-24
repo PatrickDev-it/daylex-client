@@ -1,4 +1,4 @@
-"""Spreadsheets, slides and OpenDocument as the lawyer sees them (rfc/051): XLSX, PPTX, ODT, ODS, ODP. Every reader
+"""Spreadsheets, slides and OpenDocument as the user sees them (rfc/051): XLSX, PPTX, ODT, ODS, ODP. Every reader
 returns (units, notes, complete) and walks the XML without recursion, through `guard`'s limits: a sheet is streamed
 a row at a time and each row dropped once written, so a workbook costs its text, not its size."""
 

@@ -1,0 +1,75 @@
+"""One systemd socket connection. Rebuild the cloud prompt exclusively from reviewed enum members."""
+
+import asyncio
+import json
+import os
+import sys
+from pathlib import Path
+
+from bounded_planner import Language, Planner, PlanningError
+
+from ..protocol import PlannerSelection
+from .public_task import Action, Goal
+
+
+def owner_transport(profile_path: str, default_provider: str, personal_dir: str, holder: str,
+                    selection: PlannerSelection | None = None):
+    from bounded_planner.providers import Provider, SdkTransport
+
+    # The empty key is the host token. The HTTP layer supplies the authenticated holder separately from sessionId.
+    try:
+        profiles = json.loads(Path(profile_path).read_text(encoding="utf-8"))
+        profile = profiles[holder]
+        if not isinstance(profile, dict):
+            raise TypeError
+        if profile.get("auth") == "personal" and not holder and profile.get("provider", "claude") == "claude":
+            from bounded_planner.personal import PersonalClaude
+
+            model = profile["model"]
+            if not isinstance(model, str) or not model.strip():
+                raise ValueError
+            return PersonalClaude(selection.model if selection else model, personal_dir,
+                                 selection.effort if selection else profile.get("effort", "high"))
+        if profile.get("auth", "api_key") != "api_key":
+            raise ValueError
+        key, model = profile["api_key"], profile["model"]
+        if any(not isinstance(s, str) or not s.strip() for s in (key, model)):
+            raise ValueError
+        return SdkTransport(Provider(profile.get("provider", default_provider)), model, key)
+    except (OSError, ValueError, KeyError, TypeError):
+        raise ValueError("Configura il profilo personale dell’orchestratore sul server.") from None
+
+
+async def dispatch(request: dict, profiles: str, default_provider: str, personal_dir: str) -> str:
+    holder, public = request["holder"], request["public"]
+    if (not isinstance(holder, str) or set(request) not in ({"holder", "public"}, {"holder", "public", "selection"})
+            or set(public) != {"goals", "actions", "required", "terminal"}
+            or public["terminal"] != Action.DELIVER.value):
+        raise ValueError("invalid request")
+    for key, vocabulary in (("goals", Goal), ("actions", Action), ("required", Action)):
+        if not isinstance(public[key], list) or len(public[key]) > len(vocabulary):
+            raise ValueError("invalid codes")
+    goals = tuple(map(Goal, public["goals"]))
+    allowed, required = tuple(map(Action, public["actions"])), tuple(map(Action, public["required"]))
+    selection = PlannerSelection.model_validate(request["selection"]) if "selection" in request else None
+    transport = owner_transport(profiles, default_provider, personal_dir, holder, selection)
+    plan = await Planner(Goal, Action, Action.DELIVER, Language.ITALIAN).plan(
+        goals, transport, available=allowed, required=required)
+    return json.dumps({"actions": plan.actions, "cover": plan.cover})
+
+
+def main() -> None:
+    try:
+        raw = sys.stdin.buffer.readline(8193)
+        if len(raw) > 8192 or not raw.endswith(b"\n"):
+            raise ValueError
+        profiles = Path(os.environ["CREDENTIALS_DIRECTORY"]) / "planner-profiles.json"
+        reply = asyncio.run(dispatch(json.loads(raw), str(profiles), os.environ.get("PLANNER_PROVIDER", "claude"),
+                                     os.environ.get("CLAUDE_CONFIG_DIR", "")))
+    except (ValueError, TypeError, KeyError, OSError, PlanningError):
+        reply = "{}"
+    print(reply, flush=True)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,6 +1,6 @@
-"""What a turn really changed, and whether the lawyer's critique was really addressed.
+"""What a turn really changed, and whether the user's critique was really addressed.
 
-A lawyer's critique of a draft ("the €800,000 is a confisca, not damages; the conclusions still ask to annul the
+A user's critique of a draft ("the €800,000 is a confisca, not damages; the conclusions still ask to annul the
 judgment") was answered three times with "corrected" while the document kept the error: the model rewrote one
 block, declared the others "already correct" and described changes it never made. The reply is the model's
 account; the document is the fact. So:
@@ -10,7 +10,7 @@ account; the document is the fact. So:
 - when the model stops, the document as the run left it (the request's document with every applied call
   replayed) is checked point by point: an erroneous sentence still there is an open point, whatever the reply
   says; a point whose sentence is gone is verified by a second, schema-constrained reading, because a placeholder
-  in place of a wrongly qualified amount is not a correction. Open points go back to the model once; the lawyer
+  in place of a wrongly qualified amount is not a correction. Open points go back to the model once; the user
   then gets the server's own table, not the model's claim;
 - on any turn, a reply that claims edits the calls do not show ("I updated block 2 of page 3", "the rest is
   already correct" without quoting it) gets one more step to do the work or say what it did.
@@ -99,11 +99,11 @@ def critique_of(prompt: str, earlier: list[str]) -> str:
     return ""
 
 
-CHECKLIST_SYSTEM = """Sei un avvocato revisore. L'avvocato ha criticato un documento redatto dallo studio. \
+CHECKLIST_SYSTEM = """Sei un revisore di documenti. L'utente ha segnalato problemi nella bozza. \
 Scomponi la critica in punti distinti e verificabili sul documento (al massimo 8), nell'ordine della critica.
 
 Per ogni punto:
-- problema: l'errore, in una frase, con le parole dell'avvocato.
+- problema: l'errore, in una frase, con le parole dell'utente.
 - correzione: che cosa deve dire il documento dopo la correzione, in una frase. Solo ciò che la critica dice o \
 implica: non inventare fatti, date o importi.
 - testo_errato: le frasi del DOCUMENTO ATTUALE che contengono quell'errore, copiate parola per parola (da 4 a 30 \

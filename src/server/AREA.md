@@ -36,7 +36,7 @@ the third-party packages, and the suite holds the code to it both ways (nothing 
   defines it. A name a second slice needs moves to the leaf that owns it, at that second caller, not before.
 - The retrieval runtime reaches only what `deploy/retrieval-requirements.txt` installs: its venv has no pydantic.
 
-**Depends on**, all declared in `pyproject.toml`, nothing from another area:
+**Depends on** the independently installable planner package for cloud planning and these server packages:
 - `fastapi`, `uvicorn`: the API; `httpx`: its calls to the model and the services; `pypdfium2`, `pillow`: PDF text
   and pages for OCR (not PyMuPDF, which is AGPL); `olefile`, `pillow-heif`: Outlook .msg and old Office files, phone
   photos in HEIC (rfc/051).
@@ -59,3 +59,53 @@ Not in the block, each for its reason:
   two areas.
 - `powershell -File deploy\rebuild.ps1 -PackageOnly` builds the archive a rebuild would send, and sends nothing.
 - On this workstation the suite skips what only the host has (`fcntl`, the admin console's build); the host runs all.
+
+## Personal cloud orchestration
+
+The fresh-install profile runs the owner's Claude subscription through the Claude Agent SDK.
+The local model resolves private references and classifies ordered goals. The planner gets public task
+categories and available or required actions. It returns an introduction for the app and an ordered schedule.
+The worker on the dedicated host reads the materials, searches its library, prepares notes and executes app tools.
+A failure to classify or validate stops the plan. The existing GGUF model stays configurable.
+
+### First login on the dedicated host
+
+The full rebuild packages `src/modules/bounded_planner`, installs the SDK and its bundled Claude Code
+binary, and creates the restricted Unix account and socket. Sign in to the owner's personal account once
+through Anthropic's own login flow on this host. Run these commands in a private terminal on the host.
+
+```sh
+sudo -u daylex-planner -H /opt/daylex/bin/planner-claude auth login --claudeai
+sudo -u daylex-planner -H /opt/daylex/bin/planner-claude auth status
+```
+
+Use the host's own Daylex access token in the app. Claude Code owns credential storage and refresh in the
+persistent home `/var/lib/daylex-planner`. The app and API never receive Claude OAuth tokens. The home
+survives API and planner restarts. Revocation, expiry requiring interaction or replacement of the host
+may require a new login. Repeat the same official login command if the session needs reauthorization.
+
+The API contacts the planner through a Unix socket. The hybrid installation limits the API's IP traffic
+to loopback using systemd network filtering. A separate worker rebuilds the cloud prompt from a fixed
+vocabulary and has private temp storage and no access to case files, backups or API logs.
+The provider sees account and connection metadata plus the public operation sequence. Claude tools,
+project instructions, plugins and conversation persistence are disabled for the personal planning call.
+
+### Provider selection
+
+The installer provisions this personal profile once in `/etc/daylex/planner-profiles.json` with mode 0600.
+The empty key selects the personal planner. By default only the host token selects it. For a desktop with an existing named access key, set PLANNER_OWNER_DEVICE to the SHA-256 of the key digest, a colon and the device identifier. The API authenticates the caller first and keeps the original identity for files and logs. With a device binding, other named devices use local execution. The value host-only keeps every named device local until the owner pairs a device. The personal default is Opus 5.5 with high effort. The app can select Opus or Sonnet and low, medium or high effort for each new request.
+
+```json
+{"":{"provider":"claude","auth":"personal","model":"claude-opus-5-5","effort":"high"}}
+```
+
+For a key-backed experiment replace the owner's profile with a provider, model ID and personal API key.
+Supported adapters are `claude` (Messages), `codex` (Responses) and `gemini` (Gemini API).
+Only the explicitly provisioned holder can use a profile. Each request receives a fresh systemd credential
+snapshot. The SDK adapters use the credential's API quota. Claude also offers linked plan credits.
+[Anthropic plan credits](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers)
+
+The code-only rollout requires prior installation of the planner package, the socket, the service account
+and the units from the matching deploy tree. For local-only rollback set `PLANNER_PROVIDER=local` and
+restart the API. The loopback filter continues protecting the private API. Previous installs without
+`PLANNER_PROVIDER` retain their local workflow. Worker sizing and intent quality need a host benchmark.

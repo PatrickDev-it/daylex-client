@@ -1,7 +1,7 @@
 """The replies no agent step writes - a refusal, an interruption, a failure - written by a model, never fixed (rfc/039).
 
 Each such moment is a `Say` (situations.py): a `Situation` and its facts. `SITUATIONS` tells the model what happened and what the
-lawyer can do; the model writes the sentence from that and from the lawyer's own request, so no text here is ever
+user can do; the model writes the sentence from that and from the user's own request, so no text here is ever
 shown. The main model's reply is the one shown, if it comes within MAIN_TIMEOUT_S; the small CPU model
 (VOICE_LLM_URL), which stays up when the GPU does not, writes alongside it and speaks when it cannot, and the log
 says so. When no model
@@ -20,6 +20,7 @@ from typing import Any, Literal
 from .. import protocol
 from ..kit.config import ConfigError, Settings
 from ..kit.llm import LlmClient, LlmError, model_server_props
+from ..kit.rules import PROTOTYPE_ROLE
 from .runstate import Phase, RunMetrics
 from .scheduler import Scheduler, first_structured, pinging
 from .situations import SITUATIONS, Say
@@ -34,8 +35,7 @@ SAMPLING = {"temperature": 0, "top_p": 1}
 
 
 SYSTEM = (
-    "Sei Daylex, l'assistente degli avvocati di uno studio. Informi l'avvocato di un EVENTO già accaduto nel "
-    "sistema. Parli tu all'avvocato: lui chiede, tu prepari. Scrivi il messaggio per lui: una o due frasi in "
+    f"{PROTOTYPE_ROLE} Informa l'utente di un EVENTO già accaduto nel sistema. Scrivi una o due frasi in "
     "italiano, al massimo "
     f"{MAX_CHARS} caratteri, che dicano l'evento e che cosa può fare, riferite alla sua richiesta. Dai del tu, tono "
     "professionale e diretto. Non eseguire e non promettere la richiesta; non dire di aver fatto nulla che l'evento "

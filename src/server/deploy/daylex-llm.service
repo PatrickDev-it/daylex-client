@@ -1,5 +1,5 @@
 [Unit]
-Description=Daylex model server (llama-server, Qwen3.8-27B)
+Description=Daylex model server (llama-server)
 Wants=daylex-tuning.service
 Requires=daylex-priority.service
 After=network.target daylex-tuning.service daylex-priority.service

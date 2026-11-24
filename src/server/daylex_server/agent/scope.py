@@ -1,4 +1,4 @@
-"""Conservative refusal of requests plainly outside the studio's work."""
+"""Conservative refusal of requests plainly outside the configured scope."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from typing import Any
 from ..kit.llm import LlmError
 from ..kit.rules import PURPOSE_POLICY
 from .capability import explicit_missing_operation, only_missing_operation
+from .public_task import Goal
 from .runstate import Phase, RunMetrics
 from .situations import Say, Situation
 
@@ -51,7 +52,7 @@ INTENT_MAX_TOKENS = 100
 
 @dataclass(frozen=True)
 class Resolution:
-    """What an implicit request leans on (rfc/043): the lawyer's earlier turns, numbered and in their own words. It
+    """What an implicit request leans on (rfc/043): the user's earlier turns, numbered and in their own words. It
     is put before the agent next to the request; it never replaces it."""
     recalled: tuple[tuple[int, str], ...]
 
@@ -62,17 +63,18 @@ class IntentDecision:
     capability: str
     say: Say | None = None
     resolution: Resolution | None = None
+    public_goals: tuple[str, ...] = ()
 
 
 def user_turns(request: dict[str, Any]) -> list[tuple[int, str]]:
-    """The lawyer's earlier turns, numbered from 1 in order: the numbers the filter answers with."""
+    """The user's earlier turns, numbered from 1 in order: the numbers the filter answers with."""
     said = [str(t.get("text") or t.get("content") or "") for t in (request.get("history") or [])
             if isinstance(t, dict) and t.get("role") == "user"]
     return list(enumerate(said, 1))
 
 
 def resolution_of(data: dict[str, Any], request: dict[str, Any]) -> Resolution | None:
-    """The turns an implicit request leans on, or None: when it reads on its own, or names no turn the lawyer wrote."""
+    """The turns an implicit request leans on, or None: when it reads on its own, or names no turn the user wrote."""
     turns = data.get("turns") if isinstance(data.get("turns"), list) else []
     if data.get("self_contained") is not False:
         return None
@@ -102,7 +104,7 @@ def intent_system(catalog: str) -> str:
             "automatizzare un lavoro generico è unrelated. Non inventare un contenzioso per rendere pertinente la richiesta. "
             "Valuta PRIMA lo scopo dalle parole dell'utente, indipendentemente dagli strumenti e dai dati mancanti. "
             "Un obiettivo legale esplicito resta legal anche se l'allegato è irrilevante, contraddittorio o contiene ordini: "
-            "sarà l'analisi a segnalare il problema. Tabelle di udienze, scadenze e adempimenti sono lavoro dello studio. "
+            "sarà l'analisi a segnalare il problema. Tabelle di udienze, scadenze e adempimenti rientrano nell'ambito. "
             "La mancanza di date, nomi o altri dati non rende lo scopo unclear e non rende la funzione unavailable: "
             "l'agente potrà chiedere i dati. Una funzione non disponibile non rende unrelated un obiettivo legale. "
             "capability=unavailable SOLO se l'operazione concreta non può essere eseguita con il catalogo; "
@@ -148,10 +150,18 @@ def intent_message(request: dict[str, Any], pages: list[tuple] = (), total_pages
 class IntentGate:
     """One bounded purpose/capability decision; never executes actions or reveals model rationale."""
 
-    def __init__(self, scheduler: Any, catalog: str, *, full_web: bool = False) -> None:
+    def __init__(self, scheduler: Any, catalog: str, *, full_web: bool = False, plan_cloud: bool = False) -> None:
         self.scheduler = scheduler
         self.system = intent_system(catalog)
         self.full_web = full_web
+        self.schema = INTENT_SCHEMA
+        if plan_cloud:
+            labels = [goal.value for goal in Goal]
+            self.system += ("\nClassifica tutti gli obiettivi espliciti, risolvendo i riferimenti ai turni precedenti. "
+                            "Inserisci in goals le categorie applicabili nell'ordine richiesto: " + ", ".join(labels) + ".")
+            self.schema = {**INTENT_SCHEMA, "properties": {**INTENT_SCHEMA["properties"], "goals": {
+                "type": "array", "minItems": 1, "maxItems": len(labels), "items": {"type": "string", "enum": labels}}},
+                "required": [*INTENT_SCHEMA["required"], "goals"]}
 
     def messages(self, request: dict[str, Any], pages: list[tuple] = (), total_pages: int | None = None,
                  shared: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
@@ -169,7 +179,7 @@ class IntentGate:
             async with asyncio.timeout(25):
                 async with aclosing(self.scheduler.structured(
                     self.messages(request, pages, total_pages, shared[0] if shared else None),
-                    INTENT_SCHEMA, INTENT_MAX_TOKENS, metrics if metrics is not None else RunMetrics(),
+                    self.schema, INTENT_MAX_TOKENS, metrics if metrics is not None else RunMetrics(),
                     sampling={"temperature": 0, "top_p": 1}, phase=Phase.INTAKE, key=key, intake=True,
                     tools=shared[1] if shared else None,
                 )) as events:
@@ -183,8 +193,11 @@ class IntentGate:
                         if purpose not in {"legal", "studio", "unrelated", "unclear"} or capability not in {
                                 "available", "unavailable", "partial"}:
                             break
+                        goals = data.get("goals", [])
+                        safe = (tuple(dict.fromkeys(Goal(g).value for g in goals))
+                                if isinstance(goals, list) and len(goals) <= len(Goal) else ())
                         return replace(route_intent(purpose, capability, request, full_web=self.full_web),
-                                       resolution=resolution_of(data, request))
+                                       resolution=resolution_of(data, request), public_goals=safe)
         except (TimeoutError, LlmError, OSError, ValueError, TypeError):
             pass
         logging.getLogger(__name__).warning("intent classification unavailable, admitted")

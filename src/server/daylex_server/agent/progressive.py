@@ -3,7 +3,7 @@
 The model's text of a step grows in `Draft`. Up to its last finished sentence - never inside a citation, a link, a
 quotation or a bold run still open, never at a full stop a reader would not end on - it is `settled`: that prefix,
 after the reply already shown in the run (`whole`), is what the second passes judge (hooks.probe) and, when they
-pass, what is shown. What is shown is never taken back, so nothing reaches the lawyer that the checks have not
+pass, what is shown. What is shown is never taken back, so nothing reaches the user that the checks have not
 passed; the whole reply still passes them once more at the end.
 """
 
@@ -101,7 +101,7 @@ def _repeats(text: str) -> set[str]:
 class Draft:
     """One step's text while the model writes it: what is ready to be judged, and what has been shown of it.
 
-    `before` is what the lawyer already reads of the run's reply (`state.reply`): the step goes on from it (`apart`:
+    `before` is what the user already reads of the run's reply (`state.reply`): the step goes on from it (`apart`:
     as a new paragraph), the checks judge the two together, and a long sentence of it said again is not shown twice.
     `reviewed` is a prefix of the step's text in the notation the checks and the reply keep.
     """
@@ -140,12 +140,12 @@ class Draft:
         return text if len(self.visible(text)) > len(self.shown) else None
 
     def whole(self, reviewed: str) -> str:
-        """The run's reply as the lawyer would read it with `reviewed` as this step's text: what the checks judge."""
+        """The run's reply as the user would read it with `reviewed` as this step's text: what the checks judge."""
         visible = self.visible(reviewed)
         return self.before + gap(self.before, visible, self.apart) + visible
 
     def take(self, reviewed: str) -> str | None:
-        """What of `reviewed` (a judged prefix of the step's text) is new to the lawyer, "" when nothing is; None when
+        """What of `reviewed` (a judged prefix of the step's text) is new to the user, "" when nothing is; None when
         the step's text no longer starts with what was shown, which the caller logs."""
         visible = self.visible(reviewed)
         if not visible.startswith(self.shown):
@@ -165,7 +165,7 @@ class Draft:
         self.shown = ""
 
     def visible(self, text: str) -> str:
-        """The text without the long sentences the lawyer already reads, each taken whole with its list marker."""
+        """The text without the long sentences the user already reads, each taken whole with its list marker."""
         if not self.repeats:
             return text
         kept, last = [], 0

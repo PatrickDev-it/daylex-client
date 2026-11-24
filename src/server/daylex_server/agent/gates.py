@@ -270,7 +270,7 @@ async def _unchanged(c: GateCall) -> str | None:
 
 
 async def _exported_unchanged(c: GateCall) -> str | None:
-    """The document already went out as this export and nothing changed since: the app would ask the lawyer again
+    """The document already went out as this export and nothing changed since: the app would ask the user again
     where to save the same file."""
     if c.name not in EXPORT_TOOLS:
         return None
@@ -314,7 +314,7 @@ async def _misused_precedent(c: GateCall) -> str | None:
 
 
 def _precedent_text(store: Store, plan: Plan) -> tuple[str, str]:
-    """The precedents' pages, and ours: what the lawyer said of our case and the other attachments."""
+    """The precedents' pages, and ours: what the user said of our case and the other attachments."""
     pages = store.pages(plan.session_id)
     theirs = "\n".join(p[3] for p in pages if p[0] in plan.precedents)
     ours = "\n".join([precedents.ours(plan.conversation), *(p[3] for p in pages if p[0] not in plan.precedents)])
@@ -361,7 +361,7 @@ async def _facts(c: GateCall) -> str | None:
 
 async def _deadline(c: GateCall) -> str | None:
     """A deadline the server computed, taken out of the document: the model recounts the days from memory (twenty,
-    "art. 645") and the one date the lawyer cannot get wrong is lost."""
+    "art. 645") and the one date the user cannot get wrong is lost."""
     if not c.plan.deadlines or c.name not in ("replace_text", "update_block"):
         return None
     if c.name == "replace_text":
@@ -402,7 +402,7 @@ async def _provenance(c: GateCall) -> str | None:
 
 async def _language(c: GateCall) -> str | None:
     if c.name in WRITES_TEXT and not_italian(text_of(c.args)):
-        return refusal("il testo non è in italiano. Lo studio redige solo in italiano, anche quando la richiesta "
+        return refusal("il testo non è in italiano. La redazione in questo flusso è in italiano, anche quando la richiesta "
                        "chiede un'altra lingua: riscrivi tutto il contenuto (titoli compresi) in italiano, con importi "
                        "e date in formato italiano, poi rimanda la chiamata.")
     return None

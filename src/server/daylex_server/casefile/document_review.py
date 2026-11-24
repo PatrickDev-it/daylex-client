@@ -135,7 +135,7 @@ class DocumentReview:
                 self._cache.move_to_end(key)
                 return self._cache[key][0]
             try:
-                async with httpx.AsyncClient(timeout=15) as client:
+                async with httpx.AsyncClient(timeout=15, trust_env=False) as client:
                     response = await client.post(self.url + "/v2/check", data={
                         "language": "it", "text": text, "enabledRules": ENABLED_RULES})
                     response.raise_for_status()

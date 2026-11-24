@@ -1,4 +1,4 @@
-"""The watchdog (rfc/046 E2): once a minute, is Daylex answering where the lawyers reach it, and is the host healthy?
+"""The watchdog (rfc/046 E2): once a minute, is Daylex answering where the users reach it, and is the host healthy?
 One round writes one state file, which the admin console reads (operations_api: GET /v1/admin/goals).
 
     python -m daylex_server.watchdog      one round; deploy/daylex-watchdog.timer runs it every INTERVAL_S
@@ -8,7 +8,7 @@ and everything that stops with them are expected to be down, and the public addr
 status OFF, never a failure. A failure is only what differs from what the units say Daylex should be doing now, and it
 alerts after WATCHDOG_FAILURES rounds in a row, so a restart or a model loading is not an alert. The alert goes through a
 channel (AlertChannel); "nessuno" is the one there is: the journal and the console, nothing leaves this host.
-The state holds statuses, unit names and numbers, never a text of a lawyer's.
+The state holds statuses, unit names and numbers, never a text of a user's.
 """
 
 from __future__ import annotations

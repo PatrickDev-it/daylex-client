@@ -269,7 +269,7 @@ def routes(caller) -> APIRouter:
 
     @router.get("/v1/admin/goals", dependencies=[Depends(administrator)])
     def goals_report(request: Request):
-        """Are the lawyers' runs finishing, how soon and how long, where the tokens go (the last 24 h and 7 d of the run
+        """Are the users' runs finishing, how soon and how long, where the tokens go (the last 24 h and 7 d of the run
         log), and the watchdog's last round: numbers and names from fixed sets, never a text."""
         settings = request.app.state.settings
         return {**goals.report(settings.run_log), "watchdog": watchdog.read_state(settings.watchdog_state)}

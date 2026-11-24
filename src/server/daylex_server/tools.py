@@ -95,7 +95,7 @@ def _fields_text(fields: Mapping[str, dict[str, Any]]) -> str:
     return "; ".join(f"{', '.join(names)}: {text}" for names, text in groups)
 
 
-# A style and the page are objects whose fields a lawyer names in any order: "centrato e in grassetto", "destro 2 e
+# A style and the page are objects whose fields a user names in any order: "centrato e in grassetto", "destro 2 e
 # sinistro 3", "piè di pagina a 1 cm e pagina orizzontale". llama-server holds a tool call to its schema with a grammar
 # that writes declared properties only in their declared order, so a field asked after a later one could not be
 # written: the model closed the object without it, or filled it with fields nobody asked for (rfc/055's evals). These
@@ -280,7 +280,7 @@ TOOLS: tuple[Tool, ...] = (
     ),
     Tool(
         "set_theme",
-        "Cambia il colore di accento o il nome dello studio.",
+        "Cambia il colore di accento o il nome nell'intestazione.",
         _object({"accent": {"type": "string", "description": "#RRGGBB"}, "brandName": {"type": "string"}}),
         edits="details",
     ),
@@ -290,7 +290,7 @@ TOOLS: tuple[Tool, ...] = (
         "giustificato) o report. page: orientamento, margini e distanza di intestazione e piè di pagina dal bordo. "
         f"styles: per ruolo ({', '.join(STYLE_ROLES)}) uno stile con i campi di format_block. Manda solo ciò che "
         "cambia; null riporta un campo, un ruolo, la pagina o tutti gli stili alla base. Per un solo blocco usa "
-        "format_block. saveAsDefault: true solo se l'avvocato chiede che diventi lo stile dello studio, da cui "
+        "format_block. saveAsDefault: true solo se l'utente chiede di salvare lo stile predefinito per l'area di lavoro, da cui "
         "partono i nuovi documenti.",
         _object(
             {
@@ -306,7 +306,7 @@ TOOLS: tuple[Tool, ...] = (
     Tool(
         "set_header_footer",
         "Imposta l'intestazione o il piè di pagina. region: header e footer valgono per ogni pagina, firstHeader e "
-        "firstFooter per la sola prima (la carta intestata: studio, indirizzo, PEC, telefono, CF/P.IVA, logo). left, "
+        "firstFooter per la sola prima (carta intestata: nome, indirizzo, PEC, telefono, CF/P.IVA, logo). left, "
         "center, right: il testo di ogni lato, righe separate da \\n, con **grassetto**, *corsivo*, __sottolineato__ e "
         "i segnaposto {pagina} {pagine} {titolo} {sottotitolo} {cliente} {autore} {data} {studio} {sezione}; manda "
         "solo i lati che cambiano, \"\" ne svuota uno. style: uno stile con i campi di format_block. line: una linea "

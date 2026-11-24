@@ -433,7 +433,7 @@ class DocSim:
                  attachment: Callable[[str], bool] = lambda name: False,
                  default_theme: dict[str, Any] | None = None) -> None:
         """`attachment` says whether the session has a file by that name: the evals have none, a replay of
-        calls the app already ran takes every add_image as found. `default_theme` is the studio's style, which a
+        calls the app already ran takes every add_image as found. `default_theme` is the default workspace style, which a
         new document starts from: the server does not know it, and takes the app's own default."""
         self.doc = copy.deepcopy(document) if document else None
         if self.doc:
@@ -755,11 +755,11 @@ class DocSim:
         return {"ok": True, "summary": f"Formattato il blocco {b + 1} a pagina {i + 1}", "focusPage": i + 1}
 
     def _saved_as_default(self, a: dict[str, Any], done: dict[str, Any]) -> dict[str, Any]:
-        """`done`, and the document's style saved as the studio's when the call asks (`saveAsDefault`)."""
+        """`done`, and the document's style saved as the workspace default when the call asks (`saveAsDefault`)."""
         if a.get("saveAsDefault") is not True:
             return done
         self.default_theme = copy.deepcopy(self.doc["theme"])
-        return {**done, "summary": f"{done['summary']}. Salvato come stile dello studio: i nuovi documenti partiranno "
+        return {**done, "summary": f"{done['summary']}. Salvato come stile predefinito: i nuovi documenti partiranno "
                                    "da qui"}
 
     @_tool("update_metadata")
@@ -772,7 +772,7 @@ class DocSim:
         return {"ok": True, "summary": "Dati aggiornati"}
 
     def _exported(self, extension: str) -> dict[str, Any]:
-        """A file saved on the lawyer's disk, as the app answers it; the twin keeps the formats, in order."""
+        """A file saved on the user's disk, as the app answers it; the twin keeps the formats, in order."""
         self.exported.append(extension)
         path = f"C:/Users/avvocato/Documenti/documento.{extension}"
         return {"ok": True, "summary": f"Salvato in {path}", "data": {"path": path}}

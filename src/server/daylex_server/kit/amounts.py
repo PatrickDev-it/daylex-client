@@ -92,7 +92,7 @@ def arithmetic_totals(given: set[int] | frozenset[int]) -> set[int]:
 
 
 def derivable(given: set[int]) -> set[int]:
-    """Amounts (in cents) a lawyer computes from the given ones: sums, differences, CPA and IVA, the double or half
+    """Amounts (in cents) a user computes from the given ones: sums, differences, CPA and IVA, the double or half
     of a caparra (art. 1385 c.c.) and a monthly figure times months (canoni arretrati, mensilità)."""
     base = _base_amounts(given)
     values = {0} | given | arithmetic_totals(given) | {a // 2 for a in base}

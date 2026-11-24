@@ -60,11 +60,21 @@ command -v soffice >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install 
 "${api_root}/venv/bin/pip" install --quiet --disable-pip-version-check --require-hashes --no-deps \
     -r "${here}/requirements.lock"
 "${api_root}/venv/bin/pip" install --quiet --disable-pip-version-check --no-deps "$api_root"
+# Preserve the existing server pins while installing the reusable planner and the three SDKs.
+"${api_root}/venv/bin/pip" install --quiet --disable-pip-version-check \
+    --constraint <(sed -n 's/^\([^ ]*==[^ ]*\) .*/\1/p' "${here}/requirements.lock") \
+    "${src}/../modules/bounded_planner[personal,claude,codex,gemini]"
 "${api_root}/venv/bin/pip" check --disable-pip-version-check >/dev/null
+planner_cli=$("${api_root}/venv/bin/python" -c 'from importlib.resources import files; print(files("claude_agent_sdk") / "_bundled" / "claude")')
+test -x "$planner_cli"
+ln -sfn "$planner_cli" /opt/daylex/bin/planner-claude
 chown -R root:root "$api_root"
 
 echo "== config"
 install -d -m 0755 /etc/daylex
+if [[ ! -e /etc/daylex/planner-profiles.json ]]; then
+  (umask 077; printf '%s\n' '{"":{"provider":"claude","auth":"personal","model":"claude-opus-5-5","effort":"high"}}' > /etc/daylex/planner-profiles.json)
+fi
 install -m 0644 "${here}/common.env" /etc/daylex/common.env
 install -m 0644 "${here}/llm.env" /etc/daylex/llm.env
 install -m 0644 "${here}/api.env" /etc/daylex/api.env
@@ -136,11 +146,22 @@ sysctl --quiet --load=/etc/sysctl.d/90-daylex.conf
 echo "== services"
 bash "${here}/install-grammar.sh"
 getent group daylex-workers >/dev/null || groupadd --system daylex-workers
+getent group daylex-planning >/dev/null || groupadd --system daylex-planning
+id daylex-planner >/dev/null 2>&1 || useradd --system --user-group --create-home --home-dir /var/lib/daylex-planner \
+    --shell /usr/sbin/nologin daylex-planner
+chmod 0700 /var/lib/daylex-planner
+install -m 0644 "${here}/daylex-planner.socket" "${here}/daylex-planner@.service" /etc/systemd/system/
+if [[ "$PLANNER_PROVIDER" != local ]]; then
+  install -D -m 0644 "${here}/private-network.conf" /etc/systemd/system/daylex-api.service.d/private-network.conf
+else
+  rm -f /etc/systemd/system/daylex-api.service.d/private-network.conf
+fi
 getent passwd daylex-watchdog >/dev/null ||
     useradd --system --user-group --no-create-home --shell /usr/sbin/nologin daylex-watchdog
 install -m 0644 "${here}"/daylex-{tuning,priority,llm,ocr,api,voice,backup,watchdog}.service /etc/systemd/system/
 install -m 0644 "${here}"/daylex-{backup,watchdog}.timer /etc/systemd/system/
 systemctl daemon-reload
+systemctl enable --quiet --now daylex-planner.socket
 systemctl enable --quiet daylex-tuning.service
 systemctl enable --quiet --now daylex-backup.timer
 systemctl enable --quiet --now daylex-watchdog.timer

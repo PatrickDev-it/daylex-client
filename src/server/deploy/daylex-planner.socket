@@ -1,0 +1,12 @@
+[Unit]
+Description=Daylex personal planner socket
+
+[Socket]
+ListenStream=/run/daylex-planner.sock
+SocketMode=0660
+SocketGroup=daylex-planning
+Accept=yes
+MaxConnections=8
+
+[Install]
+WantedBy=sockets.target

@@ -1,4 +1,4 @@
-"""The acts the library holds and the ways Italian lawyers cite them.
+"""The acts the library holds and the ways Italian users cite them.
 
 Only sources admitted by the Coortek source registry (gate G8) are listed: Normattiva open data
 (the "Codici" collection plus single acts fetched article by article from its open-data API) and

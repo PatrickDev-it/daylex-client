@@ -1,4 +1,4 @@
-"""Every kind of file a lawyer receives (rfc/051): `sniff` says what a file is from its content, with the name only as a
+"""Every kind of file a user receives (rfc/051): `sniff` says what a file is from its content, with the name only as a
 hint, and `read` turns it into text, the sheets or slides it has, and the files inside it. The caller extracts those
 files again, one level deeper (`MAX_DEPTH`). The readers live beside this module; the limits and what a hostile file
 costs are in `guard`. Nothing here imports `fascicolo`: the case file calls this, never the other way."""
@@ -50,7 +50,7 @@ _EXT = {"pdf": ".pdf", "docx": ".docx", "xlsx": ".xlsx", "pptx": ".pptx", "odt":
         "rtf": ".rtf", "eml": ".eml", "msg": ".msg", "zip": ".zip", "html": ".html", "xml": ".xml", "csv": ".csv",
         "txt": ".txt", "heic": ".heic", "doc": ".doc", "xls": ".xls", "ppt": ".ppt", "p7m": ".p7m", "tsd": ".tsd",
         "m7m": ".m7m", "dicom": ".dcm"}
-# The files a lawyer may add to a case file, by extension, with the media type the app sends (rfc/051): each one is
+# The files a user may add to a case file, by extension, with the media type the app sends (rfc/051): each one is
 # read here or by the case file (PDF, photos), or kept and said unread (recordings, DICOM). gen_dart writes it into
 # the app's file picker, so the app never offers a file the server would not take.
 ATTACHABLE = {
@@ -526,7 +526,7 @@ def _capped(out: Read) -> Read:
 
 
 def read(kind: str, name: str, data: bytes) -> Read:
-    """The text, the sheets or slides, the notes for the lawyer and the files inside, of a file `sniff` named. It never
+    """The text, the sheets or slides, the notes for the user and the files inside, of a file `sniff` named. It never
     raises on a damaged or hostile file: that is a Read with a note and `complete` False."""
     if kind in _CONVERTIBLE and kind not in _READERS:
         return _capped(convert(kind, name, data))  # the old formats have no reader here: LibreOffice is the reader
@@ -547,7 +547,7 @@ def read(kind: str, name: str, data: bytes) -> Read:
 
 
 def _fallback(kind: str, name: str, data: bytes, label: str) -> Read:
-    """A file that did not parse: LibreOffice may still read it; otherwise the lawyer is told it is damaged."""
+    """A file that did not parse: LibreOffice may still read it; otherwise the user is told it is damaged."""
     if kind in _CONVERTIBLE:
         return convert(kind, name, data)
     return Read(notes=[f"{label}: file danneggiato o troppo grande"], complete=False)

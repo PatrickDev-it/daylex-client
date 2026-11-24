@@ -1,5 +1,5 @@
 """The structured phases around the tool loop: each a schema-constrained generation in its own slot, checked on
-the pages before anything reaches the lawyer.
+the pages before anything reaches the user.
 
 Before the loop: the case analysis card (which can answer the request by itself), the critique's points and the
 matrix of each precedent. After the replies: the critique's points judged on the document, what the document
@@ -184,7 +184,7 @@ class Phases:
         yield ANSWERED
 
     async def checklist(self, run: Run) -> AsyncIterator[dict[str, Any]]:
-        """The lawyer's critique as numbered points, each with the sentences of the document that carry the error,
+        """The user's critique as numbered points, each with the sentences of the document that carry the error,
         put in the request for the model to work through. On failure the run goes on with the critique as written."""
         plan, state = run.plan, run.state
         try:

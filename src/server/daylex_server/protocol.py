@@ -55,6 +55,12 @@ class DocumentReviewRequest(BaseModel):
     pdf: str | None = Field(default=None, max_length=56_000_000)
 
 
+class PlannerSelection(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    model: Literal["claude-opus-5-5", "claude-sonnet-5-5"]
+    effort: Literal["low", "medium", "high"]
+
+
 class RunRequest(BaseModel):
     """POST /v1/agent/runs."""
 
@@ -64,6 +70,7 @@ class RunRequest(BaseModel):
     currentPage: int | None = None
     attachments: list[Attachment] = Field(default_factory=list, max_length=MAX_DOCS)
     history: list[Turn] = Field(default_factory=list, max_length=MAX_HISTORY_TURNS)
+    plannerSelection: PlannerSelection | None = None
     sourceLinksVersion: Literal[0, 1] = 0
     # The export_file formats this app writes (rfc/051): none from an app before it, which writes PDF only. A name
     # this server does not know is kept out of the run, never refused: a newer app still runs.
@@ -366,7 +373,7 @@ def status(kind: Step, label: str, detail: str = "") -> dict[str, Any]:
 
 
 def public_event(event: dict[str, Any]) -> dict[str, Any]:
-    """Project internal status details into the lawyer's task vocabulary at the transport boundary."""
+    """Project internal status details into the user's task vocabulary at the transport boundary."""
     if event.get("type") != "status":
         return event
     kind = Step(event["kind"])

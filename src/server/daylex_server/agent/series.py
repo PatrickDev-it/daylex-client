@@ -35,7 +35,7 @@ class Fill:
     total: int
 
     def summary(self, done: int, failed: str | None = None) -> dict[str, Any]:
-        """The result the model reads: counts and page numbers only, the reply to the lawyer is its own."""
+        """The result the model reads: counts and page numbers only, the reply to the user is its own."""
         pages = f"{self.first}-{self.first + done - 1}" if done > 1 else str(self.first) if done else "nessuna"
         text = (f"Tabella {self.table} di «{self.name}»: {done} pagine compilate su {len(self.calls)} righe "
                 f"(righe dati {_spans(self.rows)} di {self.total}), pagine {pages}.")

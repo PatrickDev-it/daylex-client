@@ -3,7 +3,7 @@
 `Plan` is fixed at admission: the request as the model reads it and what the checks compare drafts with.
 `RunState` is what the run changes: its messages, the calls the app applied, the critique's points, the matrices
 and the flags that keep each second pass to once per run. `RunMetrics` is the telemetry, and the run log takes
-only the numbers and names listed in `RunMetrics.entry`: what the lawyer wrote never reaches it.
+only the numbers and names listed in `RunMetrics.entry`: what the user wrote never reaches it.
 """
 
 from __future__ import annotations
@@ -33,6 +33,7 @@ class Phase(StrEnum):
     with one (Scheduler.generate, structured, gather, first_structured): the one list of what a run spends on."""
 
     INTAKE = "intake"
+    PREPARATION = "preparation"
     LAW_QUERY = "law_query"
     ANALYSIS = "analysis"
     MATRIX = "matrix"
@@ -77,6 +78,9 @@ class Plan:
     reading: bool = False
     app: frozenset[str] = frozenset()
     proceeds: bool = False
+    public_goals: tuple[str, ...] = ()
+    planner_holder: str | None = ""
+    planner_selection: dict[str, str] | None = None
     admission: Say | None = None
     preflight_metrics: dict[str, int | float] = field(default_factory=dict)
     preflight_calls: tuple[dict[str, Any], ...] = ()
@@ -199,7 +203,7 @@ class RunState:
         return state
 
     def put_in_request(self, block: str, base: str) -> None:
-        """`base` (the request as admitted, or leaner) with `block` before the lawyer's words."""
+        """`base` (the request as admitted, or leaner) with `block` before the user's words."""
         content = (base + "\n\n" + block) if REQUEST_MARKER not in base else \
             base.replace(REQUEST_MARKER, f"{block}\n\n{REQUEST_MARKER}", 1)
         self.messages[-1] = {**self.messages[-1], "content": content}

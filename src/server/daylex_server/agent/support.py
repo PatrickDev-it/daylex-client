@@ -239,7 +239,7 @@ def judge(found: list[dict[str, Any]], data: dict[str, Any], decision: dict[int,
 
 def page_of(passage: str, pages: dict[int, str], claimed: Any) -> int:
     """The page the passage is on: the one the model gave when it is there, else the page it is found on (the
-    first of two when it runs over the break). The lawyer opens the page the warning names: it must be right."""
+    first of two when it runs over the break). The user opens the page the warning names: it must be right."""
     if isinstance(claimed, int) and quote_found(passage, pages.get(claimed, "")):
         return claimed
     numbers = sorted(pages)

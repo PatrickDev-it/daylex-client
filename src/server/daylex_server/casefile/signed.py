@@ -1,6 +1,6 @@
 """Signed and time-stamped envelopes (rfc/051): .p7m (CAdES, a document signed by the other side or by a court) and
 .tsd (RFC 5544, a document with its time stamp) opened by reading their BER, with openssl as the second try. The
-signature is not checked: the content is what the lawyer needs to read, and the note says so."""
+signature is not checked: the content is what the user needs to read, and the note says so."""
 
 from __future__ import annotations
 

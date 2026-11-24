@@ -1,12 +1,12 @@
-"""The case file of a conversation: every attachment the lawyer gave, read once and kept for the whole thread.
+"""The case file of a conversation: every attachment the user gave, read once and kept for the whole thread.
 
-A lawyer's request is about the papers ("opponi questo decreto", "cosa dice la perizia sui vizi?"), and a
+A user's request is about the papers ("opponi questo decreto", "cosa dice la perizia sui vizi?"), and a
 case often arrives as many files at once. So every attachment - sent with a run, or uploaded on its own as
 soon as it is picked - is read into pages (the PDF text layer, OCR for scanned pages and photos, DOCX; every
-other format a lawyer receives, from spreadsheets to PEC mail, archives and signed envelopes, through `formats`),
+other format a user receives, from spreadsheets to PEC mail, archives and signed envelopes, through `formats`),
 split into passages and indexed in the thread's own SQLite file.
 Every later turn of the same conversation then gets, without spending a model call:
-- a card per document: kind, court and R.G., dates, amounts, pages - what the lawyer writes on the folder;
+- a card per document: kind, court and R.G., dates, amounts, pages - what the user writes on the folder;
 - the passages that match the request, each with [file, p. N];
 - two server tools to read further: cerca_negli_allegati and leggi_allegato.
 The text stays on this server, never in the logs, and is deleted after `ttl_days` without use.
@@ -142,7 +142,7 @@ class Extracted:
     quality: list[dict[str, Any]] = field(default_factory=list)
     total_pages: int = 0
     content_complete: bool = True
-    # Whether the background OCR can reopen the original for the pages the deadline left: only a PDF the lawyer gave
+    # Whether the background OCR can reopen the original for the pages the deadline left: only a PDF the user gave
     # as it is, never one read out of a mail, an archive or an envelope.
     resumable: bool = True
 
@@ -301,7 +301,7 @@ def _sections(text: str) -> Extracted:
 
 def _as_pdf(kind: str | None, name: str, mime: str) -> bool:
     """Whether a file goes to the PDF reader: its content says PDF; or nothing in it says what it is, and its name or
-    type says PDF, so the lawyer hears it is damaged rather than of an unknown format."""
+    type says PDF, so the user hears it is damaged rather than of an unknown format."""
     return kind == "pdf" or kind is None and (name.lower().endswith(".pdf") or mime == "application/pdf")
 
 
@@ -344,7 +344,7 @@ def _read(found: formats.Read, depth: int) -> Extracted:
 
 
 def _part(name: str, mime: str, data: bytes, depth: int) -> Extracted:
-    """A file read out of another, one level deeper. The background OCR reopens only a file the lawyer gave as it is,
+    """A file read out of another, one level deeper. The background OCR reopens only a file the user gave as it is,
     so the scanned pages the deadline left here are said to be unread, with what to do."""
     if depth >= formats.MAX_DEPTH:
         return Extracted([], notes=[f"file annidato oltre {formats.MAX_DEPTH} livelli: non letto"], content_complete=False)
@@ -630,7 +630,7 @@ class Store:
 
     def _docs(self, db: sqlite3.Connection) -> list[sqlite3.Row]:
         """The documents in the case file, each with its `number`, the "doc. N" of the atti: numbered in the order
-        the lawyer gave them, not the order a parallel read finished in, and counting the removed ones."""
+        the user gave them, not the order a parallel read finished in, and counting the removed ones."""
         return db.execute("SELECT id, sha, name, pages, chars, card, number FROM (SELECT *, ROW_NUMBER() OVER "
                           "(ORDER BY added, id) AS number FROM docs) WHERE NOT removed ORDER BY number").fetchall()
 
@@ -818,7 +818,7 @@ class Store:
                 pass  # still open by a reading (Windows): it goes with the case file
 
     def _original(self, session: str, db: sqlite3.Connection, doc: sqlite3.Row) -> Path | bytes | None:
-        """The bytes the lawyer gave for a document: its file, or the copy a case file kept in the database before
+        """The bytes the user gave for a document: its file, or the copy a case file kept in the database before
         the files (rfc/051)."""
         kept = self._files(session) / doc["sha"]
         if kept.is_file():

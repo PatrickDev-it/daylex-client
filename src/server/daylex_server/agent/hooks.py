@@ -62,7 +62,7 @@ GO_AHEAD_NOTE = system_note("l'avvocato ha dato l'ordine di procedere sulla line
 
 @dataclass(frozen=True)
 class FollowUp:
-    """The reply goes back to the model with this note; the status says so to the lawyer."""
+    """The reply goes back to the model with this note; the status says so to the user."""
 
     note: str
     status: dict[str, Any]
@@ -142,7 +142,7 @@ async def _self_check(phases: Phases, run: Run, completion: Completion) -> Async
 
 
 def _missing_norms(library: Library, plan: Plan, state: RunState) -> list[str]:
-    """The norms the lawyer cited in the request ("interessi ex D.Lgs. 231/2002", "art. 1385 c.c.") that the
+    """The norms the user cited in the request ("interessi ex D.Lgs. 231/2002", "art. 1385 c.c.") that the
     document written in this run does not cite - unless the request names them to take them out."""
     asked = plan.request if plan.asked is None else plan.asked
     if not asked or not writes(state.calls) or DROPS_NORMS.search(asked) or not library.available:
@@ -242,7 +242,7 @@ _FRESH = frozenset({"relanguage"})
 
 
 def unread(run: Run, text: str) -> str:
-    """What of the run's reply `text` the lawyer has not read yet: all of it unless it goes on from what was shown
+    """What of the run's reply `text` the user has not read yet: all of it unless it goes on from what was shown
     (rfc/040). A repair can change only this part."""
     return text.removeprefix("".join(run.state.reply))
 
@@ -274,7 +274,7 @@ async def _passes(phases: Phases, run: Run, completion: Completion,
 async def follow_up(phases: Phases, run: Run, completion: Completion) -> AsyncIterator[dict[str, Any] | FollowUp]:
     """The hooks' events, then the FollowUp of the first that sends the reply back, if one does: counted, and
     exhausted when an invariant has already had its two repairs. A reply sent back leaves the evidence audit as it
-    was: the card is never the one of a text the lawyer does not read."""
+    was: the card is never the one of a text the user does not read."""
     audit = run.state.evidence_audit
     async with aclosing(_passes(phases, run, completion)) as events:
         async for event in events:
