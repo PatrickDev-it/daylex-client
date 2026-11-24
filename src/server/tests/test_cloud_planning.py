@@ -181,6 +181,50 @@ def test_explicit_sample_fill_uses_confirmed_tools_even_with_a_missed_intake_lab
     assert any("documento: 2" in e.get("text", "") for e in events)
 
 
+@pytest.mark.parametrize("prompt", ["Sei sicuro? Ricontrolla tutto prima", "Verifica di nuovo la bozza.",
+                                    "Puoi ricontrollare tutto prima di procedere?"])
+def test_current_verification_overrides_a_historical_edit(tmp_path, monkeypatch, prompt):
+    cloud = AsyncMock(return_value='{"actions":["deliver"],"cover":"Verificherò."}')
+    monkeypatch.setattr(orchestration, "mirror", cloud)
+    stale = json.loads(decision(["revise"])[1]) | {"edit_target": "fill_examples"}
+    doc = {"pages": [{"blocks": [_para("Parte: [nome]. Sede: [luogo].")]}]}
+    history = ({"role": "user", "text": "Metti dati manichino."},
+               {"role": "assistant", "text": "Ho compilato tutti i campi."})
+    events, log, _ = _run(tmp_path, prompt, [("text", json.dumps(stale)),
+                          ("text", "Tutti i campi sono stati compilati con il nuovo nome inventato.")], doc, history=history,
+                          planner_provider="claude", intent_gate_mode="enforce")
+    assert log["preflight"]["editDelivery"] == 0
+    assert all(e["type"] not in ("tool_call", "error") for e in events)
+    assert events[-1]["type"] == "done"
+    assert cloud.await_args.args[-1].goals == ("compare",)
+    answer = "".join(e.get("text", "") for e in events)
+    assert "2" in answer and "[nome]" in answer and "incompleta" in answer
+    assert "inventato" not in answer
+
+
+def test_scope_of_a_sample_recheck_and_unavailable_planner(tmp_path, monkeypatch):
+    from daylex_server.agent.edit_delivery import sample_inspection
+
+    doc = {"pages": [{"blocks": [_para("Parte: [nome].")]}]}
+    past = [{"role": "user", "content": "Metti dati fittizi."}]
+    assert not sample_inspection(doc, past + [{"role": "user", "content": "Calcola la durata."}])
+    assert sample_inspection(doc, past + [{"role": "user", "content": "Non hai fatto nulla."}])
+    monkeypatch.setattr(orchestration, "mirror", AsyncMock(return_value="{}"))
+    events, log, _ = _run(tmp_path, "Ricontrolla tutto.", [decision(["compare"])], doc,
+                          history=({"role": "user", "text": "Metti dati fittizi."},),
+                          planner_provider="claude", intent_gate_mode="enforce")
+    assert log["outcome"] == "partial" and events[-1]["type"] == "done"
+    assert any("[nome]" in e.get("text", "") and "cloud" in e["text"] for e in events)
+
+
+@pytest.mark.parametrize("prompt", ["Ricontrolla tutto e correggi gli errori.", "Verifica e inserisci i dati.",
+                                    "Ricontrolla tutto e poi esporta in PDF."])
+def test_verification_with_an_action_preserves_the_action(prompt):
+    from daylex_server.agent.workflow import read_only
+
+    assert not read_only(prompt)
+
+
 def test_receipts_exclude_noop_reversal_deletion_and_partial_fill():
     from daylex_server.agent.checks import Call
     from daylex_server.agent.edit_delivery import delivery_gap

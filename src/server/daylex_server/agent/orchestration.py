@@ -16,6 +16,7 @@ from ..kit.llm import LlmError
 from .public_task import Action, Goal
 from .runstate import Phase, Run
 from .scheduler import Scheduler, pinging
+from .workflow import verification_request
 
 if TYPE_CHECKING:
     from bounded_planner import PublicTask
@@ -88,6 +89,8 @@ async def prepare_work(run: Run, scheduler: Scheduler, settings: Settings, phase
 
     if run.plan.edit_target:
         yield protocol.status(protocol.Step.SELF_CHECK, "Piano pronto. Preparo le modifiche al documento")
+    elif verification_request(run.plan.request):
+        yield protocol.status(protocol.Step.SELF_CHECK, "Controllo la richiesta sul testo disponibile")
     else:
         yield protocol.text(schedule.cover + "\n\n")
     for action in schedule.actions[:-1]:

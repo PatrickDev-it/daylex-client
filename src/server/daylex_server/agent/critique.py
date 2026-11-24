@@ -409,7 +409,7 @@ def edit_claims(reply: str) -> list[str]:
                 continue
             target = clause[match.end():]
             if match.group().lower().endswith("completato") and re.match(
-                    r"(?i)\s+(?:quanto richiesto|la risposta|il riepilogo)\b", target):
+                    r"(?i)\s+(?:quanto richiesto|la risposta|il riepilogo|(?:il|un) (?:ri)?controllo|la verifica)\b", target):
                 continue
             if re.search(r"(?i)\b(?:nella|della|alla)\s+(?:mia\s+)?risposta\b|\bin\s+chat\b", target):
                 continue

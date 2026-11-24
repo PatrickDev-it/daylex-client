@@ -16,6 +16,7 @@ from .runstate import Phase
 from .scheduler import MAX_CALLS_PER_STEP
 from ..tools import EDITS_OPEN
 from .checks import Call
+from .workflow import verification_request
 
 _FIELD = re.compile(r"\[[^\[\]\n]{1,80}\]")
 
@@ -68,7 +69,7 @@ def only_examples(request: str) -> bool:
 async def fill_examples(run, scheduler, dispatcher, max_steps):
     """Bind local sample values to existing field labels. All writes still use the normal app dispatcher."""
     labels = sorted(label for label in _possible_fields(DocSim(run.plan.document).text())
-                    if _DATA_LABEL.match(label[1:-1].strip()))
+                    if _data_field(label))
     for batch in batched(labels[:MAX_CALLS_PER_STEP * max_steps], MAX_CALLS_PER_STEP):
         names = {f"v{i}": label for i, label in enumerate(batch, 1)}
         schema = {"type": "object", "properties": {key: {"type": "string", "maxLength": 100} for key in names},
@@ -110,6 +111,44 @@ def _without_ids(value: Any) -> Any:
     if isinstance(value, list):
         return [_without_ids(v) for v in value]
     return value
+
+
+def _data_field(label: str) -> bool:
+    return bool(_DATA_LABEL.match(label[1:-1].strip()))
+
+
+def sample_inspection(document: dict, history: list[dict]) -> str:
+    """A check of a previous fill order can report today's field values without inventing a revision history."""
+    for turn in reversed(history):
+        if turn.get("role") != "user":
+            continue
+        text = str(turn.get("content", "")).strip()
+        if explicit_examples(text):
+            break
+        if not (verification_request(text) or re.search(
+                r"(?i)\b(?:non hai (?:fatto|modificato|cambiato)|nessuna modifica)\b", text)):
+            return ""
+    else:
+        return ""
+    fields = sorted(label for label in _possible_fields(DocSim(document).text()) if _data_field(label))
+    if fields:
+        shown = ", ".join(label for label in fields[:4])
+        result = f"La compilazione con dati di esempio è incompleta. Tra i campi ancora vuoti figurano {shown}."
+    else:
+        result = ("Non rilevo campi dati riconoscibili ancora tra parentesi quadre. "
+                  "Questo riscontro da solo non conferma la correttezza dei valori inseriti.")
+    if not only_examples(text):
+        result += " Per verificare le altre modifiche rispetto alla bozza iniziale occorre confrontare le due versioni."
+    return result
+
+
+def inspection_summary(document: dict) -> str:
+    """Describe only measurable facts of the snapshot carried by the current request."""
+    pages = len(document.get("pages") or ())
+    fields = _possible_fields(DocSim(document).text())
+    size = "1 pagina" if pages == 1 else f"{pages} pagine"
+    return (f"Documento aperto: {size}. "
+            f"Possibili segnaposto distinti tra parentesi quadre: {len(fields)}.")
 
 
 def delivery_gap(target: str, document: dict | None, calls: list[Call]) -> str:

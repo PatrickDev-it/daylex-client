@@ -42,7 +42,8 @@ from .capability import CapabilityGate
 from .checks import edits, writes
 from .critique import edit_claims
 from .context import READ_SYSTEM_PROMPT, SYSTEM_PROMPT
-from .edit_delivery import delivery_gap, edit_instruction, explicit_examples, fill_examples, only_examples, requested_target
+from .edit_delivery import (delivery_gap, edit_instruction, explicit_examples, fill_examples, inspection_summary,
+                            only_examples, requested_target, sample_inspection)
 from .dispatch import Dispatcher, Superseded
 from .gates import Kind
 from .hooks import FollowUp, amend, follow_up, probe
@@ -56,7 +57,7 @@ from .scheduler import HEARTBEAT_S, TOOL_CALL_ERROR, Scheduler, drafting, is_flo
 from .scope import IntentGate
 from .situations import Say, Situation, preflight
 from .voice import Voice
-from .workflow import read_only
+from .workflow import read_only, verification_request
 
 WARM_UP_TIMEOUT_S = 300.0
 WARM_UP_POLL_S = 2
@@ -185,6 +186,9 @@ class RunManager:
             edit_target = requested_target(plan.request, edit_target)
         else:
             edit_target = ""
+        if plan.document is not None and public_goals and verification_request(plan.request):
+            public_goals = tuple(dict.fromkeys(["compare", *(g for g in public_goals
+                if g not in {"draft", "revise", "organize", "export"})]))
         preflight["editDelivery"] = int(bool(edit_target))
         return replace(plan, preflight_metrics=preflight, preflight_calls=calls, proceeds=go_ahead,
                        planner_holder=request.get("_planner_holder", request.get("_holder", "")), public_goals=public_goals,
@@ -378,10 +382,35 @@ class RunManager:
     async def _run(self, run: Run) -> AsyncIterator[dict[str, Any]]:
         plan, state, phases = run.plan, run.state, self.phases
         hybrid = self.settings.planner_provider != "local" and plan.planner_holder is not None
+        inspection = (inspection_summary(plan.document) if plan.document is not None
+                      and verification_request(plan.request) else "")
+        if inspection:
+            state.put_in_request(inspection + " Verifica sul testo attuale le affermazioni dei turni precedenti. "
+                                 "Descrivi i riscontri in chat con brevi citazioni dal documento. "
+                                 "Distingui ciò che puoi confermare da ciò che resta aperto.",
+                                 state.messages[-1]["content"])
+        sample_check = sample_inspection(plan.document, plan.history) if inspection else ""
+        if inspection:
+            yield protocol.text(inspection + "\n\n")
         if hybrid:
-            async with aclosing(prepare_work(run, self.scheduler, self.settings, phases)) as events:
+            try:
+                async with aclosing(prepare_work(run, self.scheduler, self.settings, phases)) as events:
+                    async for event in events:
+                        yield event
+            except OrchestrationError:
+                if not sample_check:
+                    raise
+                run.state.outcome = Outcome.PARTIAL
+                yield protocol.text(sample_check + " Il piano cloud non è disponibile per ulteriori verifiche.")
+                yield protocol.DONE
+                return
+        if sample_check:
+            state.reply.append(sample_check)
+            yield protocol.text(sample_check)
+            async with aclosing(self._end(run, Outcome.DONE, report=False)) as events:
                 async for event in events:
                     yield event
+            return
         if plan.edit_target:
             state.put_in_request(edit_instruction(plan.edit_target), state.messages[-1]["content"])
         if plan.degraded:
@@ -584,6 +613,12 @@ class RunManager:
                     continue
                 if (plan.document is not None and not edits(state.calls)
                         and edit_claims(completion.text)):
+                    if inspection:
+                        state.outcome = Outcome.PARTIAL
+                        yield protocol.text("Il controllo automatico conferma solo i dati del documento indicati sopra. "
+                                            "Le altre affermazioni della risposta precedente restano da verificare.")
+                        yield protocol.DONE
+                        return
                     state.outcome = Outcome.STUCK
                     yield protocol.error("Nessuna modifica verificata nel documento aperto.")
                     return
@@ -672,7 +707,8 @@ class RunManager:
         critique, no precedents, no change to the document in this run (the checks on a reply after one, such as
         the memo left in the chat, judge it whole), and not the answer asked for without tools (it may come back
         as a call written as text, see TOOL_MARKUP)."""
-        return (self.settings.stream_reply and not run.plan.edit_target and not run.plan.critique and not run.plan.precedents
+        return (self.settings.stream_reply and not run.plan.edit_target and not verification_request(run.plan.request)
+                and not run.plan.critique and not run.plan.precedents
                 and not edits(run.state.calls) and not run.state.answer_now)
 
     def _show(self, run: Run, draft: Draft, reviewed: str, writing: bool = False) -> Iterator[dict[str, Any]]:
