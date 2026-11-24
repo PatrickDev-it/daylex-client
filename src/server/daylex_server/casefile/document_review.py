@@ -17,6 +17,8 @@ from typing import Any
 
 import httpx
 
+from ..docsim import read_theme, shown_region
+
 RULESET = "it-LT6.6-v1"
 ENABLED_RULES = "GR_01_001,GR_02_001"
 _ADVISORY_RULES = frozenset({"UPPERCASE_SENTENCE_START", "GR_09_004", "DATE_WEEKDAY", "WHITESPACE_RULE",
@@ -71,8 +73,16 @@ class Unit:
     protected: bool = False
 
 
-def text_units(document: dict[str, Any]) -> list[Unit]:
-    """Only visible strings, preserving field boundaries and literal quotations."""
+def _prints_section(theme: dict[str, Any], page: dict[str, Any], number: int) -> bool:
+    if page.get("layout") == "cover":
+        return False
+    slots = ("firstHeader", "firstFooter") if number == 1 else ("header", "footer")
+    regions = (shown_region(theme, slot) for slot in slots)
+    return any("{sezione}" in region.get(side, "") for region in regions for side in ("left", "center", "right"))
+
+
+def text_units(document: dict[str, Any], *, printed_only: bool = False) -> list[Unit]:
+    """Preserve field boundaries. Outline labels are reviewed even on pages that do not print them."""
     units: list[Unit] = []
 
     def walk(value: Any, path: str, page: int, protected: bool = False, key: str = "") -> None:
@@ -87,7 +97,10 @@ def text_units(document: dict[str, Any]) -> list[Unit]:
                 walk(child, f"{path}/{k}", page, protected or value.get("type") == "quote", k)
 
     walk(document.get("metadata", {}), "/metadata", 0)
+    theme = read_theme(document.get("theme")) if printed_only else None
     for p, page in enumerate(document.get("pages", []), 1):
+        if theme is not None and not _prints_section(theme, page, p):
+            page = {k: v for k, v in page.items() if k != "title"}
         walk(page, f"/pages/{p - 1}", p)
     return units
 
@@ -183,7 +196,7 @@ def inspect_pdf(document: dict[str, Any], encoded: str) -> dict[str, Any]:
         if len(raw) > 40 * 1024 * 1024:
             raise ValueError("PDF oltre il limite di verifica di 40 MiB.")
         issues: list[str] = []
-        units = text_units(document)
+        units = text_units(document, printed_only=True)
         rendered_text: list[str] = []
         with _PDFIUM, pdfium.PdfDocument(raw) as pdf:
             if len(pdf) != len(document.get("pages", [])):

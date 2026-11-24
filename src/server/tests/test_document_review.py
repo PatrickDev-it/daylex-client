@@ -143,6 +143,34 @@ def test_real_pdf_rejects_missing_text_and_off_page_characters():
         inspect_pdf(doc, 'not-base64')
 
 
+@pytest.mark.parametrize(("layout", "theme", "prints_section"), [
+    ("standard", {"base": "legal"}, False),
+    ("standard", {}, True),
+    ("cover", {}, False),
+    ("standard", {"firstHeader": {}}, False),
+    ("standard", {"base": "legal", "footer": {"right": "{sezione}"}}, True),
+])
+def test_outline_title_is_expected_only_when_the_page_prints_it(layout, theme, prints_section):
+    doc = document()
+    doc["theme"] = theme
+    doc["pages"][0].update(title="Indice interno", layout=layout)
+    pdf = _pdf("Istanza Ho riletto il documento.")
+    issues = inspect_pdf(doc, pdf)["issues"]
+    assert bool(issues) == prints_section
+    assert all("/pages/0/title" in issue for issue in issues)
+    assert not inspect_pdf(doc, _pdf("Indice interno Istanza Ho riletto il documento."))["issues"]
+    assert any("/blocks/0/text" in issue for issue in inspect_pdf(doc, _pdf("Istanza Indice interno"))["issues"])
+
+
+def test_printed_outline_uses_the_regular_header_after_the_first_page():
+    doc = document()
+    doc["theme"] = {"firstHeader": {}}
+    doc["pages"].append(dict(doc["pages"][0], title="Seconda sezione"))
+    titles = {u.path for u in text_units(doc, printed_only=True)}
+    assert "/pages/0/title" not in titles and "/pages/1/title" in titles
+    assert "/pages/0/title" in {u.path for u in text_units(doc)}
+
+
 def test_authenticated_endpoint_cannot_return_a_pass_when_engine_is_down(monkeypatch):
     from types import SimpleNamespace
 
