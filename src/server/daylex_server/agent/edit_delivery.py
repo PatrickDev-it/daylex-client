@@ -47,6 +47,24 @@ def requested_target(request: str, classified: str) -> str:
     return classified
 
 
+_LITERAL_FILL = re.compile(
+    r"(?:nel documento aperto[, ]+)?sostituisci\s+(?:il campo\s+)?(?P<label>\[[^\[\]\n]{1,80}\])"
+    r"\s+con\s+(?:«(?P<quoted>[^«»\n]{1,120})»|\"(?P<double>[^\"\n]{1,120})\"|"
+    r"(?P<plain>[\wÀ-ÿ'’/-]+(?: [\wÀ-ÿ'’/-]+){0,7}))"
+    r"(?:[.]\s*lascia invariato il resto)?[.]?", re.I)
+
+
+def literal_field_replacement(request: str, document: dict | None) -> dict[str, str] | None:
+    """A single explicit label/value pair in the current request. More complex edits use the normal tool loop."""
+    match = _LITERAL_FILL.fullmatch(request.strip())
+    if not document or not match or match["label"] not in _possible_fields(DocSim(document).text()):
+        return None
+    if match["plain"] and re.search(r"\b(?:e|ma|solo|poi|se|tranne|senza|anche|però|nel|nella)\b", match["plain"], re.I):
+        return None
+    value = match["quoted"] or match["double"] or match["plain"]
+    return {"find": match["label"], "replace": value} if value.strip() and not re.search(r"[\[\]]", value) else None
+
+
 def edit_instruction(target: str) -> str:
     note = ("Applica le modifiche richieste al documento aperto con gli strumenti. "
             "Gli appunti preparatori e la cronologia non provano che le modifiche siano state eseguite. ")

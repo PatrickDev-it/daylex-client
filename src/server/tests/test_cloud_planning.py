@@ -237,3 +237,51 @@ def test_receipts_exclude_noop_reversal_deletion_and_partial_fill():
     assert delivery_gap("fill_examples", doc, [Call("remove_block", {"page": 1, "block": 1}, {"ok": True})])
     assert delivery_gap("fill_examples", doc, [Call(name.name, name.args, {"ok": False})])
     assert not delivery_gap("fill_examples", doc, [name, Call("replace_text", {"find": "[luogo]", "replace": "Beta"}, {"ok": True})])
+
+@pytest.mark.parametrize("clarification", [False, True])
+@pytest.mark.parametrize("applied", [False, True])
+def test_private_contract_requires_acknowledged_creation(tmp_path, monkeypatch, clarification, applied):
+    cloud = AsyncMock(return_value='{"actions":["deliver"],"cover":"Preparerò la bozza."}')
+    monkeypatch.setattr(orchestration, "mirror", cloud)
+    first = "Scrivimi una bozza per la compravendita di un immobile con finanziamento green."
+    prompt = "Sì invece mi serve per essere un template legale riusabile che dopo filleremo." if clarification else first
+    history = ({"role": "user", "text": first}, {"role": "assistant", "text": "Fuori ambito."}) if clarification else ()
+    classification = json.loads(decision(["answer"])[1]) | {"purpose": "unrelated"}
+    refuse = "La compravendita esula dal flusso."
+    create = ("tools", [("create_document", {"title": "Compravendita", "pages": [
+        {"title": "Condizioni", "blocks": [_para("Venditore: [nome]. Finanziamento green da confermare.")]}]})])
+    script = [("text", json.dumps(classification)), ("text", refuse)]
+    script += [create, ("text", "Documento pronto.")] if applied else [("text", refuse)]
+    events, log, _ = _run(tmp_path, prompt, script, history=history, planner_provider="claude",
+                          intent_gate_mode="enforce", stream_reply=True)
+    cloud.assert_awaited_once()
+    assert cloud.await_args.args[-1].goals == ("draft",)
+    assert refuse not in "".join(e.get("text", "") for e in events)
+    assert (events[-1]["type"], log["outcome"]) == (("done", "done") if applied else ("error", "stuck"))
+    assert bool(log.get("tools", {}).get("create_document")) == applied
+
+def test_personal_cloud_profile_ignores_configured_spare_voice():
+    settings = Settings.from_env(deploy_env(PLANNER_PROVIDER="claude", WEB_SEARCH_PROVIDER="off",
+                                            VOICE_PORT="8085", VOICE_MODEL="test-spare"))
+    assert settings.voice_llm_url == ""
+
+
+@pytest.mark.parametrize("prompt", ["Spiegami come scrivere una bozza di compravendita.",
+    "Scrivimi una bozza di contratto in chat.", "Non creare un nuovo contratto.",
+    "Compila il contratto aperto con questi dati.", "Prepara un modello di menu."])
+def test_contract_admission_override_is_specific(prompt):
+    from daylex_server.agent.intents import explicit_contract_draft
+    assert not explicit_contract_draft(prompt)
+
+def test_named_field_uses_supplied_literal_and_keeps_it_private(tmp_path, monkeypatch):
+    cloud = AsyncMock(return_value='{"actions":["deliver"],"cover":"Aggiornerò il campo."}')
+    monkeypatch.setattr(orchestration, "mirror", cloud)
+    prompt = "Nel documento aperto sostituisci il campo [parte] con Parte Sintetica Alfa. Lascia invariato il resto."
+    events, log, _ = _run(tmp_path, prompt, [decision(["answer"])],
+                          {"pages": [{"blocks": [_para("Firma [parte], data [data].")]}]},
+                          planner_provider="claude", intent_gate_mode="enforce")
+    calls = [e for e in events if e["type"] == "tool_call"]
+    assert [(e["name"], e["arguments"]["find"], e["arguments"]["replace"]) for e in calls] == [
+        ("replace_text", "[parte]", "Parte Sintetica Alfa")]
+    assert log["outcome"] == "done" and cloud.await_args.args[-1].goals == ("revise",)
+    assert "Sintetica" not in cloud.await_args.args[-1].prompt()

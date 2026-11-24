@@ -87,6 +87,8 @@ async def prepare_work(run: Run, scheduler: Scheduler, settings: Settings, phase
         planning.cancel()
         await asyncio.gather(planning, return_exceptions=True)
 
+    provider = {"claude": "Claude", "codex": "Codex", "gemini": "Gemini"}[settings.planner_provider]
+    yield protocol.status(protocol.Step.SELF_CHECK, f"Piano ricevuto da {provider}. Esecuzione sul server privato")
     if run.plan.edit_target:
         yield protocol.status(protocol.Step.SELF_CHECK, "Piano pronto. Preparo le modifiche al documento")
     elif verification_request(run.plan.request):

@@ -21,6 +21,22 @@ def asks_in_writing(request: str) -> bool:
     return not request.rstrip().endswith("?") and bool(_IN_WRITING.search(request))
 
 
+_CONTRACT = re.compile(r"\b(?:contratt\w*|compravendit\w*|locazion\w*|accord[oi]|scrittur[ae] privat[ae]|"
+                       r"(?:template|modell[oi]|facsimile)\s+(?:legal\w*|giuridic\w*|contrattual\w*))\b", re.I)
+_NEW_DRAFT = re.compile(r"^(?:(?:s[iì](?: invece)?|invece|per favore|allora)[, ]+)*"
+                        r"(?:(?:scrivi|prepara|redigi|predisponi|crea|stendi)(?:mi)?\s+|"
+                        r"(?:mi serve|vorrei|voglio)\s+(?:per essere\s+)?)"
+                        r"(?:un(?:a|'|’)?\s*|il |la |lo )(?:(?:nuov[oa]|prim[oa])\s+)?"
+                        r"(?:bozza|template|modell[oi]|contratto|accordo|facsimile|scrittura privata)\b", re.I)
+
+
+def explicit_contract_draft(request: str) -> bool:
+    """A directly requested contract draft can be admitted even if intake mistakes it for shopping."""
+    return bool(_NEW_DRAFT.match(request.strip()) and _CONTRACT.search(request)
+                and not re.search(r"\b(?:in chat|senza (?:creare|scrivere)|non (?:creare|scrivere)|"
+                                  r"del documento aperto|in futuro)\b", request, re.I))
+
+
 _GO_AHEAD = re.compile(r"\b(?:procedi|vai(?:\s+avanti)?|fallo|fai\s+pure|(?:scrivi|prepara|redigi)(?:l[aoie]|mel[aoie])|"
                        r"mett[ei]l[aoie]\s+per\s+iscritto)\b", re.IGNORECASE)
 _NO_CONTENT = re.compile(r"\b(?:ok(?:ay)?|va\s+bene|perfetto|grazie|bene|d'accordo|sì|si|dai|allora|pure|"

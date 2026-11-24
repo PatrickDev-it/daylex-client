@@ -79,6 +79,8 @@ class Plan:
     app: frozenset[str] = frozenset()
     proceeds: bool = False
     edit_target: str = ""
+    new_document: bool = False
+    field_replacement: dict[str, str] | None = None
     public_goals: tuple[str, ...] = ()
     planner_holder: str | None = ""
     planner_selection: dict[str, str] | None = None

@@ -22,6 +22,8 @@ PURPOSE_POLICY = (
     "Valuta il risultato effettivamente richiesto, non la professione dichiarata o la presenza di PDF. "
     "Sono pertinenti una soluzione legale, un atto, una ricerca giuridica, l'analisi di prove e "
     "l'organizzazione delle pratiche (udienze, appuntamenti, preventivi di assistenza, comunicazioni al cliente). "
+    "La redazione di contratti, accordi, clausole e modelli riutilizzabili è un obiettivo giuridico autonomo, "
+    "anche senza controversia. Rientrano la compravendita e le condizioni di finanziamento da proporre. "
     "Consigli di acquisto, marketing e sviluppo informatico restano estranei anche se motivati dall'attività di chi scrive; "
     "reclami, garanzie e tutela dei diritti su quegli stessi beni sono invece pertinenti. "
     "Medicina, cucina, software, viaggi e vita privata possono essere fatti "

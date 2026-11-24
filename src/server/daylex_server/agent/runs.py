@@ -31,7 +31,7 @@ from ..casefile.fascicolo import AttachmentError, Store
 from ..casefile.provenance import CaseFile
 from ..casefile.references import verified_source_links
 from ..kit.config import CASE_RETRIEVAL_MODE, RETRIEVAL_MODE, Settings, retrieval_env
-from ..kit.llm import TOOL_MARKUP, Completion, LlmClient, LlmError
+from ..kit.llm import TOOL_MARKUP, Completion, LlmClient, LlmError, ToolCall
 from ..kit.rules import system_note
 from ..legal import router, terms
 from ..legal.library import Library
@@ -43,11 +43,11 @@ from .checks import edits, writes
 from .critique import edit_claims
 from .context import READ_SYSTEM_PROMPT, SYSTEM_PROMPT
 from .edit_delivery import (delivery_gap, edit_instruction, explicit_examples, fill_examples, inspection_summary,
-                            only_examples, requested_target, sample_inspection)
+                            literal_field_replacement, only_examples, requested_target, sample_inspection)
 from .dispatch import Dispatcher, Superseded
 from .gates import Kind
 from .hooks import FollowUp, amend, follow_up, probe
-from .intents import proceeds
+from .intents import explicit_contract_draft, proceeds
 from .orchestration import OrchestrationError, prepare_work
 from .pipeline import ANSWERED, Phases
 from .progressive import Draft
@@ -71,6 +71,9 @@ ANSWER_NOW_NOTE = system_note("non puoi più usare strumenti in questa richiesta
                               "Rispondi ora all'avvocato in chat con i fatti, i passi e le fonti che hai già qui "
                               "sopra, e di' chiaramente cosa non hai potuto verificare.")
 MAX_IDLE_STEPS = 2
+CREATE_PENDING = "L’app non ha confermato la creazione del documento."
+CREATE_NOTE = ("La consegna richiesta è un nuovo documento nell’app. Usa create_document con il testo completo, "
+               "i dati già indicati e segnaposto per i dati mancanti. Attendi la conferma dell’app.")
 FLOOD_NOTE = system_note("stavi ripetendo la stessa chiamata molte volte di seguito, quindi non è stato modificato "
                          "nulla. Fai UNA sola chiamata per messaggio: per inserire più dati nello stesso paragrafo usa "
                          "un solo update_block con il testo completo del paragrafo.")
@@ -182,7 +185,18 @@ class RunManager:
         preflight["admissionMs"] = round((time.monotonic() - started) * 1000)
         go_ahead = proceeds(str(request.get("prompt") or ""), list(request.get("history") or []))
         preflight["proceedRule"] = int(go_ahead)
-        if plan.document is not None and not plan.reading and not read_only(plan.request):
+        writable = not plan.reading and not read_only(plan.request)
+        replacement = literal_field_replacement(plan.request, plan.document) if writable else None
+        new_document = writable and replacement is None and (edit_target == "new_document" or explicit_contract_draft(plan.request))
+        if replacement:
+            edit_target = "edit"
+            if public_goals:
+                public_goals = ("revise",)
+        elif new_document:
+            edit_target = ""
+            if public_goals:
+                public_goals = tuple(dict.fromkeys(["draft", *(g for g in public_goals if g not in {"answer", "clarify"})]))
+        elif plan.document is not None and writable:
             edit_target = requested_target(plan.request, edit_target)
         else:
             edit_target = ""
@@ -193,7 +207,7 @@ class RunManager:
         return replace(plan, preflight_metrics=preflight, preflight_calls=calls, proceeds=go_ahead,
                        planner_holder=request.get("_planner_holder", request.get("_holder", "")), public_goals=public_goals,
                        planner_selection=request.get("plannerSelection"),
-                       edit_target=edit_target)
+                       edit_target=edit_target, new_document=new_document, field_replacement=replacement)
 
     def _case_files(self) -> Store:
         if not self.store.available:
@@ -411,6 +425,8 @@ class RunManager:
                 async for event in events:
                     yield event
             return
+        if plan.new_document:
+            state.put_in_request(CREATE_NOTE, state.messages[-1]["content"])
         if plan.edit_target:
             state.put_in_request(edit_instruction(plan.edit_target), state.messages[-1]["content"])
         if plan.degraded:
@@ -422,7 +438,7 @@ class RunManager:
             async with aclosing(phases.retrieve_law(run)) as events:
                 async for event in events:
                     yield event
-        if plan.analysis and not plan.edit_target and (not hybrid or set(plan.public_goals) <= {"summarize", "compare", "answer"}):
+        if plan.analysis and not (plan.edit_target or plan.new_document) and (not hybrid or set(plan.public_goals) <= {"summarize", "compare", "answer"}):
             answered = False
             async with aclosing(phases.analyse(run)) as events:
                 async for event in events:
@@ -447,6 +463,23 @@ class RunManager:
         if not state.can_consult():
             state.consult_closed = True
             state.put_in_request(CONSULT_CLOSED_NOTE, state.messages[-1]["content"])
+        if replacement := plan.field_replacement:
+            call = ToolCall(f"call_{uuid.uuid4().hex}", "replace_text", json.dumps(replacement, ensure_ascii=False))
+            async with aclosing(self.dispatcher.run_tools(run, Completion(tool_calls=[call]))) as events:
+                async for event in events:
+                    yield event
+            gap = delivery_gap("edit", plan.document, state.calls)
+            if gap:
+                state.outcome = Outcome.STUCK
+                yield protocol.error(gap)
+                return
+            reply = "L’app ha confermato la sostituzione del campo nel documento."
+            state.reply.append(reply)
+            yield protocol.text(reply)
+            async with aclosing(self._end(run, Outcome.DONE)) as events:
+                async for event in events:
+                    yield event
+            return
         example_steps = 0
         if plan.edit_target == "fill_examples" and explicit_examples(plan.request):
             async with aclosing(fill_examples(run, self.scheduler, self.dispatcher, self.settings.max_steps)) as events:
@@ -561,6 +594,9 @@ class RunManager:
                 gap = delivery_gap(plan.edit_target, plan.document, state.calls) if plan.edit_target else ""
                 if example_steps and not gap and not edits(state.calls[example_steps:]):
                     gap = "Compilati i campi di esempio. Le altre modifiche richieste restano da verificare."
+                creation_pending = plan.new_document and not any(c.ok and c.name == "create_document" for c in state.calls)
+                if creation_pending:
+                    gap = CREATE_PENDING
                 if gap:
                     if state.repair_attempts["edit_delivery"] or state.answer_now or any(
                             not c.ok and c.name in MUTATING for c in state.calls):
@@ -568,7 +604,7 @@ class RunManager:
                         yield protocol.error(gap)
                         return
                     state.repair_attempts["edit_delivery"] += 1
-                    replace_candidate(state.messages, plan, completion.text, gap + " " + edit_instruction(plan.edit_target))
+                    replace_candidate(state.messages, plan, completion.text, gap + " " + (CREATE_NOTE if creation_pending else edit_instruction(plan.edit_target)))
                     yield protocol.status(Step.SELF_CHECK, "Verifico le modifiche nel documento")
                     phase = Phase.REPAIR
                     continue
@@ -622,6 +658,10 @@ class RunManager:
                     state.outcome = Outcome.STUCK
                     yield protocol.error("Nessuna modifica verificata nel documento aperto.")
                     return
+                if (hybrid and plan.new_document and set(plan.public_goals) == {"draft"}
+                        and completion.finish_reason != "length" and all(c.ok for c in state.calls)
+                        and not state.split):
+                    completion.text = "L’app ha confermato la creazione del documento."
                 if completion.text:
                     for shown in self._show(run, draft, completion.text):
                         yield shown
@@ -669,7 +709,7 @@ class RunManager:
                     async for event in events:
                         yield event
                 return
-            if state.idle >= MAX_IDLE_STEPS and writes(state.calls) and not plan.edit_target:
+            if state.idle >= MAX_IDLE_STEPS and writes(state.calls) and not (plan.edit_target or plan.new_document):
                 ending = Say(Situation.EDITS_APPLIED, _applied(state))
                 async with aclosing(self._end(run, Outcome.DONE_IDLE, ending, norms=True, fresh=True)) as events:
                     async for event in events:
@@ -707,7 +747,7 @@ class RunManager:
         critique, no precedents, no change to the document in this run (the checks on a reply after one, such as
         the memo left in the chat, judge it whole), and not the answer asked for without tools (it may come back
         as a call written as text, see TOOL_MARKUP)."""
-        return (self.settings.stream_reply and not run.plan.edit_target and not verification_request(run.plan.request)
+        return (self.settings.stream_reply and not (run.plan.edit_target or run.plan.new_document) and not verification_request(run.plan.request)
                 and not run.plan.critique and not run.plan.precedents
                 and not edits(run.state.calls) and not run.state.answer_now)
 
@@ -737,6 +777,9 @@ class RunManager:
         """How a run ends: a last word from the voice, the server's own checks of the critique and the precedents,
         the norms card (prepared alongside a check, unless `fresh`), then done."""
         run.state.outcome = outcome
+        if getattr(run.plan, "new_document", False) and not any(c.ok and c.name == "create_document" for c in run.state.calls):
+            yield protocol.error(CREATE_PENDING)
+            return
         if say is not None:
             said = bool(run.state.reply or writes(run.state.calls))
             async with aclosing(self.voice.speak(say, run.plan.request, "note" if said else "reply",

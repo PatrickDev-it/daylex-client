@@ -257,7 +257,7 @@ class Settings:
             capability_llm_url=env.get("CAPABILITY_LLM_URL", ""),
             grammar_url=env.get("GRAMMAR_URL", ""),
             capability_model=env.get("CAPABILITY_MODEL", ""),
-            voice_llm_url=f"http://127.0.0.1:{env['VOICE_PORT']}" if env.get("VOICE_PORT") else "",
+            voice_llm_url=f"http://127.0.0.1:{env['VOICE_PORT']}" if env.get("VOICE_PORT") and planner == "local" else "",
             voice_model=env.get("VOICE_MODEL", ""),
             legal_query_planning=env.get("LEGAL_QUERY_PLANNING", "off") == "on",
             stream_reply=env.get("STREAM_REPLY", "off") == "on",
