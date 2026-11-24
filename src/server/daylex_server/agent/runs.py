@@ -51,6 +51,7 @@ from .intents import explicit_contract_draft, proceeds
 from .orchestration import OrchestrationError, prepare_work
 from .pipeline import ANSWERED, Phases
 from .progressive import Draft
+from .receipts import findings_card, report
 from .repair import replace_candidate, shown_note
 from .runstate import Outcome, Phase, Plan, Run, RunMetrics, RunState, Session
 from .scheduler import HEARTBEAT_S, TOOL_CALL_ERROR, Scheduler, drafting, is_flood, pinging
@@ -155,6 +156,8 @@ class RunManager:
         resolution = None
         public_goals = ()
         edit_target = ""
+        holder = request.get("_planner_holder", request.get("_holder", ""))
+        selection = request.get("plannerSelection")
         if self.settings.intent_gate_mode != "off":
             pages, total = await asyncio.to_thread(self.store.page_samples, request["sessionId"]) \
                 if self.store.available else ([], 0)
@@ -173,7 +176,7 @@ class RunManager:
             calls = tuple(intent_metrics.calls)
             if decision.say is not None and self.settings.intent_gate_mode == "enforce":
                 return Plan(session_id=request["sessionId"], history=[], messages=[], prompt_tokens=0,
-                            trimmed=[], admission=decision.say, request=str(request.get("prompt") or ""),
+                            trimmed=[], admission=decision.say, planner_holder=holder, planner_selection=selection, request=str(request.get("prompt") or ""),
                             preflight_metrics=preflight, preflight_calls=calls)
             resolution = decision.resolution
             public_goals = decision.public_goals
@@ -205,8 +208,8 @@ class RunManager:
                 if g not in {"draft", "revise", "organize", "export"})]))
         preflight["editDelivery"] = int(bool(edit_target))
         return replace(plan, preflight_metrics=preflight, preflight_calls=calls, proceeds=go_ahead,
-                       planner_holder=request.get("_planner_holder", request.get("_holder", "")), public_goals=public_goals,
-                       planner_selection=request.get("plannerSelection"),
+                       planner_holder=holder, public_goals=public_goals,
+                       planner_selection=selection,
                        edit_target=edit_target, new_document=new_document, field_replacement=replacement)
 
     def _case_files(self) -> Store:
@@ -335,31 +338,21 @@ class RunManager:
         previous = self._sessions.get(plan.session_id)
         if previous is not None:
             previous.release()
-        if plan.admission is not None:
-            self._sessions.pop(plan.session_id, None)
-            admission = Run(plan, RunState(messages=[]), RunMetrics(preflight=dict(plan.preflight_metrics),
-                                                                   calls=list(plan.preflight_calls)),
-                            Session(uuid.uuid4().hex[:12]))
-            admission.state.outcome = Outcome.ADMISSION
-            self._log(admission, time.monotonic())
-            async with aclosing(self.voice.answer(plan.admission, plan.request)) as events:
-                async for event in events:
-                    yield event
-            return
         session = Session(uuid.uuid4().hex[:12])
         self._sessions[plan.session_id] = session
         metrics = RunMetrics(trimmed=list(plan.trimmed), degraded=list(plan.degraded),
                              source_conflicts=plan.source_conflicts, preflight=dict(plan.preflight_metrics),
                              calls=list(plan.preflight_calls))
-        run = Run(plan, RunState.start(plan), metrics, session)
+        run = Run(plan, RunState(messages=[]) if plan.admission else RunState.start(plan), metrics, session)
         if plan.doc_names:
             run.state.case_file = CaseFile(self.store.pages, plan.session_id, plan.precedents)
         started = time.monotonic()
         if plan.doc_names and self.settings.case_prewarm:
             self._prewarm(plan.session_id)
         self.scheduler.run_started()
+        hybrid = self.settings.planner_provider != "local" and plan.planner_holder is not None
         try:
-            async with aclosing(self._run(run)) as events:
+            async with aclosing(self._events(run, hybrid)) as events:
                 async for event in events:
                     if self._sessions.get(plan.session_id) is not session:
                         raise Superseded()
@@ -368,22 +361,6 @@ class RunManager:
                     yield event
         except Superseded:
             run.state.outcome = Outcome.SUPERSEDED
-        except OrchestrationError as e:
-            run.state.outcome = Outcome.MODEL_ERROR
-            yield protocol.error(str(e))
-        except PreflightError as e:
-            run.state.outcome = Outcome.MODEL_ERROR if e.status == 503 else Outcome.CONTEXT_FULL
-            async with aclosing(self.voice.speak(preflight(e.status), plan.request, "error",
-                                                 metrics=run.metrics)) as events:
-                async for event in events:
-                    yield event
-        except (LlmError, OSError) as e:
-            run.state.outcome = Outcome.MODEL_ERROR
-            logging.getLogger(__name__).warning("agent generation failed (%s)", type(e).__name__)
-            say = Say(Situation.MODEL_ERROR, _applied(run.state))
-            async with aclosing(self.voice.speak(say, plan.request, "error", metrics=run.metrics)) as events:
-                async for event in events:
-                    yield event
         finally:
             if run.state.norms_job is not None:
                 run.state.norms_job.cancel()
@@ -392,6 +369,63 @@ class RunManager:
             if self._sessions.get(plan.session_id) is session:
                 del self._sessions[plan.session_id]
             self._log(run, started)
+
+    async def _events(self, run: Run, hybrid: bool) -> AsyncIterator[dict[str, Any]]:
+        failed = False
+        private_card = False
+        async with aclosing(self._work(run, hybrid)) as events:
+            async for event in events:
+                kind = event["type"]
+                if hybrid and kind in {"done", "error"}:
+                    failed = kind == "error"
+                    break
+                if hybrid and kind == "text":
+                    continue
+                private_card |= kind == "ui"
+                yield event
+        if hybrid:
+            card = findings_card(run)
+            if card:
+                private_card = True
+                yield card
+            failed |= run.state.outcome not in {Outcome.DONE, Outcome.ANALYSIS, Outcome.DONE_IDLE}
+            async with aclosing(report(run, self.settings, failed, private_card)) as events:
+                async for event in events:
+                    yield event
+
+    async def _work(self, run: Run, hybrid: bool) -> AsyncIterator[dict[str, Any]]:
+        plan = run.plan
+        if plan.admission:
+            run.state.outcome = Outcome.ADMISSION
+            if not hybrid:
+                async with aclosing(self.voice.answer(plan.admission, plan.request)) as events:
+                    async for event in events:
+                        yield event
+            return
+        try:
+            async with aclosing(self._run(run)) as events:
+                async for event in events:
+                    yield event
+        except OrchestrationError as e:
+            run.state.outcome = Outcome.MODEL_ERROR
+            yield protocol.error(str(e))
+        except PreflightError as e:
+            run.state.outcome = Outcome.MODEL_ERROR if e.status == 503 else Outcome.CONTEXT_FULL
+            if hybrid:
+                return
+            async with aclosing(self.voice.speak(preflight(e.status), plan.request, "error",
+                                                 metrics=run.metrics)) as events:
+                async for event in events:
+                    yield event
+        except (LlmError, OSError) as e:
+            run.state.outcome = Outcome.MODEL_ERROR
+            logging.getLogger(__name__).warning("agent generation failed (%s)", type(e).__name__)
+            say = Say(Situation.MODEL_ERROR, _applied(run.state))
+            if hybrid:
+                return
+            async with aclosing(self.voice.speak(say, plan.request, "error", metrics=run.metrics)) as events:
+                async for event in events:
+                    yield event
 
     async def _run(self, run: Run) -> AsyncIterator[dict[str, Any]]:
         plan, state, phases = run.plan, run.state, self.phases
@@ -415,6 +449,7 @@ class RunManager:
                 if not sample_check:
                     raise
                 run.state.outcome = Outcome.PARTIAL
+                state.reply.append(sample_check)
                 yield protocol.text(sample_check + " Il piano cloud non è disponibile per ulteriori verifiche.")
                 yield protocol.DONE
                 return
@@ -634,6 +669,8 @@ class RunManager:
                                     yield event
                             return
                         state.outcome = Outcome.STUCK
+                        if hybrid:
+                            return
                         async with aclosing(self.voice.speak(Say(Situation.UNVERIFIED_REFERENCES), plan.request,
                                                              "error", metrics=run.metrics)) as events:
                             async for event in events:
@@ -780,7 +817,7 @@ class RunManager:
         if getattr(run.plan, "new_document", False) and not any(c.ok and c.name == "create_document" for c in run.state.calls):
             yield protocol.error(CREATE_PENDING)
             return
-        if say is not None:
+        if say is not None and self.settings.planner_provider == "local":
             said = bool(run.state.reply or writes(run.state.calls))
             async with aclosing(self.voice.speak(say, run.plan.request, "note" if said else "reply",
                                                  required=not said, metrics=run.metrics)) as events:

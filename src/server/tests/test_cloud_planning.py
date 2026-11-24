@@ -6,9 +6,18 @@ import pytest
 from test_config import deploy_env
 from test_runs import DOC, _para, _run
 
-from daylex_server.agent import orchestration, planner_worker
+from daylex_server.agent import orchestration, planner_worker, receipts
 from daylex_server.casefile.fascicolo import Store
 from daylex_server.kit.config import ConfigError, Settings
+
+
+@pytest.fixture(autouse=True)
+def reporter(monkeypatch):
+    async def choose(socket, holder, selection, report):
+        return json.dumps({"sentences": [fact.value[1] for fact in report.facts]})
+    send = AsyncMock(side_effect=choose)
+    monkeypatch.setattr(receipts, "mirror", send)
+    return send
 
 
 def decision(goals):
@@ -29,7 +38,7 @@ def test_private_context_is_local_through_a_complete_document_edit(tmp_path, mon
     assert log["outcome"].startswith("done")
     assert log["preflight"]["plannerActions"] == 3
     assert any(e["type"] == "tool_call" and e["name"] == "update_block" for e in events)
-    assert any(e.get("text", "").startswith("Verificherò") for e in events)
+    assert [e["text"] for e in events if e["type"] == "text"] == [receipts.Receipt.EDITED.value[1]]
     assert "NOTE_PRIVATE_ALPHA" in str(model.requests[2]) and "NOTE_PRIVATE_BETA" in str(model.requests[3])
     assert "PRIVATE_PROMPT_MARKER" in str(model.requests[0]) and "Edilnord" in str(model.requests[0])
     cloud.assert_awaited_once()
@@ -178,7 +187,7 @@ def test_explicit_sample_fill_uses_confirmed_tools_even_with_a_missed_intake_lab
     assert {e["arguments"]["find"] for e in calls} == {"[nome]", "[società]"}
     assert len({e["id"] for e in calls}) == 2
     assert log["outcome"] == "done"
-    assert any("documento: 2" in e.get("text", "") for e in events)
+    assert any(e.get("text") == receipts.Receipt.FILLED.value[1] for e in events)
 
 
 @pytest.mark.parametrize("prompt", ["Sei sicuro? Ricontrolla tutto prima", "Verifica di nuovo la bozza.",
@@ -198,7 +207,8 @@ def test_current_verification_overrides_a_historical_edit(tmp_path, monkeypatch,
     assert events[-1]["type"] == "done"
     assert cloud.await_args.args[-1].goals == ("compare",)
     answer = "".join(e.get("text", "") for e in events)
-    assert "2" in answer and "[nome]" in answer and "incompleta" in answer
+    assert answer == receipts.Receipt.RESULT.value[1]
+    assert any("[nome]" in str(e.get("props")) and "incompleta" in str(e["props"]) for e in events)
     assert "inventato" not in answer
 
 
@@ -213,8 +223,9 @@ def test_scope_of_a_sample_recheck_and_unavailable_planner(tmp_path, monkeypatch
     events, log, _ = _run(tmp_path, "Ricontrolla tutto.", [decision(["compare"])], doc,
                           history=({"role": "user", "text": "Metti dati fittizi."},),
                           planner_provider="claude", intent_gate_mode="enforce")
-    assert log["outcome"] == "partial" and events[-1]["type"] == "done"
-    assert any("[nome]" in e.get("text", "") and "cloud" in e["text"] for e in events)
+    assert log["outcome"] == "partial" and events[-1]["type"] == "error"
+    assert any("[nome]" in str(e.get("props")) for e in events)
+    assert "[nome]" not in events[-1]["message"]
 
 
 @pytest.mark.parametrize("prompt", ["Ricontrolla tutto e correggi gli errori.", "Verifica e inserisci i dati.",
@@ -285,3 +296,34 @@ def test_named_field_uses_supplied_literal_and_keeps_it_private(tmp_path, monkey
         ("replace_text", "[parte]", "Parte Sintetica Alfa")]
     assert log["outcome"] == "done" and cloud.await_args.args[-1].goals == ("revise",)
     assert "Sintetica" not in cloud.await_args.args[-1].prompt()
+
+def test_reporter_failure_after_field_ack_keeps_single_write_and_no_local_reply(tmp_path, monkeypatch, reporter):
+    monkeypatch.setattr(orchestration, "mirror", AsyncMock(return_value='{"actions":["deliver"],"cover":"Procederò."}'))
+    reporter.side_effect = None
+    reporter.return_value = '{"sentences":["Ho esportato i dati privati."]}'
+    events, log, _ = _run(tmp_path, "Sostituisci il campo [parte] con Alfa.", [decision(["revise"])],
+                          {"pages": [{"blocks": [_para("Firma [parte]")]}]},
+                          planner_provider="claude", intent_gate_mode="enforce")
+    assert [e["name"] for e in events if e["type"] == "tool_call"] == ["replace_text"]
+    assert reporter.await_args.args[-1].codes() == {"receipts": ["FIELD"]}
+    assert log["preflight"]["reportDelivered"] == 0
+    assert not any(e["type"] == "text" for e in events)
+    assert "indisponibile" in events[-1]["message"]
+
+
+def test_report_worker_rebuilds_receipts_and_pins_personal_opus(monkeypatch):
+    send = AsyncMock(return_value=json.dumps({"sentences": [receipts.Receipt.FIELD.value[0]]}))
+    seen = []
+    def transport(profiles, provider, home, holder, selection):
+        seen.append(selection.model)
+        return send
+    monkeypatch.setattr(planner_worker, "owner_transport", transport)
+    def dispatch(public):
+        return asyncio.run(planner_worker.dispatch({"holder": "", "selection": {"model": "claude-sonnet-5-5",
+            "effort": "high"}, "public": public}, "profile", "claude", "home"))
+    assert json.loads(dispatch({"receipts": ["FIELD"]}))["sentences"] == [receipts.Receipt.FIELD.value[0]]
+    for invalid in ({"receipts": ["client value"]}, {"receipts": ["FIELD"], "note": "client value"},
+                    {"receipts": ["FIELD", "FIELD"]}, {"receipts": []}):
+        with pytest.raises((KeyError, ValueError)):
+            dispatch(invalid)
+    assert seen == ["claude-opus-5-5"]

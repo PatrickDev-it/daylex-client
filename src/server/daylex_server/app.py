@@ -544,6 +544,10 @@ async def start_run(body: RunRequest, request: Request, holder: str = Depends(ca
         holder, getattr(getattr(request.app.state, "settings", None), "planner_owner_device", ""),
         getattr(getattr(request, "state", None), "key_hash", ""), request.headers.get(DEVICE_HEADER, ""),
     )
+    cloud_chat = getattr(getattr(request.app.state, "settings", None), "planner_provider", "local") != "local"
+    service_error = "Servizio temporaneamente indisponibile. Controlla lo stato della richiesta nell’app."
+    if cloud_chat and run["_planner_holder"] is None:
+        raise HTTPException(status_code=403, detail="Il profilo cloud richiede il dispositivo associato.")
     if request.headers.get("X-Source-Links-Version") == "1":
         run["sourceLinksVersion"] = 1
     contextual = getattr(getattr(request.app.state, "settings", None), "intent_gate_mode", "off") == "enforce"
@@ -559,7 +563,7 @@ async def start_run(body: RunRequest, request: Request, holder: str = Depends(ca
     to_read = [a for a in run["attachments"] if a.get("data")]
     release = request.app.state.capacity.take(holder)
     if release is None:
-        raise HTTPException(status_code=429, detail=await runs.voice.write(Say(Situation.BUSY), body.prompt)
+        raise HTTPException(status_code=429, detail=service_error if cloud_chat else await runs.voice.write(Say(Situation.BUSY), body.prompt)
                             or VOICELESS, headers={"Retry-After": "5"})
     try:
         if to_read or contextual:
@@ -569,7 +573,7 @@ async def start_run(body: RunRequest, request: Request, holder: str = Depends(ca
             plan = await runs.prepare(run)
     except PreflightError as e:
         release()
-        raise HTTPException(status_code=e.status, detail=await runs.voice.write(preflight(e.status), body.prompt)
+        raise HTTPException(status_code=e.status, detail=service_error if cloud_chat else await runs.voice.write(preflight(e.status), body.prompt)
                             or VOICELESS) from e
     except BaseException:
         release()
@@ -593,6 +597,9 @@ async def start_run(body: RunRequest, request: Request, holder: str = Depends(ca
                         preparing.cancel()
                     await asyncio.gather(preparing, return_exceptions=True)
             except PreflightError as e:
+                if cloud_chat:
+                    yield protocol.error(service_error)
+                    return
                 async with aclosing(runs.voice.speak(preflight(e.status), body.prompt, "error")) as failure:
                     async for event in failure:
                         yield event
@@ -610,6 +617,9 @@ async def start_run(body: RunRequest, request: Request, holder: str = Depends(ca
             where = traceback.extract_tb(e.__traceback__)[-1] if e.__traceback__ else None
             log.warning("run failed unexpectedly (%s at %s:%s)", type(e).__name__,
                         Path(where.filename).name if where else "?", where.lineno if where else "?")
+            if cloud_chat:
+                yield (json.dumps(protocol.error(service_error)) + "\n").encode("utf-8")
+                return
             async with aclosing(runs.voice.speak(Say(Situation.MODEL_ERROR), body.prompt, "error")) as failure:
                 async for event in failure:
                     yield (json.dumps(protocol.public_event(event), ensure_ascii=False) + "\n").encode("utf-8")

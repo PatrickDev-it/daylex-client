@@ -43,15 +43,25 @@ def owner_transport(profile_path: str, default_provider: str, personal_dir: str,
 async def dispatch(request: dict, profiles: str, default_provider: str, personal_dir: str) -> str:
     holder, public = request["holder"], request["public"]
     if (not isinstance(holder, str) or set(request) not in ({"holder", "public"}, {"holder", "public", "selection"})
-            or set(public) != {"goals", "actions", "required", "terminal"}
-            or public["terminal"] != Action.DELIVER.value):
+            or not isinstance(public, dict)):
+        raise ValueError("invalid request")
+    selection = PlannerSelection.model_validate(request["selection"]) if "selection" in request else None
+    if set(public) == {"receipts"}:
+        from bounded_planner.reporting import ReceiptReport
+        from .public_task import Receipt
+
+        report = ReceiptReport.decode(public["receipts"], Receipt)
+        if default_provider == "claude" and holder == "":
+            selection = PlannerSelection(model="claude-opus-5-5", effort=selection.effort if selection else "high")
+        send = owner_transport(profiles, default_provider, personal_dir, holder, selection)
+        return json.dumps({"sentences": await report.compose(send)})
+    if set(public) != {"goals", "actions", "required", "terminal"} or public["terminal"] != Action.DELIVER.value:
         raise ValueError("invalid request")
     for key, vocabulary in (("goals", Goal), ("actions", Action), ("required", Action)):
         if not isinstance(public[key], list) or len(public[key]) > len(vocabulary):
             raise ValueError("invalid codes")
     goals = tuple(map(Goal, public["goals"]))
     allowed, required = tuple(map(Action, public["actions"])), tuple(map(Action, public["required"]))
-    selection = PlannerSelection.model_validate(request["selection"]) if "selection" in request else None
     transport = owner_transport(profiles, default_provider, personal_dir, holder, selection)
     plan = await Planner(Goal, Action, Action.DELIVER, Language.ITALIAN).plan(
         goals, transport, available=allowed, required=required)

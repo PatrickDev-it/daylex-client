@@ -64,8 +64,13 @@ Not in the block, each for its reason:
 
 New installations start locally. The optional personal planner uses the owner's Claude subscription through the Claude Agent SDK.
 The local model resolves private references and classifies ordered goals. The planner gets public task
-categories and available or required actions. It returns an introduction for the app and an ordered schedule.
+categories and available or required actions. It returns a validated schedule for the executor.
 The worker on the dedicated host reads the materials, searches its library, prepares notes and executes app tools.
+After execution, the personal profile asks Opus to compose the chat report from verified outcome codes.
+The API checks each returned sentence against its receipt. Private findings are displayed in a separate app card.
+The editor must acknowledge a write and the server checks its effect when replacing a field.
+A failed report produces a service error and leaves acknowledged edits in place.
+Selecting Sonnet changes the planner. The final personal report still requires an Opus response from the SDK.
 A failure to classify or validate stops the plan. The existing GGUF model stays configurable.
 
 ### First login on the dedicated host

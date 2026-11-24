@@ -46,17 +46,22 @@ class PersonalClaude:
 
 
 async def _query(model: str, effort: str, prompt: str) -> str:
-    from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, query
+    from claude_agent_sdk import AssistantMessage, ClaudeAgentOptions, ResultMessage, TextBlock, query
 
     options = ClaudeAgentOptions(model=model, effort=effort, tools=[], permission_mode="dontAsk", setting_sources=[],
                                  strict_mcp_config=True, max_turns=1, client_app="bounded-planner",
-                                 system_prompt="Produce only the requested JSON schedule.",
+                                 system_prompt="Produce only the requested JSON object.",
                                  extra_args={"safe-mode": None, "disable-slash-commands": None,
                                              "no-session-persistence": None, "no-chrome": None})
     answer = ""
+    response_model = ""
     async for message in query(prompt=prompt, options=options):
+        if isinstance(message, AssistantMessage) and any(isinstance(block, TextBlock) for block in message.content):
+            response_model = message.model
         if isinstance(message, ResultMessage) and not message.is_error:
             answer = message.result or ""
+    if model.startswith("claude-") and response_model.removesuffix("[1m]") != model:
+        raise RuntimeError("Unexpected cloud response model")
     return answer
 
 
