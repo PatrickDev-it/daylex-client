@@ -90,6 +90,15 @@ def test_personal_profile_is_bound_to_both_the_approved_key_and_device():
     assert planner_holder("named", "", key_hash, "device-one") == "named"
 
 
+def test_shared_demo_profile_accepts_authenticated_accounts_across_devices():
+    from daylex_server.access import digest, planner_holder
+
+    key_hash = digest("synthetic-key")
+    assert planner_holder("demo", "all-authenticated", key_hash, "device-one") == ""
+    assert planner_holder("demo-other", "all-authenticated", digest("other-key"), "device-two") == ""
+    assert planner_holder("demo", "host-only", key_hash, "device-one") is None
+
+
 def test_only_the_host_identity_can_use_the_personal_login(tmp_path):
     from bounded_planner.personal import PersonalClaude
     from bounded_planner.providers import Provider

@@ -39,6 +39,8 @@ def planner_holder(holder: str, owner_device: str, key_hash: str, device: str) -
     """Select a planner profile after authentication, independently of the case-file namespace."""
     if not holder or not owner_device:
         return holder
+    if owner_device == "all-authenticated":
+        return ""
     if key_hash and device and secrets.compare_digest(digest(key_hash + ":" + device), owner_device):
         return ""
     return None

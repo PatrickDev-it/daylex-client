@@ -99,7 +99,7 @@ project instructions, plugins and conversation persistence are disabled for the 
 ### Provider selection
 
 The installer provisions this personal profile once in `/etc/daylex/planner-profiles.json` with mode 0600.
-The empty key selects the personal planner. By default only the host token selects it. For a desktop with an existing named access key, set PLANNER_OWNER_DEVICE to the SHA-256 of the key digest, a colon and the device identifier. The API authenticates the caller first and keeps the original identity for files and logs. With a device binding, other named devices use local execution. The value host-only keeps every named device local until the owner pairs a device. The personal default is Opus 5.5 with high effort. The app can select Opus or Sonnet and low, medium or high effort for each new request.
+The empty key selects the personal planner. Set `PLANNER_OWNER_DEVICE=all-authenticated` to share it with every authenticated Daylex account in the demonstration environment. The API keeps the authenticated account identity for files and logs. For a restricted installation, `host-only` permits only the host token, or set the SHA-256 of the key digest, a colon and the device identifier to allow one paired desktop as well. The personal default is Opus 5.5 with high effort. The app can select Opus or Sonnet and low, medium or high effort for each new request.
 
 ```json
 {"":{"provider":"claude","auth":"personal","model":"claude-opus-5-5","effort":"high"}}
