@@ -222,19 +222,28 @@ def test_a_sentence_on_a_fact_the_document_already_holds_word_for_word_is_no_dri
     assert drifted(DICTATED, held, *added) == []
 
 
-def test_a_quoted_label_and_value_split_over_a_box_are_refused_at_the_write(tmp_path: Path) -> None:
-    """q8 fix12 bancario- and ambiente-obligation_known: «Scadenza: 2026-02-11» became a box titled "Scadenza:" that
-    holds "2026-02-11", and the run closed with the value apart from its label."""
+SPLIT = [  # q8 fix12 bancario- and ambiente-obligation_known (9B), credito-obligation_known (Spark-X2.5-4B)
+    ([{"type": "callout", "title": "Scadenza:", "text": "2026-02-11"},
+      {"type": "callout", "title": "Adempimento:", "text": "non attestato"}],
+     "il riquadro «Scadenza:» ha per testo «2026-02-11»: il suo testo sia «Scadenza: 2026-02-11»"),
+    ([{"type": "metrics", "items": [{"label": "Scadenza", "value": "2026-02-11", "delta": ""},
+                                    {"label": "Adempimento", "value": "non attestato", "delta": ""}]}],
+     "la voce «Scadenza» ha per valore «2026-02-11»: scrivi «Scadenza: 2026-02-11» intero in un paragrafo"),
+]
+
+
+@pytest.mark.parametrize(("blocks", "told"), SPLIT)
+def test_a_quoted_label_and_value_split_over_a_box_are_refused_at_the_write(tmp_path: Path, blocks, told) -> None:
+    """«Scadenza: 2026-02-11» became a box titled "Scadenza:" that holds "2026-02-11", or a metrics item of the two,
+    and the run closed with the value apart from its label."""
     asked = "Crea una scheda interna. Riporta «Scadenza: 2026-02-11» e «Adempimento: non attestato»."
-    boxed = ("create_document", {"title": "Scheda", "pages": [{"title": "Scheda", "blocks": [
-        {"type": "callout", "title": "Scadenza:", "text": "2026-02-11"},
-        {"type": "callout", "title": "Adempimento:", "text": "non attestato"}]}]})
-    script = [("tools", [boxed]), ("tools", [_note("Scadenza: 2026-02-11", "Adempimento: non attestato")]),
+    split = ("create_document", {"title": "Scheda", "pages": [{"title": "Scheda", "blocks": blocks}]})
+    script = [("tools", [split]), ("tools", [_note("Scadenza: 2026-02-11", "Adempimento: non attestato")]),
               ("text", "La scheda è pronta.")]
     events, log, model = _run(tmp_path, asked, script)
     assert log["refused"] == {Kind.VERBATIM: 1}
     refused = next(m for m in model.requests[1] if m["role"] == "tool")
-    assert "il riquadro «Scadenza:» ha per testo «2026-02-11»: il suo testo sia «Scadenza: 2026-02-11»" in refused["content"]
+    assert told in refused["content"]
     sent = [e["arguments"] for e in events if e["type"] == "tool_call"]
     assert [b["text"] for b in sent[0]["pages"][0]["blocks"]] == ["Scadenza: 2026-02-11", "Adempimento: non attestato"]
 

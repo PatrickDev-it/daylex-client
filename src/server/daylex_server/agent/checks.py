@@ -607,7 +607,7 @@ def _label(text: Any) -> str:
 
 def parted(quote: str, value: Any) -> str | None:
     """Where a written object holds a quoted «label: value» with the label apart from the value - a box titled with
-    the label that holds the value, a table row of the two cells - and what it must hold instead."""
+    the label that holds the value, a table row of the two cells, a metrics item - and what it must hold instead."""
     label, colon, rest = (collapse(part) for part in quote.partition(":"))
     if not (colon and label and rest):
         return None
@@ -618,6 +618,10 @@ def parted(quote: str, value: Any) -> str | None:
     if value.get("type") == "callout" and [_label(value.get("title")), collapse(str(value.get("text") or ""))] == [
             label, rest]:
         return f"il riquadro «{value['title']}» ha per testo «{value['text']}»: il suo testo sia «{quote}»"
+    # q8 fix12 credito-obligation_known: Spark-X2.5-4B wrote «Scadenza: 2026-02-11» as the metrics item
+    # {"label": "Scadenza", "value": "2026-02-11"}, which the app shows as a figure under its caption.
+    if [_label(value.get("label")), collapse(str(value.get("value") or ""))] == [label, rest]:
+        return f"la voce «{value['label']}» ha per valore «{value['value']}»: scrivi «{quote}» intero in un paragrafo"
     # A table block, or add_table's arguments: its columns, without a type.
     for row in value.get("rows") or () if value.get("type") == "table" or "columns" in value else ():
         cells = [collapse(str(cell)) for cell in row] if isinstance(row, list) else []
