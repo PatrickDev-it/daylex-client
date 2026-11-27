@@ -59,7 +59,7 @@ from .edit_delivery import (
 )
 from .gates import Kind
 from .hooks import FollowUp, amend, follow_up, probe
-from .intents import explicit_document_destination, proceeds, requested_new_document
+from .intents import explicit_document_destination, export_only, proceeds, requested_new_document
 from .orchestration import OrchestrationError, prepare_work
 from .pipeline import ANSWERED, Phases
 from .progressive import Draft
@@ -233,11 +233,16 @@ class RunManager:
         replacement = literal_field_replacement(plan.request, plan.document) if writable else None
         in_place = writable and corrects_open_document(plan.request, plan.document)
         editor_order = writable and explicit_document_destination(plan.request)
+        # An order only to export the open document is the server's to carry out, in a format the app writes.
+        export = export_only(plan.request) if plan.document is not None else None
+        export = export if export == "pdf" or export in plan.export_formats else None
         new_document = writable and not fill_open and not in_place and replacement is None and table_args is None and (
             plan.document is None if editor_order else requested_new_document(
                 plan.request, public_goals, edit_target, plan.document is not None,
                 cloud_planning=self.settings.planner_provider != "local"))
-        if fill_open and writable:
+        if export:
+            new_document, edit_target, public_goals = False, "", ("export",)
+        elif fill_open and writable:
             edit_target = "fill_examples"
             if public_goals:
                 public_goals = ("revise",)
@@ -266,7 +271,7 @@ class RunManager:
                        planner_selection=selection, secondary_open=request.get("secondaryEditor") is True,
                        edit_target=edit_target, new_document=new_document, field_replacement=replacement,
                        source_fields=fields, fields_only_note=fields_only_note(plan.request, fields),
-                       table_arguments=table_args if writable else None)
+                       table_arguments=table_args if writable else None, export_only=export or "")
 
     def _case_files(self) -> Store:
         if not self.store.available:
@@ -677,6 +682,26 @@ class RunManager:
                 async for event in events:
                     yield event
             return
+        if export := plan.export_only:
+            # A gate that refuses the export (a language issue to clear first) leaves the work to the model, with the
+            # refusal in front of it; an export the app answered ends the run either way.
+            call = ToolCall(f"call_{uuid.uuid4().hex}", "export_pdf" if export == "pdf" else "export_file",
+                            json.dumps({} if export == "pdf" else {"format": export}))
+            async with aclosing(self.dispatcher.run_tools(run, Completion(tool_calls=[call]))) as events:
+                async for event in events:
+                    yield event
+            if state.calls and not any(c.ok for c in state.calls):
+                state.outcome = Outcome.STUCK
+                yield protocol.error("L’app non ha confermato l’esportazione del documento.")
+                return
+            if state.calls:
+                reply = f"L’app ha confermato l’esportazione del documento in formato {export}."
+                state.reply.append(reply)
+                yield protocol.text(reply)
+                async with aclosing(self._end(run, Outcome.DONE)) as events:
+                    async for event in events:
+                        yield event
+                return
         example_steps = 0
         if plan.edit_target == "fill_examples" and explicit_examples(plan.request):
             async with aclosing(fill_examples(run, self.scheduler, self.dispatcher, self.settings.max_steps)) as events:

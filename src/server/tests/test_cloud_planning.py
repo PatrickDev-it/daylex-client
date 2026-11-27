@@ -673,3 +673,35 @@ def test_report_worker_rebuilds_receipts_and_pins_personal_opus(monkeypatch):
         with pytest.raises((KeyError, ValueError)):
             dispatch(invalid)
     assert seen == ["claude-opus-5-5"]
+
+
+@pytest.mark.parametrize(("request_text", "expected"), [
+    ("Esporta questa diffida in formato Word, così il collega la rivede.", "docx"),
+    ("Esportala in PDF.", "pdf"),
+    ("Per favore salva il documento come file Excel.", "xlsx"),
+    ("Esporta in Word e aggiorna la data.", None),
+    ("Aggiorna la data. Poi esporta in Word.", None),
+    ("Prepara un file Excel con le scadenze e esportalo in xlsx.", None),
+    ("Come si esporta in Word?", None),
+])
+def test_an_order_only_to_export_names_its_format(request_text, expected):
+    from daylex_server.agent.intents import export_only
+    assert export_only(request_text) == expected
+
+
+@pytest.mark.parametrize(("prompt", "formats", "call"), [
+    ("Esporta questa diffida in formato Word, così il collega la rivede.", ("docx",),
+     ("export_file", {"format": "docx"})),
+    ("Esportala in PDF.", (), ("export_pdf", {})),
+])
+def test_an_order_only_to_export_is_exported_by_the_server(tmp_path, monkeypatch, prompt, formats, call):
+    """run_evals esporta_word (fix10): intake labelled the export an edit, a preparation note wrote that the app makes
+    no .docx, and the 9B changed the title to have an edit to show. The server exports, as it replaces a named field."""
+    monkeypatch.setattr(orchestration, "mirror", AsyncMock(return_value='{"actions":["deliver"],"cover":"Esporto."}'))
+    intake = ("text", json.dumps({"purpose": "studio", "capability": "available", "self_contained": True,
+                                  "turns": [], "goals": ["revise"], "edit_target": "edit"}))
+    events, log, _ = _run(tmp_path, prompt, [intake, ("tools", [("update_metadata", {"title": "Diffida"})])], DOC,
+                          export_formats=formats, planner_provider="claude", intent_gate_mode="enforce")
+    assert [(e["name"], e["arguments"]) for e in events if e["type"] == "tool_call"] == [call]
+    assert log["outcome"] == "done" and log["preflight"]["editDelivery"] == 0
+    assert not any(e["type"] == "error" for e in events)

@@ -123,6 +123,24 @@ def requested_new_document(request: str, goals: tuple[str, ...], target: str, do
             or not document_open and ("draft" in goals or cloud_planning and bool(_DOCUMENT_ORDER.search(request.strip()))))
 
 
+# The names a request gives an export format, as export_file names it; "pdf" is export_pdf's.
+EXPORT_NAMES = {"word": "docx", "docx": "docx", "excel": "xlsx", "xlsx": "xlsx", "odt": "odt", "ods": "ods",
+                "rtf": "rtf", "csv": "csv", "txt": "txt", "markdown": "md", "html": "html", "pdf": "pdf"}
+_EXPORT_ONLY = re.compile(
+    r"(?:per favore[, ]+)?(?:esporta|salva|scarica|converti)(?:l[aoie]|mel[aoie])?\b(?P<what>[^.;!?]{0,80}?)\s+"
+    r"(?:in|come)\s+(?:(?:un\s+)?(?:file|formato)\s+)?(?P<format>" + "|".join(EXPORT_NAMES) + r")\b"
+    r"(?P<rest>[^.;!?]*)[.!]?", re.IGNORECASE)
+
+
+def export_only(request: str) -> str | None:
+    """The format of a request whose one order is to export the open document ("Esporta questa diffida in formato
+    Word, così il collega la rivede."), as the export tools name it; None when it asks for anything else."""
+    match = _EXPORT_ONLY.fullmatch(request.strip())
+    if not match or ASKS_FOR_WORK.search(match["what"] + match["rest"]) or _EDIT_ORDER.search(match["rest"]):
+        return None
+    return EXPORT_NAMES[match["format"].lower()]
+
+
 _GO_AHEAD = re.compile(r"\b(?:procedi|vai(?:\s+avanti)?|fallo|fai\s+pure|(?:scrivi|prepara|redigi)(?:l[aoie]|mel[aoie])|"
                        r"mett[ei]l[aoie]\s+per\s+iscritto)\b", re.IGNORECASE)
 _NO_CONTENT = re.compile(r"\b(?:ok(?:ay)?|va\s+bene|perfetto|grazie|bene|d'accordo|sì|si|dai|allora|pure|"

@@ -294,7 +294,8 @@ def test_an_export_the_model_cannot_clear_of_a_language_issue_ends_exported_with
     doc = {"metadata": {"title": "Diffida"}, "pages": [{"title": "Diffida", "blocks": [_para(
         "Abbiamo rilettuto il contratto e vi diffidiamo al pagamento.")]}]}
     export = ("tools", [("export_pdf", {})])
-    events, log, _ = _run(tmp_path, "Esporta la diffida in PDF.", [export, export, export, ("text", "Ecco il PDF.")],
+    # The server's own export of an order only to export is the first one the language check refuses.
+    events, log, _ = _run(tmp_path, "Esporta la diffida in PDF.", [export, export, ("text", "Ecco il PDF.")],
                           doc, grammar_url="http://unused")
     assert log["refused"] == {Kind.GRAMMAR: 2} and log["outcome"] == "done"
     assert [e["name"] for e in events if e["type"] == "tool_call"] == ["export_pdf"]

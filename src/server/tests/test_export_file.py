@@ -72,7 +72,7 @@ def test_the_same_export_of_an_unchanged_document_is_asked_once(tmp_path: Path) 
     """The app asks the lawyer where to save every export: the same one again, with nothing edited in between, is
     refused before the app sees it."""
     again = ("tools", [("export_file", {"format": "xlsx"})])
-    events, log, _ = _run(tmp_path, "Esporta il documento in Excel", [
+    events, log, _ = _run(tmp_path, "Rileggi il documento ed esportalo in Excel", [
         again, ("tools", [("read_document", {})]), again,
         ("text", "Ho salvato il documento in Excel.")], DOC, export_formats=tools.EXPORT_FORMATS)
     assert [e["name"] for e in events if e["type"] == "tool_call"] == ["export_file", "read_document"]
