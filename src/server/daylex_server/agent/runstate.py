@@ -306,7 +306,8 @@ class RunMetrics:
         self.completion_tokens += completion.completion_tokens
         call: dict[str, Any] = {"phase": Phase.REPLY if phase is Phase.STEP and not completion.tool_calls else phase,
                                 "promptN": completion.prompt_tokens, "genN": completion.completion_tokens,
-                                "capped": completion.finish_reason == "length"}
+                                "capped": completion.finish_reason == "length",
+                                **({"looped": True} if completion.looped else {})}
         if (t := completion.timings) is not None:
             self.cached_tokens = (self.cached_tokens or 0) + t.cached_tokens
             self.prompt_ms = (self.prompt_ms or 0.0) + t.prompt_ms

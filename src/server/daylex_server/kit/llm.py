@@ -47,6 +47,12 @@ PROPS_POLL_S = 2
 PROPS_TIMEOUT_S = 5.0
 
 PROGRESS_CHARS = 600
+# A generation caught in a loop writes one short unit over and over to max_tokens: "\n" thousands of times inside a
+# tool call's text (the 9B, fix13 run_evals crea_incarico: four calls of 4096 tokens, nine minutes of a slot),
+# "false," or "1," (Gemma 4 12B), backticks (Spark-X2.5-4B). On every completion of the three models' q8 runs (7,400),
+# a last LOOP_WINDOW characters made of one unit of at most LOOP_UNIT appear in such loops and nowhere else.
+LOOP_WINDOW = 400
+LOOP_UNIT = 32
 NO_THINKING = {"enable_thinking": False}
 TOOL_MARKUP = "<tool_call>"
 CHAT_PATH = "/v1/chat/completions"
@@ -116,6 +122,7 @@ class Completion:
     prompt_tokens: int = 0
     completion_tokens: int = 0
     timings: Timings | None = None
+    looped: str = ""  # the unit a loop repeated, where the stream was closed on it
 
 
 async def served_vocab(http: httpx.AsyncClient) -> int:
@@ -250,6 +257,7 @@ class LlmClient:
             payload["response_format"] = {"type": "json_schema", "json_schema": {"schema": schema}}
         result = Completion()
         calls: dict[int, ToolCall] = {}
+        chunks = 0
         try:
             async with self._http.stream("POST", CHAT_PATH, json=payload) as response:
                 if response.status_code != 200:
@@ -263,10 +271,25 @@ class LlmClient:
                         break
                     for event in _apply_chunk(model_json(data), result, calls):
                         yield event
+                    chunks += 1
+                    # Closed on a loop, the stream ends as one cut at max_tokens does, sooner: its usage never
+                    # comes, and the chunks read stand for the tokens written.
+                    if unit := next(filter(None, map(looping, [result.text, *(c.arguments for c in calls.values())])),
+                                    ""):
+                        result.finish_reason, result.looped, result.completion_tokens = "length", unit, chunks
+                        break
         except (httpx.HTTPError, ValueError) as e:
             raise _wire_error(e) from e
         result.tool_calls = [calls[i] for i in sorted(calls)]
         yield result
+
+
+def looping(out: str) -> str | None:
+    """The unit the last LOOP_WINDOW characters of `out` repeat, where it is one of at most LOOP_UNIT."""
+    tail = out[-LOOP_WINDOW:]
+    if len(tail) < LOOP_WINDOW:
+        return None
+    return next((tail[-k:] for k in range(1, LOOP_UNIT + 1) if tail[k:] == tail[:-k]), None)
 
 
 def _apply_chunk(chunk: dict[str, Any], result: Completion,
