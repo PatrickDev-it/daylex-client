@@ -677,6 +677,24 @@ def invented(prompt: str, document: dict[str, Any] | None, calls: list[Call], to
     return found
 
 
+_A_TABLE = re.compile(r"(?i)\buna\s+tabella\b")
+_DECLINED = re.compile(r"(?i)\b(?:senza|non|niente)\b[^.;:]{0,20}$")
+
+
+def asks_table(request: str) -> bool:
+    """Whether the request asks for a new table ("con una tabella di due colonne", "metti le fatture in una
+    tabella"); not the one already there ("alla tabella") nor one it declines ("senza una tabella")."""
+    return any(not _DECLINED.search(request[max(0, m.start() - 30):m.start()]) for m in _A_TABLE.finditer(request))
+
+
+def _has_table(value: Any) -> bool:
+    if isinstance(value, list):
+        return any(_has_table(v) for v in value)
+    if isinstance(value, dict):
+        return value.get("type") == "table" or any(_has_table(v) for v in value.values())
+    return False
+
+
 def finish_note(prompt: str, document: dict[str, Any] | None, calls: list[Call], today: str = "",
                 asked: str | None = None, evidence: str = "", request: str = "",
                 norms: Sequence[str] = (), read: EvidenceSet = EMPTY_EVIDENCE,
@@ -705,6 +723,10 @@ def finish_note(prompt: str, document: dict[str, Any] | None, calls: list[Call],
         problems.append("questi dati della richiesta non sono ancora nel documento: " + ", ".join(missing)
                         + " - scrivi ciascuno nella frase o nella tabella a cui appartiene"
                         + (f" ({AS_QUOTED})" if quoted else ""))
+    if (asks_table((request if asked is None else asked) or prompt) and not _has_table(document)
+            and not any(c.name == "add_table" or _has_table(c.args) for c in writes(calls))):
+        problems.append("la richiesta chiede una tabella e il documento non ne ha: metti questi dati in una tabella "
+                        "(un blocco table con le colonne chieste)")
     if norms:
         problems.append("queste norme citate nella richiesta non sono nel documento: " + ", ".join(norms)
                         + " - citale dove si applicano, con il loro contenuto dalle FONTI VERIFICATE")

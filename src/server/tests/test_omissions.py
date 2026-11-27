@@ -207,6 +207,24 @@ def test_a_quoted_label_and_value_are_asked_back_together() -> None:
                                                     request="Redigi una diffida a Mario Rossi.") or "")
 
 
+def test_a_table_the_request_asks_for_is_asked_of_the_document() -> None:
+    """q8 fix9 societario-extract: asked for «una tabella di due colonne Campo e Valore», the 9B wrote each value as a
+    paragraph "Riferimento: PRATICA-710-42" and the closing check let it through."""
+    prompt = ("Crea una scheda di una pagina con una tabella di due colonne Campo e Valore. Trascrivi senza "
+              "interpretare: riferimento PRATICA-710-42.")
+    paragraphs = [Call("create_document", {"title": "Scheda", "pages": [{"title": "", "blocks": [
+        {"type": "paragraph", "text": "Riferimento: PRATICA-710-42"}]}]}, {"ok": True})]
+    note = finish_note(prompt, None, paragraphs, request=prompt)
+    assert note is not None and "tabella" in note
+    table = [Call("create_document", {"title": "Scheda", "pages": [{"title": "", "blocks": [
+        {"type": "table", "columns": ["Campo", "Valore"], "rows": [["Riferimento", "PRATICA-710-42"]]}]}]},
+        {"ok": True})]
+    assert finish_note(prompt, None, table, request=prompt) is None
+    for other in ("Crea una scheda senza una tabella: riferimento PRATICA-710-42.",
+                  "Aggiungi alla tabella la riga del riferimento PRATICA-710-42."):
+        assert finish_note(other, None, paragraphs, request=other) is None, other
+
+
 def test_a_term_the_lawyer_changes_is_not_asked_back() -> None:
     prompt = "Riduci il termine per il pagamento da 15 a 10 giorni."
     assert finish_note(prompt, None, _created("Pagate entro 10 giorni."), request=prompt) is None
