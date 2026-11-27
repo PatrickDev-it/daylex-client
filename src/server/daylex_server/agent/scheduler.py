@@ -234,13 +234,17 @@ class Scheduler:
                     raise LlmError("requested tool is unavailable for this run")
                 choice = "required"
             # A required tool can still come back as prose from the local parser: tool_choice alone does not bind
-            # it. On the one delivery retry, constrain the call itself and submit it to the same gates.
+            # it. On the one delivery retry, constrain the call itself and submit it to the same gates - told what
+            # they refused last, or it writes the same call again.
             schema = None
             names = [t["function"]["name"] for t in tools] if choice == "required" else []
             if names and state.repair_attempts["edit_delivery"]:
+                refused = " ".join(dict.fromkeys(message for name, _, message in sorted(state.refused_last)
+                                                 if name in names))
+                fix = f"La stessa chiamata verrebbe rifiutata di nuovo: {refused} " if refused else ""
                 if len(names) == 1:
                     schema = tools[0]["function"]["parameters"]
-                    instruction = (f"Produci solo gli argomenti JSON per {names[0]}. "
+                    instruction = (f"Produci solo gli argomenti JSON per {names[0]}. {fix}"
                                    "Completa il documento con i dati richiesti e i segnaposto per quelli mancanti. "
                                    f"Schema: {json.dumps(schema, ensure_ascii=False)}")
                 else:
@@ -250,7 +254,8 @@ class Scheduler:
                     uses = "; ".join(f"{t['function']['name']}: {t['function']['description'].split('. ')[0]}"
                                      for t in tools)
                     instruction = ("Produci solo la chiamata JSON {\"name\": ..., \"arguments\": {...}} che applica "
-                                   f"la modifica richiesta al documento aperto, con uno di questi strumenti. {uses}.")
+                                   f"la modifica richiesta al documento aperto, con uno di questi strumenti. {uses}. "
+                                   f"{fix}").rstrip()
                 messages = [*messages, {"role": "user", "content": instruction}]
                 tools, choice = [], None
             stream = self.llm.stream(messages, tools, max_tokens or self.settings.max_output_tokens, sampling,

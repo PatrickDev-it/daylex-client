@@ -292,6 +292,20 @@ def test_a_constrained_delivery_cut_at_the_output_limit_keeps_what_it_wrote_whol
     assert answer["ok"] and "add_page" in answer["summary"]
 
 
+def test_a_constrained_delivery_after_a_refusal_is_told_what_to_fix(tmp_path: Path) -> None:
+    # The 9B, finanziario-temporal_gap 27-11: provenance refused the note, and each constrained retry, told only to
+    # complete the document, wrote the same JSON again until the run ended stuck.
+    served = {"title": "Nota", "pages": [{"title": "Nota", "blocks": [
+        _para("I dati che mancano sono la data e il numero di ruolo.")]}]}
+    fixed = {"title": "Nota", "pages": [{"title": "Nota", "blocks": [_para("Data: [data]. Ruolo: [numero di ruolo].")]}]}
+    _, log, model = _run(tmp_path, "Scrivi nel documento una nota operativa sui punti da verificare.",
+                         [("tools", [("create_document", served)]), ("text", "Ho scritto la nota."),
+                          ("text", json.dumps(fixed, ensure_ascii=False)), ("text", "Ho scritto la nota.")])
+    repair = next(i for i, schema in enumerate(model.schemas) if schema)
+    assert "«I dati che mancano sono» è linguaggio di servizio" in model.requests[repair][-1]["content"]
+    assert log["outcome"] == "done" and log["refused"] == {Kind.SERVICE_LANGUAGE: 1}
+
+
 def test_only_the_pages_of_a_create_document_are_kept() -> None:
     whole = json.dumps({"title": "Parere", "pages": PARERE[:2]}, ensure_ascii=False)
     assert whole_pages("create_document", whole[:-1])[1] == 2  # type: ignore[index]
