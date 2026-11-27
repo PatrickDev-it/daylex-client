@@ -67,7 +67,7 @@ class BackupSettings:
         if missing := [k for k in keys if not env.get(k)]:
             raise BackupError(f"configurazione incompleta, mancano: {', '.join(missing)} (deploy/*.env)")
         numbers = {}
-        for key, (low, high) in {"BACKUP_KEEP_DAYS": (1, 3650), "DISK_MIN_FREE_PERCENT": (1, 99)}.items():
+        for key, (low, high) in {"BACKUP_KEEP_DAYS": (0, 3650), "DISK_MIN_FREE_PERCENT": (1, 99)}.items():
             try:
                 numbers[key] = int(env[key])
             except ValueError as e:
@@ -277,7 +277,8 @@ def archives(settings: BackupSettings) -> list[Path]:
 
 def rotate(settings: BackupSettings, *, clock: Callable[[], float] = time.time) -> int:
     """Removes the archives (and their sidecars) older than `keep_days`; the newest stays whatever its age, so a
-    host whose backups stopped still holds the last one. How many were removed."""
+    host whose backups stopped still holds the last one. With `keep_days` 0 the newest is all there is: create
+    writes the new archive, then this removes the one before it. How many were removed."""
     cutoff = datetime.fromtimestamp(clock() - settings.keep_days * 86400, UTC)
     removed = 0
     for archive in archives(settings)[:-1]:

@@ -11,6 +11,7 @@ import sqlite3
 import tarfile
 from collections import namedtuple
 from contextlib import closing
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -133,6 +134,20 @@ def test_archives_older_than_the_keep_days_go_the_newest_never(host: BackupSetti
     assert backup.rotate(host, clock=lambda: NOW + 365 * 86400) == 2 and len(backup.archives(host)) == 1
 
 
+def test_with_no_days_to_keep_the_newest_archive_is_the_only_one(host: BackupSettings) -> None:
+    """BACKUP_KEEP_DAYS=0, the owner's choice (27-11): one archive, the newest; each new one removes the one before,
+    and only after it is written."""
+    host = replace(host, keep_days=0)
+    host.directory.mkdir(parents=True)
+    for stamp in ("20261114T033000Z", "20261115T033000Z", "20261116T033000Z"):
+        (host.directory / f"daylex-{stamp}.tar.gz").write_bytes(b"x")
+        (host.directory / f"daylex-{stamp}.tar.gz.sha256").write_text("x", encoding="utf-8")
+    assert backup.rotate(host, clock=lambda: NOW) == 2
+    assert sorted(p.name for p in host.directory.iterdir()) == [
+        "daylex-20261116T033000Z.tar.gz", "daylex-20261116T033000Z.tar.gz.sha256"]
+    assert backup.rotate(host, clock=lambda: NOW) == 0
+
+
 @pytest.mark.skipif(os.name == "nt", reason="POSIX permissions")
 def test_the_archive_and_its_folder_are_private(host: BackupSettings) -> None:
     backup.create(host, clock=lambda: NOW)
@@ -178,7 +193,7 @@ def test_the_deploy_files_hold_every_key_the_backup_reads() -> None:
     env = {**read_env_file(DEPLOY / "common.env"), **read_env_file(DEPLOY / "api.env"),
            **read_env_file(DEPLOY / "desktop.env")}
     settings = BackupSettings.from_env(env)
-    assert (settings.keep_days, settings.min_free_percent) == (14, 15)
+    assert (settings.keep_days, settings.min_free_percent) == (0, 15)
     assert settings.directory.as_posix() == "/srv/daylex/backups"
     with pytest.raises(BackupError, match="BACKUP_DIR, DISK_MIN_FREE_PERCENT"):
         BackupSettings.from_env({k: v for k, v in env.items() if k not in ("BACKUP_DIR", "DISK_MIN_FREE_PERCENT")})
