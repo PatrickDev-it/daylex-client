@@ -46,6 +46,7 @@ from .context import READ_SYSTEM_PROMPT, SYSTEM_PROMPT
 from .critique import edit_claims
 from .dispatch import Dispatcher, Superseded
 from .edit_delivery import (
+    corrects_open_document,
     delivery_gap,
     edit_instruction,
     explicit_examples,
@@ -230,8 +231,9 @@ class RunManager:
         preflight["proceedRule"] = int(go_ahead)
         writable = not plan.reading and not read_only(plan.request)
         replacement = literal_field_replacement(plan.request, plan.document) if writable else None
+        in_place = writable and corrects_open_document(plan.request, plan.document)
         editor_order = writable and explicit_document_destination(plan.request)
-        new_document = writable and not fill_open and replacement is None and table_args is None and (
+        new_document = writable and not fill_open and not in_place and replacement is None and table_args is None and (
             plan.document is None if editor_order else requested_new_document(
                 plan.request, public_goals, edit_target, plan.document is not None,
                 cloud_planning=self.settings.planner_provider != "local"))
@@ -239,7 +241,7 @@ class RunManager:
             edit_target = "fill_examples"
             if public_goals:
                 public_goals = ("revise",)
-        elif replacement or (table_args and writable):
+        elif replacement or in_place or (table_args and writable):
             edit_target = "edit"
             if public_goals:
                 public_goals = ("revise",)

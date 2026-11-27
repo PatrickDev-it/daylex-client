@@ -242,8 +242,9 @@ CORRECTION = f"Area: civile. Correggi nel documento soltanto la frase errata «{
 TRANSIENT = {"ok": False, "summary": "Errore transitorio: modifica non applicata. Il documento è invariato; riprova."}
 
 
-def _correction(tmp_path, monkeypatch, steps, first_write=None):
-    """CORRECTION on a one-sentence document through the cloud plan, the editor failing the first write if asked."""
+def _correction(tmp_path, monkeypatch, steps, first_write=None, prompt=CORRECTION, target="edit"):
+    """`prompt` on a one-sentence document through the cloud plan, intake labelling it `target`, the editor failing
+    the first write if asked."""
     monkeypatch.setattr(orchestration, "mirror", AsyncMock(return_value='{"actions":["deliver"],"cover":"Procederò."}'))
     execute, writes = DocSim.execute, []
 
@@ -256,9 +257,38 @@ def _correction(tmp_path, monkeypatch, steps, first_write=None):
 
     monkeypatch.setattr(DocSim, "execute", app)
     doc = DocSim({"id": "fixture", "pages": [{"title": "Nota", "blocks": [_para(WRONG + "\nConservare PRATICA-1.")]}]}).doc
-    plan = json.loads(decision(["revise"])[1]) | {"edit_target": "edit"}
-    return _run(tmp_path, CORRECTION, [("text", json.dumps(plan)), *steps], doc,
+    plan = json.loads(decision(["revise"])[1]) | {"edit_target": target}
+    return _run(tmp_path, prompt, [("text", json.dumps(plan)), *steps], doc,
                 planner_provider="claude", intent_gate_mode="enforce")
+
+
+def test_a_literal_correction_after_the_context_it_gives_edits_the_open_document_whatever_intake_says(
+        tmp_path, monkeypatch):
+    """q8 fix9 sport_terzosettore-patch and -recovery: after «Area: …. Settore: …. Pratica sintetica di verifica
+    tecnica.» the 9B intake labelled the correction of a sentence the open document holds a new document, and the
+    corrected text went into one. A sentence the open document holds once is corrected where it is."""
+    prompt = ("Area: Sport, associazioni ed enti del terzo settore. Settore: Costruzioni e infrastrutture. Pratica "
+              f"sintetica di verifica tecnica. Correggi nel documento soltanto la frase errata «{WRONG}», sostituendola "
+              f"esattamente con «{RIGHT}». Conserva integralmente il resto.")
+    edit = ("tools", [("replace_text", {"find": WRONG, "replace": RIGHT})])
+    events, log, _ = _correction(tmp_path, monkeypatch, [edit, ("tools", [("read_document", {})]), ("text", "Fatto.")],
+                                 prompt=prompt, target="new_document")
+    assert log["preflight"]["editDelivery"] == 1
+    assert [e["name"] for e in events if e["type"] == "tool_call"] == ["replace_text", "read_document"]
+    assert log["outcome"] == "done"
+
+
+@pytest.mark.parametrize(("prompt", "in_place"), [
+    (f"Area: civile. Pratica 12. Correggi la frase «{WRONG}», sostituendola con «{RIGHT}».", True),
+    (f"Redigi una nuova nota. Correggi nel documento la frase «{WRONG}», sostituendola con «{RIGHT}».", False),
+    (f"Correggi nel documento la frase «{WRONG}», sostituendola con «{RIGHT}». Poi aggiungi una firma.", False),
+    (f"Area: civile. Correggi la frase «La consegna è immediata.», sostituendola con «{RIGHT}».", False),
+])
+def test_only_a_closing_correction_of_a_sentence_the_document_holds_names_the_open_document(prompt, in_place):
+    from daylex_server.agent.edit_delivery import corrects_open_document
+    doc = {"pages": [{"blocks": [_para(WRONG + "\nConservare PRATICA-1.")]}]}
+    assert corrects_open_document(prompt, doc) is in_place
+    assert not corrects_open_document(prompt, None)
 
 
 def test_the_delivery_repair_of_an_edit_can_only_write_an_editing_call(tmp_path, monkeypatch):

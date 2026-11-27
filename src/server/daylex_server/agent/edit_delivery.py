@@ -14,6 +14,7 @@ from ..docsim import DocSim
 from ..kit.llm import Completion, ToolCall
 from ..tools import EDITS_OPEN, MUTATING
 from .checks import Call
+from .intents import ASKS_FOR_WORK
 from .runstate import Phase
 from .scheduler import MAX_CALLS_PER_STEP
 from .workflow import verification_request
@@ -65,12 +66,27 @@ _LITERAL_EDIT = re.compile(
     r"\.?(?:\s*(?:conserva (?:integralmente )?|lascia invariato )il resto\.?)?", re.IGNORECASE)
 
 
+def _correction(literal: re.Match[str], document: dict) -> dict[str, str] | None:
+    """The find/replace pair of a literal correction, when the open document holds the wrong text exactly once."""
+    old, new = literal["old"] or literal["find"], literal["new"] or literal["replace"]
+    return {"find": old, "replace": new} if old != new and old not in new and DocSim(document).count(old) == 1 else None
+
+
+def corrects_open_document(request: str, document: dict | None) -> bool:
+    """Whether the request ends with the literal correction of a text the open document holds once, after sentences
+    that only give its context ("Area: civile. Correggi la frase «…», sostituendola con «…»."): what it corrects is
+    the open document, never a new one, whatever intake reads. A sentence before it that asks for other work leaves
+    the destination to intake; only a correction that is the whole request is applied without the model."""
+    text = request.strip()
+    literal = _LITERAL_EDIT.search(text) if document else None
+    return bool(literal and literal.end() == len(text) and not ASKS_FOR_WORK.search(text[:literal.start()])
+                and _correction(literal, document))
+
+
 def literal_field_replacement(request: str, document: dict | None) -> dict[str, str] | None:
     """A single explicit label/value pair in the current request. More complex edits use the normal tool loop."""
-    if document and (literal := _LITERAL_EDIT.fullmatch(request.strip())):
-        old, new = literal["old"] or literal["find"], literal["new"] or literal["replace"]
-        if old != new and old not in new and DocSim(document).count(old) == 1:
-            return {"find": old, "replace": new}
+    if document and (literal := _LITERAL_EDIT.fullmatch(request.strip())) and (pair := _correction(literal, document)):
+        return pair
     match = _LITERAL_FILL.fullmatch(request.strip())
     if not document or not match or match["label"] not in _possible_fields(DocSim(document).text()):
         return None
