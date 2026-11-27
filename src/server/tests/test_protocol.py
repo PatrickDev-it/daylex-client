@@ -203,3 +203,30 @@ def test_the_shared_client_answers_tool_calls_and_reads_kinds() -> None:
     assert reply.saw(Step.DRAFT_REJECTED) and reply.steps(Step.DRAFT_REJECTED)[0]["detail"] == "manca il titolo"
     assert reply.first(lambda e: e.get("kind") == Step.THINKING) is not None
     assert versions == {str(protocol.PROTOCOL_VERSION)}
+
+
+def test_the_shared_client_sends_a_run_again_while_the_slots_are_full() -> None:
+    """A 429 on a run is the server saying its slots are full and nothing started (run_evals in fix9 lost 27 of 30
+    scenarios to the slot a finished turn had not yet given back): the run is sent again after the Retry-After the
+    server gave, and a refusal that outlasts the wait stands."""
+    sent: list[str] = []
+
+    def serve(busy: int) -> httpx.MockTransport:
+        def answer(request: httpx.Request) -> httpx.Response:
+            sent.append(request.url.path)
+            if len(sent) <= busy:
+                return httpx.Response(429, json={"detail": "occupato"}, headers={"Retry-After": "0"})
+            return httpx.Response(200, content="".join(json.dumps(e) + "\n" for e in [
+                protocol.text("Fatto"), protocol.DONE]).encode())
+        return httpx.MockTransport(answer)
+
+    async def go(busy: int, wait: float) -> client.Reply:
+        sent.clear()
+        async with httpx.AsyncClient(base_url="http://agent", transport=serve(busy)) as http:
+            return await client.run(http, client.body("s1", "riassumi"), client.refuse("nessun documento"),
+                                    busy_wait=wait)
+
+    reply = asyncio.run(go(2, 60))
+    assert (reply.status_code, reply.text, reply.errors, len(sent)) == (200, "Fatto", [], 3)
+    refused = asyncio.run(go(2, 0))
+    assert refused.status_code == 429 and refused.errors and len(sent) == 1

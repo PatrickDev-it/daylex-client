@@ -6,6 +6,7 @@ drift from what the app sends and reads.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import time
 from collections.abc import Callable, Iterable
@@ -102,6 +103,7 @@ class Reply:
     first_event: float | None = None
     first_text: float | None = None
     seconds: float = 0.0
+    retry_after: float | None = None
 
     def steps(self, kind: Step) -> list[dict[str, Any]]:
         return [s for s in self.statuses if s.get("kind") == kind]
@@ -133,8 +135,25 @@ def line(status: dict[str, Any]) -> str:
     return status["label"] + (f" — {status['detail']}" if status.get("detail") else "")
 
 
-async def run(client: httpx.AsyncClient, request: dict[str, Any], execute: Execute) -> Reply:
-    """Streams one run to its end, answering each tool call with execute. HTTP errors land in errors."""
+# How long a run the server refused for full slots (429) is sent again before the refusal stands, in seconds.
+BUSY_WAIT = 600.0
+
+
+async def run(client: httpx.AsyncClient, request: dict[str, Any], execute: Execute, *,
+              busy_wait: float = BUSY_WAIT) -> Reply:
+    """Streams one run to its end, answering each tool call with execute. HTTP errors land in errors. A 429 means
+    the server's slots were full and the run never started, so it is sent again after the Retry-After the server
+    gave, for up to busy_wait seconds: a slot a finished run has not yet given back is not a result."""
+    deadline = time.monotonic() + busy_wait
+    while True:
+        reply = await _run_once(client, request, execute)
+        wait = reply.retry_after
+        if reply.status_code != 429 or wait is None or time.monotonic() + wait >= deadline:
+            return reply
+        await asyncio.sleep(wait)
+
+
+async def _run_once(client: httpx.AsyncClient, request: dict[str, Any], execute: Execute) -> Reply:
     reply = Reply()
     session = request["sessionId"]
     started = time.monotonic()
@@ -142,6 +161,7 @@ async def run(client: httpx.AsyncClient, request: dict[str, Any], execute: Execu
         reply.status_code = response.status_code
         if response.status_code != 200:
             reply.errors.append(f"HTTP {response.status_code}: {(await response.aread()).decode()[:300]}")
+            reply.retry_after = _seconds(response.headers.get("Retry-After"))
             return reply
         async for raw in response.aiter_lines():
             if not raw:
@@ -177,6 +197,14 @@ async def run(client: httpx.AsyncClient, request: dict[str, Any], execute: Execu
     reply.text = reply.text.strip()
     reply.seconds = round(time.monotonic() - started, 1)
     return reply
+
+
+def _seconds(value: str | None) -> float | None:
+    """A Retry-After in seconds; None when absent or a date, which this server never sends."""
+    try:
+        return max(0.0, float(value)) if value is not None else None
+    except ValueError:
+        return None
 
 
 def refuse(summary: str) -> Execute:
