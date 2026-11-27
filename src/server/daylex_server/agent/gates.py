@@ -174,11 +174,13 @@ def parse_arguments(name: str, raw: str, settings: Any, app: frozenset[str]
 
 def whole_pages(name: str, raw: str) -> tuple[dict[str, Any], int] | None:
     """A create_document cut at the output limit: its arguments with only the pages written whole, and how many they
-    are (rfc/046 C4). None when no page is whole, or what came before them does not make the required arguments."""
+    are (rfc/046 C4); cut inside its first page, that page with only the blocks written whole, and 0. None when nothing
+    is whole, or what came before it does not make the required arguments."""
     if name != "create_document":
         return None
-    depth, quoted, escaped, opened, key, inside, closed = 0, False, False, 0, "", False, 0
+    depth, quoted, escaped, opened, key, inside, closed, blocks = 0, False, False, 0, "", False, 0, False
     ends: list[int] = []
+    block_ends: list[int] = []
     for i, ch in enumerate(raw):
         if quoted:
             if escaped:
@@ -187,7 +189,7 @@ def whole_pages(name: str, raw: str) -> tuple[dict[str, Any], int] | None:
                 escaped = True
             elif ch == '"':
                 quoted = False
-                if depth == 1:
+                if depth in (1, 3):
                     key = raw[opened + 1:i]
         elif ch == '"':
             quoted, opened = True, i
@@ -195,20 +197,30 @@ def whole_pages(name: str, raw: str) -> tuple[dict[str, Any], int] | None:
             depth += 1
             if depth == 2 and ch == "[":
                 inside = key == "pages"
+            elif depth == 4 and ch == "[":
+                blocks = inside and not ends and key == "blocks"
         elif ch in "}]":
             depth -= 1
-            if inside and depth == 2:
+            if blocks and depth == 4:
+                block_ends.append(i + 1)
+            elif blocks and depth == 3:
+                blocks = False
+            elif inside and depth == 2:
                 ends.append(i + 1)
             elif inside and depth == 1:
                 inside, closed = False, i + 1
-    if not ends:
+    if ends:
+        pages, kept = len(ends), raw[:closed] + "}" if closed else raw[:ends[-1]] + "]}"
+    elif block_ends:
+        pages, kept = 0, raw[:block_ends[-1]] + "]}]}"
+    else:
         return None
     try:
-        args = model_json(raw[:closed] + "}" if closed else raw[:ends[-1]] + "]}")
+        args = model_json(kept)
     except json.JSONDecodeError:
         return None
     required = BY_NAME[name].parameters["required"]
-    return (args, len(ends)) if isinstance(args, dict) and all(k in args for k in required) else None
+    return (args, pages) if isinstance(args, dict) and all(k in args for k in required) else None
 
 
 async def first_refusal(call: GateCall) -> Refusal | None:

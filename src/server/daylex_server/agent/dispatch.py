@@ -56,7 +56,13 @@ CUT_CALL = refusal("la chiamata era troppo lunga ed è stata troncata al limite 
 
 
 def cut_kept(pages: int) -> str:
-    """What the model is told of a create_document cut at the output limit whose first `pages` were kept."""
+    """What the model is told of a create_document cut at the output limit whose first `pages` were kept; 0 when the
+    cut came inside the first page and only its whole blocks were."""
+    if not pages:
+        return ("la chiamata era troppo lunga ed è stata troncata al limite di lunghezza durante la pagina 1: i suoi "
+                "blocchi completi sono nel documento, il resto no. Continua ora con add_page dal primo blocco che manca, "
+                f"UNA chiamata per messaggio, ognuna al massimo {MAX_PAGE_WORDS} parole, fino alla fine. Contenuto "
+                "completo, nessuna parte persa")
     return (f"la chiamata era troppo lunga ed è stata troncata al limite di lunghezza durante la pagina {pages + 1}: "
             f"le pagine da 1 a {pages}, complete, sono nel documento; la pagina {pages + 1} non c'è. Continua ora "
             f"con add_page dalla pagina {pages + 1}, UNA chiamata per messaggio, ognuna al massimo {MAX_PAGE_WORDS} "

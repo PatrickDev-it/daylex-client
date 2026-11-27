@@ -266,6 +266,32 @@ def test_an_atto_cut_before_its_first_page_is_whole_is_still_redone_page_by_page
     assert log["refused"] == {Kind.ARGUMENTS: 1} and log["salvaged"] == 0 and log["split"] is True
 
 
+NOTA = {"title": "Nota", "blocks": [_para("Primo punto da verificare."), _para("Secondo punto da verificare."),
+                                    _para("Terzo punto da verificare.")]}
+
+
+def test_a_document_cut_inside_its_only_page_keeps_the_blocks_written_whole() -> None:
+    whole = json.dumps({"title": "Nota", "pages": [NOTA]}, ensure_ascii=False)
+    kept = whole_pages("create_document", whole[:whole.index("Terzo")])
+    assert kept == ({"title": "Nota", "pages": [{"title": "Nota", "blocks": NOTA["blocks"][:2]}]}, 0)
+
+
+def test_a_constrained_delivery_cut_at_the_output_limit_keeps_what_it_wrote_whole_and_goes_on(tmp_path: Path) -> None:
+    # The 9B, bancario-temporal_gap 27-11: the delivery repair wrote one long page, schema-constrained, to the
+    # 4096-token cap; the cut JSON was no call at all and the run ended stuck with the note written and lost.
+    whole = json.dumps({"title": "Nota", "pages": [NOTA]}, ensure_ascii=False)
+    rest = ("tools", [("add_page", {"page": {"title": "Nota (segue)", "blocks": NOTA["blocks"][2:]}})])
+    events, log, model = _run(tmp_path, "Scrivi nel documento una nota operativa sui punti da verificare.",
+                              [("text", "Ecco la nota con i punti da verificare."),
+                               ("text", whole[:whole.index("Terzo")], "length"), rest, ("text", "Ho scritto la nota.")])
+    assert model.schemas[1] is not None
+    created = next(e for e in events if e["type"] == "tool_call" and e["name"] == "create_document")
+    assert created["arguments"]["pages"][0]["blocks"] == NOTA["blocks"][:2]
+    assert log["outcome"] == "done" and log["tools"] == {"create_document": 1, "add_page": 1}
+    answer = json.loads(next(m for m in model.requests[2] if m["role"] == "tool")["content"])
+    assert answer["ok"] and "add_page" in answer["summary"]
+
+
 def test_only_the_pages_of_a_create_document_are_kept() -> None:
     whole = json.dumps({"title": "Parere", "pages": PARERE[:2]}, ensure_ascii=False)
     assert whole_pages("create_document", whole[:-1])[1] == 2  # type: ignore[index]

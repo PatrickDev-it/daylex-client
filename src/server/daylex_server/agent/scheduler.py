@@ -55,12 +55,13 @@ _VERB = {"create_document": "Scrivo", "add_page": "Aggiungo una pagina a", "upda
          "insert_block": "Aggiungo un blocco a"}
 
 
-def _constrained_call(text: str, names: list[str]) -> list[ToolCall]:
-    """The call a schema-constrained step wrote: the arguments of the one required tool, or {name, arguments}."""
+def _constrained_call(text: str, names: list[str], cut: bool) -> list[ToolCall]:
+    """The call a schema-constrained step wrote: the arguments of the one required tool, or {name, arguments}. The one
+    tool's arguments `cut` at the output limit are still its call, for dispatch to keep what they hold whole."""
     try:
         data = model_json(text)
     except ValueError:
-        return []
+        return [ToolCall("", names[0], text)] if cut and len(names) == 1 else []
     if not isinstance(data, dict):
         return []
     if len(names) == 1:
@@ -260,7 +261,7 @@ class Scheduler:
                 async for item in stream:
                     if isinstance(item, Completion):
                         if schema is not None and names and not item.tool_calls:
-                            item.tool_calls = _constrained_call(item.text, names)
+                            item.tool_calls = _constrained_call(item.text, names, item.finish_reason == "length")
                             item.text = ""
                         metrics.account(item, phase, (time.monotonic() - clock) * 1000)
                         yield item

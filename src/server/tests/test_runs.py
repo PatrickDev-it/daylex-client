@@ -34,7 +34,8 @@ PACKAGE = Path(__file__).resolve().parents[1] / "daylex_server"
 
 
 class ScriptedModel:
-    """Answers each step from a script: ("text", reply), ("tools", [(name, args), ...]) or ("error", message)."""
+    """Answers each step from a script: ("text", reply[, finish_reason]), ("tools", [(name, args), ...]) or
+    ("error", message)."""
 
     def __init__(self, script: list[tuple[Any, ...]]) -> None:
         self.language_bias: dict[str, Any] = {}
@@ -61,7 +62,8 @@ class ScriptedModel:
             raise LlmError(step[1])
         if step[0] == "text":
             yield step[1]
-            yield Completion(text=step[1], finish_reason="stop", prompt_tokens=10, completion_tokens=5)
+            yield Completion(text=step[1], finish_reason=step[2] if len(step) > 2 else "stop", prompt_tokens=10,
+                             completion_tokens=5)
             return
         if step[0] == "cut":
             yield ToolStart(step[1])
