@@ -264,7 +264,7 @@ class RunManager:
             if public_goals:
                 public_goals = tuple(dict.fromkeys(["draft", *(g for g in public_goals if g not in {"answer", "clarify"})]))
         elif plan.document is not None and writable:
-            edit_target = "edit" if editor_order else requested_target(plan.request, edit_target)
+            edit_target = "edit" if editor_order else requested_target(plan.request, edit_target, public_goals)
             if editor_order and public_goals:
                 public_goals = tuple(dict.fromkeys(["revise", *(g for g in public_goals if g not in {"draft", "answer", "clarify"})]))
         else:

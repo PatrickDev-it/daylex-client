@@ -40,8 +40,10 @@ def test_private_context_is_local_through_a_complete_document_edit(tmp_path, mon
     assert log["outcome"].startswith("done")
     assert log["preflight"]["plannerActions"] == 3
     assert any(e["type"] == "tool_call" and e["name"] == "update_block" for e in events)
-    assert [e["text"] for e in events if e["type"] == "text"] == [
-        "Verificherò i vincoli.\n\n", receipts.Receipt.EDITED.value[1]]
+    # A revision of the open document is an edit (requested_target): its plan is a status, not the cover.
+    assert [e["text"] for e in events if e["type"] == "text"] == [receipts.Receipt.EDITED.value[1]]
+    assert any(e.get("label") == "Piano pronto. Preparo le modifiche al documento" for e in events
+               if e["type"] == "status")
     assert "NOTE_PRIVATE_ALPHA" in str(model.requests[2]) and "NOTE_PRIVATE_BETA" in str(model.requests[3])
     assert "PRIVATE_PROMPT_MARKER" in str(model.requests[0]) and "Edilnord" in str(model.requests[0])
     cloud.assert_awaited_once()
@@ -517,6 +519,28 @@ def test_an_order_to_edit_the_open_document_overrules_a_new_document_label(reque
     assert requested_new_document(request_text, ("revise",), "new_document", document_open) is expected
     if document_open and not expected:
         assert requested_target(request_text, "new_document") == "edit"
+
+
+def test_a_revision_of_the_open_document_is_an_edit_whatever_target_intake_gave(tmp_path, monkeypatch):
+    """q8 fix12, Gemma 4 12B as intake: goals revise with edit_target none on 24 of 24 reviews of the open note (the
+    9B: edit on 32 of 32). On responsabilita-review it then replied "Il documento è stato aggiornato" with no call,
+    and the run stopped on the claim instead of asking for the edit."""
+    from daylex_server.agent.edit_delivery import requested_target
+    asked = (f"Fonte corretta: «{RIGHT}». Riesamina il documento e correggi la contraddizione con questa frase esatta. "
+             "Conserva il riferimento della pratica e gli altri fatti.")
+    assert requested_target(asked, "", ("revise", "draft")) == "edit"
+    assert requested_target(asked, "", ("answer",)) == ""
+    cloud = AsyncMock(return_value='{"actions":["deliver"],"cover":"Procederò."}')
+    monkeypatch.setattr(orchestration, "mirror", cloud)
+    intake = json.loads(decision(["revise", "draft"])[1]) | {"edit_target": "none"}
+    claim = "Il documento è stato aggiornato correggendo la contraddizione."
+    script = [("text", json.dumps(intake)), ("text", claim),
+              ("tools", [("replace_text", {"find": WRONG, "replace": RIGHT})]), ("text", "Ho corretto la frase.")]
+    doc = {"pages": [{"blocks": [_para(WRONG + "\nConservare PRATICA-1.")]}]}
+    events, log, _ = _run(tmp_path, asked, script, doc, planner_provider="claude", intent_gate_mode="enforce")
+    assert log["repairAttempts"]["edit_delivery"] == 1
+    assert [e["name"] for e in events if e["type"] == "tool_call"] == ["replace_text"]
+    assert log["outcome"] == "done"
 
 
 @pytest.mark.parametrize(("request_text", "expected"), [

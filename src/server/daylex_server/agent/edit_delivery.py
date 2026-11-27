@@ -15,6 +15,7 @@ from ..kit.llm import Completion, ToolCall
 from ..tools import EDITS_OPEN, MUTATING
 from .checks import Call
 from .intents import ASKS_FOR_WORK
+from .public_task import Goal
 from .runstate import Phase
 from .scheduler import MAX_CALLS_PER_STEP
 from .workflow import verification_request
@@ -43,15 +44,17 @@ _SAMPLE_DATA = re.compile(r"(?i)\b(?:manichino|fint[ie]|fittizi\w*|fantasia|imma
                           r"di (?:esempio|prova)|esemplificativ\w*)\b")
 
 
-def requested_target(request: str, classified: str) -> str:
+def requested_target(request: str, classified: str, goals: tuple[str, ...] = ()) -> str:
     """An unqualified fill command on the open document survives an incorrect intake label;
     a fill label on a request that asks for no sample data is an ordinary edit, and so is a new_document label the
-    request's words overruled (intents.requested_new_document): it reaches here with the document open."""
+    request's words overruled (intents.requested_new_document): it reaches here with the document open and writable.
+    So is a revision intake names without a target: the original must hold the correction, as intake is told (Gemma
+    4 12B gave revise with none on every review of the q8 set, the 9B edit)."""
     if not _RESTRICTED.search(request) and _EXAMPLE_COMMAND.search(request.strip()):
         return "fill_examples"
     if classified == "fill_examples" and not _SAMPLE_DATA.search(request) or classified == "new_document":
         return "edit"
-    return classified
+    return "edit" if not classified and Goal.REVISE in goals else classified
 
 
 _LITERAL_FILL = re.compile(
