@@ -130,24 +130,24 @@ class WebSearch:
         if self.mode == "brave":
             headers["X-Subscription-Token"] = self._key
         try:
-            async with asyncio.timeout(12):
-                async with httpx.AsyncClient(timeout=10, follow_redirects=False, transport=self._transport) as client:
-                    async with client.stream("GET", endpoint, params=params, headers=headers) as response:
-                        if response.status_code == 429:
-                            try:
-                                delay = min(3600, max(60, float(response.headers.get("Retry-After", "60"))))
-                            except ValueError:
-                                delay = 60
-                            self._cooldown = time.monotonic() + delay
-                            return self._failure("Il provider ha limitato le richieste. La ricerca è temporaneamente sospesa.")
-                        if response.status_code not in {200, 202}:
-                            return self._failure("Il provider non ha completato la ricerca. Nessun risultato verificato.")
-                        body = bytearray()
-                        async for chunk in response.aiter_bytes():
-                            body.extend(chunk)
-                            if len(body) > MAX_RESPONSE_BYTES:
-                                return self._failure("La risposta del provider supera il limite di lettura.")
-                        data = json.loads(body)
+            async with (asyncio.timeout(12),
+                        httpx.AsyncClient(timeout=10, follow_redirects=False, transport=self._transport) as client,
+                        client.stream("GET", endpoint, params=params, headers=headers) as response):
+                if response.status_code == 429:
+                    try:
+                        delay = min(3600, max(60, float(response.headers.get("Retry-After", "60"))))
+                    except ValueError:
+                        delay = 60
+                    self._cooldown = time.monotonic() + delay
+                    return self._failure("Il provider ha limitato le richieste. La ricerca è temporaneamente sospesa.")
+                if response.status_code not in {200, 202}:
+                    return self._failure("Il provider non ha completato la ricerca. Nessun risultato verificato.")
+                body = bytearray()
+                async for chunk in response.aiter_bytes():
+                    body.extend(chunk)
+                    if len(body) > MAX_RESPONSE_BYTES:
+                        return self._failure("La risposta del provider supera il limite di lettura.")
+                data = json.loads(body)
             if not isinstance(data, dict):
                 raise TypeError("unexpected search payload")
             results = self._results(data)
