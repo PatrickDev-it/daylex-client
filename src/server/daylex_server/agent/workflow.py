@@ -11,7 +11,7 @@ from .intents import ASKS_FOR_WORK, UNCHANGED_DOCUMENT, separate_draft
 
 _READ = re.compile(r"(?i)\b(?:spiegami|spiega|riassumi|dimmi|mi dici|cosa (?:chiede|mi chiede|significa)|"
                    r"quali (?:sono|rischi)|che cosa)\b")
-_QUESTION = re.compile(r"^\s*(?:(?:ora|adesso|invece|quindi|ma|e)\b[,\s]+)*(?:quale|quali|quando|quanto|quanti|dove|chi|che cosa|cosa)\b", re.IGNORECASE)
+_QUESTION = re.compile(r"^\s*(?:(?:ora|adesso|invece|quindi|ma|e)\b[,\s]+)*(?:qual[ei]?|quando|quanto|quanti|dove|chi|che cosa|cosa)\b", re.IGNORECASE)
 _FOLLOWUP = re.compile(r"^\s*e\s+(?:(?:il|la|lo|i|gli|le)\s+|l['’])[^?!.;]+\?\s*$", re.IGNORECASE)
 _ANSWER_FORMAT = re.compile(r"[?.!]\s*scrivi\s+(?:in chat\s+)?(?:solo|soltanto)\s+"
                             r"(?:la data|la cifra|il numero|il nome|la risposta|una frase)\s*[.!]?\s*$", re.IGNORECASE)

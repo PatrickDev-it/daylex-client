@@ -528,6 +528,19 @@ def test_case_analysis_preserves_requested_delivery(request_text, reading):
     assert read_only(request_text) is reading
 
 
+@pytest.mark.parametrize(("request_text", "reading"), [
+    ("Qual è il totale richiesto nella diffida e quali fatture comprende?", True),
+    ("Qual'è la scadenza indicata nella diffida?", True),
+    ("Qual è il termine? Aggiornalo a 20 giorni.", False),
+    ("Qual è il punto debole? Evidenzialo nel documento.", False),
+])
+def test_a_question_written_qual_e_is_a_question(request_text, reading):
+    """run_evals diffida_domanda (fix10): «Qual è il totale…?» was not read as a question, the edit delivery asked
+    the 9B for a change nobody requested and it rewrote the date of the diffida."""
+    from daylex_server.agent.workflow import read_only
+    assert read_only(request_text) is reading
+
+
 def test_repeat_receipt_changes_wording_without_sending_history():
     from bounded_planner.reporting import ReceiptReport
     fact = receipts.Receipt.RESULT
