@@ -114,23 +114,11 @@ def test_coverage_gate_does_not_treat_a_single_page_as_whole_case():
     assert attests_full_review('Ho letto integralmente tutti i documenti.')
 
 
-def test_low_confidence_ocr_retries_once_with_shared_budget(monkeypatch):
-    from types import SimpleNamespace
-
+def test_an_ocr_page_missing_a_region_is_to_be_checked_on_the_original():
     from daylex_server.casefile import ocr
-    calls = []
-    def run(args, **kwargs):
-        calls.append((args, kwargs['timeout']))
-        score = 30 if len(calls) == 1 else 80
-        return SimpleNamespace(returncode=0, stdout=(
-            'level\tpage_num\tblock_num\tpar_num\tline_num\tconf\ttext\n'
-            f'5\t1\t1\t1\t1\t{score}\tAtto\n').encode())
-    monkeypatch.setattr(ocr.subprocess, 'run', run)
-    result = ocr.recognize(b'image')
-    assert result.mean_confidence == 80 and len(calls) == 2
-    assert calls[0][0][-2] == '1' and calls[1][0][-2] == '6'
-    assert calls[1][1] <= calls[0][1] <= ocr.PAGE_TIMEOUT_S
-    assert ocr.OcrResult('Atto', 'read', 30, 1).quality(1)['status'] == 'uncertain'
+    assert ocr.OcrResult('Atto', 'read', None, 1, ocr.UNREAD_REGIONS).quality(1)['status'] == 'uncertain'
+    assert ocr.OcrResult('Atto', 'read', None, 1).quality(1) == {
+        'page': 1, 'method': 'ocr', 'status': 'read', 'confidence': None, 'chars': 4, 'reason': ''}
 
 
 def test_paragraphs_nested_in_a_cell_are_read_once_in_linear_time():

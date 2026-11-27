@@ -35,8 +35,10 @@ the third-party packages, and the suite holds the code to it both ways (nothing 
 - No module imports itself back, lazily or under `TYPE_CHECKING` included; a name is imported from the module that
   defines it. A name a second slice needs moves to the leaf that owns it, at that second caller, not before.
 - The retrieval runtime reaches only what `deploy/retrieval-requirements.txt` installs: its venv has no pydantic.
+- The OCR worker reaches only what `deploy/ocr-requirements.lock` and `src/modules/page_ocr` install, in its own
+  CPython 3.13 venv: Paddle publishes no 3.14 wheel (rfc/060 §6).
 
-**Depends on** the independently installable planner package for cloud planning and these server packages:
+**Depends on** the independently installable planner and page OCR packages and these server packages:
 - `fastapi`, `uvicorn`: the API; `httpx`: its calls to the model and the services; `pypdfium2`, `pillow`: PDF text
   and pages for OCR (not PyMuPDF, which is AGPL); `olefile`, `pillow-heif`: Outlook .msg and old Office files, phone
   photos in HEIC (rfc/051).

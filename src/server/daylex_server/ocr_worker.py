@@ -1,28 +1,61 @@
-"""Private Unix-socket OCR endpoint, with a bounded page queue and two engine processes."""
+"""Private Unix-socket OCR endpoint, with a bounded page queue and WORKERS pages read at once. The engine is
+`page_ocr` (rfc/060 §6): PP-DocLayoutV3 in this process, MiniCPM-OCR 1.0 on its own llama-server (daylex-ocr-model).
+Paddle loads here, in this unit's environment, and never in the API's."""
 from __future__ import annotations
 
 import asyncio
+import logging
+import os
+from collections.abc import Callable, Mapping
 from contextlib import asynccontextmanager
 from functools import partial
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 
-from .casefile.ocr import MAX_IMAGE_BYTES, PAGE_TIMEOUT_S, QUEUE_SIZE, WORKERS, recognize
+from .casefile.ocr import MAX_IMAGE_BYTES, PAGE_TIMEOUT_S, QUEUE_SIZE, UNREAD_REGIONS, WORKERS, OcrResult
+
+Engine = Callable[[bytes], OcrResult]
+log = logging.getLogger("daylex.ocr")
 
 
-def create_app(engine=recognize) -> FastAPI:
+def minicpm(env: Mapping[str, str] = os.environ) -> Engine:
+    """The engine this unit's environment names (ocr.env): the layout models load once, one per page read at once."""
+    from page_ocr import PageReader, ReadError, Settings
+
+    upright = env.get("OCR_UPRIGHT_DIR", "")
+    reader = PageReader(Settings(
+        f"http://127.0.0.1:{env['OCR_MODEL_PORT']}", env["OCR_MODEL_ALIAS"], Path(env["OCR_LAYOUT_DIR"]),
+        Path(upright) if upright else None, env.get("OCR_LAYOUT_DEVICE", "cpu"), WORKERS,
+        int(env["OCR_MODEL_PARALLEL"]), PAGE_TIMEOUT_S, Path(env["RUNTIME_DIRECTORY"])))
+
+    def engine(image: bytes) -> OcrResult:
+        try:
+            page = reader.read(image)
+        except ReadError as error:
+            log.warning("page not read: %s", error)  # the engine's error: never the page's words
+            return OcrResult(reason="engine_error")
+        reason = UNREAD_REGIONS if page.unread else ""
+        if not page.text:
+            return OcrResult(status="failed" if page.unread else "empty", reason=reason)
+        return OcrResult(page.text, "read", None, len(page.text.split()), reason)
+    return engine
+
+
+def create_app(engine: Engine | None = None, make_engine: Callable[[], Engine] = minicpm) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app):
         queue = asyncio.Queue(QUEUE_SIZE)
         app.state.queue = queue
         app.state.pending = 0
+        read = engine or await asyncio.to_thread(make_engine)  # a model server not up in time stops the unit
 
         async def worker():
             while True:
                 image, future = await queue.get()
                 try:
                     if not future.cancelled():
-                        result = await asyncio.to_thread(partial(engine, image))
+                        result = await asyncio.to_thread(partial(read, image))
                         if not future.done():
                             future.set_result(result.wire())
                 except Exception:  # noqa: BLE001

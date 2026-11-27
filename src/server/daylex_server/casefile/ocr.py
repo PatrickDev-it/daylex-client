@@ -1,11 +1,7 @@
-"""One page of OCR, locally or through the explicitly configured isolated worker."""
+"""One page of OCR, read by the isolated worker (daylex-ocr, `ocr_worker`): the API process never loads an engine."""
 from __future__ import annotations
 
-import csv
-import io
 import os
-import subprocess
-import time
 from dataclasses import asdict, dataclass
 
 import httpx
@@ -14,14 +10,15 @@ PAGE_TIMEOUT_S = 180
 MAX_IMAGE_BYTES = 25 * 1024 * 1024
 WORKERS = 2
 QUEUE_SIZE = 12
-LOW_CONFIDENCE = 60
+LOW_CONFIDENCE = 60  # Tesseract's word score, on pages indexed before MiniCPM-OCR read them (rfc/060 §6)
+UNREAD_REGIONS = "unread_regions"
 
 
 @dataclass(frozen=True)
 class OcrResult:
     text: str = ""
     status: str = "failed"
-    mean_confidence: float | None = None
+    mean_confidence: float | None = None  # MiniCPM-OCR gives no recognition score: None from the worker
     words: int = 0
     reason: str = ""
 
@@ -29,63 +26,16 @@ class OcrResult:
         return asdict(self)
 
     def quality(self, page: int) -> dict:
-        uncertain = self.status == "read" and self.mean_confidence is not None and self.mean_confidence < LOW_CONFIDENCE
+        """A page with a region the engine did not answer is read but uncertain: words of it are missing."""
+        uncertain = self.status == "read" and self.reason == UNREAD_REGIONS
         return {"page": page, "method": "ocr", "status": "uncertain" if uncertain else self.status,
-                "confidence": self.mean_confidence, "chars": len(self.text),
-                "reason": "low_ocr_confidence" if uncertain else self.reason}
-
-
-def parse_tsv(tsv: str) -> OcrResult:
-    lines: dict[tuple[str, ...], list[str]] = {}
-    scores: list[float] = []
-    for row in csv.DictReader(io.StringIO(tsv), delimiter="\t", quoting=csv.QUOTE_NONE):
-        if row.get("level") != "5" or not (text := str(row.get("text") or "").strip()):
-            continue
-        key = tuple(row.get(k, "") for k in ("page_num", "block_num", "par_num", "line_num"))
-        lines.setdefault(key, []).append(text)
-        try:
-            score = float(row.get("conf", "-1"))
-        except ValueError:
-            continue
-        if 0 <= score <= 100:
-            scores.append(score)
-    text = "\n".join(" ".join(words) for words in lines.values())
-    return OcrResult(text, "read" if text else "empty", round(sum(scores) / len(scores), 2) if scores else None,
-                     sum(len(words) for words in lines.values()))
-
-
-def recognize(image: bytes) -> OcrResult:
-    """Tesseract confidence is a recognition score, never a probability of factual truth."""
-    if not image or len(image) > MAX_IMAGE_BYTES:
-        return OcrResult(reason="invalid_image_size")
-    started = time.monotonic()
-    best = OcrResult()
-    for mode in ("1", "6"):
-        remaining = PAGE_TIMEOUT_S - (time.monotonic() - started)
-        if remaining < 1:
-            break
-        try:
-            done = subprocess.run(["tesseract", "stdin", "stdout", "-l", "ita", "--psm", mode, "tsv"],
-                                  input=image, capture_output=True, timeout=remaining,
-                                  env={**os.environ, "OMP_THREAD_LIMIT": "1"}, check=False)
-        except subprocess.TimeoutExpired:
-            return best if best.text else OcrResult(reason="timeout")
-        except OSError:
-            return best if best.text else OcrResult(reason="engine_unavailable")
-        if done.returncode:
-            return best if best.text else OcrResult(reason="engine_error")
-        result = parse_tsv(done.stdout.decode("utf-8", "replace"))
-        if mode == "1" or (result.mean_confidence or 0) > (best.mean_confidence or 0) and result.words >= best.words:
-            best = result
-        if best.text and (best.mean_confidence or 0) >= LOW_CONFIDENCE:
-            break
-    return best
+                "confidence": self.mean_confidence, "chars": len(self.text), "reason": self.reason}
 
 
 def read_page(image: bytes) -> OcrResult:
     socket = os.environ.get("OCR_WORKER_SOCKET", "")
     if not socket:
-        return recognize(image)
+        return OcrResult(reason="engine_unavailable")
     try:
         with httpx.Client(transport=httpx.HTTPTransport(uds=socket), base_url="http://ocr",
                           timeout=PAGE_TIMEOUT_S + 10) as client:

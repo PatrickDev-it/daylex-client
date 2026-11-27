@@ -1,13 +1,16 @@
 import asyncio
 import hashlib
+import sys
 import threading
+from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
 
 from daylex_server.casefile import fascicolo, ocr
 from daylex_server.kit.ingestion import IngestionQueue
-from daylex_server.ocr_worker import create_app
+from daylex_server.ocr_worker import create_app, minicpm
 
 
 def test_original_variants_preserved_and_deleted(tmp_path):
@@ -72,17 +75,70 @@ def test_reupload_retries_failed_ocr_without_changing_source_or_number(tmp_path,
     assert "fissazione" in store.search_tool("s", "fissazione")["summary"]
 
 
-def test_engine_confidence_comes_only_from_word_scores():
-    result = ocr.parse_tsv("level\tpage_num\tblock_num\tpar_num\tline_num\tconf\ttext\n"
-                           "5\t1\t1\t1\t1\t90\tAtto\n5\t1\t1\t1\t1\t70\tlegale\n")
-    assert result.text == "Atto legale" and result.mean_confidence == 80
-    assert ocr.parse_tsv("").mean_confidence is None
+class FakePageOcr:
+    """page_ocr's surface (src/modules/page_ocr) without Paddle or a model server: `pages` are what `read` returns."""
+
+    class ReadError(RuntimeError):
+        pass
+
+    def __init__(self, *pages):
+        self.pages, self.settings = list(pages), []
+        self.Page = lambda text, regions, unread: SimpleNamespace(text=text, regions=regions, unread=unread)
+        self.Settings = lambda *args: args
+
+    def PageReader(self, settings):
+        self.settings.append(settings)
+
+        def read(image):
+            page = self.pages.pop(0)
+            if isinstance(page, Exception):
+                raise page
+            return page
+        return SimpleNamespace(read=read)
 
 
-def test_isolated_worker_failure_never_runs_local_engine(monkeypatch):
+ENV = {"OCR_MODEL_PORT": "8087", "OCR_MODEL_ALIAS": "minicpm-ocr", "OCR_LAYOUT_DIR": "/opt/daylex/ocr/models/layout",
+       "OCR_UPRIGHT_DIR": "", "OCR_LAYOUT_DEVICE": "cpu", "OCR_MODEL_PARALLEL": "2",
+       "RUNTIME_DIRECTORY": "/run/daylex-ocr"}
+
+
+def test_the_worker_engine_tells_a_page_with_unread_regions_from_a_whole_one(monkeypatch):
+    fake = FakePageOcr()
+    fake.pages = [fake.Page("| Scadenza | Importo |\nAtto", 3, 0), fake.Page("Atto", 3, 1), fake.Page("", 2, 0),
+                  fake.Page("", 2, 2), fake.ReadError("minicpm request failed until timeout (30s)")]
+    monkeypatch.setitem(sys.modules, "page_ocr", fake)
+    read = minicpm(ENV)
+    assert fake.settings == [("http://127.0.0.1:8087", "minicpm-ocr", Path("/opt/daylex/ocr/models/layout"), None,
+                              "cpu", ocr.WORKERS, 2, ocr.PAGE_TIMEOUT_S, Path("/run/daylex-ocr"))]
+    whole, partial, blank, lost, failed = (read(b"png") for _ in range(5))
+    assert (whole.status, whole.words, whole.mean_confidence, whole.quality(1)["status"]) == ("read", 6, None, "read")
+    assert (partial.status, partial.quality(2)["status"], partial.quality(2)["reason"]) == (
+        "read", "uncertain", ocr.UNREAD_REGIONS)
+    assert (blank.status, lost.status, failed.status, failed.reason) == ("empty", "failed", "failed", "engine_error")
+
+
+def test_the_worker_builds_its_engine_once_and_a_failed_start_stops_it():
+    built = []
+
+    def make():
+        built.append(1)
+        return lambda _: ocr.OcrResult("Atto", "read", None, 1)
+    with TestClient(create_app(make_engine=make)) as client:
+        assert [client.post("/page", content=b"png").json()["text"] for _ in range(3)] == ["Atto"] * 3
+    assert built == [1]
+
+    def unreachable():
+        raise RuntimeError("no llamacpp endpoint became ready within 60s")
+    with pytest.raises(RuntimeError, match="became ready"), TestClient(create_app(make_engine=unreachable)):
+        pass
+
+
+def test_no_page_is_read_outside_the_isolated_worker(monkeypatch):
+    monkeypatch.delenv("OCR_WORKER_SOCKET", raising=False)
+    assert (ocr.read_page(b"image").reason, fascicolo.ocr_available()) == ("engine_unavailable", False)
     monkeypatch.setenv("OCR_WORKER_SOCKET", "/nonexistent/daylex.sock")
-    monkeypatch.setattr(ocr, "recognize", lambda _: pytest.fail("local fallback forbidden"))
-    assert ocr.read_page(b"image").status == "failed"
+    assert (ocr.read_page(b"image").status, ocr.read_page(b"image").reason) == ("failed", "worker_unavailable")
+    assert not hasattr(ocr, "recognize") and fascicolo.ocr_available()
 
 
 def test_worker_serves_scores_and_rejects_saturation():

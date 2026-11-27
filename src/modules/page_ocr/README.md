@@ -1,0 +1,41 @@
+# page-ocr
+
+This Python package turns one page image into plain text in reading order.
+PP-DocLayoutV3 finds the regions; MiniCPM-OCR 1.0 reads each region through an OpenAI-compatible server.
+Every region is kept: letterhead, page number, footnotes, tables, and the words inside a stamp or a picture.
+A table row becomes one line with its cells between bars.
+
+Install with `python -m pip install .[engine]`, plus the Paddle wheel for the layout device (`paddlepaddle` for CPU,
+`paddlepaddle-gpu` for CUDA). Serve the model with llama.cpp, as its authors deploy it:
+
+```sh
+llama-server --model MiniCPM-OCR-1_0-Q8_0.gguf --mmproj mmproj-model-f16-4x.gguf \
+  --model-draft dspark-MiniCPM-OCR-1_0-Q8_0.gguf --spec-type draft-dspark --spec-draft-n-max 15 \
+  --ctx-size 8192 --alias minicpm-ocr --jinja --reasoning off --port 8087
+```
+
+```python
+from pathlib import Path
+from page_ocr import PageReader, Settings
+
+reader = PageReader(Settings("http://127.0.0.1:8087", "minicpm-ocr", Path("PP-DocLayoutV3_infer"),
+                             upright_dir=Path("paddle_upright"), device="cpu", pages_at_once=2))
+page = reader.read(Path("scan.png").read_bytes())
+print(page.text, page.regions, page.unread)
+```
+
+`PageReader` loads one layout model per page read at once and shares the server connection.
+`read` is safe from `pages_at_once` threads. `Page.unread` counts regions the server did not answer.
+Their words are missing from `text`, so the caller decides whether the page counts as read.
+`ReadError` means no region came back at all. MiniCPM gives no recognition score, so `Page` has none.
+Nothing outlives a call. The page, its crops and the engine's records live in a temporary folder that is removed
+before `read` returns. The engine logs warnings only.
+
+Weights and code are Apache-2.0: `openbmb/MiniCPM-OCR-1.0-gguf` revision 0133ad8db635,
+`openbmb/MiniCPM-OCR-1.0-DSpark-gguf` cab493a5a265, `PaddlePaddle/PP-DocLayoutV3`, and the `minicpm-ocr` 1.0.5 SDK.
+
+Measured on a synthetic 20-page set (clean, scanned, fax, photo; body, columns, footnotes, letterhead, table):
+character error 0.006, word error 0.010, every key figure and table cell found, and letterhead, page number and
+stamp kept on every page. On CPU only (8 server threads, one slot) a page takes about 48 s.
+
+Run `python -m unittest discover -s tests` from this folder. The tests use a stand-in for the engine.

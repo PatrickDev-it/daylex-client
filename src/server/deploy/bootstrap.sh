@@ -10,10 +10,13 @@ set -a
 . "${here}/common.env"
 . "${here}/llm.env"
 . "${here}/voice.env"
+. "${here}/ocr.env"
 set +a
 readonly tree=/opt/daylex/src/server
 readonly llama_src="/opt/daylex/src/llama.cpp-${LLAMA_TAG}"
 readonly llama_bin="${llama_src}/build/bin"
+readonly ocr_llama_src="/opt/daylex/src/llama.cpp-ocr-${OCR_LLAMA_COMMIT:0:12}"
+readonly uv_dir=/opt/daylex/src/uv
 readonly legal=/opt/daylex/legal
 readonly staging=/var/tmp/daylex-build
 readonly tools="${staging}/tools"
@@ -99,8 +102,11 @@ src="$(dirname -- "$here")"
 if [[ "$src" != "$tree" ]]; then
   install -d -m 0755 "$tree"
   rsync -rlpt --delete --chown=root:root --exclude=evals/out --exclude=__pycache__ "${src}/" "${tree}/"
-  install -d -m 0755 "${tree}/../modules/bounded_planner"
-  rsync -rlpt --delete --chown=root:root "${src}/../modules/bounded_planner/" "${tree}/../modules/bounded_planner/"
+  for module in bounded_planner page_ocr; do
+    install -d -m 0755 "${tree}/../modules/${module}"
+    rsync -rlpt --delete --chown=root:root --exclude=__pycache__ "${src}/../modules/${module}/" \
+        "${tree}/../modules/${module}/"
+  done
 fi
 
 step "state"
@@ -109,21 +115,41 @@ if [[ -n "$upload" && -s "${upload}/state.tgz" && ! -d /var/lib/private/daylex ]
   tar -xzf "${upload}/state.tgz" -C /
 fi
 
-step "llama.cpp ${LLAMA_TAG}"
-stamp="${LLAMA_COMMIT} cuda-${CUDA_VERSION} sm_${CUDA_ARCH}"
-if [[ ! -x "${llama_bin}/llama-server" || "$(cat "${llama_bin}/BUILD_STAMP" 2>/dev/null)" != "$stamp" ]]; then
-  rm -rf "$llama_src"
-  git clone --quiet --depth 1 --branch "$LLAMA_TAG" "$LLAMA_REPO" "$llama_src"
-  [[ "$(git -C "$llama_src" rev-parse HEAD)" == "$LLAMA_COMMIT" ]] || { echo "${LLAMA_TAG} is not ${LLAMA_COMMIT}" >&2; exit 1; }
-  cmake -S "$llama_src" -B "${llama_src}/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+build_llama() {
+  local dir=$1 ref=$2 commit=$3 bin="${1}/build/bin"
+  local stamp="${commit} cuda-${CUDA_VERSION} sm_${CUDA_ARCH}"
+  [[ -x "${bin}/llama-server" && "$(cat "${bin}/BUILD_STAMP" 2>/dev/null)" == "$stamp" ]] && return 0
+  rm -rf "$dir"
+  git init --quiet "$dir"
+  git -C "$dir" fetch --quiet --depth 1 "$LLAMA_REPO" "$ref"
+  git -C "$dir" checkout --quiet FETCH_HEAD
+  [[ "$(git -C "$dir" rev-parse HEAD)" == "$commit" ]] || { echo "${ref} is not ${commit}" >&2; exit 1; }
+  cmake -S "$dir" -B "${dir}/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
       -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES="$CUDA_ARCH" \
       -DCMAKE_CUDA_COMPILER="/usr/local/cuda-${CUDA_VERSION}/bin/nvcc" \
       -DGGML_NATIVE=ON -DLLAMA_CURL=OFF -DBUILD_SHARED_LIBS=ON -DCMAKE_BUILD_RPATH_USE_ORIGIN=ON \
-      > /opt/daylex/src/build.log
-  cmake --build "${llama_src}/build" --target llama-server -j "$(nproc)" >> /opt/daylex/src/build.log
-  echo "$stamp" > "${llama_bin}/BUILD_STAMP"
+      > "${dir}/build.log"
+  cmake --build "${dir}/build" --target llama-server -j "$(nproc)" >> "${dir}/build.log"
+  echo "$stamp" > "${bin}/BUILD_STAMP"
+}
+
+step "llama.cpp ${LLAMA_TAG}"
+build_llama "$llama_src" "$LLAMA_TAG" "$LLAMA_COMMIT"
+# MiniCPM-OCR's projector is newer than LLAMA_TAG: the OCR model runs the build it was measured on (rfc/060 §6).
+step "llama.cpp ${OCR_LLAMA_COMMIT:0:12} for the OCR model"
+build_llama "$ocr_llama_src" "$OCR_LLAMA_COMMIT" "$OCR_LLAMA_COMMIT"
+find /opt/daylex/src -mindepth 1 -maxdepth 1 -name 'llama.cpp-*' ! -name "llama.cpp-${LLAMA_TAG}" \
+    ! -name "$(basename -- "$ocr_llama_src")" -exec rm -rf {} +
+
+step "uv"
+if [[ "$(cat "${uv_dir}/STAMP" 2>/dev/null)" != "$UV_SHA256" ]]; then
+  curl -fsSL -o "${staging}/uv.tar.gz" "$UV_URL"
+  echo "${UV_SHA256}  ${staging}/uv.tar.gz" | sha256sum --check --quiet -
+  rm -rf "$uv_dir"
+  install -d -m 0755 "$uv_dir"
+  tar -xzf "${staging}/uv.tar.gz" -C "$uv_dir" --strip-components=1 --no-same-owner
+  echo "$UV_SHA256" > "${uv_dir}/STAMP"
 fi
-find /opt/daylex/src -mindepth 1 -maxdepth 1 -name 'llama.cpp-*' ! -name "llama.cpp-${LLAMA_TAG}" -exec rm -rf {} +
 
 model_file() {
   local path=$1 url=$2 sha=$3 part="${1}.part"
@@ -136,9 +162,11 @@ model_file() {
   mv -f "$part" "$path"
 }
 
-step "model ${LLM_MODEL}"
-model_file "$LLM_MODEL_PATH" "$LLM_MODEL_URL" "$LLM_MODEL_SHA256"
-model_file "$VOICE_MODEL_PATH" "$VOICE_MODEL_URL" "$VOICE_MODEL_SHA256"
+step "models"
+for weights in LLM_MODEL VOICE_MODEL OCR_MODEL OCR_MMPROJ OCR_DRAFT; do
+  path="${weights}_PATH" url="${weights}_URL" sha="${weights}_SHA256"
+  model_file "${!path}" "${!url}" "${!sha}"
+done
 
 step "legal library"
 install -d -m 0755 "$legal"
@@ -179,7 +207,8 @@ if [[ -n "$upload" && -s "${upload}/token.env" ]]; then
 fi
 
 step "install"
-LLAMA_BUILD="$llama_bin" LEGAL_BUILD="$staging" bash "${tree}/deploy/install.sh"
+LLAMA_BUILD="$llama_bin" OCR_LLAMA_BUILD="${ocr_llama_src}/build/bin" UV_BIN="${uv_dir}/uv" LEGAL_BUILD="$staging" \
+    bash "${tree}/deploy/install.sh"
 
 step "verify"
 health="$(curl -fs --max-time 5 "http://127.0.0.1:${API_PORT}/health")"

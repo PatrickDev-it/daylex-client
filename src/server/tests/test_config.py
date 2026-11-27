@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import asyncio
+import re
+import sys
 from pathlib import Path
 
 import httpx
 import pytest
+from test_ingestion_coverage import FakePageOcr
 from test_runs import ScriptedModel, _settings
 
 from daylex_server.agent.runs import RunManager
@@ -15,6 +18,7 @@ from daylex_server.casefile.fascicolo import Store
 from daylex_server.kit.config import RETRIEVAL_ENV, ConfigError, Settings, read_env_file
 from daylex_server.kit.llm import served_vocab
 from daylex_server.legal.library import Library
+from daylex_server.ocr_worker import minicpm
 from daylex_server.protocol import MAX_ATTACHMENT_BYTES
 
 DEPLOY = Path(__file__).resolve().parents[1] / "deploy"
@@ -111,6 +115,33 @@ def test_the_deploy_files_give_the_retrieval_production_runs_with():
     unit = (DEPLOY / "daylex-retrieval.service").read_text(encoding="utf-8")
     assert "EnvironmentFile=/etc/daylex/common.env" in unit
     assert "--index ${RETRIEVAL_INDEX}" in unit and "--port ${RETRIEVAL_PORT}" in unit
+
+
+def test_the_deploy_files_give_the_ocr_units_everything_they_read(monkeypatch):
+    """rfc/060 §6: both OCR units start from common.env and ocr.env alone, the worker serves the socket the API
+    reads, and the model server keeps the 8192 tokens per slot the measured runs had."""
+    common, ocr, api = (read_env_file(DEPLOY / name) for name in ("common.env", "ocr.env", "api.env"))
+    env = {**common, **ocr, "RUNTIME_DIRECTORY": "/run/daylex-ocr"}
+    assert not set(common) & set(ocr)
+    assert int(ocr["OCR_MODEL_CTX_SIZE"]) == 8192 * int(ocr["OCR_MODEL_PARALLEL"])
+    for name in ("daylex-ocr.service", "daylex-ocr-model.service"):
+        unit = (DEPLOY / name).read_text(encoding="utf-8")
+        assert "EnvironmentFile=/etc/daylex/common.env\nEnvironmentFile=/etc/daylex/ocr.env\n" in unit, name
+        assert set(re.findall(r"\$\{(\w+)\}", unit)) <= set(env), name
+    assert f"--uds {api['OCR_WORKER_SOCKET']} " in (DEPLOY / "daylex-ocr.service").read_text(encoding="utf-8")
+    monkeypatch.setitem(sys.modules, "page_ocr", FakePageOcr())
+    minicpm(env)
+
+
+def test_every_model_an_env_file_pins_is_downloaded_and_checked():
+    """A weights file is three keys, PATH, URL and SHA256: bootstrap.sh downloads each and install.sh checks each."""
+    keys = {k for name in ("llm.env", "voice.env", "ocr.env") for k in read_env_file(DEPLOY / name)}
+    pinned = {k[:-4] for k in keys if k.endswith("_URL") and {k[:-4] + "_PATH", k[:-4] + "_SHA256"} <= keys}
+    loop = re.compile(r"^for weights in ([A-Z_ ]+); do$", re.MULTILINE)
+    loops = {name: loop.search((DEPLOY / name).read_text(encoding="utf-8"))[1] for name in ("bootstrap.sh", "install.sh")}
+    assert set(loops["bootstrap.sh"].split()) == pinned
+    assert set(loops["install.sh"].split()) | {"LLM_MODEL"} == pinned
+    assert "tesseract" not in read_env_file(DEPLOY / "host.env")["HOST_PACKAGES"]
 
 
 def test_only_config_reads_the_retrieval_keys(monkeypatch):

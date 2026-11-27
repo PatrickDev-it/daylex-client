@@ -1,0 +1,35 @@
+[Unit]
+Description=Daylex OCR model: MiniCPM-OCR 1.0, read only by daylex-ocr (rfc/060 §6)
+PartOf=daylex-api.service
+After=network.target
+
+[Service]
+Type=exec
+DynamicUser=yes
+SupplementaryGroups=video render
+EnvironmentFile=/etc/daylex/common.env
+EnvironmentFile=/etc/daylex/ocr.env
+Environment=LD_LIBRARY_PATH=/opt/daylex/ocr/bin
+ExecStart=/opt/daylex/ocr/bin/llama-server \
+    --model ${OCR_MODEL_PATH} --mmproj ${OCR_MMPROJ_PATH} --alias ${OCR_MODEL_ALIAS} \
+    --model-draft ${OCR_DRAFT_PATH} --spec-type draft-dspark --spec-draft-n-max 15 \
+    --host 127.0.0.1 --port ${OCR_MODEL_PORT} \
+    --n-gpu-layers ${OCR_MODEL_GPU_LAYERS} --gpu-layers-draft ${OCR_MODEL_GPU_LAYERS} \
+    --flash-attn ${OCR_MODEL_FLASH_ATTN} --threads ${OCR_MODEL_THREADS} \
+    --ctx-size ${OCR_MODEL_CTX_SIZE} --parallel ${OCR_MODEL_PARALLEL} --cache-ram 0 \
+    --jinja --reasoning off --no-webui
+Restart=always
+RestartSec=5
+TimeoutStartSec=120
+CPUAffinity=8 9 10 11 20 21 22 23
+MemoryMax=6G
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+CapabilityBoundingSet=
+LockPersonality=yes

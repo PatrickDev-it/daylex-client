@@ -49,7 +49,7 @@ UNITS: dict[str, Unit] = {
     "backup": Unit(SHELL, frozenset({"kit"})),
     "client": Unit(SHELL, frozenset({"kit", "protocol"}), frozenset({"httpx"})),
     "language": Unit(SHELL, frozenset({"agent", "kit", "tools"}), frozenset({"gguf"})),
-    "ocr_worker": Unit(SHELL, frozenset({"casefile"}), frozenset({"fastapi"})),
+    "ocr_worker": Unit(SHELL, frozenset({"casefile"}), frozenset({"fastapi", "page_ocr"})),
     "retrieval_runtime": Unit(SHELL, frozenset({"kit", "legal"}), frozenset({"numpy", "onnxruntime", "tokenizers"})),
 }
 PUBLIC = ("app.app", "app.SOURCE_SHA", "ocr_worker.app", "watchdog", "retrieval_runtime", "backup", "access",
@@ -298,6 +298,20 @@ def test_the_retrieval_runtime_reaches_only_what_its_venv_installs() -> None:
 
     assert missing(EDGES) == []
     assert missing([*EDGES, ("kit.retrieval", "kit.config", 0)]) == ["pydantic"]
+
+
+def test_the_ocr_worker_reaches_only_what_its_venv_installs() -> None:
+    """daylex-ocr runs in its own CPython 3.13 environment: deploy/ocr-requirements.lock and src/modules/page_ocr."""
+    requirements = (ROOT / "deploy" / "ocr-requirements.lock").read_text(encoding="utf-8").splitlines()
+    installed = {re.split(r"[=<>~!;\[ ]", line)[0].lower().replace("-", "_") for line in requirements
+                 if line[:1].isalnum()} | {"page_ocr"}
+
+    def missing(edges: list[tuple[str, str, int]]) -> list[str]:
+        modules = reached("ocr_worker", edges)
+        return sorted({package for module, package, _ in PACKAGES if module in modules} - installed)
+
+    assert missing(EDGES) == []
+    assert "olefile" in missing([*EDGES, ("casefile.ocr", "casefile.fascicolo", 0)])
 
 
 def test_a_leaf_imports_only_leaves() -> None:

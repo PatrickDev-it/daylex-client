@@ -6,24 +6,38 @@ set -euo pipefail
 readonly here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 readonly src="$(dirname -- "$here")"
 set -a
+. "${here}/host.env"
 . "${here}/common.env"
 . "${here}/llm.env"
 . "${here}/api.env"
 . "${here}/voice.env"
+. "${here}/ocr.env"
 set +a
-readonly llama_build="${LLAMA_BUILD:-/opt/daylex/src/llama.cpp-v0.5.0/build/bin}"
+readonly llama_build="${LLAMA_BUILD:-/opt/daylex/src/llama.cpp-${LLAMA_TAG}/build/bin}"
+readonly ocr_llama_build="${OCR_LLAMA_BUILD:-/opt/daylex/src/llama.cpp-ocr-${OCR_LLAMA_COMMIT:0:12}/build/bin}"
+readonly uv="${UV_BIN:-/opt/daylex/src/uv/uv}"
 readonly model="${LLM_MODEL_PATH}"
 readonly models="$(dirname -- "$model")"
 readonly api_root=/opt/daylex/api
+readonly ocr_root=/opt/daylex/ocr
 
 wait_healthy() {
-  local url=$1 seconds=$2
+  local url=$1 seconds=$2 pattern=$3
+  shift 3
   for _ in $(seq 1 "$seconds"); do
-    curl --fail --silent --max-time 2 "$url" | grep -q "$3" && return 0
+    curl --fail --silent --max-time 2 "$@" "$url" | grep -q "$pattern" && return 0
     sleep 1
   done
   echo "not healthy after ${seconds}s: $url" >&2
   return 1
+}
+
+install_llama() {
+  local build=$1 bin=$2
+  [[ -x "${build}/llama-server" ]] || { echo "llama-server build missing: $build" >&2; exit 1; }
+  install -d -m 0755 "$bin"
+  install -m 0755 "${build}/llama-server" "${bin}/llama-server"
+  cp -P --preserve=mode "${build}"/*.so* "${bin}/"
 }
 
 echo "== model"
@@ -31,15 +45,15 @@ echo "${LLM_MODEL_SHA256}  ${model}" | sha256sum --check --quiet -
 chown root:root "$models" "$model"
 chmod 0755 "$models"
 chmod 0644 "$model"
-echo "${VOICE_MODEL_SHA256}  ${VOICE_MODEL_PATH}" | sha256sum --check --quiet -
-chmod 0644 "$VOICE_MODEL_PATH"
+for weights in VOICE_MODEL OCR_MODEL OCR_MMPROJ OCR_DRAFT; do
+  path="${weights}_PATH" sha="${weights}_SHA256"
+  echo "${!sha}  ${!path}" | sha256sum --check --quiet -
+  chmod 0644 "${!path}"
+done
 rm -f "${models}/download.log"
 
 echo "== llama-server runtime"
-[[ -x "${llama_build}/llama-server" ]] || { echo "llama-server build missing: $llama_build" >&2; exit 1; }
-install -d -m 0755 /opt/daylex/bin
-install -m 0755 "${llama_build}/llama-server" /opt/daylex/bin/llama-server
-cp -P --preserve=mode "${llama_build}"/*.so* /opt/daylex/bin/
+install_llama "$llama_build" /opt/daylex/bin
 install -m 0755 "${here}/gpu-priority.sh" /opt/daylex/bin/gpu-priority
 install -m 0755 "${here}/daylex.sh" /opt/daylex/bin/daylex
 install -m 0755 "${here}/backup.sh" /opt/daylex/bin/backup
@@ -52,8 +66,7 @@ install -d -m 0755 "$api_root"
 rm -rf "${api_root}/daylex_server"
 cp -r "${src}/daylex_server" "${src}/pyproject.toml" "$api_root/"
 find "$api_root" -name __pycache__ -prune -exec rm -rf {} +
-command -v tesseract >/dev/null && tesseract --list-langs 2>/dev/null | grep -qx ita \
-    || DEBIAN_FRONTEND=noninteractive apt-get install -y -q tesseract-ocr tesseract-ocr-ita openssl >/dev/null
+command -v openssl >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -y -q openssl >/dev/null
 # LibreOffice without a display reads .doc, .xls and .ppt, and Office files the readers could not parse (rfc/051 R2).
 command -v soffice >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends \
     libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui >/dev/null
@@ -71,6 +84,28 @@ test -x "$planner_cli"
 ln -sfn "$planner_cli" /opt/daylex/bin/planner-claude
 chown -R root:root "$api_root"
 
+echo "== OCR"
+# MiniCPM-OCR reads the pages Tesseract read before (rfc/060 §6), in its own CPython: Paddle has no 3.14 wheel.
+tesseract=(tesseract-ocr tesseract-ocr-ita tesseract-ocr-eng tesseract-ocr-osd)
+if dpkg-query -W -f '${db:Status-Status}\n' "${tesseract[@]}" 2>/dev/null | grep -qx installed; then
+  DEBIAN_FRONTEND=noninteractive apt-get purge -y -q --autoremove "${tesseract[@]}" >/dev/null
+fi
+install -d -m 0755 "$ocr_root"
+install_llama "$ocr_llama_build" "${ocr_root}/bin"
+[[ -x "$uv" ]] || { echo "uv missing: $uv" >&2; exit 1; }
+export UV_PYTHON_INSTALL_DIR="${ocr_root}/python" UV_NO_CONFIG=1
+"$uv" python install --quiet "$OCR_PYTHON"
+[[ "$("${ocr_root}/venv/bin/python" -c 'import platform; print(platform.python_version())' 2>/dev/null)" == "$OCR_PYTHON" ]] \
+    || "$uv" venv --quiet --clear --managed-python --python "$OCR_PYTHON" "${ocr_root}/venv"
+"$uv" pip sync --quiet --python "${ocr_root}/venv/bin/python" --require-hashes "${here}/ocr-requirements.lock"
+"$uv" pip install --quiet --python "${ocr_root}/venv/bin/python" --no-deps "${src}/../modules/page_ocr"
+"$uv" pip check --quiet --python "${ocr_root}/venv/bin/python"
+"${ocr_root}/venv/bin/python" -c 'import sys; from pathlib import Path
+from minicpmvocr.layouts.download import ensure_layout_model, ensure_upright_models
+ensure_layout_model(Path(sys.argv[1])); ensure_upright_models(Path(sys.argv[2]))' "$OCR_LAYOUT_DIR" "$OCR_UPRIGHT_DIR"
+chown -R root:root "$ocr_root" "$OCR_LAYOUT_DIR" "$OCR_UPRIGHT_DIR"
+chmod -R a+rX,go-w "$ocr_root" "$OCR_LAYOUT_DIR" "$OCR_UPRIGHT_DIR"
+
 echo "== config"
 install -d -m 0755 /etc/daylex
 if [[ ! -e /etc/daylex/planner-profiles.json ]]; then
@@ -80,6 +115,7 @@ install -m 0644 "${here}/common.env" /etc/daylex/common.env
 install -m 0644 "${here}/llm.env" /etc/daylex/llm.env
 install -m 0644 "${here}/api.env" /etc/daylex/api.env
 install -m 0644 "${here}/voice.env" /etc/daylex/voice.env
+install -m 0644 "${here}/ocr.env" /etc/daylex/ocr.env
 install -m 0644 "${here}/watchdog.env" /etc/daylex/watchdog.env
 install -m 0644 "${here}/desktop.env" /etc/daylex/desktop.env
 if [[ ! -s /etc/daylex/admin.env ]]; then
@@ -159,7 +195,7 @@ else
 fi
 getent passwd daylex-watchdog >/dev/null ||
     useradd --system --user-group --no-create-home --shell /usr/sbin/nologin daylex-watchdog
-install -m 0644 "${here}"/daylex-{tuning,priority,llm,ocr,api,voice,backup,watchdog}.service /etc/systemd/system/
+install -m 0644 "${here}"/daylex-{tuning,priority,llm,ocr-model,ocr,api,voice,backup,watchdog}.service /etc/systemd/system/
 install -m 0644 "${here}"/daylex-{backup,watchdog}.timer /etc/systemd/system/
 systemctl daemon-reload
 planner_mode="$PLANNER_PROVIDER"
@@ -182,5 +218,6 @@ systemctl start daylex-llm.service
 wait_healthy "http://127.0.0.1:${LLM_PORT}/health" 300 '"status":"ok"'
 systemctl start daylex-api.service
 wait_healthy "http://127.0.0.1:${API_PORT}/health" 60 '"ok":true'
+wait_healthy http://ocr/health 180 '"ok":true' --unix-socket /run/daylex-ocr/worker.sock
 
 echo "DAYLEX_READY=true"

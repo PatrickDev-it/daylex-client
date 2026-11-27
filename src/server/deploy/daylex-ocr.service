@@ -1,5 +1,7 @@
 [Unit]
-Description=Daylex isolated Italian page OCR
+Description=Daylex isolated page OCR: the page layout here, its words from daylex-ocr-model (rfc/060 §6)
+Wants=daylex-ocr-model.service
+After=daylex-ocr-model.service
 PartOf=daylex-api.service
 Before=daylex-api.service
 
@@ -7,18 +9,22 @@ Before=daylex-api.service
 Type=exec
 DynamicUser=yes
 Group=daylex-workers
+EnvironmentFile=/etc/daylex/common.env
+EnvironmentFile=/etc/daylex/ocr.env
 WorkingDirectory=/opt/daylex/api
 RuntimeDirectory=daylex-ocr
 RuntimeDirectoryMode=0750
+CacheDirectory=daylex-ocr
+Environment=HOME=/var/cache/daylex-ocr
 UMask=0007
-ExecStart=/opt/daylex/api/venv/bin/uvicorn daylex_server.ocr_worker:app --uds /run/daylex-ocr/worker.sock --no-access-log --timeout-graceful-shutdown 10
+ExecStart=/opt/daylex/ocr/venv/bin/uvicorn daylex_server.ocr_worker:app --uds /run/daylex-ocr/worker.sock --no-access-log --timeout-graceful-shutdown 10
 Restart=on-failure
 RestartSec=2
+TimeoutStartSec=120
 CPUQuota=200%
 CPUAffinity=8 9 20 21
-MemoryMax=2G
-TasksMax=32
-Environment=OMP_THREAD_LIMIT=1
+MemoryMax=3G
+TasksMax=128
 NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
@@ -27,6 +33,8 @@ PrivateDevices=yes
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectControlGroups=yes
-RestrictAddressFamilies=AF_UNIX
+RestrictAddressFamilies=AF_UNIX AF_INET
+IPAddressDeny=any
+IPAddressAllow=localhost
 CapabilityBoundingSet=
 LockPersonality=yes

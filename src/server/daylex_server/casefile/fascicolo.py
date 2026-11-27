@@ -166,7 +166,8 @@ def _clean(text: str) -> str:
 
 
 def ocr_available() -> bool:
-    return bool(os.environ.get("OCR_WORKER_SOCKET")) or shutil.which("tesseract") is not None
+    """Scanned pages are read only by the isolated worker (daylex-ocr): without its socket there is no OCR here."""
+    return bool(os.environ.get("OCR_WORKER_SOCKET"))
 
 
 def render_scale(width: float, height: float, scale: float) -> float:
@@ -181,7 +182,7 @@ def ocr_scale(width: float, height: float) -> float:
 
 
 def _read_scans(pdf: Any, scans: list[int], out: Extracted) -> int:
-    """OCRs the scanned pages into `out.pages`; returns how many tesseract could not read."""
+    """OCRs the scanned pages into `out.pages`; returns how many the OCR could not read."""
     pending: list[tuple[int, Future[ocr.OcrResult]]] = []
     failed = 0
     deadline = time.monotonic() + OCR_DOCUMENT_SECONDS

@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "page-ocr"
+version = "0.1.0"
+requires-python = ">=3.12"
+description = "One page image to plain text: PP-DocLayoutV3 regions read by MiniCPM-OCR 1.0 over an OpenAI-compatible server."
+
+# Paddle itself is the host's choice (the CPU or the CUDA wheel), so it is not pinned here.
+[project.optional-dependencies]
+engine = ["minicpm-ocr[layout,upright]==1.0.5"]
+
+[tool.setuptools.packages.find]
+include = ["page_ocr*"]
