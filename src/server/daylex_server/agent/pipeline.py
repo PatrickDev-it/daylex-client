@@ -30,6 +30,7 @@ from ..protocol import Component, Step
 from . import critique, support
 from .admission import PASSAGES_OMITTED, Admission, PreflightError
 from .checks import Call, writes, written_text
+from .pair import Pair
 from .runstate import Phase, Run
 from .scheduler import STRUCTURED_SAMPLING, Scheduler
 from .situations import Say, Situation
@@ -62,9 +63,10 @@ def _pages_shown(pages: list[int]) -> str:
 
 class Phases:
     def __init__(self, scheduler: Scheduler, admission: Admission, library: Library, store: Store,
-                 *, voice: Voice | None = None) -> None:
+                 *, voice: Voice | None = None, pair: Pair | None = None) -> None:
         self.scheduler = scheduler
         self.voice = voice
+        self.pair = pair
         self.admission = admission
         self.library = library
         self.store = store

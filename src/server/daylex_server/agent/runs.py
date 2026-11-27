@@ -68,6 +68,7 @@ from .intents import (
     requested_new_document,
 )
 from .orchestration import OrchestrationError, prepare_work
+from .pair import Pair
 from .pipeline import ANSWERED, Phases
 from .progressive import Draft
 from .receipts import findings_card, report
@@ -123,7 +124,8 @@ SHOWN_FACT = "la parte della risposta già mostrata è verificata e resta; il se
 
 class RunManager:
     def __init__(self, settings: Settings, llm: LlmClient, library: Library, store: Store,
-                 today: Callable[[], str] = terms.today, *, intent_scheduler: Scheduler | None = None) -> None:
+                 today: Callable[[], str] = terms.today, *, intent_scheduler: Scheduler | None = None,
+                 partner: Scheduler | None = None) -> None:
         self.settings = settings
         self.llm = llm
         self.library = library
@@ -137,7 +139,10 @@ class RunManager:
         self.scheduler = Scheduler(settings, llm)
         self.admission = Admission(settings, llm, library, store, today)
         self.voice = Voice(self.scheduler, settings)
-        self.phases = Phases(self.scheduler, self.admission, library, store, voice=self.voice)
+        # The pair's second model (PAIR_ROLES): `partner` on its own server, or the first model reading its own work
+        # twice when the partner's address is the first model's.
+        self.pair = Pair(partner or self.scheduler, self.scheduler, settings.pair_roles) if settings.pair_roles else None
+        self.phases = Phases(self.scheduler, self.admission, library, store, voice=self.voice, pair=self.pair)
         self.dispatcher = Dispatcher(settings, library, store)
         self.capability: CapabilityGate | None = None
         self.intent = IntentGate(intent_scheduler or self.scheduler,
@@ -753,6 +758,7 @@ class RunManager:
         known_evidence = {item.source_id for item in state.consulted}
         initial_pages = len((plan.document or {}).get("pages") or [])
         revised_pages: set[int] = set()
+        retrying = False
         for step in range(1, 2 * window + initial_pages + 1):
             if step > 2 * window + len(revised_pages):
                 break
@@ -783,10 +789,11 @@ class RunManager:
                     and not state.reading and not edits(state.calls)):
                 # The one delivery repair asked for the edit itself: a second prose answer cannot deliver it.
                 required = EDITS_OPEN
+            writer = self.pair.writer(phase, retrying) if self.pair is not None else self.scheduler
             try:
-                async with aclosing(self.scheduler.generate(state.messages, state, run.metrics, output,
-                                                            phase=Phase.PAGE if state.split else phase,
-                                                            key=plan.session_id, required=required)) as events:
+                async with aclosing(writer.generate(state.messages, state, run.metrics, output,
+                                                    phase=Phase.PAGE if state.split else phase,
+                                                    key=plan.session_id, required=required)) as events:
                     async for event in events:
                         if isinstance(event, Completion):
                             completion = event
@@ -847,7 +854,11 @@ class RunManager:
                 if notes:
                     state.messages.append({"role": "user", "content": "\n\n".join(notes)})
                 yield status
+                retrying = True
                 continue
+            retrying = False
+            if writer is not self.scheduler:
+                run.metrics.pair = {**(run.metrics.pair or {}), "steps": (run.metrics.pair or {}).get("steps", 0) + 1}
             if not completion.tool_calls:
                 if state.answer_now and TOOL_MARKUP in completion.text:
                     async with aclosing(self._end(run, Outcome.STUCK, Say(Situation.STUCK))) as events:

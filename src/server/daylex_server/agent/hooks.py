@@ -24,7 +24,7 @@ from ..kit.rules import system_note
 from ..legal import router
 from ..legal.library import Library
 from ..protocol import Step
-from . import articles, critique, support
+from . import articles, critique, pair, support
 from .anchors import unfinished_atto
 from .checks import DROPS_NORMS, finish_note, text_of, writes, written_text
 from .intents import asks_in_writing
@@ -236,6 +236,19 @@ async def _semantic_shadow(phases: Phases, run: Run,
             yield event
 
 
+async def _pair_review(phases: Phases, run: Run, completion: Completion) -> AsyncIterator[dict[str, Any] | FollowUp]:
+    """The pair's second model holds the work against the request (pair.review): what stands of it goes back."""
+    second = phases.pair
+    if second is None or "review" not in second.roles or completion.finish_reason == "length":
+        return
+    found: list[pair.Finding] = []
+    async with aclosing(pair.review(second.partner, run, completion.text, found)) as events:
+        async for event in events:
+            yield event
+    if found:
+        yield FollowUp(pair.note(found), protocol.status(Step.SELF_CHECK, "Correggo i punti di un secondo controllo"))
+
+
 POST_REPLY_HOOKS: list[Hook] = [
     Hook("relanguage", _relanguage),
     Hook("reply_money", _reply_money),
@@ -247,13 +260,14 @@ POST_REPLY_HOOKS: list[Hook] = [
     Hook("critique", _critique),
     Hook("precedent_claims", _precedent_claims),
     Hook("claims", _claims),
+    Hook("pair_review", _pair_review),
     Hook("semantic_shadow", _semantic_shadow),
 ]
 
 
 INVARIANTS = frozenset({"reply_money", "reply_provenance"})
 REPAIR_PHASES = {"reply_provenance": Phase.PROVENANCE_REPAIR}
-_ASK_A_MODEL = frozenset({"critique", "precedent_claims", "semantic_shadow"})
+_ASK_A_MODEL = frozenset({"critique", "precedent_claims", "pair_review", "semantic_shadow"})
 _FINISHED = frozenset({"in_writing"})
 _FRESH = frozenset({"relanguage"})
 

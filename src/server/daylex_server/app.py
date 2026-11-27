@@ -140,9 +140,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             small_settings = small_settings.with_model_server(await model_server_props(small_settings.llm_url))
             small_llm = LlmClient(small_settings)
             small_scheduler = Scheduler(small_settings, small_llm)
+        partner_llm = None
+        partner = None
+        if configured.pair_roles and configured.partner_llm_url != configured.llm_url:
+            partner_settings = dataclasses.replace(configured, llm_url=configured.partner_llm_url,
+                                                   model=configured.partner_model,
+                                                   lang_bias=configured.partner_lang_bias)
+            partner_settings = partner_settings.with_model_server(await model_server_props(partner_settings.llm_url))
+            log.info("pair partner %s: %s, %d slots x %d tokens, roles %s", partner_settings.llm_build,
+                     partner_settings.model, partner_settings.parallel, partner_settings.ctx_per_slot,
+                     ",".join(sorted(configured.pair_roles)))
+            partner_llm = LlmClient(partner_settings)
+            partner = Scheduler(partner_settings, partner_llm)
         runs = RunManager(configured, llm, Library(configured.legal_db),
                           Store(configured.fascicoli_dir, configured.fascicolo_ttl_days),
-                          intent_scheduler=small_scheduler)
+                          intent_scheduler=small_scheduler, partner=partner)
         app.state.runs = runs
         runs.capability = CapabilityGate(runs.scheduler, small_scheduler, capability_catalog(configured))
 
@@ -172,6 +184,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await llm.close()
             if small_llm is not None:
                 await small_llm.close()
+            if partner_llm is not None:
+                await partner_llm.close()
 
     app = FastAPI(title="Daylex", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None)
     app.state.capacity = Capacity()

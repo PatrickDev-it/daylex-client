@@ -49,6 +49,7 @@ class Phase(StrEnum):
     SUPPORT = "support"
     NORMS = "norms"
     AUDIT = "audit"
+    PAIR_REVIEW = "pair_review"
     CAPABILITY = "capability"
     VOICE = "voice"
     VOICE_CPU = "voice_cpu"
@@ -293,6 +294,7 @@ class RunMetrics:
     source_conflicts: int = 0
     legal_retrieval: dict[str, int] | None = None
     semantic_audit: dict[str, int] | None = None
+    pair: dict[str, int] | None = None
     preflight: dict[str, int | float] = field(default_factory=dict)
     cached_tokens: int | None = None
     prompt_ms: float | None = None
@@ -342,6 +344,7 @@ class RunMetrics:
             "narrationShown": self.narration_shown, "answerNow": state.answer_now,
             "sourceConflicts": self.source_conflicts,
             "semanticAudit": self.semantic_audit,
+            "pair": self.pair,
             "legalRetrieval": self.legal_retrieval,
             "preflight": self.preflight,
             "promptMs": _ms(self.prompt_ms), "predictedMs": _ms(self.predicted_ms),

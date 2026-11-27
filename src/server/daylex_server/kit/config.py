@@ -43,6 +43,9 @@ RFC046_FLAGS: dict[str, str] = {
 RETRIEVAL_URL, RETRIEVAL_MODE, CASE_RETRIEVAL_MODE = (
     "DAYLEX_RETRIEVAL_URL", "DAYLEX_RETRIEVAL_MODE", "DAYLEX_CASE_RETRIEVAL_MODE")
 RETRIEVAL_ENV: dict[str, str] = {RETRIEVAL_URL: "", RETRIEVAL_MODE: "bm25", CASE_RETRIEVAL_MODE: "bm25"}
+# What the pair's second model does in a run (rfc/060 §7, agent/pair.py): reads the work against the request, and
+# writes again the work sent back.
+PAIR_ROLES = frozenset({"review", "repair"})
 
 
 def retrieval_env(key: str) -> str:
@@ -64,6 +67,24 @@ def _retrieval(env: Mapping[str, str]) -> None:
         LocalBackend(env[RETRIEVAL_URL])
     except ValueError as e:
         raise ConfigError(f"{RETRIEVAL_URL}={env[RETRIEVAL_URL]!r}: {e}") from e
+
+
+def _pair(env: Mapping[str, str]) -> frozenset[str]:
+    """PAIR_ROLES as the env lists them (comma separated), with the partner's server they need: a loopback address
+    given with its model's name. ConfigError naming the key otherwise."""
+    url = env.get("PARTNER_LLM_URL", "")
+    if bool(url) != bool(env.get("PARTNER_MODEL")):
+        raise ConfigError("PARTNER_LLM_URL e PARTNER_MODEL devono essere configurati insieme")
+    try:
+        LocalBackend(url)
+    except ValueError as e:
+        raise ConfigError(f"PARTNER_LLM_URL={url!r}: {e}") from e
+    roles = frozenset(role.strip() for role in env.get("PAIR_ROLES", "").split(",") if role.strip())
+    if unknown := roles - PAIR_ROLES:
+        raise ConfigError(f"PAIR_ROLES ammette {', '.join(sorted(PAIR_ROLES))}, non {', '.join(sorted(unknown))}")
+    if roles and not url:
+        raise ConfigError("PAIR_ROLES richiede PARTNER_LLM_URL e PARTNER_MODEL")
+    return roles
 
 
 def _number(env: Mapping[str, str], key: str) -> int:
@@ -139,6 +160,10 @@ class Settings:
     capability_model: str = ""
     voice_llm_url: str = ""
     voice_model: str = ""
+    partner_llm_url: str = ""  # the pair's second model (PAIR_ROLES); the first model's own URL reads its work twice
+    partner_model: str = ""
+    partner_lang_bias: str = ""
+    pair_roles: frozenset[str] = frozenset()
     grammar_url: str = ""
     legal_query_planning: bool = False
     stream_reply: bool = False
@@ -229,6 +254,7 @@ class Settings:
             if env.get(key, "off") not in ("on", "off"):
                 raise ConfigError(f"{key} deve essere on oppure off")
         _retrieval(env)
+        pair_roles = _pair(env)
         if env.get("API_PORT"):
             _number(env, "API_PORT")
         _number(env, "LLM_PORT")
@@ -260,6 +286,10 @@ class Settings:
             capability_model=env.get("CAPABILITY_MODEL", ""),
             voice_llm_url=f"http://127.0.0.1:{env['VOICE_PORT']}" if env.get("VOICE_PORT") and planner == "local" else "",
             voice_model=env.get("VOICE_MODEL", ""),
+            partner_llm_url=env.get("PARTNER_LLM_URL", ""),
+            partner_model=env.get("PARTNER_MODEL", ""),
+            partner_lang_bias=env.get("PARTNER_LANG_BIAS", ""),
+            pair_roles=pair_roles,
             legal_query_planning=env.get("LEGAL_QUERY_PLANNING", "off") == "on",
             stream_reply=env.get("STREAM_REPLY", "off") == "on",
             case_prewarm=env.get("CASE_PREWARM", "off") == "on",
