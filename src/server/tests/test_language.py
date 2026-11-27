@@ -1,7 +1,8 @@
 """The language bias builder reads both vocabulary kinds back to bytes, and tells a list built from a vocabulary
 from one built for another."""
 
-from daylex_server.language import BANNED, ENGLISH, _bytes_to_unicode, misfits, token_bytes
+from daylex_server.kit.italian import BANNED, ENGLISH
+from daylex_server.language import _bytes_to_unicode, misfits, token_bytes
 
 
 def test_both_vocabulary_kinds_read_back_to_the_bytes_they_write():

@@ -332,7 +332,8 @@ async def amend(phases: Phases, run: Run, completion: Completion, whole: str,
     try:
         async with aclosing(phases.scheduler.structured(messages, amend_schema(len(spans)),
                                                         AMEND_SENTENCE_TOKENS * len(spans), run.metrics,
-                                                        phase=Phase.TARGETED_REPAIR)) as events:
+                                                        phase=Phase.TARGETED_REPAIR,
+                                                        english_draft=state.english_draft)) as events:
             async for event in events:
                 if event["type"] == "json":
                     data = event["data"]

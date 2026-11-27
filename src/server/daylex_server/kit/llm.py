@@ -15,6 +15,7 @@ import httpx
 
 from .config import Settings
 from .italian import load as load_language_bias
+from .italian import without_english
 
 SAMPLING = {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0.0}
 
@@ -148,6 +149,7 @@ class LlmClient:
         self._settings = settings
         self._token_counts: OrderedDict[bytes, int] = OrderedDict()
         self.language_bias = load_language_bias(settings.lang_bias, settings.n_vocab)
+        self.english_bias = without_english(self.language_bias)
         self._http = httpx.AsyncClient(
             base_url=settings.llm_url,
             trust_env=False,
@@ -219,6 +221,8 @@ class LlmClient:
         With a JSON schema the output is constrained to it (llama-server's grammar), with no tools. `tool_choice`
         "none" keeps the tools in the prompt (and so its cache) but parses no call (see TOOL_MARKUP).
         `slot` places the request in that model slot (id_slot), one the scheduler knows is free (rfc/046 B2).
+        `sampling` overrides the defaults, the language bias among them (`english_bias` for a document asked for in
+        English).
 
         Closing the generator early (the app disconnected) closes the HTTP stream, and
         llama-server stops generating and frees the slot straight away.
@@ -233,6 +237,7 @@ class LlmClient:
             "chat_template_kwargs": NO_THINKING,
             "cache_prompt": True,
             **SAMPLING,
+            **({"logit_bias": self.language_bias} if self.language_bias else {}),
             **(sampling or {}),
         }
         if tools:
@@ -243,8 +248,6 @@ class LlmClient:
             payload["id_slot"] = slot
         if schema is not None:
             payload["response_format"] = {"type": "json_schema", "json_schema": {"schema": schema}}
-        if self.language_bias:
-            payload["logit_bias"] = self.language_bias
         result = Completion()
         calls: dict[int, ToolCall] = {}
         try:

@@ -38,6 +38,7 @@ class ScriptedModel:
 
     def __init__(self, script: list[tuple[Any, ...]]) -> None:
         self.language_bias: dict[str, Any] = {}
+        self.english_bias: list[list[float]] = []
         self.script = list(script)
         self.requests: list[list[dict[str, Any]]] = []
         self.tools: list[set[str]] = []

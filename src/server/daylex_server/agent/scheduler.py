@@ -208,6 +208,11 @@ class Scheduler:
             self.generating -= 1
             self._slots.release()
 
+    def in_language(self, sampling: dict[str, Any] | None, english_draft: bool) -> dict[str, Any] | None:
+        """`sampling` for text in the document's language: for a document asked for in English, without the push
+        away from English words (the model's language_bias otherwise applies, as llm.stream sets it)."""
+        return {**(sampling or {}), "logit_bias": self.llm.english_bias} if english_draft else sampling
+
     async def generate(self, messages: list[dict[str, Any]], state: RunState, metrics: RunMetrics,
                        max_tokens: int | None = None, *, phase: Phase, key: str = "",
                        required: frozenset[str] = frozenset()) -> AsyncIterator[Any]:
@@ -218,7 +223,8 @@ class Scheduler:
             yield event
         async with self.slot(key) as placed:
             yield protocol.status(Step.THINKING, "Sto elaborando")
-            sampling = RESAMPLE_SAMPLING if state.resampled and not state.split else None
+            sampling = self.in_language(RESAMPLE_SAMPLING if state.resampled and not state.split else None,
+                                        state.english_draft)
             tools = offered(state.reading, self.settings, state.app)
             choice = "none" if state.answer_now else None
             if required and not state.answer_now:
@@ -281,11 +287,12 @@ class Scheduler:
                          metrics: RunMetrics, sampling: dict[str, Any] | None = None,
                          progress: tuple[Step, str] | None = None, *, phase: Phase, key: str = "",
                          intake: bool = False, tools: list[dict[str, Any]] | None = None,
-                         generation_timeout_s: float | None = None
+                         generation_timeout_s: float | None = None, english_draft: bool = False
                          ) -> AsyncIterator[dict[str, Any]]:
         """One schema-constrained generation in a model slot: pings while it writes - or, with `progress`, that
         status with about how many words are written so far - then {"type": "json", ...}. `key` and `intake`
-        place it (slot); `tools` are in the prompt and never called, as in the run's own requests (rfc/046 B2b).
+        place it (slot); `tools` are in the prompt and never called, as in the run's own requests (rfc/046 B2b);
+        `english_draft` when it writes text of a document asked for in English (in_language).
         Raises LlmError when the output is cut or does not parse."""
         if await structured_tokens(self.llm, messages, schema) + max_tokens > self.settings.ctx_per_slot - STEP_MARGIN_TOKENS:
             raise LlmError("structured request exceeds the context budget")
@@ -295,7 +302,8 @@ class Scheduler:
             completion = Completion()
             beat = clock = time.monotonic()
             written: list[str] = []
-            stream = self.llm.stream(messages, tools or [], max_tokens, sampling or STRUCTURED_SAMPLING, schema,
+            stream = self.llm.stream(messages, tools or [], max_tokens,
+                                     self.in_language(sampling or STRUCTURED_SAMPLING, english_draft), schema,
                                      tool_choice="none" if tools else None, slot=placed)
             try:
                 async for item in stream:

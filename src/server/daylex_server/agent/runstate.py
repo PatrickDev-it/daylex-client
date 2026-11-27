@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any
 
 from ..casefile.provenance import CaseFile, page_evidence
 from ..kit.evidence import Evidence, EvidenceSet, Origin
+from ..kit.italian import english_draft_requested
 from ..kit.llm import Completion
 from .checks import Call, text_of
 from .context import REQUEST_MARKER
@@ -191,6 +192,7 @@ class RunState:
     critique_calls: int | None = None
     precedent_text: tuple[str, str] | None = None
     norms_job: asyncio.Task[list[dict[str, Any]]] | None = None
+    english_draft: bool = False
     outcome: Outcome = Outcome.DISCONNECTED
 
     def consult_left(self) -> int | None:
@@ -220,6 +222,7 @@ class RunState:
         state = cls(messages=[*plan.messages[:-1], {**plan.messages[-1]}])
         state.reading = plan.reading
         state.app = plan.app
+        state.english_draft = english_draft_requested(plan.request)
         return state
 
     def put_in_request(self, block: str, base: str) -> None:

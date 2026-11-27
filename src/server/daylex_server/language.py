@@ -28,11 +28,9 @@ from collections import Counter
 from pathlib import Path
 
 from .kit.config import ENV_DIR, llm_url, read_env_file
-from .kit.italian import foreign
+from .kit.italian import BANNED, ENGLISH, foreign
 from .kit.lexicon import ENGLISH_WORDS, ITALIAN_IN_ENGLISH
 
-BANNED = -100.0
-ENGLISH = -8.0
 _ITALIAN_MIN_COUNT = 25
 
 

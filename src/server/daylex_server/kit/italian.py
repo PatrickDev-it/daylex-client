@@ -13,6 +13,10 @@ from .lexicon import ENGLISH_MARKERS, ITALIAN_MARKERS
 
 log = logging.getLogger(__name__)
 
+# The bias values language.py writes: a token of a script that is never Italian, and an English function word.
+BANNED = -100.0
+ENGLISH = -8.0
+
 _FOREIGN_LEADS = frozenset([*range(0xD0, 0xE0), 0xE0, 0xE1, *range(0xE3, 0xEE), *range(0xF0, 0xF5)])
 _FULLWIDTH = (0xFF00, 0xFFEF)
 _VIETNAMESE = frozenset("ơưƠƯ")
@@ -76,3 +80,9 @@ def load(path: str, vocab: int = 0) -> list[list[float]]:
                   path, table.get("vocab"), vocab)
         return []
     return bias
+
+
+def without_english(bias: list[list[float]]) -> list[list[float]]:
+    """The bias for a document asked for in English: other scripts stay banned, English words are no longer pushed
+    down. Under the whole bias the 9B wrote "in name and on behalf of" and then looped on a list of nouns."""
+    return [entry for entry in bias if entry[1] != ENGLISH]
