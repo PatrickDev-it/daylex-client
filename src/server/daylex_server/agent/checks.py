@@ -470,6 +470,25 @@ def quoted_to_write(request: str) -> list[str]:
 AS_QUOTED = "un testo tra «» va scritto così com'è in una sola riga o cella, due punti compresi: non separare etichetta e valore"
 
 
+def _parted(quote: str, value: Any) -> str | None:
+    """Where a written object holds a quoted «label: value» with the label apart from the value - a box titled with
+    the label that holds the value, a table row of the two cells - and what it must hold instead."""
+    label, colon, rest = (collapse(part) for part in quote.partition(":"))
+    if not (colon and label and rest):
+        return None
+    if isinstance(value, list):
+        return next((found for v in value if (found := _parted(quote, v))), None)
+    if not isinstance(value, dict):
+        return None
+    if value.get("type") == "callout" and [collapse(str(value.get(k) or "")) for k in ("title", "text")] == [label, rest]:
+        return f"il riquadro «{value['title']}» ha per testo «{value['text']}»: il suo testo sia «{quote}»"
+    for row in value.get("rows") or () if value.get("type") == "table" else ():
+        cells = [collapse(str(cell)) for cell in row] if isinstance(row, list) else []
+        if any(cells[i:i + 2] == [label, rest] for i in range(len(cells) - 1)):
+            return f"la riga «{' | '.join(map(str, row))}» divide «{quote}»: scrivilo intero in una cella"
+    return next((found for v in value.values() if (found := _parted(quote, v))), None)
+
+
 def verbatim_note(request: str) -> str:
     """What the request gives for the document to carry as it is, named before the first draft: a 9B told only by
     the closing check kept «Scadenza: 2026-02-11» as the table row "Scadenza | 2026-02-11"."""
@@ -720,9 +739,11 @@ def finish_note(prompt: str, document: dict[str, Any] | None, calls: list[Call],
     if missing := _missing_facts(prompt if asked is None else asked, document, calls,
                                  request if asked is None else asked):
         quoted = any(item.startswith("«") for item in missing)
+        apart = [found for item in missing if item.startswith("«")
+                 and (found := _parted(item[1:-1], [c.args for c in writes(calls)]))]
         problems.append("questi dati della richiesta non sono ancora nel documento: " + ", ".join(missing)
                         + " - scrivi ciascuno nella frase o nella tabella a cui appartiene"
-                        + (f" ({AS_QUOTED})" if quoted else ""))
+                        + (f" ({AS_QUOTED})" if quoted else "") + (": " + "; ".join(apart) if apart else ""))
     if (asks_table((request if asked is None else asked) or prompt) and not _has_table(document)
             and not any(c.name == "add_table" or _has_table(c.args) for c in writes(calls))):
         problems.append("la richiesta chiede una tabella e il documento non ne ha: metti questi dati in una tabella "

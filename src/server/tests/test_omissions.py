@@ -220,6 +220,22 @@ def test_a_quoted_label_and_value_are_asked_back_together() -> None:
                                                     request="Redigi una diffida a Mario Rossi.") or "")
 
 
+def test_the_block_that_holds_a_quoted_label_apart_from_its_value_is_named() -> None:
+    """q8 fix9 sanitario-obligation_known: told to write «Scadenza: 2026-02-11» without parting label and value, the
+    9B sent the page again with the callout titled "Scadenza" holding "2026-02-11", and said it had fixed it. The
+    note names the box and the row that part them and what each must hold."""
+    prompt = "Crea una scheda. Riporta «Scadenza: 2026-02-11» e «Adempimento: non attestato». Specifica «Esito: ok»."
+    split = [Call("create_document", {"title": "Scheda", "pages": [{"blocks": [
+        {"type": "callout", "title": "Scadenza", "text": "2026-02-11"},
+        {"type": "table", "columns": ["Campo", "Valore"], "rows": [["Adempimento", "non attestato"]]},
+        {"type": "paragraph", "text": "Esito positivo."}]}]}, {"ok": True})]
+    note = finish_note(prompt, None, split, request=prompt)
+    assert note is not None
+    assert ("il riquadro «Scadenza» ha per testo «2026-02-11»: il suo testo sia «Scadenza: 2026-02-11»; la riga "
+            "«Adempimento | non attestato» divide «Adempimento: non attestato»: scrivilo intero in una cella") in note
+    assert "«Esito: ok»" in note and "riquadro «Esito»" not in note
+
+
 def test_a_table_the_request_asks_for_is_asked_of_the_document() -> None:
     """q8 fix9 societario-extract: asked for «una tabella di due colonne Campo e Valore», the 9B wrote each value as a
     paragraph "Riferimento: PRATICA-710-42" and the closing check let it through."""
