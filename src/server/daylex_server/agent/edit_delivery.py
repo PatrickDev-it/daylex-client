@@ -76,21 +76,37 @@ def _correction(literal: re.Match[str], document: dict) -> dict[str, str] | None
     return {"find": old, "replace": new} if old != new and old not in new and DocSim(document).count(old) == 1 else None
 
 
+def _closing_correction(request: str, document: dict | None) -> tuple[str, dict[str, str]] | None:
+    """The text before the literal correction that ends the request, and its find/replace pair, when the open
+    document holds the wrong text once and that text asks for no other work."""
+    text = request.strip()
+    literal = _LITERAL_EDIT.search(text) if document else None
+    if (literal and literal.end() == len(text) and not ASKS_FOR_WORK.search(text[:literal.start()])
+            and (pair := _correction(literal, document))):
+        return text[:literal.start()], pair
+    return None
+
+
+# What may come before a correction applied without the model: nothing, or whole sentences ("Area: civile. Pratica
+# 12. "); "Non sostituisci..." is no correction to apply.
+_CONTEXT = re.compile(r"(?s)(?:.*[.!?]\s+)?")
+
+
 def corrects_open_document(request: str, document: dict | None) -> bool:
     """Whether the request ends with the literal correction of a text the open document holds once, after sentences
     that only give its context ("Area: civile. Correggi la frase «…», sostituendola con «…»."): what it corrects is
     the open document, never a new one, whatever intake reads. A sentence before it that asks for other work leaves
-    the destination to intake; only a correction that is the whole request is applied without the model."""
-    text = request.strip()
-    literal = _LITERAL_EDIT.search(text) if document else None
-    return bool(literal and literal.end() == len(text) and not ASKS_FOR_WORK.search(text[:literal.start()])
-                and _correction(literal, document))
+    the destination to intake."""
+    return _closing_correction(request, document) is not None
 
 
 def literal_field_replacement(request: str, document: dict | None) -> dict[str, str] | None:
-    """A single explicit label/value pair in the current request. More complex edits use the normal tool loop."""
-    if document and (literal := _LITERAL_EDIT.fullmatch(request.strip())) and (pair := _correction(literal, document)):
-        return pair
+    """A single explicit label/value pair in the current request: a literal correction, alone or after sentences that
+    only give its context, is applied without the model (q8 fix12: Spark-X2.5-4B left 14 such corrections unwritten,
+    answering in prose once the server sent back the update_block that dropped the rest of the block). More complex
+    edits use the normal tool loop."""
+    if (closing := _closing_correction(request, document)) and _CONTEXT.fullmatch(closing[0]):
+        return closing[1]
     match = _LITERAL_FILL.fullmatch(request.strip())
     if not document or not match or match["label"] not in _possible_fields(DocSim(document).text()):
         return None

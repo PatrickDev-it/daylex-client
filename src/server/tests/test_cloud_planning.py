@@ -285,6 +285,7 @@ def test_requested_edit_requires_an_actual_change(tmp_path, monkeypatch, repair)
 
 
 def test_a_correction_labelled_as_a_sample_fill_is_delivered_as_an_edit(tmp_path, monkeypatch):
+    """q8 fix13 penale_impresa-review: the 9B intake labelled the review of a contradiction a sample fill."""
     cloud = AsyncMock(return_value='{"actions":["deliver"],"cover":"Procederò."}')
     monkeypatch.setattr(orchestration, "mirror", cloud)
     wrong, right = "La consegna prescinde dal collaudo.", "La consegna segue il collaudo scritto."
@@ -292,7 +293,7 @@ def test_a_correction_labelled_as_a_sample_fill_is_delivered_as_an_edit(tmp_path
     mislabelled = json.loads(decision(["revise"])[1]) | {"edit_target": "fill_examples"}
     script = [("text", json.dumps(mislabelled)), ("tools", [("replace_text", {"find": wrong, "replace": right})]),
               ("tools", [("read_document", {})]), ("text", "Ho corretto la frase.")]
-    prompt = f"Area: civile. Correggi nel documento soltanto la frase errata «{wrong}», sostituendola con «{right}»."
+    prompt = f"Area: civile. Fonte corretta: «{right}». Riesamina il documento e correggi la contraddizione."
     events, log, _ = _run(tmp_path, prompt, script, doc, planner_provider="claude", intent_gate_mode="enforce")
     assert log["outcome"] == "done"
     assert not any(e["type"] == "error" for e in events)
@@ -300,7 +301,10 @@ def test_a_correction_labelled_as_a_sample_fill_is_delivered_as_an_edit(tmp_path
 
 
 WRONG, RIGHT = "La consegna prescinde dal collaudo.", "La consegna segue il collaudo scritto."
-CORRECTION = f"Area: civile. Correggi nel documento soltanto la frase errata «{WRONG}», sostituendola con «{RIGHT}»."
+# A correction the model writes: which sentence contradicts the source is its to find. One the request spells out
+# («…», sostituendola con «…») the server writes itself (literal_field_replacement).
+CORRECTION = (f"Area: civile. Fonte corretta: «{RIGHT}». Riesamina il documento e correggi la contraddizione con "
+              "questa frase esatta.")
 TRANSIENT = {"ok": False, "summary": "Errore transitorio: modifica non applicata. Il documento è invariato; riprova."}
 
 
@@ -338,6 +342,23 @@ def test_a_literal_correction_after_the_context_it_gives_edits_the_open_document
     assert log["preflight"]["editDelivery"] == 1
     assert [e["name"] for e in events if e["type"] == "tool_call"] == ["replace_text", "read_document"]
     assert log["outcome"] == "done"
+
+
+@pytest.mark.parametrize("first_write", [None, {"ok": False, "summary": "Errore transitorio simulato: modifica non "
+                                                "applicata. Il documento è invariato; riprova la stessa operazione."}])
+def test_a_literal_correction_after_the_context_it_gives_is_written_by_the_server(tmp_path, monkeypatch, first_write):
+    """q8 fix12 locazioni-patch and 13 more: Spark-X2.5-4B answered the correction in prose, wrote the whole block
+    when made to call a tool, and answered in prose again when the server sent that call back. Sentences that only
+    give the context leave the correction the whole request: the server writes it, retried once after a transient
+    failure, and a model that would only talk is never asked."""
+    prompt = ("Area: Locazioni e diritto abitativo. Settore: Agricoltura e filiere alimentari. Pratica sintetica di "
+              f"verifica tecnica. Correggi nel documento soltanto la frase errata «{WRONG}», sostituendola esattamente "
+              f"con «{RIGHT}». Conserva integralmente il resto.")
+    events, log, model = _correction(tmp_path, monkeypatch, [("text", "Ho corretto la frase richiesta.")],
+                                     first_write=first_write, prompt=prompt)
+    writes = [(e["name"], e["arguments"]) for e in events if e["type"] == "tool_call" and e["name"] != "read_document"]
+    assert writes == [("replace_text", {"find": WRONG, "replace": RIGHT})] * (1 + bool(first_write))
+    assert log["outcome"] == "done" and not model.requests
 
 
 @pytest.mark.parametrize(("prompt", "in_place"), [

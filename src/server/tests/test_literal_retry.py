@@ -52,6 +52,9 @@ def test_scoped_or_ambiguous_replacements_stay_with_the_private_executor():
     assert literal_field_replacement(PROMPT, DOC) == {"find": "consegna lunedì", "replace": "consegna martedì"}
     assert not literal_field_replacement(PROMPT + " Solo nella citazione.", DOC)
     assert not literal_field_replacement("Non " + PROMPT, DOC)
+    assert literal_field_replacement("Area: civile. Pratica 12. " + PROMPT, DOC) == {"find": "consegna lunedì",
+                                                                                     "replace": "consegna martedì"}
+    assert not literal_field_replacement("Redigi una nota. " + PROMPT, DOC)
     duplicated = DocSim(DOC)
     duplicated.doc["pages"][0]["blocks"].append(_para("consegna lunedì"))
     assert not literal_field_replacement(PROMPT, duplicated.doc)
