@@ -177,6 +177,18 @@ def _identifiers_to_placeholders(text: str, known: str, notes: list[str], case_f
     return text
 
 
+def _one_row(table: dict[str, Any], notes: list[str]) -> dict[str, Any]:
+    """A table whose rows are the cells of one row, one per column (the 9B, 27-11): that row. The app reads a row
+    that is not a list as an empty one."""
+    columns, rows = table.get("columns"), table.get("rows")
+    if not (isinstance(columns, list) and isinstance(rows, list) and rows and len(rows) == len(columns)
+            and not any(isinstance(row, list) for row in rows)):
+        return table
+    if (note := "le celle della tabella scritte come una riga") not in notes:
+        notes.append(note)
+    return {**table, "rows": [rows]}
+
+
 def _fixed_table(table: dict[str, Any], notes: list[str]) -> dict[str, Any]:
     """A table whose first column is the date: written gg/mm/aaaa like the rest, and in date order."""
     columns, rows = table.get("columns"), table.get("rows")
@@ -195,16 +207,30 @@ def _fixed_table(table: dict[str, Any], notes: list[str]) -> dict[str, Any]:
     return table
 
 
+_WRAPPERS = ("block", "content")
+
+
+def _unwrapped(block: Any, notes: list[str]) -> Any:
+    """A block written in the wrapper of another tool's arguments, as the block: insert_block's {"block": {...}} and
+    update_block's {"content": {...}}, what the wrapper holds over what stands beside it (Gemma 4, 27-11: a table's
+    columns and rows under "content" reached the app as an empty table). No block has a field of either name."""
+    while isinstance(block, dict) and (key := next((k for k in _WRAPPERS if isinstance(block.get(k), dict)), None)):
+        if (note := f'blocchi della pagina tolti da {{"{key}": ...}}') not in notes:
+            notes.append(note)
+        block = {**{k: v for k, v in block.items() if k != key}, **block[key]}
+    return block
+
+
 def _fixed_node(value: Any, known: str, notes: list[str], case_file: CaseFile | None = None) -> Any:
-    """What fix_call does to one string or one object of the call (children are already fixed)."""
+    """What fix_call does to one string or one object of the call (children are already fixed). A block stands in a
+    page's blocks, in insert_block's block and in update_block's content."""
     if isinstance(value, str):
         return _identifiers_to_placeholders(_dated_to_placeholder(value, known, notes, case_file), known, notes,
                                             case_file)
-    if set(value) == {"block"} and isinstance(value["block"], dict) and "type" in value["block"]:
-        if (note := 'blocchi della pagina tolti da {"block": ...}') not in notes:
-            notes.append(note)
-        return value["block"]
-    return _fixed_table(value, notes)
+    if isinstance(value.get("blocks"), list):
+        value = {**value, "blocks": [_unwrapped(block, notes) for block in value["blocks"]]}
+    value = {**value, **{key: _unwrapped(value[key], notes) for key in _WRAPPERS if isinstance(value.get(key), dict)}}
+    return _fixed_table(_one_row(value, notes), notes)
 
 
 def fix_call(prompt: str, document: dict[str, Any] | None, name: str, args: dict[str, Any],
@@ -254,6 +280,8 @@ def review_call(prompt: str, document: dict[str, Any] | None, calls: list[Call],
     given = _given(prompt, evidence)
     if name == "replace_text":
         return _hides_known_fact(f"{given}\n{read.all_text}", document, args)
+    if name in WRITES_TEXT and (unread := _unread_block(name, args)):
+        return unread
     if name in WRITES_TEXT and (wrong := _wrong_total(args)):
         return wrong
     if name in WRITES_TEXT and (made_up := invented(given, document, [Call(name, args, {"ok": True})], today,
@@ -290,6 +318,46 @@ def review_call(prompt: str, document: dict[str, Any] | None, calls: list[Call],
         return _now_scheduled(old_rows, new_rows)
     return refusal(f"la tabella ora ha righe datate {', '.join(map(show_date, unasked))}, che l'utente non "
                    f"ha chiesto. Aggiungi solo le righe della richiesta, lascia le altre com'erano e rimanda la chiamata.")
+
+
+def _blocks_in(value: Any) -> list[Any]:
+    """The blocks a call writes, where _fixed_node looks for them: a page's blocks, insert_block's block and
+    update_block's content."""
+    if isinstance(value, list):
+        return [b for v in value for b in _blocks_in(v)]
+    if not isinstance(value, dict):
+        return []
+    own = list(value["blocks"]) if isinstance(value.get("blocks"), list) else []
+    own += [value[key] for key in _WRAPPERS if isinstance(value.get(key), dict)]
+    return own + [b for v in value.values() for b in _blocks_in(v)]
+
+
+def _unread(raw: Any) -> str | None:
+    """What a block of a call says that the app reads none of (docsim reads a block as the app does): the whole block,
+    or a row of its table."""
+    written = text_of(raw).strip()
+    if not isinstance(raw, dict):
+        return written or None
+    read = parse_block(raw)
+    if written and not text_of(read).strip():
+        return written
+    if read["type"] != "table" or not isinstance(raw.get("rows"), list):
+        return None
+    return next((text_of(row).strip() for row, cells in zip(raw["rows"], read["rows"], strict=True)
+                 if text_of(row).strip() and not "".join(cells).strip()), None)
+
+
+def _unread_block(name: str, args: dict[str, Any]) -> str | None:
+    """A block, or a row of a table, that the app would read without the text the call wrote in it (27-11: Gemma 4's
+    blocks under update_block's content, the 9B's pages written as blocks and rows as one list of strings). The call
+    reported done, and the document had empty blocks."""
+    blocks = [{**args, "type": "table"}] if name == "add_table" else _blocks_in(args)
+    lost = next((text for raw in blocks if (text := _unread(raw))), None)
+    if lost is None:
+        return None
+    return refusal(f"l'app leggerebbe vuoto un blocco («{' '.join(lost.split())[:80]}»): scrivi ogni blocco in una "
+                   'delle forme elencate in create_document, ogni riga di tabella come lista di celle ("rows":[["...", '
+                   '"..."]]); le pagine vanno in pages, non dentro blocks. Rimanda la chiamata.')
 
 
 def _tables(value: Any) -> list[dict[str, Any]]:
