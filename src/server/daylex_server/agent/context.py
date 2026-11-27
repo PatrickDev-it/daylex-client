@@ -20,10 +20,10 @@ from typing import Any
 
 from ..casefile.references import CHAT_CITATION, DOCUMENT_CITATION, LEGAL_CITATION, evidence_notation
 from ..kit.italian import english_draft_requested
-from ..kit.lexicon import DOCUMENT_WORDS, ITALIAN_STOPWORDS, VERB_NOUNS, stem
 from ..kit.rules import PROTOTYPE_ROLE, PURPOSE_POLICY
 from ..legal.citations import UNVERIFIED
 from ..tools import EXPORT_TOOLS
+from . import articles
 
 SESSION_SCOPE = """Memoria della conversazione:
 - Conosci solo QUESTA conversazione: i suoi messaggi, il documento aperto, il FASCICOLO e le fonti che \
@@ -258,56 +258,30 @@ def _outline(doc: dict[str, Any]) -> dict[str, Any]:
     return {**rest, "outline": True, "pages": pages}
 
 
-_ARTICLE = re.compile(r"\bart(?:icolo|\.)\s*(\d+(?:[- ](?:bis|ter|quater))?)\b", re.IGNORECASE)
-_HEADING = re.compile(r"(?im)^\s*(?:[#*_]+\s*)?art(?:icolo|\.)\s*(\d+(?:[- ](?:bis|ter|quater))?)\b", re.IGNORECASE)
 TOPIC_HEADINGS = 3
-_STATUTE = re.compile(r"\s*(?:c\.\s*(?:c|p)\.|(?:del(?:la)?\s+)?(?:codice|legge|costituzione|decreto)\b)", re.IGNORECASE)
-
-
-def _article_key(label: str) -> str:
-    return label.lower().replace(" ", "-")
-
-
-def _subjects(text: str) -> set[str]:
-    """The stems of the words a clause can be named by; an elided word ("dell'") is never one."""
-    words = re.findall(r"\b[a-zà-ÿ]{4,}\b(?!['’])", text.lower())
-    return {stem(VERB_NOUNS.get(w, w)) for w in words if w not in ITALIAN_STOPWORDS and w not in DOCUMENT_WORDS}
 
 
 def _focused_passages(doc: dict[str, Any], request: str, page_number: int | None, budget: int) -> str:
     """Put bounded, addressed excerpts before the overview: the articles the request names by number, then up to
     TOPIC_HEADINGS whose heading carries a subject it names ("il rinnovo" -> "Art. 13 – Rinnovo") that at most two
     headings share. Headings outrank passing references."""
-    articles = {_article_key(m[1]) for m in _ARTICLE.finditer(request) if not _STATUTE.match(request[m.end():])}
-    subjects = _subjects(request)
-    headings = []
+    numbers = articles.cited(request)
+    asked = articles.subjects(request)
+    found = articles.headings(doc)
     current = []
     for page in doc.get("pages", []):
-        if not isinstance(page, dict):
+        if not isinstance(page, dict) or page.get("page") != page_number:
             continue
-        number = page.get("page")
-        blocks = page.get("blocks") or []
-        candidates = [{"text": page.get("title")}, *blocks]
-        for index, block in enumerate(candidates):
-            if not isinstance(block, dict):
-                continue
-            text = str(block.get("text") or block.get("title") or "")
-            if number == page_number and text and len(current) < 8:
-                current.append((number, index, text[:900]))
-            for match in _HEADING.finditer(text):
-                passage = [(number, index, text[match.start():match.start() + 1200])]
-                if index + 1 < len(candidates) and isinstance(following := candidates[index + 1], dict):
-                    body = str(following.get("text") or "")
-                    if body and not _HEADING.match(body):
-                        passage.append((number, index + 1, body[:1200]))
-                title = _subjects(text[match.end():].split("\n", 1)[0])
-                headings.append((_article_key(match[1]) in articles, title, passage))
-    shared = Counter(s for _, title, _ in headings for s in title)
-    named = [p for hit, _, passage in headings if hit for p in passage]
-    topical = [passage for hit, title, passage in headings
-               if not hit and any(shared[s] <= 2 for s in title & subjects)][:TOPIC_HEADINGS]
+        for index, block in enumerate([{"text": page.get("title")}, *(page.get("blocks") or [])]):
+            text = str(block.get("text") or block.get("title") or "") if isinstance(block, dict) else ""
+            if text and len(current) < 8:
+                current.append((page_number, index, text[:900]))
+    shared = Counter(s for h in found for s in h.subjects)
+    named = [p for h in found if h.key in numbers for p in h.passage]
+    topical = [h.passage for h in found
+               if h.key not in numbers and any(shared[s] <= 2 for s in h.subjects & asked)][:TOPIC_HEADINGS]
     matches = [*named, *(p for passage in topical for p in passage)]
-    if articles and not named:
+    if numbers and not named:
         current.insert(0, (None, 0, "Nessuna intestazione corrispondente individuata. Verifica il testo integrale: "
                                     "un richiamo o un altro articolo non prova il contenuto della clausola richiesta."))
     rows: list[dict[str, Any]] = []

@@ -1,0 +1,93 @@
+"""The articles of the open document, read from their headings ("Art. 13 – Rinnovo"): the passages the context puts
+before the overview when a request names an article or its subject, and what an article number the agent gives is
+held to. One reading, so the article the model is shown and the article its answer is checked against never differ.
+"""
+
+from __future__ import annotations
+
+import re
+from collections import Counter
+from typing import Any, NamedTuple
+
+from ..kit.lexicon import DOCUMENT_WORDS, ITALIAN_STOPWORDS, VERB_NOUNS, stem
+from ..kit.textmatch import sentences
+
+ARTICLE = re.compile(r"\bart(?:icolo|\.)\s*(\d+(?:[- ](?:bis|ter|quater))?)\b", re.IGNORECASE)
+HEADING = re.compile(r"(?im)^\s*(?:[#*_]+\s*)?art(?:icolo|\.)\s*(\d+(?:[- ](?:bis|ter|quater))?)\b", re.IGNORECASE)
+# What follows the number of a law's article, never a clause's: "art. 1373 c.c.", "art. 18 del D.Lgs. 50/2016".
+STATUTE = re.compile(r"\s*(?:c\.\s*(?:c|p)\.|(?:del(?:la)?\s+)?(?:codice|legge|costituzione|decreto|d\.\s*lgs|"
+                     r"d\.\s*p\.\s*r|regolamento|direttiva)\b)", re.IGNORECASE)
+PASSAGE_CHARS = 1200
+# A subject at most this many articles speak of tells one article from the others.
+DISTINCTIVE = 2
+
+
+def key(label: str) -> str:
+    return label.lower().replace(" ", "-")
+
+
+def subjects(text: str) -> set[str]:
+    """The stems of the words a clause can be named by; an elided word ("dell'") is never one."""
+    words = re.findall(r"\b[a-zà-ÿ]{4,}\b(?!['’])", text.lower())
+    return {stem(VERB_NOUNS.get(w, w)) for w in words if w not in ITALIAN_STOPWORDS and w not in DOCUMENT_WORDS}
+
+
+def cited(text: str) -> set[str]:
+    """The clause numbers `text` names: "art. 12", never a law's "art. 1373 c.c."."""
+    return {key(m[1]) for m in ARTICLE.finditer(text) if not STATUTE.match(text[m.end():])}
+
+
+class Heading(NamedTuple):
+    key: str
+    title: str
+    subjects: set[str]
+    passage: list[tuple[Any, int, str]]
+
+
+def headings(doc: dict[str, Any] | None) -> list[Heading]:
+    """Every article heading of the document in order: its number, its title ("Rinnovo") and the title's subjects,
+    and its passage as (page, block, text) - the heading and the block under it. The page title is block 0."""
+    found = []
+    for page in doc.get("pages", []) if isinstance(doc, dict) else []:
+        if not isinstance(page, dict):
+            continue
+        number = page.get("page")
+        candidates = [{"text": page.get("title")}, *(page.get("blocks") or [])]
+        for index, block in enumerate(candidates):
+            if not isinstance(block, dict):
+                continue
+            text = str(block.get("text") or block.get("title") or "")
+            for match in HEADING.finditer(text):
+                passage = [(number, index, text[match.start():match.start() + PASSAGE_CHARS])]
+                if index + 1 < len(candidates) and isinstance(following := candidates[index + 1], dict):
+                    body = str(following.get("text") or "")
+                    if body and not HEADING.match(body):
+                        passage.append((number, index + 1, body[:PASSAGE_CHARS]))
+                line = text[match.end():].split("\n", 1)[0]
+                found.append(Heading(key(match[1]), re.sub(r"^[\s–—:.)-]+", "", line).strip(), subjects(line),
+                                     passage))
+    return found
+
+
+def misnumbered(text: str, doc: dict[str, Any] | None) -> list[str]:
+    """The sentences of `text` that give a clause of the open document another article's number, each with the
+    number the document gives it. A sentence names one article and a subject that tells articles apart; the
+    article it names never speaks of that subject, and the heading of exactly one other article carries it. Two
+    articles in one sentence, a law's article, a number the document has no heading for: not this check's."""
+    found = headings(doc)
+    spoken = {h.key: subjects(" ".join(t for _, _, t in h.passage)) for h in found}
+    spread = Counter(s for said in spoken.values() for s in said)
+    problems = []
+    for sentence in sentences(text):
+        numbers = cited(sentence)
+        own = next((h for h in found if h.key in numbers), None) if len(numbers) == 1 else None
+        if own is None:
+            continue
+        said = {s for s in subjects(sentence) if spread[s] <= DISTINCTIVE}
+        if said & spoken[own.key]:
+            continue
+        others = [h for h in found if h.key != own.key and h.subjects & said]
+        if len(others) == 1:
+            problems.append(f"«{sentence}»: nel documento aperto «{others[0].title}» è l'art. {others[0].key}, "
+                            f"mentre l'art. {own.key} è «{own.title}»")
+    return problems

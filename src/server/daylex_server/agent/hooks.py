@@ -24,7 +24,7 @@ from ..kit.rules import system_note
 from ..legal import router
 from ..legal.library import Library
 from ..protocol import Step
-from . import critique, support
+from . import articles, critique, support
 from .anchors import unfinished_atto
 from .checks import DROPS_NORMS, finish_note, text_of, writes, written_text
 from .intents import asks_in_writing
@@ -49,6 +49,8 @@ REREAD_NOTE = system_note("gli allegati SONO disponibili e già letti: {}. I lor
                           "loro contenuto.")
 _NAMED_DOCS = 20
 RELANGUAGE_NOTE = "La risposta non era in italiano: riscrivila interamente in italiano."
+ARTICLES_NOTE = ("Un numero di articolo non è quello che le intestazioni del documento aperto danno a quell'argomento: "
+                 "{}.")
 IN_WRITING_NOTE = system_note("l'avvocato ha chiesto il lavoro per iscritto e la risposta lo ha scritto solo in chat: "
                               "nessun documento è stato creato. Crealo ora con gli strumenti (create_document), con "
                               "il testo completo nelle sue sezioni, senza chiedere conferma: un dato che manca va come "
@@ -107,6 +109,14 @@ async def _reply_money(phases: Phases, run: Run, completion: Completion) -> Asyn
                        protocol.status(Step.REPLY_CHECK, "Verifico gli importi della risposta"))
 
 
+async def _reply_articles(phases: Phases, run: Run,
+                          completion: Completion) -> AsyncIterator[dict[str, Any] | FollowUp]:
+    """An article number the reply took from the chat, not from the open document's headings."""
+    if wrong := articles.misnumbered(completion.text, run.plan.document):
+        yield FollowUp(ARTICLES_NOTE.format("; ".join(wrong)) + " Riscrivi la risposta con quei numeri.",
+                       protocol.status(Step.REPLY_CHECK, "Verifico i numeri degli articoli"))
+
+
 async def provenance_note(phases: Phases, run: Run, text: str) -> str | None:
     """What reply_provenance finds in `text`: a source named by its kind, a claim no source holds, a norm the
     library does not verify. None when nothing."""
@@ -136,7 +146,10 @@ async def _self_check(phases: Phases, run: Run, completion: Completion) -> Async
     finished = await asyncio.to_thread(finish_note, plan.prompt, plan.document, calls, plan.today, plan.asked,
                                        plan.case_facts, plan.request, norms, read_in_sources(plan, run.state),
                                        run.state.case_file)
-    if note := "\n".join(n for n in (finished, unfinished_atto(plan, calls)) if n):
+    # A number written in the document is held to the document as this run left it: a renumbering is no error.
+    wrong = articles.misnumbered(written_text(calls), critique.apply(plan.document, calls)) if writes(calls) else []
+    misnumbered = ARTICLES_NOTE.format("; ".join(wrong)) + " Correggi il numero nel documento." if wrong else None
+    if note := "\n".join(n for n in (finished, unfinished_atto(plan, calls), misnumbered) if n):
         yield FollowUp(note, protocol.status(Step.SELF_CHECK, "Controllo il lavoro"),
                        gap=bool(completion.text.strip()))
 
@@ -223,6 +236,7 @@ async def _semantic_shadow(phases: Phases, run: Run,
 POST_REPLY_HOOKS: list[Hook] = [
     Hook("relanguage", _relanguage),
     Hook("reply_money", _reply_money),
+    Hook("reply_articles", _reply_articles),
     Hook("reply_provenance", _reply_provenance),
     Hook("reread", _reread),
     Hook("in_writing", _in_writing),
