@@ -103,6 +103,21 @@ def test_excerpt_selection_falls_back_for_unbounded_ambiguous_or_mixed_work():
     assert not excerpts.direct_quote("Spiegami la frase esatta con parole semplici.")
 
 
+def test_the_server_decides_other_work_and_the_reader_only_chooses_the_passage():
+    """q8 fix9: asked which sentence a quote-only request names, the 9B answered other_work to 2 of 17 and the run
+    quoted on its own, without the sentence's closing period; replayed 12 times on two requests that do ask for more
+    ("e dimmi se basta a sostenere un ricorso") it answered selected 24 times. Its verdict told nothing."""
+    quote = ("Riporta in chat la frase esatta del verbale relativa a: ['La', 'relazione', 'segnala', \"l'assenza\"]. "
+             "Citala con nome del file e pagina. Non modificare il documento e non aggiungere altre fonti.")
+    assert excerpts.direct_quote(quote)
+    for more in (" e dimmi se basta a sostenere un ricorso.", " e indicami quale strategia processuale ne deriva."):
+        assert not excerpts.requested(quote.replace(". Citala", more + " Citala", 1)), more
+    for contract in (excerpts.SELECTION, excerpts.SINGLE_SELECTION):
+        assert contract["properties"]["status"]["enum"] == ["selected", "unclear"]
+    [system, _] = excerpts.messages(quote, [])
+    assert "other_work" not in system["content"]
+
+
 def test_the_markers_of_a_word_file_are_never_offered_as_a_sentence():
     """q8 fix5: "[word/document.xml]" was offered to the reader as two sentences, "[word/document." and "xml]"."""
     text = "[word/document.xml]\nVerbale della pratica P-1\nLa consegna è subordinata.\n[Tabella]\nCampo | Valore"

@@ -168,8 +168,6 @@ class Phases:
                 yield protocol.clarification("Lettura interrotta", reason)
                 yield protocol.error(reason)
                 return
-        if data.get("status") == "other_work":
-            return
         selected = (excerpts.answer(data.get("indices"), spans, plan.session_id, plan.request)
                     if data.get("status") == "selected" else None)
         if selected:
