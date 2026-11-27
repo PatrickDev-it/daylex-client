@@ -152,7 +152,7 @@ class Phases:
         data = {}
         if choice:
             data = {"status": "selected", "indices": excerpts.choice_indices(choice, spans)}
-        elif (first := excerpts.principal(plan.request, spans)) is not None:
+        elif (first := excerpts.opening(plan.request, spans) or excerpts.principal(plan.request, spans)) is not None:
             data = {"status": "selected", "indices": [first]}
         else:
             try:

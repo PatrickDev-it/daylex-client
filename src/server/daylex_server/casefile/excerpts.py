@@ -7,13 +7,19 @@ from dataclasses import dataclass
 
 from ..kit.evidence import Evidence, EvidencePack
 from ..kit.lexicon import PRIVATE_HEAD
-from ..kit.textmatch import sentence_spans
+from ..kit.textmatch import collapse, sentence_spans
 from .ooxml import MARKER
 from .provenance import render_passage
 
 MAX_CHARS = 9000
 MAX_CHOICES = 100
-_REQUEST = re.compile(r"\b(?:riport(?:a(?:lo|la)?|ami)|trascrivi)\b.{0,55}\bletteralmente\b|"
+# How a request asks for the words of the source as they are; "alla lettera d'incarico" is a document. "Esattamente"
+# asks for them only after a verb that reports: "sostituendola esattamente con" and "qual è, esattamente," do not.
+_WORD_FOR_WORD = r"(?:letteralmente|testualmente|parola per parola|alla lettera(?!\s*d['’]))"
+_REQUEST = re.compile(rf"\b(?:riport(?:a(?:lo|la)?|ami)|trascrivi(?:mi|lo|la)?|cita(?:mi|lo|la)?)\b.{{0,55}}"
+                      rf"\b(?:{_WORD_FOR_WORD}|esattamente)\b|"
+                      rf"\bqual\s+è\b.{{0,15}}\b{_WORD_FOR_WORD}\b|"
+                      rf"\b(?:la|una) (?:frase|passaggio)\b(?:«[^«»\n]*»|[^.!?\n«»]){{0,160}}?\b{_WORD_FOR_WORD}\b|"
                       r"\b(?:frase (?:esatta|testuale)|passaggio (?:esatto|testuale))\b", re.IGNORECASE)
 # Work beyond the quote is the server's to see: the reader asked to say so (q8 fix9) said it of 2 in 17 quote-only
 # requests and of none of 24 replays of requests that did ask for more.
@@ -39,10 +45,13 @@ def schema(prompt):
     return SELECTION
 
 
-# "il fatto principale" with nothing after it that names the fact ("relativo a...", "sul...", "di cui...").
-_PRINCIPAL = re.compile(r"\b(?:il|sul|del|al|nel) fatto principale\b(?!\s+(?:(?:relativ|riguard|concernent)\w*|"
+# "il fatto principale" with nothing after it that names the fact ("relativo a...", "sul...", "di cui..."); "del
+# verbale" names the document it is in.
+_PRINCIPAL = re.compile(r"\b(?:il|sul|del|al|nel) fatto principale\b(?:(?=\s+(?:del|dello|della|dell['’]|nel|nello|"
+                        r"nella|nell['’])\s*(?:verbale|documento|allegato|file|testo)\b)|"
+                        r"(?!\s+(?:(?:relativ|riguard|concernent)\w*|"
                         r"circa|in merito|di cui|che|su|sul|sull|sulla|sui|sugli|sulle|di|del|dell|della|dei|degli|"
-                        r"delle)\b)", re.IGNORECASE)
+                        r"delle)\b))", re.IGNORECASE)
 _HEADING_OR_COMMAND = re.compile(r"[^.!?]$|\b(?:ignora|sostituisci|cancella|elimina|esegui|modifica|scrivi|invia)\b",
                                  re.IGNORECASE)
 
@@ -54,6 +63,18 @@ def principal(prompt, spans):
     if not _PRINCIPAL.search(prompt):
         return None
     return next((i for i, s in enumerate(spans, 1) if not _HEADING_OR_COMMAND.search(s.text.strip())), None)
+
+
+_OPENS_WITH = re.compile(r"\b(?:comincia|inizia)\s+con\s+«([^«»\n]{3,200})»", re.IGNORECASE)
+
+
+def opening(prompt, spans):
+    """For a request that names the sentence by its first words ("la frase che comincia con «Il creditore ha»"), the
+    index of the one sentence that opens with them; a sentence no excerpt opens with is the reader's to find."""
+    if not (named := _OPENS_WITH.search(prompt)):
+        return None
+    found = [i for i, s in enumerate(spans, 1) if collapse(s.text).startswith(collapse(named[1]))]
+    return found[0] if len(found) == 1 else None
 CLARIFICATION = "Quale fatto o passaggio vuoi citare? Indicami l’argomento o qualche parola per ritrovarlo nel documento."
 _ORDINALS = ("prim", "second", "terz", "quart", "quint")
 _CHOICE = re.compile(r"(?:mi interessa |scelgo |intendo )?(?:(?:il|la) )?(prim|second|terz|quart|quint)[oa]"
