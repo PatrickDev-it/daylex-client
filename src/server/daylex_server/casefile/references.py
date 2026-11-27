@@ -43,6 +43,17 @@ def citation_guide(names: dict[int, str]) -> str:
             + citation_map(names))
 
 
+# A source key, with its pages or without: [S1, p. 2], [S2; S3, pp. 4-5], [S1].
+_KEY = re.compile(r"[ \t]*\[S[1-9]\d*(?:,\s*pp?\.\s*\d+(?:\s*[-–]\s*\d+)?)?"
+                  r"(?:\s*;\s*S[1-9]\d*(?:,\s*pp?\.\s*\d+(?:\s*[-–]\s*\d+)?)?)*\]")
+
+
+def without_keys(text: str) -> str:
+    """`text` without its source keys, for a request with no document: a key names nothing then (NO_SOURCE_KEY), and
+    a repair could only ask the model to take it out (citation_guide). A file named in brackets stays the check's."""
+    return _KEY.sub("", text)
+
+
 def resolve_keys(text: str, names: dict[int, str]) -> str:
     """Resolve only explicit source keys. Never infer a source from a bare page or a truncated title."""
     from .provenance import PAGE_REFERENCE

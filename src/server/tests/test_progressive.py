@@ -130,6 +130,16 @@ def test_with_nothing_shown_a_bad_citation_still_ends_in_the_error(tmp_path):
     assert texts == [] and any(e["type"] == "error" for e in events) and log["outcome"] == "stuck"
 
 
+def test_with_no_document_in_the_request_a_source_key_names_nothing_and_the_reply_goes_without_it(tmp_path):
+    """fix13 Gemma 4, appalti-obligation_known: «ho rimosso i riferimenti [S1, p. 1] non corrispondenti» sent back
+    twice for the key it named in saying it was gone, and the run ended stuck with the document done. The repair
+    could only ask to take the key out (references.citation_guide); a named file is still the check's."""
+    keyed = GOOD + "Ho tolto i riferimenti [S1, p. 1] che non corrispondevano [S2; S3, p. 2]. "
+    texts, events, log, _ = _streamed(tmp_path, "Spiegami cosa chiede il documento.", [("text", keyed + MORE)])
+    assert "".join(texts) == GOOD + "Ho tolto i riferimenti che non corrispondevano. " + MORE
+    assert log["outcome"] == "done" and "repairAttempts" not in log and events[-1] == {"type": "done"}
+
+
 def test_short_narration_before_a_tool_stays_private(tmp_path):
     preamble = "Adesso apro il documento e controllo i miei passaggi interni."
     assert len(preamble) < NARRATION_CHARS

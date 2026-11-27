@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 import time
 
-from ..casefile.references import evidence_notation, resolve_keys
+from ..casefile.references import evidence_notation, resolve_keys, without_keys
 from ..kit.textmatch import sentence_spans
 
 NARRATION_CHARS = 280
@@ -118,8 +118,10 @@ class Draft:
         self._looked = 0.0
 
     def review(self, text: str) -> str:
-        """The text as the checks and the run's reply read it."""
-        return resolve_keys(evidence_notation(text, self.source_ids), self.names)
+        """The text as the checks and the run's reply read it: with no document in the request, without the source
+        keys that name none (fix13 Gemma 4: «ho rimosso i riferimenti [S1, p. 1]», sent back until the run stuck)."""
+        text = evidence_notation(text, self.source_ids)
+        return resolve_keys(text, self.names) if self.names else without_keys(text)
 
     def add(self, delta: str) -> None:
         self.raw += delta
