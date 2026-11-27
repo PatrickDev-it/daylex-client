@@ -30,6 +30,8 @@ def test_refuses_the_live_diffida_mismatch() -> None:
     "18.450,00 € (diciottomilaquattrocentocinquanta/00)",
     "18.450,00 €, che si scrive per esteso: «diciottomilaquattrocentocinquanta euro e zero/100»",
     "18.450,00 € (somma dovuta)",
+    "18.450,00 € (diciotto mila quattrocentocinquanta/00)",
+    "1.500.000,00 € (un milione cinquecentomila euro e 00/100)",
 ])
 def test_accepts_matching_or_unrelated_parentheses(text: str) -> None:
     assert inconsistent_money_words(text) is None
@@ -43,6 +45,7 @@ def test_refuses_mismatched_cents() -> None:
                                     "«diciottomilaquattrocentocinquantadue euro e zero/100»")
     assert inconsistent_money_words("18.450,00 €, ovvero diciottomilaquattrocentocinquantadue euro/00")
     assert inconsistent_money_words("18.450,00 € (diciottoquattrocentocinquanta/00)")
+    assert inconsistent_money_words("18.450,00 € (diciotto mila quattrocento/00)")
 
 
 def test_a_heading_level_change_is_not_a_no_op() -> None:

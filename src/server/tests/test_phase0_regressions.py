@@ -355,3 +355,18 @@ def test_a_calculated_balance_is_an_inference_not_a_fabricated_invoice():
     assert validate_claims('La fattura è di 800,00 euro.', sources)[0].status == 'unsupported'
     assert validate_claims('Il credito residuo è di 900,00 euro.', sources)[0].status == 'unsupported'
     assert validate_claims('Il credito residuo è di 36.000,00 euro.', sources)[0].status == 'unsupported'
+
+
+def test_the_double_of_a_caparra_is_an_inference_when_the_claim_names_it():
+    """run_evals fix10 parere_caparra: the parere asked for the double of a 5.000 € caparra (art. 1385 c.c.) was
+    refused on every create_document until the run ran out of steps, the 10.000 € it named having no literal source."""
+    from daylex_server.casefile.provenance import validate_claims
+    from daylex_server.kit.evidence import Evidence, EvidenceSet, Origin
+    sources = EvidenceSet((Evidence.of(Origin.REQUEST, 'Ha versato una caparra confirmatoria di 5.000 € con il '
+                                                       'preliminare; può chiedere il doppio della caparra?'),))
+    named = validate_claims('Rossi può esigere la somma di 10.000,00 € (doppio della caparra confirmatoria di '
+                            '5.000,00 €).', sources)
+    assert named[0].status == 'inference' and named[0].source_ids
+    assert validate_claims('Rossi può esigere la somma di 10.000,00 €.', sources)[0].status == 'unsupported'
+    wrong = validate_claims('Rossi può esigere la somma di 12.000,00 € (doppio della caparra).', sources)
+    assert wrong[0].status == 'unsupported'

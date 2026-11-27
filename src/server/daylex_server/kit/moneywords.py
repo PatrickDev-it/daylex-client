@@ -14,7 +14,7 @@ _TENS = ("", "", "venti", "trenta", "quaranta", "cinquanta", "sessanta", "settan
          "ottanta", "novanta")
 _NUMBER_WORD = (r"(?:zero|uno|un|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|undici|"
                 r"dodici|tredici|quattordici|quindici|sedici|diciassette|diciotto|diciannove|"
-                r"vent|trent|quarant|cinquant|sessant|settant|ottant|novant|cent|mill)[a-zà-ù]*")
+                r"vent|trent|quarant|cinquant|sessant|settant|ottant|novant|cent|mill|mila|milion)[a-zà-ù]*")
 _WORDS = re.compile(r"\b(" + _NUMBER_WORD + r"(?:\s+" + _NUMBER_WORD + r")*)"
                     r"(?:/(\d{2})(?:\s+euro)?|\s+euro(?:/(\d{2})|\s+e\s+(\d{2}|zero)/100)?)"
                     r"(?!/\d{2}|\s+e\s+\w+/100)",

@@ -371,6 +371,35 @@ def test_the_laws_figures_never_crowd_out_the_cases_own_sums() -> None:
     assert review_call(prompt, None, [], "insert_block", made_up, "", "", sources) is not None
 
 
+def _table(rows: list[list[str]], caption: str = "") -> dict[str, Any]:
+    table = {"type": "table", "columns": ["Voce", "Importo"], "rows": rows} | ({"caption": caption} if caption else {})
+    return {"title": "Prova", "pages": [{"blocks": [table]}]}
+
+
+def test_the_rows_after_a_total_are_not_its_addends() -> None:
+    """run_evals fix10 crea_incarico: fee, CPA, IVA, the right total, then the payment schedule (acconto, saldo); the
+    gate added the saldo and took off the acconto, refused the right total three times and the letter was never made."""
+    prompt = "Lettera di incarico: compenso forfettario 4.500 € oltre IVA e CPA, acconto di 1.500 € alla firma e saldo."
+    fees = [["Compenso", "4.500,00 €"], ["CPA 4%", "180,00 €"], ["IVA 22%", "1.029,60 €"]]
+    schedule = [["Acconto alla firma", "1.500,00 €"], ["Saldo a fine primo grado", "3.000,00 €"]]
+    assert review_call(prompt, None, [], "create_document", _table([*fees, ["Totale", "5.709,60 €"], *schedule])) is None
+    wrong = review_call(prompt, None, [], "create_document", _table([*fees, ["Totale", "5.715,60 €"], *schedule]))
+    assert wrong is not None and "danno 5.709,60 €, non 5.715,60 €" in wrong
+
+
+def test_a_caption_states_as_total_only_the_amount_it_calls_total() -> None:
+    """run_evals fix10 diffida_acconto: «Totale fatture: 18.450,00 €. Acconto ricevuto: 5.000,00 €...» was refused
+    because the acconto and the residuo of the same caption were read as totals."""
+    prompt = ("Diffida per le fatture 12/2026 di 8.200 € e 19/2026 di 10.250 €, in tutto 18.450 €; acconto di 5.000 € "
+              "ricevuto il 28/04/2026.")
+    rows = [["12/2026", "8.200,00 €"], ["19/2026", "10.250,00 €"]]
+    caption = ("Totale fatture: 18.450,00 €. Acconto ricevuto: 5.000,00 € (28/04/2026). "
+               "Importo residuo da corrispondere: 13.450,00 €.")
+    assert review_call(prompt, None, [], "create_document", _table(rows, caption)) is None
+    wrong = review_call(prompt, None, [], "create_document", _table(rows, caption.replace("18.450", "18.540")))
+    assert wrong is not None and "danno 18.450,00 €, non 18.540,00 €" in wrong
+
+
 DEADLINE_DOC = {"metadata": {"title": "Parere"}, "pages": [{"title": "Termini", "blocks": [
     _para("L'opposizione va notificata entro il 13/10/2026 (art. 641 c.p.c.).")]}]}
 

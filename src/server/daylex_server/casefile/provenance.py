@@ -15,7 +15,7 @@ from datetime import date
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from ..kit.amounts import amount_spans, amounts_in, arithmetic_totals, derivable, near_any, show_amount
+from ..kit.amounts import amount_spans, amounts_in, arithmetic_totals, derivable, named_multiples, near_any, show_amount
 from ..kit.dates import DATE, dates_in, parse_date, show_date
 from ..kit.evidence import Evidence, EvidenceSet, Origin
 from ..kit.identifiers import IDENTIFIERS
@@ -439,8 +439,10 @@ def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...]
                     problem = f"dato non presente nella fonte citata: {', '.join(missing[:3])}"
         elif origin == Origin.CASE_DOCUMENT:
             basis = case_basis
-            if _CALCULATED_VALUE.search(clean):
-                totals = arithmetic_totals(case_basis.amounts)
+            calculation = _CALCULATED_VALUE.search(clean)
+            totals = named_multiples(clean, case_basis.amounts) | (
+                arithmetic_totals(case_basis.amounts) if calculation else set())
+            if calculation or totals:
                 basis = replace(case_basis, amounts=case_basis.amounts | totals)
                 calculated = any(not near_any(a, case_basis.amounts) for a in amounts_in(clean))
             missing = _values_missing(checked_values, basis, claim_legal, origin, case_file=case_file)

@@ -91,6 +91,18 @@ def arithmetic_totals(given: set[int] | frozenset[int]) -> set[int]:
     return values
 
 
+# A multiplier the law attaches to a figure, with the words a sentence names it by: the double of a caparra that the
+# party who gave it may claim back (art. 1385 c.c.).
+_NAMED_MULTIPLES = ((re.compile(r"(?i)\bdoppio\b[^.;]{0,60}\bcaparr|\bcaparr\w*[^.;]{0,60}\bdoppio\b"), 2),)
+
+
+def named_multiples(text: str, given: set[int] | frozenset[int]) -> set[int]:
+    """The amounts a sentence computes by a statutory multiplier it names ("il doppio della caparra"), never one
+    the reader is left to infer: arithmetic_totals stays additions and subtractions only."""
+    base = _base_amounts(given)
+    return {k * a for pattern, k in _NAMED_MULTIPLES if pattern.search(text) for a in base}
+
+
 def derivable(given: set[int]) -> set[int]:
     """Amounts (in cents) a user computes from the given ones: sums, differences, CPA and IVA, the double or half
     of a caparra (art. 1385 c.c.) and a monthly figure times months (canoni arretrati, mensilità)."""

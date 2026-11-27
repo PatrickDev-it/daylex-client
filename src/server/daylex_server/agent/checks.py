@@ -303,14 +303,23 @@ def _tables(value: Any) -> list[dict[str, Any]]:
 
 _DEDUCTION = re.compile(r"acconto|pagat|versat|incassat|detrazion|nota di credito|storno|ricevut",
                         re.IGNORECASE)
+_CLAUSE_END = re.compile(r"[.;!?](?=\s|$)")
+
+
+def _caption_totals(caption: str) -> list[int]:
+    """The amounts a caption calls total: the clause that says «totale», not the acconto or the residuo after it."""
+    return [a for m in re.finditer(r"totale", caption, re.IGNORECASE)
+            for a in amounts_in(_CLAUSE_END.split(caption[m.start():], maxsplit=1)[0])]
 
 
 def _wrong_total(args: dict[str, Any]) -> str | None:
-    """A table whose TOTAL (row or caption) is not the sum of its amounts."""
+    """A table whose TOTAL (row or caption) is not the sum of its amounts. A total row sums the rows above it:
+    what follows the last one (the acconto and the saldo of a payment schedule) is none of its addends."""
     for table in _tables(args):
         rows = [r for r in table["rows"] if isinstance(r, list) and r]
-        totals = [r for r in rows if re.search(r"totale", " ".join(map(str, r)), re.IGNORECASE)]
-        items = [r for r in rows if r not in totals]
+        marked = [i for i, r in enumerate(rows) if re.search(r"totale", " ".join(map(str, r)), re.IGNORECASE)]
+        totals = [rows[i] for i in marked]
+        items = [r for i, r in enumerate(rows[:marked[-1]] if marked else rows) if i not in marked]
         width = max((len(r) for r in items), default=0)
         for col in reversed(range(width)):
             values = [amounts_in(str(r[col])) if col < len(r) else set() for r in items]
@@ -323,9 +332,7 @@ def _wrong_total(args: dict[str, Any]) -> str | None:
         gross = sum(next(iter(v)) for v, m in zip(values, minus) if not m)
         right = gross - sum(next(iter(v)) for v, m in zip(values, minus) if m)
         stated = [a for r in totals if col < len(r) for a in amounts_in(str(r[col]))]
-        caption = str(table.get("caption") or "")
-        if re.search(r"totale", caption, re.IGNORECASE):
-            stated += list(amounts_in(caption))
+        stated += _caption_totals(str(table.get("caption") or ""))
         wrong = [a for a in stated if not near_any(a, (right, gross))]
         if wrong:
             total = show_amount(right)
