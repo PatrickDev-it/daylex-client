@@ -601,6 +601,12 @@ def test_a_deliverable_ordered_from_the_open_document_is_a_new_document(request_
     ("Aggiungi alla diffida un paragrafo sugli interessi.", False, True),
     ("Correggi la diffida e poi crea una nota per il cliente.", True, True),
     ("Spiegami se conviene aggiungere un paragrafo. Prepara una nota separata.", True, True),
+    # Phase A 28-11, p1-9b assicurativo-review: an edit verb after another order or a condition orders the edit too.
+    ("Ho verificato che la versione giusta è «La polizza esclude i danni.». Rivedi la nota e correggi la frase che la "
+     "contraddice, usando esattamente questa formulazione e mantenendo riferimento e altri fatti.", True, False),
+    ("Controlla la nota rispetto a questo dato accertato: «La polizza esclude i danni.». Se una frase lo contraddice, "
+     "sostituiscila con questa frase esatta senza cambiare il resto.", True, False),
+    ("Rivedi la nota e dimmi se è chiara.", True, True),
 ])
 def test_an_order_to_edit_the_open_document_overrules_a_new_document_label(request_text, document_open, expected):
     from daylex_server.agent.edit_delivery import requested_target

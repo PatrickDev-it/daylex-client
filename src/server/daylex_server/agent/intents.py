@@ -107,12 +107,16 @@ def derived_draft(request: str) -> bool:
 EDIT_VERBS = ("aggiungi", "aggiorna", "modifica", "correggi", "inserisci", "togli", "elimina", "rimuovi", "cancella",
               "sostituisci", "riduci", "allinea", "imposta", "metti", "completa", "integra", "sposta", "cambia",
               "riscrivi", "accorcia", "anonimizza", "evidenzia", "sottolinea")
-_EDIT_ORDER = re.compile(rf"(?:^|[.;:!?]\s+)(?:{'|'.join(EDIT_VERBS)})(?:l[aoie]|gli|ne)?\b", re.IGNORECASE)
+# An edit verb as an order: opening a sentence, or after another order or a condition it completes ("Rivedi la nota e
+# correggi la frase…", "Se una frase lo contraddice, sostituiscila…": phase A 28-11, p1-9b assicurativo-review).
+_EDIT_ORDER = re.compile(rf"(?:^|[.;:!?,]\s+|\b(?:e|poi)\s+)(?:{'|'.join(EDIT_VERBS)})(?:l[aoie]|gli|ne)?\b",
+                         re.IGNORECASE)
 
 
 def edits_open_document(request: str) -> bool:
-    """An order to change the document already open - a sentence that opens with an edit verb ("Aggiungi alla
-    diffida un paragrafo", "Aggiorna la diffida: indica l'acconto") - that orders no new deliverable beside it."""
+    """An order to change the document already open - an edit verb that opens a sentence or follows another order
+    ("Aggiungi alla diffida un paragrafo", "Aggiorna la diffida: indica l'acconto", "Rivedi la nota e correggi…") -
+    that orders no new deliverable beside it."""
     request = request.strip()
     return bool(_EDIT_ORDER.search(request) and not _DOCUMENT_ORDER.search(request)
                 and not _NEW_DELIVERABLE.search(request))
