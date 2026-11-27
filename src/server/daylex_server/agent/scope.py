@@ -38,6 +38,10 @@ _LEGAL = re.compile(
 
 # Words of _LEGAL that only qualify a setting ("studio legale", "senza analisi giuridica"), naming no legal object.
 _QUALIFIER = re.compile(r"(?:legal|giuridic)\w*", re.IGNORECASE)
+# The material a law office works on - the open document, an attachment, a record of the case: work on it is studio
+# by PURPOSE_POLICY even without a legal question (q8 fix12 Spark-X2.5-4B called 28 such requests unrelated).
+_MATERIAL = re.compile(r"\b(?:document[oi]|allegat\w*|verbal[ei]|fascicol[oi]|(?<!in )pratic(?:a|he))\b",
+                       re.IGNORECASE)
 
 
 def names_legal_object(prompt: str) -> bool:
@@ -117,8 +121,10 @@ def route_intent(purpose: str, capability: str, request: dict[str, Any], *, full
     draft = explicit_contract_draft(prompt) and not is_clearly_unrelated(request)
     if draft and purpose in {"unrelated", "unclear"}:
         purpose = "legal"
-    elif purpose == "unrelated" and names_legal_object(prompt) and not _UNRELATED.search(prompt):
-        # A request about a legal object, with nothing plainly foreign to it: "unrelated" is the filter's doubt.
+    elif (purpose == "unrelated" and (names_legal_object(prompt) or _MATERIAL.search(prompt))
+          and not _UNRELATED.search(prompt)):
+        # A request about a legal object or the case's material, with nothing plainly foreign to it: "unrelated" is
+        # the filter's doubt.
         purpose = "unclear"
     say = (Say(Situation.MISSING_OPERATION) if missing else
            Say(Situation.OUT_OF_SCOPE) if purpose == "unrelated" else None)
