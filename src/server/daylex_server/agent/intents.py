@@ -115,12 +115,14 @@ def edits_open_document(request: str) -> bool:
 def requested_new_document(request: str, goals: tuple[str, ...], target: str, document_open: bool, *,
                            cloud_planning: bool = True) -> bool:
     """Whether the request's deliverable is a new document. Intake's new_document label stands unless a document is
-    open and the request's own words order an edit of it."""
+    open and the request's own words order an edit of it. A file ordered made with nothing open ("prepara un file
+    Excel con le scadenze") is one too: its export needs a document to export."""
     if _CHAT_DELIVERY.search(request):
         return False
     return ((target == "new_document" and not (document_open and edits_open_document(request)))
             or separate_draft(request) or derived_draft(request) or explicit_contract_draft(request)
-            or not document_open and ("draft" in goals or cloud_planning and bool(_DOCUMENT_ORDER.search(request.strip()))))
+            or not document_open and ("draft" in goals or cloud_planning and bool(
+                _DOCUMENT_ORDER.search(request.strip()) or _FILE_ORDER.search(request))))
 
 
 # The names a request gives an export format, as export_file names it; "pdf" is export_pdf's.
@@ -130,11 +132,12 @@ _FORMAT = r"(?P<format>" + "|".join(EXPORT_NAMES) + r")\b"
 _EXPORT_ORDER = (r"(?:esporta|salva|scarica|converti)(?:l[aoie]|mel[aoie])?\b(?P<what>[^.;!?]{0,80}?)\s+"
                  rf"(?:in|come)\s+(?:(?:un\s+)?(?:file|formato)\s+)?{_FORMAT}")
 _EXPORT_ONLY = re.compile(rf"(?:per favore[, ]+)?{_EXPORT_ORDER}(?P<rest>[^.;!?]*)[.!]?", re.IGNORECASE)
-# An export ordered anywhere in the request: "esportala in Word", or a file of that format ordered made ("prepara
-# un file Excel con le scadenze").
-_EXPORT_ANYWHERE = re.compile(rf"\b{_EXPORT_ORDER}|\b(?:{'|'.join(DRAFT_VERBS)}|genera|fa|fammi)(?:mi)?\s+"
-                              rf"(?:un|il)\s+(?:file|foglio)\s+(?:di\s+)?{_FORMAT.replace('format', 'made')}",
-                              re.IGNORECASE)
+# A file of an export format ordered made: "prepara un file Excel con le scadenze".
+_FILE_MADE = (rf"\b(?:{'|'.join(DRAFT_VERBS)}|genera|fa|fammi)(?:mi)?\s+(?:un|il)\s+(?:file|foglio)\s+(?:di\s+)?"
+              rf"{_FORMAT.replace('format', 'made')}")
+_FILE_ORDER = re.compile(_FILE_MADE, re.IGNORECASE)
+# An export ordered anywhere in the request: "esportala in Word", or a file of that format ordered made.
+_EXPORT_ANYWHERE = re.compile(rf"\b{_EXPORT_ORDER}|{_FILE_MADE}", re.IGNORECASE)
 
 
 def export_only(request: str) -> str | None:

@@ -466,6 +466,22 @@ def test_compound_drafting_keeps_the_document_delivery(request_text, expected):
     assert requested_new_document(request_text, ("research",), "", False) is expected
 
 
+@pytest.mark.parametrize(("request_text", "document_open", "expected"), [
+    # run_evals fix10-fix12 scadenze_excel: intake gave organize and export, no document was created, and the export
+    # had nothing to export (gap NO_DOCUMENT) in all three runs.
+    ("Prepara un file Excel con le scadenze della causa Rossi c. Edilnord: memoria integrativa entro il 10/02/2027, "
+     "memoria di replica entro il 02/03/2027, udienza di prima comparizione il 18/03/2027.", False, True),
+    ("Fammi un foglio Excel con le udienze del mese.", False, True),
+    ("Non creare un file Excel: scrivi le scadenze in chat.", False, False),
+    ("Prepara un file Excel con le scadenze di questo documento.", True, False),
+])
+def test_a_file_ordered_made_with_nothing_open_is_a_new_document(request_text, document_open, expected):
+    from daylex_server.agent.intents import requested_export, requested_new_document
+    assert requested_new_document(request_text, ("organize", "export"), "", document_open) is expected
+    if expected:
+        assert requested_export(request_text) == "xlsx"
+
+
 @pytest.mark.parametrize(("request_text", "expected"), [
     # run_evals fix10 nota_cliente_semplice: the 9B intake named no target and the note was never created.
     ("Sulla base di questa relazione scrivi una breve nota per il cliente, in linguaggio semplice e senza termini "
