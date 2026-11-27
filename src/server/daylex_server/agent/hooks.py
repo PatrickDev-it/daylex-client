@@ -26,7 +26,7 @@ from ..legal.library import Library
 from ..protocol import Step
 from . import articles, critique, pair, support
 from .anchors import unfinished_atto
-from .checks import DROPS_NORMS, finish_note, text_of, writes, written_text
+from .checks import DROPS_NORMS, edits, finish_note, text_of, writes, written_text
 from .intents import asks_in_writing
 from .pipeline import MAPPED_PRECEDENTS, Phases
 from .repair import AMEND_SENTENCE_TOKENS, amend_message, amend_schema, contested_spans, reply_sentences, splice
@@ -270,6 +270,11 @@ INVARIANTS = frozenset({"reply_money", "reply_provenance"})
 # The passes whose note asks for the document to change: a reply after one of them that says the document was changed
 # is held to the edits made since (runs.py), never to those of the first pass.
 REVISIONS = frozenset({"in_writing", "self_check", "critique", "precedent_claims", "pair_review"})
+# The server's own closing check, answered with edits, judges the document once more: what the repair left undone is
+# still the run's (fix13 run_evals relazione_anonimizza: the repair replaced one of the names it was given, and the
+# run ended with the other in the document).
+_JUDGED_AGAIN = frozenset({"self_check"})
+MAX_JUDGED = 2
 REPAIR_PHASES = {"reply_provenance": Phase.PROVENANCE_REPAIR}
 _ASK_A_MODEL = frozenset({"critique", "precedent_claims", "pair_review", "semantic_shadow"})
 _FINISHED = frozenset({"in_writing"})
@@ -293,7 +298,7 @@ class Found:
 async def _passes(phases: Phases, run: Run, completion: Completion,
                   probing: bool = False) -> AsyncIterator[dict[str, Any] | Found]:
     for hook in POST_REPLY_HOOKS:
-        if hook.name in run.state.followed_up and hook.name not in INVARIANTS:
+        if hook.name in run.state.followed_up and hook.name not in INVARIANTS and not _again(run, hook.name):
             continue
         if probing and (hook.name in _ASK_A_MODEL or hook.name in _FINISHED):
             continue
@@ -304,6 +309,12 @@ async def _passes(phases: Phases, run: Run, completion: Completion,
                     yield Found(hook.name, event)
                     return
                 yield event
+
+
+def _again(run: Run, name: str) -> bool:
+    state = run.state
+    return (name in _JUDGED_AGAIN and state.repair_attempts[name] < MAX_JUDGED and state.revision_calls is not None
+            and bool(edits(state.calls[state.revision_calls:])))
 
 
 async def follow_up(phases: Phases, run: Run, completion: Completion) -> AsyncIterator[dict[str, Any] | FollowUp]:

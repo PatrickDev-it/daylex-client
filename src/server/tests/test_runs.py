@@ -178,6 +178,21 @@ def test_a_second_pass_sends_a_reply_back_once(tmp_path: Path) -> None:
     assert sum(e.get("kind") == "relanguage" for e in events) == 1
 
 
+def test_the_closing_check_judges_again_a_document_its_repair_changed(tmp_path: Path) -> None:
+    """fix13 run_evals relazione_anonimizza: the closing check named the names left after the replacements, the repair
+    replaced one of them and the run ended with the other still in the document."""
+    def replace(find: str, replace: str, **page: int) -> tuple[str, list[tuple[str, dict[str, Any]]]]:
+        return ("tools", [("replace_text", {"find": find, "replace": replace, **page})])
+
+    said = ("text", "Ho completato l'anonimizzazione.")
+    script = [replace("Edilnord S.r.l.", "[CONTROPARTE]", page=1), said, replace("Rossi", "[CLIENTE]"), said,
+              replace("Edilnord", "[CONTROPARTE]"), said]
+    _, log, model = _run(tmp_path, "Anonimizza la diffida per usarla come modello.", script, DOC)
+    assert log["outcome"] == "done" and log["tools"] == {"replace_text": 3}
+    assert log["followUps"] == ["self_check"] and log["repairAttempts"]["self_check"] == 2
+    assert "contiene ancora" in model.requests[4][-1]["content"] and "Edilnord" in model.requests[4][-1]["content"]
+
+
 def test_the_log_names_which_part_of_the_reply_check_sent_it_back(tmp_path: Path) -> None:
     claimed = ("text", "Il documento è stato corretto: sono state rimosse le ripetizioni e gli errori giuridici.")
     events, log, _ = _run(tmp_path, "Correggi il documento.", [claimed, ("text", "Non ho modificato il documento.")], DOC)
