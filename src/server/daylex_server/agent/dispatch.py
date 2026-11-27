@@ -46,6 +46,7 @@ from .renumber import renumbered, shift_blocks
 from .runstate import Plan, Run, RunState, Session, read_in_sources
 from .scheduler import HEARTBEAT_S
 from .series import expand
+from .shapes import shaped
 from .web_search import WebSearch
 
 MERGED = "Pagina aggiunta al nuovo documento creato con create_document."
@@ -373,7 +374,9 @@ def _fixed(plan: Plan, state: RunState, name: str, args: dict[str, Any]
            ) -> tuple[dict[str, Any], list[str], dict[str, Any]]:
     """The call with what the server corrects itself, and a note of each correction for the model."""
     read, case_file = read_in_sources(plan, state), state.case_file
-    args, notes = fix_call(plan.prompt, plan.document, name, args, plan.today, read.all_text, case_file)
+    args, notes = shaped(name, args, plan.document)
+    args, fixed = fix_call(plan.prompt, plan.document, name, args, plan.today, read.all_text, case_file)
+    notes += fixed
     args, spelled = as_given(plan.asked_request, name, args)
     notes += spelled
     if name in WRITES_TEXT and state.unfounded:

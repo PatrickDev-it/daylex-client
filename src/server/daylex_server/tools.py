@@ -75,6 +75,7 @@ STYLE_ROLES = ("body", "heading1", "heading2", "heading3", "bullets", "table", "
                "caption", "metrics")
 STYLE_BASES = ("legal", "report")
 REGION_SLOTS = ("header", "footer", "firstHeader", "firstFooter")
+REGION_SIDES = ("left", "center", "right")
 
 
 def _field_text(spec: dict[str, Any]) -> str:
@@ -317,9 +318,7 @@ TOOLS: tuple[Tool, ...] = (
         _object(
             {
                 "region": {"type": "string", "enum": list(REGION_SLOTS)},
-                "left": {"type": "string"},
-                "center": {"type": "string"},
-                "right": {"type": "string"},
+                **{side: {"type": "string"} for side in REGION_SIDES},
                 "style": _SAME_STYLE,
                 "line": {"type": "boolean"},
                 "logo": _object(

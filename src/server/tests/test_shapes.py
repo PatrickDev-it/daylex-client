@@ -1,0 +1,112 @@
+"""A style call in the shape its tool reads (agent/shapes.py): the calls the 9B and Spark-X2.5-4B wrote in the evals,
+put in shape, pass every check of their scenario on docsim; a call already in shape is left as it is, and a field
+nobody can place is left for the app to refuse by name."""
+
+from __future__ import annotations
+
+import copy
+from typing import Any
+
+from daylex_server.agent.runstate import Plan, RunState
+from daylex_server.agent.shapes import shaped
+from daylex_server.docsim import DocSim
+from evals.scenarios import DIFFIDA, SCENARIOS, Run
+
+SCENARIO = {s.key: s for s in SCENARIOS}
+
+
+def _failed(key: str, calls: list[tuple[str, dict[str, Any]]]) -> list[str]:
+    sim, run = DocSim(SCENARIO[key].document), Run(replies=[""])
+    for name, arguments in calls:
+        arguments, _ = shaped(name, arguments, SCENARIO[key].document)
+        assert sim.execute(name, arguments)["ok"], (name, arguments)
+        run.tools.append(name)
+    return [label for label, check in SCENARIO[key].checks if not check(sim, run)]
+
+
+# fix13 run_evals stile_documento: refused by the app («"font" non è un ruolo»), and the style never went on.
+FLAT = {"styles": {"font": "Garamond", "size": 13, "line_height": 1.5, "margin_left": 3, "margin_right": 3,
+                   "title_align": "center"}}
+
+
+def test_style_fields_written_flat_go_where_set_style_reads_them() -> None:
+    assert DocSim(DIFFIDA).execute("set_style", FLAT)["ok"] is False
+    args, notes = shaped("set_style", FLAT, DIFFIDA)
+    assert args == {"styles": {"body": {"font": "garamond", "size": 13, "lineHeight": 1.5},
+                               "heading1": {"align": "center"}},
+                    "page": {"margins": {"left": 3, "right": 3}}}
+    assert len(notes) == 1 and "styles.line_height → styles.body.lineHeight" in notes[0]
+    assert "styles.title_align → styles.heading1.align" in notes[0]
+    assert _failed("stile_documento", [("set_style", FLAT)]) == []
+
+
+def test_fields_outside_styles_and_a_role_named_otherwise_are_placed_too() -> None:
+    loose = {"base": "legal", "fontSize": "13", "Line-Height": "1,5", "margins": 3, "orientation": "landscape",
+             "Body": {"Font": "Times New Roman"}, "titleAlign": "center"}
+    args, _ = shaped("set_style", loose, DIFFIDA)
+    assert args == {"base": "legal", "styles": {"body": {"size": 13.0, "lineHeight": 1.5, "font": "times"},
+                                                "heading1": {"align": "center"}},
+                    "page": {"margins": {side: 3 for side in ("top", "right", "bottom", "left")},
+                             "orientation": "landscape"}}
+    assert DocSim(DIFFIDA).execute("set_style", args)["ok"]
+
+
+def test_what_is_written_in_place_wins_over_a_stray_copy() -> None:
+    both = {"styles": {"body": {"size": 12}, "size": 14}, "page": {"margins": {"left": 2}}, "margin_left": 4}
+    args, _ = shaped("set_style", both, DIFFIDA)
+    assert args["styles"] == {"body": {"size": 12}} and args["page"] == {"margins": {"left": 2}}
+
+
+def test_the_title_is_the_role_of_the_documents_first_heading() -> None:
+    second = copy.deepcopy(DIFFIDA)
+    second["pages"][0]["blocks"][0]["level"] = 2
+    assert shaped("set_style", {"styles": {"title_align": "center"}}, second)[0] == {
+        "styles": {"heading2": {"align": "center"}}}
+    assert shaped("set_style", {"styles": {"title_align": "center"}}, None)[0] == {
+        "styles": {"heading1": {"align": "center"}}}
+
+
+def test_a_call_in_shape_and_a_field_nobody_can_place_are_left_as_they_are() -> None:
+    fine = {"styles": {"body": {"font": "garamond", "size": 13}}, "page": {"margins": {"left": 3}}}
+    assert shaped("set_style", fine, DIFFIDA) == (fine, [])
+    for reset in ({"styles": None, "size": 12}, {"page": None}):
+        assert shaped("set_style", reset, DIFFIDA) == (reset, [])
+    unknown = {"styles": {"colore": "rosso"}}
+    assert shaped("set_style", unknown, DIFFIDA) == (unknown, [])
+    assert "non è un ruolo" in DocSim(DIFFIDA).execute("set_style", unknown)["summary"]
+
+
+def test_a_block_or_region_style_is_put_in_shape_field_by_field() -> None:
+    args, notes = shaped("format_block", {"page": 1, "block": 2, "style": {"text_align": "Right", "Italic": True}})
+    assert args == {"page": 1, "block": 2, "style": {"align": "right", "italic": True}} and notes
+    assert DocSim(DIFFIDA).execute("format_block", args)["ok"]
+    region = {"region": "footer", "right": "{pagina}", "style": {"font_size": 9}}
+    assert shaped("set_header_footer", region)[0]["style"] == {"size": 9}
+
+
+LETTERHEAD = ("set_header_footer", {"region": "firstHeader", "line": True, "center": (
+    "**Studio Legale Bianchi**\nVia Larga 8, 20122 Milano\nPEC giulia.bianchi@milano.pecavvocati.it · tel. 02 7654321")})
+
+
+def test_a_page_number_written_as_a_figure_in_a_region_is_the_placeholder() -> None:
+    # fix13 run_evals carta_intestata: the 9B wrote the figure of each page into the footer every page repeats.
+    args, notes = shaped("set_header_footer", {"region": "footer", "right": "pag. 2 di 3", "saveAsDefault": False})
+    assert args == {"region": "footer", "right": "pag. {pagina} di {pagine}", "saveAsDefault": False}
+    assert notes == ["numero di pagina scritto con i segnaposto: «pag. 2 di 3» → «pag. {pagina} di {pagine}»"]
+    for written, placed in (("Pagina 3", "Pagina {pagina}"), ("Pag.1/4", "Pag.{pagina}/{pagine}"),
+                            ("pag. {pagina} di 3", "pag. {pagina} di {pagine}"), ("{titolo} · pag 2", "{titolo} · pag {pagina}"),
+                            ("Pagine 1-3 del fascicolo", "Pagine 1-3 del fascicolo")):
+        assert shaped("set_header_footer", {"region": "header", "left": written})[0]["left"] == placed
+    assert _failed("carta_intestata", [LETTERHEAD, ("set_header_footer", {"region": "footer", "right": "pag. 1 di 3"})]) == []
+
+
+def test_only_a_region_has_its_page_number_rewritten() -> None:
+    block = {"page": 1, "position": 2, "block": {"type": "paragraph", "text": "Si veda pag. 2 di 3 del contratto."}}
+    assert shaped("insert_block", block) == (block, [])
+
+
+def test_the_server_puts_the_call_in_shape_before_the_app_sees_it() -> None:
+    from daylex_server.agent.dispatch import _fixed
+    plan = Plan(session_id="s", history=[], messages=[], prompt_tokens=0, trimmed=[], document=DIFFIDA)
+    args, notes, _ = _fixed(plan, RunState(messages=[]), "set_style", FLAT)
+    assert args["styles"]["body"]["font"] == "garamond" and any("styles.body" in note for note in notes)

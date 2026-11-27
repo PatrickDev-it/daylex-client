@@ -26,7 +26,7 @@ from ..docsim import DocSim
 from ..kit.lexicon import ITALIAN_STOPWORDS
 from ..kit.rules import refusal, system_note
 from ..kit.textmatch import collapse, fold, quote_found, sentences
-from ..tools import BY_NAME, EDITS_OPEN, MUTATING, REMOVES_BLOCK, WRITES_TEXT
+from ..tools import BY_NAME, EDITS_OPEN, MUTATING, REGION_SIDES, REMOVES_BLOCK, WRITES_TEXT
 from .checks import LABELLED, PASTED_DATA, WORD_FOR_WORD, Call, document_blocks, edits, text_of
 
 MAX_POINTS = 8
@@ -416,8 +416,6 @@ def written_after_signature(request: str, document: dict[str, Any] | None, calls
                    f"nuovo prima di quel blocco: insert_block con page {page} e position {block}.")
 
 
-_SIDES = ("left", "center", "right")
-_PAGE_TOTAL = re.compile(r"\{pagina\}\s*(?:di|su|/)\s*(\d+)")
 _FIRST_PAGE_ONLY = re.compile(r"(?i)\b(?:sol(?:o|tanto)|unicamente|esclusivamente)\s+(?:sul|nel|in)(?:la)?\s+prima\s+"
                               r"pagina\b|\bsulla\s+sola\s+prima\s+pagina\b")
 _OTHER_PAGES = re.compile(r"(?i)\b(?:altre\s+pagine|pagine\s+(?:successive|seguenti)|dalla\s+seconda)\b")
@@ -443,21 +441,16 @@ def _first_page_only(request: str) -> set[str]:
 
 def region_problem(request: str, name: str, args: dict[str, Any]) -> str | None:
     """The refusal for a set_header_footer call that would not show what the request asks: text sent with reset or
-    remove (the app applies those and drops the text), a page total written as a number, or a region of every page
-    the request asks on the first page only; else None."""
+    remove (the app applies those and drops the text), or a region of every page the request asks on the first page
+    only; else None. A page number or total written as a figure the server rewrites itself (shapes.py)."""
     if name != "set_header_footer":
         return None
     for flag, effect in (("reset", "la riporta alla base"), ("remove", "la lascia vuota")):
-        if args.get(flag) is True and (sent := [k for k in (*_SIDES, "style", "line", "logo") if args.get(k)]):
+        if args.get(flag) is True and (sent := [k for k in (*REGION_SIDES, "style", "line", "logo") if args.get(k)]):
             return refusal(f"{flag}: true {effect} e scarta {', '.join(sent)}: questa chiamata non scriverebbe nulla. "
                            f"Rimandala senza {flag}, con i lati da scrivere (\"\" svuota un lato).")
-    for side in _SIDES:
-        if isinstance(text := args.get(side), str) and (total := _PAGE_TOTAL.search(text)):
-            fixed = f"{text[:total.start(1)]}{{pagine}}{text[total.end(1):]}"
-            return refusal(f'"{text}" scrive il totale delle pagine come il numero {total[1]}, che resta tale quando le '
-                           f'pagine cambiano: scrivi {{pagine}} al suo posto ("{fixed}").')
     slot = args.get("region")
-    if slot in _REGION_WORDS and slot in _first_page_only(request) and any(args.get(s) for s in _SIDES):
+    if slot in _REGION_WORDS and slot in _first_page_only(request) and any(args.get(s) for s in REGION_SIDES):
         what, first = ("l'intestazione", "firstHeader") if slot == "header" else ("il piè di pagina", "firstFooter")
         return refusal(f"la richiesta chiede {what} solo sulla prima pagina, e region {slot} vale per ogni pagina: "
                        f"rimanda la stessa chiamata con region {first}.")

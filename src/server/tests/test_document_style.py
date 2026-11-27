@@ -134,8 +134,8 @@ def test_a_style_and_the_page_take_their_fields_in_the_order_the_lawyer_names_th
 
 def test_a_header_or_footer_call_that_would_not_show_what_was_asked_is_refused() -> None:
     """run_evals carta_intestata (fix10): the letterhead sent to `header` with reset (the app reset it and dropped the
-    text), the first page reset, and «pag. {pagina} di 3» for «pag. 1 di 3»: no letterhead, and a total that is
-    wrong as soon as the document has another page."""
+    text) and the first page reset: no letterhead. «pag. {pagina} di 3» for «pag. 1 di 3», a total wrong as soon as
+    the document has another page, the server now writes as {pagine} itself (test_shapes)."""
     asked = ("Metti la carta intestata dello studio solo sulla prima pagina: Studio Legale Bianchi, Via Larga 8, "
              "20122 Milano, PEC giulia.bianchi@milano.pecavvocati.it, tel. 02 7654321. In fondo a ogni pagina, a "
              "destra, il numero di pagina nel formato «pag. 1 di 3».")
@@ -154,8 +154,6 @@ def test_a_header_or_footer_call_that_would_not_show_what_was_asked_is_refused()
     assert "senza remove" in gate({"region": "footer", "right": "{pagina}", "remove": True})  # type: ignore[operator]
     assert gate({"region": "firstHeader", "reset": True}) is None
     assert gate({"region": "firstFooter", "remove": True}) is None
-    total = gate({"region": "footer", "right": "pag. {pagina} di 3", "left": ""})
-    assert total is not None and '"pag. {pagina} di {pagine}"' in total
     everywhere = gate({"region": "header", "center": letterhead})
     assert everywhere is not None and "region firstHeader" in everywhere
     for args in ({"region": "firstHeader", "center": letterhead, "line": True},
