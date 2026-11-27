@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 
-from daylex_server.agent.checks import Call, finish_note, review_call
+from daylex_server.agent.checks import AS_QUOTED, Call, finish_note, review_call
 from daylex_server.agent.gates import GateCall, Kind, Refusal, first_refusal
 from daylex_server.agent.hooks import _missing_norms
 from daylex_server.agent.runstate import Plan, RunState, read_in_sources
@@ -75,6 +75,34 @@ def test_the_words_the_request_quotes_to_write_are_asked_of_the_document_as_writ
     assert note is not None and all(quote in note for quote in asked)
     written = " ".join(quote.strip("«»") for quote in asked)
     assert finish_note(prompt, None, _created(written), request=prompt) is None
+
+
+DIGEST = "845da6a7787d3bae927a80de5fb1350fe17680ae019a62d9981b126626fc00e3"
+
+
+@pytest.mark.parametrize(("prompt", "given"), [
+    ("Crea una scheda interna. Riporta «Scadenza: 2026-02-11» e «Adempimento: non attestato».",
+     ["Scadenza: 2026-02-11", "Adempimento: non attestato"]),
+    ("Crea una nota interna. Riporta esattamente questi fatti: La consegna è subordinata al collaudo scritto del "
+     "cliente. Conservare il riferimento PRATICA-701-31. Non aggiungere norme o fatti.",
+     ["La consegna è subordinata al collaudo scritto del cliente.", "PRATICA-701-31"]),
+    ('Crea una nota. Trascrivi lo stato tecnico nel formato «Stato: resolved». Se presente, conserva integralmente '
+     f'text_sha256. Esito: {{"status": "resolved", "text_sha256": "{DIGEST}"}}', ["Stato: resolved", DIGEST]),
+])
+def test_what_the_request_gives_as_it_is_is_named_before_the_first_draft(tmp_path: Path, prompt, given) -> None:
+    """q8 fix7 immobili-obligation_known: told only at the close, the 9B kept «Scadenza: 2026-02-11» as the table
+    row "Scadenza | 2026-02-11". The draft hears it before it is written, in the words the closing check uses."""
+    from test_cloud_planning import decision
+    from test_runs import _run
+    created = ("tools", [("create_document", {"title": "Nota", "pages": [{"title": "Nota", "blocks": [
+        _para(value) for value in given]}]})])
+    _, log, model = _run(tmp_path, prompt, [decision(["draft"]), created, ("text", "Ho creato la nota.")],
+                         intent_gate_mode="enforce")
+    first_draft = next(r for r, tools in zip(model.requests, model.tools) if "create_document" in tools)
+    assert f"Testi da riportare: {', '.join(f'«{v}»' for v in given)} - {AS_QUOTED}." in first_draft[-1]["content"]
+    assert log["outcome"] == "done"
+    sent_back = finish_note(prompt, None, _created("Riepilogo della nota."), request=prompt)
+    assert sent_back is not None and AS_QUOTED in sent_back and all(f"«{v}»" in sent_back for v in given)
 
 
 @pytest.mark.parametrize("prompt", [

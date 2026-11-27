@@ -11,7 +11,7 @@ precise instruction. A run gets at most one finishing nudge, so a check can neve
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date
 from typing import Any
@@ -418,13 +418,30 @@ def _missing_facts(prompt: str, document: dict[str, Any] | None, calls: list[Cal
     if not _RENAME.search(request) and not _CHANGED_TERM.search(request):
         have = terms.durations(written)
         missing += [shown for key, shown in terms.durations(request).items() if key not in have]
-    missing += [f"«{quote}»" for quote in quoted_to_write(request) if collapse(quote) not in collapse(written)]
-    missing += [f"«{value}»" for value in fields_to_write(request) if value not in written]
-    # A dictated sentence is written as a sentence of its own; a dictated value (a reference) may go on in a row.
-    missing += [f"«{value}»" for value in dictated(request)
-                if not (sentence_found if value.endswith(".") else quote_found)(value, written)]
-    missing += [f"«{code}»" for code in codes_to_keep(request) if code not in written]
+    missing += [f"«{value}»" for value, found in given_verbatim(request) if not found(value, written)]
     return list(dict.fromkeys(missing))
+
+
+def _contained(value: str, written: str) -> bool:
+    return value in written
+
+
+def _as_quoted(quote: str, written: str) -> bool:
+    return collapse(quote) in collapse(written)
+
+
+def _as_dictated(value: str, written: str) -> bool:
+    # A dictated sentence is written as a sentence of its own; a dictated value (a reference) may go on in a row.
+    return (sentence_found if value.endswith(".") else quote_found)(value, written)
+
+
+def given_verbatim(request: str) -> list[tuple[str, Callable[[str, str], bool]]]:
+    """What the request gives for the document to carry as it is, each with how the document is held to it: the
+    texts it quotes to write, the fields of its data it names, the facts it dictates, the references it keeps."""
+    return [*((quote, _as_quoted) for quote in quoted_to_write(request)),
+            *((value, _contained) for value in fields_to_write(request)),
+            *((value, _as_dictated) for value in dictated(request)),
+            *((code, _contained) for code in codes_to_keep(request))]
 
 
 # A clause that opens on a writing verb and quotes its words: "Riporta «Scadenza: X» e «Adempimento: Y»",
@@ -437,6 +454,17 @@ _QUOTED_TO_WRITE = re.compile(r"(?i)(?:^|[.;:!?\n]\s*|\b(?:e|ed|poi|quindi)\s+)"
 def quoted_to_write(request: str) -> list[str]:
     """The words a request quotes for the document to carry as they are."""
     return [q for m in _QUOTED_TO_WRITE.finditer(request) for q in re.findall(r"«([^«»\n]+)»", m[1])]
+
+
+# How a quoted text is written: said before the first draft and again by the closing check, in the same words.
+AS_QUOTED = "un testo tra «» va scritto così com'è in una sola riga o cella, due punti compresi: non separare etichetta e valore"
+
+
+def verbatim_note(request: str) -> str:
+    """What the request gives for the document to carry as it is, named before the first draft: a 9B told only by
+    the closing check kept «Scadenza: 2026-02-11» as the table row "Scadenza | 2026-02-11"."""
+    given = list(dict.fromkeys(value for value, _ in given_verbatim(request)))
+    return f"Testi da riportare: {', '.join(f'«{v}»' for v in given)} - {AS_QUOTED}." if given else ""
 
 
 # A verb that keeps or writes what follows it in the document as it is.
@@ -666,8 +694,7 @@ def finish_note(prompt: str, document: dict[str, Any] | None, calls: list[Call],
         quoted = any(item.startswith("«") for item in missing)
         problems.append("questi dati della richiesta non sono ancora nel documento: " + ", ".join(missing)
                         + " - scrivi ciascuno nella frase o nella tabella a cui appartiene"
-                        + (" (un testo tra «» va scritto così com'è in una sola riga o cella, due punti compresi: "
-                           "non separare etichetta e valore)" if quoted else ""))
+                        + (f" ({AS_QUOTED})" if quoted else ""))
     if norms:
         problems.append("queste norme citate nella richiesta non sono nel documento: " + ", ".join(norms)
                         + " - citale dove si applicano, con il loro contenuto dalle FONTI VERIFICATE")

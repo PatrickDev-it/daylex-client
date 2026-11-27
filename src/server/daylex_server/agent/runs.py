@@ -41,7 +41,7 @@ from ..tools import APP_FEATURES, EDITS_OPEN, MUTATING, capability_catalog, offe
 from . import inline_notes
 from .admission import CHARS_PER_TOKEN, DEGRADED, WRITE_ROOM_TOKENS, Admission, PreflightError, opening
 from .capability import CapabilityGate
-from .checks import edits, writes
+from .checks import edits, verbatim_note, writes
 from .context import READ_SYSTEM_PROMPT, SYSTEM_PROMPT
 from .critique import edit_claims
 from .dispatch import Dispatcher, Superseded
@@ -594,6 +594,9 @@ class RunManager:
             state.put_in_request("\n".join(filter(None, (CREATE_NOTE, requirements))), state.messages[-1]["content"])
         if plan.edit_target:
             state.put_in_request(edit_instruction(plan.edit_target), state.messages[-1]["content"])
+        if (plan.new_document or plan.edit_target) and (
+                given := verbatim_note(plan.request if plan.asked is None else plan.asked)):
+            state.put_in_request(given, state.messages[-1]["content"])
         if plan.degraded:
             yield protocol.status(Step.DEGRADED, "Non riesco a usare tutto il materiale",
                                   "; ".join(DEGRADED[key] for key in plan.degraded))
