@@ -38,6 +38,14 @@ TOPICS: dict[str, Topic] = {
                    r"formal\s+notice",
                    ("c.c.", "1219"), ("c.c.", "1454")),
     "risoluzione": _topic(r"risoluzione.{0,30}inadempi|inadempimento.{0,40}risol", ("c.c.", "1453"), ("c.c.", "1455")),
+    # Phase A 28-11 p1-9b run_evals relazione_sei_temi: «recesso dal contratto di fornitura» found art. 123 of the
+    # codice dei contratti pubblici and «penale per il ritardo» art. 1218 c.c.; the relazione cited neither 1373 nor 1382.
+    "recesso": _topic(r"\brecess[oi]\b|\brecedere\b|\brecede\b", ("c.c.", "1373")),
+    "penale": _topic(r"clausola\s+penale|\bpenal[ei]\s+(?:contrattual|convenzional|per\s+(?:il\s+)?ritard)|"
+                     r"\b(?:la|una|le|della|delle|alla|alle|dalla|dalle)\s+penal[ei]\b",
+                     ("c.c.", "1382"), ("c.c.", "1384")),
+    "foro": _topic(r"foro\s+competent|competenza\s+(?:per\s+)?territori|foro\s+(?:esclusiv|convenzional)",
+                   ("c.p.c.", "18"), ("c.p.c.", "19"), ("c.p.c.", "20"), ("c.p.c.", "29")),
     "caparra": _topic(r"caparra", ("c.c.", "1385"), ("c.c.", "1386")),
     "illecito": _topic(r"fatto\s+illecito|responsabilit\w+\s+extracontrattual|danno\s+non\s+patrimonial",
                        ("c.c.", "2043"), ("c.c.", "2059")),

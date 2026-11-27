@@ -41,6 +41,20 @@ def test_a_request_about_a_topic_gets_its_norms():
     assert ("c.c.", "1495") in router.topic_anchors("la denuncia dei vizi della merce è tempestiva?")
 
 
+def test_every_topic_a_relazione_numbers_gets_the_norm_that_answers_it():
+    """Phase A 28-11 p1-9b run_evals relazione_sei_temi: «recesso dal contratto di fornitura» and «penale per il
+    ritardo nelle consegne» brought art. 123 of the codice dei contratti pubblici and art. 1218 c.c., and the relazione
+    cited neither art. 1373 nor art. 1382 c.c."""
+    from test_legal_query_plan import SIX_TOPICS
+    found = router.topic_anchors(SIX_TOPICS)
+    for norm in (("c.c.", "1373"), ("c.c.", "1382"), ("c.c.", "1490"), ("c.c.", "1453"), ("D.Lgs. 231/2002", "4"),
+                 ("c.p.c.", "19")):
+        assert norm in found, norm
+    for unrelated in ("Il processo penale per truffa è sospeso.", "La sanzione penale prevista dal codice.",
+                      "Riassumi la competenza del giudice di pace."):
+        assert not {("c.c.", "1382"), ("c.c.", "1373"), ("c.p.c.", "19")} & set(router.topic_anchors(unrelated))
+
+
 def test_the_numbers_of_the_law_are_written_from_the_constants():
     assert f"{OPPOSIZIONE_DI_GIORNI} giorni dalla NOTIFICA" in terms.computed("opposizione a decreto ingiuntivo")
     assert f"al massimo {MAX_PAGE_WORDS} parole" in SPLIT_NOTE
