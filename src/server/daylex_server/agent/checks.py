@@ -17,7 +17,7 @@ from datetime import date
 from typing import Any
 
 from ..casefile.provenance import CaseFile, claim_sentences, classify_claim, is_given, value_origin
-from ..docsim import DocSim, ToolError, parse_block
+from ..docsim import BLOCK_KINDS, DocSim, ToolError, parse_block
 from ..kit.amounts import amount_spans, amounts_in, derivable, has_amount, near_any, show_amount, whole_pattern
 from ..kit.dates import DATE, dates_in, has_date, parse_date, show_date
 from ..kit.evidence import EMPTY_EVIDENCE, EvidenceSet, Origin
@@ -296,7 +296,7 @@ def review_call(prompt: str, document: dict[str, Any] | None, calls: list[Call],
     given = _given(prompt, evidence)
     if name == "replace_text":
         return _hides_known_fact(f"{given}\n{read.all_text}", document, args)
-    if name in WRITES_TEXT and (unread := _unread_block(name, args)):
+    if name in WRITES_TEXT and (unread := _unknown_kind(args) or _unread_block(name, args)):
         return unread
     if name == "add_page" and (blank := _blank_page(prompt, args)):
         return blank
@@ -376,6 +376,18 @@ def _unread_block(name: str, args: dict[str, Any]) -> str | None:
     return refusal(f"l'app leggerebbe vuoto un blocco («{' '.join(lost.split())[:80]}»): scrivi ogni blocco in una "
                    'delle forme elencate in create_document, ogni riga di tabella come lista di celle ("rows":[["...", '
                    '"..."]]); le pagine vanno in pages, non dentro blocks. Rimanda la chiamata.')
+
+
+def _unknown_kind(args: dict[str, Any]) -> str | None:
+    """A block whose type the app does not know (fix13 Gemma 4: {"type": "paragraph\\",text:"}, the text swallowed
+    into the type): the app would read it as an empty paragraph, and the call would report done."""
+    kind = next((raw["type"] for raw in _blocks_in(args)
+                 if isinstance(raw, dict) and "type" in raw and raw["type"] not in BLOCK_KINDS), None)
+    if kind is None:
+        return None
+    return refusal(f"un blocco ha un tipo che l'app non conosce («{str(kind)[:60]}»). I tipi sono "
+                   f"{', '.join(BLOCK_KINDS)}, ognuno nella forma elencata in create_document, con il testo nel suo "
+                   f"campo (\"text\", \"items\", \"rows\"). Rimanda la chiamata.")
 
 
 _BLANK_ASKED = re.compile(r"(?i)\bpagin\w*\s+(?:\w+\s+)?(?:vuot|bianc|in\s+bianco)|\bfogli\w*\s+(?:\w+\s+)?bianc|"

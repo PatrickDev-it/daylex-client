@@ -27,6 +27,8 @@ from .tools import MARGIN_SIDES, PAGE_SPECS, REGION_SLOTS, STYLE_BASES, STYLE_FI
 _ids = itertools.count(1)
 # What the app reads; `premium` reads as `standard` there and is no longer offered (tools._LAYOUT).
 LAYOUTS = ("cover", "standard", "twoColumn", "premium")
+# The kinds of block the app reads (BlockKind in document.dart); any other type it reads as a paragraph.
+BLOCK_KINDS = ("heading", "paragraph", "bullets", "table", "metrics", "quote", "callout", "image")
 _DART_TYPES = {str: "String", int: "int", float: "double", bool: "bool", list: "List<dynamic>", type(None): "Null"}
 
 

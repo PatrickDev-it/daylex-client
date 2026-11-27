@@ -76,6 +76,17 @@ def test_a_block_the_app_would_read_without_its_text_is_refused(name, args):
     assert refused and "l'app leggerebbe vuoto un blocco" in refused
 
 
+def test_a_block_of_a_kind_the_app_does_not_know_is_refused():
+    """fix13 Gemma 4, immobili-obligation_known: the paragraph's text swallowed into its type, applied seven times
+    («Aggiornata la pagina 1») and refused four as a duplicate, until the run hit its step limit with the page empty."""
+    garbled = {"page": 1, "title": "Scheda", "layout": "standard", "blocks": [
+        {"level": 1, "text": "Scheda Interna di Verifica Tecnica Motore", "type": "heading"},
+        {"type": "paragraph\",text:"}]}
+    refused = review_call(PROMPT, None, [], "update_page", garbled)
+    assert refused and "paragraph\",text:" in refused and "callout" in refused
+    assert review_call(PROMPT, None, [], "insert_block", {"page": 1, "block": {"type": "Paragrafo", "text": "Nota"}})
+
+
 def test_blocks_the_app_reads_whole_pass():
     # A row written blank is a row to fill, not text the app loses.
     for name, args in [("update_page", {"page": 1, "blocks": [{**TABLE, "rows": [*ROWS, ["", ""]]},
