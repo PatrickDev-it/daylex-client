@@ -11,10 +11,12 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from fastapi.testclient import TestClient
 from test_config import deploy_env
 from test_runs import DOC, ScriptedModel, _para, _settings
 from test_voice import speaking
 
+from daylex_server import app as api
 from daylex_server.agent import pair
 from daylex_server.agent.runs import RunManager
 from daylex_server.agent.runstate import Phase
@@ -162,3 +164,26 @@ def test_with_its_own_address_the_first_model_reads_its_work_a_second_time(tmp_p
     log, model, _ = _paired(tmp_path, [INSERT, SAID, _review()], None, "review,repair")
     assert model.requests[2][0]["content"] == pair.SYSTEM
     assert log["pair"]["kept"] == 0 and "steps" not in log["pair"]
+
+
+def test_the_app_sizes_the_partner_from_its_own_server(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    asked: list[str] = []
+
+    async def props(url: str, wait_s: float = 0.0) -> dict[str, Any]:
+        asked.append(url)
+        return {"total_slots": 2 if url == PARTNER["PARTNER_LLM_URL"] else 4, "model_alias": url[-4:],
+                "build_info": "b1", "default_generation_settings": {"n_ctx": 16384}}
+
+    async def warm(self: RunManager) -> bool:
+        return True
+
+    monkeypatch.setattr(api, "model_server_props", props)
+    monkeypatch.setattr(RunManager, "warm_up", warm)
+    base = dataclasses.replace(_settings(tmp_path), pair_roles=frozenset({"review"}), partner_model="gemma-4-12b")
+    with TestClient(api.create_app(dataclasses.replace(base, partner_llm_url=PARTNER["PARTNER_LLM_URL"]))) as client:
+        runs = client.app.state.runs
+        assert runs.pair.first is runs.scheduler and runs.pair.partner.settings.llm_url == PARTNER["PARTNER_LLM_URL"]
+        assert (runs.pair.partner.settings.parallel, runs.pair.partner.settings.model) == (2, "8095")
+    with TestClient(api.create_app(dataclasses.replace(base, partner_llm_url=base.llm_url))) as client:
+        assert client.app.state.runs.pair.partner is client.app.state.runs.scheduler
+    assert asked == [base.llm_url, PARTNER["PARTNER_LLM_URL"], base.llm_url]
