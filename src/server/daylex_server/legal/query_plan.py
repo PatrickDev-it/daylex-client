@@ -69,7 +69,7 @@ def validate(data: object) -> dict[str, list[str]]:
 
 def retrieve(provider: LegalProvider, query: str, plan: dict, *, limit: int = 20) -> tuple[RetrievalResult, dict]:
     """Keep the original search, resolve hints in the same temporal scope, then combine bounded branches; a request
-    that numbers its topics searches each of them too, and its first results come right after the hints."""
+    that numbers its topics searches each of them too (rfc/062)."""
     validate_request(query, 'dense', limit)
     plan = validate(plan)
     themes = topics(query)
@@ -78,7 +78,6 @@ def retrieve(provider: LegalProvider, query: str, plan: dict, *, limit: int = 20
     for rewritten in plan['queries']:
         if rewritten != query:
             branches.append(provider.retrieve(rewritten, limit=CANDIDATES, mode='rrf'))
-    rewrites = len(branches)
     branches += [provider.retrieve(theme, limit=CANDIDATES, mode='rrf') for theme in themes]
     hints, unresolved = [], 0
     for citation in plan['citations']:
@@ -103,10 +102,15 @@ def retrieve(provider: LegalProvider, query: str, plan: dict, *, limit: int = 20
             items[item.id] = item
             scores[item.id] = scores.get(item.id, 0) + 1 / (RRF_K + position)
     combined = sorted(items.values(), key=lambda c: (-scores[c.id], c.id))
-    reserved = [c for branch in branches[1:rewrites] for c in branch.items[:REWRITE_RESERVED]]
-    by_topic = [b.items[rank] for rank in range(TOPIC_RESERVED) for b in branches[rewrites:] if rank < len(b.items)]
-    ordered = list({c.id: c for c in [*hints, *by_topic, *base.items[:ORIGINAL_RESERVED], *reserved,
-                                      *combined]}.values())
+    if themes:
+        # Many topics: the search on the whole request finds none of them, each focused search - the model's
+        # rewrites and one per topic - gives its first results in turn.
+        first = [*hints, *(b.items[rank] for rank in range(TOPIC_RESERVED) for b in branches[1:] if rank < len(b.items)),
+                 *base.items[:ORIGINAL_RESERVED]]
+    else:
+        first = [*hints, *base.items[:ORIGINAL_RESERVED],
+                 *(c for branch in branches[1:] for c in branch.items[:REWRITE_RESERVED])]
+    ordered = list({c.id: c for c in [*first, *combined]}.values())
     hint_ids = {c.id for c in hints}
     ordered = [replace(c, scores={**c.scores, 'planned_rrf': scores.get(c.id, 0.0),
                                  'model_hint': float(c.id in hint_ids)},

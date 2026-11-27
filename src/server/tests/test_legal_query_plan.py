@@ -134,16 +134,16 @@ def test_every_numbered_topic_reaches_the_evidence():
     def candidate(key):
         return Candidate(key, 'scope', digest(key), key, {'act': 'fixture', 'num': key})
 
-    common = [candidate(f'common-{n}') for n in range(40)]
-    themes = query_plan.topics(SIX_TOPICS)
-    found = {theme: candidate(f'source-{n}') for n, theme in enumerate(themes)}
+    plan = {'queries': ['recesso contratto fornitura', 'penale ritardo consegne'], 'citations': []}
+    # The model's rewrite found art. 1382 c.c. first: it stays ahead of the search on the whole request.
+    found = {query: candidate(f'source-{n}') for n, query in enumerate([*query_plan.topics(SIX_TOPICS), *plan['queries']])}
 
     class Provider:
         scope = 'scope'
         def retrieve(self, query, *, limit, mode):
-            return RetrievalResult((found[query], *common[:39]) if query in found else tuple(common), mode, mode)
+            others = tuple(candidate(f'{query}-{n}') for n in range(39))
+            return RetrievalResult((found[query], *others) if query in found else others, mode, mode)
 
-    plan = {'queries': ['recesso contratto fornitura', 'penale ritardo consegne'], 'citations': []}
     result, stats = query_plan.retrieve(Provider(), SIX_TOPICS, plan)
     assert {c.id for c in found.values()} <= {c.id for c in result.items} and len(result.items) == 20
     assert stats['topics'] == 6 and stats['branches'] == 9
