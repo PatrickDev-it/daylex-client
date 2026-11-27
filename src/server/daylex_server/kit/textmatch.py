@@ -59,6 +59,12 @@ def quoted_span(quote: str, text: str) -> str | None:
     """The text's own words for a quote of it: copied verbatim, or with a slip of the pen - a word in fifteen
     misspelled, the first or last word cut - in a passage long enough to tell (eight words). Word for word in
     the same places: a word added, dropped or replaced, a figure or a negation changed is another passage."""
+    bounds = quoted_bounds(quote, text)
+    return text[bounds[0]:bounds[1]] if bounds else None
+
+
+def quoted_bounds(quote: str, text: str) -> tuple[int, int] | None:
+    """Where quoted_span's passage starts and ends in the text, for a fix made in place."""
     q = words(quote)
     spans = [(w, m.start(), m.end()) for m in re.finditer(r"[^\W_]+", text) for w in words(m[0])]
     t = [w for w, _, _ in spans]
@@ -79,7 +85,7 @@ def quoted_span(quote: str, text: str) -> str | None:
         slips += 1
     if slips > (0 if len(q) < 8 else max(1, len(q) // 15)):
         return None
-    return text[spans[start][1]:spans[start + len(q) - 1][2]]
+    return spans[start][1], spans[start + len(q) - 1][2]
 
 
 ABBREVIATIONS = ("art", "Art", "artt", "Artt", "Ill", "Ecc", "Cass", "Sez", "sent", "ord", "doc", "cfr", "pag", "pagg",

@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 from test_runs import _para, _run
 
-from daylex_server.agent.checks import Call
+from daylex_server.agent.checks import Call, as_given
 from daylex_server.agent.critique import beyond_request
 from daylex_server.agent.gates import GateCall, Kind, first_refusal
 from daylex_server.agent.gates import beyond_request as gated
@@ -249,6 +249,56 @@ def test_a_note_that_rewords_a_fact_asked_word_for_word_is_sent_back_with_the_wo
     refused = next(m for m in model.requests[1] if m["role"] == "tool")
     assert "«Il verbale attesta che il pignoramento ha avuto esito negativo.»" in refused["content"]
     assert [e["name"] for e in events if e["type"] == "tool_call"] == ["create_document"]
+
+
+SPELLED = ("Crea una nota interna di una pagina. Riporta esattamente questi fatti: Lo statuto riserva la nomina del "
+           "presidente all'assemblea. Il pacchetto esclude il trasferimento dall'aeroporto. Conservare il riferimento "
+           "PRATICA-710-31. Non aggiungere norme o fatti.")
+SPACED = "Lo statuto riserva la nomina del presidente all' assemblea."
+TABLED = ("Crea una scheda con una tabella di due colonne Campo e Valore. Trascrivi senza interpretare: riferimento "
+          "PRATICA-707-42; fatto Il verbale di riconsegna segnala danni alle porte interne.. Non aggiungere altro.")
+
+
+def test_a_fact_asked_word_for_word_reaches_the_app_as_asked(tmp_path: Path) -> None:
+    """q8 fix12 societario-create (Gemma 4 12B): "all' assemblea" for "all'assemblea" - the same words, so neither
+    the write nor the close saw it, and the note did not carry the fact as dictated."""
+    written = _note(SPACED, "Il pacchetto esclude il trasferimento dall'aeroporto.", "Riferimento: PRATICA-710-31.")
+    events, log, model = _run(tmp_path, SPELLED, [("tools", [written]), ("text", "La nota è pronta.")])
+    assert "refused" not in log and log["outcome"] == "done"
+    sent = [e["arguments"] for e in events if e["type"] == "tool_call"]
+    assert sent[0]["pages"][0]["blocks"][0]["text"] == "Lo statuto riserva la nomina del presidente all'assemblea."
+    result = next(m for m in model.requests[1] if m["role"] == "tool")
+    assert f"«{SPACED[:-1]}» -> «Lo statuto riserva la nomina del presidente all'assemblea»" in result["content"]
+
+
+@pytest.mark.parametrize(("request_", "name", "args", "given"), [
+    (SPELLED, "update_page", {"page": 1, "blocks": [_para(SPACED)]},
+     {"page": 1, "blocks": [_para("Lo statuto riserva la nomina del presidente all'assemblea.")]}),
+    # q8 fix12 locazioni-extract (Gemma 4 12B): a slip of the pen in the cell of a long sentence.
+    (TABLED, "add_table", {"page": 1, "columns": ["Campo", "Valore"], "rows": [
+        ["Fatto", "Il verbale di riconsegina segnala danni alle porte interne."]]},
+     {"page": 1, "columns": ["Campo", "Valore"], "rows": [
+         ["Fatto", "Il verbale di riconsegna segnala danni alle porte interne."]]}),
+    # Written inside a sentence of its own, it keeps the case it opens with there.
+    (SPELLED, "update_block", {"page": 1, "block": 2, "content": _para(f"Si annota che l{SPACED[1:]}")},
+     {"page": 1, "block": 2, "content": _para("Si annota che lo statuto riserva la nomina del presidente "
+                                              "all'assemblea.")}),
+    # What a replacement looks for is the document's text, never rewritten.
+    (SPELLED, "replace_text", {"find": SPACED, "replace": SPACED},
+     {"find": SPACED, "replace": "Lo statuto riserva la nomina del presidente all'assemblea."}),
+    # Another word is another sentence - a negation, or a slip in a short one: the drift gate's, not a spelling.
+    (SPELLED, "update_page", {"page": 1, "blocks": [_para("Il pacchetto non esclude il trasferimento dall'aeroporto."),
+                                                     _para("Il pacchetto esclude il trasferimento dall'aereoporto.")]},
+     None),
+    # A short text is not told from a sentence on its words (q8 fix12 proprieta_intellettuale-temporal_gap, the 9B),
+    # nor a word cut at the edge from another word (a "\n" written as two characters, Gemma 4 12B).
+    ("Crea una nota. Trascrivi lo stato tecnico nel formato «Stato: unknown».", "update_page",
+     {"page": 1, "blocks": [_para('Il servizio di vigenza ha restituito uno stato "unknown".')]}, None),
+    (SPELLED, "update_page", {"page": 1, "blocks": [_para(f"Fatti:\\n{SPACED}")]}, None),
+])
+def test_a_text_given_word_for_word_is_written_as_given(request_: str, name: str, args: dict[str, Any],
+                                                        given: dict[str, Any] | None) -> None:
+    assert as_given(request_, name, args)[0] == (args if given is None else given)
 
 
 def test_a_block_the_closing_check_names_for_an_old_figure_is_part_of_the_request() -> None:

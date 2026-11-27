@@ -26,7 +26,7 @@ from ..legal.library import Library
 from ..protocol import MAX_PAGE_WORDS, Step
 from ..tools import ATTACHMENT_TOOLS, EXPORT_TOOLS, SERIES_TOOLS, SERVER_TOOLS, WRITES_TEXT
 from . import critique
-from .checks import Call, fix_call, replaced_before, resent_unfounded, text_of, walk_text
+from .checks import Call, as_given, fix_call, replaced_before, resent_unfounded, text_of, walk_text
 from .context import compact_tool_result
 from .gates import (
     BEYOND_REQUEST,
@@ -374,6 +374,8 @@ def _fixed(plan: Plan, state: RunState, name: str, args: dict[str, Any]
     """The call with what the server corrects itself, and a note of each correction for the model."""
     read, case_file = read_in_sources(plan, state), state.case_file
     args, notes = fix_call(plan.prompt, plan.document, name, args, plan.today, read.all_text, case_file)
+    args, spelled = as_given(plan.asked_request, name, args)
+    notes += spelled
     if name in WRITES_TEXT and state.unfounded:
         args, written = resent_unfounded(plan.prompt, plan.document, name, args, plan.today, plan.case_facts, read,
                                          case_file, state.unfounded)

@@ -24,7 +24,7 @@ from ..kit.evidence import EMPTY_EVIDENCE, EvidenceSet, Origin
 from ..kit.identifiers import IDENTIFIERS
 from ..kit.lexicon import COMMON_WORDS, PLAN_HEAD, PRIVATE_HEAD
 from ..kit.rules import refusal
-from ..kit.textmatch import collapse, paragraphs, quote_found, sentence_found, sentences, words
+from ..kit.textmatch import collapse, paragraphs, quote_found, quoted_bounds, sentence_found, sentences, words
 from ..legal import terms
 from ..legal.temporal import version_dates
 from ..tools import MUTATING, RENUMBERS_BLOCKS, RENUMBERS_PAGES, WRITES_TEXT
@@ -577,6 +577,39 @@ def verbatim_note(request: str) -> str:
     the closing check kept «Scadenza: 2026-02-11» as the table row "Scadenza | 2026-02-11"."""
     given = list(dict.fromkeys(value for value, _ in given_verbatim(request)))
     return f"Testi da riportare: {', '.join(f'«{v}»' for v in given)} - {AS_QUOTED}." if given else ""
+
+
+def as_given(request: str, name: str, args: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
+    """The call with each passage the request gives word for word (given_verbatim) written as the request writes it,
+    where the call holds the same words spelled otherwise: "all' assemblea" for "all'assemblea" (Gemma 4 12B, q8
+    fix12 societario-create), a slip of the pen in a long sentence ("riconsegina", locazioni-extract). Five words at
+    least, from the first to the last: fewer may be another sentence on them («Stato: unknown» in 'uno stato
+    "unknown"', the 9B), and a word cut at either end is another word. The passage keeps the case it opens with, as a
+    sentence written inside another does; never the text a replace_text looks for. Returns the args and a note of
+    each passage rewritten."""
+    given = [value[found[0].start():found[-1].end()] for value, _ in given_verbatim(request)
+             if len(found := list(re.finditer(r"[^\W_]+", value))) >= 5]
+    if name not in WRITES_TEXT or not given:
+        return args, []
+    notes: list[str] = []
+
+    def fixed(text: str) -> str:
+        for asked in given:
+            if (bounds := quoted_bounds(asked, text)) is None:
+                continue
+            start, end = bounds
+            written = text[start:end]
+            if [words(written)[0], words(written)[-1]] != [words(asked)[0], words(asked)[-1]]:
+                continue
+            spelled = written[0] + asked[1:] if written[0].lower() == asked[0].lower() else asked
+            if spelled != written:
+                notes.append(f"«{written}» -> «{spelled}»")
+                text = f"{text[:start]}{spelled}{text[end:]}"
+        return text
+
+    if name == "replace_text":
+        return {**args, "replace": fixed(str(args.get("replace", "")))}, notes
+    return walk_text(args, lambda value: fixed(value) if isinstance(value, str) else value), notes
 
 
 # A verb that keeps or writes what follows it in the document as it is.
