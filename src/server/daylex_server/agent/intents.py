@@ -146,6 +146,15 @@ def export_only(request: str) -> str | None:
     return EXPORT_NAMES[match["format"].lower()]
 
 
+_NAMES_EXPORT = re.compile(r"\b(?:esport\w*|salva\w*|scaric\w*|convert\w*|file|formato|" + "|".join(EXPORT_NAMES)
+                           + r")\b", re.IGNORECASE)
+
+
+def names_export(request: str) -> bool:
+    """Whether the request's words speak of an export at all: without them, an export goal is intake's own."""
+    return bool(_NAMES_EXPORT.search(request))
+
+
 def requested_export(request: str) -> str | None:
     """The format of the export the request orders, alone or after the work it asks for, as the export tools name
     it; None when it orders none."""

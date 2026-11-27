@@ -59,7 +59,14 @@ from .edit_delivery import (
 )
 from .gates import Kind
 from .hooks import FollowUp, amend, follow_up, probe
-from .intents import explicit_document_destination, export_only, proceeds, requested_export, requested_new_document
+from .intents import (
+    explicit_document_destination,
+    export_only,
+    names_export,
+    proceeds,
+    requested_export,
+    requested_new_document,
+)
 from .orchestration import OrchestrationError, prepare_work
 from .pipeline import ANSWERED, Phases
 from .progressive import Draft
@@ -266,6 +273,9 @@ class RunManager:
             passive = tuple(g for g in public_goals if g not in {"draft", "revise", "organize", "export"})
             public_goals = (tuple(dict.fromkeys(("compare", *passive))) if verification_request(plan.request)
                             else passive or ("answer",))
+        if "export" in public_goals and len(public_goals) > 1 and not names_export(plan.request):
+            # An export the delivery would require of a request that never speaks of one (parere_stato_revisione).
+            public_goals = tuple(g for g in public_goals if g != "export")
         preflight["editDelivery"] = int(bool(edit_target))
         fields = requested_fields(plan.request, plan.document) if new_document else ()
         return replace(plan, preflight_metrics=preflight, preflight_calls=calls, proceeds=go_ahead,

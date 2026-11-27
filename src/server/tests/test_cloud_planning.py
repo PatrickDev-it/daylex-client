@@ -737,3 +737,21 @@ def test_an_export_the_request_orders_after_its_draft_is_made_by_the_server(tmp_
     calls = [(e["name"], e["arguments"]) for e in events if e["type"] == "tool_call"]
     assert [name for name, _ in calls] == ["create_document", "export_file"] and calls[1][1] == {"format": "xlsx"}
     assert log["outcome"] == "done" and not any(e["type"] == "error" for e in events)
+
+
+def test_an_export_goal_the_request_never_asks_for_is_not_required(tmp_path, monkeypatch):
+    """run_evals parere_stato_revisione (fix10): intake added «export» to «Il parere è pronto per la revisione del
+    partner: aggiorna lo stato e aggiungi … un callout», and the run that did both ended «non sono riuscito a
+    completare la richiesta» for want of an export nobody asked for."""
+    monkeypatch.setattr(orchestration, "mirror", AsyncMock(return_value='{"actions":["deliver"],"cover":"Aggiorno."}'))
+    intake = ("text", json.dumps({"purpose": "legal", "capability": "available", "self_contained": True,
+                                  "turns": [], "goals": ["revise", "export"], "edit_target": "edit"}))
+    work = ("tools", [("update_metadata", {"status": "review"}),
+                      ("insert_block", {"page": 1, "block": {"type": "callout", "title": "Punti chiave",
+                                                             "text": "Il credito ammonta a 18.450,00 €."}})])
+    prompt = ("Il documento è pronto per la revisione del partner: aggiorna lo stato e aggiungi in fondo un callout "
+              "con il punto chiave per il cliente.")
+    events, log, _ = _run(tmp_path, prompt, [intake, work, ("text", "Stato aggiornato e callout aggiunto.")], DOC,
+                          export_formats=("docx",), planner_provider="claude", intent_gate_mode="enforce")
+    assert [e["name"] for e in events if e["type"] == "tool_call"] == ["update_metadata", "insert_block"]
+    assert log["outcome"] == "done" and not any(e["type"] == "error" for e in events)
