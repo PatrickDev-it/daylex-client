@@ -98,12 +98,28 @@ def derived_draft(request: str) -> bool:
                for sentence in re.split(r"[.;!?]", request))
 
 
+EDIT_VERBS = ("aggiungi", "aggiorna", "modifica", "correggi", "inserisci", "togli", "elimina", "rimuovi", "cancella",
+              "sostituisci", "riduci", "allinea", "imposta", "metti", "completa", "integra", "sposta", "cambia",
+              "riscrivi", "accorcia", "anonimizza", "evidenzia", "sottolinea")
+_EDIT_ORDER = re.compile(rf"(?:^|[.;:!?]\s+)(?:{'|'.join(EDIT_VERBS)})(?:l[aoie]|gli|ne)?\b", re.IGNORECASE)
+
+
+def edits_open_document(request: str) -> bool:
+    """An order to change the document already open - a sentence that opens with an edit verb ("Aggiungi alla
+    diffida un paragrafo", "Aggiorna la diffida: indica l'acconto") - that orders no new deliverable beside it."""
+    request = request.strip()
+    return bool(_EDIT_ORDER.search(request) and not _DOCUMENT_ORDER.search(request)
+                and not _NEW_DELIVERABLE.search(request))
+
+
 def requested_new_document(request: str, goals: tuple[str, ...], target: str, document_open: bool, *,
                            cloud_planning: bool = True) -> bool:
+    """Whether the request's deliverable is a new document. Intake's new_document label stands unless a document is
+    open and the request's own words order an edit of it."""
     if _CHAT_DELIVERY.search(request):
         return False
-    return (target == "new_document" or separate_draft(request) or derived_draft(request)
-            or explicit_contract_draft(request)
+    return ((target == "new_document" and not (document_open and edits_open_document(request)))
+            or separate_draft(request) or derived_draft(request) or explicit_contract_draft(request)
             or not document_open and ("draft" in goals or cloud_planning and bool(_DOCUMENT_ORDER.search(request.strip()))))
 
 

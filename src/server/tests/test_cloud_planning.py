@@ -56,7 +56,9 @@ def test_private_context_is_local_through_a_complete_document_edit(tmp_path, mon
                                       # run_evals fix10 nota_cliente_semplice: the step read it back and reported
                                       # a note no tool had created.
                                       ("text", '{"note":"Ho creato la nota per il cliente con linguaggio semplice."}'),
-                                      ("text", '{"note":"La relazione è pronta per la visualizzazione."}')])
+                                      ("text", '{"note":"La relazione è pronta per la visualizzazione."}'),
+                                      # run_evals fix10 diffida_norme_giuste.
+                                      ("text", '{"note":"Aggiunto paragrafo su decorrenza automatica interessi."}')])
 def test_unusable_work_note_does_not_cancel_the_editor_operation(tmp_path, monkeypatch, bad_note):
     cloud = AsyncMock(return_value='{"actions":["extract_constraints","deliver"],"cover":"Procederò."}')
     monkeypatch.setattr(orchestration, "mirror", cloud)
@@ -472,6 +474,27 @@ def test_compound_drafting_keeps_the_document_delivery(request_text, expected):
 def test_a_deliverable_ordered_from_the_open_document_is_a_new_document(request_text, expected):
     from daylex_server.agent.intents import requested_new_document
     assert requested_new_document(request_text, ("draft",), "none", True) is expected
+
+
+@pytest.mark.parametrize(("request_text", "document_open", "expected"), [
+    # run_evals fix10 diffida_norme_giuste and diffida_allegati_multiturno: the 9B intake labelled these edits of the
+    # open diffida new_document, and every edit was refused until the run ended stuck.
+    ("Aggiungi alla diffida un paragrafo che spiega che gli interessi moratori decorrono automaticamente dal giorno "
+     "successivo alla scadenza, citando la norma corretta.", True, False),
+    ("Aggiungi una pagina con l'elenco dei documenti allegati: contratto del 10/01/2026, fattura 12/2026 e sollecito "
+     "PEC del 14/04/2026.", True, False),
+    ("Il cliente mi dice che Edilnord ha pagato un acconto. Aggiorna la diffida: indica l'acconto ricevuto.", True, False),
+    ("È scaduta anche la fattura n. 23/2026 del 10/04/2026 da 3.100 €: aggiungila alla diffida.", True, False),
+    ("Aggiungi alla diffida un paragrafo sugli interessi.", False, True),
+    ("Correggi la diffida e poi crea una nota per il cliente.", True, True),
+    ("Spiegami se conviene aggiungere un paragrafo. Prepara una nota separata.", True, True),
+])
+def test_an_order_to_edit_the_open_document_overrules_a_new_document_label(request_text, document_open, expected):
+    from daylex_server.agent.edit_delivery import requested_target
+    from daylex_server.agent.intents import requested_new_document
+    assert requested_new_document(request_text, ("revise",), "new_document", document_open) is expected
+    if document_open and not expected:
+        assert requested_target(request_text, "new_document") == "edit"
 
 
 @pytest.mark.parametrize(("request_text", "expected"), [

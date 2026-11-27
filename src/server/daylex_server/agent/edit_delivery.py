@@ -45,10 +45,11 @@ _SAMPLE_DATA = re.compile(r"(?i)\b(?:manichino|fint[ie]|fittizi\w*|fantasia|imma
 
 def requested_target(request: str, classified: str) -> str:
     """An unqualified fill command on the open document survives an incorrect intake label;
-    a fill label on a request that asks for no sample data is an ordinary edit."""
+    a fill label on a request that asks for no sample data is an ordinary edit, and so is a new_document label the
+    request's words overruled (intents.requested_new_document): it reaches here with the document open."""
     if not _RESTRICTED.search(request) and _EXAMPLE_COMMAND.search(request.strip()):
         return "fill_examples"
-    if classified == "fill_examples" and not _SAMPLE_DATA.search(request):
+    if classified == "fill_examples" and not _SAMPLE_DATA.search(request) or classified == "new_document":
         return "edit"
     return classified
 
