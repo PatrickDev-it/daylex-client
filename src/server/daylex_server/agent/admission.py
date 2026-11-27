@@ -11,7 +11,6 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
@@ -25,7 +24,7 @@ from ..kit.llm import STEP_MARGIN_TOKENS, TOOLS_TEMPLATE_FACTOR, LlmClient, LlmE
 from ..legal import router, terms
 from ..legal.library import Library
 from ..tools import EXPORT_FORMATS, INLINE_HIGHLIGHT, WRITES_TEXT, app_features, offered
-from . import critique
+from . import articles, critique
 from .anchors import opposed
 from .checks import text_of
 from .context import (
@@ -265,9 +264,11 @@ class Admission:
 
     async def _assemble(self, draft: _Draft) -> tuple[list[dict[str, Any]], int]:
         """The run's first request as the draft stands, and what it costs in tokens."""
-        # Resolve an implicit follow-up only from turns the intake actually linked.
+        # Resolve an implicit follow-up only from turns the intake actually linked, and only when the request names
+        # no article of its own, by number or by the subject of its heading.
         focus = draft.prompt
-        if draft.resolution and draft.resolution.recalled and not re.search(r"\bart(?:icolo|\.)\s*\d+", focus, re.IGNORECASE):
+        if (draft.resolution and draft.resolution.recalled and not articles.ARTICLE.search(focus)
+                and not articles.designated(focus, articles.headings(draft.document))):
             focus = max(draft.resolution.recalled, key=lambda turn: turn[0])[1]
         compact = compact_document(draft.doc, draft.doc_budget, request=focus, focus_page=draft.current_page)
         resolved = resolved_request(draft.resolution.recalled) if draft.resolution else ""

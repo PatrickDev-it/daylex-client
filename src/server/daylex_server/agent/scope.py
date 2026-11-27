@@ -12,6 +12,7 @@ from typing import Any
 
 from ..kit.llm import LlmError
 from ..kit.rules import PURPOSE_POLICY
+from . import articles
 from .capability import explicit_missing_operation, only_missing_operation
 from .intents import explicit_contract_draft
 from .public_task import Goal
@@ -90,7 +91,21 @@ def resolution_of(data: dict[str, Any], request: dict[str, Any]) -> Resolution |
         return None
     said = dict(user_turns(request))
     named = [n for n in dict.fromkeys(turns) if isinstance(n, int) and n in said and said[n].strip()][:TASK_TURNS]
+    found = articles.headings(request.get("document"))
+    named = [n for n in named if not _asked_of_another_clause(said[n], str(request.get("prompt") or ""), found)]
     return Resolution(tuple((n, said[n]) for n in sorted(named))) if named else None
+
+
+def _asked_of_another_clause(turn: str, prompt: str, found: list[articles.Heading]) -> bool:
+    """An earlier question about clauses of the open document, none of which the request - itself a question about
+    its own clauses - names: two questions about two clauses are two questions. After «Cosa prevede l'art. 8?» the
+    filter read «Quale articolo disciplina la sospensione?» as leaning on it, and the 9B answered about art. 8. A
+    turn about the request's own clause, and an instruction given for another ("fai lo stesso nell'art. 5"), stay."""
+    if "?" not in turn or "?" not in prompt:
+        return False
+    own = {h.key for h in articles.designated(prompt, found)}
+    other = {h.key for h in articles.designated(turn, found)}
+    return bool(own and other and not own & other)
 
 
 def route_intent(purpose: str, capability: str, request: dict[str, Any], *, full_web: bool = False) -> IntentDecision:

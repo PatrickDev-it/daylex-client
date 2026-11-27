@@ -74,3 +74,50 @@ def test_the_agent_receives_the_turns_and_the_log_only_counts_them(tmp_path) -> 
     plain = asyncio.run(run({**READING, "self_contained": True}))
     assert RECALLED_MARKER not in plain.messages[-1]["content"]
     assert (plain.preflight_metrics["resolved"], plain.preflight_metrics["resolvedTurns"]) == (0, 0)
+
+
+LONG_CHAT_ASK = ("Quale articolo del contratto aperto disciplina la sospensione? Indica il numero dell'articolo e il "
+                 "termine. Non modificare il documento.")
+
+
+def test_a_question_about_its_own_clause_does_not_lean_on_a_question_about_another() -> None:
+    """long_chat in fix9, both runs: after eight turns about arts. 1, 8 and 15 the filter read the question about
+    the suspension as leaning on «Cosa prevede l'art. 8?», and the 9B answered about the termination (31 days),
+    once even saying the contract had no article on suspension. Two questions about two clauses are two questions;
+    a question still leans on a turn about its own clause, and on an instruction given for another."""
+    from evals.long_chat import contract, history
+    doc = contract()
+    request = {"prompt": LONG_CHAT_ASK, "history": history(8, 22), "document": doc}
+    assert [h for h in request["history"] if h["role"] == "user"][7]["text"] == "Cosa prevede l'art. 8?"
+    assert resolution_of({**READING, "turns": [8]}, request) is None
+    same = {**request, "history": [{"role": "user", "text": "Cosa prevede l'art. 22?"},
+                                   {"role": "assistant", "text": "Riguarda la sospensione."}]}
+    assert resolution_of({**READING, "turns": [1]}, same) == Resolution(((1, "Cosa prevede l'art. 22?"),))
+    rule = "nell'art. 3 sostituisci «giorni» con «giorni lavorativi»"
+    told = {"prompt": "puoi fare lo stesso nell'art. 5?", "document": doc,
+            "history": [{"role": "user", "text": rule}, {"role": "assistant", "text": "Fatto."}]}
+    assert resolution_of({**READING, "turns": [1]}, told) == Resolution(((1, rule),))
+
+
+def test_the_clause_the_request_names_by_its_subject_leads_the_document_shown(tmp_path) -> None:
+    """The document's passages put first are the request's own clause, not a recalled turn's, also when the request
+    names the clause by its subject: «Art. 8 – Risoluzione» led the document the 9B read about the suspension."""
+    from daylex_server.agent.context import compact_document
+    from evals.long_chat import contract
+    doc = contract()
+    shown = compact_document(doc, 20000, request=LONG_CHAT_ASK)
+    assert shown.index("Art. 22 – Sospensione") < shown.index("Art. 8 – Risoluzione")
+
+    async def run():
+        settings = dataclasses.replace(_settings(tmp_path), intent_gate_mode="enforce")
+        manager = RunManager(settings, ScriptedModel([]), Library(""), Store(str(tmp_path / "files")))
+        manager.intent = IntentGate(DecisionModel({**READING, "turns": [1]}), _CATALOG)
+        return await manager.prepare({"sessionId": "s", "prompt": "e l'altra clausola, quella sulla sospensione?",
+                                      "document": doc, "history": [
+                                          {"role": "user", "text": "nell'art. 8 togli il termine"},
+                                          {"role": "assistant", "text": "Fatto."}]})
+
+    last = asyncio.run(run()).messages[-1]["content"]
+    assert RECALLED_MARKER + "[1] nell'art. 8 togli il termine" in last
+    passages = last[last.index("PASSI DEL DOCUMENTO APERTO"):]
+    assert passages.index("Art. 22 – Sospensione") < passages.index("Art. 8 – Risoluzione")

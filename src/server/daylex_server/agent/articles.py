@@ -20,6 +20,8 @@ STATUTE = re.compile(r"\s*(?:c\.\s*(?:c|p)\.|(?:del(?:la)?\s+)?(?:codice|legge|c
 PASSAGE_CHARS = 1200
 # A subject at most this many articles speak of tells one article from the others.
 DISTINCTIVE = 2
+# The articles a request names by their subject, at most.
+TOPIC_HEADINGS = 3
 
 
 def key(label: str) -> str:
@@ -67,6 +69,15 @@ def headings(doc: dict[str, Any] | None) -> list[Heading]:
                 found.append(Heading(key(match[1]), re.sub(r"^[\s–—:.)-]+", "", line).strip(), subjects(line),
                                      passage))
     return found
+
+
+def designated(text: str, found: list[Heading]) -> list[Heading]:
+    """The articles among `found` that `text` names: by number first, then up to TOPIC_HEADINGS whose heading
+    carries a subject it names that at most DISTINCTIVE headings share ("il rinnovo" -> "Art. 13 – Rinnovo")."""
+    numbers, asked = cited(text), subjects(text)
+    shared = Counter(s for h in found for s in h.subjects)
+    topical = [h for h in found if h.key not in numbers and any(shared[s] <= DISTINCTIVE for s in h.subjects & asked)]
+    return [*(h for h in found if h.key in numbers), *topical[:TOPIC_HEADINGS]]
 
 
 def misnumbered(text: str, doc: dict[str, Any] | None) -> list[str]:

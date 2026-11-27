@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import json
 import re
-from collections import Counter
 from collections.abc import Sequence
 from typing import Any
 
@@ -258,15 +257,10 @@ def _outline(doc: dict[str, Any]) -> dict[str, Any]:
     return {**rest, "outline": True, "pages": pages}
 
 
-TOPIC_HEADINGS = 3
-
-
 def _focused_passages(doc: dict[str, Any], request: str, page_number: int | None, budget: int) -> str:
-    """Put bounded, addressed excerpts before the overview: the articles the request names by number, then up to
-    TOPIC_HEADINGS whose heading carries a subject it names ("il rinnovo" -> "Art. 13 – Rinnovo") that at most two
-    headings share. Headings outrank passing references."""
+    """Put bounded, addressed excerpts before the overview: the articles the request names, by number or by the
+    subject of their heading (articles.designated). Headings outrank passing references."""
     numbers = articles.cited(request)
-    asked = articles.subjects(request)
     found = articles.headings(doc)
     current = []
     for page in doc.get("pages", []):
@@ -276,12 +270,8 @@ def _focused_passages(doc: dict[str, Any], request: str, page_number: int | None
             text = str(block.get("text") or block.get("title") or "") if isinstance(block, dict) else ""
             if text and len(current) < 8:
                 current.append((page_number, index, text[:900]))
-    shared = Counter(s for h in found for s in h.subjects)
-    named = [p for h in found if h.key in numbers for p in h.passage]
-    topical = [h.passage for h in found
-               if h.key not in numbers and any(shared[s] <= 2 for s in h.subjects & asked)][:TOPIC_HEADINGS]
-    matches = [*named, *(p for passage in topical for p in passage)]
-    if numbers and not named:
+    matches = [p for h in articles.designated(request, found) for p in h.passage]
+    if numbers and not any(h.key in numbers for h in found):
         current.insert(0, (None, 0, "Nessuna intestazione corrispondente individuata. Verifica il testo integrale: "
                                     "un richiamo o un altro articolo non prova il contenuto della clausola richiesta."))
     rows: list[dict[str, Any]] = []
