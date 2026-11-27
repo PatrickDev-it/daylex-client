@@ -76,7 +76,7 @@ _LAW_WORDS = re.compile(
 )
 _INFERENCE = re.compile(r"(?i)\b(?:si\s+può\s+sostenere|potrebbe|si\s+può\s+desumere|a\s+nostro\s+avviso)\b")
 _CONDITION_VALUE = re.compile(r"(?i)\b(?:valore|scaglione|soglia)\s+(?:di|pari\s+a)\s*$")
-_CALCULATED_VALUE = re.compile(r"(?i)\b(?:residu[oa]|saldo|differenza|totale|complessiv[oa])\b")
+_CALCULATED_VALUE = re.compile(r"(?i)\b(?:residu[oa]|saldo|differenza|totale|complessiv[oa]|somm[ae])\b")
 _NEGATED_VERB = re.compile(r"(?i)\bnon\s+(?=(?:è|sono|risulta|risultano|ha|hanno)\b)")
 
 
@@ -440,8 +440,13 @@ def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...]
         elif origin == Origin.CASE_DOCUMENT:
             basis = case_basis
             calculation = _CALCULATED_VALUE.search(clean)
+            # A sum or difference of given amounts the sentence itself states is shown, not asserted (run_evals
+            # crea_diffida, phase A 28-11 p1-9b: «€ 18.450,00 …, risultante dalla somma delle fatture … da € 8.200,00
+            # e … da € 10.250,00» refused seven times, until the run ran out of steps with no diffida written).
+            stated = {a for a in amounts_in(clean) if near_any(a, case_basis.amounts)}
             totals = named_multiples(clean, case_basis.amounts) | (
-                arithmetic_totals(case_basis.amounts) if calculation else set())
+                arithmetic_totals(case_basis.amounts) if calculation else set()) | (
+                arithmetic_totals(stated) if len(stated) > 1 else set())
             if calculation or totals:
                 basis = replace(case_basis, amounts=case_basis.amounts | totals)
                 calculated = any(not near_any(a, case_basis.amounts) for a in amounts_in(clean))

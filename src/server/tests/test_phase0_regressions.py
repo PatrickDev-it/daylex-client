@@ -357,6 +357,24 @@ def test_a_calculated_balance_is_an_inference_not_a_fabricated_invoice():
     assert validate_claims('Il credito residuo è di 36.000,00 euro.', sources)[0].status == 'unsupported'
 
 
+def test_a_total_the_sentence_shows_with_its_operands_is_an_inference():
+    """run_evals crea_diffida, phase A 28-11 p1-9b: the diffida's demand «pari a € 18.450,00, risultante dalla somma
+    delle fatture … da € 8.200,00 e … da € 10.250,00» was refused seven times as a case value with no source, and the
+    run ran out of steps with no diffida written. The sum of the amounts the sentence states is shown arithmetic, and
+    «la somma» names a total as «il totale» does."""
+    from daylex_server.casefile.provenance import validate_claims
+    from daylex_server.kit.evidence import Evidence, EvidenceSet, Origin
+    sources = EvidenceSet((Evidence.of(Origin.REQUEST, 'Fattura n. 12/2026 da 8.200 € e fattura n. 19/2026 da '
+                                                       '10.250 €, scadute il 31/03/2026.'),))
+    demand = ("Con la presente, intimo Vostra Società a pagare l'importo dovuto pari a € 18.450,00 "
+              "(diciottomilaquattrocentocinquanta/00), risultante dalla somma delle fatture n. 12/2026 da € 8.200,00 e "
+              "n. 19/2026 da € 10.250,00, entrambe scadute il 31/03/2026.")
+    assert validate_claims(demand, sources)[0].status == 'inference'
+    assert validate_claims('Intimo il pagamento della somma di € 18.450,00.', sources)[0].status == 'inference'
+    assert validate_claims(demand.replace('18.450,00', '18.540,00'), sources)[0].status == 'unsupported'
+    assert validate_claims('La fattura n. 12/2026 è di € 18.450,00.', sources)[0].status == 'unsupported'
+
+
 def test_the_double_of_a_caparra_is_an_inference_when_the_claim_names_it():
     """run_evals fix10 parere_caparra: the parere asked for the double of a 5.000 € caparra (art. 1385 c.c.) was
     refused on every create_document until the run ran out of steps, the 10.000 € it named having no literal source."""
