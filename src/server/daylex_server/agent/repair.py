@@ -95,7 +95,8 @@ def repair_message(plan: Plan, issue: str, shown: str = "") -> str:
     return (
         _MARKER + task +
         "Non sostituire la risposta con il resoconto del controllo o con scuse. "
-        "Una correzione della chat non richiede modifiche all'atto. "
+        "Una correzione della sola chat non richiede modifiche all'atto; un problema del documento si corregge con gli "
+        "strumenti prima di rispondere, e dire di averlo corretto non lo corregge. "
         + citation_guide(plan.doc_names) + "\n"
         + json.dumps(context, ensure_ascii=False)
     )

@@ -72,3 +72,14 @@ def test_a_repair_with_no_document_to_cite_never_asks_for_a_source_key() -> None
         assert "ripeti [S1, p. N]" not in message and "articolo" in message
     plan = Plan(session_id="s", history=[], messages=[], prompt_tokens=0, trimmed=[], doc_names={1: "verbale.docx"})
     assert '"S1": "verbale.docx"' in amend_message(plan, [("Frase [S2, p. 1].", "problema")])
+
+
+def test_a_repair_of_the_document_is_asked_with_the_tools() -> None:
+    """q8 fix12 internazionale-create: the closing check asked to correct the note "con gli strumenti", the frame
+    around it said a correction needs no change to the atto, and the 9B replied "Ho corretto la nota" with no call."""
+    from daylex_server.agent.repair import repair_message
+    from daylex_server.agent.runstate import Plan
+    plan = Plan(session_id="s", history=[], messages=[], prompt_tokens=0, trimmed=[], request="Scrivi la scheda")
+    message = repair_message(plan, "CONTROLLO PRIMA DI CHIUDERE - manca un dato. Correggi ora con gli strumenti.")
+    assert "Una correzione della chat non richiede modifiche all'atto." not in message
+    assert "un problema del documento si corregge con gli strumenti" in message

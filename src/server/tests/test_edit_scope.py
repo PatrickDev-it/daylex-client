@@ -151,6 +151,12 @@ FACTS = ("Crea una nota interna di una pagina. Riporta esattamente questi fatti:
          "riferimento PRATICA-702-31. Non aggiungere norme o fatti.")
 
 
+DICTATED = ("Crea una nota interna di una pagina. Riporta esattamente questi fatti: La decisione dichiara irricevibile il "
+            "ricorso. Il perito assicurativo esclude un danno alla struttura portante. Conservare il riferimento "
+            "PRATICA-728-31. Non aggiungere norme o fatti.")
+REWORDED = ("Il perito assicurativo ha escluso la sussistenza di un danno alla struttura portante dell'immobile.")
+
+
 def _note(*texts: str) -> tuple[str, dict[str, Any]]:
     return ("create_document", {"title": "Nota", "pages": [{"title": "Nota", "blocks": [_para(t) for t in texts]}]})
 
@@ -192,10 +198,45 @@ def _note(*texts: str) -> tuple[str, dict[str, Any]]:
                        "replace": "La consegna del locale è subordinata al collaudo scritto del cliente."}),
      [("La consegna è subordinata al collaudo scritto del cliente.",
        "La consegna del locale è subordinata al collaudo scritto del cliente.")]),
+    # q8 fix12 internazionale-create: the fact's words spread over a longer sentence of the 9B's own.
+    (DICTATED, _note("Esito procedimentale: La decisione dichiara irricevibile il ricorso.",
+                     f"Esito tecnico-peritale: {REWORDED}", "Riferimento interno: PRATICA-728-31"),
+     [("Il perito assicurativo esclude un danno alla struttura portante.", f"Esito tecnico-peritale: {REWORDED}")]),
+    # q8 fix12 immobili-temporal_gap, replayed: the sentence that holds the cue says how to write, it is no text.
+    ("Crea una nota operativa. Trascrivi lo stato tecnico nel formato «Stato: unknown». Se presente, conserva "
+     "integralmente text_sha256. Specifica «Applicabilità: da verificare».",
+     _note("Stato: unknown", "Applicabilità: da verificare", "text_sha256: [da inserire se presente nel fascicolo]"),
+     []),
 ])
 def test_a_sentence_asked_for_word_for_word_is_written_word_for_word(request_, call, drift) -> None:
     from daylex_server.agent.critique import drifted
     assert drifted(request_, None, *call) == drift
+
+
+def test_a_sentence_on_a_fact_the_document_already_holds_word_for_word_is_no_drift() -> None:
+    from daylex_server.agent.critique import drifted
+    held = {"pages": [{"title": "Nota", "blocks": [_para("Il perito assicurativo esclude un danno alla struttura "
+                                                         "portante.")]}]}
+    added = ("insert_block", {"page": 1, "position": 2, "block": _para(f"Ne segue che {REWORDED.lower()}")})
+    assert drifted(DICTATED, None, *added) != []
+    assert drifted(DICTATED, held, *added) == []
+
+
+def test_a_quoted_label_and_value_split_over_a_box_are_refused_at_the_write(tmp_path: Path) -> None:
+    """q8 fix12 bancario- and ambiente-obligation_known: «Scadenza: 2026-02-11» became a box titled "Scadenza:" that
+    holds "2026-02-11", and the run closed with the value apart from its label."""
+    asked = "Crea una scheda interna. Riporta «Scadenza: 2026-02-11» e «Adempimento: non attestato»."
+    boxed = ("create_document", {"title": "Scheda", "pages": [{"title": "Scheda", "blocks": [
+        {"type": "callout", "title": "Scadenza:", "text": "2026-02-11"},
+        {"type": "callout", "title": "Adempimento:", "text": "non attestato"}]}]})
+    script = [("tools", [boxed]), ("tools", [_note("Scadenza: 2026-02-11", "Adempimento: non attestato")]),
+              ("text", "La scheda è pronta.")]
+    events, log, model = _run(tmp_path, asked, script)
+    assert log["refused"] == {Kind.VERBATIM: 1}
+    refused = next(m for m in model.requests[1] if m["role"] == "tool")
+    assert "il riquadro «Scadenza:» ha per testo «2026-02-11»: il suo testo sia «Scadenza: 2026-02-11»" in refused["content"]
+    sent = [e["arguments"] for e in events if e["type"] == "tool_call"]
+    assert [b["text"] for b in sent[0]["pages"][0]["blocks"]] == ["Scadenza: 2026-02-11", "Adempimento: non attestato"]
 
 
 def test_a_note_that_rewords_a_fact_asked_word_for_word_is_sent_back_with_the_words(tmp_path: Path) -> None:

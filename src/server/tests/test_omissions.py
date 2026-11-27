@@ -90,6 +90,21 @@ def test_the_words_the_request_quotes_to_write_are_asked_of_the_document_as_writ
     assert finish_note(prompt, None, _created(written), request=prompt) is None
 
 
+@pytest.mark.parametrize("label", ["Scadenza:", "Scadenza"])
+def test_a_quoted_label_and_value_held_apart_are_not_the_quoted_text(label) -> None:
+    """q8 fix12 bancario-obligation_known: a box titled "Scadenza:" holding "2026-02-11" read, title and text
+    joined, as «Scadenza: 2026-02-11», and the closing check let the run end with the value apart from its label."""
+    prompt = "Crea una scheda interna. Riporta «Scadenza: 2026-02-11»."
+    boxed = [Call("create_document", {"title": "Scheda", "pages": [{"title": "Scheda", "blocks": [
+        {"type": "callout", "title": label, "text": "2026-02-11"}]}]}, {"ok": True})]
+    note = finish_note(prompt, None, boxed, request=prompt)
+    assert note is not None and f"il riquadro «{label}» ha per testo «2026-02-11»: il suo testo sia «Scadenza: 2026-02-11»" in note
+    row = [Call("add_table", {"page": 1, "columns": ["Campo", "Valore"], "rows": [[label, "2026-02-11"]]}, {"ok": True})]
+    note = finish_note(prompt, None, row, request=prompt)
+    assert note is not None and "divide «Scadenza: 2026-02-11»: scrivilo intero in una cella" in note
+    assert finish_note(prompt, None, _created("Scadenza: 2026-02-11"), request=prompt) is None
+
+
 DIGEST = "845da6a7787d3bae927a80de5fb1350fe17680ae019a62d9981b126626fc00e3"
 
 

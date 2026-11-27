@@ -307,15 +307,18 @@ def _asked_verbatim(request: str) -> list[str]:
     """The sentences of five words or more a request gives to be written as they are, from its first word-for-word
     cue ("esattamente", "trascrivi"...) outside pasted data: whole, after a colon, inside «», as an item of a list
     after a colon ("riferimento X; fatto Il ricorso chiede...") or the value of its label. A sentence that quotes
-    «» asks for its quotes, not for itself."""
+    «» asks for its quotes, not for itself; one that holds a cue says how to write ("conserva integralmente
+    text_sha256") and gives only what follows its colon."""
     prose = PASTED_DATA.sub(" ", request)
     if (cue := WORD_FOR_WORD.search(prose)) is None:
         return []
     found = []
-    for s in [*(s for s in sentences(prose[cue.start():]) if "«" not in s),
-              *(q for m in _GUILLEMETS.finditer(prose) for q in sentences(m[1]))]:
-        after = s.rsplit(":", 1)[-1]
-        for part in (s, after, *after.split(";")):
+    for s, quoted in [*((s, False) for s in sentences(prose[cue.start():]) if "«" not in s),
+                      *((q, True) for m in _GUILLEMETS.finditer(prose) for q in sentences(m[1]))]:
+        head, colon, after = s.rpartition(":")
+        says_how = not quoted and WORD_FOR_WORD.search(head if colon else s)
+        given = [after, *after.split(";")] if colon or not says_how else []
+        for part in given if says_how else [s, *given]:
             part = part.strip()
             found += [part, *(m[1] for m in [LABELLED.match(part)] if m)]
     return list(dict.fromkeys(re.sub(r"\.{2,}$", ".", p) for p in found if len(_naming(p)) >= 5))
@@ -324,20 +327,22 @@ def _asked_verbatim(request: str) -> list[str]:
 def drifted(request: str, document: dict[str, Any] | None, name: str, args: dict[str, Any]) -> list[tuple[str, str]]:
     """(asked, written) for each new sentence this call writes that nearly copies one the request asks for word for
     word ("esattamente", "alla lettera"...) without being it: "Il verbale di pignoramento attesta..." for "Il verbale
-    attesta...". The sentences asked are _asked_verbatim's; nearly, when three in five of their words are shared.
-    A sentence the request or the document already holds is a copy."""
+    attesta...". The sentences asked are _asked_verbatim's; nearly, when it holds three in five of their words, however
+    many of its own it adds ("Il perito ha escluso la sussistenza di un danno..." for "Il perito esclude un danno...").
+    A sentence the request or the document already holds is a copy; one the document holds word for word is written,
+    and a sentence on it is no drift."""
     if name not in WRITES_TEXT or not (asked := _asked_verbatim(request)):
         return []
     written = str(args.get("replace") or "") if name == "replace_text" else text_of(args)
-    held, now = fold(f"{request}\n{text_of(document)}"), fold(written)
+    held, now, kept = fold(f"{request}\n{text_of(document)}"), fold(written), fold(text_of(document))
     out = []
     for sentence in sentences(written):
         tokens = _naming(sentence)
         if len(tokens) < 4 or fold(sentence) in held:
             continue
         near = max(asked, key=lambda a: len(tokens & _naming(a)) / len(tokens | _naming(a)), default=None)
-        if (near is not None and fold(near) not in now
-                and 5 * len(tokens & _naming(near)) >= 3 * len(tokens | _naming(near))):
+        if (near is not None and fold(near) not in now and fold(near) not in kept
+                and 5 * len(tokens & _naming(near)) >= 3 * len(_naming(near))):
             out.append((near, sentence))
     return out
 

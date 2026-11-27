@@ -44,10 +44,13 @@ from ..tools import (
 from . import critique, inline_notes
 from .anchors import unanchored
 from .checks import (
+    AS_QUOTED,
     Call,
     given_verbatim,
     original_block,
+    parted,
     private_leak,
+    quoted_to_write,
     review_call,
     stale_figures,
     text_of,
@@ -452,11 +455,15 @@ async def _lost_given(c: GateCall) -> str | None:
 
 
 async def _verbatim(c: GateCall) -> str | None:
-    if not (drift := critique.drifted(c.plan.request, c.plan.document, c.name, c.args)):
+    """A text the request gives word for word, written otherwise: reworded, or a quoted «label: value» parted in a
+    box or a row - refused at the write, before the app shows it, rather than at the close."""
+    drift = critique.drifted(c.plan.request, critique.apply(c.plan.document, _applied(c)), c.name, c.args)
+    apart = [found for quote in quoted_to_write(c.plan.request) if (found := parted(quote, c.args))]
+    if not drift and not apart:
         return None
     return refusal("la richiesta chiede questo testo alla lettera: " + "; ".join(
-        f"scrivi «{asked}» esattamente così, non «{written}»" for asked, written in drift[:4])
-        + ". Non aggiungere, togliere o cambiare parole dentro quelle frasi.")
+        [*(f"scrivi «{asked}» esattamente così, non «{written}»" for asked, written in drift[:4]), *apart])
+        + (f" ({AS_QUOTED})" if apart else "") + ". Non aggiungere, togliere o cambiare parole dentro quelle frasi.")
 
 
 async def _playbook(c: GateCall) -> str | None:
