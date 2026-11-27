@@ -87,7 +87,8 @@ class Plan:
     fields_only_note: bool = False
     field_replacement: dict[str, str] | None = None
     table_arguments: dict[str, Any] | None = None
-    export_only: str = ""
+    export_format: str = ""
+    export_only: bool = False
     public_goals: tuple[str, ...] = ()
     planner_holder: str | None = ""
     planner_selection: dict[str, str] | None = None

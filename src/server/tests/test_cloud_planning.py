@@ -705,3 +705,35 @@ def test_an_order_only_to_export_is_exported_by_the_server(tmp_path, monkeypatch
     assert [(e["name"], e["arguments"]) for e in events if e["type"] == "tool_call"] == [call]
     assert log["outcome"] == "done" and log["preflight"]["editDelivery"] == 0
     assert not any(e["type"] == "error" for e in events)
+
+
+@pytest.mark.parametrize(("request_text", "expected"), [
+    ("Prepara un file Excel con le scadenze della causa Rossi c. Edilnord.", "xlsx"),
+    ("Redigi la diffida e poi esportala in Word.", "docx"),
+    ("Esporta questa diffida in formato Word, così il collega la rivede.", "docx"),
+    ("Non creare un file Excel: scrivi le scadenze in chat.", None),
+    ("Prepara una tabella delle scadenze.", None),
+])
+def test_an_export_ordered_anywhere_in_the_request_names_its_format(request_text, expected):
+    from daylex_server.agent.intents import requested_export
+    assert requested_export(request_text) == expected
+
+
+def test_an_export_the_request_orders_after_its_draft_is_made_by_the_server(tmp_path, monkeypatch):
+    """run_evals scadenze_excel (fix10): a preparation note, written without the tools, said the app makes no .xlsx;
+    the 9B created the table of deadlines, said Excel was impossible and stopped without the export."""
+    monkeypatch.setattr(orchestration, "mirror", AsyncMock(return_value='{"actions":["deliver"],"cover":"Preparo."}'))
+    intake = ("text", json.dumps({"purpose": "legal", "capability": "available", "self_contained": True,
+                                  "turns": [], "goals": ["organize", "export"], "edit_target": "none"}))
+    table = {"type": "table", "columns": ["Adempimento", "Scadenza"], "rows": [
+        ["Memoria integrativa", "10/02/2027"], ["Memoria di replica", "02/03/2027"],
+        ["Udienza di prima comparizione", "18/03/2027"]]}
+    created = ("tools", [("create_document", {"title": "Scadenze Rossi c. Edilnord",
+                                              "pages": [{"title": "Scadenze", "blocks": [table]}]})])
+    prompt = ("Prepara un file Excel con le scadenze della causa Rossi c. Edilnord: memoria integrativa entro il "
+              "10/02/2027, memoria di replica entro il 02/03/2027, udienza di prima comparizione il 18/03/2027.")
+    events, log, _ = _run(tmp_path, prompt, [intake, created, ("text", "Il file Excel non è realizzabile.")],
+                          export_formats=("xlsx",), planner_provider="claude", intent_gate_mode="enforce")
+    calls = [(e["name"], e["arguments"]) for e in events if e["type"] == "tool_call"]
+    assert [name for name, _ in calls] == ["create_document", "export_file"] and calls[1][1] == {"format": "xlsx"}
+    assert log["outcome"] == "done" and not any(e["type"] == "error" for e in events)

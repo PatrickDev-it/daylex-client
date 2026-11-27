@@ -126,10 +126,15 @@ def requested_new_document(request: str, goals: tuple[str, ...], target: str, do
 # The names a request gives an export format, as export_file names it; "pdf" is export_pdf's.
 EXPORT_NAMES = {"word": "docx", "docx": "docx", "excel": "xlsx", "xlsx": "xlsx", "odt": "odt", "ods": "ods",
                 "rtf": "rtf", "csv": "csv", "txt": "txt", "markdown": "md", "html": "html", "pdf": "pdf"}
-_EXPORT_ONLY = re.compile(
-    r"(?:per favore[, ]+)?(?:esporta|salva|scarica|converti)(?:l[aoie]|mel[aoie])?\b(?P<what>[^.;!?]{0,80}?)\s+"
-    r"(?:in|come)\s+(?:(?:un\s+)?(?:file|formato)\s+)?(?P<format>" + "|".join(EXPORT_NAMES) + r")\b"
-    r"(?P<rest>[^.;!?]*)[.!]?", re.IGNORECASE)
+_FORMAT = r"(?P<format>" + "|".join(EXPORT_NAMES) + r")\b"
+_EXPORT_ORDER = (r"(?:esporta|salva|scarica|converti)(?:l[aoie]|mel[aoie])?\b(?P<what>[^.;!?]{0,80}?)\s+"
+                 rf"(?:in|come)\s+(?:(?:un\s+)?(?:file|formato)\s+)?{_FORMAT}")
+_EXPORT_ONLY = re.compile(rf"(?:per favore[, ]+)?{_EXPORT_ORDER}(?P<rest>[^.;!?]*)[.!]?", re.IGNORECASE)
+# An export ordered anywhere in the request: "esportala in Word", or a file of that format ordered made ("prepara
+# un file Excel con le scadenze").
+_EXPORT_ANYWHERE = re.compile(rf"\b{_EXPORT_ORDER}|\b(?:{'|'.join(DRAFT_VERBS)}|genera|fa|fammi)(?:mi)?\s+"
+                              rf"(?:un|il)\s+(?:file|foglio)\s+(?:di\s+)?{_FORMAT.replace('format', 'made')}",
+                              re.IGNORECASE)
 
 
 def export_only(request: str) -> str | None:
@@ -139,6 +144,13 @@ def export_only(request: str) -> str | None:
     if not match or ASKS_FOR_WORK.search(match["what"] + match["rest"]) or _EDIT_ORDER.search(match["rest"]):
         return None
     return EXPORT_NAMES[match["format"].lower()]
+
+
+def requested_export(request: str) -> str | None:
+    """The format of the export the request orders, alone or after the work it asks for, as the export tools name
+    it; None when it orders none."""
+    match = _EXPORT_ANYWHERE.search(request)
+    return EXPORT_NAMES[(match["format"] or match["made"]).lower()] if match else None
 
 
 _GO_AHEAD = re.compile(r"\b(?:procedi|vai(?:\s+avanti)?|fallo|fai\s+pure|(?:scrivi|prepara|redigi)(?:l[aoie]|mel[aoie])|"

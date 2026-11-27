@@ -37,7 +37,7 @@ from ..kit.rules import system_note
 from ..legal import router, terms
 from ..legal.library import Library
 from ..protocol import MAX_PAGE_WORDS, Step
-from ..tools import APP_FEATURES, EDITS_OPEN, MUTATING, capability_catalog, offered
+from ..tools import APP_FEATURES, EDITS_OPEN, EXPORT_TOOLS, MUTATING, capability_catalog, offered
 from . import inline_notes
 from .admission import CHARS_PER_TOKEN, DEGRADED, WRITE_ROOM_TOKENS, Admission, PreflightError, opening
 from .capability import CapabilityGate
@@ -59,7 +59,7 @@ from .edit_delivery import (
 )
 from .gates import Kind
 from .hooks import FollowUp, amend, follow_up, probe
-from .intents import explicit_document_destination, export_only, proceeds, requested_new_document
+from .intents import explicit_document_destination, export_only, proceeds, requested_export, requested_new_document
 from .orchestration import OrchestrationError, prepare_work
 from .pipeline import ANSWERED, Phases
 from .progressive import Draft
@@ -233,9 +233,11 @@ class RunManager:
         replacement = literal_field_replacement(plan.request, plan.document) if writable else None
         in_place = writable and corrects_open_document(plan.request, plan.document)
         editor_order = writable and explicit_document_destination(plan.request)
-        # An order only to export the open document is the server's to carry out, in a format the app writes.
-        export = export_only(plan.request) if plan.document is not None else None
-        export = export if export == "pdf" or export in plan.export_formats else None
+        # An export the request orders, in a format the app writes, is the server's to carry out: at once for an order
+        # only to export the open document, after the work for one that orders work first.
+        export_format = requested_export(plan.request)
+        export_format = export_format if export_format == "pdf" or export_format in plan.export_formats else None
+        export = export_format if plan.document is not None and export_only(plan.request) else None
         new_document = writable and not fill_open and not in_place and replacement is None and table_args is None and (
             plan.document is None if editor_order else requested_new_document(
                 plan.request, public_goals, edit_target, plan.document is not None,
@@ -271,7 +273,8 @@ class RunManager:
                        planner_selection=selection, secondary_open=request.get("secondaryEditor") is True,
                        edit_target=edit_target, new_document=new_document, field_replacement=replacement,
                        source_fields=fields, fields_only_note=fields_only_note(plan.request, fields),
-                       table_arguments=table_args if writable else None, export_only=export or "")
+                       table_arguments=table_args if writable else None, export_format=export_format or "",
+                       export_only=bool(export))
 
     def _case_files(self) -> Store:
         if not self.store.available:
@@ -682,12 +685,10 @@ class RunManager:
                 async for event in events:
                     yield event
             return
-        if export := plan.export_only:
+        if plan.export_only:
             # A gate that refuses the export (a language issue to clear first) leaves the work to the model, with the
             # refusal in front of it; an export the app answered ends the run either way.
-            call = ToolCall(f"call_{uuid.uuid4().hex}", "export_pdf" if export == "pdf" else "export_file",
-                            json.dumps({} if export == "pdf" else {"format": export}))
-            async with aclosing(self.dispatcher.run_tools(run, Completion(tool_calls=[call]))) as events:
+            async with aclosing(self._export(run)) as events:
                 async for event in events:
                     yield event
             if state.calls and not any(c.ok for c in state.calls):
@@ -695,7 +696,7 @@ class RunManager:
                 yield protocol.error("L’app non ha confermato l’esportazione del documento.")
                 return
             if state.calls:
-                reply = f"L’app ha confermato l’esportazione del documento in formato {export}."
+                reply = f"L’app ha confermato l’esportazione del documento in formato {plan.export_format}."
                 state.reply.append(reply)
                 yield protocol.text(reply)
                 async with aclosing(self._end(run, Outcome.DONE)) as events:
@@ -1077,6 +1078,12 @@ class RunManager:
             run.state.outcome = Outcome.PARTIAL
             yield protocol.error(FIELDS_PENDING)
             return
+        if (outcome in {Outcome.DONE, Outcome.DONE_IDLE} and getattr(run.plan, "export_format", "")
+                and (run.plan.document is not None or any(c.ok and c.name == "create_document" for c in run.state.calls))
+                and not any(c.ok and c.name in EXPORT_TOOLS for c in run.state.calls)):
+            async with aclosing(self._export(run)) as events:
+                async for event in events:
+                    yield event
         if say is not None and self.settings.planner_provider == "local":
             said = bool(run.state.reply or writes(run.state.calls))
             async with aclosing(self.voice.speak(say, run.plan.request, "note" if said else "reply",
@@ -1098,6 +1105,16 @@ class RunManager:
         if run.state.evidence_audit:
             yield protocol.evidence(run.state.evidence_audit)
         yield protocol.DONE
+
+    async def _export(self, run: Run) -> AsyncIterator[dict[str, Any]]:
+        """The export the request orders (Plan.export_format), sent by the server through the gates as the model's
+        calls are: a model that believes the app writes no such file cannot leave it out."""
+        export = run.plan.export_format
+        call = ToolCall(f"call_{uuid.uuid4().hex}", "export_pdf" if export == "pdf" else "export_file",
+                        json.dumps({} if export == "pdf" else {"format": export}))
+        async with aclosing(self.dispatcher.run_tools(run, Completion(tool_calls=[call]))) as events:
+            async for event in events:
+                yield event
 
     async def _norms(self, run: Run, fresh: bool) -> AsyncIterator[dict[str, Any]]:
         """The norms card: the one prepared alongside a check, or made now when `fresh` or none was prepared."""
