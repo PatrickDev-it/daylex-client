@@ -77,9 +77,9 @@ A failure to classify or validate stops the plan. The existing GGUF model stays 
 
 ### First login on the dedicated host
 
-The full rebuild packages `src/modules/bounded_planner`, installs the SDK and its bundled Claude Code
-binary, and creates the restricted Unix account and socket. Sign in to the owner's personal account once
-through Anthropic's own login flow on this host. Run these commands in a private terminal on the host.
+The full rebuild packages `src/modules`, installs `agent_providers` with the SDKs and the bundled Claude Code
+binary and `bounded_planner`, and creates the restricted Unix account and socket. Sign in to the owner's personal
+account once through Anthropic's own login flow on this host. Run these commands in a private terminal on the host.
 
 ```sh
 sudo daylex-personal-planner status

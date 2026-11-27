@@ -6,6 +6,10 @@ import re
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Protocol
+
+__all__ = ["Language", "Planner", "PlanningError", "Prompted", "PublicTask", "Request", "Schedule", "Transport"]
+
 
 class PlanningError(Exception):
     """Safe to report by type. Provider responses and credentials are private."""
@@ -38,7 +42,23 @@ class PublicTask:
                 "No names, URLs, markup or tools.\n" + json.dumps(self.codes()))
 
 
-type Transport = Callable[[PublicTask], Awaitable[str]]
+class Request(Protocol):
+    """What a transport receives: a `PublicTask` or a `reporting.ReceiptReport`. Each rebuilds its own prompt."""
+
+    def prompt(self) -> str: ...
+
+
+type Transport = Callable[[Request], Awaitable[str]]
+
+
+@dataclass(frozen=True)
+class Prompted:
+    """A transport over any model that answers one prompt string, such as an `agent_providers` model."""
+
+    model: Callable[[str], Awaitable[str]]
+
+    async def __call__(self, request: Request) -> str:
+        return await self.model(request.prompt())
 
 
 @dataclass(frozen=True)
@@ -88,5 +108,5 @@ class Planner[G: StrEnum, A: StrEnum]:
                     or not set(mandatory).issubset(actions) or not set(actions).issubset(allowed)):
                 raise ValueError
             return Schedule(cover.strip(), actions)
-        except Exception:
+        except Exception:  # noqa: BLE001 - transport exceptions can carry provider payloads.
             raise PlanningError("Planner unavailable or invalid schedule") from None

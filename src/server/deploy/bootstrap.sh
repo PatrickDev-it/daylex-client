@@ -102,11 +102,8 @@ src="$(dirname -- "$here")"
 if [[ "$src" != "$tree" ]]; then
   install -d -m 0755 "$tree"
   rsync -rlpt --delete --chown=root:root --exclude=evals/out --exclude=__pycache__ "${src}/" "${tree}/"
-  for module in bounded_planner page_ocr; do
-    install -d -m 0755 "${tree}/../modules/${module}"
-    rsync -rlpt --delete --chown=root:root --exclude=__pycache__ "${src}/../modules/${module}/" \
-        "${tree}/../modules/${module}/"
-  done
+  install -d -m 0755 "${tree}/../modules"
+  rsync -rlpt --delete --chown=root:root --exclude=__pycache__ "${src}/../modules/" "${tree}/../modules/"
 fi
 
 step "state"

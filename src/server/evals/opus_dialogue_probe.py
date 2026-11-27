@@ -9,8 +9,8 @@ import re
 from dataclasses import dataclass
 
 from bounded_planner import Language, Planner, PlanningError, PublicTask
-from bounded_planner.personal import PersonalClaude
 
+from daylex_server.agent.planner_worker import personal_login
 from daylex_server.agent.public_task import Action, Goal
 
 
@@ -56,7 +56,7 @@ def observed_shape(raw):
 
 async def measure(model: str, effort: str, terse: bool):
     planner = Planner(Goal, Action, Action.DELIVER, Language.ITALIAN)
-    send = PersonalClaude(model, os.environ.get("CLAUDE_CONFIG_DIR", ""), effort)
+    send = personal_login(model, os.environ.get("CLAUDE_CONFIG_DIR", ""), effort)
     goals = (Goal.DRAFT, Goal.COMPARE, Goal.REVISE, Goal.RESEARCH, Goal.SUMMARIZE, Goal.CALCULATE)
     required = {Goal.COMPARE: Action.COMPARE, Goal.RESEARCH: Action.SEARCH, Goal.CALCULATE: Action.CALCULATE}
     for index, goal in enumerate(goals):

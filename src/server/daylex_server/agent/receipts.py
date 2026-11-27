@@ -87,7 +87,7 @@ def findings_card(run):
 
 
 async def report(run, settings, failed, private_card):
-    from bounded_planner import PlanningError
+    from bounded_planner import Language, PlanningError
     from bounded_planner.reporting import ReceiptReport
 
     facts = verified_facts(run, failed, private_card)
@@ -96,7 +96,7 @@ async def report(run, settings, failed, private_card):
         run.state.outcome = Outcome.PARTIAL if any(f is not Receipt.UNCONFIRMED for f in facts) else Outcome.STUCK
         facts = verified_facts(run, failed, private_card)
     last_reply = next((t["content"] for t in reversed(run.plan.history) if t["role"] == "assistant"), "")
-    public = ReceiptReport.following(facts, last_reply)
+    public = ReceiptReport.following(facts, last_reply, language=Language.ITALIAN)
     send = partial(mirror, settings.planner_socket, run.plan.planner_holder, run.plan.planner_selection)
     task = asyncio.create_task(public.compose(send))
     try:

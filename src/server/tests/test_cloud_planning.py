@@ -185,25 +185,45 @@ def test_shared_demo_profile_accepts_authenticated_accounts_across_devices():
     assert planner_holder("demo", "host-only", key_hash, "device-one") is None
 
 
+def personal_login(model, config_dir, effort):
+    """The personal login exactly as production called it before agent_providers: same system prompt, client
+    name and 8 KiB prompt limit."""
+    from agent_providers.claude_code import ClaudeCodeLogin
+    from bounded_planner import Prompted
+    return Prompted(ClaudeCodeLogin(model, config_dir, effort, "Produce only the requested JSON object.",
+                                    "bounded-planner", 8192))
+
+
+def test_each_host_profile_keeps_the_request_it_shipped_with(tmp_path):
+    from agent_providers import ANTHROPIC, GEMINI, OPENAI, Remote
+    profiles = tmp_path / "profiles.json"
+    profiles.write_text(json.dumps({name: {"provider": name, "model": "m", "api_key": "k"}
+                                    for name in ("claude", "codex", "gemini", "deepseek")}))
+    def owner(holder):
+        return planner_worker.owner_transport(str(profiles), "claude", "", holder).model
+    assert owner("claude") == Remote(ANTHROPIC, "m", "k", 1024)
+    assert owner("codex") == Remote(OPENAI, "m", "k", 2048)
+    assert owner("gemini") == Remote(GEMINI, "m", "k", 2048, json=True)
+    with pytest.raises(ValueError):
+        owner("deepseek")
+
+
 def test_only_the_host_identity_can_use_the_personal_login(tmp_path):
-    from bounded_planner.personal import PersonalClaude
-    from bounded_planner.providers import Provider
+    from agent_providers import OPENAI, Remote
     profiles = tmp_path / "profiles.json"
     personal = {"auth": "personal", "model": "opus"}
     profiles.write_text(json.dumps({"": personal, "other": personal,
                                     "third": {"provider": "codex", "model": "sdk-model", "api_key": "fake"}}))
     def owner(holder):
         return planner_worker.owner_transport(str(profiles), "claude", "durable-home", holder)
-    assert owner("") == PersonalClaude("opus", "durable-home")
-    assert owner("third").provider is Provider.CODEX
+    assert owner("") == personal_login("opus", "durable-home", "high")
+    assert owner("third").model == Remote(OPENAI, "sdk-model", "fake", 2048)
     for holder in ("other", "missing"):
         with pytest.raises(ValueError):
             owner(holder)
 
 
 def test_owner_model_selection_is_closed_and_applies_to_the_native_sdk(tmp_path):
-    from bounded_planner.personal import PersonalClaude
-
     from daylex_server.protocol import PlannerSelection, RunRequest
 
     profiles = tmp_path / "profiles.json"
@@ -211,7 +231,7 @@ def test_owner_model_selection_is_closed_and_applies_to_the_native_sdk(tmp_path)
     wire = {"model": "claude-sonnet-5-5", "effort": "medium"}
     request = RunRequest(sessionId="synthetic", prompt="example", plannerSelection=wire)
     assert planner_worker.owner_transport(str(profiles), "claude", "", "", request.plannerSelection) == (
-        PersonalClaude(wire["model"], "", "medium"))
+        personal_login(wire["model"], "", "medium"))
     for invalid in (wire | {"model": "private-name"}, wire | {"effort": "private-note"}, wire | {"extra": "text"}):
         with pytest.raises(ValueError):
             PlannerSelection.model_validate(invalid)

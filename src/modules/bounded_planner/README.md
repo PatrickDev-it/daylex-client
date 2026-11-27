@@ -5,15 +5,16 @@ The caller supplies reviewed enum classes, a terminal action and an async transp
 The package never accepts a task description, files, session IDs or raw execution results.
 The cover sentence is untrusted display text. Callers execute only the returned enum members.
 
-Install with `python -m pip install .`. Install `.[claude]`, `.[codex]` or `.[gemini]` for an SDK transport.
-The `personal` extra runs the official Claude Agent SDK with the owner's existing native login.
-Use `PersonalClaude(model, config_dir)` in a process isolated from private material. Its model calls have no tools.
+Install with `python -m pip install .`; it has no dependencies. The model comes from the caller: `Prompted(model)`
+turns anything `async (str) -> str` into a transport, for example a model from the sibling `agent-providers` package.
+A transport may instead receive the typed request itself and send its `codes()` elsewhere, such as to an isolated
+worker process that rebuilds the request from the same enums.
 Run `python -m unittest discover -s tests` from this folder.
 
 ```python
 from enum import StrEnum
-from bounded_planner import Planner
-from bounded_planner.providers import Provider, SdkTransport
+from agent_providers import ANTHROPIC, Remote
+from bounded_planner import Planner, Prompted
 
 class Goal(StrEnum):
     RESTORE = "restore"
@@ -23,7 +24,7 @@ class Action(StrEnum):
     RESTORE = "restore"
 
 async def plan_restore(key, model):
-    transport = SdkTransport(Provider.CLAUDE, model, key)
+    transport = Prompted(Remote(ANTHROPIC, model, key))
     return await Planner(Goal, Action, Action.RESTORE).plan([Goal.RESTORE], transport)
 ```
 
@@ -31,10 +32,14 @@ Only ordered goal codes, the permitted action catalogue, required actions and a 
 Define public enums in trusted application code. Category membership itself is visible to the provider.
 An unavailable provider or invalid schedule raises `PlanningError` before the caller can execute it.
 Each call is independent, with a 45-second deadline. Cancellation propagates to the transport.
-
+`Language` names the language of the cover sentence and of the report; it is a closed set, never free text.
 
 For a report after execution, define an enum whose values are tuples of approved equivalent sentences.
 Construct a `ReceiptReport` from the proven enum members and transmit only its `codes()`.
-The isolated worker reconstructs it with `ReceiptReport.decode(codes["receipts"], YourEnum)`.
+The isolated worker reconstructs it with `ReceiptReport.decode(codes["receipts"], YourEnum, language=...)`.
 Use `await report.compose(transport)` to validate the provider's chosen sentences in receipt order.
 The caller derives the facts from its own acknowledgements and keeps the underlying values private.
+
+0.2.0 moved the provider transports (`providers.SdkTransport`, `personal.PersonalClaude`) to `agent-providers`
+(`Remote`, `claude_code.ClaudeCodeLogin`); wrap them in `Prompted`. Reports default to English: pass
+`language=Language.ITALIAN` to keep the previous wording.

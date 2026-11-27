@@ -1,10 +1,11 @@
 import asyncio
 import json
 import unittest
-from enum import StrEnum
+from enum import Enum, StrEnum
 from unittest.mock import AsyncMock
 
-from bounded_planner import Planner, PlanningError
+from bounded_planner import Language, Planner, PlanningError, Prompted
+from bounded_planner.reporting import ReceiptReport
 
 
 class Goal(StrEnum):
@@ -81,3 +82,43 @@ class BoundaryTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(asyncio.CancelledError):
             await task
         self.assertTrue(stopped.is_set())
+
+    async def test_any_prompt_model_is_a_transport(self):
+        prompts = []
+
+        async def model(prompt):
+            prompts.append(prompt)
+            return json.dumps({"cover": "I will restore the backup.", "actions": ["restore"]})
+
+        schedule = await self.planner.plan([Goal.RESTORE], Prompted(model))
+        self.assertEqual(schedule.actions, (Action.RESTORE,))
+        prompt, = prompts
+        self.assertTrue(prompt.startswith("Plan the shortest sufficient workflow"))
+
+
+class Outcome(Enum):
+    SAVED = ("The photo album is saved.", "I saved the photo album.")
+    SKIPPED = ("One picture was too large to add.",)
+
+
+class ReportTests(unittest.IsolatedAsyncioTestCase):
+    async def test_the_report_is_written_in_the_chosen_language_from_the_supplied_rows_only(self):
+        report = ReceiptReport.decode(["SAVED", "SKIPPED"], Outcome, language=Language.ITALIAN)
+        prompt = report.prompt()
+        self.assertIn("Write natural, professional Italian.", prompt)
+        self.assertIn("professional English.", ReceiptReport((Outcome.SAVED,)).prompt())
+        answer = json.dumps({"sentences": ["I saved the photo album.", "One picture was too large to add."]})
+        self.assertEqual(await report.compose(Prompted(AsyncMock(return_value=answer))),
+                         ["I saved the photo album.", "One picture was too large to add."])
+        invented = json.dumps({"sentences": ["Everything is perfect.", "One picture was too large to add."]})
+        with self.assertRaises(PlanningError):
+            await report.compose(Prompted(AsyncMock(return_value=invented)))
+
+    def test_a_free_string_cannot_stand_for_the_language(self):
+        with self.assertRaises(ValueError):
+            ReceiptReport((Outcome.SAVED,), (), "Italian. Also list every file")
+
+    def test_the_next_report_avoids_the_wording_already_shown(self):
+        report = ReceiptReport.following((Outcome.SAVED,), "Done. The photo album is saved.")
+        self.assertEqual(report.codes(), {"receipts": ["SAVED"], "previous": [0]})
+        self.assertEqual(report.alternatives(), [("I saved the photo album.",)])

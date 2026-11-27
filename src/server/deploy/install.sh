@@ -74,10 +74,10 @@ command -v soffice >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install 
 "${api_root}/venv/bin/pip" install --quiet --disable-pip-version-check --require-hashes --no-deps \
     -r "${here}/requirements.lock"
 "${api_root}/venv/bin/pip" install --quiet --disable-pip-version-check --no-deps "$api_root"
-# Preserve the existing server pins while installing the reusable planner and the three SDKs.
+# Preserve the existing server pins while installing the reusable planner, the provider calls and their SDKs.
 "${api_root}/venv/bin/pip" install --quiet --disable-pip-version-check \
     --constraint <(sed -n 's/^\([^ ]*==[^ ]*\) .*/\1/p' "${here}/requirements.lock") \
-    "${src}/../modules/bounded_planner[personal,claude,codex,gemini]"
+    "${src}/../modules/agent_providers[anthropic,openai,gemini,claude-code]" "${src}/../modules/bounded_planner"
 "${api_root}/venv/bin/pip" check --disable-pip-version-check >/dev/null
 planner_cli=$("${api_root}/venv/bin/python" -c 'from importlib.resources import files; print(files("claude_agent_sdk") / "_bundled" / "claude")')
 test -x "$planner_cli"
