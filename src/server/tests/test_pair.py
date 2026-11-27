@@ -13,7 +13,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from test_config import deploy_env
-from test_runs import DOC, ScriptedModel, _para, _settings
+from test_runs import DOC, ScriptedModel, _para, _run, _settings
 from test_voice import speaking
 
 from daylex_server import app as api
@@ -108,18 +108,20 @@ def _review(*rows: dict[str, str]) -> tuple[str, str]:
 
 
 def _paired(tmp_path: Path, first: list[tuple[Any, ...]], second: list[tuple[Any, ...]] | None,
-            roles: str) -> tuple[dict[str, Any], ScriptedModel, ScriptedModel | None]:
-    """One run of ASKED on DOC; `second` scripts the partner on its own server, None reads with the first model."""
+            roles: str, prompt: str = ASKED, document: dict[str, Any] | None = DOC
+            ) -> tuple[dict[str, Any], ScriptedModel, ScriptedModel | None]:
+    """One run of `prompt` on `document`; `second` scripts the partner on its own server, None reads with the first
+    model."""
     settings = dataclasses.replace(_settings(tmp_path), pair_roles=frozenset(roles.split(",")))
     model, partner = ScriptedModel(first), None if second is None else ScriptedModel(second)
     manager = RunManager(settings, model, Library(settings.legal_db), Store(settings.fascicoli_dir),  # type: ignore[arg-type]
                          today=lambda: "06/10/2026",
                          partner=None if partner is None else Scheduler(settings, partner))  # type: ignore[arg-type]
     speaking(manager)
-    app = DocSim(DOC)
+    app = DocSim(document)
 
     async def go() -> None:
-        plan = await manager.prepare({"sessionId": "s1", "prompt": ASKED, "document": DOC, "history": [],
+        plan = await manager.prepare({"sessionId": "s1", "prompt": prompt, "document": document, "history": [],
                                       "attachments": [], "exportFormats": []})
         async with aclosing(manager.execute(plan)) as stream:
             async for event in stream:
@@ -147,6 +149,44 @@ def test_the_partner_sends_back_what_it_found_and_writes_the_repair(tmp_path: Pa
     sent_back = partner.requests[1][-1]["content"]
     assert pair.NOTE_HEAD in sent_back and "il paragrafo chiede gli interessi" in sent_back
     assert len(model.requests) == 3 and not any(pair.SYSTEM == m.get("content") for m in model.requests[2])
+
+
+FOUND = _row("un paragrafo che chieda la restituzione dei documenti originali", WRONG["text"],
+             "il paragrafo chiede gli interessi")
+CLAIMED = ("text", "Ho corretto il paragrafo.")
+UPDATE = ("tools", [("update_block", {"page": 1, "block": 4, "content": FIXED})])
+
+
+def test_a_correction_claimed_after_a_send_back_is_held_to_the_edits_made_since(tmp_path: Path) -> None:
+    """The work was sent back and the reply says it corrected it with no call since: the edits of the first pass do
+    not back that claim. The reply goes back once, and the correction then made ends the run as done."""
+    log, model, _ = _paired(tmp_path, [INSERT, SAID, CLAIMED, UPDATE, CLAIMED], [_review(FOUND)], "review")
+    assert log["outcome"] == "done" and log["repairAttempts"]["edit_claim"] == 1 and log["tools"]["update_block"] == 1
+    assert len(model.requests) == 5 and "nessuna modifica" in model.requests[3][-1]["content"]
+
+
+def test_a_correction_claimed_twice_with_no_edit_is_not_a_done_run(tmp_path: Path) -> None:
+    log, model, _ = _paired(tmp_path, [INSERT, SAID, CLAIMED, CLAIMED], [_review(FOUND)], "review")
+    assert log["outcome"] == "partial" and log["repairAttempts"]["edit_claim"] == 1 and len(model.requests) == 4
+
+
+def test_a_document_created_in_the_run_holds_a_later_claim_to_the_edits_made_since(tmp_path: Path) -> None:
+    create = ("tools", [("create_document", {"title": "Richiesta", "pages": [{"title": "Richiesta", "blocks": [
+        WRONG]}]})])
+    claimed = ("text", "Ho corretto la richiesta.")
+    log, _, _ = _paired(tmp_path, [create, ("text", "Ho preparato la richiesta."), claimed, claimed],
+                        [_review({**FOUND, "richiesta": "chieda la restituzione dei documenti originali"})], "review",
+                        prompt="Prepara una richiesta che chieda la restituzione dei documenti originali.",
+                        document=None)
+    assert "pair_review" in log["followUps"] and log["outcome"] == "partial"
+
+
+def test_a_send_back_on_the_reply_alone_leaves_the_edits_before_it_standing(tmp_path: Path) -> None:
+    """A reply the check sent back for its own words restates the edits made before: they back it."""
+    english = ("text", "I have added the requested paragraph at the end of the letter, as you asked.")
+    _, log, _ = _run(tmp_path, ASKED, [INSERT, english, SAID], DOC)
+    assert "relanguage" in log["followUps"] and log["outcome"] == "done"
+    assert "edit_claim" not in log.get("repairAttempts", {})
 
 
 def test_a_finding_the_document_disproves_leaves_the_work_as_written(tmp_path: Path) -> None:

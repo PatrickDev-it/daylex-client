@@ -120,6 +120,10 @@ SPLIT_NOTE = system_note("la chiamata era troppo lunga ed è stata troncata, qui
                          "completo, nessuna pagina persa.")
 UNKNOWN_TOOL_FACT = "il lavoro richiede uno strumento che l'app non ha"
 SHOWN_FACT = "la parte della risposta già mostrata è verificata e resta; il seguito non viene mostrato"
+UNEDITED_NOTE = system_note("dopo l'ultima verifica nessuna modifica è stata applicata al documento, ma la risposta dice "
+                            "di averlo modificato. Applica ora con gli strumenti la correzione indicata dalla verifica; "
+                            "se non va fatta, di' in una frase perché, senza dire di averla fatta.")
+UNEDITED = "La correzione indicata dall'ultima verifica non risulta applicata; le modifiche precedenti restano nel documento."
 
 
 class RunManager:
@@ -931,17 +935,32 @@ class RunManager:
                         state.norms_job.cancel()
                         state.norms_job = None
                     replace_candidate(state.messages, plan, completion.text, again.note, "".join(state.reply))
+                    if again.revises:
+                        state.revision_calls = len(state.calls)
                     apart = apart and not draft.shown
                     phase = again.phase
                     yield again.status
                     continue
-                if (plan.document is not None and not edits(state.calls)
+                # A claim to have changed the document is held to the edits made since the last check that asked
+                # for a change (hooks.REVISIONS): those of the first pass do not back the correction asked after them.
+                since = state.revision_calls
+                if ((plan.document is not None or since is not None) and not edits(state.calls[since or 0:])
                         and edit_claims(completion.text)):
+                    if since is not None and not state.repair_attempts["edit_claim"] and not state.answer_now:
+                        state.repair_attempts["edit_claim"] += 1
+                        replace_candidate(state.messages, plan, completion.text, UNEDITED_NOTE)
+                        yield protocol.status(Step.SELF_CHECK, "Verifico le modifiche nel documento")
+                        phase = Phase.REPAIR
+                        continue
                     if inspection:
                         state.outcome = Outcome.PARTIAL
                         yield protocol.text("Il controllo automatico conferma solo i dati del documento indicati sopra. "
                                             "Le altre affermazioni della risposta precedente restano da verificare.")
                         yield protocol.DONE
+                        return
+                    if edits(state.calls):
+                        state.outcome = Outcome.PARTIAL
+                        yield protocol.error(UNEDITED)
                         return
                     state.outcome = Outcome.STUCK
                     yield protocol.error("Nessuna modifica verificata nel documento aperto.")

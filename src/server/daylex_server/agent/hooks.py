@@ -71,6 +71,7 @@ class FollowUp:
     gap: bool = True
     exhausted: bool = False
     phase: Phase = Phase.REPAIR
+    revises: bool = False
 
 
 Check = Callable[[Phases, Run, Completion], AsyncIterator[dict[str, Any] | FollowUp]]
@@ -266,6 +267,9 @@ POST_REPLY_HOOKS: list[Hook] = [
 
 
 INVARIANTS = frozenset({"reply_money", "reply_provenance"})
+# The passes whose note asks for the document to change: a reply after one of them that says the document was changed
+# is held to the edits made since (runs.py), never to those of the first pass.
+REVISIONS = frozenset({"in_writing", "self_check", "critique", "precedent_claims", "pair_review"})
 REPAIR_PHASES = {"reply_provenance": Phase.PROVENANCE_REPAIR}
 _ASK_A_MODEL = frozenset({"critique", "precedent_claims", "pair_review", "semantic_shadow"})
 _FINISHED = frozenset({"in_writing"})
@@ -318,7 +322,8 @@ async def follow_up(phases: Phases, run: Run, completion: Completion) -> AsyncIt
                 return
             run.state.followed_up.add(event.hook)
             run.state.repair_attempts[event.hook] += 1
-            yield replace(event.follow_up, phase=REPAIR_PHASES.get(event.hook, Phase.REPAIR))
+            yield replace(event.follow_up, phase=REPAIR_PHASES.get(event.hook, Phase.REPAIR),
+                          revises=event.hook in REVISIONS)
             return
 
 

@@ -191,6 +191,7 @@ class RunState:
     writing: tuple[str, str, int] | None = None
     support_calls: int | None = None
     critique_calls: int | None = None
+    revision_calls: int | None = None
     precedent_text: tuple[str, str] | None = None
     norms_job: asyncio.Task[list[dict[str, Any]]] | None = None
     english_draft: bool = False
