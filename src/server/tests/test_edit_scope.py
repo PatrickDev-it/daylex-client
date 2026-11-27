@@ -21,6 +21,7 @@ from daylex_server.agent.critique import beyond_request
 from daylex_server.agent.gates import GateCall, Kind, first_refusal
 from daylex_server.agent.gates import beyond_request as gated
 from daylex_server.agent.runstate import Plan, RunState
+from daylex_server.casefile.references import without_keys
 from daylex_server.protocol import Step
 from evals.scenarios import DIFFIDA
 
@@ -246,6 +247,27 @@ def test_a_quoted_label_and_value_split_over_a_box_are_refused_at_the_write(tmp_
     assert told in refused["content"]
     sent = [e["arguments"] for e in events if e["type"] == "tool_call"]
     assert [b["text"] for b in sent[0]["pages"][0]["blocks"]] == ["Scadenza: 2026-02-11", "Adempimento: non attestato"]
+
+
+def test_a_key_to_no_document_of_the_request_is_taken_out_before_the_write(tmp_path: Path) -> None:
+    """q8 fix12 penale_impresa-create: asked for a note with no attachment, Spark-X2.5-4B wrote «[doc. 1, p. 1]» in
+    every draft, each sent back for a key that names no document, until the run stuck."""
+    fact = "La delega esclude il potere di impegnare spese straordinarie."
+    keyed = ("create_document", {"title": "Nota", "pages": [{"title": "Nota", "blocks": [
+        _para(f"{fact} [doc. 1, p. 1]"), {"type": "heading", "text": "Riferimenti", "level": 2},
+        _para("[doc. 1, p. 1]")]}]})
+    events, log, _ = _run(tmp_path, f"Crea una nota interna. Riporta esattamente questo fatto: {fact}",
+                          [("tools", [keyed]), ("text", "La nota è pronta.")])
+    sent = [e["arguments"] for e in events if e["type"] == "tool_call"]
+    assert [b["text"] for b in sent[0]["pages"][0]["blocks"]] == [fact, "Riferimenti"]
+    assert "refused" not in log and log["outcome"] == "done"
+
+
+def test_with_no_document_a_norm_keeps_its_article_and_the_open_document_keeps_its_keys() -> None:
+    assert without_keys("Si applica [art. 183 c.p.c., p. 2]. Vedi [S1, p. 3] e (doc. 2).") == (
+        "Si applica (art. 183 c.p.c.). Vedi e.")
+    held = "Come risulta dal contratto (doc. 1)."
+    assert without_keys(held, held) == held and without_keys(held) == "Come risulta dal contratto."
 
 
 def test_a_note_that_rewords_a_fact_asked_word_for_word_is_sent_back_with_the_words(tmp_path: Path) -> None:

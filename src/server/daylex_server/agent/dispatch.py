@@ -15,7 +15,7 @@ from .. import protocol
 from ..casefile.document_review import DocumentReview
 from ..casefile.fascicolo import Store, as_productions
 from ..casefile.provenance import consultation_evidence
-from ..casefile.references import resolve_keys
+from ..casefile.references import resolve_keys, without_keys
 from ..kit.config import Settings
 from ..kit.evidence import Evidence, Origin
 from ..kit.llm import Completion, ToolCall
@@ -26,7 +26,7 @@ from ..legal.library import Library
 from ..protocol import MAX_PAGE_WORDS, Step
 from ..tools import ATTACHMENT_TOOLS, EXPORT_TOOLS, SERIES_TOOLS, SERVER_TOOLS, WRITES_TEXT
 from . import critique
-from .checks import Call, as_given, fix_call, replaced_before, resent_unfounded, text_of, walk_text
+from .checks import NON_TEXT_KEYS, Call, as_given, fix_call, replaced_before, resent_unfounded, text_of, walk_text
 from .context import compact_tool_result
 from .gates import (
     BEYOND_REQUEST,
@@ -394,6 +394,9 @@ def _fixed(plan: Plan, state: RunState, name: str, args: dict[str, Any]
         args, cases = _fix_case_law(args, f"{plan.known}\n{text_of(plan.document)}")
         if cases:
             notes.append(f"giurisprudenza non verificabile ({'; '.join(cases)}) sostituita con {UNVERIFIED}")
+    if name in WRITES_TEXT and not plan.doc_names and (unkeyed := _without_keys(name, args, plan.document)) != args:
+        args = unkeyed
+        notes.append("tolti i riferimenti [doc. N, p. N] e [S1, p. N]: questa richiesta non ha documenti")
     evidence_args = walk_text(args, lambda v: resolve_keys(v, plan.doc_names) if isinstance(v, str) else v)
     if name in WRITES_TEXT and plan.doc_names:
         produce = (lambda v: as_productions(resolve_keys(v, plan.doc_names), plan.doc_names,
@@ -405,6 +408,28 @@ def _fixed(plan: Plan, state: RunState, name: str, args: dict[str, Any]
             args = cited
             notes.append("riferimenti agli allegati scritti come (doc. N), note interne non citate")
     return args, notes, evidence_args
+
+
+def _without_keys(name: str, args: dict[str, Any], document: dict[str, Any] | None) -> dict[str, Any]:
+    """The call without the source keys that name no document, for a request with none (references.without_keys):
+    sent back, Spark-X2.5-4B wrote «[doc. 1, p. 1]» again in every draft until the run stuck (q8 fix12). A block
+    that held only a key goes with it; a key the open document holds stays."""
+    held = text_of(document) if document else ""
+    if name == "replace_text":
+        return ({**args, "replace": without_keys(args["replace"], held)} if isinstance(args.get("replace"), str)
+                else args)
+
+    def strip(value: Any) -> Any:
+        if isinstance(value, str):
+            return without_keys(value, held)
+        if isinstance(value, list):
+            kept = [(v, strip(v)) for v in value]
+            return [w for v, w in kept if not (isinstance(v, dict) and "type" in v and text_of(v).strip()
+                                               and not text_of(w).strip())]
+        if isinstance(value, dict):
+            return {k: v if k in NON_TEXT_KEYS else strip(v) for k, v in value.items()}
+        return value
+    return strip(args)
 
 
 def _fix_case_law(args: dict[str, Any], known: str) -> tuple[dict[str, Any], list[str]]:

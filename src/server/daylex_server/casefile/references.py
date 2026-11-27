@@ -43,15 +43,23 @@ def citation_guide(names: dict[int, str]) -> str:
             + citation_map(names))
 
 
-# A source key, with its pages or without: [S1, p. 2], [S2; S3, pp. 4-5], [S1].
-_KEY = re.compile(r"[ \t]*\[S[1-9]\d*(?:,\s*pp?\.\s*\d+(?:\s*[-–]\s*\d+)?)?"
-                  r"(?:\s*;\s*S[1-9]\d*(?:,\s*pp?\.\s*\d+(?:\s*[-–]\s*\d+)?)?)*\]")
+# A source key, with its pages or without: [S1, p. 2], [S2; S3, pp. 4-5], [S1]; or a production, [doc. 1, p. 1] or
+# (doc. 2), which with no document in the request has nothing to produce either.
+_PAGES = r"(?:,\s*pp?\.\s*\d+(?:\s*[-–]\s*\d+)?)?"
+_KEY = re.compile(rf"[ \t]*(?:\[S[1-9]\d*{_PAGES}(?:\s*;\s*S[1-9]\d*{_PAGES})*\]"
+                  rf"|\[doc\.\s*[1-9]\d*{_PAGES}\]|\(doc\.\s*[1-9]\d*{_PAGES}\))", re.IGNORECASE)
+# A norm cited as a page of a document: [art. 183 c.p.c., p. 2] is cited by its article, (art. 183 c.p.c.).
+_NORM_PAGE = re.compile(r"\[(artt?\.\s[^\[\]\n]{1,120}?),\s*pp?\.\s*\d+(?:\s*[-–]\s*\d+)?\]", re.IGNORECASE)
 
 
-def without_keys(text: str) -> str:
+def without_keys(text: str, held: str = "") -> str:
     """`text` without its source keys, for a request with no document: a key names nothing then (NO_SOURCE_KEY), and
-    a repair could only ask the model to take it out (citation_guide). A file named in brackets stays the check's."""
-    return _KEY.sub("", text)
+    a repair could only ask the model to take it out (citation_guide); a norm keeps its article, not the page. A file
+    named in brackets stays the check's, and a key the open document already holds (`held`) is its author's (q8
+    fix12: Spark-X2.5-4B, sent back for «[doc. 1, p. 1]» in a note asked with no attachment, wrote it again in every
+    draft until the run stuck)."""
+    text = _KEY.sub(lambda m: m[0] if m[0].strip() in held else "", text)
+    return _NORM_PAGE.sub(lambda m: m[0] if m[0] in held else f"({m[1]})", text)
 
 
 def resolve_keys(text: str, names: dict[int, str]) -> str:
