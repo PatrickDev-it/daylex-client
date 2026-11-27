@@ -9,6 +9,7 @@ from copy import deepcopy
 from uuid import uuid4
 
 from daylex_server import client as agent
+from daylex_server.agent.capacity import RUNS_PER_HOLDER
 from daylex_server.docsim import DocSim
 from daylex_server.tools import APP_FEATURES
 from evals import harness
@@ -21,7 +22,7 @@ TOPICS = ["l'oggetto della fornitura", "il corrispettivo", "i pagamenti", "la co
 DAYS = {n: 7 + 3 * n for n in range(1, len(TOPICS) + 1)}
 TARGETS = (5, 13, 22)
 HISTORY_PAIRS = (0, 8, 24)
-PARALLEL = 3
+PARALLEL = RUNS_PER_HOLDER
 
 
 def title(topic: str) -> str:

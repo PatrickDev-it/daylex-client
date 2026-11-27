@@ -2,9 +2,12 @@
 from collections import Counter
 from collections.abc import Callable
 
+# Runs one holder - one key - has under way at once. A client that sends more waits for a slot (429, Retry-After).
+RUNS_PER_HOLDER = 3
+
 
 class Capacity:
-    def __init__(self, total: int = 12, per_holder: int = 3) -> None:
+    def __init__(self, total: int = 12, per_holder: int = RUNS_PER_HOLDER) -> None:
         self.total = total
         self.per_holder = per_holder
         self.holders: Counter[str] = Counter()

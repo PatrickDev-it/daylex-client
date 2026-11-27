@@ -21,12 +21,13 @@ import time
 import uuid
 
 from daylex_server import client as agent
+from daylex_server.agent.capacity import RUNS_PER_HOLDER
 from daylex_server.docsim import DocSim
 from daylex_server.protocol import Step
 
 ATTACH = "/v1/sessions/{s}/attachments"
 TOKEN = "/etc/daylex/token.env"
-PARALLEL = 3
+PARALLEL = RUNS_PER_HOLDER
 
 
 def penale() -> str:

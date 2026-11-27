@@ -8,6 +8,7 @@ as a reader would see it, plus the tool calls), for review.
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 import json
 import time
@@ -18,6 +19,7 @@ from typing import Any
 import httpx
 
 from daylex_server import client as agent
+from daylex_server.agent.capacity import RUNS_PER_HOLDER
 from daylex_server.agent.checks import Call, invented
 from daylex_server.docsim import DocSim
 from daylex_server.legal import terms
@@ -49,11 +51,16 @@ async def play(client: httpx.AsyncClient, scenario: Scenario, index: int) -> tup
     return sim, run, trace
 
 
-async def main() -> int:
+def arguments(argv: list[str] | None = None) -> argparse.Namespace:
     args = parser()
     args.add_argument("--only", default="")
-    args.add_argument("--concurrency", type=int, default=4)
-    options = args.parse_args()
+    # One token is one holder: a scenario past what the server admits waits for a slot the others keep retaking.
+    args.add_argument("--concurrency", type=int, default=RUNS_PER_HOLDER)
+    return args.parse_args(argv)
+
+
+async def main() -> int:
+    options = arguments()
     chosen = [s for s in SCENARIOS if not options.only or s.key in options.only.split(",")]
     out = Path(__file__).parent / "out" / datetime.now(terms.ROME).strftime("%Y%m%d-%H%M%S")
     out.mkdir(parents=True)
