@@ -1,4 +1,5 @@
 import json
+import logging
 
 import pytest
 
@@ -62,3 +63,18 @@ def test_load_reads_the_bias_and_is_empty_when_it_was_never_built(tmp_path):
     other.write_text(json.dumps({"tokens": []}), encoding="utf-8")
     assert load(str(built)) == [[17, -2.5], [42, 1.0]]
     assert load(str(tmp_path / "missing.json")) == load(str(broken)) == load(str(other)) == []
+
+
+def test_a_bias_built_for_another_vocabulary_is_refused_loudly(tmp_path, caplog):
+    # The 27-11 bench gave Gemma 4 (262144 tokens) the Qwen list (248320): 61845 of its ordinary pieces banned.
+    built = tmp_path / "bias.json"
+    built.write_text(json.dumps({"vocab": 248320, "bias": [[17, -100.0]]}), encoding="utf-8")
+    assert load(str(built), 248320) == load(str(built)) == [[17, -100.0]]
+    log = logging.getLogger("daylex_server.kit.italian")
+    log.addHandler(caplog.handler)  # the package logger stops at its own handler once the app is imported
+    try:
+        assert load(str(built), 262144) == []
+    finally:
+        log.removeHandler(caplog.handler)
+    assert any("built for 248320 tokens, the model serves 262144" in r.getMessage() and r.levelno == logging.ERROR
+               for r in caplog.records)

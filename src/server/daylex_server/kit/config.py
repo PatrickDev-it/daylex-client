@@ -164,6 +164,7 @@ class Settings:
     parallel: int = 0
     ctx_per_slot: int = 0
     llm_build: str = ""
+    n_vocab: int = 0
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:
@@ -274,7 +275,8 @@ class Settings:
         )
 
     def with_model_server(self, props: Mapping[str, object]) -> Settings:
-        """The model server's own figures, from llama-server's GET /props."""
+        """The model server's own figures, from llama-server's GET /props (and its vocabulary size, n_vocab, 0 when
+        the server did not say: see model_server_props)."""
         generation = props.get("default_generation_settings")
         ctx = generation.get("n_ctx") if isinstance(generation, dict) else None
         slots = props.get("total_slots")
@@ -282,5 +284,7 @@ class Settings:
             raise ConfigError(f"llama-server /props senza slot o contesto: total_slots={slots}, n_ctx={ctx}")
         if ctx <= self.max_output_tokens:
             raise ConfigError(f"contesto per slot ({ctx}) non maggiore di MAX_OUTPUT_TOKENS ({self.max_output_tokens})")
+        vocab = props.get("n_vocab")
         return dataclasses.replace(self, model=str(props.get("model_alias") or ""), parallel=slots,
-                                   ctx_per_slot=ctx, llm_build=str(props.get("build_info") or ""))
+                                   ctx_per_slot=ctx, llm_build=str(props.get("build_info") or ""),
+                                   n_vocab=vocab if isinstance(vocab, int) else 0)

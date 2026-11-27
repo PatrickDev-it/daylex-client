@@ -7,9 +7,12 @@ The prompt already asks for Italian; this makes drifting away almost impossible 
   tokens an Italian legal text itself uses (" I termini", " me", " do atto"), which are learnt
   from a real Italian corpus rather than guessed.
 
-Token ids belong to one model file, so the list is built once per model on the server:
+Token ids belong to one model's vocabulary, so the list is built once per model on the server:
     python -m daylex_server.language --gguf MODEL.gguf --db legal.sqlite --out lang_bias.json
-It needs the `gguf` package (only here, never at runtime) and the running llama-server.
+and a list built from another file is reused only if it fits this one's vocabulary (exit 0) - two sizes of one family
+share it, another family's ids name other tokens:
+    python -m daylex_server.language --gguf MODEL.gguf --check lang_bias.json
+It needs the `gguf` package (only here, never at runtime) and, to build, the running llama-server.
 """
 
 from __future__ import annotations
@@ -17,6 +20,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sqlite3
 import sys
 import urllib.request
@@ -45,11 +49,51 @@ def _bytes_to_unicode() -> dict[str, int]:
     return {chr(c): b for b, c in zip(bs, cs)}
 
 
-def token_bytes(piece: str, alphabet: dict[str, int]) -> bytes | None:
+# The GGUF tokenizer kinds whose pieces read back to bytes: byte-level BPE, and SentencePiece.
+_BYTE_LEVEL = {"gpt2"}
+_SENTENCEPIECE = {"llama", "gemma4"}
+_BYTE_PIECE = re.compile(r"<0x([0-9A-Fa-f]{2})>")
+
+
+def token_bytes(piece: str, alphabet: dict[str, int] | None) -> bytes | None:
+    """The bytes a vocabulary piece writes. A byte-level BPE piece spells each byte with one character of the GPT-2
+    `alphabet` (None when it holds another character: a special token); a SentencePiece piece (`alphabet` None) is
+    text with "▁" for a space, or "<0xNN>" for one raw byte."""
+    if alphabet is None:
+        byte = _BYTE_PIECE.fullmatch(piece)
+        return bytes([int(byte[1], 16)]) if byte else piece.replace("▁", " ").encode("utf-8")
     try:
         return bytes(alphabet[ch] for ch in piece)
     except KeyError:
         return None
+
+
+def vocabulary(gguf_path: Path) -> list[bytes | None]:
+    """The bytes each token id of the model file writes. Raises ValueError for a tokenizer kind it cannot read,
+    rather than building a list that would bias what it never decoded."""
+    import gguf
+
+    reader = gguf.GGUFReader(str(gguf_path))
+    kind_field = reader.fields["tokenizer.ggml.model"]
+    kind = bytes(kind_field.parts[kind_field.data[0]]).decode()
+    if kind not in _BYTE_LEVEL | _SENTENCEPIECE:
+        raise ValueError(f"{gguf_path.name}: tokenizer {kind!r} not supported ({', '.join(sorted(_BYTE_LEVEL | _SENTENCEPIECE))})")
+    alphabet = _bytes_to_unicode() if kind in _BYTE_LEVEL else None
+    field = reader.fields["tokenizer.ggml.tokens"]
+    return [token_bytes(bytes(field.parts[i]).decode("utf-8"), alphabet) for i in field.data]
+
+
+def misfits(table: dict, tokens: list[bytes | None]) -> int:
+    """How many of a built list's ids write, in this vocabulary, something other than what they were biased for:
+    0 when the list was built from this tokenizer, whichever file it was read from; all of them when the sizes
+    differ."""
+    if table.get("vocab") != len(tokens):
+        return len(table["bias"])
+    wrong = 0
+    for token_id, value in table["bias"]:
+        raw = tokens[token_id]
+        wrong += raw is None or not (foreign(raw) if value == BANNED else english(raw))
+    return wrong
 
 
 def english(raw: bytes) -> bool:
@@ -84,12 +128,7 @@ def _tokenize(llm_url: str, text: str) -> list[int]:
 
 
 def build(gguf_path: Path, db: Path | None, llm_url: str) -> dict:
-    import gguf
-
-    reader = gguf.GGUFReader(str(gguf_path))
-    field = reader.fields["tokenizer.ggml.tokens"]
-    pieces = [bytes(field.parts[i]).decode("utf-8") for i in field.data]
-    alphabet = _bytes_to_unicode()
+    tokens = vocabulary(gguf_path)
 
     from .agent.context import SYSTEM_PROMPT
     from .agent.playbooks import PLAYBOOKS
@@ -104,8 +143,7 @@ def build(gguf_path: Path, db: Path | None, llm_url: str) -> dict:
 
     bias: dict[int, float] = {}
     kept: list[str] = []
-    for token_id, piece in enumerate(pieces):
-        raw = token_bytes(piece, alphabet)
+    for token_id, raw in enumerate(tokens):
         if raw is None:
             continue
         if foreign(raw):
@@ -121,7 +159,7 @@ def build(gguf_path: Path, db: Path | None, llm_url: str) -> dict:
     return {
         "model": gguf_path.name,
         "sha256_head": digest.hexdigest(),
-        "vocab": len(pieces),
+        "vocab": len(tokens),
         "banned": sum(1 for v in bias.values() if v == BANNED),
         "english": sum(1 for v in bias.values() if v == ENGLISH),
         "kept_because_italian": sorted(set(kept)),
@@ -134,8 +172,17 @@ def main() -> None:
     parser.add_argument("--gguf", type=Path, required=True)
     parser.add_argument("--db", type=Path)
     parser.add_argument("--llm-url", help="default: this host's llama-server, from /etc/daylex/common.env")
-    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--out", type=Path)
+    parser.add_argument("--check", type=Path, help="a built list: exit 1 unless it fits this model's vocabulary")
     args = parser.parse_args()
+    if args.check:
+        table = json.loads(args.check.read_text(encoding="utf-8"))
+        wrong = misfits(table, vocabulary(args.gguf))
+        print(f"{args.check.name} on {args.gguf.name}: {wrong} of {len(table['bias'])} ids do not fit",
+              file=sys.stderr)
+        raise SystemExit(1 if wrong else 0)
+    if not args.out:
+        parser.error("--out is required to build")
     url = args.llm_url or llm_url(read_env_file(ENV_DIR / "common.env"))
     result = build(args.gguf, args.db, url.rstrip("/"))
     args.out.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")

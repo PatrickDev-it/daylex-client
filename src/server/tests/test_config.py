@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
+import httpx
 import pytest
 from test_runs import ScriptedModel, _settings
 
@@ -12,6 +13,7 @@ from daylex_server.agent.runs import RunManager
 from daylex_server.casefile import case_retrieval
 from daylex_server.casefile.fascicolo import Store
 from daylex_server.kit.config import RETRIEVAL_ENV, ConfigError, Settings, read_env_file
+from daylex_server.kit.llm import served_vocab
 from daylex_server.legal.library import Library
 from daylex_server.protocol import MAX_ATTACHMENT_BYTES
 
@@ -30,6 +32,23 @@ def test_the_deploy_files_are_all_the_api_needs():
     settings = Settings.from_env(deploy_env()).with_model_server(PROPS)
     assert settings.llm_url == f"http://127.0.0.1:{read_env_file(DEPLOY / 'common.env')['LLM_PORT']}"
     assert (settings.parallel, settings.ctx_per_slot, settings.model) == (8, 16384, "qwen3-14b")
+
+
+def test_the_served_vocabulary_reaches_the_settings():
+    def served(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"data": [{"meta": {"n_vocab": 262144}}]})
+
+    def silent(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(404)
+
+    async def vocab(handler) -> int:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler), base_url="http://unused") as http:
+            return await served_vocab(http)
+
+    assert (asyncio.run(vocab(served)), asyncio.run(vocab(silent))) == (262144, 0)
+    settings = Settings.from_env(deploy_env())
+    assert settings.with_model_server({**PROPS, "n_vocab": 262144}).n_vocab == 262144
+    assert settings.with_model_server(PROPS).n_vocab == 0
 
 
 def test_the_body_limit_takes_the_most_files_the_app_sends_at_once():

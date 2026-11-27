@@ -5,10 +5,13 @@ the same. The bias is built once per model by language.py, which reads the promp
 from __future__ import annotations
 
 import json
+import logging
 import re
 from pathlib import Path
 
 from .lexicon import ENGLISH_MARKERS, ITALIAN_MARKERS
+
+log = logging.getLogger(__name__)
 
 _FOREIGN_LEADS = frozenset([*range(0xD0, 0xE0), 0xE0, 0xE1, *range(0xE3, 0xEE), *range(0xF0, 0xF5)])
 _FULLWIDTH = (0xFF00, 0xFFEF)
@@ -59,9 +62,17 @@ def english_prose(text: str) -> bool:
     return english_words >= 4 and english_words > 2 * italian_words
 
 
-def load(path: str) -> list[list[float]]:
-    """The [[token_id, bias], ...] list for llama-server, or [] when it was never built."""
+def load(path: str, vocab: int = 0) -> list[list[float]]:
+    """The [[token_id, bias], ...] list for llama-server, or [] when it was never built. Its ids are the vocabulary's
+    it was built from: built for a vocabulary of another size than the served one (`vocab`, 0 when unknown), it
+    would push tokens of this model chosen by chance, so it is refused, loudly."""
     try:
-        return json.loads(Path(path).read_text(encoding="utf-8"))["bias"]
+        table = json.loads(Path(path).read_text(encoding="utf-8"))
+        bias = table["bias"]
     except (OSError, ValueError, KeyError):
         return []
+    if vocab and table.get("vocab") != vocab:
+        log.error("language bias %s was built for %s tokens, the model serves %s: not applied",
+                  path, table.get("vocab"), vocab)
+        return []
+    return bias

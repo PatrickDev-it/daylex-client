@@ -117,16 +117,25 @@ class Completion:
     timings: Timings | None = None
 
 
+async def served_vocab(http: httpx.AsyncClient) -> int:
+    """The served model's vocabulary size (GET /v1/models, meta.n_vocab), 0 when the server does not say."""
+    try:
+        return int((await http.get("/v1/models")).json()["data"][0]["meta"]["n_vocab"])
+    except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError):
+        return 0
+
+
 async def model_server_props(url: str, wait_s: float = PROPS_WAIT_S) -> dict[str, Any]:
     """llama-server's GET /props once it has loaded the model (it answers 503 while loading, and at boot it may
-    not listen yet). Raises LlmError past `wait_s`: the service restarts and tries again."""
+    not listen yet), with the vocabulary size beside it as n_vocab: the language bias is ids of one vocabulary.
+    Raises LlmError past `wait_s`: the service restarts and tries again."""
     deadline = asyncio.get_running_loop().time() + wait_s
     async with httpx.AsyncClient(base_url=url, timeout=PROPS_TIMEOUT_S, trust_env=False) as http:
         while True:
             try:
                 response = await http.get("/props")
                 if response.status_code == 200:
-                    return response.json()
+                    return {**response.json(), "n_vocab": await served_vocab(http)}
             except (httpx.HTTPError, ValueError):
                 pass
             if asyncio.get_running_loop().time() > deadline:
@@ -138,7 +147,7 @@ class LlmClient:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
         self._token_counts: OrderedDict[bytes, int] = OrderedDict()
-        self.language_bias = load_language_bias(settings.lang_bias)
+        self.language_bias = load_language_bias(settings.lang_bias, settings.n_vocab)
         self._http = httpx.AsyncClient(
             base_url=settings.llm_url,
             trust_env=False,
