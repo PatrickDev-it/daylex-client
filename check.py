@@ -1,8 +1,14 @@
 """Every area's checks from its own folder (the `check` block of src/<area>/AREA.md), the checks that cross areas, and
 the tripwire: no live tracked file names a path rfc/048 retired, or the PaperAgent name rfc/054 retired, and no file
 of a reusable module names the product or imports its code (rfc/061). Exit 1 when anything fails.
-usage: python check.py"""
+usage: python check.py               every check on this computer
+       python check.py --host HOST   the tripwire here, the area and cross checks on that host over ssh: the working
+                                     tree as it is, untracked files included, in a /tmp folder removed when they end
+       python check.py --areas       the area and cross checks only (what the host runs)"""
+import argparse
+import os
 import re
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -15,6 +21,29 @@ REUSABLE = ("src/modules/", "src/client/packages/")
 PRODUCT = re.compile(r"(?i)daylex|paper_?agent|\bevals\.")
 KNOWN = {"src/server/deploy/rename-host.sh": "it undoes the rfc/054 rename of the host; it leaves with its journal on or "
                                              "after 28-11-2026"}
+# What the area and cross checks read: the Python areas and the app files gen_dart compares.
+HOST_PATHS = ("check.py", "src/modules", "src/server", "src/client/app/lib", "src/client/app/test/fixtures",
+              "src/client/app/pubspec.yaml")
+# The host side: a folder of its own on /tmp (a tmpfs: the disk keeps its backup floor) holding every cache, a venv
+# installed as deploy/install.sh installs the agent API (the lock, then modules.txt under its pins), the checks at the
+# lowest priority, and the folder removed however they end.
+ON_HOST = r"""set -euo pipefail
+folder=$(mktemp -d /tmp/daylex-check-XXXXXX)
+trap 'cd /; rm -rf "$folder"' EXIT
+export TMPDIR="$folder/tmp" XDG_CACHE_HOME="$folder/cache" PYTEST_ADDOPTS="--basetemp=$folder/pytest" \
+    PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1 RUFF_NO_CACHE=true PYTHONDONTWRITEBYTECODE=1
+mkdir -p "$TMPDIR" "$XDG_CACHE_HOME"
+cd "$folder"
+tar -x
+low="nice -n 19 ionice -c 3"
+$low python3 -m venv venv
+lock=src/server/deploy/requirements.lock
+mapfile -t modules < <(grep -v -e '^#' -e '^$' src/server/deploy/modules.txt | sed 's#^#./src/modules/#')
+$low venv/bin/pip install --quiet --require-hashes --no-deps -r "$lock"
+$low venv/bin/pip install --quiet --constraint <(grep -o '^[^ ]*==[^ ]*' "$lock") "${modules[@]}" \
+    "pytest>=8" "ruff>=0.16,<0.17" "reportlab>=4"
+PATH="$folder/venv/bin:$PATH" $low python check.py --areas
+"""
 
 
 def run(where: Path, command: str) -> bool:
@@ -33,6 +62,30 @@ def area_checks() -> list[str]:
         if not run(ROOT / "src" / area, command):
             failed.append(f"{area}: {command}")
     return failed
+
+
+def snapshot() -> str:
+    """The working tree's HOST_PATHS as a git tree, untracked files included and ignored ones not, through an index of
+    its own: the repository's index, refs and stash are not touched."""
+    git_path = subprocess.run(["git", "rev-parse", "--git-path", "check-snapshot-index"], cwd=ROOT, capture_output=True,
+                              text=True, check=True).stdout.strip()
+    index = ROOT / git_path
+    env = {**os.environ, "GIT_INDEX_FILE": str(index)}
+    try:
+        subprocess.run(["git", "add", "--all", "--", *HOST_PATHS], cwd=ROOT, env=env, check=True)
+        return subprocess.run(["git", "write-tree"], cwd=ROOT, env=env, capture_output=True, text=True,
+                              check=True).stdout.strip()
+    finally:
+        index.unlink(missing_ok=True)
+
+
+def host_checks(host: str) -> list[str]:
+    tree = snapshot()
+    print(f"$ ssh {host}: area and cross checks of tree {tree[:12]}", flush=True)
+    archive = subprocess.Popen(["git", "archive", tree], cwd=ROOT, stdout=subprocess.PIPE)
+    done = subprocess.run(["ssh", "-o", "BatchMode=yes", host, "bash -c " + shlex.quote(ON_HOST)], stdin=archive.stdout)
+    archive.stdout.close()
+    return [] if archive.wait() == 0 and done.returncode == 0 else [f"{host}: area and cross checks"]
 
 
 def tripwire() -> list[str]:
@@ -54,8 +107,13 @@ def tripwire() -> list[str]:
 
 
 def main() -> None:
-    failed = area_checks()
-    stale = tripwire()
+    parser = argparse.ArgumentParser(description="Every area's checks, the cross checks and the tripwire.")
+    where = parser.add_mutually_exclusive_group()
+    where.add_argument("--host", help="ssh name of the host that runs the area and cross checks")
+    where.add_argument("--areas", action="store_true", help="the area and cross checks only")
+    args = parser.parse_args()
+    failed = host_checks(args.host) if args.host else area_checks()
+    stale = [] if args.areas else tripwire()
     for line in failed + stale:
         print("FAIL", line)
     sys.exit(1 if failed or stale else 0)

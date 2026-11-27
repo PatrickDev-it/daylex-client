@@ -57,6 +57,10 @@ python -m ruff check .
 python -m pytest -q -p no:cacheprovider
 ```
 
+`python check.py --host trainer` from the root runs this block, the modules' and the cross checks on the dedicated
+host, in a venv installed as `deploy/install.sh` installs this area: `requirements.lock`, then the modules
+`deploy/modules.txt` names with their extras.
+
 Not in the block, each for its reason:
 - `python scripts/gen_dart.py --app <client>/app --check` needs the client; the root's `check.py` runs it across the
   two areas.
@@ -78,9 +82,10 @@ A failure to classify or validate stops the plan. The existing GGUF model stays 
 
 ### First login on the dedicated host
 
-The full rebuild packages `src/modules`, installs `agent_providers` with the SDKs and the bundled Claude Code
-binary and `bounded_planner`, and creates the restricted Unix account and socket. Sign in to the owner's personal
-account once through Anthropic's own login flow on this host. Run these commands in a private terminal on the host.
+The full rebuild packages `src/modules`, installs the modules `deploy/modules.txt` names (`agent_providers` with the
+SDKs and the bundled Claude Code binary among them), and creates the restricted Unix account and socket. Sign in to
+the owner's personal account once through Anthropic's own login flow on this host. Run these commands in a private
+terminal on the host.
 
 ```sh
 sudo daylex-personal-planner status

@@ -74,12 +74,10 @@ command -v soffice >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install 
 "${api_root}/venv/bin/pip" install --quiet --disable-pip-version-check --require-hashes --no-deps \
     -r "${here}/requirements.lock"
 "${api_root}/venv/bin/pip" install --quiet --disable-pip-version-check --no-deps "$api_root"
-# Preserve the existing server pins while installing the reusable modules: the file readers with their .msg and HEIC
-# extras, the planner, the provider calls and their SDKs.
+# Preserve the existing server pins while installing the reusable modules modules.txt names, with their extras.
+mapfile -t modules < <(grep -v -e '^#' -e '^$' "${here}/modules.txt" | sed "s#^#${src}/../modules/#")
 "${api_root}/venv/bin/pip" install --quiet --disable-pip-version-check \
-    --constraint <(sed -n 's/^\([^ ]*==[^ ]*\) .*/\1/p' "${here}/requirements.lock") \
-    "${src}/../modules/doc_extract[ole,heic]" "${src}/../modules/agent_providers[anthropic,openai,gemini,claude-code]" \
-    "${src}/../modules/bounded_planner"
+    --constraint <(sed -n 's/^\([^ ]*==[^ ]*\) .*/\1/p' "${here}/requirements.lock") "${modules[@]}"
 "${api_root}/venv/bin/pip" check --disable-pip-version-check >/dev/null
 planner_cli=$("${api_root}/venv/bin/python" -c 'from importlib.resources import files; print(files("claude_agent_sdk") / "_bundled" / "claude")')
 test -x "$planner_cli"

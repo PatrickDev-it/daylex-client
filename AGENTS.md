@@ -80,3 +80,16 @@ what it depends on and its `check` commands. `src/server/` is the agent API; `sr
 main and changes there; `src/modules/` holds the reusable packages the product installs, each knowing nothing of it
 (rfc/061, `practices/reusable-modules.md`); `src/reports/` holds records, never run. `python check.py` runs every
 area's checks, the checks that cross areas and the tripwire for retired paths.
+
+## Where agents write and test
+
+- Write only inside this workspace. A separate checkout is a worktree under `.claude/worktrees/` (excluded in
+  `.git/info/exclude`); scratch files stay inside it, never in a sibling folder or the system temp, and the worktree
+  is removed once its branch is merged or dropped. The main checkout's uncommitted files are the user's: leave them.
+- Tests and checks run on the dedicated host, never on this computer: `python check.py --host trainer` sends the
+  working tree, runs every area and cross check there at the lowest priority in a `/tmp` folder holding every cache,
+  and removes it when they end. Any other run on the host follows the same rule: its own `/tmp` folder, no process
+  left behind, never the production venv, units or data.
+- A change to reading files, the in-app browser or model providers is made in its module (`src/modules/`,
+  `src/client/packages/`) with its tests, generalized for any consumer; the product's adapter only binds language,
+  limits and policy. A change to a module's public contract raises its version and is noted in its README.
