@@ -421,6 +421,24 @@ def test_a_caption_states_as_total_only_the_amount_it_calls_total() -> None:
     assert wrong is not None and "danno 18.450,00 €, non 18.540,00 €" in wrong
 
 
+def test_a_total_that_names_the_acconti_totals_the_deductions() -> None:
+    """Phase A 28-11 p1-9b diffida_acconto: the acconto as a row and «Totale fatture: 18.450,00 € | Totale acconti:
+    5.000,00 € | Importo residuo: 13.450,00 €» were refused four times as a total of 5.000,00 €, and the run ended with
+    the diffida unchanged. Each «totale» states the first amount after it; one that names the acconti, theirs."""
+    prompt = ("Diffida per le fatture 12/2026 di 8.200 € e 19/2026 di 10.250 €, in tutto 18.450 €; acconto di 5.000 € "
+              "ricevuto il 28/04/2026: chiedi solo il residuo.")
+    rows = [["12/2026", "8.200,00 €"], ["19/2026", "10.250,00 €"], ["Acconto 28/04/2026", "5.000,00 €"]]
+    caption = "Totale fatture: 18.450,00 € | Totale acconti: 5.000,00 € | Importo residuo: 13.450,00 €"
+    for right in (caption, "Totale dovuto 18.450,00 €, acconto 5.000,00 €, residuo 13.450,00 €"):
+        assert review_call(prompt, None, [], "create_document", _table(rows, right)) is None
+    assert review_call(prompt, None, [], "create_document",
+                       _table([*rows, ["Totale acconti", "5.000,00 €"]])) is None
+    wrong = review_call(prompt, None, [], "create_document", _table(rows, caption.replace("5.000,00 € |", "5.500,00 € |")))
+    assert wrong is not None and "danno 13.450,00 € e gli acconti 5.000,00 €, non 5.500,00 €" in wrong
+    wrong = review_call(prompt, None, [], "create_document", _table(rows, "Totale: 5.000,00 €"))
+    assert wrong is not None and "danno 13.450,00 €, non 5.000,00 €" in wrong
+
+
 DEADLINE_DOC = {"metadata": {"title": "Parere"}, "pages": [{"title": "Termini", "blocks": [
     _para("L'opposizione va notificata entro il 13/10/2026 (art. 641 c.p.c.).")]}]}
 

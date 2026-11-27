@@ -432,20 +432,28 @@ def _tables(value: Any) -> list[dict[str, Any]]:
     return own + [t for k, v in value.items() if k != "rows" for t in _tables(v)]
 
 
-_DEDUCTION = re.compile(r"acconto|pagat|versat|incassat|detrazion|nota di credito|storno|ricevut",
+_DEDUCTION = re.compile(r"accont[oi]|pagat|versat|incassat|detrazion|nota di credito|storno|ricevut",
                         re.IGNORECASE)
-_CLAUSE_END = re.compile(r"[.;!?](?=\s|$)")
+_CLAUSE_END = re.compile(r"[.;!?|](?=\s|$)")
 
 
-def _caption_totals(caption: str) -> list[int]:
-    """The amounts a caption calls total: the clause that says «totale», not the acconto or the residuo after it."""
-    return [a for m in re.finditer(r"totale", caption, re.IGNORECASE)
-            for a in amounts_in(_CLAUSE_END.split(caption[m.start():], maxsplit=1)[0])]
+def _caption_totals(caption: str) -> list[tuple[int, bool]]:
+    """The amount each «totale» of a caption names - the first one after it in its clause, not the acconto or the
+    residuo that follow - and whether that «totale» names the deductions («Totale acconti: 5.000,00 €»)."""
+    named = []
+    for m in re.finditer(r"totale", caption, re.IGNORECASE):
+        clause = _CLAUSE_END.split(caption[m.start():], maxsplit=1)[0]
+        if spans := amount_spans(clause):
+            start, _, amount = spans[0]
+            named.append((amount, bool(_DEDUCTION.search(clause[:start]))))
+    return named
 
 
 def _wrong_total(args: dict[str, Any]) -> str | None:
     """A table whose TOTAL (row or caption) is not the sum of its amounts. A total row sums the rows above it:
-    what follows the last one (the acconto and the saldo of a payment schedule) is none of its addends."""
+    what follows the last one (the acconto and the saldo of a payment schedule) is none of its addends. A total that
+    names the acconti or the payments may state theirs (phase A 28-11 p1-9b diffida_acconto: «Totale fatture: 18.450,00
+    € | Totale acconti: 5.000,00 € | Importo residuo: 13.450,00 €» refused four times, the diffida left unchanged)."""
     for table in _tables(args):
         rows = [r for r in table["rows"] if isinstance(r, list) and r]
         marked = [i for i, r in enumerate(rows) if re.search(r"totale", " ".join(map(str, r)), re.IGNORECASE)]
@@ -462,12 +470,15 @@ def _wrong_total(args: dict[str, Any]) -> str | None:
                  for r in items]
         gross = sum(next(iter(v)) for v, m in zip(values, minus) if not m)
         right = gross - sum(next(iter(v)) for v, m in zip(values, minus) if m)
-        stated = [a for r in totals if col < len(r) for a in amounts_in(str(r[col]))]
+        stated = [(a, bool(_DEDUCTION.search(" ".join(map(str, r)))))
+                  for r in totals if col < len(r) for a in amounts_in(str(r[col]))]
         stated += _caption_totals(str(table.get("caption") or ""))
-        wrong = [a for a in stated if not near_any(a, (right, gross))]
+        wrong = next(((a, deduction) for a, deduction in stated
+                      if not near_any(a, (right, gross, gross - right) if deduction else (right, gross))), None)
         if wrong:
             total = show_amount(right)
-            return refusal(f"gli importi della tabella danno {total}, non {show_amount(wrong[0])}. "
+            paid = f" e gli acconti {show_amount(gross - right)}" if wrong[1] and gross != right else ""
+            return refusal(f"gli importi della tabella danno {total}{paid}, non {show_amount(wrong[0])}. "
                            f"Scrivi {total} come totale qui e ovunque è indicata la somma dovuta, e rimanda la chiamata.")
     return None
 
