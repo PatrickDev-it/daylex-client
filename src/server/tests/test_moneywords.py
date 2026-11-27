@@ -1,8 +1,8 @@
 import pytest
 
-from daylex_server.agent.checks import unchanged_block
+from daylex_server.agent.checks import fix_call, unchanged_block
 from daylex_server.agent.gates import CALL_GATES, Kind
-from daylex_server.kit.moneywords import inconsistent_money_words, italian_integer
+from daylex_server.kit.moneywords import inconsistent_money_words, italian_integer, one_word
 
 
 @pytest.mark.parametrize(("number", "words"), [
@@ -46,6 +46,34 @@ def test_refuses_mismatched_cents() -> None:
     assert inconsistent_money_words("18.450,00 €, ovvero diciottomilaquattrocentocinquantadue euro/00")
     assert inconsistent_money_words("18.450,00 € (diciottoquattrocentocinquanta/00)")
     assert inconsistent_money_words("18.450,00 € (diciotto mila quattrocento/00)")
+
+
+@pytest.mark.parametrize(("text", "written"), [
+    # fix13 run_evals crea_diffida, the 9B: the words agree with the figure and are spelled apart.
+    ("un importo complessivo di 18.450,00 € (diciotto mila quattrocentocinquanta/00), entrambe scadute",
+     "un importo complessivo di 18.450,00 € (diciottomilaquattrocentocinquanta/00), entrambe scadute"),
+    ("€ 18.450,00 (Diciottomila quattrocentocinquanta euro e 00/100) e 8.200,00 € (otto mila duecento euro)",
+     "€ 18.450,00 (diciottomilaquattrocentocinquanta euro e 00/100) e 8.200,00 € (ottomiladuecento euro)"),
+    # Already one word, words that disagree (the gate's), past a million (milione is a noun): left as written.
+    ("18.450,00 € (diciottomilaquattrocentocinquanta euro e 00/100)", None),
+    ("18.450,00 € (diciotto mila quattrocento/00)", None),
+    ("1.500.000,00 € (un milione cinquecentomila euro e 00/100)", None),
+])
+def test_the_words_of_an_amount_under_a_million_are_one_word(text: str, written: str | None) -> None:
+    assert one_word(text) == (written or text)
+
+
+def test_the_server_writes_the_words_of_an_amount_as_one_word() -> None:
+    block = {"type": "paragraph", "text": "Il totale è di 18.450,00 € (diciotto mila quattrocentocinquanta/00)."}
+    args, notes = fix_call("Prepara una diffida per 18.450,00 €.", None, "create_document",
+                           {"title": "Diffida", "pages": [{"title": "Diffida", "blocks": [block]}]})
+    assert args["pages"][0]["blocks"][0]["text"] == ("Il totale è di 18.450,00 € "
+                                                     "(diciottomilaquattrocentocinquanta/00).")
+    assert notes == ["importo in lettere scritto in una parola: «diciottomilaquattrocentocinquanta»"]
+    # What a replacement looks for stays the document's text, or it would no longer be found.
+    spaced = "18.450,00 € (diciotto mila quattrocentocinquanta/00)"
+    args, _ = fix_call("Aggiungi gli interessi.", None, "replace_text", {"find": spaced, "replace": f"{spaced} oltre"})
+    assert args == {"find": spaced, "replace": "18.450,00 € (diciottomilaquattrocentocinquanta/00) oltre"}
 
 
 def test_a_heading_level_change_is_not_a_no_op() -> None:

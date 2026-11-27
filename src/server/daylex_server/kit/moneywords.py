@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 
 from .amounts import italian_amount_spans, show_amount
 from .rules import refusal
@@ -50,19 +51,35 @@ def italian_integer(n: int) -> str:
         _under_thousand(units)
 
 
-def inconsistent_money_words(text: str) -> str | None:
-    """Refuse an adjacent numeric/word euro pair only when it can be checked exactly."""
+def _spelled(text: str) -> Iterator[tuple[int, re.Match[str], int]]:
+    """Each euro figure with its words right after it: where the words' window starts in `text`, their match in
+    the window, the figure in cents."""
     for _, end, cents in italian_amount_spans(text):
         window = text[end:end + 120]
         match = _WORDS.search(window)
-        if not match:
+        if match and not re.search(r"\d|€|[.!?](?=\s|$)", window[:match.start()]) and cents < 100_000_000_000:
+            yield end, match, cents
+
+
+def one_word(text: str) -> str:
+    """`text` with the words of each figure under a million that spell it apart from the spacing written as one
+    word, as Italian writes them («diciotto mila quattrocentocinquanta» → «diciottomilaquattrocentocinquanta»).
+    Past a million "milione" is a noun and keeps its spaces; words that disagree are the check's."""
+    out, last = [], 0
+    for at, match, cents in _spelled(text):
+        whole, start = cents // 100, at + match.start(1)
+        if whole >= 1_000_000 or start < last or match[1] == italian_integer(whole) \
+                or re.sub(r"\s+", "", match[1]).lower() != italian_integer(whole):
             continue
-        before = window[:match.start()]
-        if re.search(r"\d|€|[.!?](?=\s|$)", before):
-            continue
+        out.append(text[last:start] + italian_integer(whole))
+        last = at + match.end(1)
+    return "".join(out) + text[last:]
+
+
+def inconsistent_money_words(text: str) -> str | None:
+    """Refuse an adjacent numeric/word euro pair only when it can be checked exactly."""
+    for _, match, cents in _spelled(text):
         whole = cents // 100
-        if whole >= 1_000_000_000:
-            continue
         written = re.sub(r"\s+", "", match[1]).lower()
         cent_words = (match[2], match[3], match[4])
         if written == italian_integer(whole) and all(c is None or (0 if c.lower() == "zero" else int(c)) == cents % 100

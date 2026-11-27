@@ -23,6 +23,7 @@ from ..kit.dates import DATE, dates_in, has_date, parse_date, show_date
 from ..kit.evidence import EMPTY_EVIDENCE, EvidenceSet, Origin
 from ..kit.identifiers import IDENTIFIERS
 from ..kit.lexicon import COMMON_WORDS, PLAN_HEAD, PRIVATE_HEAD
+from ..kit.moneywords import one_word
 from ..kit.rules import refusal
 from ..kit.textmatch import collapse, paragraphs, quote_found, quoted_bounds, sentence_found, sentences, words
 from ..legal import terms
@@ -233,6 +234,18 @@ def _fixed_node(value: Any, known: str, notes: list[str], case_file: CaseFile | 
     return _fixed_table(_one_row(value, notes), notes)
 
 
+def _one_word(value: Any, notes: list[str]) -> Any:
+    """An amount's words spelled apart, written as one word (fix13 run_evals crea_diffida: «diciotto mila»)."""
+    if not isinstance(value, str) or (written := one_word(value)) == value:
+        return value
+    before = set(re.findall(r"\w+", value))
+    note = "importo in lettere scritto in una parola: " + ", ".join(
+        f"«{w}»" for w in dict.fromkeys(re.findall(r"\w+", written)) if w not in before)
+    if note not in notes:
+        notes.append(note)
+    return written
+
+
 def fix_call(prompt: str, document: dict[str, Any] | None, name: str, args: dict[str, Any],
              today: str = "", evidence: str = "", case_file: CaseFile | None = None
              ) -> tuple[dict[str, Any], list[str]]:
@@ -243,7 +256,10 @@ def fix_call(prompt: str, document: dict[str, Any] | None, name: str, args: dict
         return args, []
     known = "\n".join([prompt, evidence, text_of(document), today])
     notes: list[str] = []
-    return walk_text(args, lambda value: _fixed_node(value, known, notes, case_file)), notes
+    fixed = walk_text(args, lambda value: _fixed_node(value, known, notes, case_file))
+    # What a call looks for is the document's text as it stands: only what it writes is spelled.
+    return {key: value if key == "find" else walk_text(value, lambda node: _one_word(node, notes))
+            for key, value in fixed.items()}, notes
 
 
 _ANONYMISE = re.compile(f"{ANONYMISE.pattern}|segnaposto", re.IGNORECASE)
