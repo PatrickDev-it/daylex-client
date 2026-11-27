@@ -25,10 +25,12 @@ RETRY_NOTE = ("L’editor non ha applicato la modifica per un errore transitorio
               "invariato: ripeti la stessa chiamata una sola volta. ")
 
 
-def delivery_reminders(calls: list[Call]) -> int:
-    """How many times a run may remind the model of an edit it has not delivered: once, and once more when the
-    editor declared a write not applied, since that write is the one retry the editor invites."""
-    return 1 + any(transient_failure(c) for c in calls)
+def delivery_reminders(calls: list[Call], sent_back: bool = False) -> int:
+    """How many times a run may remind the model of an edit it has not delivered: once, and once more when a write
+    was not applied - the editor declared it retryable, or the server sent it back saying what to send instead (q8
+    fix13 penale_impresa-review: the 9B, reminded once, rewrote the sentence asked word for word, was sent back with
+    the words, and replied that it had corrected it)."""
+    return 1 + (sent_back or any(transient_failure(c) for c in calls))
 
 
 def retry_verified(document, calls, name, args):

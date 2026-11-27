@@ -409,6 +409,25 @@ def test_a_write_the_editor_could_not_apply_earns_one_more_reminder(tmp_path, mo
     assert log["outcome"] == "done" and log["repairAttempts"]["edit_delivery"] == 2
 
 
+def test_a_write_the_server_sent_back_earns_one_more_reminder(tmp_path, monkeypatch):
+    """q8 fix13 penale_impresa-review: reminded once to edit, the 9B rewrote the sentence the request gives word for
+    word; the server sent the write back with the words to write, the 9B replied that the sentence was corrected, and
+    the run ended on a reminder already spent."""
+    source = "La consegna segue il collaudo scritto del cliente."
+    prompt = (f"Area: civile. Fonte corretta: «{source}». Riesamina il documento e correggi la contraddizione con "
+              "questa frase esatta.")
+    reworded = {"find": WRONG, "replace": "La consegna dipende dal collaudo scritto del cliente."}
+    said = ("text", "Ho corretto la frase.")
+    steps = [said, ("text", json.dumps({"name": "replace_text", "arguments": reworded})), said,
+             ("text", json.dumps({"name": "replace_text", "arguments": {"find": WRONG, "replace": source}})),
+             ("tools", [("read_document", {})]), ("text", "Fatto.")]
+    events, log, _ = _correction(tmp_path, monkeypatch, steps, prompt=prompt)
+    assert [e["arguments"] for e in events if e["type"] == "tool_call" and e["name"] == "replace_text"] == [
+        {"find": WRONG, "replace": source}]
+    assert any(e["type"] == "status" and e.get("kind") == "draft_rejected" for e in events)
+    assert log["outcome"] == "done" and log["repairAttempts"]["edit_delivery"] == 2
+
+
 def test_a_failure_that_is_not_transient_is_never_retried(tmp_path, monkeypatch):
     edit = ("tools", [("replace_text", {"find": WRONG, "replace": RIGHT})])
     events, log, _ = _correction(tmp_path, monkeypatch, [edit, ("tools", [("read_document", {})]), edit],

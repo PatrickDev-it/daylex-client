@@ -96,6 +96,8 @@ WARM_UP_POLL_S = 2
 MAX_REPEATS = 3
 MAX_RESAMPLES = 3
 MAX_CONSULT_REFUSED = 2
+# Refusals that send back no write: a search past its limit, a tool the app lacks, a write in a run that only reads.
+NO_WRITE = frozenset({Kind.SEARCH_LIMIT, Kind.UNKNOWN_TOOL, Kind.READ_ONLY})
 CONSULT_CLOSED_NOTE = system_note("le consultazioni sono chiuse per questa richiesta: non chiamare più gli strumenti che "
                                   "cercano nelle fonti o negli allegati, verrebbero rifiutati. Svolgi ora la richiesta "
                                   "con i fatti, i passi e le fonti che hai già qui sopra.")
@@ -878,7 +880,8 @@ class RunManager:
                 elif plan.source_fields:
                     gap = transfer_gap(plan.source_fields, state.calls)
                 if gap:
-                    spent = state.repair_attempts["edit_delivery"] >= delivery_reminders(state.calls)
+                    spent = state.repair_attempts["edit_delivery"] >= delivery_reminders(
+                        state.calls, sent_back=any(n for kind, n in state.refused.items() if kind not in NO_WRITE))
                     if gap == READ_PENDING or spent or state.answer_now or any(
                             not c.ok and c.name in MUTATING and not transient_failure(c) for c in state.calls):
                         state.outcome = Outcome.PARTIAL if edits(state.calls) else Outcome.STUCK
