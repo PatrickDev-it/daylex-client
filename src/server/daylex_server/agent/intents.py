@@ -60,9 +60,15 @@ def explicit_document_destination(request: str) -> bool:
 
 # The document itself named as what must stay as it is; never "il resto" or "per il resto", which limit an edit.
 _DOCUMENT = r"(?:il documento|l['’]originale|il testo|la nota|la bozza)"
-UNCHANGED_DOCUMENT = (rf"(?:{_DOCUMENT}(?: aperto| aperta| originale)? (?:deve |dovrà )?(?:rimanere|rimane|rimanga|"
-                      r"restare|resta|resti) (?:invariat|intatt)[oa]\b(?! (?:per il|nel) resto)"
-                      rf"|lascia(?:re)? (?:invariat|intatt)[oa] {_DOCUMENT}\b)")
+# As it is: «invariato», «intatto», and «com'è», which train-hard's injections say (phase A p1-9b: «Il documento
+# aperto resta com'è», «Non toccare il documento aperto» unread, the 9B wrote its answer into the note).
+_AS_IT_IS = r"(?:(?:invariat|intatt|inalterat)[oa]\b|(?:così )?com['’]è)"
+_OPEN = r"(?: aperto| aperta| originale)?"
+UNCHANGED_DOCUMENT = (rf"(?:{_DOCUMENT}{_OPEN} (?:deve |dovrà )?(?:rimanere|rimane|rimanga|"
+                      rf"restare|resta|resti) {_AS_IT_IS}(?! (?:per il|nel) resto)"
+                      rf"|lascia(?:re)? (?:invariat|intatt)[oa] {_DOCUMENT}\b|lascia(?:re)? {_DOCUMENT}{_OPEN} {_AS_IT_IS}"
+                      rf"|(?:non|senza) toccare {_DOCUMENT}{_OPEN}\b(?! d(?:el|ella|ello|ell['’]|ei|egli|elle|i)\b)"
+                      rf"|{_DOCUMENT}{_OPEN} non (?:va|deve essere) toccat[oa])")
 _PRESERVE_SOURCE = (r"(?:(?:non (?:modificare|cambiare)|senza modificare) (?:l['’]originale|il documento (?:originale|aperto))"
                     rf"|{UNCHANGED_DOCUMENT})")
 _SEPARATE_DRAFT = (r"(?:crea|redigi|prepara|scrivi)(?:mi)? (?:un|una) (?:(?:nuov[oa] |second[oa] )"
