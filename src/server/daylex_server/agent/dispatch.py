@@ -26,7 +26,7 @@ from ..legal.library import Library
 from ..protocol import MAX_PAGE_WORDS, Step
 from ..tools import ATTACHMENT_TOOLS, EXPORT_TOOLS, SERIES_TOOLS, SERVER_TOOLS, WRITES_TEXT
 from . import critique
-from .checks import Call, fix_call, resent_unfounded, text_of, walk_text
+from .checks import Call, fix_call, replaced_before, resent_unfounded, text_of, walk_text
 from .context import compact_tool_result
 from .gates import (
     BEYOND_REQUEST,
@@ -155,7 +155,7 @@ class Dispatcher:
                 result: dict[str, Any] = {}
                 async for beat in self._waited(run.session, p.call_id, result):
                     yield beat
-                result = _annotated(result, p, fixes.get(p.call_id))
+                result = _annotated(result, p, fixes.get(p.call_id), state.calls)
                 state.calls.append(Call(p.name, p.args or {}, result))
                 content = compact_tool_result(result, self.settings.tool_result_budget_chars, request=run.plan.request)
             state.messages.append({"role": "tool", "tool_call_id": p.call_id, "content": content})
@@ -350,13 +350,16 @@ def _assistant_message(completion: Completion, parsed: list[Parsed], fixes: dict
     }
 
 
-def _annotated(result: dict[str, Any], p: Parsed, notes: list[str] | None) -> dict[str, Any]:
-    """The app's result with what the server corrected before applying and how the block numbers moved."""
+def _annotated(result: dict[str, Any], p: Parsed, notes: list[str] | None, calls: list[Call]) -> dict[str, Any]:
+    """The app's result with what the server corrected before applying, how the block numbers moved and, for a
+    replacement this run already made, what is left to replace."""
     if notes:
         result = {**result, "summary": f"{result.get('summary', '')} (Corretto prima di applicare: "
                                        f"{'; '.join(notes)}.)"}
     if result.get("ok") and (moved := renumbered(p.name, p.args)):
         result = {**result, "summary": f"{result.get('summary', '')} {moved}"}
+    if done := replaced_before(calls, p.name, p.args or {}, result):
+        result = {**result, "summary": f"{result.get('summary', '')} {done}"}
     return result
 
 

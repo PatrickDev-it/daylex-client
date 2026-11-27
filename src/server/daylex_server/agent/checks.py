@@ -639,19 +639,42 @@ _LEFT = re.compile(r'"([^"]+)" ×\d+')
 _LEFT_MARK = re.compile(r"(?:Ancora nel documento|Still in the document):")
 
 
+def _reported_left(call: Call) -> list[str]:
+    """The forms a replace_text result reports as still in the document after it."""
+    summary = str(call.result.get("summary", ""))
+    mark = _LEFT_MARK.search(summary) if call.name == "replace_text" else None
+    return [] if mark is None else _LEFT.findall(summary[mark.end():])
+
+
 def _leftover_names(calls: list[Call]) -> list[str]:
     """Forms a replace_text result reported as still present and no later call replaced."""
     left: list[str] = []
     for i, call in enumerate(calls):
-        summary = str(call.result.get("summary", ""))
-        mark = _LEFT_MARK.search(summary) if call.name == "replace_text" else None
-        if mark is None:
-            continue
-        for form in _LEFT.findall(summary[mark.end():]):
+        for form in _reported_left(call):
             later = [c for c in calls[i + 1:] if c.ok and c.name == "replace_text" and form in str(c.args.get("find"))]
             if not later and form not in left:
                 left.append(form)
     return left
+
+
+def _still_contains(left: list[str]) -> str:
+    return ("il documento contiene ancora " + ", ".join(f'"{f}"' for f in left)
+            + " (replace_text senza page, se è lo stesso nome)")
+
+
+def replaced_before(calls: list[Call], name: str, args: dict[str, Any], result: dict[str, Any]) -> str:
+    """A replace_text that found nothing because an earlier call of this run already replaced all of that text,
+    answered with that call and with what the replacements left: sent again, the same replacement only spends the
+    steps the rest of the work needs."""
+    find = args.get("find")
+    if name != "replace_text" or result.get("ok") or not find:
+        return ""
+    done = next((c for c in reversed(calls) if c.ok and c.name == "replace_text" and c.args.get("find") == find), None)
+    if done is None or find in _reported_left(done):
+        return ""
+    left = _leftover_names(calls)
+    return (f'"{find}" è già sostituito con "{done.args.get("replace", "")}" da una tua modifica precedente: non '
+            f"ripeterla" + (f"; {_still_contains(left)}." if left else "."))
 
 
 _PLACEHOLDERS = ("[indirizzo]", "[P.IVA]", "[codice fiscale]", "[IBAN]", "[PEC]", "[telefono]")
@@ -761,8 +784,7 @@ def finish_note(prompt: str, document: dict[str, Any] | None, calls: list[Call],
     if stale := _stale_figures(document, calls, given):
         problems.append("una cifra vecchia è ancora scritta altrove: " + "; ".join(stale))
     if left := _leftover_names(calls):
-        problems.append("dopo le tue sostituzioni il documento contiene ancora " + ", ".join(f'"{f}"' for f in left)
-                        + " (replace_text senza page, se è lo stesso nome)")
+        problems.append(f"dopo le tue sostituzioni {_still_contains(left)}")
     if not problems:
         return None
     return ("CONTROLLO PRIMA DI CHIUDERE - " + "; ".join(problems)

@@ -467,3 +467,35 @@ def test_a_write_cannot_take_out_what_the_request_gives_to_write() -> None:
                        ("update_block", {"page": 1, "block": 1, "content": _para(f"Nota operativa. text_sha256: {SHA}")}),
                        ("insert_block", {"page": 1, "position": 4, "block": _para(f"text_sha256: {SHA}")})):
         assert gate(name, args) is None, args
+
+
+def test_a_replacement_already_made_is_answered_with_what_is_left() -> None:
+    """run_evals relazione_anonimizza (fix10): the 9B sent again replacements it had already made, read only «non
+    trovato», and the run reached its step limit with «Rossi» and «Edilnord» still in the document."""
+    from daylex_server.agent.dispatch import _annotated
+    from daylex_server.agent.gates import Parsed
+
+    def replace(find: str, replace: str, summary: str, ok: bool = True, page: int | None = None) -> Call:
+        return Call("replace_text", {"find": find, "replace": replace, **({"page": page} if page else {})},
+                    {"ok": ok, "summary": summary})
+
+    calls = [replace("R.G. n. 12345/2025", "[R.G.]", "Sostituita 1 occorrenza", page=1),
+             replace("Mario Rossi", "[CLIENTE]", 'Sostituita 1 occorrenza. Ancora nel documento: "Mario Rossi" ×1, '
+                     '"Rossi" ×2. Se è lo stesso nome o testo, sostituisci anche questo.', page=1),
+             replace("Mario Rossi", "[CLIENTE]", 'Sostituita 1 occorrenza. Ancora nel documento: "Rossi" ×1. Se è '
+                     'lo stesso nome o testo, sostituisci anche questo.'),
+             replace("Edilnord S.r.l.", "[CONTROPARTE]", 'Sostituita 1 occorrenza. Ancora nel documento: "Edilnord" '
+                     '×1. Se è lo stesso nome o testo, sostituisci anche questo.')]
+
+    def answered(find: str, summary: str, page: int | None = None, before: list[Call] = calls) -> str:
+        args = {"find": find, "replace": "[X]", **({"page": page} if page else {})}
+        result = {"ok": False, "summary": summary}
+        return _annotated(result, Parsed("call_1", "replace_text", args, None), None, before)["summary"]
+
+    done = answered("R.G. n. 12345/2025", '"R.G. n. 12345/2025" non trovato.', page=2)
+    assert done.startswith('"R.G. n. 12345/2025" non trovato.') and "già sostituito con \"[R.G.]\"" in done
+    assert '"Rossi"' in done and '"Edilnord"' in done
+    # Still in the document after a replacement on one page: the app's own answer stands alone.
+    elsewhere = '"Mario Rossi" non è a pagina 2: è a pagina 1. Ometti "page" per sostituirlo ovunque.'
+    assert answered("Mario Rossi", elsewhere, page=2, before=calls[:2]) == elsewhere
+    assert answered("Anna Neri", '"Anna Neri" non trovato.') == '"Anna Neri" non trovato.'
