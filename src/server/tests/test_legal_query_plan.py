@@ -103,3 +103,49 @@ def test_run_manager_invokes_planning_only_when_configured(tmp_path, monkeypatch
     monkeypatch.setattr(Phases, 'retrieve_law', phase)
     test_runs._run(tmp_path, 'Leggi la richiesta.', [('text', 'La richiesta è stata letta.')])
     assert len(called) == int(enabled)
+
+
+SIX_TOPICS = ("Redigi una relazione per il cliente Alfa S.r.l. di sei pagine, una pagina per ciascun tema: 1) recesso dal "
+              "contratto di fornitura; 2) penale per il ritardo nelle consegne; 3) garanzia per i vizi della merce; "
+              "4) risoluzione per inadempimento; 5) interessi moratori ex D.Lgs. 231/2002; 6) foro competente. Per ogni "
+              "tema cerca le norme applicabili e citale.")
+
+
+def test_the_topics_a_request_numbers_are_its_topics():
+    assert query_plan.topics(SIX_TOPICS) == [
+        'recesso dal contratto di fornitura', 'penale per il ritardo nelle consegne', 'garanzia per i vizi della merce',
+        'risoluzione per inadempimento', 'interessi moratori ex D.Lgs. 231/2002', 'foro competente']
+    assert query_plan.topics('Scrivi due punti: 1) recesso; 2) penale.') == []
+    assert query_plan.topics('Quale termine prevede la norma? Rispondi in 3) parole, 1) e 5) esempi.') == []
+    assert query_plan.topics('Una diffida per la fattura 12/2026 di 8.200 euro.') == []
+
+
+def test_only_a_request_that_numbers_its_topics_is_asked_to_spread_its_citations():
+    assert query_plan.messages('Quale termine prevede la norma?')[0]['content'] == query_plan.SYSTEM
+    system = query_plan.messages(SIX_TOPICS)[0]['content']
+    assert system.startswith(query_plan.SYSTEM) and 'almeno una citazione per ciascun tema' in system
+
+
+def test_every_numbered_topic_reaches_the_evidence():
+    # Measured 2026-11-27 on the dedicated host: for six numbered topics, 15 of the 20 candidates were off topic and no
+    # article of the c.p.c. reached the model; a search on each topic found the sources of five of them.
+    from daylex_server.kit.retrieval import Candidate, RetrievalResult, digest
+
+    def candidate(key):
+        return Candidate(key, 'scope', digest(key), key, {'act': 'fixture', 'num': key})
+
+    common = [candidate(f'common-{n}') for n in range(40)]
+    themes = query_plan.topics(SIX_TOPICS)
+    found = {theme: candidate(f'source-{n}') for n, theme in enumerate(themes)}
+
+    class Provider:
+        scope = 'scope'
+        def retrieve(self, query, *, limit, mode):
+            return RetrievalResult((found[query], *common[:39]) if query in found else tuple(common), mode, mode)
+
+    plan = {'queries': ['recesso contratto fornitura', 'penale ritardo consegne'], 'citations': []}
+    result, stats = query_plan.retrieve(Provider(), SIX_TOPICS, plan)
+    assert {c.id for c in found.values()} <= {c.id for c in result.items} and len(result.items) == 20
+    assert stats['topics'] == 6 and stats['branches'] == 9
+    _, single = query_plan.retrieve(Provider(), 'recesso dal contratto di fornitura', plan)
+    assert 'topics' not in single and single['branches'] == 3
