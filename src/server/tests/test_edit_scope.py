@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 from test_runs import _para, _run
 
-from daylex_server.agent.checks import Call, as_given
+from daylex_server.agent.checks import Call, as_given, as_held, fix_call
 from daylex_server.agent.critique import beyond_request
 from daylex_server.agent.gates import GateCall, Kind, first_refusal
 from daylex_server.agent.gates import beyond_request as gated
@@ -331,6 +331,36 @@ def test_a_fact_asked_word_for_word_reaches_the_app_as_asked(tmp_path: Path) -> 
 def test_a_text_given_word_for_word_is_written_as_given(request_: str, name: str, args: dict[str, Any],
                                                         given: dict[str, Any] | None) -> None:
     assert as_given(request_, name, args)[0] == (args if given is None else given)
+
+
+HELD = "L'inventario segnala l'assenza dei gioielli descritti dal dichiarante."
+PROSPECTUS = {"metadata": {"title": "Nota della pratica"}, "pages": [{"title": "Fatti e verifiche", "blocks": [_para(
+    f"Il prospetto garantisce la restituzione del capitale.\nConservare il riferimento PRATICA-713-33.\n{HELD}")]}]}
+CORRECTED = "Il prospetto esclude la garanzia di restituzione del capitale."
+CORRECTION = (f"Fonte corretta: «{CORRECTED}». Riesamina il documento e correggi la contraddizione con questa frase "
+          "esatta. Conserva il riferimento della pratica e gli altri fatti.")
+
+
+@pytest.mark.parametrize(("request_", "held"), [
+    (CORRECTION, True),
+    ("Correggi i refusi del documento.", False),  # the spelling asked for: the change is the point
+    ("Nella nota scrivi «segnale» dove c'è «segnala».", False),  # the word written is the request's
+])
+def test_a_sentence_of_the_document_written_back_with_a_slip_is_written_as_the_document_holds_it(request_, held):
+    """q8 fix12 finanziario-review: correcting the sentence the request gave, Spark-X2.5-4B wrote the document's
+    «L'inventario segnala…» back as «segnale», each line break as the two characters «\\n»."""
+    written = (f"{CORRECTED}\\nConservare il riferimento PRATICA-713-33.\\nL'inventario segnale l'assenza dei gioielli "
+               "descritti dal dichiarante.")
+    args, _ = fix_call(request_, PROSPECTUS, "update_block", {"page": 1, "block": 1, "content": _para(written)})
+    assert args["content"]["text"].split("\n")[:2] == [CORRECTED, "Conservare il riferimento PRATICA-713-33."]
+    args, notes = as_held(request_, PROSPECTUS, "update_block", args)
+    assert (args["content"]["text"].split("\n")[2] == HELD) is held and bool(notes) is held
+    # The sentence the request corrects, and a figure, are never written back.
+    changed = _para(f"{CORRECTED} La verifica è avvenuta il 13 marzo nel magazzino centrale della società.")
+    document = {"pages": [{"blocks": [_para("Il prospetto garantisce la restituzione del capitale. La verifica è "
+                                            "avvenuta il 12 marzo nel magazzino centrale della società.")]}]}
+    assert as_held(CORRECTION, document, "update_block", {"page": 1, "block": 1, "content": changed}) == (
+        {"page": 1, "block": 1, "content": changed}, [])
 
 
 def test_a_block_the_closing_check_names_for_an_old_figure_is_part_of_the_request() -> None:

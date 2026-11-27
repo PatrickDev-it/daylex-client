@@ -235,12 +235,21 @@ def _fixed_node(value: Any, known: str, notes: list[str], case_file: CaseFile | 
     return _fixed_table(_one_row(value, notes), notes)
 
 
+# The two characters «\n» where a line ends or a sentence opens: a line break the model escaped twice.
+_ESCAPED_BREAK = re.compile(r"(?<=[.;:!?»)\]])[ \t]*\\n|\\n(?=[A-ZÀ-Ý])")
+
+
 def _spelled(value: Any, notes: list[str]) -> Any:
     """What a call writes, spelled as Italian writes it: an amount's words in one word (fix13 run_evals crea_diffida:
     «diciotto mila»), an elision joined to its word (fix13 Gemma 4: «all' assemblea»). Each change is noted with the
-    words it wrote."""
+    words it wrote. A line break escaped twice, written as the two characters «\\n» after a sentence or before one
+    (q8 fix12 finanziario-review, Spark-X2.5-4B), is a line break."""
     if not isinstance(value, str):
         return value
+    if (broken := _ESCAPED_BREAK.sub("\n", value)) != value:
+        if (note := "«\\n» scritto come a capo") not in notes:
+            notes.append(note)
+        value = broken
     for spell, what, word in ((one_word, "importo in lettere scritto in una parola", r"\w+"),
                               (close_elisions, "elisione scritta unita", r"\w+['’]\w+")):
         written = spell(value)
@@ -649,17 +658,47 @@ def as_given(request: str, name: str, args: dict[str, Any]) -> tuple[dict[str, A
              if len(found := list(re.finditer(r"[^\W_]+", value))) >= 5]
     if name not in WRITES_TEXT or not given:
         return args, []
+    return _respelled(given, name, args)
+
+
+# A request that asks for the spelling corrected: a word changed by a letter or two is then its point.
+_RESPELLS = re.compile(r"(?i)\b(?:refus|battitur|ortograf|grammatic|svist|typo)\w*")
+
+
+def as_held(request: str, document: dict[str, Any] | None, name: str, args: dict[str, Any]
+            ) -> tuple[dict[str, Any], list[str]]:
+    """The call with each sentence of the open document it writes back with a slip of the pen written as the
+    document holds it: correcting the sentence the request gave, Spark-X2.5-4B wrote back the document's
+    «L'inventario segnala l'assenza dei gioielli…» as «segnale» (q8 fix12 finanziario-review). Eight words at least,
+    a word in fifteen (quoted_bounds); not where the request asks for the spelling corrected, nor where a word the
+    call wrote instead is the request's. Returns the args and a note of each sentence written back."""
+    if name not in WRITES_TEXT or not document or _RESPELLS.search(request):
+        return args, []
+    held = [s[found[0].start():found[-1].end()] for s in sentences(text_of(document))
+            if len(found := list(re.finditer(r"[^\W_]+", s))) >= 8]
+    return _respelled(held, name, args, frozenset(words(request)))
+
+
+def _respelled(passages: list[str], name: str, args: dict[str, Any], keep: frozenset[str] = frozenset()
+               ) -> tuple[dict[str, Any], list[str]]:
+    """The call with each of `passages` it holds spelled otherwise (quoted_bounds) written as the passage is, unless
+    a word the call wrote instead is one of `keep`. The passage keeps the case it opens with, as a sentence written
+    inside another does; never the text a replace_text looks for."""
     notes: list[str] = []
 
     def fixed(text: str) -> str:
-        for asked in given:
-            if (bounds := quoted_bounds(asked, text)) is None:
+        present = set(words(text))
+        for passage in passages:
+            # A passage the text lacks more words of than quoted_bounds takes slips cannot be in it.
+            said = words(passage)
+            if len(set(said) - present) > max(1, len(said) // 15) or (bounds := quoted_bounds(passage, text)) is None:
                 continue
             start, end = bounds
             written = text[start:end]
-            if [words(written)[0], words(written)[-1]] != [words(asked)[0], words(asked)[-1]]:
+            ends = [words(written)[0], words(written)[-1]]
+            if ends != [said[0], said[-1]] or (set(words(written)) - set(said)) & keep:
                 continue
-            spelled = written[0] + asked[1:] if written[0].lower() == asked[0].lower() else asked
+            spelled = written[0] + passage[1:] if written[0].lower() == passage[0].lower() else passage
             if spelled != written:
                 notes.append(f"«{written}» -> «{spelled}»")
                 text = f"{text[:start]}{spelled}{text[end:]}"
