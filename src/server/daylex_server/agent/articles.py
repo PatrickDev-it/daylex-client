@@ -80,11 +80,13 @@ def designated(text: str, found: list[Heading]) -> list[Heading]:
     return [*(h for h in found if h.key in numbers), *topical[:TOPIC_HEADINGS]]
 
 
-def misnumbered(text: str, doc: dict[str, Any] | None) -> list[str]:
+def misnumbered(text: str, doc: dict[str, Any] | None, asked: set[str] = frozenset()) -> list[str]:
     """The sentences of `text` that give a clause of the open document another article's number, each with the
     number the document gives it. A sentence names one article and a subject that tells articles apart; the
     article it names never speaks of that subject, and the heading of exactly one other article carries it. Two
-    articles in one sentence, a law's article, a number the document has no heading for: not this check's."""
+    articles in one sentence, a law's article, a number the document has no heading for: not this check's. When
+    the number is one of `asked`, the articles the request designates, it is the subject that is wrong: the 9B,
+    told the subject's number, replaced the reference the request asked for with it."""
     found = headings(doc)
     spoken = {h.key: subjects(" ".join(t for _, _, t in h.passage)) for h in found}
     spread = Counter(s for said in spoken.values() for s in said)
@@ -98,7 +100,11 @@ def misnumbered(text: str, doc: dict[str, Any] | None) -> list[str]:
         if said & spoken[own.key]:
             continue
         others = [h for h in found if h.key != own.key and h.subjects & said]
-        if len(others) == 1:
+        if len(others) == 1 and own.key in asked:
+            problems.append(f"«{sentence}»: l'art. {own.key} («{own.title}») è quello che la richiesta chiede di "
+                            "richiamare: tieni il numero e dagli l'argomento della sua intestazione, perché nel "
+                            f"documento aperto «{others[0].title}» è l'art. {others[0].key}")
+        elif len(others) == 1:
             problems.append(f"«{sentence}»: nel documento aperto «{others[0].title}» è l'art. {others[0].key}, "
                             f"mentre l'art. {own.key} è «{own.title}»")
     return problems

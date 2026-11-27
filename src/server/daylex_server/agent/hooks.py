@@ -146,9 +146,12 @@ async def _self_check(phases: Phases, run: Run, completion: Completion) -> Async
     finished = await asyncio.to_thread(finish_note, plan.prompt, plan.document, calls, plan.today, plan.asked,
                                        plan.case_facts, plan.request, norms, read_in_sources(plan, run.state),
                                        run.state.case_file)
-    # A number written in the document is held to the document as this run left it: a renumbering is no error.
-    wrong = articles.misnumbered(written_text(calls), critique.apply(plan.document, calls)) if writes(calls) else []
-    misnumbered = ARTICLES_NOTE.format("; ".join(wrong)) + " Correggi il numero nel documento." if wrong else None
+    # A number written in the document is held to the document as this run left it: a renumbering is no error. The
+    # articles the request designates are numbers to keep, whose subject is to be given.
+    after = critique.apply(plan.document, calls) if writes(calls) else None
+    asked = {h.key for h in articles.designated(plan.asked_request, articles.headings(after))} if after else set()
+    wrong = articles.misnumbered(written_text(calls), after, asked) if after else []
+    misnumbered = ARTICLES_NOTE.format("; ".join(wrong)) + " Correggi il documento come indicato." if wrong else None
     if note := "\n".join(n for n in (finished, unfinished_atto(plan, calls), misnumbered) if n):
         yield FollowUp(note, protocol.status(Step.SELF_CHECK, "Controllo il lavoro"),
                        gap=bool(completion.text.strip()))
