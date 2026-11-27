@@ -9,7 +9,8 @@ import 'page_script.dart';
 import 'scripted_page.dart';
 
 /// WebView2, drawn into a Flutter texture: the app's menus and dialogs stay above the page. Every tab shares one
-/// profile in [profileDir], so a login made in one tab holds in the others and after a restart.
+/// profile in [profileDir], so a login made in one tab holds in the others and after a restart. The profile is the
+/// app's to place: nothing else writes to it.
 class WindowsBrowser implements BrowserEngine {
   WindowsBrowser(this.profileDir);
 
@@ -26,7 +27,7 @@ class WindowsBrowser implements BrowserEngine {
     try {
       await WebviewController.initializeEnvironment(userDataPath: profileDir);
     } on Object catch (e) {
-      debugPrint('Daylex browser: profile not set: $e');
+      debugPrint('embedded_browser: profile not set: $e');
     }
   }();
 
@@ -36,7 +37,7 @@ class WindowsBrowser implements BrowserEngine {
       if (dir.existsSync()) await dir.delete(recursive: true);
       if (_resetMark.existsSync()) await _resetMark.delete();
     } on FileSystemException catch (e) {
-      debugPrint('Daylex browser: profile not deleted: $e');
+      debugPrint('embedded_browser: profile not deleted: $e');
     }
   }
 
@@ -73,7 +74,7 @@ class WindowsBrowser implements BrowserEngine {
   }
 }
 
-/// What a failed load of the page means to the lawyer, from the status WebView2 reports; null when nothing failed.
+/// What a failed load of the page means to the user, from the status WebView2 reports; null when nothing failed.
 @visibleForTesting
 PageProblem? webView2Problem(WebErrorStatus status) => switch (status) {
   // Stopped, or left for another page: nothing went wrong. Sign-in prompts are WebView2's own.
@@ -98,13 +99,25 @@ PageProblem? webView2Problem(WebErrorStatus status) => switch (status) {
   _ => PageProblem.other,
 };
 
+/// What a request of a page is called here, from the kind WebView2 reports.
+@visibleForTesting
+PagePermission windowsPermission(WebviewPermissionKind kind) => switch (kind) {
+  WebviewPermissionKind.camera => PagePermission.camera,
+  WebviewPermissionKind.microphone => PagePermission.microphone,
+  WebviewPermissionKind.geoLocation => PagePermission.location,
+  WebviewPermissionKind.notifications => PagePermission.notifications,
+  WebviewPermissionKind.clipboardRead => PagePermission.clipboard,
+  WebviewPermissionKind.otherSensors || WebviewPermissionKind.unknown => PagePermission.other,
+};
+
 class WindowsPage extends ScriptedPage {
-  WindowsPage._(this._engine, PageOptions options) {
+  WindowsPage._(this._engine, this._options) : super(_options) {
     _engine._live.add(this);
-    _started = _start(options)..ignore();
+    _started = _start(_options)..ignore();
   }
 
   final WindowsBrowser _engine;
+  final PageOptions _options;
   final _controller = WebviewController();
   final _subscriptions = <StreamSubscription<Object?>>[];
   late final Future<void> _started;
@@ -125,7 +138,7 @@ class WindowsPage extends ScriptedPage {
         ),
       );
     } on Object catch (e) {
-      debugPrint('Daylex browser: WebView2 did not start: $e');
+      debugPrint('embedded_browser: WebView2 did not start: $e');
       current = current.copyWith(loading: false, problem: () => PageProblem.engine);
       rethrow;
     }
@@ -146,7 +159,7 @@ class WindowsPage extends ScriptedPage {
       _controller.onLoadError.listen((status) {
         final problem = webView2Problem(status);
         if (problem == null) return;
-        debugPrint('Daylex browser: the page did not load: $status');
+        debugPrint('embedded_browser: the page did not load: $status');
         current = current.copyWith(problem: () => problem);
       }),
       _controller.webMessage.listen(onMessage, onError: (Object _) {}),
@@ -169,10 +182,8 @@ class WindowsPage extends ScriptedPage {
   }
 
   @override
-  Future<void> load(Uri uri) {
-    current = current.copyWith(url: uri, loading: true, problem: () => null);
-    return _when(() => _controller.loadUrl(uri.toString()));
-  }
+  @protected
+  Future<void> open(Uri uri) => _when(() => _controller.loadUrl(uri.toString()));
 
   @override
   Future<void> back() => _when(_controller.goBack);
@@ -220,9 +231,15 @@ class WindowsPage extends ScriptedPage {
   @override
   Widget view() => _PageView(page: this);
 
+  /// A page's request: granted only if the options name what it asks for.
+  Future<WebviewPermissionDecision> _decide(WebviewPermissionKind kind) async =>
+      _options.allowedPermissions.contains(windowsPermission(kind))
+      ? WebviewPermissionDecision.allow
+      : WebviewPermissionDecision.deny;
+
   /// The keyboard back to the app, when this page holds it. WebView2 keeps it in a page taken off screen (a
   /// shortcut pressed in the page opened, closed or switched a tab), and the plugin hands it back only from the
-  /// pages on screen: everything the lawyer typed next would go to a page no one sees.
+  /// pages on screen: everything the user typed next would go to a page no one sees.
   Future<void> _releaseKeyboard() async {
     if (_controller.hasNativeFocus) await WebviewController.releaseFocus();
   }
@@ -260,7 +277,7 @@ class _PageViewState extends State<_PageView> {
   Widget build(BuildContext context) => ValueListenableBuilder(
     valueListenable: widget.page._controller,
     builder: (context, value, _) => value.isInitialized
-        ? Webview(widget.page._controller, permissionRequested: (_, _, _) async => WebviewPermissionDecision.deny)
+        ? Webview(widget.page._controller, permissionRequested: (_, kind, _) => widget.page._decide(kind))
         : const SizedBox.expand(),
   );
 }

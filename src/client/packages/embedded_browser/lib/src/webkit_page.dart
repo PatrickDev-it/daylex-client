@@ -2,14 +2,13 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
-import '../web_address.dart';
 import 'browser_page.dart';
 import 'page_script.dart';
 import 'scripted_page.dart';
+import 'web_address.dart';
 
 /// WebKit on the Mac. Its default data store is persistent and shared by every tab, so a login holds in the
 /// others and after a restart. WebKit has no download API (a PDF opens in the tab) and draws no dialog of its own.
@@ -28,9 +27,9 @@ class WebKitBrowser implements BrowserEngine {
   }
 }
 
-/// What a failed load of the page means to the lawyer, from what WebKit reports; null when nothing failed. WebKit
+/// What a failed load of the page means to the user, from what WebKit reports; null when nothing failed. WebKit
 /// names a network failure only by its code in NSURLErrorDomain, and ends a load whose certificate was refused
-/// ([refusedHost], the site that presented it) as cancelled (-999), as it does when the lawyer goes elsewhere.
+/// ([refusedHost], the site that presented it) as cancelled (-999), as it does when the user goes elsewhere.
 @visibleForTesting
 PageProblem? webKitProblem(int code, {String? domain, Uri? url, String? refusedHost}) {
   if (domain == 'NSURLErrorDomain') {
@@ -50,10 +49,30 @@ PageProblem? webKitProblem(int code, {String? domain, Uri? url, String? refusedH
   return PageProblem.other;
 }
 
+/// Whether a request of a page is granted: every resource it asks for is one the options allow. WebKit names two,
+/// the camera and the microphone; the other requests never reach the app, and are WebKit's to refuse.
+@visibleForTesting
+bool webKitGrants(Set<WebViewPermissionResourceType> types, Set<PagePermission> allowed) =>
+    types.every(
+      (t) => allowed.contains(
+        t == WebViewPermissionResourceType.camera
+            ? PagePermission.camera
+            : t == WebViewPermissionResourceType.microphone
+            ? PagePermission.microphone
+            : PagePermission.other,
+      ),
+    );
+
 class WebKitPage extends ScriptedPage {
-  WebKitPage._(PageOptions options)
-    : _script = pageScript(appKeys: options.appKeys, outsideFieldKeys: options.outsideFieldKeys, post: _post) {
-    final dialogs = options.dialogs;
+  WebKitPage._(this._options)
+    : _script = pageScript(appKeys: _options.appKeys, outsideFieldKeys: _options.outsideFieldKeys, post: _post),
+      // Camera, microphone and the rest: no site gets them, unless the options name them.
+      _controller = WebViewController(
+        onPermissionRequest: (request) =>
+            webKitGrants(request.types, _options.allowedPermissions) ? request.grant() : request.deny(),
+      ),
+      super(_options) {
+    final dialogs = _options.dialogs;
     _controller
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..addJavaScriptChannel(_channel, onMessageReceived: (m) => onMessage(m.message))
@@ -102,12 +121,12 @@ class WebKitPage extends ScriptedPage {
               refusedHost: _refusedHost,
             );
             if (problem == null) return;
-            debugPrint('Daylex browser: the page did not load: $domain ${e.errorCode} ${e.description}');
+            debugPrint('embedded_browser: the page did not load: $domain ${e.errorCode} ${e.description}');
             _failed = _decided;
             current = current.copyWith(loading: false, problem: () => problem);
           },
-          // A certificate that is not valid is never accepted (rfc/052 §9). WebKit reports the refused load only as
-          // cancelled: the site that presented it is kept to tell the two apart.
+          // A certificate that is not valid is never accepted. WebKit reports the refused load only as cancelled: the
+          // site that presented it is kept to tell the two apart.
           onSslAuthError: (e) {
             final error = e.platform;
             if (error is WebKitSslAuthError) _refusedHost = error.host;
@@ -129,11 +148,11 @@ class WebKitPage extends ScriptedPage {
     }
   }
 
-  static const _channel = 'DaylexPage';
+  static const _channel = 'EmbeddedBrowserPage';
   static const _post = 'window.$_channel.postMessage(JSON.stringify(m))';
 
-  /// Camera, microphone and the rest: no site gets them here (rfc/052 §9).
-  final _controller = WebViewController(onPermissionRequest: (request) => request.deny());
+  final PageOptions _options;
+  final WebViewController _controller;
   final String _script;
 
   /// The site whose certificate this load refused, until the next load is let through.
@@ -155,7 +174,8 @@ class WebKitPage extends ScriptedPage {
     }
   }
 
-  /// Web pages open here; mail and phone go to the system; nothing else opens.
+  /// Web pages open here; mail and phone go to the system ([PageOptions.openSystem]) or to the app ([OpenOutside]);
+  /// nothing else opens.
   NavigationDecision _decide(NavigationRequest request) {
     final uri = Uri.tryParse(request.url);
     if (uri == null) return NavigationDecision.prevent;
@@ -164,10 +184,24 @@ class WebKitPage extends ScriptedPage {
       case Navigation.web:
         return _let(request);
       case Navigation.system:
-        unawaited(launchUrl(uri, mode: LaunchMode.externalApplication));
+        final openSystem = _options.openSystem;
+        if (openSystem == null) {
+          emit(OpenOutside(uri));
+        } else {
+          unawaited(_handOver(openSystem, uri));
+        }
         return NavigationDecision.prevent;
       case Navigation.refused:
         return NavigationDecision.prevent;
+    }
+  }
+
+  /// The system's own app opens [uri]; if it cannot, the page stays as it was.
+  Future<void> _handOver(Future<void> Function(Uri uri) openSystem, Uri uri) async {
+    try {
+      await openSystem(uri);
+    } on Object catch (e) {
+      debugPrint('embedded_browser: $uri was not opened: $e');
     }
   }
 
@@ -182,10 +216,8 @@ class WebKitPage extends ScriptedPage {
   }
 
   @override
-  Future<void> load(Uri uri) {
-    current = current.copyWith(url: uri, loading: true, problem: () => null);
-    return _controller.loadRequest(uri);
-  }
+  @protected
+  Future<void> open(Uri uri) => _controller.loadRequest(uri);
 
   @override
   Future<void> back() => _controller.goBack();

@@ -9,3 +9,7 @@ for test in test/*_test.dart; do
   tests+=("$test")
 done
 flutter test --no-pub --reporter expanded "${tests[@]}"
+# Each package the app depends on by path is tested from its own folder.
+for package in ../packages/*/; do
+  (cd "$package" && flutter test --no-pub --reporter expanded)
+done

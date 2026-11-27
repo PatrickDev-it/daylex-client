@@ -142,7 +142,7 @@ class _EmbeddedTabState extends ConsumerState<_EmbeddedTab> {
         ],
       );
     }
-    final page = ref.read(livePagesProvider).pageFor(tab);
+    final page = ref.read(livePagesProvider).pageFor(tab.id, address: Uri.tryParse(tab.url ?? ''));
     _listen(page);
     return ValueListenableBuilder<PageState>(
       valueListenable: page.state,
