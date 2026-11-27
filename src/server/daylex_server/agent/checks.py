@@ -24,7 +24,7 @@ from ..kit.evidence import EMPTY_EVIDENCE, EvidenceSet, Origin
 from ..kit.identifiers import IDENTIFIERS
 from ..kit.lexicon import COMMON_WORDS, PLAN_HEAD, PRIVATE_HEAD
 from ..kit.rules import refusal
-from ..kit.textmatch import collapse, paragraphs, quote_found, sentences, words
+from ..kit.textmatch import collapse, paragraphs, quote_found, sentence_found, sentences, words
 from ..legal import terms
 from ..legal.temporal import version_dates
 from ..tools import MUTATING, RENUMBERS_BLOCKS, RENUMBERS_PAGES, WRITES_TEXT
@@ -420,8 +420,11 @@ def _missing_facts(prompt: str, document: dict[str, Any] | None, calls: list[Cal
         missing += [shown for key, shown in terms.durations(request).items() if key not in have]
     missing += [f"«{quote}»" for quote in quoted_to_write(request) if collapse(quote) not in collapse(written)]
     missing += [f"«{value}»" for value in fields_to_write(request) if value not in written]
-    missing += [f"«{value}»" for value in dictated(request) if not quote_found(value, written)]
-    return missing
+    # A dictated sentence is written as a sentence of its own; a dictated value (a reference) may go on in a row.
+    missing += [f"«{value}»" for value in dictated(request)
+                if not (sentence_found if value.endswith(".") else quote_found)(value, written)]
+    missing += [f"«{code}»" for code in codes_to_keep(request) if code not in written]
+    return list(dict.fromkeys(missing))
 
 
 # A clause that opens on a writing verb and quotes its words: "Riporta «Scadenza: X» e «Adempimento: Y»",
@@ -436,17 +439,26 @@ def quoted_to_write(request: str) -> list[str]:
     return [q for m in _QUOTED_TO_WRITE.finditer(request) for q in re.findall(r"«([^«»\n]+)»", m[1])]
 
 
-# A field of the data the request carries, named by its own key after a verb that keeps or writes it: "conserva
-# integralmente text_sha256". Only a key in the data's spelling (snake_case) names one: "riporta lo stato" does not.
-_FIELD_TO_WRITE = re.compile(r"(?i)\b(?:conserv|riport|trascriv|mantien|copi|inserisc|indic)[a-z]*\b"
-                             r"[^.;!?\n]{0,30}?\b([a-z][a-z0-9]*_[a-z0-9_]+)\b")
+# A verb that keeps or writes what follows it in the document as it is.
+_KEEPS = r"\b(?:conserv|riport|trascriv|mantien|copi|inserisc|indic)[a-z]*\b"
+# A field of the data the request carries, named by its own key after such a verb: "conserva integralmente
+# text_sha256". Only a key in the data's spelling (snake_case) names one: "riporta lo stato" does not.
+_FIELD_TO_WRITE = re.compile(rf"(?i){_KEEPS}[^.;!?\n]{{0,30}}?\b([a-z][a-z0-9]*_[a-z0-9_]+)\b")
 _DATA_FIELD = re.compile(r'"([a-z][a-z0-9]*_[a-z0-9_]+)"\s*:\s*"([^"\n]{1,200})"')
+# A reference after such a verb, in its own spelling: "Conservare il riferimento PRATICA-706-31". Upper-case letters
+# and figures joined by "-" or "/"; "la pratica PRATICA-706-31", without the verb, only names it.
+_CODE_TO_KEEP = re.compile(rf"(?i){_KEEPS}[^.;!?\n]{{0,40}}?(?-i:\b([A-Z]+(?:[-/][A-Z0-9]+)+)\b)")
 
 
 def fields_to_write(request: str) -> list[str]:
     """The values of the request's own data that it names, by their key, for the document to carry as they are."""
     named = {m[1] for m in _FIELD_TO_WRITE.finditer(request)}
     return [value for key, value in _DATA_FIELD.findall(request) if key in named]
+
+
+def codes_to_keep(request: str) -> list[str]:
+    """The references the request's own words ask the document to keep; a code inside pasted data is given."""
+    return [m[1] for m in _CODE_TO_KEEP.finditer(PASTED_DATA.sub(" ", request)) if any(c.isdigit() for c in m[1])]
 
 
 WORD_FOR_WORD = re.compile(r"(?i)\b(?:esattament|esatt[aoei]\b|alla lettera|letteral|testual|parola per parola|"

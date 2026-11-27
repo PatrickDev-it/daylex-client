@@ -111,6 +111,44 @@ def test_a_value_dictated_word_for_word_is_asked_of_the_document_as_it_is() -> N
     assert finish_note(prompt, None, paraphrased, request=prompt) is None
 
 
+def _note(prompt: str, written: str) -> str | None:
+    return finish_note(prompt, None, _created(written), request=prompt)
+
+
+@pytest.mark.parametrize("fact,written", [
+    # q8 fix7 credito-create: a word added at the end of the fact.
+    ("Il subappaltatore contesta la contabilizzazione delle opere.",
+     "Il subappaltatore contesta la contabilizzazione delle opere eseguite."),
+    # q8 fix7 famiglia-create: the reference written inside the fact, before its full stop.
+    ("L'incarico professionale esclude l'assistenza nel contenzioso.",
+     "Nota tecnica: l'incarico professionale esclude l'assistenza nel contenzioso (rif. PRATICA-704-31)."),
+])
+def test_a_dictated_sentence_is_asked_back_until_it_ends_where_the_request_ends_it(fact: str, written: str) -> None:
+    """The same words in the same order are not the sentence the request gave when the document goes on after them:
+    "Riporta esattamente questi fatti" asks for each fact as a sentence of its own. A label before it changes
+    none of its words."""
+    prompt = (f"Crea una nota interna di una pagina. Riporta esattamente questi fatti: {fact} Conservare il "
+              "riferimento PRATICA-704-31. Non aggiungere norme o fatti.")
+    note = _note(prompt, f"{written}\nRiferimento: PRATICA-704-31.")
+    assert note is not None and f"«{fact}»" in note
+    for kept in (fact, f"Fatto: {fact}", f"- {fact[:-1]}"):
+        assert _note(prompt, f"{kept}\nRiferimento: PRATICA-704-31.") is None, kept
+
+
+def test_a_reference_the_request_asks_to_keep_is_asked_of_the_document() -> None:
+    """q8 fix7 immobili-create: both facts written, "Conservare il riferimento PRATICA-706-31" left out."""
+    facts = "Il titolo esclude il passaggio dei veicoli sulla servitù. L'organizzatore ha annullato lo spettacolo."
+    prompt = (f"Crea una nota interna di una pagina. Riporta esattamente questi fatti: {facts} Conservare il "
+              "riferimento PRATICA-706-31. Non aggiungere norme o fatti.")
+    note = _note(prompt, facts)
+    assert note is not None and "«PRATICA-706-31»" in note
+    assert _note(prompt, f"Rif. PRATICA-706-31\n{facts}") is None
+    # A code the request only mentions, or one in the data it pastes, is not asked of the document.
+    for other in ("Crea una nota sulla pratica PRATICA-706-31.",
+                  'Crea una nota. Riporta lo stato. Esito: {"ticket": "REQ-2026-118", "status": "resolved"}'):
+        assert "PRATICA-706-31" not in (_note(other, "Nota.") or "") and "REQ-2026" not in (_note(other, "Nota.") or "")
+
+
 @pytest.mark.parametrize("prompt,asked", [
     ("Crea una nota. Riporta esattamente questi fatti: La consegna è subordinata al collaudo scritto del cliente. "
      "Il rapporto di sicurezza vieta l'uso della linea. Conservare il riferimento PRATICA-701-31. Non aggiungere fatti.",

@@ -35,6 +35,15 @@ def quote_found(quote: str, text: str) -> bool:
     return f" {' '.join(q)} " in f" {' '.join(t)} "
 
 
+def sentence_found(sentence: str, text: str) -> bool:
+    """A sentence given word for word that the text holds as a sentence: its words end one of the text's sentences,
+    whatever label opens it ("Fatto: Il ricorso..."). "...delle opere eseguite." does not hold "...delle opere.",
+    nor "...nel contenzioso (rif. X)." "...nel contenzioso."."""
+    said = sentences(sentence)
+    return quote_found(sentence, text) and bool(said) and any(
+        f" {fold(s)}".endswith(f" {fold(said[-1])}") for s in sentences(text))
+
+
 _NEGATIONS = frozenset({"non", "ne", "nessun", "nessuno", "nessuna", "mai", "senza", "nulla", "niente", "neppure",
                         "nemmeno", "neanche"})
 
