@@ -85,6 +85,19 @@ def test_blocks_the_app_reads_whole_pass():
         assert review_call(PROMPT, None, [], name, args) is None, name
 
 
+FOOTER = ("Metti la carta intestata dello studio solo sulla prima pagina. In fondo a ogni pagina, a destra, il numero "
+          "di pagina nel formato «pag. 1 di 3».")
+
+
+def test_a_page_with_nothing_in_it_is_added_only_when_the_request_asks_for_a_blank_one():
+    """27-11 run_evals carta_intestata: the 9B read «pag. 1 di 3» as three pages and added two with no blocks."""
+    blank = {"page": {"layout": "standard", "blocks": []}, "position": 2}
+    refused = review_call(FOOTER, None, [], "add_page", blank)
+    assert refused and "{pagine}" in refused
+    assert review_call("Aggiungi una pagina bianca prima degli allegati.", None, [], "add_page", blank) is None
+    assert review_call(FOOTER, None, [], "add_page", {"page": {"title": "Allegati", "blocks": []}}) is None
+
+
 def test_the_table_gemma_wrapped_reaches_the_app_with_its_rows(tmp_path: Path) -> None:
     page = {"title": "Scheda", "blocks": [{"type": "table", "content": {"columns": COLUMNS, "rows": ROWS}}]}
     events, _, _ = _run(tmp_path, PROMPT, [("tools", [("create_document", {"title": "Scheda", "pages": [page]})]),

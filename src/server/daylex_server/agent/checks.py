@@ -282,6 +282,8 @@ def review_call(prompt: str, document: dict[str, Any] | None, calls: list[Call],
         return _hides_known_fact(f"{given}\n{read.all_text}", document, args)
     if name in WRITES_TEXT and (unread := _unread_block(name, args)):
         return unread
+    if name == "add_page" and (blank := _blank_page(prompt, args)):
+        return blank
     if name in WRITES_TEXT and (wrong := _wrong_total(args)):
         return wrong
     if name in WRITES_TEXT and (made_up := invented(given, document, [Call(name, args, {"ok": True})], today,
@@ -358,6 +360,22 @@ def _unread_block(name: str, args: dict[str, Any]) -> str | None:
     return refusal(f"l'app leggerebbe vuoto un blocco («{' '.join(lost.split())[:80]}»): scrivi ogni blocco in una "
                    'delle forme elencate in create_document, ogni riga di tabella come lista di celle ("rows":[["...", '
                    '"..."]]); le pagine vanno in pages, non dentro blocks. Rimanda la chiamata.')
+
+
+_BLANK_ASKED = re.compile(r"(?i)\bpagin\w*\s+(?:\w+\s+)?(?:vuot|bianc|in\s+bianco)|\bfogli\w*\s+(?:\w+\s+)?bianc|"
+                          r"\bsalt\w*\s+(?:di\s+)?pagina|\binterruzion\w*\s+di\s+pagina")
+
+
+def _blank_page(prompt: str, args: dict[str, Any]) -> str | None:
+    """A page added with no title and no block, which the request does not ask for blank (27-11 run_evals
+    carta_intestata: the 9B read «pag. 1 di 3» as three pages and added two empty ones)."""
+    page = args.get("page")
+    if not isinstance(page, dict) or page.get("blocks") or str(page.get("title") or "").strip() \
+            or _BLANK_ASKED.search(prompt):
+        return None
+    return refusal("questa pagina non ha né titolo né blocchi: aggiungerebbe un foglio bianco che la richiesta non "
+                   "chiede. Il numero totale di pagine in un'intestazione o in un piè di pagina è il segnaposto "
+                   "{pagine}, non pagine da aggiungere; aggiungi una pagina solo con il suo contenuto.")
 
 
 def _tables(value: Any) -> list[dict[str, Any]]:
