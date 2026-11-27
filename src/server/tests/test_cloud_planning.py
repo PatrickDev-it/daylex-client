@@ -6,7 +6,7 @@ import pytest
 from test_config import deploy_env
 from test_runs import DOC, _para, _run
 
-from daylex_server.agent import orchestration, planner_worker, receipts
+from daylex_server.agent import critique, orchestration, planner_worker, receipts
 from daylex_server.casefile.fascicolo import Store
 from daylex_server.docsim import DocSim
 from daylex_server.kit.config import ConfigError, Settings
@@ -60,7 +60,11 @@ def test_private_context_is_local_through_a_complete_document_edit(tmp_path, mon
                                       ("text", '{"note":"Ho creato la nota per il cliente con linguaggio semplice."}'),
                                       ("text", '{"note":"La relazione è pronta per la visualizzazione."}'),
                                       # run_evals fix10 diffida_norme_giuste.
-                                      ("text", '{"note":"Aggiunto paragrafo su decorrenza automatica interessi."}')])
+                                      ("text", '{"note":"Aggiunto paragrafo su decorrenza automatica interessi."}'),
+                                      # run_evals fix13 stile_documento: the step said so, and set_style never ran.
+                                      ("text", '{"note":"La richiesta di formattazione (Garamond 13, interlinea 1,5) '
+                                               'non può essere applicata tramite gli strumenti di modifica del testo '
+                                               'disponibili, che gestiscono solo il contenuto."}')])
 def test_unusable_work_note_does_not_cancel_the_editor_operation(tmp_path, monkeypatch, bad_note):
     cloud = AsyncMock(return_value='{"actions":["extract_constraints","deliver"],"cover":"Procederò."}')
     monkeypatch.setattr(orchestration, "mirror", cloud)
@@ -71,6 +75,13 @@ def test_unusable_work_note_does_not_cancel_the_editor_operation(tmp_path, monke
                           planner_provider="claude", intent_gate_mode="enforce")
     assert log["outcome"] == "done" and log["preflight"]["discardedWorkNotes"] == 1
     assert any(e.get("name") == "update_block" for e in events)
+
+
+def test_a_note_on_the_laws_instruments_is_not_a_verdict_on_the_tools() -> None:
+    assert critique.tool_claims("Gli strumenti di tutela disponibili non consentono il recupero integrale; "
+                                "non è possibile agire in via monitoria senza prova scritta.") == []
+    assert critique.tool_claims("Non è possibile applicare lo stile tramite gli strumenti disponibili.") == [
+        "Non è possibile applicare lo stile tramite gli strumenti disponibili"]
 
 
 def test_same_intent_yields_identical_provider_input_across_private_cases(tmp_path, monkeypatch):

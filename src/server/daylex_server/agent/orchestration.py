@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any
 
 from .. import protocol
 from ..kit.config import Settings
-from .critique import work_claims
+from .critique import tool_claims, work_claims
 from .public_task import Action, Goal
 from .runstate import Phase, Run
 from .scheduler import Scheduler, StructuredOutputError, pinging
@@ -131,8 +131,9 @@ async def prepare_work(run: Run, scheduler: Scheduler, settings: Settings, phase
         except StructuredOutputError:
             pass
         # A note that reports work as done (edited, created, ready) is a receipt the tools never gave: read back, it
-        # stands in for the work.
-        if not isinstance(note, str) or not note.strip() or len(note) > 1500 or work_claims(note):
+        # stands in for the work. One that says what the tools cannot do keeps them from being tried.
+        if (not isinstance(note, str) or not note.strip() or len(note) > 1500 or work_claims(note)
+                or tool_claims(note)):
             metrics = run.metrics.preflight
             metrics["discardedWorkNotes"] = metrics.get("discardedWorkNotes", 0) + 1
             continue

@@ -579,6 +579,21 @@ def work_claims(note: str) -> list[str]:
     return edit_claims(note) + done
 
 
+# What the editing tools can do the intake has judged (capability.py), and a tool answers for itself when called. A
+# working note is written on the materials before any tool runs: a verdict of its on the tools is not its to give, and
+# read back it stops the step from trying (run_evals fix13 stile_documento: "la richiesta di formattazione non può
+# essere applicata tramite gli strumenti di modifica del testo disponibili", and the step said so instead of calling
+# set_style). The law's instruments ("gli strumenti di tutela disponibili") are not the editor's.
+_TOOLS = re.compile(r"(?i)\bstrumenti\s+(?:disponibili|a\s+(?:mia\s+)?disposizione|di\s+(?:modifica|formattazione|"
+                    r"editing|impaginazione))\b|\b(?:editor|software)\s+di\s+(?:testo|elaborazione)")
+_CANNOT = re.compile(r"(?i)\bnon\s+(?:\w+\s+){0,2}?(?:può|possono|posso|è\s+possibile|consent|support|gestisc|permett)")
+
+
+def tool_claims(note: str) -> list[str]:
+    """The clauses of a working note that say what the editing tools cannot do."""
+    return [clause for clause in re.split(r"[.;!?\n]", note) if _TOOLS.search(clause) and _CANNOT.search(clause)]
+
+
 def _touched(calls: list[Call]) -> tuple[set[tuple[int, int]], set[int], bool]:
     blocks: set[tuple[int, int]] = set()
     pages: set[int] = set()
