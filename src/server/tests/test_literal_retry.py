@@ -58,3 +58,37 @@ def test_scoped_or_ambiguous_replacements_stay_with_the_private_executor():
     duplicated = DocSim(DOC)
     duplicated.doc["pages"][0]["blocks"].append(_para("consegna lunedì"))
     assert not literal_field_replacement(PROMPT, duplicated.doc)
+
+
+OLD, NEW = "«consegna lunedì»", "«consegna martedì»"
+
+
+@pytest.mark.parametrize("prompt", [
+    f"Va corretta una frase della nota: dove c'è {OLD} deve esserci {NEW}. Il resto resta invariato.",
+    f"Nel documento aperto la frase {OLD} è sbagliata: scrivi al suo posto {NEW} e lascia tutto il resto com'è.",
+    f"Sostituisci {OLD} con {NEW} nella nota. Non toccare altro.",
+    f"Area: civile. Pratica 12. Correggi nel documento soltanto la frase errata {OLD}, sostituendola esattamente con "
+    f"{NEW}. Conserva integralmente il resto.",
+    f"Al posto di {OLD} scrivi {NEW}.",
+    f"Scrivi {NEW} al posto di {OLD}.",
+    f"Cambia {OLD} in {NEW}.",
+    f"{OLD} diventa {NEW}.",
+])
+def test_a_literal_correction_is_read_in_the_words_a_request_says_it_with(prompt):
+    """Phase A 28-11, p1-9b on train-hard: only the q8 set's own two phrasings were read as a literal correction, and
+    for «dove c'è «A» deve esserci «B»» or «la frase «A» è sbagliata: scrivi al suo posto «B»» the 9B wrote «oralis»
+    for «orali», or a new document."""
+    assert literal_field_replacement(prompt, DOC) == {"find": "consegna lunedì", "replace": "consegna martedì"}
+
+
+@pytest.mark.parametrize("prompt", [
+    f"Scrivi {NEW} dopo {OLD}.",
+    f"Non sostituire {OLD} con {NEW}.",
+    f"Se il cliente conferma, sostituisci {OLD} con {NEW}.",
+    f"Dove c'è {OLD} deve esserci {NEW}, e poi riassumi la nota.",
+    f"Redigi una nota. Al posto di {OLD} scrivi {NEW}.",
+    f"Sostituisci {OLD} con {NEW} e «consegna immediata» con «consegna differita».",
+    f"Sostituisci {NEW} con {OLD}.",
+])
+def test_an_addition_a_condition_more_work_or_a_text_the_document_lacks_is_no_literal_correction(prompt):
+    assert literal_field_replacement(prompt, DOC) is None

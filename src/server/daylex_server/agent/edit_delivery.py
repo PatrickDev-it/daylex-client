@@ -63,33 +63,57 @@ _LITERAL_FILL = re.compile(
     r"(?P<plain>[\wÀ-ÿ'’/-]+(?: [\wÀ-ÿ'’/-]+){0,7}))"
     r"(?:[.]\s*lascia invariato il resto)?[.]?", re.IGNORECASE)
 
-_LITERAL_EDIT = re.compile(
-    r"(?:correggi (?:nel documento )?(?:soltanto |solo )?(?:la frase(?: errata)?|il testo)\s+"
-    r"«(?P<old>[^«»\n]+)»,?\s+sostituendol[oa] (?:esattamente )?con\s+«(?P<new>[^«»\n]+)»|"
-    r"sostituisci (?:nel documento )?«(?P<find>[^«»\n]+)» (?:esattamente )?con «(?P<replace>[^«»\n]+)»)"
-    r"\.?(?:\s*(?:conserva (?:integralmente )?|lascia invariato )il resto\.?)?", re.IGNORECASE)
+# A literal correction: the text the open document holds and the text to write in its place, each between «», in the
+# words a request says it with. Until 28-11 only «Correggi la frase «A», sostituendola con «B»» and «Sostituisci «A»
+# con «B»» - the q8 set's own words - were read: train-hard's «dove c'è «A» deve esserci «B»» and «la frase «A» è
+# sbagliata: scrivi al suo posto «B»» went to the model, and the 9B wrote «oralis» for «orali» or a new document
+# (phase A p1-9b contratti-patch, responsabilita-recovery). Never a text written beside another: «scrivi «B» dopo
+# «A»» adds.
+_OLD, _NEW = r"«(?P<old>[^«»\n]+)»", r"«(?P<new>[^«»\n]+)»"
+_INSTEAD = r"(?:al\s+(?:suo\s+)?posto\s+di|invece\s+di|anziché|in\s+luogo\s+di)"
+_PUT = r"(?:scrivi|metti|inserisci|riporta)"
+_CORRECTIONS = (
+    rf"(?:correggi|sostituisci|cambia|rimpiazza)\w*\b[^«»\n.!?]{{0,60}}?{_OLD},?\s+"
+    rf"(?:(?:sostituendol|correggendol|cambiandol|rimpiazzandol)[oa]\s+)?(?:esattamente\s+)?(?:con|in)\s+{_NEW}",
+    rf"dove\s+c['’]è\s+(?:scritto\s+)?{_OLD},?\s+(?:deve|dovrà|dovrebbe|va)\s+(?:esserci|essere)\s+(?:scritto\s+)?{_NEW}",
+    rf"{_OLD}\s+è\s+(?:sbagliat|errat|inesatt|scorrett)[oa]\s*[:;,.–-]?\s*(?:{_PUT}\s+al\s+suo\s+posto|"
+    rf"(?:sostituiscil|correggil|cambial)[oa]\s+(?:esattamente\s+)?(?:con|in))\s+{_NEW}",
+    rf"{_INSTEAD}\s+{_OLD},?\s+{_PUT}\s+{_NEW}",
+    rf"{_PUT}\s+{_NEW}\s+{_INSTEAD}\s+{_OLD}",
+    rf"{_OLD}\s+(?:diventa|deve\s+diventare|va\s+(?:sostituit|cambiat|corrett)[oa]\s+(?:con|in))\s+{_NEW}",
+)
+# What may follow it to the end of the request: where it is, and the rest kept as it is.
+_KEEP_REST = (r"(?:\s+nel(?:la)?\s+(?:nota|documento(?:\s+aperto)?|testo|bozza|atto))?\s*[.;,]?"
+              r"(?:\s*(?:e\s+)?(?:(?:conserva|lascia|mantieni)\s+(?:(?:integralmente|invariato|intatto|tutto)\s+)*"
+              r"il\s+resto(?:\s+(?:così\s+)?com['’]è|\s+invariato|\s+intatto)?"
+              r"|(?:tutto\s+)?il\s+resto\s+(?:resta|rimane|resti|rimanga)\s+(?:invariato|intatto|(?:così\s+)?com['’]è)"
+              r"|non\s+(?:toccare|modificare|cambiare)\s+(?:altro|nient['’]altro|il\s+resto))\s*[.!]?)?")
+_LITERAL_EDITS = tuple(re.compile(rf"{core}{_KEEP_REST}\s*\Z", re.IGNORECASE) for core in _CORRECTIONS)
+# What the sentence may say before the correction it ends with: where the text is («Nel documento aperto la frase»,
+# «Va corretta una frase della nota:»), never a condition, a negation or other work.
+_NOT_AS_IS = re.compile(r"(?i)\b(?:non|senza|mai|né|se|qualora|quando|dopo|prima)\b")
+_CORRECTING = re.compile(r"(?i)\b(?:correggi|sostituisci|modifica|cambia)\w*")
 
 
 def _correction(literal: re.Match[str], document: dict) -> dict[str, str] | None:
     """The find/replace pair of a literal correction, when the open document holds the wrong text exactly once."""
-    old, new = literal["old"] or literal["find"], literal["new"] or literal["replace"]
+    old, new = literal["old"], literal["new"]
     return {"find": old, "replace": new} if old != new and old not in new and DocSim(document).count(old) == 1 else None
 
 
-def _closing_correction(request: str, document: dict | None) -> tuple[str, dict[str, str]] | None:
-    """The text before the literal correction that ends the request, and its find/replace pair, when the open
-    document holds the wrong text once and that text asks for no other work."""
+def _closing_correction(request: str, document: dict | None) -> dict[str, str] | None:
+    """The find/replace pair of the literal correction that ends the request, when the open document holds the wrong
+    text once and nothing before it, in its sentence or in the sentences before, asks for other work."""
     text = request.strip()
-    literal = _LITERAL_EDIT.search(text) if document else None
-    if (literal and literal.end() == len(text) and not ASKS_FOR_WORK.search(text[:literal.start()])
-            and (pair := _correction(literal, document))):
-        return text[:literal.start()], pair
-    return None
-
-
-# What may come before a correction applied without the model: nothing, or whole sentences ("Area: civile. Pratica
-# 12. "); "Non sostituisci..." is no correction to apply.
-_CONTEXT = re.compile(r"(?s)(?:.*[.!?]\s+)?")
+    literal = next((m for p in _LITERAL_EDITS if (m := p.search(text))), None) if document else None
+    if literal is None:
+        return None
+    start = max((m.end() for m in re.finditer(r"[.!?]\s+", text[:literal.start()])), default=0)
+    lead = text[start:literal.start()]
+    if (len(lead) > 100 or _NOT_AS_IS.search(lead) or ASKS_FOR_WORK.search(_CORRECTING.sub("", lead))
+            or ASKS_FOR_WORK.search(text[:start])):
+        return None
+    return _correction(literal, document)
 
 
 def corrects_open_document(request: str, document: dict | None) -> bool:
@@ -105,8 +129,8 @@ def literal_field_replacement(request: str, document: dict | None) -> dict[str, 
     only give its context, is applied without the model (q8 fix12: Spark-X2.5-4B left 14 such corrections unwritten,
     answering in prose once the server sent back the update_block that dropped the rest of the block). More complex
     edits use the normal tool loop."""
-    if (closing := _closing_correction(request, document)) and _CONTEXT.fullmatch(closing[0]):
-        return closing[1]
+    if closing := _closing_correction(request, document):
+        return closing
     match = _LITERAL_FILL.fullmatch(request.strip())
     if not document or not match or match["label"] not in _possible_fields(DocSim(document).text()):
         return None
