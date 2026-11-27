@@ -179,6 +179,19 @@ def test_late_contract_clause_survives_compaction_and_does_not_trigger_law_searc
     assert legal_intent("Evidenzia i rischi di recesso")
 
 
+def test_the_clause_of_the_open_contract_asked_for_by_its_subject_is_read_not_researched() -> None:
+    """long_chat in fix9: «Quale articolo del contratto aperto disciplina la sospensione?» went to the library, and the
+    9B read the suspension of the D.Lgs. 66/2010 and of the c.p.c. beside the contract. Which clause of the document
+    governs a subject is the document's to say; a question that also asks for the law keeps the search."""
+    from daylex_server.legal.router import document_only, legal_intent
+    prompt = ("Quale articolo del contratto aperto disciplina la sospensione? Indica il numero dell'articolo e il "
+              "termine. Non modificare il documento.")
+    assert document_only(prompt) and not legal_intent(prompt)
+    assert document_only("In quale clausola dell'accordo è prevista la penale?")
+    assert not document_only("Quale articolo del contratto disciplina il recesso, ed è valido per la legge?")
+    assert not document_only("Quale articolo del codice civile disciplina la risoluzione?")
+
+
 def test_a_clause_asked_for_by_its_subject_leads_the_document_whatever_the_chat_before() -> None:
     from daylex_server.agent.context import compact_document
     from evals.long_chat import contract

@@ -62,7 +62,10 @@ _ABBREVIATED_ARTICLE = re.compile(r'\bartt?\.\s*\d+', re.IGNORECASE)
 _LAYOUT = re.compile(r"\b(?:sottolineatur\w*|grassetto|corsivo|impagina\w*|colora\w*|allinea\w*)\b", re.IGNORECASE)
 _MARK_EXCERPT = re.compile(r"\b(?:sottolinea\w*|evidenzia\w*)\b.{0,100}\b(?:parentesi|appunt[io]|parol[ae]|"
                            r"fras[ei]|giallo|corsivo|grassetto|sottolinea\w*)\b", re.IGNORECASE)
-_PRIVATE_ARTICLE = re.compile(r"\bart(?:icolo|\.)\s*\d+(?:[- ](?:bis|ter))?\s+(?:del(?:la)?|di questo)\s+"
+# A clause of the open document, by its number ("l'art. 12 del contratto") or asked for by its subject ("quale
+# articolo del contratto disciplina la penale?").
+_PRIVATE_ARTICLE = re.compile(r"\b(?:art(?:icolo|\.)\s*\d+(?:[- ](?:bis|ter))?|(?:quale|quali|che)\s+(?:articol[oi]|"
+                              r"clausol[ae]))\s+(?:del(?:la)?\s+|dell['’]\s*|di quest[oa]\s+)"
                               r"(?:contratto|documento|accordo|bozza|modello|capitolato)\b", re.IGNORECASE)
 _LAW_TASK = re.compile(r"\b(?:giurisprudenz\w*|normativ\w*|norm[ae]|verifica\w*\s+(?:la\s+)?validit[aà]|"
                        r"conformit[aà]|compatibilit[aà]|validit[aà]|valid[oa]|nullit[aà]|efficac\w*|legge|codice|legittim\w*|ricerc\w*|parere|applicabil\w*|responsabilit[aà])\b|"
