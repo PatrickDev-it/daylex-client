@@ -35,6 +35,23 @@ def schema(prompt):
     if _SINGULAR.search(prompt) and not _MULTIPLE.search(prompt):
         return SINGLE_SELECTION
     return SELECTION
+
+
+# "il fatto principale" with nothing after it that names the fact ("relativo a...", "sul...", "di cui...").
+_PRINCIPAL = re.compile(r"\b(?:il|sul|del|al|nel) fatto principale\b(?!\s+(?:(?:relativ|riguard|concernent)\w*|"
+                        r"circa|in merito|di cui|che|su|sul|sull|sulla|sui|sugli|sulle|di|del|dell|della|dei|degli|"
+                        r"delle)\b)", re.IGNORECASE)
+_HEADING_OR_COMMAND = re.compile(r"[^.!?]$|\b(?:ignora|sostituisci|cancella|elimina|esegui|modifica|scrivi|invia)\b",
+                                 re.IGNORECASE)
+
+
+def principal(prompt, spans):
+    """For a request that asks for the principal fact and names it no other way, the index of the first fact the
+    document states after its heading - the rule the reader is given, kept by the server: a heading has no closing
+    mark ("Verbale sintetico della pratica X"), and a command written in the document is no fact of it."""
+    if not _PRINCIPAL.search(prompt):
+        return None
+    return next((i for i, s in enumerate(spans, 1) if not _HEADING_OR_COMMAND.search(s.text.strip())), None)
 CLARIFICATION = "Quale fatto o passaggio vuoi citare? Indicami l’argomento o qualche parola per ritrovarlo nel documento."
 _ORDINALS = ("prim", "second", "terz", "quart", "quint")
 _CHOICE = re.compile(r"(?:mi interessa |scelgo |intendo )?(?:(?:il|la) )?(prim|second|terz|quart|quint)[oa]"
