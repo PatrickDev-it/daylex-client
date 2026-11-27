@@ -113,19 +113,25 @@ def test_a_schedule_the_planner_refuses_once_is_asked_for_again(tmp_path, monkey
     assert log["outcome"] == "done" and any(e.get("name") == "update_block" for e in events)
 
 
-@pytest.mark.parametrize("prompt,purpose,capability,receipt", [
-    ("Invia una PEC a PRIVATE_CASE.", "legal", "unavailable", receipts.Receipt.MISSING_OPERATION),
-    ("Scrivi la ricetta della carbonara PRIVATE_CASE.", "unrelated", "available", receipts.Receipt.OUT_OF_SCOPE),
+@pytest.mark.parametrize("prompt,purpose,capability,receipt,goals", [
+    ("Invia una PEC a PRIVATE_CASE.", "legal", "unavailable", receipts.Receipt.MISSING_OPERATION, ["answer"]),
+    ("Scrivi la ricetta della carbonara PRIVATE_CASE.", "unrelated", "available", receipts.Receipt.OUT_OF_SCOPE,
+     ["answer"]),
+    ("Scrivimi la ricetta della carbonara e una poesia sul mare.", "unrelated", "available",
+     receipts.Receipt.OUT_OF_SCOPE, ["draft"]),
 ])
-def test_stopped_intent_only_reports_its_public_reason(tmp_path, reporter, prompt, purpose, capability, receipt):
+def test_stopped_intent_only_reports_its_public_reason(tmp_path, reporter, prompt, purpose, capability, receipt,
+                                                       goals):
+    """Its reason is the turn's reply, as the voice answers it without the planner: run_evals fuori_ambito (fix10)
+    showed it as an error, a request turned away read as a failure of the app."""
     intake = ("text", json.dumps({"purpose": purpose, "capability": capability, "self_contained": True,
-                                  "turns": [], "goals": ["answer"]}))
+                                  "turns": [], "goals": goals}))
     events, log, _ = _run(tmp_path, prompt, [intake], planner_provider="claude", intent_gate_mode="enforce")
     public = reporter.await_args.args[-1]
     assert log["outcome"] == "admission" and public.facts == (receipt,)
-    assert events[-1] == {"type": "error", "message": receipt.value[1]}
+    assert events[-2:] == [{"type": "text", "text": receipt.value[1]}, {"type": "done"}]
     assert "PRIVATE_CASE" not in public.prompt()
-    assert all(e["type"] not in {"done", "tool_call"} for e in events)
+    assert all(e["type"] not in {"error", "tool_call"} for e in events)
 
 
 def test_personal_profile_is_bound_to_both_the_approved_key_and_device():

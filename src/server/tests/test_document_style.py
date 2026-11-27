@@ -14,7 +14,8 @@ from daylex_server import client, tools
 from daylex_server.agent.admission import Admission
 from daylex_server.agent.checks import text_of, walk_text
 from daylex_server.agent.context import SYSTEM_PROMPT, _strip
-from daylex_server.agent.gates import Kind
+from daylex_server.agent.gates import GateCall, Kind, first_refusal
+from daylex_server.agent.runstate import Plan, RunState
 from daylex_server.casefile.fascicolo import Store
 from daylex_server.docsim import DocSim
 from daylex_server.legal.library import Library
@@ -129,3 +130,42 @@ def test_a_style_and_the_page_take_their_fields_in_the_order_the_lawyer_names_th
                                         "footer": 1.0}
     refused = sim.execute("set_style", {"page": {"margins": {"laterali": 3}}})
     assert not refused["ok"] and "top, right, bottom, left" in refused["summary"]
+
+
+def test_a_header_or_footer_call_that_would_not_show_what_was_asked_is_refused() -> None:
+    """run_evals carta_intestata (fix10): the letterhead sent to `header` with reset (the app reset it and dropped the
+    text), the first page reset, and «pag. {pagina} di 3» for «pag. 1 di 3»: no letterhead, and a total that is
+    wrong as soon as the document has another page."""
+    asked = ("Metti la carta intestata dello studio solo sulla prima pagina: Studio Legale Bianchi, Via Larga 8, "
+             "20122 Milano, PEC giulia.bianchi@milano.pecavvocati.it, tel. 02 7654321. In fondo a ogni pagina, a "
+             "destra, il numero di pagina nel formato «pag. 1 di 3».")
+    letterhead = "Studio Legale Bianchi\nVia Larga 8, 20122 Milano"
+
+    def gate(args: dict, request: str = asked) -> str | None:
+        plan = Plan(session_id="s", history=[], messages=[], prompt_tokens=0, trimmed=[], prompt=request,
+                    request=request, document=DOC)
+        state = RunState(messages=[], calls=[])
+        refused = asyncio.run(first_refusal(GateCall(plan, state, "set_header_footer", args, [], None, None)))  # type: ignore[arg-type]
+        assert refused is None or refused.kind == Kind.REGION
+        return None if refused is None else refused.message
+
+    reset = gate({"region": "firstHeader", "center": letterhead, "reset": True})
+    assert reset is not None and "senza reset" in reset
+    assert "senza remove" in gate({"region": "footer", "right": "{pagina}", "remove": True})  # type: ignore[operator]
+    assert gate({"region": "firstHeader", "reset": True}) is None
+    assert gate({"region": "firstFooter", "remove": True}) is None
+    total = gate({"region": "footer", "right": "pag. {pagina} di 3", "left": ""})
+    assert total is not None and '"pag. {pagina} di {pagine}"' in total
+    everywhere = gate({"region": "header", "center": letterhead})
+    assert everywhere is not None and "region firstHeader" in everywhere
+    for args in ({"region": "firstHeader", "center": letterhead, "line": True},
+                 {"region": "footer", "right": "pag. {pagina} di {pagine}", "left": ""},
+                 {"region": "header", "left": "", "center": "", "right": ""}):
+        assert gate(args) is None, args
+    # The nearest region a «solo sulla prima pagina» names is the one it restricts; told what the other pages show,
+    # the request wants both regions.
+    both = "Carta intestata solo sulla prima pagina e il numero di pagina in fondo a ogni pagina."
+    assert gate({"region": "footer", "right": "{pagina}"}, both) is None
+    assert gate({"region": "header", "center": letterhead}, both) is not None
+    others = "La carta intestata solo sulla prima pagina; nelle altre pagine il nome dello studio in alto."
+    assert gate({"region": "header", "left": "Studio Legale Bianchi"}, others) is None

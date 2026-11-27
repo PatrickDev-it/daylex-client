@@ -590,8 +590,10 @@ def _operands(text: str) -> dict[int, int]:
     return found
 
 
-def _stale_figures(document: dict[str, Any] | None, calls: list[Call], given: str = "") -> list[str]:
-    """A figure an update_block took out of a block but that other untouched blocks still state."""
+def stale_figures(document: dict[str, Any] | None, calls: list[Call], given: str = ""
+                  ) -> list[tuple[int, int, str]]:
+    """A figure an update_block took out of a block but that other untouched blocks still state: the page and block
+    that still state it, with what to tell the model."""
     touched = {(c.args.get("page"), c.args.get("block")) for c in calls if c.ok and c.name == "update_block"}
     rewritten_pages = {c.args.get("page") for c in calls if c.ok and c.name == "update_page"}
     replaced = "\n".join(str(c.args.get("find", "")) for c in calls if c.ok and c.name == "replace_text")
@@ -613,8 +615,8 @@ def _stale_figures(document: dict[str, Any] | None, calls: list[Call], given: st
                     continue
                 if total and (has_amount(text_of(block), total) or not _stated_as_total(text_of(block), amount)):
                     continue
-                stale.append(f"{show_amount(amount)} (cambiato a pagina {call.args.get('page')} blocco "
-                             f"{call.args.get('block')}) è ancora scritto a pagina {p} blocco {b}")
+                stale.append((p, b, f"{show_amount(amount)} (cambiato a pagina {call.args.get('page')} blocco "
+                                    f"{call.args.get('block')}) è ancora scritto a pagina {p} blocco {b}"))
     before = amounts_in(text_of(document))
     for call in calls:
         if not call.ok or call.name not in ("insert_block", "add_table"):
@@ -630,8 +632,8 @@ def _stale_figures(document: dict[str, Any] | None, calls: list[Call], given: st
                             or not has_amount(text_of(block), total) \
                             or has_amount(replaced, total) or not _stated_as_total(text_of(block), total):
                         continue
-                    stale.append(f"{show_amount(total)} (ora {show_amount(new)}) è ancora chiesto a pagina {p} "
-                                 f"blocco {b}")
+                    stale.append((p, b, f"{show_amount(total)} (ora {show_amount(new)}) è ancora chiesto a "
+                                        f"pagina {p} blocco {b}"))
     return list(dict.fromkeys(stale))
 
 
@@ -781,8 +783,8 @@ def finish_note(prompt: str, document: dict[str, Any] | None, calls: list[Call],
     if norms:
         problems.append("queste norme citate nella richiesta non sono nel documento: " + ", ".join(norms)
                         + " - citale dove si applicano, con il loro contenuto dalle FONTI VERIFICATE")
-    if stale := _stale_figures(document, calls, given):
-        problems.append("una cifra vecchia è ancora scritta altrove: " + "; ".join(stale))
+    if stale := stale_figures(document, calls, given):
+        problems.append("una cifra vecchia è ancora scritta altrove: " + "; ".join(note for _, _, note in stale))
     if left := _leftover_names(calls):
         problems.append(f"dopo le tue sostituzioni {_still_contains(left)}")
     if not problems:

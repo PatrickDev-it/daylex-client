@@ -465,7 +465,8 @@ class RunManager:
             if card:
                 private_card = True
                 yield card
-            failed |= run.state.outcome not in {Outcome.DONE, Outcome.ANALYSIS, Outcome.DONE_IDLE}
+            # A request turned away is answered with its reason, as the voice answers it without the planner.
+            failed |= run.state.outcome not in {Outcome.DONE, Outcome.ANALYSIS, Outcome.DONE_IDLE, Outcome.ADMISSION}
             async with aclosing(report(run, self.settings, failed, private_card)) as events:
                 async for event in events:
                     yield event

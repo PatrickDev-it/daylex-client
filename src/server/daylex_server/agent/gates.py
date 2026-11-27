@@ -43,7 +43,16 @@ from ..tools import (
 )
 from . import critique, inline_notes
 from .anchors import unanchored
-from .checks import Call, given_verbatim, original_block, private_leak, review_call, text_of, unchanged_block
+from .checks import (
+    Call,
+    given_verbatim,
+    original_block,
+    private_leak,
+    review_call,
+    stale_figures,
+    text_of,
+    unchanged_block,
+)
 from .playbooks import VOCABULARY, review
 from .retry import retry_verified, transient_failure
 from .runstate import Plan, RunState, read_in_sources
@@ -99,6 +108,7 @@ class Kind(StrEnum):
     LOST_GIVEN = "lost_given"
     VERBATIM = "verbatim"
     PLACEMENT = "placement"
+    REGION = "region"
 
 
 IDLE = frozenset({Kind.UNCHANGED, Kind.DUPLICATE, Kind.EXPORTED})
@@ -376,11 +386,19 @@ async def _placement(c: GateCall) -> str | None:
     return critique.written_after_signature(c.plan.asked_request, c.plan.document, _applied(c), c.name, c.args)
 
 
+async def _region(c: GateCall) -> str | None:
+    return critique.region_problem(c.plan.asked_request, c.name, c.args)
+
+
 def beyond_request(c: GateCall) -> list[tuple[int, int]]:
-    """The blocks this call changes that the request does not name (critique.beyond_request), with the switch on."""
+    """The blocks this call changes that the request does not name (critique.beyond_request), with the switch on: a
+    block that still states a figure the run changed elsewhere is the server's own closing check asking for it."""
     if not c.edit_scope:
         return []
-    return critique.beyond_request(c.plan.request, c.plan.document, _applied(c), c.name, c.args)
+    applied = _applied(c)
+    where = critique.beyond_request(c.plan.request, c.plan.document, applied, c.name, c.args)
+    asked = {(p, b) for p, b, _ in stale_figures(c.plan.document, applied, c.plan.known)} if where else set()
+    return [w for w in where if w not in asked]
 
 
 def places(where: list[tuple[int, int]]) -> str:
@@ -551,6 +569,7 @@ CALL_GATES: list[Gate] = [
     Gate(Kind.DROPPED, _dropped, DROPPED, lambda plan: 1),
     Gate(Kind.LOST_GIVEN, _lost_given, LOST_GIVEN, lambda plan: 2),
     Gate(Kind.PLACEMENT, _placement, "placement", lambda plan: 2),
+    Gate(Kind.REGION, _region, "region", lambda plan: 3),
     Gate(Kind.VERBATIM, _verbatim, VERBATIM, lambda plan: 2, redo=True),
     Gate(Kind.MONEY_WORDS, _money_words, redo=True),
     Gate(Kind.SERVICE_LANGUAGE, _service_language, redo=True),

@@ -9,6 +9,7 @@ run that changes one it does, is refused once. Sent again, it goes through and t
 
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 from typing import Any
 
@@ -17,8 +18,11 @@ from test_runs import _para, _run
 
 from daylex_server.agent.checks import Call
 from daylex_server.agent.critique import beyond_request
-from daylex_server.agent.gates import Kind
+from daylex_server.agent.gates import GateCall, Kind, first_refusal
+from daylex_server.agent.gates import beyond_request as gated
+from daylex_server.agent.runstate import Plan, RunState
 from daylex_server.protocol import Step
+from evals.scenarios import DIFFIDA
 
 
 def opposition() -> dict[str, Any]:
@@ -204,3 +208,30 @@ def test_a_note_that_rewords_a_fact_asked_word_for_word_is_sent_back_with_the_wo
     refused = next(m for m in model.requests[1] if m["role"] == "tool")
     assert "«Il verbale attesta che il pignoramento ha avuto esito negativo.»" in refused["content"]
     assert [e["name"] for e in events if e["type"] == "tool_call"] == ["create_document"]
+
+
+def test_a_block_the_closing_check_names_for_an_old_figure_is_part_of_the_request() -> None:
+    """run_evals diffida_nuova_fattura (fix10): the new invoice and total 21.550,00 € went into the table, the closing
+    check said 18.450,00 € was still asked in block 6, and the fix the 9B sent for it was refused as a block the
+    request does not name: the run ended with the old total in the demand."""
+    asked = ("È scaduta anche la fattura n. 23/2026 del 10/04/2026 da 3.100 €, scadenza 30/04/2026: aggiungila alla "
+             "diffida e aggiorna il totale richiesto.")
+    plan = Plan(session_id="s", history=[], messages=[], prompt_tokens=0, trimmed=[], prompt=asked, request=asked,
+                document=DIFFIDA)
+    table = {"page": 1, "block": 5, "content": {
+        "type": "table", "columns": ["Fattura", "Data", "Scadenza", "Importo"],
+        "rows": [["12/2026", "15/02/2026", "31/03/2026", "8.200,00 €"], ["19/2026", "20/03/2026", "31/03/2026",
+                 "10.250,00 €"], ["23/2026", "10/04/2026", "30/04/2026", "3.100,00 €"]],
+        "caption": "Totale dovuto: 21.550,00 €"}}
+    state = RunState(messages=[], calls=[Call("update_block", table, {"ok": True})])
+    demand = DIFFIDA["pages"][0]["blocks"][5]["text"]
+
+    def gate(name: str, args: dict[str, Any]) -> GateCall:
+        return GateCall(plan, state, name, args, [], None, None, edit_scope=True)  # type: ignore[arg-type]
+
+    fixed = {"page": 1, "block": 6, "content": _para(demand.replace("18.450,00", "21.550,00"))}
+    assert gated(gate("update_block", fixed)) == []
+    assert asyncio.run(first_refusal(gate("update_block", fixed))) is None
+    # A block the closing check does not name is still beyond the request.
+    other = {"page": 1, "block": 7, "content": _para("In difetto, agirò in giudizio senza ulteriore avviso.")}
+    assert gated(gate("update_block", other)) == [(1, 7)]

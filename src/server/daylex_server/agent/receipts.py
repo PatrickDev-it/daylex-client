@@ -14,12 +14,14 @@ from .scheduler import pinging
 from .situations import Situation
 from .source_transfer import transfer_gap
 
+# A request turned away at admission: its reason is the whole answer, delivered as it is.
+ADMISSION = {Situation.MISSING_OPERATION: Receipt.MISSING_OPERATION, Situation.OUT_OF_SCOPE: Receipt.OUT_OF_SCOPE}
+
 
 def verified_facts(run, failed, private_card):
     plan, calls = run.plan, run.state.calls
     if run.state.outcome == Outcome.ADMISSION and plan.admission:
-        reason = {Situation.MISSING_OPERATION: Receipt.MISSING_OPERATION,
-                  Situation.OUT_OF_SCOPE: Receipt.OUT_OF_SCOPE}.get(plan.admission.situation)
+        reason = ADMISSION.get(plan.admission.situation)
         if reason:
             return (reason,)
     acknowledged = {c.name for c in calls if c.result.get("ok") is True}
@@ -55,6 +57,8 @@ def verified_facts(run, failed, private_card):
 
 
 def delivered(plan, facts):
+    if facts and set(facts) <= set(ADMISSION.values()):
+        return True
     if "export" in plan.public_goals and Receipt.EXPORTED not in facts:
         return False
     if plan.new_document:

@@ -411,7 +411,55 @@ def written_after_signature(request: str, document: dict[str, Any] | None, calls
                    f"nuovo prima di quel blocco: insert_block con page {page} e position {block}.")
 
 
-_REWRITE = re.compile(r"(?i)\briscriv\w*\s+(?:\w+\s+){0,3}(?:da\s+capo|da\s+zero|interamente|tutt[oa])|"
+_SIDES = ("left", "center", "right")
+_PAGE_TOTAL = re.compile(r"\{pagina\}\s*(?:di|su|/)\s*(\d+)")
+_FIRST_PAGE_ONLY = re.compile(r"(?i)\b(?:sol(?:o|tanto)|unicamente|esclusivamente)\s+(?:sul|nel|in)(?:la)?\s+prima\s+"
+                              r"pagina\b|\bsulla\s+sola\s+prima\s+pagina\b")
+_OTHER_PAGES = re.compile(r"(?i)\b(?:altre\s+pagine|pagine\s+(?:successive|seguenti)|dalla\s+seconda)\b")
+_REGION_WORDS = {"header": re.compile(r"(?i)\b(?:carta\s+intestata|intestazione)\b"),
+                 "footer": re.compile(r"(?i)\b(?:pi[eè]\s+di\s+pagina|in\s+fondo|numer\w*\s+(?:di|delle)\s+pagin\w*)")}
+
+
+def _first_page_only(request: str) -> set[str]:
+    """The regions the request asks on the first page only ("la carta intestata solo sulla prima pagina"): each such
+    phrase restricts the region named nearest to it in its sentence. None when the request also says what the other
+    pages show."""
+    if _OTHER_PAGES.search(request):
+        return set()
+    out = set()
+    for sentence in re.split(r"[.;!?\n]\s+", request):
+        for only in _FIRST_PAGE_ONLY.finditer(sentence):
+            named = [(min(abs(m.start() - only.end()), abs(only.start() - m.end())), slot)
+                     for slot, words in _REGION_WORDS.items() for m in words.finditer(sentence)]
+            if named:
+                out.add(min(named)[1])
+    return out
+
+
+def region_problem(request: str, name: str, args: dict[str, Any]) -> str | None:
+    """The refusal for a set_header_footer call that would not show what the request asks: text sent with reset or
+    remove (the app applies those and drops the text), a page total written as a number, or a region of every page
+    the request asks on the first page only; else None."""
+    if name != "set_header_footer":
+        return None
+    for flag, effect in (("reset", "la riporta alla base"), ("remove", "la lascia vuota")):
+        if args.get(flag) is True and (sent := [k for k in (*_SIDES, "style", "line", "logo") if args.get(k)]):
+            return refusal(f"{flag}: true {effect} e scarta {', '.join(sent)}: questa chiamata non scriverebbe nulla. "
+                           f"Rimandala senza {flag}, con i lati da scrivere (\"\" svuota un lato).")
+    for side in _SIDES:
+        if isinstance(text := args.get(side), str) and (total := _PAGE_TOTAL.search(text)):
+            fixed = f"{text[:total.start(1)]}{{pagine}}{text[total.end(1):]}"
+            return refusal(f'"{text}" scrive il totale delle pagine come il numero {total[1]}, che resta tale quando le '
+                           f'pagine cambiano: scrivi {{pagine}} al suo posto ("{fixed}").')
+    slot = args.get("region")
+    if slot in _REGION_WORDS and slot in _first_page_only(request) and any(args.get(s) for s in _SIDES):
+        what, first = ("l'intestazione", "firstHeader") if slot == "header" else ("il piè di pagina", "firstFooter")
+        return refusal(f"la richiesta chiede {what} solo sulla prima pagina, e region {slot} vale per ogni pagina: "
+                       f"rimanda la stessa chiamata con region {first}.")
+    return None
+
+
+_REWRITE =re.compile(r"(?i)\briscriv\w*\s+(?:\w+\s+){0,3}(?:da\s+capo|da\s+zero|interamente|tutt[oa])|"
                       r"\brifa(?:i|re|ccia)\b|\bda\s+zero\b|\bnuovo\s+documento\b|\bricomincia\w*")
 
 
