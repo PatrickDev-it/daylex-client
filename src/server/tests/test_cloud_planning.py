@@ -92,15 +92,32 @@ def test_same_intent_yields_identical_provider_input_across_private_cases(tmp_pa
     assert all(case not in first for case in ("ALPHA", "BETA"))
 
 
-def test_unknown_intent_or_broken_plan_stops_before_side_effect(tmp_path, monkeypatch):
-    cloud = AsyncMock(return_value='{"actions":["arbitrary"],"cover":"Plan"}')
+def test_unknown_intent_stops_before_side_effect(tmp_path, monkeypatch):
+    cloud = AsyncMock(return_value='{"actions":["deliver"],"cover":"Plan"}')
     monkeypatch.setattr(orchestration, "mirror", cloud)
-    for goal in ("private-client-name", "draft"):
-        events, log, _ = _run(tmp_path, "Aggiorna il documento.", [decision([goal])], DOC,
+    events, log, _ = _run(tmp_path, "Aggiorna il documento.", [decision(["private-client-name"])], DOC,
+                          planner_provider="claude", intent_gate_mode="enforce")
+    assert log["outcome"] == "model_error"
+    assert all(e["type"] != "tool_call" for e in events) and cloud.await_count == 0
+
+
+# run_evals fix13 relazione_sei_temi: the planner refused twice, and a six-page report ended with nothing written.
+@pytest.mark.parametrize("answer", ['{"actions":["arbitrary"],"cover":"Plan"}',
+                                    '{"actions":["extract_constraints"],"cover":"Plan"}'])
+def test_a_plan_refused_twice_runs_none_of_its_actions_and_the_work_goes_on(tmp_path, monkeypatch, answer):
+    cloud = AsyncMock(return_value=answer)
+    monkeypatch.setattr(orchestration, "mirror", cloud)
+    script = [decision(["revise"]), ("tools", [("update_block", {"page": 1, "block": 3, "content": _para("Testo.")})]),
+              ("text", "Fatto.")]
+    events, log, model = _run(tmp_path, "Aggiorna il terzo blocco.", script, DOC,
                               planner_provider="claude", intent_gate_mode="enforce")
-        assert log["outcome"] == "model_error"
-        assert all(e["type"] != "tool_call" for e in events)
     assert cloud.await_count == 2 and log["preflight"]["plannerRetries"] == 2
+    assert log["preflight"]["plannerFallback"] == 1 and "plannerActions" not in log["preflight"]
+    assert log["outcome"] == "done" and any(e.get("name") == "update_block" for e in events)
+    # extract_constraints would have asked the model for a work note: no request between intake and the step.
+    assert len(model.requests) == 3 and all(e["type"] != "planner_cover" for e in events)
+    assert any(e.get("label") == "Piano cloud non disponibile. Proseguo sul server privato" for e in events
+               if e["type"] == "status")
 
 
 def test_a_schedule_the_planner_refuses_once_is_asked_for_again(tmp_path, monkeypatch):
@@ -401,12 +418,13 @@ def test_scope_of_a_sample_recheck_and_unavailable_planner(tmp_path, monkeypatch
     assert not sample_inspection(doc, past + [{"role": "user", "content": "Calcola la durata."}])
     assert sample_inspection(doc, past + [{"role": "user", "content": "Non hai fatto nulla."}])
     monkeypatch.setattr(orchestration, "mirror", AsyncMock(return_value="{}"))
-    events, log, _ = _run(tmp_path, "Ricontrolla tutto.", [decision(["compare"])], doc,
+    script = [decision(["compare"]), ("text", "Nel documento resta da completare il nome della parte.")]
+    events, log, _ = _run(tmp_path, "Ricontrolla tutto.", script, doc,
                           history=({"role": "user", "text": "Metti dati fittizi."},),
                           planner_provider="claude", intent_gate_mode="enforce")
-    assert log["outcome"] == "partial" and events[-1]["type"] == "error"
+    # Without a plan the recheck goes on in reduced mode (rfc/050 §7): the sample shown stays, no error ends it.
+    assert log["preflight"]["plannerFallback"] == 1 and all(e["type"] != "error" for e in events)
     assert any("[nome]" in str(e.get("props")) for e in events)
-    assert "[nome]" not in events[-1]["message"]
 
 
 @pytest.mark.parametrize("prompt", ["Ricontrolla tutto e correggi gli errori.", "Verifica e inserisci i dati.",

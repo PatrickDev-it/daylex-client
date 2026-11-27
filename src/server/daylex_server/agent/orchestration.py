@@ -76,7 +76,10 @@ async def prepare_work(run: Run, scheduler: Scheduler, settings: Settings, phase
             operations[Action.CHECKLIST] = phases.checklist
     planner = Planner(Goal, Action, Action.DELIVER, Language.ITALIAN)
     started = time.monotonic()
-    # Planning has no side effect: one schedule the planner's validation refuses is asked for once more.
+    schedule = None
+    # Planning has no side effect: one schedule the planner's validation refuses is asked for once more. Refused or
+    # unreachable twice, the run goes on in reduced mode (rfc/050 §7) on the operations it requires, in their order,
+    # then the delivery: no action the planner named runs, and the work is not dropped for want of an order.
     for attempt in range(2):
         planning = asyncio.create_task(planner.plan((Goal(code) for code in run.plan.public_goals), transport,
             available=[*available_work, *operations, Action.DELIVER], required=operations))
@@ -88,22 +91,26 @@ async def prepare_work(run: Run, scheduler: Scheduler, settings: Settings, phase
             break
         except PlanningError:
             run.metrics.preflight["plannerRetries"] = attempt + 1
-            if attempt:
-                raise OrchestrationError("Pianificazione cloud non disponibile. Riprova più tardi.") from None
         finally:
             run.metrics.preflight["plannerMs"] = round((time.monotonic() - started) * 1000)
             planning.cancel()
             await asyncio.gather(planning, return_exceptions=True)
 
-    provider = {"claude": "Claude", "codex": "Codex", "gemini": "Gemini"}[settings.planner_provider]
-    yield protocol.status(protocol.Step.SELF_CHECK, f"Piano ricevuto da {provider}. Esecuzione sul server privato")
+    if schedule is None:
+        run.metrics.preflight["plannerFallback"] = 1
+        actions: tuple[Action, ...] = (*operations, Action.DELIVER)
+        yield protocol.status(protocol.Step.SELF_CHECK, "Piano cloud non disponibile. Proseguo sul server privato")
+    else:
+        actions = schedule.actions
+        provider = {"claude": "Claude", "codex": "Codex", "gemini": "Gemini"}[settings.planner_provider]
+        yield protocol.status(protocol.Step.SELF_CHECK, f"Piano ricevuto da {provider}. Esecuzione sul server privato")
     if run.plan.edit_target:
         yield protocol.status(protocol.Step.SELF_CHECK, "Piano pronto. Preparo le modifiche al documento")
     elif verification_request(run.plan.request):
         yield protocol.status(protocol.Step.SELF_CHECK, "Controllo la richiesta sul testo disponibile")
-    else:
+    elif schedule is not None:
         yield {"type": "planner_cover", "text": schedule.cover}
-    for action in schedule.actions[:-1]:
+    for action in actions[:-1]:
         if action in operations:
             async with aclosing(operations[action](run)) as events:
                 async for event in events:
