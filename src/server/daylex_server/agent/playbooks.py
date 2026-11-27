@@ -92,6 +92,12 @@ _CRONOLOGIA = """Cronologia dei fatti:
 - Una tabella con colonne come Data | Evento | Documento, una riga per fatto, in ordine di data dal più \
 vecchio, date gg/mm/aaaa. Conserva ogni fatto e importo degli appunti."""
 
+_SCADENZE = """Scadenzario o foglio di calcolo:
+- Una tabella con colonne come Data | Adempimento | Note, una riga per scadenza o udienza data, in ordine di data \
+dal più vecchio, date gg/mm/aaaa.
+- È un elenco, non un atto: le memorie e le udienze che nomina sono righe, non parti da scrivere. Niente IN \
+DIRITTO, conclusioni, luogo, data e firma. Esporta una volta, nel formato chiesto, quando la tabella è completa."""
+
 _ANONIMIZZA = """Anonimizzare o rinominare una parte:
 - Prima elenca ogni stringa che la identifica nel documento: nome e cognome, il solo cognome, la \
 denominazione della società con e senza "S.r.l."/"S.p.A.", il giudice, i numeri di ruolo (R.G.), indirizzi, \
@@ -466,6 +472,7 @@ class Playbook:
 
 
 _FILED = ("ricorso", "diffida", "parere")
+_LITIGATION = ("atto", "opposizione", "comparsa", "replica", "lavoro", "cautelare", "sfratto")
 
 PLAYBOOKS: list[Playbook] = [
     Playbook("strategia", ("prepara il piano strategico", "redigi il piano strategico", "scrivi il piano strategico",
@@ -479,8 +486,7 @@ PLAYBOOKS: list[Playbook] = [
                             "invoca la sentenza", "invocano la sentenza", "invocare la sentenza", "ratio decidendi",
                             "distinguishing"), _PRECEDENTE),
     Playbook("decisione", ("simula", "decisione del giudice", "bozza della sentenza", "bozza dell'ordinanza"),
-             _DECISIONE, supersedes=(*_FILED, "opposizione", "comparsa", "replica", "atto", "lavoro", "cautelare",
-                                     "sfratto", "acconto")),
+             _DECISIONE, supersedes=(*_FILED, *_LITIGATION, "acconto")),
     Playbook("opposizione", ("in opposizione", "opposizione al decreto", "opposizione a decreto"), _OPPOSIZIONE,
              supersedes=_FILED,
              anchors=norms("opposizione_di")),
@@ -513,6 +519,11 @@ PLAYBOOKS: list[Playbook] = [
              anchors=norms("compensi", "incarico")),
     Playbook("cronologia", ("cronologia", "timeline", "ordine cronologico"), _CRONOLOGIA,
              supersedes=(*_FILED, "incarico")),
+    # A schedule names the memorie and hearings it lists: run_evals scadenze_excel (phase A 28-11 p1-9b) chose the
+    # atto's guide by «memoria integrativa», and the finish note had IN DIRITTO and conclusions added to an Excel sheet.
+    Playbook("scadenze", ("excel", "xlsx", "foglio di calcolo", "scadenzario", "tabella delle scadenze",
+                          "elenco delle scadenze", "calendario delle scadenze", "calendario delle udienze"), _SCADENZE,
+             supersedes=(*_FILED, *_LITIGATION)),
     Playbook("anonimizza", ANONYMISE_WORDS, _ANONIMIZZA),
     Playbook("parere", ("parere",), _PARERE, supersedes=("ricorso", "diffida")),
 ]
@@ -521,7 +532,6 @@ VOCABULARY = "\n".join(p.guide for p in PLAYBOOKS)
 ATTO = next(p for p in PLAYBOOKS if p.key == "atto")
 PARERE = next(p for p in PLAYBOOKS if p.key == "parere")
 PRECEDENT = next(p for p in PLAYBOOKS if p.key == "precedente")
-_LITIGATION = frozenset({"atto", "opposizione", "comparsa", "replica", "lavoro", "cautelare", "sfratto"})
 
 _MONEY = re.compile(r"\d[\d.,]*\s*(€|euro)|€\s*\d|\b(acconto|totale|residuo|saldo|compenso|spese|costi|fattur\w*)\b")
 MAX_GUIDES = 3

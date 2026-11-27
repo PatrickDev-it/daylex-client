@@ -339,9 +339,14 @@ def test_suspending_an_order_or_asking_about_a_copy_keeps_the_original_read_only
     ("Riassumi il racconto dei fatti del cliente.", []),
     ("Redigi la memoria difensiva.", ["comparsa", "atto"]),
     ("Il cliente ha versato un acconto di 500 €.", ["acconto", "figures"]),
+    ("Prepara un file Excel con le scadenze della causa Rossi c. Edilnord: memoria integrativa entro il 10/02/2027, "
+     "memoria di replica entro il 02/03/2027, udienza di prima comparizione il 18/03/2027.", ["scadenze"]),
+    ("Prepara lo scadenzario: comparsa di costituzione entro il 26/02/2027, udienza il 18/03/2027.", ["scadenze"]),
+    ("Redigi la memoria integrativa entro il 10/02/2027, nel rispetto delle scadenze.", ["replica", "atto"]),
 ])
 def test_a_guide_is_chosen_by_a_word_of_the_request_never_by_a_word_inside_another(request_, guides) -> None:
     """q8 fix5: "promemoria" chose the guide of an atto for the court by the "memoria" inside it, and the run was
-    told to add IN DIRITTO and the conclusions to an internal note."""
+    told to add IN DIRITTO and the conclusions to an internal note. Phase A 28-11 p1-9b run_evals scadenze_excel: the
+    memorie an Excel schedule lists chose it too, and IN DIRITTO and conclusions were added to the sheet."""
     from daylex_server.agent.playbooks import select
     assert [p.key for p in select(request_)] == guides
