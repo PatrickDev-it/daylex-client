@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 from ..kit.evidence import Evidence, EvidencePack
 from ..kit.lexicon import PRIVATE_HEAD
-from ..kit.textmatch import collapse, sentence_spans
+from ..kit.textmatch import collapse, fold, sentence_spans
 from .formats import MARKER
 from .provenance import render_passage
 
@@ -75,6 +75,31 @@ def opening(prompt, spans):
         return None
     found = [i for i, s in enumerate(spans, 1) if collapse(s.text).startswith(collapse(named[1]))]
     return found[0] if len(found) == 1 else None
+
+
+# Words a request quotes to name a sentence: «…», “…”, "…", or listed one by one (['La', 'consegna', …]).
+_QUOTED = re.compile(r"«([^«»\n]{1,200})»|“([^”\n]{1,200})”|\"([^\"\n]{1,200})\"|"
+                     r"\[((?:\s*(?:'[^'\n]{1,60}'|\"[^\"\n]{1,60}\")\s*,?)+)\]")
+_LISTED = re.compile(r"'([^'\n]+)'|\"([^\"\n]+)\"")
+
+
+def named(prompt, spans):
+    """For a request that names the sentence by words it quotes ("relativa a «collaudo scritto»", or the words listed
+    one by one), the index of the one sentence holding them as words; words several sentences hold, or none, or only
+    a heading or a command, are the reader's to weigh (q8 fix12: Spark-X2.5-4B answered unclear to 13 requests that
+    gave the words)."""
+    for match in _QUOTED.finditer(prompt):
+        quoted = " ".join(a or b for a, b in _LISTED.findall(match[4])) if match[4] else match[1] or match[2] or match[3]
+        if not (wanted := fold(quoted)):
+            continue
+        found = [i for i, s in enumerate(spans, 1) if f" {wanted} " in f" {fold(s.text)} "]
+        if any(_HEADING_OR_COMMAND.search(spans[i - 1].text.strip()) for i in found):
+            continue
+        if len(found) == 1:
+            return found[0]
+    return None
+
+
 CLARIFICATION = "Quale fatto o passaggio vuoi citare? Indicami l’argomento o qualche parola per ritrovarlo nel documento."
 _ORDINALS = ("prim", "second", "terz", "quart", "quint")
 _CHOICE = re.compile(r"(?:mi interessa |scelgo |intendo )?(?:(?:il|la) )?(prim|second|terz|quart|quint)[oa]"

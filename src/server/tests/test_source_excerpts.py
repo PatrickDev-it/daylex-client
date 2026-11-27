@@ -185,6 +185,41 @@ def test_a_quote_asked_in_other_words_is_quoted_by_the_server():
         assert not excerpts.requested(other), other
 
 
+NAMED = ("Riporta in chat la frase esatta del verbale relativa a: ['La', 'consegna', 'è', 'subordinata']. Citala con "
+         "nome del file e pagina. Non modificare il documento e non aggiungere altre fonti.")
+
+
+def test_a_sentence_named_by_the_words_the_request_quotes_is_found_by_the_server():
+    """q8 fix12 Spark-X2.5-4B: in 13 citation cases the reader answered unclear, and the run asked back for the words
+    the request had given."""
+    spans = excerpts.choices(page_evidence([(1, "verbale.docx", 1, VERBALE)], scope="s"))
+    main = "La consegna è subordinata al collaudo scritto del cliente."
+    for prompt in (NAMED, "Riporta in chat la frase esatta relativa a «collaudo scritto». Citala con la pagina.",
+                   'Cita testualmente la frase che parla del "collaudo scritto del cliente".',
+                   "Riporta la frase esatta relativa a: [\"L'indisponibilità\", 'del', 'servizio']."):
+        found = excerpts.named(prompt, spans)
+        assert found and spans[found - 1].text in (main, "Il verbale segnala l'indisponibilità del servizio di "
+                                                         "connettività."), prompt
+    assert spans[excerpts.named(NAMED, spans) - 1].text == main
+    # Words two sentences hold, or none, are the reader's to weigh; so is a request that quotes nothing.
+    for prompt in ("Riporta la frase esatta relativa a «pratica».", "Riporta la frase esatta relativa a «contratto».",
+                   "Riporta la frase esatta sulla connettività.", "Riporta la frase esatta relativa a «colla»."):
+        assert excerpts.named(prompt, spans) is None, prompt
+
+
+def test_the_sentence_the_request_names_is_answered_without_asking_the_reader(tmp_path, monkeypatch):
+    Store(str(tmp_path / "f")).add("s1", "verbale.docx", "text/plain", VERBALE.encode())
+    monkeypatch.setattr(orchestration, "mirror", AsyncMock(
+        return_value='{"cover":"Controllerò il verbale.","actions":["deliver"]}'))
+    monkeypatch.setattr(receipts, "mirror", AsyncMock(
+        return_value='{"sentences":["' + receipts.Receipt.RESULT.value[0] + '"]}'))
+    # No selection in the script: a request for it would end the run on an exhausted model.
+    events, log, _ = _run(tmp_path, NAMED, [decision(["answer"])], planner_provider="claude", intent_gate_mode="enforce")
+    assert log["outcome"] == "done"
+    audit = next(e["audit"] for e in events if e["type"] == "evidence")
+    assert [c["quote"] for c in audit["pack"]["citations"]] == ["La consegna è subordinata al collaudo scritto del cliente."]
+
+
 @pytest.mark.parametrize("prompt", [
     "Leggi il verbale allegato e rispondi in chat con la frase esatta che descrive il fatto principale e il "
     "riferimento della pratica. Non modificare il documento.",
