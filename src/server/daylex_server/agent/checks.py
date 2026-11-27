@@ -427,7 +427,7 @@ def _missing_facts(prompt: str, document: dict[str, Any] | None, calls: list[Cal
     request = request or prompt
     if not _RENAME.search(request) and not _CHANGED_TERM.search(request):
         have = terms.durations(written)
-        missing += [shown for key, shown in terms.durations(request).items() if key not in have]
+        missing += [shown for key, shown in terms.durations(PASTED_DATA.sub(" ", request)).items() if key not in have]
     missing += [f"«{value}»" for value, found in given_verbatim(request) if not found(value, written)]
     return list(dict.fromkeys(missing))
 

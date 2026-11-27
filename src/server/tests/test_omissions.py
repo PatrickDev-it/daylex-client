@@ -61,6 +61,19 @@ def test_the_term_the_lawyer_gave_is_asked_of_the_document() -> None:
     assert finish_note(prompt, None, _created("Edilnord paghi 8.200 € entro quindici giorni."), request=prompt) is None
 
 
+def test_a_term_inside_the_data_the_request_pastes_is_not_asked() -> None:
+    """q8 fix9 previdenza-obligation_known: the engine's result quotes art. 641 c.p.c. ("entro trenta giorni dal
+    deposito del ricorso"); asked for those "trenta giorni", the 9B wrote a paragraph on the decreto ingiuntivo and
+    lost «Adempimento: non attestato»."""
+    prompt = ("Crea una scheda interna. Riporta «Scadenza: 2026-02-11». Risultato del motore: {\"due_date\": "
+              "\"2026-02-11\", \"quote\": \"il giudice, con decreto motivato da emettere entro trenta giorni dal deposito "
+              "del ricorso, ingiunge\"}")
+    assert finish_note(prompt, None, _created("Scadenza: 2026-02-11"), request=prompt) is None
+    note = finish_note(prompt + " Termine per pagare 15 giorni.", None, _created("Scadenza: 2026-02-11"),
+                       request=prompt + " Termine per pagare 15 giorni.")
+    assert note is not None and "15 giorni" in note and "trenta" not in note
+
+
 
 @pytest.mark.parametrize(("prompt", "asked"), [
     ("Crea una nota. Trascrivi lo stato tecnico nel formato «Stato: unknown». Specifica «Applicabilità: da "
