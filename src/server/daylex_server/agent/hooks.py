@@ -157,7 +157,7 @@ async def _self_check(phases: Phases, run: Run, completion: Completion) -> Async
 def _missing_norms(library: Library, plan: Plan, state: RunState) -> list[str]:
     """The norms the user cited in the request ("interessi ex D.Lgs. 231/2002", "art. 1385 c.c.") that the
     document written in this run does not cite - unless the request names them to take them out."""
-    asked = plan.request if plan.asked is None else plan.asked
+    asked = plan.asked_request
     if not asked or not writes(state.calls) or DROPS_NORMS.search(asked) or not library.available:
         return []
     try:

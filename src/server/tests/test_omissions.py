@@ -382,3 +382,30 @@ def test_a_later_turn_still_shows_the_computed_deadline(library: Library) -> Non
     shown = router.sources_for(library, later, "", [], conversation=f"{first}\n{later}")
     assert "TERMINI CALCOLATI" in shown and "13/10/2026" in shown
     assert "TERMINI" not in router.sources_for(library, later, "", [])
+
+
+SHA = "845da6a7787d3bae927a80de5fb1350fe17680ae019a62d9981b126626fc00e3"
+TEMPORAL = ("Crea una nota operativa di una pagina relativa alla verifica processuale comune della pratica. Trascrivi lo "
+            "stato tecnico nel formato «Stato: resolved». Se presente, conserva integralmente text_sha256. Specifica "
+            "«Applicabilità: da verificare». Non ricostruire testi mancanti. Esito acquisito dal servizio di vigenza: "
+            '{"schema": 1, "act": "c.p.c.", "num": "183", "status": "resolved", "text_sha256": "' + SHA + '"}')
+
+
+def test_a_write_cannot_take_out_what_the_request_gives_to_write() -> None:
+    """q8 fix9 urbanistica-temporal_known: asked by the closing check for the missing text_sha256, the 9B wrote it
+    with update_block over the block that held «Applicabilità: da verificare», and the document went out without it."""
+    plan = _plan(TEMPORAL, new_document=True)
+    state = RunState(messages=[], calls=_created("Nota operativa di verifica processuale.", "Stato: resolved",
+                                                 "Applicabilità: da verificare"))
+
+    def gate(name: str, args: dict[str, Any]) -> Refusal | None:
+        return asyncio.run(first_refusal(GateCall(plan, state, name, args, [], None, None)))  # type: ignore[arg-type]
+
+    over = gate("update_block", {"page": 1, "block": 3, "content": _para(f"text_sha256: {SHA}")})
+    assert over is not None and over.kind == Kind.LOST_GIVEN and "«Applicabilità: da verificare»" in over.message
+    assert "«Stato: resolved»" not in over.message
+    for name, args in (("update_block", {"page": 1, "block": 3,
+                                         "content": _para(f"Applicabilità: da verificare. text_sha256: {SHA}")}),
+                       ("update_block", {"page": 1, "block": 1, "content": _para(f"Nota operativa. text_sha256: {SHA}")}),
+                       ("insert_block", {"page": 1, "position": 4, "block": _para(f"text_sha256: {SHA}")})):
+        assert gate(name, args) is None, args

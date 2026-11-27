@@ -43,7 +43,7 @@ from ..tools import (
 )
 from . import critique, inline_notes
 from .anchors import unanchored
-from .checks import Call, original_block, private_leak, review_call, text_of, unchanged_block
+from .checks import Call, given_verbatim, original_block, private_leak, review_call, text_of, unchanged_block
 from .playbooks import VOCABULARY, review
 from .retry import retry_verified, transient_failure
 from .runstate import Plan, RunState, read_in_sources
@@ -60,6 +60,7 @@ MAX_SEARCHES = 4
 MAX_READS = 10
 BEYOND_REQUEST = "beyond_request"
 DROPPED = "dropped"
+LOST_GIVEN = "lost_given"
 GRAMMAR = "grammar"
 MAX_GRAMMAR = 2
 VERBATIM = "verbatim"
@@ -95,6 +96,7 @@ class Kind(StrEnum):
     SERVICE_LANGUAGE = "service_language"
     BEYOND_REQUEST = "beyond_request"
     DROPPED = "dropped"
+    LOST_GIVEN = "lost_given"
     VERBATIM = "verbatim"
 
 
@@ -397,6 +399,23 @@ async def _dropped(c: GateCall) -> str | None:
                    "Se invece anche quel testo va tolto, rimanda la stessa chiamata.")
 
 
+async def _lost_given(c: GateCall) -> str | None:
+    """A write that takes out of the document what the request gives it to carry (given_verbatim), which it carried
+    before the call: asked by the closing check for the missing text_sha256, the 9B wrote it with update_block over
+    the block that held «Applicabilità: da verificare» (q8 fix9)."""
+    if c.name not in EDITS_OPEN or not (given := given_verbatim(c.plan.asked_request)):
+        return None
+    applied = _applied(c)
+    before = text_of(critique.apply(c.plan.document, applied))
+    after = text_of(critique.apply(c.plan.document, [*applied, Call(c.name, c.args, {"ok": True})]))
+    lost = [v for v, found in given if found(v, before) and not found(v, after)]
+    if not lost:
+        return None
+    return refusal("questa chiamata toglie dal documento " + ", ".join(f"«{v}»" for v in dict.fromkeys(lost))
+                   + ", che la richiesta chiede di riportare. Lascia quel testo dov'è e scrivi il nuovo dato in un "
+                   "blocco nuovo (insert_block) o accanto a quello nello stesso blocco.")
+
+
 async def _verbatim(c: GateCall) -> str | None:
     if not (drift := critique.drifted(c.plan.request, c.plan.document, c.name, c.args)):
         return None
@@ -525,6 +544,7 @@ CALL_GATES: list[Gate] = [
     Gate(Kind.NO_DOCUMENT, _no_document),
     Gate(Kind.BEYOND_REQUEST, _beyond_request, BEYOND_REQUEST, lambda plan: 1),
     Gate(Kind.DROPPED, _dropped, DROPPED, lambda plan: 1),
+    Gate(Kind.LOST_GIVEN, _lost_given, LOST_GIVEN, lambda plan: 2),
     Gate(Kind.VERBATIM, _verbatim, VERBATIM, lambda plan: 2, redo=True),
     Gate(Kind.MONEY_WORDS, _money_words, redo=True),
     Gate(Kind.SERVICE_LANGUAGE, _service_language, redo=True),

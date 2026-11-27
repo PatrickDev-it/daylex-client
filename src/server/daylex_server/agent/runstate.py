@@ -126,6 +126,11 @@ class Plan:
         return f"{self.prompt}\n{self.evidence}" if self.evidence else self.prompt
 
     @property
+    def asked_request(self) -> str:
+        """The user's own words of this turn (`asked`), or the whole request when nothing was set apart from it."""
+        return self.request if self.asked is None else self.asked
+
+    @property
     def case_facts(self) -> str:
         """The attachments' text a fact of this case may come from: the precedents of other proceedings left out."""
         return self.case_evidence if self.precedents else self.evidence

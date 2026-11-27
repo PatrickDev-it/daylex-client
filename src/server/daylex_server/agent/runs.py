@@ -595,7 +595,7 @@ class RunManager:
         if plan.edit_target:
             state.put_in_request(edit_instruction(plan.edit_target), state.messages[-1]["content"])
         if (plan.new_document or plan.edit_target) and (
-                given := verbatim_note(plan.request if plan.asked is None else plan.asked)):
+                given := verbatim_note(plan.asked_request)):
             state.put_in_request(given, state.messages[-1]["content"])
         if plan.degraded:
             yield protocol.status(Step.DEGRADED, "Non riesco a usare tutto il materiale",
