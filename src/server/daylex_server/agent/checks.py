@@ -22,6 +22,7 @@ from ..kit.amounts import amount_spans, amounts_in, derivable, has_amount, near_
 from ..kit.dates import DATE, dates_in, has_date, parse_date, show_date
 from ..kit.evidence import EMPTY_EVIDENCE, EvidenceSet, Origin
 from ..kit.identifiers import IDENTIFIERS
+from ..kit.italian import close_elisions
 from ..kit.lexicon import COMMON_WORDS, PLAN_HEAD, PRIVATE_HEAD
 from ..kit.moneywords import one_word
 from ..kit.rules import refusal
@@ -234,16 +235,23 @@ def _fixed_node(value: Any, known: str, notes: list[str], case_file: CaseFile | 
     return _fixed_table(_one_row(value, notes), notes)
 
 
-def _one_word(value: Any, notes: list[str]) -> Any:
-    """An amount's words spelled apart, written as one word (fix13 run_evals crea_diffida: «diciotto mila»)."""
-    if not isinstance(value, str) or (written := one_word(value)) == value:
+def _spelled(value: Any, notes: list[str]) -> Any:
+    """What a call writes, spelled as Italian writes it: an amount's words in one word (fix13 run_evals crea_diffida:
+    «diciotto mila»), an elision joined to its word (fix13 Gemma 4: «all' assemblea»). Each change is noted with the
+    words it wrote."""
+    if not isinstance(value, str):
         return value
-    before = set(re.findall(r"\w+", value))
-    note = "importo in lettere scritto in una parola: " + ", ".join(
-        f"«{w}»" for w in dict.fromkeys(re.findall(r"\w+", written)) if w not in before)
-    if note not in notes:
-        notes.append(note)
-    return written
+    for spell, what, word in ((one_word, "importo in lettere scritto in una parola", r"\w+"),
+                              (close_elisions, "elisione scritta unita", r"\w+['’]\w+")):
+        written = spell(value)
+        if written == value:
+            continue
+        before = set(re.findall(word, value))
+        note = f"{what}: " + ", ".join(f"«{w}»" for w in dict.fromkeys(re.findall(word, written)) if w not in before)
+        if note not in notes:
+            notes.append(note)
+        value = written
+    return value
 
 
 def fix_call(prompt: str, document: dict[str, Any] | None, name: str, args: dict[str, Any],
@@ -258,7 +266,7 @@ def fix_call(prompt: str, document: dict[str, Any] | None, name: str, args: dict
     notes: list[str] = []
     fixed = walk_text(args, lambda value: _fixed_node(value, known, notes, case_file))
     # What a call looks for is the document's text as it stands: only what it writes is spelled.
-    return {key: value if key == "find" else walk_text(value, lambda node: _one_word(node, notes))
+    return {key: value if key == "find" else walk_text(value, lambda node: _spelled(node, notes))
             for key, value in fixed.items()}, notes
 
 

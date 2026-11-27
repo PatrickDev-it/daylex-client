@@ -268,7 +268,8 @@ def test_a_fact_asked_word_for_word_reaches_the_app_as_asked(tmp_path: Path) -> 
     sent = [e["arguments"] for e in events if e["type"] == "tool_call"]
     assert sent[0]["pages"][0]["blocks"][0]["text"] == "Lo statuto riserva la nomina del presidente all'assemblea."
     result = next(m for m in model.requests[1] if m["role"] == "tool")
-    assert f"«{SPACED[:-1]}» -> «Lo statuto riserva la nomina del presidente all'assemblea»" in result["content"]
+    # The elision is joined before the words are compared with the request (fix13 Gemma 4: also where none dictates).
+    assert "elisione scritta unita: «all'assemblea»" in result["content"]
 
 
 @pytest.mark.parametrize(("request_", "name", "args", "given"), [

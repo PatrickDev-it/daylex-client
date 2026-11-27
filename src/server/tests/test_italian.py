@@ -3,7 +3,31 @@ import logging
 
 import pytest
 
-from daylex_server.kit.italian import english_draft_requested, foreign, load, not_italian, unquoted
+from daylex_server.agent.checks import fix_call
+from daylex_server.kit.italian import close_elisions, english_draft_requested, foreign, load, not_italian, unquoted
+
+
+@pytest.mark.parametrize(("text", "written"), [
+    # fix13 Gemma 4, societario-recovery: the elision written apart from the word it elides into.
+    ("riserva la nomina all' assemblea", "riserva la nomina all'assemblea"),
+    ("L' atto e un’ altra copia dell’ originale", "L'atto e un’altra copia dell’originale"),
+    ("c' è anche l' hotel", "c'è anche l'hotel"),
+    # A truncation and a word in single quotes keep their space; so does an elision before a consonant.
+    ("un po' oltre il termine", None),
+    ("il cosiddetto 'decreto' attuativo", None),
+    ("dell' Tribunale", None),
+])
+def test_an_elision_is_written_joined_to_the_word_it_elides_into(text: str, written: str | None) -> None:
+    assert close_elisions(text) == (written or text)
+
+
+def test_the_server_writes_an_elision_joined() -> None:
+    block = {"type": "paragraph", "text": "Lo statuto riserva la nomina del presidente all' assemblea."}
+    args, notes = fix_call("Annota la riserva di nomina.", None, "insert_block", {"page": 1, "block": block})
+    assert args["block"]["text"] == "Lo statuto riserva la nomina del presidente all'assemblea."
+    assert notes == ["elisione scritta unita: «all'assemblea»"]
+    args, _ = fix_call("Correggi.", None, "replace_text", {"find": "all' assemblea", "replace": "all' assemblea dei soci"})
+    assert args == {"find": "all' assemblea", "replace": "all'assemblea dei soci"}
 
 
 @pytest.mark.parametrize(("prompt", "expected"), [

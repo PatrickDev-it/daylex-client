@@ -1,5 +1,6 @@
-"""Italian only, at run time: the logit bias as llama-server takes it, and the check of a reply that drifted all
-the same. The bias is built once per model by language.py, which reads the prompts; here it is only read.
+"""Italian only, at run time: the logit bias as llama-server takes it, the check of a reply that drifted all the same,
+and the elision a model's tokens wrote apart. The bias is built once per model by language.py, which reads the
+prompts; here it is only read.
 """
 
 from __future__ import annotations
@@ -48,6 +49,18 @@ def english_draft_requested(request: str) -> bool:
     """Only a drafting instruction can change the document language. Quoted source text carries no instruction."""
     text = unquoted(request)
     return bool(_ENGLISH_DRAFT.search(text) and not _NEGATED_ENGLISH.search(text))
+
+
+# The words Italian elides before a vowel or an h, the apostrophe in place of the vowel dropped («all'assemblea»). A
+# closed list: a word in single quotes ('decreto' attuativo) and a truncation (po', di') keep their space.
+_ELIDED = re.compile(r"(?i)\b(l|un|d|c|all|dall|dell|nell|sull|coll|quest|quell|anch|com|dov|senz|tutt|nessun)"
+                     r"(['’]) +(?=[aeiouhàèéìòù])")
+
+
+def close_elisions(text: str) -> str:
+    """`text` with each elided word joined to the word it elides into, as Italian writes it («all' assemblea», Gemma 4's
+    tokens, → «all'assemblea»)."""
+    return _ELIDED.sub(r"\1\2", text)
 
 
 def not_italian(text: str) -> bool:
