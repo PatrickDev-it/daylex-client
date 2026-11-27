@@ -25,28 +25,27 @@ import sqlite3
 import threading
 import time
 import uuid
-import zipfile
 from collections.abc import Iterator
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
-from xml.etree import ElementTree
+
+from doc_extract import Problem
+from doc_extract.quality import issue as text_issue
 
 from ..kit.amounts import amounts_in, show_amount
 from ..kit.dates import dates_in, show_date
 from ..kit.lexicon import ITALIAN_STOPWORDS, REQUEST_WORDS, VERB_NOUNS, fts_query
 from ..kit.limits import MAX_DOCS, MAX_FILE_BYTES, UPLOAD_CHUNK_BYTES
-from . import formats, ocr, ooxml, outline
+from . import formats, ocr, outline
 from .matrix import ranked
 from .precedents import card_note
 from .provenance import render_passage
 from .references import CASE_FILE_REMINDER
-from .text_quality import issue as text_issue
 
 _MB = 1024 * 1024
-MAX_DOCX_XML_BYTES = 60 * _MB
 STAMP_STEP_S = 0.001
 MAX_PAGES = 50_000
 OCR_MAX_PAGES = MAX_PAGES
@@ -280,12 +279,12 @@ def _image(data: bytes) -> Extracted:
 
 def _docx(data: bytes) -> Extracted:
     try:
-        text, notes = ooxml.read(data, MAX_DOCX_XML_BYTES)
-    except (zipfile.BadZipFile, KeyError, ValueError, ElementTree.ParseError):
+        found = formats.read_docx(data)
+    except Problem:
         return Extracted([], notes=["DOCX danneggiato o troppo grande"])
-    result = _sections(text)
-    result.content_complete = not any('non estratto' in n or 'non trascritti' in n for n in notes)
-    result.notes.extend(notes)
+    result = _sections(found.text)
+    result.content_complete = found.complete
+    result.notes.extend(found.notes)
     return result
 
 
@@ -1515,8 +1514,8 @@ class Store:
         if isinstance(original, Path):
             original = original.read_bytes() if original.stat().st_size <= MAX_READ_BYTES else None
         try:
-            return name, ooxml.tables(original, MAX_DOCX_XML_BYTES) if original else []
-        except (zipfile.BadZipFile, KeyError, ValueError, ElementTree.ParseError):
+            return name, formats.docx_tables(original) if original else []
+        except Problem:
             return name, []
 
 

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ..kit.evidence import Evidence, EvidencePack
 from ..kit.lexicon import PRIVATE_HEAD
 from ..kit.textmatch import collapse, sentence_spans
-from .ooxml import MARKER
+from .formats import MARKER
 from .provenance import render_passage
 
 MAX_CHARS = 9000

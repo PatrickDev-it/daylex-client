@@ -1,6 +1,6 @@
 """Every area's checks from its own folder (the `check` block of src/<area>/AREA.md), the checks that cross areas, and
-the tripwire: no live tracked file names a path rfc/048 retired, or the PaperAgent name rfc/054 retired. Exit 1 when
-anything fails.
+the tripwire: no live tracked file names a path rfc/048 retired, or the PaperAgent name rfc/054 retired, and no file
+of a reusable module names the product or imports its code (rfc/061). Exit 1 when anything fails.
 usage: python check.py"""
 import re
 import subprocess
@@ -11,6 +11,8 @@ ROOT = Path(__file__).resolve().parent
 CROSS = [("server", f'"{sys.executable}" scripts/gen_dart.py --app "{ROOT / "src" / "client" / "app"}" --check')]
 RETIRED = re.compile(r"download_site/|docs/(adr|rfc)/|(?i:paper_?agent)")
 RECORDS = ("src/reports/", "src/client/", ".sinapsi/", "check.py")
+REUSABLE = ("src/modules/", "src/client/packages/")
+PRODUCT = re.compile(r"(?i)daylex|paper_?agent|\bevals\.")
 KNOWN = {"src/server/deploy/rename-host.sh": "it undoes the rfc/054 rename of the host; it leaves with its journal on or "
                                              "after 28-11-2026"}
 
@@ -37,15 +39,16 @@ def tripwire() -> list[str]:
     files = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True).stdout.decode()
     found = []
     for name in filter(None, files.split("\0")):
-        if name.startswith(RECORDS) or name in KNOWN:
+        reusable = name.startswith(REUSABLE)
+        if (name.startswith(RECORDS) and not reusable) or name in KNOWN:
             continue
         try:
             text = (ROOT / name).read_text(encoding="utf-8")
         except (UnicodeDecodeError, FileNotFoundError):
             continue
         found += [f"{name}:{n}: {line.strip()[:120]}" for n, line in enumerate(text.splitlines(), 1)
-                  if RETIRED.search(line)]
-    print(f"tripwire: {len(found)} live lines name a retired path"
+                  if RETIRED.search(line) or (reusable and PRODUCT.search(line))]
+    print(f"tripwire: {len(found)} live lines name a retired path or, in a reusable module, the product"
           + "".join(f"\n  known: {k} ({v})" for k, v in KNOWN.items()))
     return found
 

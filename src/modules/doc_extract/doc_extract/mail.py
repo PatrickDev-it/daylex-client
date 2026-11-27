@@ -1,5 +1,5 @@
-"""E-mail as the user reads it (rfc/051): .eml, .m7m and Outlook's .msg become a header block, a body and the files
-attached, which the caller extracts again. A message is walked with a stack, never by recursion: a mail of ten thousand
+"""E-mail as a person reads it: .eml, .m7m and Outlook's .msg become a header block, a body and the files attached,
+which the caller reads again. A message is walked with a stack, never by recursion: a mail of ten thousand
 nested multiparts costs a refusal, not the interpreter's stack."""
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ from email.message import Message
 
 from . import guard, markup, rtf
 from .guard import Damaged, Refused
+from .locales import Locale
 
 Mail = tuple[str, list[str], list[tuple[str, bytes]], bool]  # text, notes, files (name, bytes), complete
 _SIGNATURES = frozenset(["application/pkcs7-signature", "application/x-pkcs7-signature"])
@@ -29,22 +30,25 @@ def _header(message: Message, name: str) -> str:
         return " ".join(str(message.get(name) or "").split())
 
 
-def _when(raw: str) -> str:
+def _when(raw: str, loc: Locale) -> str:
     try:
         stamp = utils.parsedate_to_datetime(raw)
     except (TypeError, ValueError, IndexError):
         return raw
-    return f"{stamp:%d/%m/%Y %H:%M}"
+    return loc.moment(stamp)
 
 
-def _top(message: Message) -> list[str]:
-    """The header lines worth reading: who, when, what; and what a PEC receipt says it is."""
+_HEADERS = (("mail_from", "From"), ("mail_to", "To"), ("mail_cc", "Cc"), ("mail_date", "Date"), ("mail_subject", "Subject"))
+
+
+def _top(message: Message, loc: Locale) -> list[str]:
+    """The header lines worth reading: who, when, what; and what a certified mail receipt (X-Ricevuta) says it is."""
     lines = []
-    for label, name in (("Da", "From"), ("A", "To"), ("Cc", "Cc"), ("Data", "Date"), ("Oggetto", "Subject")):
+    for label, name in _HEADERS:
         if value := _header(message, name):
-            lines.append(f"{label}: {_when(value) if name == 'Date' else value}")
+            lines.append(f"{loc.say(label)}: {_when(value, loc) if name == 'Date' else value}")
     if receipt := _header(message, "X-Ricevuta"):
-        lines.append(f"Ricevuta PEC: {receipt}")
+        lines.append(loc.say("mail_receipt", receipt=receipt))
     return lines
 
 
@@ -63,24 +67,24 @@ def _decoded(part: Message) -> str:
         return _unix(guard.decode_text(raw))
 
 
-def _name(part: Message, number: int) -> str:
+def _name(part: Message, number: int, loc: Locale) -> str:
     try:
         given = part.get_filename()
     except (ValueError, IndexError, TypeError, LookupError):
         given = None
     if given:
-        return guard.clean_name(given, f"allegato-{number}")
+        return guard.clean_name(given, loc.say("name_numbered_attachment", number=number))
     extension = mimetypes.guess_extension(part.get_content_type()) or ""
-    return f"allegato-{number}{extension}"
+    return loc.say("name_numbered_attachment", number=number) + extension
 
 
-def eml(data: bytes) -> Mail:
+def eml(data: bytes, loc: Locale) -> Mail:
     """Headers, the plain-text body (the HTML one, as text, when there is none) and each attachment as a file; a
     forwarded message is a file too. A detached signature (smime.p7s) and a logo are not."""
     try:
         message = message_from_bytes(data, policy=policy.default)
     except RecursionError as e:
-        raise Refused("messaggio con troppi livelli annidati") from e
+        raise Refused("mail_too_deep") from e
     plain: list[str] = []
     page: list[str] = []
     files: list[tuple[str, bytes]] = []
@@ -90,7 +94,7 @@ def eml(data: bytes) -> Mail:
     while stack:
         part, depth = stack.pop()
         if depth > guard.MAX_MIME_DEPTH:
-            raise Refused("messaggio con troppi livelli annidati")
+            raise Refused("mail_too_deep")
         kind = part.get_content_type()
         if part.is_multipart() and not kind.startswith("message/"):
             stack.extend((child, depth + 1) for child in reversed(part.get_payload()))
@@ -112,35 +116,35 @@ def eml(data: bytes) -> Mail:
             try:
                 raw = inner.as_bytes()
             except (ValueError, IndexError, TypeError, LookupError, AttributeError):
-                notes.append("Messaggio inoltrato non estraibile")
+                notes.append(loc.say("forwarded_unextractable"))
                 complete = False
                 continue
-            name = guard.clean_name(part.get_filename() or (_header(inner, "Subject") or "messaggio inoltrato")[:60] + ".eml",
-                                    "messaggio.eml")
+            name = guard.clean_name(part.get_filename() or (_header(inner, "Subject") or loc.say("name_forwarded"))[:60]
+                                    + ".eml", loc.say("name_message"))
         else:
             payload = part.get_payload(decode=True)
             raw = payload if isinstance(payload, bytes) else b""
-            name = _name(part, len(files) + tiny + 1)
+            name = _name(part, len(files) + tiny + 1, loc)
             if kind.startswith("image/") and len(raw) < guard.MIN_INLINE_IMAGE and (
                     part.get("Content-ID") or part.get_content_disposition() == "inline"):
                 tiny += 1
                 continue
         if len(raw) > guard.MAX_PART_BYTES:
-            notes.append(f"Allegato {name} troppo grande: non letto")
+            notes.append(loc.say("attachment_too_large", name=name))
             complete = False
         elif len(files) >= guard.MAX_PARTS:
-            notes.append("Allegati oltre il limite: non letti")
+            notes.append(loc.say("attachments_over"))
             complete = False
             break
         else:
             files.append((name, raw))
     body = "\n\n".join(t.strip() for t in plain if t.strip()) or "\n\n".join(
         t for t in (markup.html_text(h) for h in page) if t)
-    head = _top(message)
+    head = _top(message, loc)
     if files:
-        head.append("Allegati: " + "; ".join(n for n, _ in files))
+        head.append(loc.say("mail_attachments", names="; ".join(n for n, _ in files)))
     if not body:
-        notes.append("Messaggio senza testo")
+        notes.append(loc.say("no_text"))
     return "\n".join(head) + "\n\n" + body, notes, files, complete
 
 
@@ -154,7 +158,7 @@ def lzfu(data: bytes) -> bytes:
     if kind == 0x414C454D:  # "MELA": not compressed
         return body[:raw]
     if kind != 0x75465A4C or raw > guard.MAX_TEXT_CHARS:  # "LZFu"
-        raise Damaged("RTF compresso non leggibile")
+        raise Damaged("rtf_compressed_unreadable")
     window = bytearray(_LZFU + b" " * (4096 - len(_LZFU)))
     write, i, out = len(_LZFU), 0, bytearray()
     while i < len(body) and len(out) < raw:
@@ -215,33 +219,33 @@ class _Msg:
         return sorted(s for s in self.storages if s.startswith(base + prefix) and "/" not in s[len(base):])
 
 
-def _filetime(value: bytes) -> str:
+def _filetime(value: bytes, loc: Locale) -> str:
     try:
         stamp = datetime.datetime(1601, 1, 1, tzinfo=datetime.UTC) + datetime.timedelta(
             microseconds=struct.unpack("<Q", value)[0] // 10)
     except OverflowError:
         return ""
-    return f"{stamp:%d/%m/%Y %H:%M} UTC"
+    return f"{loc.moment(stamp)} UTC"
 
 
-def msg(data: bytes) -> Mail:
+def msg(data: bytes, loc: Locale) -> Mail:
     """Outlook's .msg: the header block, the body (plain, else HTML, else the compressed RTF), the attachments as
     files, and a message attached to a message read in place under its own heading."""
     try:
         box = _Msg(data)
     except ImportError:
-        return "", ["lettore MSG non installato (olefile)"], [], False
+        return "", [loc.say("msg_missing")], [], False
     except (OSError, ValueError, struct.error, IndexError, KeyError) as e:
-        raise Damaged("MSG danneggiato") from e
+        raise Damaged("msg_damaged") from e
     try:
-        return _msg(box)
+        return _msg(box, loc)
     except (OSError, ValueError, struct.error, IndexError, KeyError, OverflowError) as e:
-        raise Damaged("MSG danneggiato") from e
+        raise Damaged("msg_damaged") from e
     finally:
         box.ole.close()
 
 
-def _msg(box: _Msg) -> Mail:
+def _msg(box: _Msg, loc: Locale) -> Mail:
     sections: list[str] = []
     files: list[tuple[str, bytes]] = []
     notes: list[str] = []
@@ -256,49 +260,50 @@ def _msg(box: _Msg) -> Mail:
             kind = struct.unpack("<I", rprops.get(0x0C15, (3, bytes(8)))[1][:4])[0]
             names.setdefault(kind, []).append(box.who(recipient + "/", "3001", "39FE", "3003"))
         sender = box.who(base, "0C1A", "5D01", "0C1F")
-        stamp = next((_filetime(props[p][1]) for p in (0x0039, 0x0E06) if p in props and props[p][0] == 0x40), "")
-        head = [f"{label}: {value}" for label, value in (
-            ("Da", sender), ("A", "; ".join(names.get(1, [])) or box.text(base, "0E04")),
-            ("Cc", "; ".join(names.get(2, [])) or box.text(base, "0E03")), ("Data", stamp),
-            ("Oggetto", box.text(base, "0037"))) if value]
+        stamp = next((_filetime(props[p][1], loc) for p in (0x0039, 0x0E06) if p in props and props[p][0] == 0x40), "")
+        head = [f"{loc.say(label)}: {value}" for label, value in (
+            ("mail_from", sender), ("mail_to", "; ".join(names.get(1, [])) or box.text(base, "0E04")),
+            ("mail_cc", "; ".join(names.get(2, [])) or box.text(base, "0E03")), ("mail_date", stamp),
+            ("mail_subject", box.text(base, "0037"))) if value]
         body = box.text(base, "1000")
         if not body.strip() and (html := box.stream(f"{base}__substg1.0_10130102") or box.stream(f"{base}__substg1.0_1013001E")):
             body = markup.html_text(guard.decode_text(html))
         if not body.strip() and (packed := box.stream(f"{base}__substg1.0_10090102")):
             try:
-                body = rtf.text(lzfu(packed))[0]
+                body = rtf.text(lzfu(packed), loc)[0]
             except (Damaged, struct.error, Refused):
-                notes.append("Corpo RTF del messaggio non leggibile")
+                notes.append(loc.say("msg_rtf_unreadable"))
                 complete = False
         attached = []
         for storage in box.children(base, "__attach_version1.0_#"):
             sprops = box.props(storage + "/", 8)
             name = guard.clean_name(box.text(storage + "/", "3707") or box.text(storage + "/", "3704") or box.text(storage + "/", "3001"),
-                                    f"allegato-{len(files) + 1}")
+                                    loc.say("name_numbered_attachment", number=len(files) + 1))
             nested = f"{storage}/__substg1.0_3701000D"
             if nested in box.storages:
                 if depth < guard.MAX_MSG_NEST:
                     work.append((nested + "/", depth + 1))
                 else:
-                    notes.append(f"Messaggio incorporato {name} oltre il limite: non letto")
+                    notes.append(loc.say("embedded_over", name=name))
                     complete = False
                 continue
             raw = box.stream(f"{storage}/__substg1.0_37010102")
             if raw is None:
-                notes.append(f"Allegato {name} non leggibile")
+                notes.append(loc.say("attachment_unreadable", name=name))
                 complete = False
             elif name.lower().endswith(_IMAGES) and len(raw) < guard.MIN_INLINE_IMAGE and (
                     box.text(storage + "/", "3712") or 0x7FFE in sprops):
                 continue
             elif len(files) >= guard.MAX_PARTS:
-                notes.append("Allegati oltre il limite: non letti")
+                notes.append(loc.say("attachments_over"))
                 complete = False
                 break
             else:
                 files.append((name, raw))
                 attached.append(name)
         if attached and not depth:
-            head.append("Allegati: " + "; ".join(attached))
-        title = "" if not depth else f"— messaggio incorporato: {box.text(base, '0037') or '(senza oggetto)'} —\n"
+            head.append(loc.say("mail_attachments", names="; ".join(attached)))
+        subject = box.text(base, "0037") or loc.say("no_subject")
+        title = "" if not depth else loc.say("embedded_message", subject=subject) + "\n"
         sections.append(title + "\n".join(head) + "\n\n" + body.strip())
     return "\n\n".join(sections), notes, files, complete

@@ -1,4 +1,4 @@
-"""RTF as the text a word processor shows (rfc/051): a tokenizer over groups, not a pattern over the file. The group
+"""RTF as the text a word processor shows: a tokenizer over groups, not a pattern over the file. The group
 stack is a list with a depth cap, so a file of a million "{" costs a refusal and not the interpreter's stack."""
 
 from __future__ import annotations
@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 
 from . import guard
+from .locales import Locale
 
 _TOKEN = re.compile(rb"\\([a-zA-Z]{1,32})(-?\d{1,10})? ?|\\'([0-9a-fA-F]{2})|\\([^a-zA-Z])|([{}])|([^\\{}]+)")
 # Destinations whose content is not the document's text: fonts, colours, styles, metadata, binary pictures, the
@@ -20,7 +21,6 @@ _SYMBOLS = {"par": "\n", "line": "\n", "sect": "\n", "page": "\n", "tab": "\t", 
             "rdblquote": "”", "emspace": " ", "enspace": " ", "qmspace": " "}
 _ROW_ENDS = frozenset(["row", "nestrow"])
 _CODECS = {"mac": "mac_roman", "pc": "cp437", "pca": "cp850"}
-_OBJECTS = "Immagini o oggetti incorporati non trascritti: consultare l'originale"
 
 
 def _codec(page: int) -> str:
@@ -32,8 +32,8 @@ def _codec(page: int) -> str:
     return name
 
 
-def text(data: bytes) -> tuple[str, list[str], bool]:
-    """The text of an RTF file, its notes for the user and whether it was all there."""
+def text(data: bytes, loc: Locale) -> tuple[str, list[str], bool]:
+    """The text of an RTF file, its notes for the reader and whether it was all there."""
     out: list[str] = []
     stack: list[tuple[int, bool]] = []
     notes: list[str] = []
@@ -51,7 +51,7 @@ def text(data: bytes) -> tuple[str, list[str], bool]:
         first, start = start, 0
         if brace == b"{":
             if len(stack) >= guard.MAX_RTF_DEPTH:
-                raise guard.Refused("RTF con troppi gruppi annidati")
+                raise guard.Refused("rtf_too_deep")
             stack.append((uc, ignore))
             start, skip = 1, 0
         elif brace == b"}":
@@ -111,10 +111,10 @@ def text(data: bytes) -> tuple[str, list[str], bool]:
     if pending:
         out.append(pending.decode(codec, "replace"))
     if stray:
-        notes.append("RTF con gruppi non bilanciati: letto il possibile")
+        notes.append(loc.say("rtf_unbalanced"))
     if stack:
-        notes.append("RTF con gruppi non chiusi: letto il possibile")
+        notes.append(loc.say("rtf_unclosed"))
     if objects:
-        notes.append(_OBJECTS)
+        notes.append(loc.say("images_objects"))
     lines = (line.rstrip() for line in "".join(out).split("\n"))
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip(), notes, not objects

@@ -242,7 +242,11 @@ def write(app: Path) -> None:
 
 
 if __name__ == "__main__":
-    sys.path.insert(0, str(ROOT))
+    import tomllib
+
+    # The server and the modules it installs, where this repository keeps them: the paths its tests run with.
+    pytest = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["tool"]["pytest"]["ini_options"]
+    sys.path[:0] = [str((ROOT / path).resolve()) for path in pytest["pythonpath"]]
     parser = argparse.ArgumentParser(description="The app's pins of the server: write them, or check them.")
     parser.add_argument("--app", type=Path, required=True, help="the client's Flutter app folder")
     parser.add_argument("--check", action="store_true", help="write nothing; name what differs and exit 1")

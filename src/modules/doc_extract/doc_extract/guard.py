@@ -1,6 +1,8 @@
-"""What every reader of an opposing party's file keeps (rfc/051): the limits, one constant each with its reason; the
-neutral result a reader returns; and the hardened ways to open a ZIP, parse XML, run a program. A file is read in
-memory, never written to disk under a name it chose, and a limit that is hit ends in a note, never in a crash."""
+"""What every reader of an untrusted file keeps: the limits, one constant each with its reason; the result a reader
+returns; and the hardened ways to open a ZIP, parse XML, run a program. A file is read in memory, never written to
+disk under a name it chose, and a limit that is hit ends in a note, never in a crash.
+
+The limits are module attributes read at each call, so a consumer (or a test) may raise or lower one."""
 
 from __future__ import annotations
 
@@ -18,15 +20,13 @@ from dataclasses import dataclass, field
 from itertools import chain
 from xml.etree import ElementTree as ET
 
-from ..kit.limits import MAX_DOCS, MAX_FILE_BYTES
-
 _MB = 1024 * 1024
-MAX_TEXT_CHARS = 6_000_000  # what one document may give the model's index: 2000 dense pages, far above a case file's
-MAX_PARTS = MAX_DOCS  # embedded files one container yields: past the case file's own number of documents they cannot be added
-MAX_PART_BYTES = MAX_FILE_BYTES  # an embedded file above the upload limit could never have been attached on its own
+MAX_TEXT_CHARS = 6_000_000  # the text one document may give: 2000 dense pages
+MAX_PARTS = 300  # embedded files one container yields: an archive or a mail of more is a dump, not a document
+MAX_PART_BYTES = 2048 * _MB  # one embedded file, and one envelope's content
 MAX_NAME_CHARS = 200  # a name for a part: a longer one is an attack on a filesystem or a log, never a title
 
-MAX_ZIP_ENTRIES = 1000  # a client's archive holds tens of files; a million tiny entries cost memory in the index alone
+MAX_ZIP_ENTRIES = 1000  # a real archive holds tens of files; a million tiny entries cost memory in the index alone
 MAX_ZIP_TOTAL = 200 * _MB  # everything an archive may unpack to, declared and then counted while reading
 MAX_ZIP_RATIO = 250  # deflate cannot do better than ~1030:1 on zeros; real documents stay below 100:1
 ZIP_RATIO_FLOOR = _MB  # a small entry may compress hugely and harm nothing, so only a larger one is judged by ratio
@@ -52,22 +52,31 @@ MAX_MSG_NEST = 3  # messages inside messages of one .msg, read in place
 MIN_INLINE_IMAGE = 20 * 1024  # an inline image under this size is a logo or a signature, not a document
 MAX_IMAGE_PIXELS = 64_000_000  # a HEIC is checked at this size before it is decoded: 64 Mpx is 190 MB of RGB
 OPENSSL_TIMEOUT_S = 60  # an envelope that takes longer than this is not one
-SOFFICE_TIMEOUT_S = 120  # LibreOffice on a hostile file may never finish: it is killed, with what it started
-SOFFICE_PARALLEL = 2  # conversions at once; each LibreOffice takes 300 MB or more
 
 
-class Refused(ValueError):
-    """A file that is hostile or over a limit: the message is the note for the user, and nothing is tried again."""
+class Problem(ValueError):
+    """Why a file, or a part of it, was not read: `key` names the sentence in a `Locale`'s messages and `values` fill
+    it, so the same problem is told in any language. `str()` is the key, for logs."""
+
+    def __init__(self, key: str, **values: object) -> None:
+        super().__init__(key)
+        self.key = key
+        self.values = values
 
 
-class Damaged(ValueError):
+class Refused(Problem):
+    """A file that is hostile or over a limit: nothing is tried again."""
+
+
+class Damaged(Problem):
     """A file that does not parse: another reader may still read it."""
 
 
 @dataclass
 class Read:
     """What a reader got out of a file. `text` flows; `units` has one entry per sheet or slide when the format has
-    them; `parts` are embedded files the caller extracts again and appends as sections "— allegato: <nome> —"."""
+    them; `notes` tell the reader of the text what is missing or approximate; `parts` are (name, media type, bytes)
+    of the files inside, which the caller reads again, one level deeper."""
 
     text: str = ""
     units: list[str] | None = None
@@ -111,7 +120,7 @@ def clean_name(name: str, fallback: str) -> str:
 
 
 def decode_text(data: bytes) -> str:
-    """Text as the user's own program wrote it: a BOM decides, then UTF-8, then the Windows code page."""
+    """Text as the writer's own program saved it: a BOM decides, then UTF-8, then the Windows code page."""
     if data[:3] == b"\xef\xbb\xbf":
         return data[3:].decode("utf-8", "replace")
     if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
@@ -133,15 +142,15 @@ class Archive:
         try:
             self._zip = zipfile.ZipFile(io.BytesIO(data))
         except (zipfile.BadZipFile, OSError, ValueError, NotImplementedError) as e:
-            raise Damaged("archivio ZIP danneggiato") from e
+            raise Damaged("zip_damaged") from e
         infos = self._zip.infolist()
         if len(infos) > MAX_ZIP_ENTRIES:
-            raise Refused("archivio con troppi file")
+            raise Refused("zip_too_many_entries")
         if sum(i.file_size for i in infos) > MAX_ZIP_TOTAL:
-            raise Refused("archivio troppo grande una volta decompresso")
+            raise Refused("zip_too_large")
         for info in infos:
             if info.file_size > ZIP_RATIO_FLOOR and info.file_size > MAX_ZIP_RATIO * max(info.compress_size, 1):
-                raise Refused("archivio con compressione anomala (zip bomb)")
+                raise Refused("zip_ratio")
         self._infos = {i.filename: i for i in infos}
         self.spent = 0
 
@@ -162,21 +171,21 @@ class Archive:
         info = self._infos[name]
         limit = MAX_PART_BYTES if limit is None else limit
         if info.flag_bits & 0x1:
-            raise Refused("file protetto da password")
+            raise Refused("file_password")
         if info.file_size > limit:
-            raise Refused("file troppo grande")
+            raise Refused("file_too_large")
         out = bytearray()
         try:
             with self._zip.open(info) as entry:
                 while chunk := entry.read(ZIP_CHUNK):
                     out += chunk
                     if len(out) > limit or self.spent + len(out) > MAX_ZIP_TOTAL:
-                        raise Refused("archivio troppo grande una volta decompresso")
+                        raise Refused("zip_too_large")
         except Refused:
             raise
         except (zipfile.BadZipFile, RuntimeError, NotImplementedError, EOFError, OSError, ValueError, zlib.error,
                 lzma.LZMAError) as e:
-            raise Damaged("voce dell'archivio non leggibile") from e
+            raise Damaged("zip_entry_unreadable") from e
         self.spent += len(out)
         return bytes(out)
 
@@ -185,10 +194,10 @@ def _count_entries(data: bytes) -> None:
     """Refuse an archive that says it holds too many entries before zipfile builds an object for each one."""
     end = data.rfind(b"PK\x05\x06", max(0, len(data) - 65_557))
     if end < 0 or end + 22 > len(data):
-        raise Damaged("archivio ZIP danneggiato")
+        raise Damaged("zip_damaged")
     entries, directory = struct.unpack_from("<10xHI", data, end)
     if entries > MAX_ZIP_ENTRIES or directory > MAX_ZIP_ENTRIES * ZIP_CD_ENTRY_BYTES:
-        raise Refused("archivio con troppi file")
+        raise Refused("zip_too_many_entries")
 
 
 DOCTYPE = "<!DOCTYPE"
@@ -199,7 +208,7 @@ def refuse_dtd(data: bytes) -> None:
     """No format read here ever writes a DTD, and entities are how an XML file of a few bytes expands to gigabytes:
     one is refused before parsing, in every encoding an XML parser can be told to read."""
     if any(marker in data for marker in _DTD):
-        raise Refused("XML con DTD rifiutato")
+        raise Refused("xml_dtd")
 
 
 def local(tag: str) -> str:
@@ -225,10 +234,10 @@ def xml_events(data: bytes, limit: int | None = None) -> Iterator[tuple[str, ET.
             if event == "start":
                 count += 1
                 if count > limit:
-                    raise Refused("XML con troppi elementi")
+                    raise Refused("xml_too_many_elements")
                 stack.append(element)
                 if len(stack) > MAX_XML_DEPTH:
-                    raise Refused("XML con annidamento eccessivo")
+                    raise Refused("xml_too_deep")
                 yield event, element, stack[-2] if len(stack) > 1 else None
             else:
                 stack.pop()
@@ -241,7 +250,7 @@ def xml_tree(data: bytes, limit: int | None = None) -> ET.Element:
     for _, element, _ in xml_events(data, MAX_TREE_ELEMENTS if limit is None else limit):
         root = element if root is None else root
     if root is None:
-        raise Damaged("XML vuoto")
+        raise Damaged("xml_empty")
     return root
 
 

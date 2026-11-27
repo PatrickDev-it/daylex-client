@@ -3,9 +3,10 @@ import time
 import zipfile
 
 import pytest
+from doc_extract.quality import issue
 
-from daylex_server.casefile import formats, ooxml
-from daylex_server.casefile.fascicolo import MAX_DOCX_XML_BYTES, Store, _docx, extract
+from daylex_server.casefile import formats
+from daylex_server.casefile.fascicolo import Store, _docx, extract
 
 W_NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
 
@@ -73,7 +74,6 @@ def test_evidence_after_old_prefix_and_targeted_citations(tmp_path):
 
 
 def test_corrupt_long_text_layer_is_not_accepted_by_length():
-    from daylex_server.casefile.text_quality import issue
     assert issue("\ufffd" * 200) == "corrupt_encoding"
     assert issue("Il giudice dispone la fissazione dell'udienza di discussione.") == ""
 
@@ -136,7 +136,7 @@ def test_a_body_nested_deeper_than_python_recursion_is_read():
     data = _word("<w:sdt><w:sdtContent>" * 5000 + "<w:p><w:r><w:t>Atto</w:t></w:r></w:p>"
                  + "</w:sdtContent></w:sdt>" * 5000)
     assert "Atto" in " ".join(_docx(data).pages)
-    assert ooxml.tables(data, MAX_DOCX_XML_BYTES) == []
+    assert formats.docx_tables(data) == []
 
 
 @pytest.mark.parametrize("encoding", ["utf-8", "utf-16"])

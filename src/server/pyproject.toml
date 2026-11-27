@@ -9,8 +9,6 @@ dependencies = [
     "httpx>=0.28",
     "pypdfium2>=4.30",
     "pillow>=11",
-    "olefile==0.47",
-    "pillow-heif==1.8.1",
 ]
 
 [project.optional-dependencies]
@@ -29,7 +27,7 @@ daylex_server = ["admin/*.html", "admin/*.css", "admin/*.js", "admin/*.ttf"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = [".", "../modules/agent_providers", "../modules/bounded_planner"]
+pythonpath = [".", "../modules/agent_providers", "../modules/bounded_planner", "../modules/doc_extract"]
 
 [tool.ruff]
 required-version = ">=0.16,<0.17"

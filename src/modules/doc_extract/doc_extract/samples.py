@@ -1,13 +1,19 @@
-"""Files built in code, byte by byte, for the readers of rfc/051: every fixture is a real file in the format it names,
-so a test reads what a lawyer's program would have written and a guard is tried on what an attacker would send."""
+"""Files built in code, byte by byte, for testing the readers: every sample is a real file in the format it names, so
+a test reads what a word processor, a spreadsheet or a mail program would have written, and a guard is tried on what
+an attacker would send. The sample texts are Italian, and the tests read them with the ITALIAN locale: accents, the
+decimal comma and the day-first date are exercised by every one of them."""
 
 from __future__ import annotations
 
 import base64
 import io
+import os
+import stat
 import struct
+import sys
 import zipfile
 from email.message import EmailMessage
+from pathlib import Path
 
 PNG = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8cfc0f01f0005000101"
                     "a2a5dcdc0000000049454e44ae426082")
@@ -434,3 +440,27 @@ def lzfu(rtf: bytes) -> bytes:
 
 def uncompressed_rtf(rtf: bytes) -> bytes:
     return struct.pack("<4I", len(rtf) + 12, len(rtf), MELA, 0) + rtf
+
+
+def heic_photo() -> bytes:
+    """A small red HEIC photo, as a phone saves one; needs pillow-heif."""
+    import pillow_heif
+    from PIL import Image
+
+    out = io.BytesIO()
+    pillow_heif.from_pillow(Image.new("RGB", (64, 48), (200, 30, 30))).save(out, quality=50)
+    return out.getvalue()
+
+
+def fake_soffice(folder: Path, script: str) -> str:
+    """A launcher that runs this Python script as if it were LibreOffice: a .cmd on Windows, a shell script elsewhere."""
+    body = folder / "fake_soffice.py"
+    body.write_text(script, encoding="utf-8")
+    if os.name == "nt":
+        launcher = folder / "soffice.cmd"
+        launcher.write_text(f'@"{sys.executable}" "{body}" %*\r\n', encoding="ascii")
+    else:
+        launcher = folder / "soffice"
+        launcher.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{body}" "$@"\n', encoding="utf-8")
+        launcher.chmod(launcher.stat().st_mode | stat.S_IEXEC)
+    return str(launcher)

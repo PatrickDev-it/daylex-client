@@ -38,10 +38,11 @@ the third-party packages, and the suite holds the code to it both ways (nothing 
 - The OCR worker reaches only what `deploy/ocr-requirements.lock` and `src/modules/page_ocr` install, in its own
   CPython 3.13 venv: Paddle publishes no 3.14 wheel (rfc/060 §6).
 
-**Depends on** the independently installable planner and page OCR packages and these server packages:
+**Depends on** the independently installable file reader, planner and page OCR packages and these server packages:
 - `fastapi`, `uvicorn`: the API; `httpx`: its calls to the model and the services; `pypdfium2`, `pillow`: PDF text
-  and pages for OCR (not PyMuPDF, which is AGPL); `olefile`, `pillow-heif`: Outlook .msg and old Office files, phone
-  photos in HEIC (rfc/051).
+  and pages for OCR (not PyMuPDF, which is AGPL); `doc_extract` with its `ole` and `heic` extras reads every other
+  format (rfc/051, rfc/061): `casefile/formats.py` binds it to Italian, the Word limits and this machine's LibreOffice;
+  its `olefile` and `pillow-heif` stay pinned in `deploy/requirements.lock`.
 - extra `retrieval` (`onnxruntime`, `numpy`, `tokenizers`): the retrieval service only, pinned for its model;
   extra `test` (`pytest`, `ruff` 0.16 pinned, `reportlab`): checks only; `gguf`, the tokenizer-bias build's only
   (`language`), is a build tool the host pins in `deploy/host.env` (`BUILD_TOOLS`).

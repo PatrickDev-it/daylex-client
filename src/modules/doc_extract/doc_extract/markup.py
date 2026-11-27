@@ -1,6 +1,8 @@
-"""HTML and XML as the text a person would read (rfc/051). HTML is scanned by hand: the standard parser backtracks
-on unclosed comments and tags until a file of a few hundred kilobytes takes minutes, and these files come from the
-other side. XML is read through `guard`'s limits; an electronic invoice (FatturaPA) is told as an invoice."""
+"""HTML and XML as the text a person would read. HTML is scanned by hand: the standard parser backtracks on unclosed
+comments and tags until a file of a few hundred kilobytes takes minutes, and these files come from strangers. XML is
+read through `guard`'s limits. An Italian electronic invoice (FatturaPA) is told as an invoice, in the Italian terms
+and number format of its own specification whatever the locale: they name what the schema names, and have no
+faithful translation; only the notes about it follow the locale."""
 
 from __future__ import annotations
 
@@ -13,9 +15,9 @@ from xml.etree import ElementTree as ET
 
 from . import guard
 from .guard import Budget, local
+from .locales import Locale
 
-_BLOCK = frozenset("address article aside blockquote br caption dd div dl dt fieldset figcaption figure footer form "
-                   "h1 h2 h3 h4 h5 h6 header hr li main nav ol p pre section table title tr ul".split())
+_BLOCK = frozenset(["address", "article", "aside", "blockquote", "br", "caption", "dd", "div", "dl", "dt", "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hr", "li", "main", "nav", "ol", "p", "pre", "section", "table", "title", "tr", "ul"])
 _HIDDEN = frozenset(["script", "style", "head", "template", "noscript", "svg"])
 _NAME = re.compile(r"(/?)([A-Za-z][A-Za-z0-9:-]*)")
 _ENDS = {name: re.compile(rf"</{name}\b", re.IGNORECASE) for name in _HIDDEN}
@@ -85,7 +87,7 @@ def html_text(source: str) -> str:
     return "\n".join(line for k, line in enumerate(lines) if line or (k and lines[k - 1])).strip()
 
 
-def xml_text(root: ET.Element) -> tuple[str, list[str], bool]:
+def xml_text(root: ET.Element, loc: Locale) -> tuple[str, list[str], bool]:
     """Every element that has text or attributes on a line, with its path: "Fattura/Numero: 12"."""
     budget = Budget()
     lines: list[str] = []
@@ -95,7 +97,7 @@ def xml_text(root: ET.Element) -> tuple[str, list[str], bool]:
         bits = [element.text or "", *(child.tail or "" for child in element)]
         text = " ".join(" ".join(bits).split())
         if len(text) > 2000 and " " not in text[:200]:
-            text = f"[dati binari: {len(text)} caratteri]"
+            text = loc.say("binary_data", count=len(text))
         attrs = ", ".join(f"{local(k)}={v}" for k, v in element.attrib.items() if not local(k).startswith(("xmlns", "schema")))
         line = f"{path}: {text}" if text else path if attrs else ""
         if line and attrs:
@@ -103,7 +105,7 @@ def xml_text(root: ET.Element) -> tuple[str, list[str], bool]:
         if line and budget.take(line):
             lines.append(line)
         stack.extend((child, f"{path}/{local(child.tag)}") for child in reversed(element))
-    notes = ["XML troncato: troppo testo"] if budget.cut else []
+    notes = [loc.say("xml_cut")] if budget.cut else []
     return "\n".join(lines), notes, not budget.cut
 
 
@@ -179,8 +181,8 @@ def _party(party: ET.Element | None) -> str:
 def _body(body: ET.Element) -> list[str]:
     general = _kid(body, "DatiGenerali", "DatiGeneraliDocumento")
     kind = _val(general, "TipoDocumento")
-    lines = [f"Documento {kind}{f' ({_DOCUMENT[kind]})' if kind in _DOCUMENT else ''} n. {_val(general, 'Numero')} del "
-             f"{_date(_val(general, 'Data'))}, divisa {_val(general, 'Divisa') or 'EUR'}"]
+    lines = [(f"Documento {kind}{f' ({_DOCUMENT[kind]})' if kind in _DOCUMENT else ''} n. {_val(general, 'Numero')} del "
+              f"{_date(_val(general, 'Data'))}, divisa {_val(general, 'Divisa') or 'EUR'}")]
     if total := _val(general, "ImportoTotaleDocumento"):
         lines.append(f"Importo totale documento: {_money(total)}")
     lines += [f"Causale: {c.text.strip()}" for c in _kids(general, "Causale") if c.text and c.text.strip()]
@@ -224,8 +226,8 @@ def _body(body: ET.Element) -> list[str]:
     return lines
 
 
-def fattura(root: ET.Element) -> tuple[str, list[tuple[str, bytes]], list[str]]:
-    """An electronic invoice as the user would read it, and the files it carries (the Allegati, base64 inside)."""
+def fattura(root: ET.Element, loc: Locale) -> tuple[str, list[tuple[str, bytes]], list[str]]:
+    """An electronic invoice as a person would read it, and the files it carries (the Allegati, base64 inside)."""
     header = _kid(root, "FatturaElettronicaHeader")
     lines = ["Fattura elettronica (FatturaPA)",
              f"Cedente/prestatore: {_party(_kid(header, 'CedentePrestatore'))}",
@@ -236,15 +238,16 @@ def fattura(root: ET.Element) -> tuple[str, list[tuple[str, bytes]], list[str]]:
         lines += _body(body)
         for attached in _kids(body, "Allegati"):
             payload = _kid(attached, "Attachment")
-            name, text = _val(attached, "NomeAttachment") or "allegato", (payload.text or "") if payload is not None else ""
+            name = _val(attached, "NomeAttachment") or loc.say("name_attachment")
+            text = (payload.text or "") if payload is not None else ""
             fmt = _val(attached, "FormatoAttachment").lower()
             if fmt and not name.lower().endswith("." + fmt):
                 name += "." + fmt
             if len(text) > guard.MAX_PART_BYTES * 4 // 3 + 4:
-                notes.append(f"Allegato {name} troppo grande: non letto")
+                notes.append(loc.say("attachment_too_large", name=name))
                 continue
             try:
-                files.append((guard.clean_name(name, "allegato"), base64.b64decode(_SPACES.sub("", text))))
+                files.append((guard.clean_name(name, loc.say("name_attachment")), base64.b64decode(_SPACES.sub("", text))))
             except (binascii.Error, ValueError):
-                notes.append(f"Allegato {name} non decodificabile")
+                notes.append(loc.say("attachment_undecodable", name=name))
     return "\n".join(lines), files, notes

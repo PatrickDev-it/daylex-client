@@ -11,9 +11,9 @@ from email import message_from_bytes, policy
 from pathlib import Path
 
 import pytest
-from fixtures.formats import builders as fx
+from doc_extract import samples as fx
+from doc_extract.samples import fake_soffice, heic_photo
 from PIL import Image
-from test_formats import fake_soffice, heic_photo
 from test_sources import sample_pdf
 
 from daylex_server.casefile import fascicolo, formats

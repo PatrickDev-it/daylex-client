@@ -1,6 +1,6 @@
-"""Signed and time-stamped envelopes (rfc/051): .p7m (CAdES, a document signed by the other side or by a court) and
-.tsd (RFC 5544, a document with its time stamp) opened by reading their BER, with openssl as the second try. The
-signature is not checked: the content is what the user needs to read, and the note says so."""
+"""Signed and time-stamped envelopes: .p7m (CMS/CAdES signed data) and .tsd (RFC 5544, a document with its time
+stamp) opened by reading their BER, with openssl as the second try. The signature is not checked: the content is what
+the reader needs, and the note says so."""
 
 from __future__ import annotations
 
@@ -18,17 +18,17 @@ Element = tuple[int, int, int]  # tag, start and end of the content
 def _header(data: bytes, pos: int, limit: int) -> tuple[int, int, int | None]:
     """(tag, length of the header, length of the content or None when it is open-ended) of the element at `pos`."""
     if pos + 2 > limit:
-        raise Damaged("busta non leggibile")
+        raise Damaged("envelope_unreadable")
     tag, first = data[pos], data[pos + 1]
     if tag & 0x1F == 0x1F:
-        raise Damaged("busta non leggibile")
+        raise Damaged("envelope_unreadable")
     if first < 0x80:
         return tag, 2, first
     if first == 0x80:
         return tag, 2, None
     size = first & 0x7F
     if size > 4 or pos + 2 + size > limit:
-        raise Damaged("busta non leggibile")
+        raise Damaged("envelope_unreadable")
     return tag, 2 + size, int.from_bytes(data[pos + 2:pos + 2 + size], "big")
 
 
@@ -39,18 +39,18 @@ def _skip(data: bytes, pos: int, limit: int) -> int:
         tag, size, length = _header(data, pos, limit)
         if tag == 0 and length == 0:
             if not open_:
-                raise Damaged("busta non leggibile")
+                raise Damaged("envelope_unreadable")
             open_, pos = open_ - 1, pos + 2
             if not open_:
                 return pos
         elif length is None:
             open_, pos = open_ + 1, pos + size
             if open_ > guard.MAX_BER_DEPTH:
-                raise Refused("busta con annidamento eccessivo")
+                raise Refused("envelope_too_deep")
         else:
             pos += size + length
             if pos > limit:
-                raise Damaged("busta non leggibile")
+                raise Damaged("envelope_unreadable")
             if not open_:
                 return pos
 
@@ -63,11 +63,11 @@ def _items(data: bytes, start: int, end: int) -> list[Element]:
         tag, size, length = _header(data, pos, end)
         stop = _skip(data, pos, end) if length is None else pos + size + length
         if stop > end:
-            raise Damaged("busta non leggibile")
+            raise Damaged("envelope_unreadable")
         items.append((tag, pos + size, stop - 2 if length is None else stop))
         pos = stop
         if len(items) > guard.MAX_BER_ITEMS:
-            raise Refused("busta con troppi elementi")
+            raise Refused("envelope_too_many")
     return items
 
 
@@ -76,10 +76,10 @@ def _root(data: bytes) -> list[Element]:
     tag, size, length = _header(data, 0, len(data))
     stop = _skip(data, 0, len(data)) if length is None else size + length
     if tag != _SEQUENCE or stop > len(data):
-        raise Damaged("busta non leggibile")
+        raise Damaged("envelope_unreadable")
     parts = _items(data, size, stop - 2 if length is None else stop)
     if len(parts) < 2 or parts[0][0] != _OID or parts[1][0] != _EXPLICIT0:
-        raise Damaged("busta non leggibile")
+        raise Damaged("envelope_unreadable")
     return parts
 
 
@@ -94,9 +94,9 @@ def _octets(data: bytes, element: Element) -> bytes:
         elif tag == _CHUNKED:
             stack.extend(reversed(_items(data, start, end)))
         else:
-            raise Damaged("busta non leggibile")
+            raise Damaged("envelope_unreadable")
         if len(out) > guard.MAX_PART_BYTES:
-            raise Refused("contenuto troppo grande")
+            raise Refused("content_too_large")
     return bytes(out)
 
 
@@ -108,7 +108,7 @@ def _der(data: bytes) -> bytes:
     try:
         return binascii.a2b_base64(body)
     except binascii.Error as e:
-        raise Damaged("busta non leggibile") from e
+        raise Damaged("envelope_unreadable") from e
 
 
 def unwrap(data: bytes) -> tuple[bytes, str] | None:
@@ -118,7 +118,7 @@ def unwrap(data: bytes) -> tuple[bytes, str] | None:
     oid = der[kind[1]:kind[2]]
     inner = _items(der, content[1], content[2])
     if not inner or inner[0][0] != _SEQUENCE:
-        raise Damaged("busta non leggibile")
+        raise Damaged("envelope_unreadable")
     fields = _items(der, inner[0][1], inner[0][2])
     if oid == SIGNED_DATA:
         encapsulated = _items(der, *fields[2][1:]) if len(fields) > 2 else []
@@ -128,7 +128,7 @@ def unwrap(data: bytes) -> tuple[bytes, str] | None:
         uri = next((der[s:e].decode("utf-8", "replace") for t, s, e in fields[1:] if t == _IA5), "")
         found = next((f for f in fields[1:] if f[0] in (_OCTETS, _CHUNKED)), None)
         return (_octets(der, found), uri) if found else None
-    raise Damaged("busta di un tipo non previsto")
+    raise Damaged("envelope_unknown")
 
 
 def openssl(data: bytes) -> bytes | None:

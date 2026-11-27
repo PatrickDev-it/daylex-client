@@ -10,7 +10,8 @@ from test_runs import _para, _run
 from daylex_server.agent.gates import Kind
 from daylex_server.agent.series import expand, labelled_arguments, labelled_order
 from daylex_server.casefile.fascicolo import Store
-from daylex_server.casefile.ooxml import read, tables
+from daylex_server.casefile.formats import docx_tables as tables
+from daylex_server.casefile.formats import read_docx
 from daylex_server.docsim import DocSim
 from evals.table_fill_e2e import DOCX, HEADER, ROWS, VARIANTS, Variant, page_text
 from evals.table_fill_e2e import docx as _docx
@@ -223,8 +224,8 @@ def test_what_does_not_fit_the_table_or_the_page_is_sent_back_with_why() -> None
 
 def test_the_tables_are_the_ones_the_case_file_reads() -> None:
     data = _docx([HEADER, *ROWS])
-    text, _ = read(data, 10**8)
-    assert tables(data, 10**8) == [[HEADER, *ROWS]]
+    text = read_docx(data).text
+    assert tables(data) == [[HEADER, *ROWS]]
     assert "[Tabella]\n" + "\n".join(" | ".join(r) for r in [HEADER, *ROWS]) in text
 
 
@@ -233,13 +234,13 @@ def test_the_eval_s_expected_pages_are_what_the_expansion_writes(variant: Varian
     sim = DocSim(variant.document())
     fields = [{"testo": variant.shown[k], "colonna": i} for i, k in enumerate(("nome", "codice", "data"), 1)]
     fill = expand(sim.doc, {"pagina": 1, "campi": fields, "intestazione": variant.header}, "elenco.docx",
-                  tables(_docx(variant.table), 10**8))
+                  tables(_docx(variant.table)))
     if variant.name == "spazi_vuoti":
         assert isinstance(fill, str) and "spazio vuoto non dice quale dato" in fill and "parole vicine" in fill
         blank = variant.shown["nome"]
         fields = [{"testo": f"{words} {blank}", "colonna": column} for words, column in
                   (("Diffida a", 1), ("Spett.le", 1), ("codice fiscale", 2), ("nato il", 3))]
-        fill = expand(sim.doc, {"pagina": 1, "campi": fields}, "elenco.docx", tables(_docx(variant.table), 10**8))
+        fill = expand(sim.doc, {"pagina": 1, "campi": fields}, "elenco.docx", tables(_docx(variant.table)))
     assert not isinstance(fill, str)
     for name, args in fill.calls:
         assert sim.execute(name, args)["ok"]

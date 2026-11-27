@@ -1,6 +1,7 @@
-"""Spreadsheets, slides and OpenDocument as the user sees them (rfc/051): XLSX, PPTX, ODT, ODS, ODP. Every reader
-returns (units, notes, complete) and walks the XML without recursion, through `guard`'s limits: a sheet is streamed
-a row at a time and each row dropped once written, so a workbook costs its text, not its size."""
+"""Spreadsheets, slides and OpenDocument as a person sees them: XLSX, PPTX, ODT, ODS, ODP. Every reader returns
+(units, notes, complete) and walks the XML without recursion, through `guard`'s limits: a sheet is streamed a row at
+a time and each row dropped once written, so a workbook costs its text, not its size. Numbers, dates and truth
+values are written the way the caller's `Locale` writes them."""
 
 from __future__ import annotations
 
@@ -15,7 +16,7 @@ from xml.etree import ElementTree as ET
 
 from . import guard
 from .guard import Archive, Budget, Damaged, flow, local, xml_events, xml_tree
-from .ooxml import TABLE as TABLE_LINE
+from .locales import Locale
 
 Doc = tuple[list[str], list[str], bool]
 _X = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
@@ -36,13 +37,15 @@ def _q(prefix: str, name: str) -> str:
 T_P, T_H, T_NOTE, T_TRACKED = _q("text", "p"), _q("text", "h"), _q("text", "note"), _q("text", "tracked-changes")
 TABLE, ROW, CELL, COVERED = (_q("table", n) for n in ("table", "table-row", "table-cell", "covered-table-cell"))
 PAGE, NOTES, BODY = _q("draw", "page"), _q("presentation", "notes"), _q("office", "body")
-_ODF_MARKS: guard.Marks = {_q("text", "tab"): ("\t", ""), _q("text", "line-break"): ("\n", ""), _q("text", "s"): (" ", ""),
-                           T_NOTE: (" [nota: ", "]"), _q("office", "annotation"): (" [commento: ", "]")}
 _ODF_SKIP = frozenset([_q("text", "note-citation"), _q("dc", "creator"), _q("dc", "date"), _q("svg", "title"),
                        _q("svg", "desc"), T_TRACKED])
 _ROWS_REPEATED, _COLS_REPEATED = _q("table", "number-rows-repeated"), _q("table", "number-columns-repeated")
 _VALUES = tuple(_q("office", n) for n in ("string-value", "value", "date-value", "time-value", "boolean-value"))
-_OBJECTS = "Grafici, immagini o oggetti incorporati non trascritti: consultare l'originale"
+
+
+def _odf_marks(loc: Locale) -> guard.Marks:
+    return {_q("text", "tab"): ("\t", ""), _q("text", "line-break"): ("\n", ""), _q("text", "s"): (" ", ""),
+            T_NOTE: (f" [{loc.say('note')}: ", "]"), _q("office", "annotation"): (f" [{loc.say('comment')}: ", "]")}
 
 
 def _target(base: str, target: str) -> str:
@@ -129,29 +132,29 @@ def _styles(archive: Archive) -> list[_Fmt]:
     return formats
 
 
-def _general(x: float) -> str:
-    """A number as Excel's General shows it, with the Italian decimal comma."""
+def _general(x: float, loc: Locale) -> str:
+    """A number as Excel's General shows it, with the locale's decimal separator."""
     if x == math.floor(x) and abs(x) < 1e15:
         return str(int(x))
-    return format(x, ".15g").replace(".", ",")
+    return format(x, ".15g").replace(".", loc.decimal)
 
 
-def _when(x: float, fmt: _Fmt, date1904: bool) -> str:
-    """A serial date and time as dd/mm/yyyy and hh:mm, the way an Italian Excel writes them."""
+def _when(x: float, fmt: _Fmt, date1904: bool, loc: Locale) -> str:
+    """A serial date and time as the locale writes a date, and hh:mm."""
     days = math.floor(x)
     if not 0 <= x < 2_958_466:
-        return _general(x)
+        return _general(x, loc)
     seconds = round((x - days) * 86400)
     clock = f"{seconds // 3600 % 24:02d}:{seconds % 3600 // 60:02d}"
     if fmt.kind == "time":
         return clock
     base = datetime.date(1904, 1, 1) if date1904 else datetime.date(1899, 12, 30)
     day = base + datetime.timedelta(days=days)
-    text = f"{day.day:02d}/{day.month:02d}/{day.year}"
+    text = loc.day(str(day.year), f"{day.month:02d}", f"{day.day:02d}")
     return f"{text} {clock}" if fmt.kind == "datetime" and seconds else text
 
 
-def _number(text: str, fmt: _Fmt, date1904: bool) -> str:
+def _number(text: str, fmt: _Fmt, date1904: bool, loc: Locale) -> str:
     try:
         x = float(text)
     except ValueError:
@@ -159,14 +162,13 @@ def _number(text: str, fmt: _Fmt, date1904: bool) -> str:
     if not math.isfinite(x):
         return text
     if fmt.kind in ("date", "time", "datetime"):
-        return _when(x, fmt, date1904)
+        return _when(x, fmt, date1904, loc)
     if fmt.percent:
         x *= 100
     if fmt.decimals is None:
-        shown = _general(x)
+        shown = _general(x, loc)
     else:
-        shown = f"{x:,.{fmt.decimals}f}" if fmt.thousands else f"{x:.{fmt.decimals}f}"
-        shown = shown.translate({ord(","): ".", ord("."): ","})
+        shown = loc.number(f"{x:,.{fmt.decimals}f}" if fmt.thousands else f"{x:.{fmt.decimals}f}")
     return shown + ("%" if fmt.percent else "") + (" €" if fmt.euro else "")
 
 
@@ -176,7 +178,7 @@ def _runs(node: ET.Element) -> str:
                    if t.tag == _X + "t")
 
 
-def _cell(c: ET.Element, shared: list[str], styles: list[_Fmt], date1904: bool) -> str:
+def _cell(c: ET.Element, shared: list[str], styles: list[_Fmt], date1904: bool, loc: Locale) -> str:
     kind = c.get("t", "n")
     value = next((v.text or "" for v in c if v.tag == _X + "v"), "")
     if kind == "inlineStr":
@@ -184,15 +186,15 @@ def _cell(c: ET.Element, shared: list[str], styles: list[_Fmt], date1904: bool) 
     elif kind == "s":
         text = shared[int(value)] if value.isdigit() and int(value) < len(shared) else ""
     elif kind == "b":
-        text = "VERO" if value == "1" else "FALSO" if value == "0" else ""
+        text = loc.true if value == "1" else loc.false if value == "0" else ""
     elif kind == "d":
-        text = re.sub(r"(\d{4})-(\d\d)-(\d\d).*", r"\3/\2/\1", value)
+        text = re.sub(r"(\d{4})-(\d\d)-(\d\d).*", lambda m: loc.day(m[1], m[2], m[3]), value)
     elif kind in ("str", "e"):
         text = value
     else:
         style = c.get("s", "0")
         fmt = styles[int(style)] if style.isdigit() and int(style) < len(styles) else _Fmt("general")
-        text = _number(value, fmt, date1904) if value else ""
+        text = _number(value, fmt, date1904, loc) if value else ""
     return " ".join(text.split())[:guard.MAX_CELL_CHARS]
 
 
@@ -219,7 +221,7 @@ def _shared(archive: Archive) -> list[str]:
     return strings
 
 
-def _sheet(data: bytes, shared: list[str], styles: list[_Fmt], date1904: bool, budget: Budget) -> list[str]:
+def _sheet(data: bytes, shared: list[str], styles: list[_Fmt], date1904: bool, budget: Budget, loc: Locale) -> list[str]:
     """A sheet's rows as ";"-separated lines, the empty cells at the end of a row left out, the empty rows too."""
     lines: list[str] = []
     row: list[tuple[int, str]] = []
@@ -227,7 +229,7 @@ def _sheet(data: bytes, shared: list[str], styles: list[_Fmt], date1904: bool, b
         if event != "end" or parent is None:
             continue
         if element.tag == _X + "c":
-            text = _cell(element, shared, styles, date1904)
+            text = _cell(element, shared, styles, date1904, loc)
             at = _column(element.get("r", ""))
             at = row[-1][0] + 1 if at < 0 and row else max(at, 0)
             if text and at < guard.MAX_COLS:
@@ -249,11 +251,11 @@ def _sheet(data: bytes, shared: list[str], styles: list[_Fmt], date1904: bool, b
     return lines
 
 
-def xlsx(data: bytes) -> Doc:
-    """One unit per sheet, "Foglio: <name>" and its rows. Dates are the cells whose style says so, as dd/mm/yyyy."""
+def xlsx(data: bytes, loc: Locale) -> Doc:
+    """One unit per sheet, its heading and its rows. Dates are the cells whose style says so."""
     archive = Archive(data)
     if not archive.has("xl/workbook.xml"):
-        raise Damaged("cartella di lavoro assente")
+        raise Damaged("no_workbook")
     book = xml_tree(archive.read("xl/workbook.xml", guard.MAX_XML_BYTES))
     date1904 = any(e.get("date1904") in ("1", "true") for e in book if e.tag == _X + "workbookPr")
     rels = _rels(archive, "xl/workbook.xml")
@@ -269,26 +271,26 @@ def xlsx(data: bytes) -> Doc:
             if sheet.get("state") in ("hidden", "veryHidden"):
                 hidden.append(name)
             if not kind.endswith("/worksheet") or not archive.has(path):
-                notes.append(f"Foglio {name} non letto (grafico o riferimento mancante)")
+                notes.append(loc.say("sheet_unread", name=name))
                 complete = False
                 continue
-            lines = _sheet(archive.read(path, guard.MAX_XML_BYTES), shared, styles, date1904, budget)
-            units.append(f"Foglio: {name}" + (" (nascosto)" if name in hidden else "") + "\n" +
-                         ("\n".join(lines) if lines else "(foglio vuoto)"))
+            lines = _sheet(archive.read(path, guard.MAX_XML_BYTES), shared, styles, date1904, budget, loc)
+            units.append(loc.say("sheet_hidden" if name in hidden else "sheet", name=name) + "\n" +
+                         ("\n".join(lines) if lines else loc.say("sheet_empty")))
             if budget.cut:
-                notes.append(f"Foglio {name} e i seguenti troncati: troppe celle o troppo testo")
+                notes.append(loc.say("sheets_cut", name=name))
                 complete = False
                 break
     if not units:
-        raise Damaged("nessun foglio leggibile")
+        raise Damaged("no_sheet")
     if hidden:
-        notes.append(f"Fogli nascosti presenti: {', '.join(hidden)}")
+        notes.append(loc.say("hidden_sheets", names=", ".join(hidden)))
     names = archive.names()
     if any(n.startswith(("xl/comments", "xl/threadedComments")) for n in names):
-        notes.append("Commenti alle celle non letti: consultare l'originale")
+        notes.append(loc.say("cell_comments"))
         complete = False
     if any(n.startswith(("xl/drawings/", "xl/charts/", "xl/media/", "xl/embeddings/")) for n in names):
-        notes.append(_OBJECTS)
+        notes.append(loc.say("charts_objects"))
         complete = False
     return units, list(dict.fromkeys(notes)), complete
 
@@ -307,7 +309,7 @@ def _placeholder(shape: ET.Element) -> str:
     return holder.get("type", "") if holder is not None else ""
 
 
-def _slide_lines(root: ET.Element) -> list[str]:
+def _slide_lines(root: ET.Element, loc: Locale) -> list[str]:
     """The paragraphs and tables of a slide or its notes in document order, the slide number and the date left out."""
     lines: list[str] = []
     stack = [root]
@@ -317,7 +319,7 @@ def _slide_lines(root: ET.Element) -> list[str]:
             if text := flow(node, _A_MARKS, _is_slide_number).strip():
                 lines.append(text)
         elif node.tag == _A + "tbl":
-            lines.append(TABLE_LINE)
+            lines.append(f"[{loc.say('table')}]")
             for row in (r for r in node if r.tag == _A + "tr"):
                 lines.append(" | ".join(" / ".join(flow(p, _A_MARKS).strip() for p in _outer(cell, frozenset([_A + "p"])))
                                         for cell in row if cell.tag == _A + "tc"))
@@ -326,11 +328,16 @@ def _slide_lines(root: ET.Element) -> list[str]:
     return lines
 
 
-def pptx(data: bytes) -> Doc:
+def _slide(number: int, lines: list[str], spoken: list[str], loc: Locale) -> str:
+    text = loc.say("slide", number=number) + "\n" + "\n".join(lines or [loc.say("slide_empty")])
+    return text + ("\n" + loc.say("speaker_notes", notes=" ".join(spoken)) if spoken else "")
+
+
+def pptx(data: bytes, loc: Locale) -> Doc:
     """One unit per slide, in the order presentation.xml gives, with its speaker notes."""
     archive = Archive(data)
     if not archive.has("ppt/presentation.xml"):
-        raise Damaged("presentazione assente")
+        raise Damaged("no_presentation")
     deck = xml_tree(archive.read("ppt/presentation.xml", guard.MAX_XML_BYTES))
     rels = _rels(archive, "ppt/presentation.xml")
     order = [rels[s.get(_R + "id", "")][1] for e in deck if e.tag == _P + "sldIdLst" for s in e
@@ -340,45 +347,43 @@ def pptx(data: bytes) -> Doc:
     budget = Budget()
     for number, path in enumerate(order, 1):
         if not archive.has(path):
-            notes.append(f"Diapositiva {number} non trovata nel file")
+            notes.append(loc.say("slide_missing", number=number))
             continue
-        lines = _slide_lines(xml_tree(archive.read(path, guard.MAX_XML_BYTES)))
+        lines = _slide_lines(xml_tree(archive.read(path, guard.MAX_XML_BYTES)), loc)
         speaker = [t for kind, target in _rels(archive, path).values() if kind.endswith("/notesSlide")
-                   and archive.has(target) for t in _slide_lines(xml_tree(archive.read(target, guard.MAX_XML_BYTES)))]
-        text = f"Diapositiva {number}\n" + "\n".join(lines or ["(senza testo)"])
-        if speaker:
-            text += "\nNote del relatore: " + " ".join(speaker)
+                   and archive.has(target) for t in _slide_lines(xml_tree(archive.read(target, guard.MAX_XML_BYTES)), loc)]
+        text = _slide(number, lines, speaker, loc)
         if not budget.take(text):
-            notes.append(f"Presentazione troncata alla diapositiva {number - 1}: troppo testo")
+            notes.append(loc.say("slides_cut", number=number - 1))
             break
         units.append(text)
     if not units:
-        raise Damaged("nessuna diapositiva leggibile")
+        raise Damaged("no_slide")
     complete = not notes
     if any(n.startswith(("ppt/media/", "ppt/embeddings/", "ppt/charts/")) for n in archive.names()):
-        notes.append(_OBJECTS)
+        notes.append(loc.say("charts_objects"))
         complete = False
     return units, notes, complete
 
 
 # ---- OpenDocument --------------------------------------------------------------------------------------------------
 
-def _paragraph(p: ET.Element) -> str:
-    return flow(p, _ODF_MARKS, lambda e: e.tag in _ODF_SKIP).strip()
+def _paragraph(p: ET.Element, marks: guard.Marks) -> str:
+    return flow(p, marks, lambda e: e.tag in _ODF_SKIP).strip()
 
 
-def _cell_text(cell: ET.Element) -> str:
-    text = " ".join(t for p in _outer(cell, frozenset([T_P, T_H])) if (t := _paragraph(p)))
+def _cell_text(cell: ET.Element, marks: guard.Marks) -> str:
+    text = " ".join(t for p in _outer(cell, frozenset([T_P, T_H])) if (t := _paragraph(p, marks)))
     return text or next((v for a in _VALUES if (v := cell.get(a))), "")
 
 
-def _cells(row: ET.Element) -> list[str]:
+def _cells(row: ET.Element, marks: guard.Marks) -> list[str]:
     """A row's cells in their columns: a run of empty ones stays as long as it is, up to Excel's last column."""
     cells: list[str] = []
     for cell in row:
         if cell.tag not in (CELL, COVERED) or len(cells) >= guard.MAX_COLS:
             continue
-        text = _cell_text(cell) if cell.tag == CELL else ""
+        text = _cell_text(cell, marks) if cell.tag == CELL else ""
         repeat = _count(cell.get(_COLS_REPEATED), guard.MAX_REPEAT if text else guard.MAX_COLS)
         cells.extend([text] * min(repeat, guard.MAX_COLS - len(cells)))
     while cells and not cells[-1]:
@@ -386,40 +391,41 @@ def _cells(row: ET.Element) -> list[str]:
     return cells
 
 
-def _table_rows(table: ET.Element) -> list[list[str]]:
+def _table_rows(table: ET.Element, marks: guard.Marks) -> list[list[str]]:
     rows: list[list[str]] = []
     stack = list(reversed(table))
     while stack:
         node = stack.pop()
         if node.tag == ROW:
-            cells = _cells(node)
+            cells = _cells(node, marks)
             rows.extend([cells] * (_count(node.get(_ROWS_REPEATED), guard.MAX_REPEAT) if any(cells) else 1))
         elif node.tag != TABLE:
             stack.extend(reversed(node))
     return rows
 
 
-def _blocks(node: ET.Element, flags: set[str]) -> list[str]:
+def _blocks(node: ET.Element, flags: set[str], loc: Locale, marks: guard.Marks) -> list[str]:
     """The paragraphs and tables under `node` in order; what a slide keeps for its notes is left to the caller."""
     lines: list[str] = []
     stack = [node]
     while stack:
         n = stack.pop()
         if n.tag in (T_P, T_H):
-            if text := _paragraph(n):
+            if text := _paragraph(n, marks):
                 lines.append(text)
         elif n.tag == TABLE:
-            lines.append(TABLE_LINE)
-            lines.extend(" | ".join(row) for row in _table_rows(n) if any(row))
+            lines.append(f"[{loc.say('table')}]")
+            lines.extend(" | ".join(row) for row in _table_rows(n, marks) if any(row))
         elif n.tag == T_TRACKED:
-            flags.add("Revisioni presenti: testo eliminato escluso; verificare le revisioni nell'originale")
+            flags.add(loc.say("tracked_changes"))
         elif n.tag != NOTES or n is node:  # a slide's notes are read on their own, from the notes element itself
             stack.extend(reversed(n))
     return lines
 
 
-def _ods(content: bytes) -> tuple[list[str], list[str]]:
+def _ods(content: bytes, loc: Locale) -> tuple[list[str], list[str]]:
     """The sheets, streamed: a row is written when it ends and dropped, so a million rows are never in memory."""
+    marks = _odf_marks(loc)
     units: list[str] = []
     notes: list[str] = []
     budget = Budget()
@@ -432,11 +438,11 @@ def _ods(content: bytes) -> tuple[list[str], list[str]]:
             if event == "start" and nesting == 1:
                 name, lines = element.get(_q("table", "name"), "?"), []
             elif event == "end" and nesting == 0:
-                units.append(f"Foglio: {name}\n" + ("\n".join(lines) if lines else "(foglio vuoto)"))
+                units.append(loc.say("sheet", name=name) + "\n" + ("\n".join(lines) if lines else loc.say("sheet_empty")))
                 if parent is not None:
                     del parent[-1]
         elif event == "end" and element.tag == ROW and nesting == 1:
-            cells = _cells(element)
+            cells = _cells(element, marks)
             line = ";".join(cells)
             times = _count(element.get(_ROWS_REPEATED), guard.MAX_REPEAT) if any(cells) else 0
             capped = capped or _count(element.get(_ROWS_REPEATED), sys.maxsize) > times > 0
@@ -447,42 +453,41 @@ def _ods(content: bytes) -> tuple[list[str], list[str]]:
             if parent is not None:
                 del parent[-1]
         if budget.cut:
-            notes.append(f"Foglio {name} e i seguenti troncati: troppe celle o troppo testo")
-            units.append(f"Foglio: {name}\n" + "\n".join(lines))
+            notes.append(loc.say("sheets_cut", name=name))
+            units.append(loc.say("sheet", name=name) + "\n" + "\n".join(lines))
             break
     if capped:
-        notes.append(f"Righe identiche ripetute oltre {guard.MAX_REPEAT:,} volte: le copie in eccesso non sono riportate"
-                     .replace(",", "."))
+        notes.append(loc.say("repeated_rows", count=loc.count(guard.MAX_REPEAT)))
     return units, notes
 
 
-def odf(kind: str, data: bytes) -> Doc:
+def odf(kind: str, data: bytes, loc: Locale) -> Doc:
     """ODT as one flowing unit, ODS one unit per sheet, ODP one per slide with its notes."""
     archive = Archive(data)
     if not archive.has("content.xml"):
-        raise Damaged("contenuto assente")
+        raise Damaged("no_content")
     content = archive.read("content.xml", guard.MAX_XML_BYTES)
     flags: set[str] = set()
     notes: list[str] = []
     if kind == "ods":
-        units, notes = _ods(content)
+        units, notes = _ods(content, loc)
     else:
+        marks = _odf_marks(loc)
         root = xml_tree(content)
         body = next((b[0] for b in root if b.tag == BODY and len(b)), None)
         if body is None:
-            raise Damaged("corpo del documento assente")
+            raise Damaged("no_body")
         if kind == "odp":
             units = []
             for number, page in enumerate((n for n in body if n.tag == PAGE), 1):
-                text = f"Diapositiva {number}\n" + "\n".join(_blocks(page, flags) or ["(senza testo)"])
-                spoken = [t for n in page if n.tag == NOTES for t in _blocks(n, flags)]
-                units.append(text + ("\nNote del relatore: " + " ".join(spoken) if spoken else ""))
+                spoken = [t for n in page if n.tag == NOTES for t in _blocks(n, flags, loc, marks)]
+                units.append(_slide(number, _blocks(page, flags, loc, marks), spoken, loc))
         else:
-            units = ["\n".join(_blocks(body, flags))]
+            units = ["\n".join(_blocks(body, flags, loc, marks))]
     if not units:
-        raise Damaged("nessun contenuto leggibile")
+        raise Damaged("nothing_readable")
     complete = not notes
     if any(n.startswith(("Pictures/", "Object ")) for n in archive.names()):
-        notes.append(_OBJECTS)
+        notes.append(loc.say("charts_objects"))
         complete = False
     return units, [*notes, *sorted(flags)], complete

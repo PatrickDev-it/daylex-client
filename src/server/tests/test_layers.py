@@ -37,7 +37,7 @@ UNITS: dict[str, Unit] = {
     "operations_contract": Unit(LEAF, frozenset({"access"})),
     "kit": Unit(LEAF, frozenset({"protocol"}), frozenset({"httpx"})),
     "legal": Unit(SLICE, frozenset({"kit"}), frozenset({"pydantic"})),
-    "casefile": Unit(SLICE, frozenset({"docsim", "kit", "legal"}), frozenset({"httpx", "olefile", "pillow_heif", "pypdfium2"})),
+    "casefile": Unit(SLICE, frozenset({"docsim", "kit", "legal"}), frozenset({"doc_extract", "httpx", "pypdfium2"})),
     "agent": Unit(SLICE, frozenset({"casefile", "docsim", "kit", "legal", "protocol", "tools"}),
                   frozenset({"agent_providers", "bounded_planner", "httpx"})),
     "goals": Unit(SLICE, frozenset({"agent"})),
@@ -311,7 +311,7 @@ def test_the_ocr_worker_reaches_only_what_its_venv_installs() -> None:
         return sorted({package for module, package, _ in PACKAGES if module in modules} - installed)
 
     assert missing(EDGES) == []
-    assert "olefile" in missing([*EDGES, ("casefile.ocr", "casefile.fascicolo", 0)])
+    assert "doc_extract" in missing([*EDGES, ("casefile.ocr", "casefile.fascicolo", 0)])
 
 
 def test_a_leaf_imports_only_leaves() -> None:
