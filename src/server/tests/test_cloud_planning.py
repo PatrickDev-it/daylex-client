@@ -52,7 +52,11 @@ def test_private_context_is_local_through_a_complete_document_edit(tmp_path, mon
 
 
 @pytest.mark.parametrize("bad_note", [("cut", "unused", ""), ("text", "broken JSON"), ("text", '{"note":""}'),
-                                      ("text", '{"note":"Ho aggiornato il terzo blocco come richiesto."}')])
+                                      ("text", '{"note":"Ho aggiornato il terzo blocco come richiesto."}'),
+                                      # run_evals fix10 nota_cliente_semplice: the step read it back and reported
+                                      # a note no tool had created.
+                                      ("text", '{"note":"Ho creato la nota per il cliente con linguaggio semplice."}'),
+                                      ("text", '{"note":"La relazione è pronta per la visualizzazione."}')])
 def test_unusable_work_note_does_not_cancel_the_editor_operation(tmp_path, monkeypatch, bad_note):
     cloud = AsyncMock(return_value='{"actions":["extract_constraints","deliver"],"cover":"Procederò."}')
     monkeypatch.setattr(orchestration, "mirror", cloud)
@@ -452,6 +456,22 @@ def test_interrupted_read_reports_the_known_reason_and_partial_card(reason):
 def test_compound_drafting_keeps_the_document_delivery(request_text, expected):
     from daylex_server.agent.intents import requested_new_document
     assert requested_new_document(request_text, ("research",), "", False) is expected
+
+
+@pytest.mark.parametrize(("request_text", "expected"), [
+    # run_evals fix10 nota_cliente_semplice: the 9B intake named no target and the note was never created.
+    ("Sulla base di questa relazione scrivi una breve nota per il cliente, in linguaggio semplice e senza termini "
+     "tecnici, che spieghi a che punto è la causa e cosa succede adesso.", True),
+    ("Scrivi una nota per il cliente sulla base di questa relazione.", True),
+    ("Partendo dalla relazione prepara una lettera al cliente.", True),
+    ("Sulla base di questa relazione aggiorna la tabella delle udienze.", False),
+    ("Sulla base di questa relazione scrivi nel documento una breve nota.", False),
+    ("Sulla base di quanto detto scrivi una nota per il cliente.", False),
+    ("Sulla base di questa relazione scrivi una nota in chat.", False),
+])
+def test_a_deliverable_ordered_from_the_open_document_is_a_new_document(request_text, expected):
+    from daylex_server.agent.intents import requested_new_document
+    assert requested_new_document(request_text, ("draft",), "none", True) is expected
 
 
 @pytest.mark.parametrize(("request_text", "expected"), [

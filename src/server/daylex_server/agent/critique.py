@@ -488,6 +488,19 @@ def edit_claims(reply: str) -> list[str]:
     return claims
 
 
+_CLAIMS_DONE = re.compile(r"(?i)\b(?:ho|abbiamo|è\s+stat[oa]|sono\s+stat[ie])\s+(?:\w+\s+){0,2}?"
+                          r"(?:creat|redatt|preparat|predispost|scritt|stilat|elaborat|impostat)[oaie]\b"
+                          r"|\b(?:è|sono)\s+(?:ora\s+)?pront[oaie]\b")
+
+
+def work_claims(note: str) -> list[str]:
+    """The clauses of a working note that report work as done: edited, created or ready. A note is written before
+    any tool runs, so what it reports as done is a receipt no tool gave, and the step that reads it reports it too."""
+    done = [clause for clause in re.split(r"[.;!?\n]", note)
+            if (m := _CLAIMS_DONE.search(clause)) and not re.search(r"(?i)\bnon\s+(?:\w+\s+)?$", clause[:m.start()])]
+    return edit_claims(note) + done
+
+
 def _touched(calls: list[Call]) -> tuple[set[tuple[int, int]], set[int], bool]:
     blocks: set[tuple[int, int]] = set()
     pages: set[int] = set()

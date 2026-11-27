@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any
 
 from .. import protocol
 from ..kit.config import Settings
-from .critique import edit_claims
+from .critique import work_claims
 from .public_task import Action, Goal
 from .runstate import Phase, Run
 from .scheduler import Scheduler, StructuredOutputError, pinging
@@ -123,8 +123,9 @@ async def prepare_work(run: Run, scheduler: Scheduler, settings: Settings, phase
                         yield event
         except StructuredOutputError:
             pass
-        # A note that reports edits as done is a receipt the tools never gave: read back, it stands in for the work.
-        if not isinstance(note, str) or not note.strip() or len(note) > 1500 or edit_claims(note):
+        # A note that reports work as done (edited, created, ready) is a receipt the tools never gave: read back, it
+        # stands in for the work.
+        if not isinstance(note, str) or not note.strip() or len(note) > 1500 or work_claims(note):
             metrics = run.metrics.preflight
             metrics["discardedWorkNotes"] = metrics.get("discardedWorkNotes", 0) + 1
             continue

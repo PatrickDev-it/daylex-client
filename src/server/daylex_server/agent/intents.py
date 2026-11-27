@@ -37,11 +37,11 @@ def explicit_contract_draft(request: str) -> bool:
                                   r"del documento aperto|in futuro)\b", request, re.IGNORECASE))
 
 
+_DELIVERABLES = (r"memo(?:randum)?|nota|parere|bozza|relazione|lettera|diffida|ricorso|atto|documento|scheda|"
+                 r"promemoria|memoria")
 _DOCUMENT_ORDER = re.compile(
     r"(?:^|[.;]\s*|\b(?:e poi|poi|quindi|e|and then|then|and)\s+)"
-    r"(?:(?:redigi|scrivi|predisponi|prepara|crea)(?:mi)?\s+(?:un[ao]?|il|la)\s+"
-    r"(?:memo(?:randum)?|nota|parere|bozza|relazione|lettera|diffida|ricorso|atto|documento|scheda|promemoria|"
-    r"memoria)\b"
+    rf"(?:(?:redigi|scrivi|predisponi|prepara|crea)(?:mi)?\s+(?:un[ao]?|il|la)\s+(?:{_DELIVERABLES})\b"
     r"|(?:write|draft|prepare|create)\s+(?:me\s+)?(?:a|an|the)\s+"
     r"(?:memo(?:randum)?|note|opinion|draft|report|letter|motion|document)\b)", re.IGNORECASE)
 _CHAT_DELIVERY = re.compile(r"\b(?:in (?:questa |the )?chat|senza creare|non creare|do not create|"
@@ -80,11 +80,30 @@ def separate_draft(request: str) -> bool:
         match["after"] or match["before"] or "", re.IGNORECASE))
 
 
+# A document the request names as the basis of what it orders: "sulla base di questa relazione", "partendo dalla
+# relazione".
+_BASIS = re.compile(r"\b(?:sulla base|a partire|partendo)\s+d[aei]\w*\s+(?:(?:quest|quell)[aoei]\s+)?"
+                    r"(?:relazione|documento|parere|atto|diffida|memoria|bozza|nota|contratto|sentenza|verbale)\b",
+                    re.IGNORECASE)
+_NEW_DELIVERABLE = re.compile(rf"\b(?:{'|'.join(DRAFT_VERBS)})(?:mi)?\s+un[ao'’]?\s*"
+                              rf"(?:(?:breve|nuov[oa]|sintetic[oa]|separat[oa])\s+)?(?:{_DELIVERABLES})\b", re.IGNORECASE)
+
+
+def derived_draft(request: str) -> bool:
+    """A deliverable ordered, with an indefinite article, from a document the same sentence names as its basis
+    ("sulla base di questa relazione scrivi una breve nota per il cliente"): the open document is its source, not its
+    destination, unless the sentence puts it in the open document."""
+    return any(_BASIS.search(sentence) and _NEW_DELIVERABLE.search(sentence)
+               and not re.search(r"\bnel(?:lo stesso)? documento\b", sentence, re.IGNORECASE)
+               for sentence in re.split(r"[.;!?]", request))
+
+
 def requested_new_document(request: str, goals: tuple[str, ...], target: str, document_open: bool, *,
                            cloud_planning: bool = True) -> bool:
     if _CHAT_DELIVERY.search(request):
         return False
-    return (target == "new_document" or separate_draft(request) or explicit_contract_draft(request)
+    return (target == "new_document" or separate_draft(request) or derived_draft(request)
+            or explicit_contract_draft(request)
             or not document_open and ("draft" in goals or cloud_planning and bool(_DOCUMENT_ORDER.search(request.strip()))))
 
 
