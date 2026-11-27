@@ -499,3 +499,30 @@ def test_a_replacement_already_made_is_answered_with_what_is_left() -> None:
     elsewhere = '"Mario Rossi" non è a pagina 2: è a pagina 1. Ometti "page" per sostituirlo ovunque.'
     assert answered("Mario Rossi", elsewhere, page=2, before=calls[:2]) == elsewhere
     assert answered("Anna Neri", '"Anna Neri" non trovato.') == '"Anna Neri" non trovato.'
+
+
+def test_text_asked_before_the_signature_is_not_written_after_it() -> None:
+    """run_evals diffida_iban (fix10): asked to add the payment details «prima della firma», the 9B appended them to
+    the block «Milano, 22 aprile 2026 — Avv. Giulia Bianchi», after the signature."""
+    signature = "Milano, 22 aprile 2026 — Avv. Giulia Bianchi"
+    document = {"title": "Diffida", "pages": [{"title": "Diffida", "blocks": [
+        _para("Vi invito e diffido a corrispondere l'importo di 18.450,00 €."), _para(signature)]}]}
+    iban = "IBAN: IT60X0542811101000000123456"
+    plan = _plan("Aggiungi prima della firma le coordinate per il pagamento: bonifico sul conto dello Studio, "
+                 "IBAN IT60X0542811101000000123456.", document=document)
+
+    def gate(name: str, args: dict[str, Any]) -> Refusal | None:
+        state = RunState(messages=[], calls=[])
+        return asyncio.run(first_refusal(GateCall(plan, state, name, args, [], None, None)))  # type: ignore[arg-type]
+
+    after = gate("update_block", {"page": 1, "block": 2, "content": _para(f"{signature}\n\n{iban}")})
+    assert after is not None and after.kind == Kind.PLACEMENT
+    assert "insert_block" in after.message and "page 1" in after.message and "position 2" in after.message
+    assert gate("insert_block", {"page": 1, "block": _para(iban)}).kind == Kind.PLACEMENT  # type: ignore[union-attr]
+    for name, args in (("insert_block", {"page": 1, "position": 2, "block": _para(iban)}),
+                       ("update_block", {"page": 1, "block": 2, "content": _para(f"{iban}\n\n{signature}")}),
+                       ("update_block", {"page": 1, "block": 1, "content": _para(f"Importo di 18.450,00 €. {iban}")})):
+        assert gate(name, args) is None, args
+    # Asked anywhere else, the same write is no business of this gate.
+    plan = _plan("Aggiungi le coordinate per il pagamento: IBAN IT60X0542811101000000123456.", document=document)
+    assert gate("insert_block", {"page": 1, "block": _para(iban)}) is None

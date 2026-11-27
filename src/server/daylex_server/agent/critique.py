@@ -380,6 +380,37 @@ def _shingles(words: list[str]) -> set[tuple[str, ...]]:
     return {tuple(words[i:i + 3]) for i in range(len(words) - 2)}
 
 
+_BEFORE_SIGNATURE = re.compile(r"(?i)\b(?:prima|sopra)\s+(?:del(?:la)?|alla|la)\s+(?:firma|sottoscrizione)\b")
+_SIGNATURE = re.compile(r"\bAvv(?:\.|ocat[oa])\s+[A-ZÀ-Ý]")
+
+
+def _after_signature(document: dict[str, Any] | None) -> tuple[int, int, str] | None:
+    """The page and block of the document's last signature ("Avv. Giulia Bianchi"), with every text that follows
+    it: the rest of that block and the blocks after it."""
+    blocks = located(document)
+    for i in range(len(blocks) - 1, -1, -1):
+        p, b, text = blocks[i]
+        if signed := list(_SIGNATURE.finditer(text)):
+            return p, b, "\n".join([text[signed[-1].end():], *(t for _, _, t in blocks[i + 1:])])
+    return None
+
+
+def written_after_signature(request: str, document: dict[str, Any] | None, calls: list[Call], name: str,
+                            args: dict[str, Any]) -> str | None:
+    """The refusal for a write that puts text after the signature when the request asks for it before ("aggiungi
+    prima della firma le coordinate per il pagamento"), with the place to insert it; else None."""
+    if name not in EDITS_OPEN or not _BEFORE_SIGNATURE.search(request):
+        return None
+    current = apply(document, calls)
+    before, after = _after_signature(current), _after_signature(apply(current, [Call(name, args, {"ok": True})]))
+    if before is None or after is None or after[2] == before[2]:
+        return None
+    page, block, _ = before
+    return refusal(f"la richiesta chiede questo testo prima della firma, e questa chiamata lo scrive dopo la firma "
+                   f"(pagina {page}, blocco {block}). Lascia la firma com'è e inserisci il nuovo testo in un blocco "
+                   f"nuovo prima di quel blocco: insert_block con page {page} e position {block}.")
+
+
 _REWRITE = re.compile(r"(?i)\briscriv\w*\s+(?:\w+\s+){0,3}(?:da\s+capo|da\s+zero|interamente|tutt[oa])|"
                       r"\brifa(?:i|re|ccia)\b|\bda\s+zero\b|\bnuovo\s+documento\b|\bricomincia\w*")
 

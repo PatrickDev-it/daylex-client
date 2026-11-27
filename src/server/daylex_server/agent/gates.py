@@ -98,6 +98,7 @@ class Kind(StrEnum):
     DROPPED = "dropped"
     LOST_GIVEN = "lost_given"
     VERBATIM = "verbatim"
+    PLACEMENT = "placement"
 
 
 IDLE = frozenset({Kind.UNCHANGED, Kind.DUPLICATE, Kind.EXPORTED})
@@ -371,6 +372,10 @@ async def _copied_block(c: GateCall) -> str | None:
     return critique.duplicate_block(c.plan.document, _applied(c), c.name, c.args)
 
 
+async def _placement(c: GateCall) -> str | None:
+    return critique.written_after_signature(c.plan.asked_request, c.plan.document, _applied(c), c.name, c.args)
+
+
 def beyond_request(c: GateCall) -> list[tuple[int, int]]:
     """The blocks this call changes that the request does not name (critique.beyond_request), with the switch on."""
     if not c.edit_scope:
@@ -545,6 +550,7 @@ CALL_GATES: list[Gate] = [
     Gate(Kind.BEYOND_REQUEST, _beyond_request, BEYOND_REQUEST, lambda plan: 1),
     Gate(Kind.DROPPED, _dropped, DROPPED, lambda plan: 1),
     Gate(Kind.LOST_GIVEN, _lost_given, LOST_GIVEN, lambda plan: 2),
+    Gate(Kind.PLACEMENT, _placement, "placement", lambda plan: 2),
     Gate(Kind.VERBATIM, _verbatim, VERBATIM, lambda plan: 2, redo=True),
     Gate(Kind.MONEY_WORDS, _money_words, redo=True),
     Gate(Kind.SERVICE_LANGUAGE, _service_language, redo=True),
