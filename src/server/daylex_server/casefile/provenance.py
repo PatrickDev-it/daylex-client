@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import re
 import threading
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
 from enum import StrEnum
@@ -329,14 +329,16 @@ def _source_ids(claim: str, origin: Origin, sources: EvidenceSet) -> tuple[str, 
 def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...] = (),
                     library: Library | None = None,
                     aliases: dict[str, int] | None = None, as_of: str | None = None,
-                    case_file: CaseFile | None = None) -> list[ClaimResult]:
+                    case_file: CaseFile | None = None, names: Sequence[str] = ()) -> list[ClaimResult]:
     """Validate explicit references and exact values; return UNKNOWN for semantic claims not decidable here.
-    `case_file` answers for a case value no page cited and no passage of the run holds (rfc/044)."""
+    `case_file` answers for a case value no page cited and no passage of the run holds (rfc/044). `names` are
+    the titles of the run's documents: a quoted title names its document and quotes no source."""
     results: list[ClaimResult] = []
     case_pages = tuple(p for p in pages if p.origin == Origin.CASE_DOCUMENT)
     case_basis = _ValueIndex.of(sources.case_text)
     legal_basis = _ValueIndex.of(sources.legal_text)
     said = sources.text(Origin.REQUEST)
+    titled = "\n".join(names)
     aliases_by_name = {name.casefold(): number for name, number in (aliases or {}).items()}
     for claim in claim_sentences(text):
         origin = classify_claim(claim, library)
@@ -426,10 +428,10 @@ def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...]
                 checked_values = checked_values[:start] + ' ' * (end - start) + checked_values[end:]
         conditional_unknown = False
         calculated = False
+        quotes = [q for q in literal_quotes(clean) if not quote_found(q, titled)]
         if cited:
             basis = _ValueIndex.of("\n".join(p.text for p in cited))
-            quoted = literal_quotes(clean)
-            if any(not quote_found(q, basis.text) for q in quoted):
+            if any(not quote_found(q, basis.text) for q in quotes):
                 problem = "citazione testuale non trovata nella pagina indicata"
             else:
                 missing = _values_missing(_QUOTE.sub("", checked_values), basis, claim_legal, origin, computed=True)
@@ -445,7 +447,7 @@ def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...]
             if missing:
                 problem = f"dato del caso senza riscontro: {', '.join(missing[:3])}"
         elif origin == Origin.LEGAL_AUTHORITY:
-            quoted = [q for q in literal_quotes(clean) if not quote_found(q, said)]
+            quoted = [q for q in quotes if not quote_found(q, said)]
             if quoted and any(not quote_found(q, claim_legal.text) for q in quoted):
                 problem = "citazione testuale non trovata nella norma indicata"
             else:

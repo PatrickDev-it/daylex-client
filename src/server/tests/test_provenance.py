@@ -207,6 +207,28 @@ def test_the_lawyers_own_words_quoted_beside_an_article_are_not_a_quote_of_it(li
         ClaimStatus.UNSUPPORTED]
 
 
+def test_the_title_of_a_document_of_the_run_quoted_in_the_reply_names_it(library: Library) -> None:
+    """q8 fix9 lavoro-temporal_gap: «Documentazione creata: «Nota operativa di verifica tecnica - Art. 183 c.p.c.»
+    (1 pagina).» went back twice as a quote of art. 183 c.p.c. the norm does not hold, and the 9B took back its
+    right reply. A title the run gave a document, or the open document's, is the document's name."""
+    plan = Plan(session_id="s", history=[], messages=[], prompt_tokens=0, trimmed=[], prompt="Crea la nota.",
+                sources="art. 13 D.P.R. 115/2002: euro 98",
+                document={"title": "Parere sulle spese - art. 13 D.P.R. 115/2002", "pages": []})
+    state = RunState(messages=[])
+    state.calls.append(Call("create_document", {"title": "Nota sul contributo - art. 13 D.P.R. 115/2002", "pages": [
+        {"title": "Importi", "blocks": [{"type": "paragraph", "text": "Il contributo unificato è di euro 98."}]}]},
+        {"ok": True}))
+    run = Run(plan, state, RunMetrics(), Session("s"))
+    phases = SimpleNamespace(store=SimpleNamespace(), library=library)
+
+    async def check(text: str) -> list[FollowUp]:
+        return [e async for e in _reply_provenance(phases, run, Completion(text=text))]
+
+    assert asyncio.run(check("Documentazione creata: «Nota sul contributo - art. 13 D.P.R. 115/2002» (1 pagina).")) == []
+    assert asyncio.run(check("Ho aggiornato «Parere sulle spese - art. 13 D.P.R. 115/2002».")) == []
+    assert len(asyncio.run(check("L'art. 13 D.P.R. 115/2002 stabilisce «il contributo è dovuto in misura doppia»."))) == 1
+
+
 def test_what_the_lawyer_wrote_earlier_in_the_chat_is_the_request_evidence() -> None:
     plan = Plan(session_id="s", history=[], messages=[], prompt_tokens=0, trimmed=[], prompt="ok, fammi l'atto",
                 conversation="la notifica è del 3 marzo 2025\nok, fammi l'atto")

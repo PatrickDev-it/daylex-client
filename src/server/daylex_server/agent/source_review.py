@@ -19,6 +19,7 @@ from ..casefile.provenance import (
 from ..kit.evidence import EvidencePack, Origin
 from ..legal.library import Library
 from ..legal.temporal import requested_date
+from .checks import titles, writes
 from .runstate import Plan, RunState, read_in_sources
 
 
@@ -38,8 +39,9 @@ async def review_claims(text: str, plan: Plan, state: RunState, store: Store,
                                 f"Data di vigenza da chiarire: {exc}")]
         as_of, library = None, None
     sources = read_in_sources(plan, state)
+    names = titles([plan.document, *(c.args for c in writes(state.calls))])
     results = await asyncio.to_thread(validate_claims, text, sources,
-                                      evidence, library, plan.aliases, as_of, state.case_file)
+                                      evidence, library, plan.aliases, as_of, state.case_file, names)
     if plan.doc_names:
         initial = consultation_evidence(plan.passages, plan.doc_names, plan.internal, plan.precedents,
                                         attachment=True, ocr=plan.ocr_docs,

@@ -74,6 +74,16 @@ def text_of(value: Any) -> str:
     return ""
 
 
+def titles(value: Any) -> list[str]:
+    """Every title in a document, page, block or argument object: the names a document and its parts carry."""
+    if isinstance(value, list):
+        return [t for v in value for t in titles(v)]
+    if isinstance(value, dict):
+        own = [value["title"]] if isinstance(value.get("title"), str) else []
+        return own + [t for k, v in value.items() if k != "title" and k not in NON_TEXT_KEYS for t in titles(v)]
+    return []
+
+
 def walk_text(value: Any, fn: Any) -> Any:
     """The same object with fn applied to every string and every dict, text fields only (see NON_TEXT_KEYS)."""
     if isinstance(value, str):
