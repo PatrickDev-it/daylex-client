@@ -18,7 +18,17 @@ from typing import Any
 
 from .. import protocol
 from ..kit.config import Settings
-from ..kit.llm import STEP_MARGIN_TOKENS, Completion, LlmClient, LlmError, ToolArgs, ToolStart, structured_tokens
+from ..kit.llm import (
+    STEP_MARGIN_TOKENS,
+    Completion,
+    LlmClient,
+    LlmError,
+    ToolArgs,
+    ToolCall,
+    ToolStart,
+    model_json,
+    structured_tokens,
+)
 from ..protocol import Step
 from ..tools import offered
 from .runstate import Phase, RunMetrics, RunState
@@ -35,10 +45,29 @@ HELD_CONVERSATIONS = 256
 
 Job = tuple[list[dict[str, Any]], dict[str, Any], int]
 
+
+class StructuredOutputError(LlmError):
+    """Generation completed without a usable structured value."""
+
 _TITLE = re.compile(r'"title"\s*:\s*"((?:[^"\\]|\\.){2,90})"')
 _WORDS_SO_FAR = re.compile(r'"text"\s*:\s*"((?:[^"\\]|\\.)*)')
 _VERB = {"create_document": "Scrivo", "add_page": "Aggiungo una pagina a", "update_block": "Riscrivo un blocco di",
          "insert_block": "Aggiungo un blocco a"}
+
+
+def _constrained_call(text: str, names: list[str]) -> list[ToolCall]:
+    """The call a schema-constrained step wrote: the arguments of the one required tool, or {name, arguments}."""
+    try:
+        data = model_json(text)
+    except ValueError:
+        return []
+    if not isinstance(data, dict):
+        return []
+    if len(names) == 1:
+        return [ToolCall("", names[0], text)]
+    if data.get("name") in names and isinstance(data.get("arguments"), dict):
+        return [ToolCall("", data["name"], json.dumps(data["arguments"], ensure_ascii=False))]
+    return []
 
 
 def flood_error(calls: int) -> LlmError:
@@ -84,7 +113,7 @@ def drafting(text: str, state: RunState) -> dict[str, Any] | None:
     words = len(text.split())
     if words < WORDS_PER_PROGRESS_LINE:
         return None
-    return _progress(state, "Sto scrivendo", "", words)
+    return _progress(state, "Preparo il testo da verificare", "", words)
 
 
 class Scheduler:
@@ -180,10 +209,11 @@ class Scheduler:
             self._slots.release()
 
     async def generate(self, messages: list[dict[str, Any]], state: RunState, metrics: RunMetrics,
-                       max_tokens: int | None = None, *, phase: Phase, key: str = "") -> AsyncIterator[Any]:
+                       max_tokens: int | None = None, *, phase: Phase, key: str = "",
+                       required: frozenset[str] = frozenset()) -> AsyncIterator[Any]:
         """One step of the tool loop: statuses and text as they come, then the Completion. `max_tokens` is what
         the slot has left for the step (admission.fit), the whole reserve when None; `phase` names it in the log,
-        `key` the conversation (placement)."""
+        `key` the conversation (placement); `required`, when given, the tools one of which this step must call."""
         async for event in self._until_free():
             yield event
         async with self.slot(key) as placed:
@@ -191,13 +221,41 @@ class Scheduler:
             sampling = RESAMPLE_SAMPLING if state.resampled and not state.split else None
             tools = offered(state.reading, self.settings, state.app)
             choice = "none" if state.answer_now else None
+            if required and not state.answer_now:
+                tools = [t for t in tools if t["function"]["name"] in required]
+                if not tools:
+                    raise LlmError("requested tool is unavailable for this run")
+                choice = "required"
+            # A required tool can still come back as prose from the local parser: tool_choice alone does not bind
+            # it. On the one delivery retry, constrain the call itself and submit it to the same gates.
+            schema = None
+            names = [t["function"]["name"] for t in tools] if choice == "required" else []
+            if names and state.repair_attempts["edit_delivery"]:
+                if len(names) == 1:
+                    schema = tools[0]["function"]["parameters"]
+                    instruction = (f"Produci solo gli argomenti JSON per {names[0]}. "
+                                   "Completa il documento con i dati richiesti e i segnaposto per quelli mancanti. "
+                                   f"Schema: {json.dumps(schema, ensure_ascii=False)}")
+                else:
+                    schema = {"anyOf": [{"type": "object", "required": ["name", "arguments"], "properties": {
+                        "name": {"const": t["function"]["name"]}, "arguments": t["function"]["parameters"]}}
+                        for t in tools]}
+                    uses = "; ".join(f"{t['function']['name']}: {t['function']['description'].split('. ')[0]}"
+                                     for t in tools)
+                    instruction = ("Produci solo la chiamata JSON {\"name\": ..., \"arguments\": {...}} che applica "
+                                   f"la modifica richiesta al documento aperto, con uno di questi strumenti. {uses}.")
+                messages = [*messages, {"role": "user", "content": instruction}]
+                tools, choice = [], None
             stream = self.llm.stream(messages, tools, max_tokens or self.settings.max_output_tokens, sampling,
-                                     tool_choice=choice, slot=placed)
+                                     schema=schema, tool_choice=choice, slot=placed)
             started = 0
-            clock = time.monotonic()
+            heartbeat = clock = time.monotonic()
             try:
                 async for item in stream:
                     if isinstance(item, Completion):
+                        if schema is not None and names and not item.tool_calls:
+                            item.tool_calls = _constrained_call(item.text, names)
+                            item.text = ""
                         metrics.account(item, phase, (time.monotonic() - clock) * 1000)
                         yield item
                     elif isinstance(item, ToolStart):
@@ -208,8 +266,11 @@ class Scheduler:
                     elif isinstance(item, ToolArgs):
                         if (shown := writing(item, state)) is not None:
                             yield shown
-                    else:
+                    elif schema is None:
                         yield protocol.text(item)
+                    elif time.monotonic() - heartbeat >= HEARTBEAT_S:
+                        heartbeat = time.monotonic()
+                        yield protocol.PING
             except Exception:
                 metrics.failed(phase, (time.monotonic() - clock) * 1000)
                 raise
@@ -219,7 +280,8 @@ class Scheduler:
     async def structured(self, messages: list[dict[str, Any]], schema: dict[str, Any], max_tokens: int,
                          metrics: RunMetrics, sampling: dict[str, Any] | None = None,
                          progress: tuple[Step, str] | None = None, *, phase: Phase, key: str = "",
-                         intake: bool = False, tools: list[dict[str, Any]] | None = None
+                         intake: bool = False, tools: list[dict[str, Any]] | None = None,
+                         generation_timeout_s: float | None = None
                          ) -> AsyncIterator[dict[str, Any]]:
         """One schema-constrained generation in a model slot: pings while it writes - or, with `progress`, that
         status with about how many words are written so far - then {"type": "json", ...}. `key` and `intake`
@@ -229,7 +291,7 @@ class Scheduler:
             raise LlmError("structured request exceeds the context budget")
         async for event in self._until_free():
             yield event
-        async with self.slot(key, intake=intake) as placed:
+        async with self.slot(key, intake=intake) as placed, asyncio.timeout(generation_timeout_s):
             completion = Completion()
             beat = clock = time.monotonic()
             written: list[str] = []
@@ -254,11 +316,11 @@ class Scheduler:
                 await stream.aclose()
             metrics.account(completion, phase, (time.monotonic() - clock) * 1000)
         if completion.finish_reason == "length":
-            raise LlmError("structured output cut at the length limit")
+            raise StructuredOutputError("structured output cut at the length limit")
         try:
-            yield {"type": "json", "data": json.loads(completion.text)}
+            yield {"type": "json", "data": model_json(completion.text)}
         except json.JSONDecodeError as e:
-            raise LlmError(f"structured output is not JSON: {e}") from e
+            raise StructuredOutputError(f"structured output is not JSON: {e}") from e
 
     async def gather(self, jobs: list[Job], metrics: RunMetrics, *, phase: Phase) -> AsyncIterator[dict[str, Any]]:
         """Several structured generations at once, one model slot each: pings while they run and, as each ends,

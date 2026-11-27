@@ -66,9 +66,13 @@ def _first_request(tmp_path: Path, history: list[dict[str, str]], prompt: str, d
                    stable: bool) -> list[dict[str, Any]]:
     settings = dataclasses.replace(_settings(tmp_path), history_budget_chars=10000, ctx_per_slot=32768,
                                    stable_history=stable)
+    store = Store(settings.fascicoli_dir)
     manager = RunManager(settings, ScriptedModel([]), Library(settings.legal_db),  # type: ignore[arg-type]
-                         Store(settings.fascicoli_dir), today=lambda: "16/11/2026")
-    attachments = [{"name": "decreto.pdf", "mimeType": "application/pdf"}] if "allegato" in prompt else []
+                         store, today=lambda: "16/11/2026")
+    attachments = []
+    if "allegato" in prompt:
+        store.add("s1", "decreto.txt", "text/plain", b"Test sul decreto e sulla relata allegata.")
+        attachments = [{"name": "decreto.txt", "mimeType": "text/plain"}]
     plan = asyncio.run(manager.prepare({"sessionId": "s1", "prompt": prompt, "document": document,
                                         "history": history, "attachments": attachments}))
     return plan.messages
@@ -113,7 +117,7 @@ def test_a_long_conversation_resumes_most_turns_only_with_a_stable_history(tmp_p
 
 
 def test_the_plain_history_loses_the_resume_point_where_it_reclips_or_drops_turns(tmp_path: Path) -> None:
-    lost = sorted(name for name in SCENARIOS if (m := _measure(tmp_path, name, stable=False))[0] < m[1])
+    lost = sorted(name for name in SCENARIOS if (m := _measure(tmp_path / name, name, stable=False))[0] < m[1])
     assert lost == LOST_WITHOUT_SWITCH
 
 

@@ -8,7 +8,9 @@ from test_runs import DOC, _para, _run
 
 from daylex_server.agent import orchestration, planner_worker, receipts
 from daylex_server.casefile.fascicolo import Store
+from daylex_server.docsim import DocSim
 from daylex_server.kit.config import ConfigError, Settings
+from daylex_server.tools import EDITS_OPEN, MUTATING
 
 
 @pytest.fixture(autouse=True)
@@ -38,7 +40,8 @@ def test_private_context_is_local_through_a_complete_document_edit(tmp_path, mon
     assert log["outcome"].startswith("done")
     assert log["preflight"]["plannerActions"] == 3
     assert any(e["type"] == "tool_call" and e["name"] == "update_block" for e in events)
-    assert [e["text"] for e in events if e["type"] == "text"] == [receipts.Receipt.EDITED.value[1]]
+    assert [e["text"] for e in events if e["type"] == "text"] == [
+        "Verificherò i vincoli.\n\n", receipts.Receipt.EDITED.value[1]]
     assert "NOTE_PRIVATE_ALPHA" in str(model.requests[2]) and "NOTE_PRIVATE_BETA" in str(model.requests[3])
     assert "PRIVATE_PROMPT_MARKER" in str(model.requests[0]) and "Edilnord" in str(model.requests[0])
     cloud.assert_awaited_once()
@@ -46,6 +49,20 @@ def test_private_context_is_local_through_a_complete_document_edit(tmp_path, mon
     assert public.goals == ("revise", "organize")
     for private in ("PRIVATE", "Edilnord", "Rossi", "fattura", "s1", "update_block"):
         assert private not in public.prompt()
+
+
+@pytest.mark.parametrize("bad_note", [("cut", "unused", ""), ("text", "broken JSON"), ("text", '{"note":""}'),
+                                      ("text", '{"note":"Ho aggiornato il terzo blocco come richiesto."}')])
+def test_unusable_work_note_does_not_cancel_the_editor_operation(tmp_path, monkeypatch, bad_note):
+    cloud = AsyncMock(return_value='{"actions":["extract_constraints","deliver"],"cover":"Procederò."}')
+    monkeypatch.setattr(orchestration, "mirror", cloud)
+    script = [decision(["revise"]), bad_note,
+              ("tools", [("update_block", {"page": 1, "block": 3, "content": _para("Testo aggiornato.")})]),
+              ("text", "Ho aggiornato il documento.")]
+    events, log, _ = _run(tmp_path, "Aggiorna il terzo blocco.", script, DOC,
+                          planner_provider="claude", intent_gate_mode="enforce")
+    assert log["outcome"] == "done" and log["preflight"]["discardedWorkNotes"] == 1
+    assert any(e.get("name") == "update_block" for e in events)
 
 
 def test_same_intent_yields_identical_provider_input_across_private_cases(tmp_path, monkeypatch):
@@ -75,7 +92,34 @@ def test_unknown_intent_or_broken_plan_stops_before_side_effect(tmp_path, monkey
                               planner_provider="claude", intent_gate_mode="enforce")
         assert log["outcome"] == "model_error"
         assert all(e["type"] != "tool_call" for e in events)
-    cloud.assert_awaited_once()
+    assert cloud.await_count == 2 and log["preflight"]["plannerRetries"] == 2
+
+
+def test_a_schedule_the_planner_refuses_once_is_asked_for_again(tmp_path, monkeypatch):
+    cloud = AsyncMock(side_effect=['{"actions":["deliver"],"cover":"Compilo i dati (esempio) al punto 2."}',
+                                   '{"actions":["deliver"],"cover":"Procederò."}'])
+    monkeypatch.setattr(orchestration, "mirror", cloud)
+    script = [decision(["revise"]), ("tools", [("update_block", {"page": 1, "block": 3, "content": _para("Testo.")})]),
+              ("text", "Fatto.")]
+    events, log, _ = _run(tmp_path, "Aggiorna il terzo blocco.", script, DOC,
+                          planner_provider="claude", intent_gate_mode="enforce")
+    assert cloud.await_count == 2 and log["preflight"]["plannerRetries"] == 1
+    assert log["outcome"] == "done" and any(e.get("name") == "update_block" for e in events)
+
+
+@pytest.mark.parametrize("prompt,purpose,capability,receipt", [
+    ("Invia una PEC a PRIVATE_CASE.", "legal", "unavailable", receipts.Receipt.MISSING_OPERATION),
+    ("Scrivi la ricetta della carbonara PRIVATE_CASE.", "unrelated", "available", receipts.Receipt.OUT_OF_SCOPE),
+])
+def test_stopped_intent_only_reports_its_public_reason(tmp_path, reporter, prompt, purpose, capability, receipt):
+    intake = ("text", json.dumps({"purpose": purpose, "capability": capability, "self_contained": True,
+                                  "turns": [], "goals": ["answer"]}))
+    events, log, _ = _run(tmp_path, prompt, [intake], planner_provider="claude", intent_gate_mode="enforce")
+    public = reporter.await_args.args[-1]
+    assert log["outcome"] == "admission" and public.facts == (receipt,)
+    assert events[-1] == {"type": "error", "message": receipt.value[1]}
+    assert "PRIVATE_CASE" not in public.prompt()
+    assert all(e["type"] not in {"done", "tool_call"} for e in events)
 
 
 def test_personal_profile_is_bound_to_both_the_approved_key_and_device():
@@ -117,6 +161,7 @@ def test_only_the_host_identity_can_use_the_personal_login(tmp_path):
 
 def test_owner_model_selection_is_closed_and_applies_to_the_native_sdk(tmp_path):
     from bounded_planner.personal import PersonalClaude
+
     from daylex_server.protocol import PlannerSelection, RunRequest
 
     profiles = tmp_path / "profiles.json"
@@ -177,6 +222,88 @@ def test_requested_edit_requires_an_actual_change(tmp_path, monkeypatch, repair)
     assert "edit_target" not in cloud.await_args.args[-1].prompt()
 
 
+def test_a_correction_labelled_as_a_sample_fill_is_delivered_as_an_edit(tmp_path, monkeypatch):
+    cloud = AsyncMock(return_value='{"actions":["deliver"],"cover":"Procederò."}')
+    monkeypatch.setattr(orchestration, "mirror", cloud)
+    wrong, right = "La consegna prescinde dal collaudo.", "La consegna segue il collaudo scritto."
+    doc = {"pages": [{"blocks": [_para(wrong + "\nConservare il riferimento PRATICA-701.")]}]}
+    mislabelled = json.loads(decision(["revise"])[1]) | {"edit_target": "fill_examples"}
+    script = [("text", json.dumps(mislabelled)), ("tools", [("replace_text", {"find": wrong, "replace": right})]),
+              ("tools", [("read_document", {})]), ("text", "Ho corretto la frase.")]
+    prompt = f"Area: civile. Correggi nel documento soltanto la frase errata «{wrong}», sostituendola con «{right}»."
+    events, log, _ = _run(tmp_path, prompt, script, doc, planner_provider="claude", intent_gate_mode="enforce")
+    assert log["outcome"] == "done"
+    assert not any(e["type"] == "error" for e in events)
+    assert any(e.get("text") == receipts.Receipt.EDITED.value[1] for e in events)
+
+
+WRONG, RIGHT = "La consegna prescinde dal collaudo.", "La consegna segue il collaudo scritto."
+CORRECTION = f"Area: civile. Correggi nel documento soltanto la frase errata «{WRONG}», sostituendola con «{RIGHT}»."
+TRANSIENT = {"ok": False, "summary": "Errore transitorio: modifica non applicata. Il documento è invariato; riprova."}
+
+
+def _correction(tmp_path, monkeypatch, steps, first_write=None):
+    """CORRECTION on a one-sentence document through the cloud plan, the editor failing the first write if asked."""
+    monkeypatch.setattr(orchestration, "mirror", AsyncMock(return_value='{"actions":["deliver"],"cover":"Procederò."}'))
+    execute, writes = DocSim.execute, []
+
+    def app(sim, name, args):
+        if name in MUTATING:
+            writes.append(name)
+            if first_write and len(writes) == 1:
+                return first_write
+        return execute(sim, name, args)
+
+    monkeypatch.setattr(DocSim, "execute", app)
+    doc = DocSim({"id": "fixture", "pages": [{"title": "Nota", "blocks": [_para(WRONG + "\nConservare PRATICA-1.")]}]}).doc
+    plan = json.loads(decision(["revise"])[1]) | {"edit_target": "edit"}
+    return _run(tmp_path, CORRECTION, [("text", json.dumps(plan)), *steps], doc,
+                planner_provider="claude", intent_gate_mode="enforce")
+
+
+def test_the_delivery_repair_of_an_edit_can_only_write_an_editing_call(tmp_path, monkeypatch):
+    call = json.dumps({"name": "replace_text", "arguments": {"find": WRONG, "replace": RIGHT}}, ensure_ascii=False)
+    events, log, model = _correction(tmp_path, monkeypatch, [("text", f"Ho corretto la frase: {RIGHT}"), ("text", call),
+                                                             ("tools", [("read_document", {})]), ("text", "Fatto.")])
+    repair = next(i for i, schema in enumerate(model.schemas) if schema and "anyOf" in schema)
+    allowed = {option["properties"]["name"]["const"] for option in model.schemas[repair]["anyOf"]}
+    assert allowed == EDITS_OPEN & model.tools[repair - 1] and "replace_text" in allowed
+    assert [e["name"] for e in events if e["type"] == "tool_call"] == ["replace_text", "read_document"]
+    assert log["outcome"] == "done" and log["repairAttempts"]["edit_delivery"] == 1
+
+
+def test_a_transient_editor_failure_is_retried_once_after_an_unchanged_readback(tmp_path, monkeypatch):
+    edit = ("tools", [("replace_text", {"find": WRONG, "replace": RIGHT})])
+    read = ("tools", [("read_document", {})])
+    events, log, model = _correction(tmp_path, monkeypatch, [edit, edit, read, edit, read, ("text", "Fatto.")], TRANSIENT)
+    calls = [e["name"] for e in events if e["type"] == "tool_call"]
+    assert calls == ["replace_text", "read_document", "replace_text", "read_document"]
+    assert log["refused"] == {"repeat": 1}
+    assert "Rileggi il documento" in json.dumps(model.requests[-4], ensure_ascii=False)
+    assert log["outcome"] == "done"
+
+
+def test_a_write_the_editor_could_not_apply_earns_one_more_reminder(tmp_path, monkeypatch):
+    """q8 fix5 lavoro-recovery: reminded once to edit, the 9B wrote; the editor answered a transient error, the 9B
+    replied that the sentence was corrected, and the run ended stuck on a reminder already spent."""
+    call = ("text", json.dumps({"name": "replace_text", "arguments": {"find": WRONG, "replace": RIGHT}}))
+    said = ("text", "Ho corretto la frase.")
+    steps = [said, call, said, call, ("tools", [("read_document", {})]), ("text", "Fatto.")]
+    events, log, model = _correction(tmp_path, monkeypatch, steps, TRANSIENT)
+    calls = [e["name"] for e in events if e["type"] == "tool_call"]
+    assert calls == ["replace_text", "read_document", "replace_text", "read_document"]
+    assert "rilettura mostra il documento invariato" in json.dumps(model.requests[-3], ensure_ascii=False)
+    assert log["outcome"] == "done" and log["repairAttempts"]["edit_delivery"] == 2
+
+
+def test_a_failure_that_is_not_transient_is_never_retried(tmp_path, monkeypatch):
+    edit = ("tools", [("replace_text", {"find": WRONG, "replace": RIGHT})])
+    events, log, _ = _correction(tmp_path, monkeypatch, [edit, ("tools", [("read_document", {})]), edit],
+                                 {"ok": False, "summary": "L’utente ha rifiutato questa azione."})
+    assert [e["name"] for e in events if e["type"] == "tool_call"].count("replace_text") == 1
+    assert log["outcome"] != "done"
+
+
 @pytest.mark.parametrize("request_text", ["Non inserisci dati fittizi", "Metti dati fittizi in chat.",
     "Se ti dico metti dati fittizi?", "Mostra solo un esempio, e metti dati fittizi."])
 def test_unqualified_example_request_does_not_override_restrictions(request_text):
@@ -185,16 +312,17 @@ def test_unqualified_example_request_does_not_override_restrictions(request_text
     assert not requested_target(request_text, "")
 
 
-def test_explicit_sample_fill_uses_confirmed_tools_even_with_a_missed_intake_label(tmp_path, monkeypatch):
+def test_unqualified_sample_fill_binds_to_open_document_before_intake(tmp_path, monkeypatch):
     cloud = AsyncMock(return_value='{"actions":["deliver"],"cover":"Procederò."}')
     monkeypatch.setattr(orchestration, "mirror", cloud)
     doc = {"pages": [{"blocks": [_para("[nome] e [società], vedi [art. 2]")]}]}
-    script = [decision(["revise"]), ("text", '{"v1":"Alfa","v2":"Beta"}')]
+    script = [("text", '{"v1":"Alfa","v2":"Beta"}')]
     events, log, _ = _run(tmp_path, "Metti dati manichino al momento.", script, doc,
                           planner_provider="claude", intent_gate_mode="enforce")
     calls = [e for e in events if e["type"] == "tool_call"]
-    assert {e["arguments"]["find"] for e in calls} == {"[nome]", "[società]"}
-    assert len({e["id"] for e in calls}) == 2
+    assert [e["name"] for e in calls] == ["replace_text", "replace_text", "read_document"]
+    assert {e["arguments"]["find"] for e in calls[:2]} == {"[nome]", "[società]"}
+    assert len({e["id"] for e in calls}) == 3
     assert log["outcome"] == "done"
     assert any(e.get("text") == receipts.Receipt.FILLED.value[1] for e in events)
 
@@ -256,7 +384,127 @@ def test_receipts_exclude_noop_reversal_deletion_and_partial_fill():
     assert delivery_gap("fill_examples", doc, [name])
     assert delivery_gap("fill_examples", doc, [Call("remove_block", {"page": 1, "block": 1}, {"ok": True})])
     assert delivery_gap("fill_examples", doc, [Call(name.name, name.args, {"ok": False})])
-    assert not delivery_gap("fill_examples", doc, [name, Call("replace_text", {"find": "[luogo]", "replace": "Beta"}, {"ok": True})])
+    both = [name, Call("replace_text", {"find": "[luogo]", "replace": "Beta"}, {"ok": True})]
+    def snapshot(text):
+        return Call("read_document", {}, {"ok": True, "data": {"pages": [{"blocks": [_para(text)]}]}})
+    assert delivery_gap("fill_examples", doc, both)
+    assert delivery_gap("fill_examples", doc, [*both, snapshot("[nome] e [luogo]")])
+    assert not delivery_gap("fill_examples", doc, [*both, snapshot("Alfa e Beta")])
+    erase = Call("replace_text", {"find": "Beta", "replace": "Gamma"}, {"ok": True})
+    assert delivery_gap("fill_examples", doc, [*both, erase, snapshot("Alfa e Gamma")])
+
+
+@pytest.mark.parametrize("reason", ["STEP_LIMIT", "CONTEXT_FULL"])
+def test_interrupted_read_reports_the_known_reason_and_partial_card(reason):
+    from types import SimpleNamespace
+
+    from daylex_server.agent.runstate import Outcome
+    plan = SimpleNamespace(document=None, new_document=False, edit_target="")
+    state = SimpleNamespace(calls=[], outcome=Outcome[reason])
+    run = SimpleNamespace(plan=plan, state=state)
+    assert receipts.verified_facts(run, True, True) == (receipts.Receipt.PARTIAL_RESULT, receipts.Receipt[reason])
+    assert receipts.verified_facts(run, True, False) == (receipts.Receipt[reason],)
+
+
+@pytest.mark.parametrize(("request_text", "expected"), [
+    ("Redigi una nota per il cliente. Cerca anche online.", True),
+    ("Search the available sources and write me a memo in English.", True),
+    ("Cerca i riferimenti e poi prepara un parere.", True),
+    ("Spiegami come si prepara un parere.", False),
+    ("Scrivi una nota in chat.", False),
+    ("Cerca le fonti senza creare un documento.", False),
+    # q8 fix6 finanziario-obligation_known: the 9B intake gave no draft goal and the run ended without the scheda.
+    ("Crea una scheda interna per questo test tecnico del motore. Riporta «Scadenza: 2026-02-11».", True),
+    ("Crea una scheda di una pagina con una tabella di due colonne Campo e Valore.", True),
+    ("Prepara un promemoria per l'udienza di domani.", True),
+    ("Crea una scheda in chat con le scadenze.", False),
+])
+def test_compound_drafting_keeps_the_document_delivery(request_text, expected):
+    from daylex_server.agent.intents import requested_new_document
+    assert requested_new_document(request_text, ("research",), "", False) is expected
+
+
+@pytest.mark.parametrize(("request_text", "expected"), [
+    ("Prepara nel documento una breve nota interna con i controlli ancora necessari.", True),
+    ("Inserisci nel documento aperto una tabella dei recapiti.", True),
+    ("Spiegami come si prepara nel documento una breve nota interna.", False),
+    ("Scrivi nel documento un paragrafo solo se te lo confermo.", False),
+    ("Scrivi nel documento una nota. Per ora lasciala in chat.", False),
+])
+def test_editor_destination_requires_a_current_unconditional_order(request_text, expected):
+    from daylex_server.agent.intents import explicit_document_destination
+    assert explicit_document_destination(request_text) is expected
+
+
+@pytest.mark.parametrize("document", [None, DOC])
+def test_local_planner_requires_editor_ack_for_a_note_in_the_document(tmp_path, document):
+    events, log, _ = _run(
+        tmp_path, "Prepara nel documento una breve nota interna.",
+        [("text", "Ecco la nota.") for _ in range(15)], document)
+    assert not log["outcome"].startswith("done")
+    assert not any(event["type"] == "tool_call" for event in events)
+
+
+@pytest.mark.parametrize(("request_text", "reading"), [
+    ("Analizza il fascicolo e dammi le strategie per entrambe le parti.", True),
+    ("Esamina gli allegati e dammi un parere.", False),
+    ("Confronta i documenti e inserisci le conclusioni nella bozza.", False),
+])
+def test_case_analysis_preserves_requested_delivery(request_text, reading):
+    from daylex_server.agent.workflow import read_only
+    assert read_only(request_text) is reading
+
+
+def test_repeat_receipt_changes_wording_without_sending_history():
+    from bounded_planner.reporting import ReceiptReport
+    fact = receipts.Receipt.RESULT
+    previous = "PRIVATE_CLIENT " + fact.value[0]
+    report = ReceiptReport.following((fact,), previous)
+    assert report.codes() == {"receipts": ["RESULT"], "previous": [0]}
+    restored = ReceiptReport.decode(["RESULT"], receipts.Receipt, [0])
+    prompt = restored.prompt()
+    assert fact.value[0] not in prompt and all(line in prompt for line in fact.value[1:])
+    assert "PRIVATE_CLIENT" not in prompt
+    assert all(line in ReceiptReport((receipts.Receipt.CREATED,)).prompt() for line in receipts.Receipt.CREATED.value)
+    with pytest.raises(ValueError):
+        ReceiptReport.decode(["RESULT"], receipts.Receipt, ["PRIVATE_CLIENT"])
+
+
+def test_receipt_for_an_intermediate_result_cannot_confirm_the_requested_document():
+    from types import SimpleNamespace
+    receipt = receipts.Receipt
+    plan = SimpleNamespace(new_document=True, source_fields=(), field_replacement=None, edit_target="", public_goals=("draft",))
+    assert not receipts.delivered(plan, (receipt.RESULT,))
+    assert receipts.delivered(plan, (receipt.CREATED, receipt.RESULT))
+    plan.public_goals = ("draft", "export")
+    assert not receipts.delivered(plan, (receipt.CREATED,))
+    assert receipts.delivered(plan, (receipt.CREATED, receipt.EXPORTED))
+    plan.public_goals = ("revise",)
+    plan.new_document, plan.edit_target = False, "fill_examples"
+    assert not receipts.delivered(plan, (receipt.EDITED, receipt.EXPORTED))
+    assert receipts.delivered(plan, (receipt.FILLED,))
+
+
+def test_private_findings_survive_a_turn_without_entering_either_cloud_prompt(tmp_path, monkeypatch, reporter):
+    from daylex_server.client import Reply
+
+    cloud = AsyncMock(return_value='{"actions":["deliver"],"cover":"Controllo il testo."}')
+    monkeypatch.setattr(orchestration, "mirror", cloud)
+    marker = "ARDESIA-47"
+    prompt = "Riassumi il riferimento interno dell'allegato."
+    events, _, _ = _run(tmp_path, prompt, [decision(["summarize"]), ("text", "Il riferimento è " + marker + ".")],
+                        planner_provider="claude", intent_gate_mode="enforce")
+    cards = [e for e in events if e["type"] == "ui"]
+    reply = Reply(ui=cards, text="".join(e["text"] for e in events if e["type"] == "text"))
+    assert marker in reply.answer and marker not in reply.text
+    assert reply.text.startswith("Controllo il testo.\n\n")
+    assert marker in reply.history_text and reply.history_text.endswith(reply.text)
+    history = ({"role": "user", "text": prompt}, {"role": "assistant", "text": reply.history_text})
+    _run(tmp_path, "Rileggi quel riferimento.", [decision(["answer"]), ("text", marker)], history=history,
+         planner_provider="claude", intent_gate_mode="enforce")
+    assert reporter.await_args.args[-1].codes() == {"receipts": ["RESULT"], "previous": [1]}
+    for call in [*cloud.await_args_list, *reporter.await_args_list]:
+        assert marker not in call.args[-1].prompt() and marker not in str(call.args[-1].codes())
 
 @pytest.mark.parametrize("clarification", [False, True])
 @pytest.mark.parametrize("applied", [False, True])
@@ -271,9 +519,11 @@ def test_private_contract_requires_acknowledged_creation(tmp_path, monkeypatch, 
     create = ("tools", [("create_document", {"title": "Compravendita", "pages": [
         {"title": "Condizioni", "blocks": [_para("Venditore: [nome]. Finanziamento green da confermare.")]}]})])
     script = [("text", json.dumps(classification)), ("text", refuse)]
-    script += [create, ("text", "Documento pronto.")] if applied else [("text", refuse)]
-    events, log, _ = _run(tmp_path, prompt, script, history=history, planner_provider="claude",
-                          intent_gate_mode="enforce", stream_reply=True)
+    script += [("text", json.dumps(create[1][0][1])), ("text", "Documento pronto.")] if applied else [("text", refuse)]
+    events, log, model = _run(tmp_path, prompt, script, history=history, planner_provider="claude",
+                              intent_gate_mode="enforce", stream_reply=True)
+    first_tool_step = next(i for i, tools in enumerate(model.tools) if tools)
+    assert model.choices[first_tool_step] == "required" and model.tools[first_tool_step] == {"create_document"}
     cloud.assert_awaited_once()
     assert cloud.await_args.args[-1].goals == ("draft",)
     assert refuse not in "".join(e.get("text", "") for e in events)
@@ -301,10 +551,11 @@ def test_named_field_uses_supplied_literal_and_keeps_it_private(tmp_path, monkey
                           {"pages": [{"blocks": [_para("Firma [parte], data [data].")]}]},
                           planner_provider="claude", intent_gate_mode="enforce")
     calls = [e for e in events if e["type"] == "tool_call"]
-    assert [(e["name"], e["arguments"]["find"], e["arguments"]["replace"]) for e in calls] == [
-        ("replace_text", "[parte]", "Parte Sintetica Alfa")]
+    assert [e["name"] for e in calls] == ["replace_text", "read_document"]
+    assert calls[0]["arguments"] == {"find": "[parte]", "replace": "Parte Sintetica Alfa"}
     assert log["outcome"] == "done" and cloud.await_args.args[-1].goals == ("revise",)
     assert "Sintetica" not in cloud.await_args.args[-1].prompt()
+    assert cloud.await_args.args[-1].codes()["actions"] == ("deliver",)
 
 def test_reporter_failure_after_field_ack_keeps_single_write_and_no_local_reply(tmp_path, monkeypatch, reporter):
     monkeypatch.setattr(orchestration, "mirror", AsyncMock(return_value='{"actions":["deliver"],"cover":"Procederò."}'))
@@ -313,7 +564,7 @@ def test_reporter_failure_after_field_ack_keeps_single_write_and_no_local_reply(
     events, log, _ = _run(tmp_path, "Sostituisci il campo [parte] con Alfa.", [decision(["revise"])],
                           {"pages": [{"blocks": [_para("Firma [parte]")]}]},
                           planner_provider="claude", intent_gate_mode="enforce")
-    assert [e["name"] for e in events if e["type"] == "tool_call"] == ["replace_text"]
+    assert [e["name"] for e in events if e["type"] == "tool_call"] == ["replace_text", "read_document"]
     assert reporter.await_args.args[-1].codes() == {"receipts": ["FIELD"]}
     assert log["preflight"]["reportDelivered"] == 0
     assert not any(e["type"] == "text" for e in events)

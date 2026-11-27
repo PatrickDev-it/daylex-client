@@ -140,7 +140,8 @@ def _object(properties: dict[str, Any], required: list[str] | None = None) -> di
 # What an app declares it can do, by the RunRequest field it declares it with. `documentStyle`: it styles its
 # documents (rfc/055), and set_style, set_header_footer and format_block are offered to it.
 DOCUMENT_STYLE = "documentStyle"
-APP_FEATURES = (DOCUMENT_STYLE,)
+INLINE_HIGHLIGHT = "inlineHighlight"
+APP_FEATURES = (DOCUMENT_STYLE, INLINE_HIGHLIGHT)
 
 
 def app_features(request: Mapping[str, Any]) -> frozenset[str]:

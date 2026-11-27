@@ -76,10 +76,15 @@ async def case_file(client: httpx.AsyncClient, session: str, files: Iterable[tup
 
 def reply_record(reply: agent.Reply, tool_chars: int = 120) -> dict[str, Any]:
     """The parts of a reply the checks and the reviewer look at."""
-    return {"kinds": [s["kind"] for s in reply.statuses], "text": reply.text,
+    return {"kinds": [s["kind"] for s in reply.statuses], "text": reply.answer, "publicText": reply.text,
             "statuses": [agent.line(s) for s in reply.statuses], "errors": reply.errors,
             "tools": [f"{t.name}: {t.result['summary'][:tool_chars]}" for t in reply.tools],
             "seconds": reply.seconds}
+
+
+def web_receipts(reply: agent.Reply) -> list[dict[str, Any]]:
+    """The provider completed a search on this turn, including a search with zero results."""
+    return [status["webSources"] for status in reply.statuses if "webSources" in status]
 
 
 def tool_trace(reply: agent.Reply, tool_line: Callable[[Any], str],
@@ -107,7 +112,7 @@ async def converse(client: httpx.AsyncClient, session: str, sim: DocSim, prompts
         on_reply(reply)
         if reply.status_code != 200:
             break
-        history += [{"role": "user", "text": prompt}, {"role": "assistant", "text": reply.text}]
+        history += [{"role": "user", "text": prompt}, {"role": "assistant", "text": reply.history_text}]
     return round(time.monotonic() - started, 1)
 
 

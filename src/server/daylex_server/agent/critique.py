@@ -26,8 +26,8 @@ from ..docsim import DocSim
 from ..kit.lexicon import ITALIAN_STOPWORDS
 from ..kit.rules import refusal, system_note
 from ..kit.textmatch import collapse, fold, quote_found, sentences
-from ..tools import BY_NAME, EDITS_OPEN, MUTATING
-from .checks import Call, document_blocks, edits, text_of
+from ..tools import BY_NAME, EDITS_OPEN, MUTATING, REMOVES_BLOCK, WRITES_TEXT
+from .checks import LABELLED, PASTED_DATA, WORD_FOR_WORD, Call, document_blocks, edits, text_of
 
 MAX_POINTS = 8
 CHECKLIST_MAX_TOKENS = 2000
@@ -269,6 +269,77 @@ def beyond_request(request: str, document: dict[str, Any] | None, calls: list[Ca
             lost[text] -= 1
             where.append((p, b))
     return where
+
+
+# A request that says this wants sentences out: what an edit leaves out is then its point, not a loss.
+_SHORTENS = re.compile(r"(?i)\b(?:togli|elimin|rimuov|cancell|espung|accorci|riduc|sintetizz|riassum|riscriv|"
+                       r"riformul|semplific|condens|snellisc|abbrevi|concis|tagli)\w*")
+
+
+def dropped_sentences(request: str, document: dict[str, Any] | None, calls: list[Call], name: str,
+                      args: dict[str, Any]) -> list[str]:
+    """The sentences of the request's document this call leaves out that the request neither names nor asks to take
+    out: the note rewritten whole by update_block without the fact the request said to keep (beyond_request, inside
+    a block). Left out: nowhere in the document afterwards, and under half its words in what the call wrote. Named:
+    two of its words are the request's."""
+    if name not in EDITS_OPEN or name in REMOVES_BLOCK or _SHORTENS.search(request):
+        return []
+    before = Counter(text for _, _, text in located(apply(document, calls)))
+    after = Counter(text for _, _, text in located(apply(document, [*calls, Call(name, args, {"ok": True})])))
+    if not (gone := before - after):
+        return []
+    original = fold(" ".join(text for _, _, text in located(apply(document, []))))
+    now = fold(" ".join(after.elements()))
+    wrote, asked = _naming(" ".join((after - before).elements())), _naming(request)
+    out = []
+    for sentence in (s for text in gone for s in sentences(text)):
+        tokens = _naming(sentence)
+        if (len(tokens) >= 3 and fold(sentence) in original and fold(sentence) not in now
+                and len(tokens & asked) < 2 and 2 * len(tokens & wrote) < len(tokens)):
+            out.append(sentence)
+    return out
+
+
+_GUILLEMETS = re.compile(r"«([^»]+)»")
+
+
+def _asked_verbatim(request: str) -> list[str]:
+    """The sentences of five words or more a request gives to be written as they are, from its first word-for-word
+    cue ("esattamente", "trascrivi"...) outside pasted data: whole, after a colon, inside «», as an item of a list
+    after a colon ("riferimento X; fatto Il ricorso chiede...") or the value of its label. A sentence that quotes
+    «» asks for its quotes, not for itself."""
+    prose = PASTED_DATA.sub(" ", request)
+    if (cue := WORD_FOR_WORD.search(prose)) is None:
+        return []
+    found = []
+    for s in [*(s for s in sentences(prose[cue.start():]) if "«" not in s),
+              *(q for m in _GUILLEMETS.finditer(prose) for q in sentences(m[1]))]:
+        after = s.rsplit(":", 1)[-1]
+        for part in (s, after, *after.split(";")):
+            part = part.strip()
+            found += [part, *(m[1] for m in [LABELLED.match(part)] if m)]
+    return list(dict.fromkeys(re.sub(r"\.{2,}$", ".", p) for p in found if len(_naming(p)) >= 5))
+
+
+def drifted(request: str, document: dict[str, Any] | None, name: str, args: dict[str, Any]) -> list[tuple[str, str]]:
+    """(asked, written) for each new sentence this call writes that nearly copies one the request asks for word for
+    word ("esattamente", "alla lettera"...) without being it: "Il verbale di pignoramento attesta..." for "Il verbale
+    attesta...". The sentences asked are _asked_verbatim's; nearly, when three in five of their words are shared.
+    A sentence the request or the document already holds is a copy."""
+    if name not in WRITES_TEXT or not (asked := _asked_verbatim(request)):
+        return []
+    written = str(args.get("replace") or "") if name == "replace_text" else text_of(args)
+    held, now = fold(f"{request}\n{text_of(document)}"), fold(written)
+    out = []
+    for sentence in sentences(written):
+        tokens = _naming(sentence)
+        if len(tokens) < 4 or fold(sentence) in held:
+            continue
+        near = max(asked, key=lambda a: len(tokens & _naming(a)) / len(tokens | _naming(a)), default=None)
+        if (near is not None and fold(near) not in now
+                and 5 * len(tokens & _naming(near)) >= 3 * len(tokens | _naming(near))):
+            out.append((near, sentence))
+    return out
 
 
 def duplicate_block(document: dict[str, Any] | None, calls: list[Call], name: str,

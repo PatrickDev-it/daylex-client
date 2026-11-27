@@ -84,3 +84,31 @@ def test_the_actual_http_stream_projects_internal_statuses() -> None:
     events = asyncio.run(run())
     assert events[0]["label"] == "Esamino la richiesta" and events[0]["detail"] == ""
     assert events[1]["detail"] == "Un allegato non è leggibile."
+
+
+def test_structured_intake_wait_does_not_spend_generation_deadline(tmp_path):
+    from test_runs import ScriptedModel, _settings
+
+    from daylex_server.agent.runstate import Phase, RunMetrics
+    from daylex_server.agent.scheduler import Scheduler
+
+    async def run():
+        scheduler = Scheduler(_settings(tmp_path, parallel=1), ScriptedModel([("text", "{}")]))
+        queued = asyncio.Event()
+
+        async def intake():
+            events = []
+            async for event in scheduler.structured([], {}, 12, RunMetrics(), phase=Phase.INTAKE,
+                                                    generation_timeout_s=0.05):
+                events.append(event)
+                if event.get("type") == "status":
+                    queued.set()
+            return events
+
+        async with scheduler.slot("occupied"):
+            waiting = asyncio.create_task(intake())
+            await asyncio.wait_for(queued.wait(), 2)
+            await asyncio.sleep(0.1)
+        assert (await waiting)[-1] == {"type": "json", "data": {}}
+
+    asyncio.run(run())

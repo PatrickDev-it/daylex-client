@@ -4,6 +4,7 @@ import copy
 import json
 import statistics
 import time
+from datetime import date, timedelta
 from pathlib import Path
 
 from daylex_server.legal.jobs import digest
@@ -43,7 +44,10 @@ def controls(library, domain):
     add("after_amendment", lambda: new["status"] == "resolved"
         and old["evidence"]["text_sha256"] != new["evidence"]["text_sha256"])
     add("unacquired_interval", lambda: resolve(library, "c.p.c.", "183", "2022-11-01")["status"] == "unknown")
-    add("unobserved_future", lambda: resolve(library, "c.p.c.", "183", "2026-11-05")["status"] == "unknown")
+    latest, = library._db().execute("SELECT MAX(checked_on) FROM legal_versions WHERE act=? AND num=?",
+                                    ("c.p.c.", "183")).fetchone()
+    beyond_observation = (date.fromisoformat(latest) + timedelta(days=1)).isoformat()
+    add("unobserved_future", lambda: resolve(library, "c.p.c.", "183", beyond_observation)["status"] == "unknown")
     add("repealed_text", lambda: resolve(library, "D.Lgs. 50/2016", "1", "2026-11-04")["status"] == "repealed")
     add("text_not_applicability", lambda: new["applicability"] == "unknown")
     base = request_for(library, area=domain.key if domain.axis == "area" else "cross_area",

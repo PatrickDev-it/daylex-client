@@ -4,6 +4,7 @@ import asyncio
 import json
 from dataclasses import dataclass
 from enum import Enum
+from random import SystemRandom
 
 from . import PlanningError
 
@@ -11,22 +12,48 @@ from . import PlanningError
 @dataclass(frozen=True)
 class ReceiptReport:
     facts: tuple[Enum, ...]
+    previous: tuple[int | None, ...] = ()
 
     @classmethod
-    def decode(cls, codes, vocabulary):
+    def decode(cls, codes, vocabulary, previous=None):
         if not isinstance(codes, list) or not 1 <= len(codes) <= len(vocabulary):
             raise ValueError("invalid receipt list")
         if any(type(code) is not str for code in codes) or len(set(codes)) != len(codes):
             raise ValueError("invalid receipt codes")
-        return cls(tuple(vocabulary[code] for code in codes))
+        facts = tuple(vocabulary[code] for code in codes)
+        if previous is None:
+            return cls(facts)
+        if not isinstance(previous, list) or len(previous) != len(facts) or any(
+            index is not None and (type(index) is not int or not 0 <= index < len(fact.value))
+            for fact, index in zip(facts, previous, strict=True)
+        ):
+            raise ValueError("invalid previous wording")
+        return cls(facts, tuple(previous))
+
+    @classmethod
+    def following(cls, facts, last_report: str):
+        # Only exact, previously displayed alternatives influence the next wording.
+        text = " " + " ".join(last_report.split()) + " "
+        previous = tuple(next((i for i, line in enumerate(fact.value) if " " + line + " " in text), None)
+                         for fact in facts)
+        return cls(facts, previous if any(i is not None for i in previous) else ())
 
     def codes(self):
-        return {"receipts": [fact.name for fact in self.facts]}
+        return {"receipts": [fact.name for fact in self.facts], **({"previous": list(self.previous)} if self.previous else {})}
+
+    def alternatives(self):
+        return [tuple(line for i, line in enumerate(fact.value) if len(fact.value) == 1 or i != previous)
+                for fact, previous in zip(self.facts, self.previous or (None,) * len(self.facts), strict=True)]
 
     def prompt(self):
-        choices = [fact.value for fact in self.facts]
-        return ("Compose the final Italian chat response. The following rows contain equivalent verified "
-                "statements. Choose exactly one sentence verbatim from each row in order. Return only a JSON "
+        # Rotate equivalent options, without sending a user identifier or conversation history.
+        choices = [SystemRandom().sample(row, len(row)) for row in self.alternatives()]
+        return ("You are replying to the person waiting for this work. Write natural, professional Italian. "
+                "Read the rows together before choosing. On success, help the reader find the result. "
+                "On partial delivery, separate what the reader can already use from what is still pending. "
+                "On interruption, prefer a direct personal explanation to impersonal system language. "
+                "Avoid repeated sentence openings. Only the supplied outcomes are known. "
+                "Choose exactly one sentence verbatim from each row in order. Return only a JSON "
                 'object {"sentences":[...]} without markdown. ' + json.dumps(choices, ensure_ascii=False))
 
     async def compose(self, send):
@@ -41,8 +68,8 @@ class ReceiptReport:
             lines = data["sentences"]
             if not isinstance(lines, list) or len(lines) != len(self.facts):
                 raise ValueError
-            if any(line not in fact.value for line, fact in zip(lines, self.facts, strict=True)):
+            if any(line not in row for line, row in zip(lines, self.alternatives(), strict=True)):
                 raise ValueError
             return lines
-        except Exception:
+        except Exception:  # noqa: BLE001 - transport exceptions can carry provider payloads.
             raise PlanningError("Report unavailable or unsupported by receipts") from None

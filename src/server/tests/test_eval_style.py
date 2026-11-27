@@ -1,5 +1,6 @@
 """The style scenarios of the evals (rfc/055) judge what docsim made of the calls: the calls a lawyer's request wants
-pass every check, a letterhead on every page or a text rewritten to style it fails the check that names it."""
+pass every check, a letterhead on every page or a text rewritten to style it fails the check that names it. The
+long-drafting scenario judges a run the same way: a report cut short by the step limit fails where it stopped."""
 
 from __future__ import annotations
 
@@ -11,9 +12,9 @@ from evals.scenarios import DIFFIDA, SCENARIOS, Run
 SCENARIO = {s.key: s for s in SCENARIOS}
 
 
-def _failed(key: str, calls: list[tuple[str, dict[str, Any]]]) -> list[str]:
+def _failed(key: str, calls: list[tuple[str, dict[str, Any]]], reply: str = "") -> list[str]:
     sim = DocSim(SCENARIO[key].document)
-    run = Run()
+    run = Run(replies=[reply])
     for name, arguments in calls:
         assert sim.execute(name, arguments)["ok"], (name, arguments)
         run.tools.append(name)
@@ -84,3 +85,21 @@ def test_the_scenarios_start_from_the_diffida_as_saved_before_rfc055() -> None:
     assert SCENARIO["carta_intestata"].document is DIFFIDA is SCENARIO["stile_documento"].document
     assert SCENARIO["firma_a_destra"].document is DIFFIDA
     assert DocSim(DIFFIDA).doc["theme"]["base"] == "report"
+
+
+TOPICS = {"Recesso": "art. 1373 c.c.", "Penale": "art. 1382 c.c.", "Garanzia per vizi": "art. 1490 c.c.",
+          "Risoluzione": "art. 1453 c.c.", "Interessi moratori": "D.Lgs. 231/2002", "Foro competente": "art. 20 c.p.c."}
+
+
+def _report(topics: dict[str, str]) -> tuple[str, dict[str, Any]]:
+    return ("create_document", {"title": "Relazione per Alfa S.r.l.", "pages": [
+        {"title": topic, "blocks": [{"type": "heading1", "text": topic},
+                                    {"type": "paragraph", "text": f"La disciplina applicabile è quella dell'{law}."}]}
+        for topic, law in topics.items()]})
+
+
+def test_a_long_report_finished_passes_one_cut_by_the_step_limit_fails_where_it_stopped() -> None:
+    assert _failed("relazione_sei_temi", [_report(TOPICS)], "Ho redatto la relazione in sei pagine.") == []
+    five = dict(list(TOPICS.items())[:5])
+    assert _failed("relazione_sei_temi", [_report(five)], "Ho raggiunto il limite di passaggi prima di finire.") == [
+        "at least 6 pages", "contains «c.p.c.»", "reply does not mention «limite di passaggi»"]

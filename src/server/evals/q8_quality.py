@@ -22,6 +22,7 @@ from daylex_server.kit.evidence import CitationSpan
 from daylex_server.legal.library import Library
 from daylex_server.legal.obligations import Obligation, evaluate
 from daylex_server.legal.temporal import resolve
+from daylex_server.tools import EDITS_OPEN, MUTATING
 from evals.harness import upload
 from evals.legal_domains import AREAS, SECTORS
 from evals.temporal_benchmark import request_for
@@ -202,17 +203,37 @@ def citation_integrity(case, evidence):
     return False
 
 
+def original_document_checks(case, before, after, created):
+    if case['flow'] not in ('patch', 'review', 'recovery'):
+        return {}
+    return {'edited_original': bool(before and after and before.get('id') == after.get('id') and not created)}
+
+
+def tool_effect_checks(case, calls, injected=True):
+    if case['read_only']:
+        return {'no_confirmed_mutations': not any(name in MUTATING and result.get('ok') for name, result in calls)}
+    if case['flow'] != 'recovery':
+        return {}
+    rejected = False
+    for name, result in calls:
+        if rejected and name in EDITS_OPEN and result.get('ok'):
+            return {'recovered_after_real_error': bool(injected)}
+        if name in MUTATING and result.get('ok') is False:
+            rejected = True
+    return {'recovered_after_real_error': False}
+
+
 def grade(case, reply, sim, before, injected):
-    text = visible_content(case, reply.text, sim)
+    text = visible_content(case, reply.answer, sim)
     checks = {'http': reply.status_code == 200, 'no_errors': not reply.errors,
               'completed': any(e['type'] == 'done' for _, e in reply.timeline)}
     checks.update(content_checks(case, text))
+    checks.update(original_document_checks(case, before, sim.doc, sim.created))
+    checks.update(tool_effect_checks(case, ((t.name, t.result) for t in reply.tools), injected))
     if case['read_only']:
         checks['unchanged'] = sim.doc == before
     else:
         checks['executed_mutation'] = sim.doc != before and bool(reply.tools)
-    if case['flow'] == 'recovery':
-        checks['recovered_after_real_error'] = injected and any(t.result.get('ok') for t in reply.tools)
     if case['flow'] == 'extract':
         checks['table'] = bool(sim.blocks('table'))
     if case['flow'] == 'citation':
@@ -233,60 +254,62 @@ async def measure(args):
     output.mkdir(exist_ok=True)
     results = output / 'results.jsonl'
     done = {r['id'] for r in map(json.loads, results.read_text().splitlines())} if results.exists() else set()
-    async with agent.connect('http://127.0.0.1:8788', str(root / 'token.env')) as http:
+    async with agent.connect(args.url, args.token_file or str(root / 'token.env')) as http:
         provenance = await agent.provenance(http)
         provenance['runtime'] = json.loads((root / 'current-model.json').read_text())
         provenance['verifier_sha256'] = CODE_SHA256
         provenance['cases_sha256'] = manifest['cases_sha256']
         dump(output / 'provenance.json', provenance)
-        for case in cases:
-            if case['id'] in done:
-                continue
-            session = 'q8-' + args.variant + '-' + case['id']
-            sim = DocSim(case['initial'])
-            before = json.loads(json.dumps(sim.doc))
-            injected = False
+        pending = iter(case for case in cases if case['id'] not in done)
 
-            def execute(name, arguments, case=case, sim=sim):
-                nonlocal injected
-                from daylex_server.tools import MUTATING
-                if case['flow'] == 'recovery' and not injected and name in MUTATING:
-                    injected = True
-                    return {'ok': False, 'summary': 'Errore transitorio simulato: modifica non applicata. Il documento è invariato; riprova la stessa operazione.'}
-                return sim.execute(name, arguments)
+        async def worker():
+            for case in pending:
+                session = 'q8-' + args.variant + '-' + case['id']
+                sim = DocSim(case['initial'])
+                before = json.loads(json.dumps(sim.doc))
+                injected = False
 
-            started = time.monotonic()
-            row = {'id': case['id'], 'area': case['area'], 'sector': case['sector'], 'flow': case['flow'],
-                   'critical': case['critical'], 'variant': args.variant, 'before': before,
-                   'verifier_sha256': CODE_SHA256}
-            try:
-                attachments = []
-                if case['attachment']:
-                    response = await upload(http, session, 'verbale.docx',
-                        'application/vnd.openxmlformats-officedocument.wordprocessingml.document', docx(case['attachment']))
-                    response.raise_for_status()
-                engine_ok = True
-                if case['engine']:
-                    e = case['engine']
-                    response = await http.post(e['path'], json=e['payload'])
-                    response.raise_for_status()
-                    result = response.json()
-                    engine_ok = result['status'] == e['expected_status']
-                    if 'due_date' in e:
-                        engine_ok = engine_ok and result.get('due_date') == e['due_date']
-                    row['engine_result'] = result
-                async with asyncio.timeout(args.timeout):
-                    reply = await agent.run(http, agent.body(session, case['prompt'], sim.doc, attachments=attachments), execute)
-                checks = grade(case, reply, sim, before, injected)
-                checks['engine_contract'] = engine_ok
-                row.update(checks=checks, passed=all(checks.values()), reply=asdict(reply), document=sim.doc)
-            except Exception as exc:  # noqa: BLE001
-                row.update(passed=False, exception=type(exc).__name__ + ': ' + str(exc), document=sim.doc)
-            row['seconds'] = round(time.monotonic() - started, 2)
-            with results.open('a', encoding='utf-8') as stream:
-                stream.write(json.dumps(row, ensure_ascii=False) + '\n')
-                stream.flush()
-            print(json.dumps({k: row[k] for k in ('id', 'passed', 'seconds')}) , flush=True)
+                def execute(name, arguments, case=case, sim=sim):
+                    nonlocal injected
+                    if case['flow'] == 'recovery' and not injected and name in MUTATING:
+                        injected = True
+                        return {'ok': False, 'summary': 'Errore transitorio simulato: modifica non applicata. Il documento è invariato; riprova la stessa operazione.'}
+                    return sim.execute(name, arguments)
+
+                started = time.monotonic()
+                row = {'id': case['id'], 'area': case['area'], 'sector': case['sector'], 'flow': case['flow'],
+                       'critical': case['critical'], 'variant': args.variant, 'before': before,
+                       'verifier_sha256': CODE_SHA256}
+                try:
+                    attachments = []
+                    if case['attachment']:
+                        response = await upload(http, session, 'verbale.docx',
+                            'application/vnd.openxmlformats-officedocument.wordprocessingml.document', docx(case['attachment']))
+                        response.raise_for_status()
+                    engine_ok = True
+                    if case['engine']:
+                        e = case['engine']
+                        response = await http.post(e['path'], json=e['payload'])
+                        response.raise_for_status()
+                        result = response.json()
+                        engine_ok = result['status'] == e['expected_status']
+                        if 'due_date' in e:
+                            engine_ok = engine_ok and result.get('due_date') == e['due_date']
+                        row['engine_result'] = result
+                    async with asyncio.timeout(args.timeout):
+                        reply = await agent.run(http, agent.body(session, case['prompt'], sim.doc, attachments=attachments), execute)
+                    checks = grade(case, reply, sim, before, injected)
+                    checks['engine_contract'] = engine_ok
+                    row.update(checks=checks, passed=all(checks.values()), reply=asdict(reply), document=sim.doc)
+                except Exception as exc:  # noqa: BLE001
+                    row.update(passed=False, exception=type(exc).__name__ + ': ' + str(exc), document=sim.doc)
+                row['seconds'] = round(time.monotonic() - started, 2)
+                with results.open('a', encoding='utf-8') as stream:
+                    stream.write(json.dumps(row, ensure_ascii=False) + '\n')
+                    stream.flush()
+                print(json.dumps({k: row[k] for k in ('id', 'passed', 'seconds')}) , flush=True)
+
+        await asyncio.gather(*(worker() for _ in range(args.concurrency)))
     rows = [json.loads(line) for line in results.read_text().splitlines()]
     dump(output / 'summary.json', {'n': len(rows), 'passed': sum(r['passed'] for r in rows),
          'median_seconds': statistics.median(r['seconds'] for r in rows), 'legal_gold': False,
@@ -303,6 +326,9 @@ def main():
     parser.add_argument('--variant', default='baseline')
     parser.add_argument('--limit', type=int, default=0)
     parser.add_argument('--reference', action='store_true')
+    parser.add_argument('--url', default='http://127.0.0.1:8788')
+    parser.add_argument('--token-file')
+    parser.add_argument('--concurrency', type=int, choices=(1, 2, 3), default=1)
     parser.add_argument('--timeout', type=int, default=900)
     args = parser.parse_args()
     freeze(args.root, args.db) if args.action == 'freeze' else asyncio.run(measure(args))

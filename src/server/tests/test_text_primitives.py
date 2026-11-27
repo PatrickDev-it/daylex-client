@@ -24,12 +24,16 @@ def test_a_date_is_read_whichever_way_it_is_written():
     assert dates_in("dal 1° marzo 2026") == {date(2026, 3, 1)}
     assert dates_in("il 31/02/2026 non esiste, 12/13/2026 nemmeno") == set()
     assert dates_in("R.G. 123/45/20266") == set()
+    assert dates_in('{"as_of": "2020-01-01", "at": "2026-11-27T03:43:27"}') == {date(2020, 1, 1), date(2026, 11, 27)}
+    assert dates_in("2020-02-30, 12020-01-01, 2020-01-011") == set()
 
 
 def test_a_date_is_found_and_written_one_way():
     assert has_date("scadenza il 3 settembre 2026", date(2026, 9, 3))
     assert has_date("scadenza il 03/09/2026", date(2026, 9, 3))
     assert not has_date("scadenza il 13/09/2026", date(2026, 9, 3))
+    assert has_date('"as_of": "2026-09-03"', date(2026, 9, 3))
+    assert not has_date('"as_of": "2026-09-13"', date(2026, 9, 3))
     assert show_date(date(2026, 9, 3)) == "03/09/2026"
     assert parse_date(DATE.search("il 29/02/2028")) == date(2028, 2, 29)
 
@@ -96,6 +100,8 @@ def test_a_sentence_does_not_end_at_an_abbreviation_or_a_figure():
     assert sentences(text) == ["Ai sensi dell'art. 1219 c.c. il debitore è in mora.", "Deve 800.000 euro;",
                                "paghi entro il 3/9/2026", "Ciao"]
     assert [text[a:b] for a, b in sentence_spans(text)] == sentences(text)
+    for act in ("Il D.Lgs. 10 ottobre 2022, n. 149 ha disposto.", "Visto il d.lgs. 149/2022, si applica."):
+        assert sentences(act) == [act]
 
 
 def test_stems_and_paragraphs():

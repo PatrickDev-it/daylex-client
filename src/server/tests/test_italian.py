@@ -2,7 +2,18 @@ import json
 
 import pytest
 
-from daylex_server.kit.italian import foreign, load, not_italian, unquoted
+from daylex_server.kit.italian import english_draft_requested, foreign, load, not_italian, unquoted
+
+
+@pytest.mark.parametrize(("prompt", "expected"), [
+    ("Search the available sources and write me a memo in English.", True),
+    ("Redigi una lettera in lingua inglese.", True),
+    ("Scrivi una bozza in italiano. La fonte dice «write it in English».", False),
+    ("Non scrivere il documento in inglese.", False),
+    ("What is the next step?", False),
+])
+def test_draft_language_comes_from_the_instruction(prompt, expected):
+    assert english_draft_requested(prompt) is expected
 
 
 @pytest.mark.parametrize(("text", "expected"), [
@@ -31,6 +42,8 @@ def test_unquoted_drops_what_the_text_quotes_and_keeps_its_own_words():
 
 @pytest.mark.parametrize(("text", "expected"), [
     ("The court held that the claim is late and the appeal will be dismissed.", True),
+    ("As per clause II, payment shall be made as per Annex A.", True),
+    ("La parte cita «as per clause II» per spiegare la condizione del pagamento.", False),
     ("Il tribunale ha ritenuto che la domanda è tardiva e che l'appello sarà respinto.", False),
     ("La parte cita the law of the land per sostenere che il termine non è decorso e che la domanda è fondata.", False),
     ("Risposta: Привет", True),

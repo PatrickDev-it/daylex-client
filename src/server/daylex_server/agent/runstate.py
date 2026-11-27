@@ -24,6 +24,7 @@ from .playbooks import ATTO, Playbook
 
 if TYPE_CHECKING:
     from .situations import Say
+    from .source_transfer import SourceField
 
 CONSULT_MIN = 1500
 
@@ -66,6 +67,7 @@ class Outcome(StrEnum):
     DONE_IDLE = "done_idle"
     STEP_LIMIT = "step_limit"
     ADMISSION = "admission"
+    WEB_UNVERIFIED = "web_unverified"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -79,8 +81,12 @@ class Plan:
     app: frozenset[str] = frozenset()
     proceeds: bool = False
     edit_target: str = ""
+    secondary_open: bool = False
     new_document: bool = False
+    source_fields: tuple[SourceField, ...] = ()
+    fields_only_note: bool = False
     field_replacement: dict[str, str] | None = None
+    table_arguments: dict[str, Any] | None = None
     public_goals: tuple[str, ...] = ()
     planner_holder: str | None = ""
     planner_selection: dict[str, str] | None = None
@@ -151,6 +157,7 @@ class RunState:
     split: bool = False
     salvaged: int = 0
     beyond_request: int = 0
+    grammar_open: str = ""
     table_fill: dict[str, int] | None = None
     followed_up: set[str] = field(default_factory=set)
     repair_attempts: Counter[str] = field(default_factory=Counter)
@@ -162,10 +169,13 @@ class RunState:
     consult_closed: bool = False
     answer_now: bool = False
     consulted: list[Evidence] = field(default_factory=list)
+    web_urls: set[str] = field(default_factory=set)
+    web_searched: bool = False
     evidence_audit: dict[str, Any] = field(default_factory=dict)
     provenance_pages: tuple[Evidence, ...] | None = None
     case_file: CaseFile | None = None
     unfounded: set[str] = field(default_factory=set)
+    clarification_requested: bool = False
     idle: int = 0
     looped: int = 0
     refused_last: frozenset[tuple[str, str, str]] = frozenset()

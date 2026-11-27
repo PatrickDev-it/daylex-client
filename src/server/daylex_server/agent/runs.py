@@ -31,33 +31,55 @@ from ..casefile.fascicolo import AttachmentError, Store
 from ..casefile.provenance import CaseFile
 from ..casefile.references import verified_source_links
 from ..kit.config import CASE_RETRIEVAL_MODE, RETRIEVAL_MODE, Settings, retrieval_env
+from ..kit.evidence import Origin
 from ..kit.llm import TOOL_MARKUP, Completion, LlmClient, LlmError, ToolCall
 from ..kit.rules import system_note
 from ..legal import router, terms
 from ..legal.library import Library
 from ..protocol import MAX_PAGE_WORDS, Step
-from ..tools import APP_FEATURES, MUTATING, capability_catalog, offered
+from ..tools import APP_FEATURES, EDITS_OPEN, MUTATING, capability_catalog, offered
+from . import inline_notes
 from .admission import CHARS_PER_TOKEN, DEGRADED, WRITE_ROOM_TOKENS, Admission, PreflightError, opening
 from .capability import CapabilityGate
 from .checks import edits, writes
-from .critique import edit_claims
 from .context import READ_SYSTEM_PROMPT, SYSTEM_PROMPT
-from .edit_delivery import (delivery_gap, edit_instruction, explicit_examples, fill_examples, inspection_summary,
-                            literal_field_replacement, only_examples, requested_target, sample_inspection)
+from .critique import edit_claims
 from .dispatch import Dispatcher, Superseded
+from .edit_delivery import (
+    delivery_gap,
+    edit_instruction,
+    explicit_examples,
+    fill_examples,
+    inspection_summary,
+    literal_field_replacement,
+    only_examples,
+    requested_target,
+    sample_inspection,
+)
 from .gates import Kind
 from .hooks import FollowUp, amend, follow_up, probe
-from .intents import explicit_contract_draft, proceeds
+from .intents import explicit_document_destination, proceeds, requested_new_document
 from .orchestration import OrchestrationError, prepare_work
 from .pipeline import ANSWERED, Phases
 from .progressive import Draft
 from .receipts import findings_card, report
 from .repair import replace_candidate, shown_note
+from .retry import RETRY_NOTE, delivery_reminders, retry_verified, transient_failure
 from .runstate import Outcome, Phase, Plan, Run, RunMetrics, RunState, Session
 from .scheduler import HEARTBEAT_S, TOOL_CALL_ERROR, Scheduler, drafting, is_flood, pinging
 from .scope import IntentGate
+from .series import labelled_arguments, labelled_order
 from .situations import Say, Situation, preflight
+from .source_transfer import (
+    FIELDS_PENDING,
+    READ_PENDING,
+    fields_only_note,
+    note_arguments,
+    requested_fields,
+    transfer_gap,
+)
 from .voice import Voice
+from .web_search import unsupported_web_report, web_requested
 from .workflow import read_only, verification_request
 
 WARM_UP_TIMEOUT_S = 300.0
@@ -73,8 +95,11 @@ ANSWER_NOW_NOTE = system_note("non puoi più usare strumenti in questa richiesta
                               "sopra, e di' chiaramente cosa non hai potuto verificare.")
 MAX_IDLE_STEPS = 2
 CREATE_PENDING = "L’app non ha confermato la creazione del documento."
-CREATE_NOTE = ("La consegna richiesta è un nuovo documento nell’app. Usa create_document con il testo completo, "
-               "i dati già indicati e segnaposto per i dati mancanti. Attendi la conferma dell’app.")
+CREATE_NOTE = ("Crea l’elaborato richiesto con create_document. Riporta nel corpo i dati necessari che trovi nella "
+               "richiesta, nel documento aperto o negli allegati pertinenti. Per una nota ricavata da un originale, "
+               "leggi prima il passaggio che contiene l’informazione richiesta. Usa segnaposto solo per i dati mancanti "
+               "e conserva i nomi dei campi indicati. Distingui condizioni proposte da impegni già confermati. "
+               "Richiama norme solo quando servono alla consegna. Attendi la conferma dell’app.")
 FLOOD_NOTE = system_note("stavi ripetendo la stessa chiamata molte volte di seguito, quindi non è stato modificato "
                          "nulla. Fai UNA sola chiamata per messaggio: per inserire più dati nello stesso paragrafo usa "
                          "un solo update_block con il testo completo del paragrafo.")
@@ -158,12 +183,27 @@ class RunManager:
         edit_target = ""
         holder = request.get("_planner_holder", request.get("_holder", ""))
         selection = request.get("plannerSelection")
-        if self.settings.intent_gate_mode != "off":
+        prompt = str(request.get("prompt") or "")
+        table_args = None
+        if (self.settings.table_fill and request.get("document") and self.store.available
+                and (order := labelled_order(prompt))):
+            try:
+                name, tables = await asyncio.to_thread(self.store.tables, request["sessionId"], order["file"])
+                if name.casefold() == order["file"].casefold():
+                    table_args = labelled_arguments(order, request["document"], tables)
+            except LookupError:
+                pass
+        fill_open = bool(request.get("document") and only_examples(prompt))
+        known_edit = request.get("document") and (fill_open or table_args or inline_notes.whole_command(prompt)
+                    or literal_field_replacement(prompt, request["document"]) is not None)
+        if known_edit and self.settings.intent_gate_mode != "off":
+            public_goals, edit_target = ("revise",), "edit"
+        elif self.settings.intent_gate_mode != "off":
             pages, total = await asyncio.to_thread(self.store.page_samples, request["sessionId"]) \
                 if self.store.available else ([], 0)
             started = time.monotonic()
             intent_metrics = RunMetrics()
-            shared = opening(self.settings, request) if (self.settings.intake_prefix
+            shared = opening(self.settings, request, stored_material=bool(total)) if (self.settings.intake_prefix
                                                          and self.intent.scheduler is self.scheduler) else None
             decision = await self.intent.assess(request, pages, total, metrics=intent_metrics, shared=shared,
                                                 key=request["sessionId"])
@@ -190,8 +230,16 @@ class RunManager:
         preflight["proceedRule"] = int(go_ahead)
         writable = not plan.reading and not read_only(plan.request)
         replacement = literal_field_replacement(plan.request, plan.document) if writable else None
-        new_document = writable and replacement is None and (edit_target == "new_document" or explicit_contract_draft(plan.request))
-        if replacement:
+        editor_order = writable and explicit_document_destination(plan.request)
+        new_document = writable and not fill_open and replacement is None and table_args is None and (
+            plan.document is None if editor_order else requested_new_document(
+                plan.request, public_goals, edit_target, plan.document is not None,
+                cloud_planning=self.settings.planner_provider != "local"))
+        if fill_open and writable:
+            edit_target = "fill_examples"
+            if public_goals:
+                public_goals = ("revise",)
+        elif replacement or (table_args and writable):
             edit_target = "edit"
             if public_goals:
                 public_goals = ("revise",)
@@ -200,17 +248,23 @@ class RunManager:
             if public_goals:
                 public_goals = tuple(dict.fromkeys(["draft", *(g for g in public_goals if g not in {"answer", "clarify"})]))
         elif plan.document is not None and writable:
-            edit_target = requested_target(plan.request, edit_target)
+            edit_target = "edit" if editor_order else requested_target(plan.request, edit_target)
+            if editor_order and public_goals:
+                public_goals = tuple(dict.fromkeys(["revise", *(g for g in public_goals if g not in {"draft", "answer", "clarify"})]))
         else:
             edit_target = ""
-        if plan.document is not None and public_goals and verification_request(plan.request):
-            public_goals = tuple(dict.fromkeys(["compare", *(g for g in public_goals
-                if g not in {"draft", "revise", "organize", "export"})]))
+        if public_goals and read_only(plan.request):
+            passive = tuple(g for g in public_goals if g not in {"draft", "revise", "organize", "export"})
+            public_goals = (tuple(dict.fromkeys(("compare", *passive))) if verification_request(plan.request)
+                            else passive or ("answer",))
         preflight["editDelivery"] = int(bool(edit_target))
+        fields = requested_fields(plan.request, plan.document) if new_document else ()
         return replace(plan, preflight_metrics=preflight, preflight_calls=calls, proceeds=go_ahead,
                        planner_holder=holder, public_goals=public_goals,
-                       planner_selection=selection,
-                       edit_target=edit_target, new_document=new_document, field_replacement=replacement)
+                       planner_selection=selection, secondary_open=request.get("secondaryEditor") is True,
+                       edit_target=edit_target, new_document=new_document, field_replacement=replacement,
+                       source_fields=fields, fields_only_note=fields_only_note(plan.request, fields),
+                       table_arguments=table_args if writable else None)
 
     def _case_files(self) -> Store:
         if not self.store.available:
@@ -376,6 +430,9 @@ class RunManager:
         async with aclosing(self._work(run, hybrid)) as events:
             async for event in events:
                 kind = event["type"]
+                if hybrid and kind == "planner_cover":
+                    yield protocol.text(event["text"] + "\n\n")
+                    continue
                 if hybrid and kind in {"done", "error"}:
                     failed = kind == "error"
                     break
@@ -460,8 +517,81 @@ class RunManager:
                 async for event in events:
                     yield event
             return
+        if plan.fields_only_note:
+            args = note_arguments(plan.source_fields)
+            if args is None:
+                state.outcome = Outcome.STUCK
+                state.clarification_requested = True
+                missing = [f"{f.kind} ({f.subject})" for f in plan.source_fields if f.value is None]
+                reason = "Indica il valore da usare per " + ", ".join(missing) + ". La fonte non lo determina in modo univoco."
+                yield protocol.clarification("Prima di creare la nota", reason)
+                yield protocol.error(reason)
+                return
+            call = ToolCall(f"call_{uuid.uuid4().hex}", "create_document", json.dumps(args, ensure_ascii=False))
+            async with aclosing(self.dispatcher.run_tools(run, Completion(tool_calls=[call]))) as events:
+                async for event in events:
+                    yield event
+            if edits(state.calls):
+                async with aclosing(self.dispatcher.readback(run)) as events:
+                    async for event in events:
+                        yield event
+            async with aclosing(self._end(run, Outcome.DONE, report=False)) as events:
+                async for event in events:
+                    yield event
+            return
+        if plan.table_arguments:
+            call = ToolCall(f"call_{uuid.uuid4().hex}", "compila_da_tabella", json.dumps(plan.table_arguments))
+            async with aclosing(self.dispatcher.run_tools(run, Completion(tool_calls=[call]))) as events:
+                async for event in events:
+                    yield event
+            counts = state.table_fill
+            if not counts or not counts["pages"] or counts["skipped"] or counts["pages"] != counts["rows"]:
+                state.outcome = Outcome.PARTIAL if edits(state.calls) else Outcome.STUCK
+                yield protocol.error("L’editor non ha confermato la compilazione di tutte le righe.")
+                return
+            message = f"L’editor ha confermato {counts['pages']} pagine compilate dalla tabella."
+            state.reply.append(message)
+            yield protocol.text(message)
+            async with aclosing(self._end(run, Outcome.DONE)) as events:
+                async for event in events:
+                    yield event
+            return
+        if not plan.reading and not read_only(plan.request) and not plan.new_document:
+            problem = inline_notes.scope_problem(plan.request, plan.app, plan.secondary_open)
+            if problem:
+                state.outcome = Outcome.STUCK
+                yield protocol.status(Step.SELF_CHECK, problem)
+                yield protocol.ui(protocol.Component.MATRIX, {"title": "Formattazione sospesa", "pages": [],
+                    "sections": [{"title": "Documento da aprire", "items": [problem]}]})
+                yield protocol.error(problem)
+                return
+            annotations = inline_notes.replacements(plan.request, plan.document, plan.secondary_open)
+            if annotations is not None:
+                if not annotations:
+                    state.outcome = Outcome.STUCK
+                    reason = "Non ho trovato appunti tra parentesi nel documento aperto."
+                    yield protocol.status(Step.SELF_CHECK, reason)
+                    yield protocol.error(reason)
+                    return
+                for args in annotations:
+                    call = ToolCall(f"call_{uuid.uuid4().hex}", "replace_text", json.dumps(args, ensure_ascii=False))
+                    before = len(state.calls)
+                    async with aclosing(self.dispatcher.run_tools(run, Completion(tool_calls=[call]))) as events:
+                        async for event in events:
+                            yield event
+                    if not any(c.ok and c.name == "replace_text" and c.args == args for c in state.calls[before:]):
+                        state.outcome = Outcome.PARTIAL if edits(state.calls) else Outcome.STUCK
+                        yield protocol.error("L’editor non ha confermato tutte le annotazioni.")
+                        return
+                async with aclosing(self._end(run, Outcome.DONE, Say(Situation.EDITS_APPLIED, _applied(state)))) as events:
+                    async for event in events:
+                        yield event
+                return
+            if plan.document is not None and (marks := inline_notes.instruction(plan.request, plan.app)):
+                state.put_in_request(marks, state.messages[-1]["content"])
         if plan.new_document:
-            state.put_in_request(CREATE_NOTE, state.messages[-1]["content"])
+            requirements = "\n".join(field.instruction() for field in plan.source_fields)
+            state.put_in_request("\n".join(filter(None, (CREATE_NOTE, requirements))), state.messages[-1]["content"])
         if plan.edit_target:
             state.put_in_request(edit_instruction(plan.edit_target), state.messages[-1]["content"])
         if plan.degraded:
@@ -473,9 +603,24 @@ class RunManager:
             async with aclosing(phases.retrieve_law(run)) as events:
                 async for event in events:
                     yield event
-        if plan.analysis and not (plan.edit_target or plan.new_document) and (not hybrid or set(plan.public_goals) <= {"summarize", "compare", "answer"}):
+        if plan.doc_names:
+            async with aclosing(phases.quote_attachment(run)) as events:
+                async for event in events:
+                    if event["type"] == "error":
+                        state.outcome = Outcome.STUCK
+                        yield event
+                        return
+                    if event is ANSWERED:
+                        async with aclosing(self._end(run, Outcome.DONE, report=False)) as ending:
+                            async for item in ending:
+                                yield item
+                        return
+                    yield event
+        if plan.analysis and not (plan.edit_target or plan.new_document) and (
+            not hybrid or set(plan.public_goals) <= {"summarize", "compare", "answer", "research"}
+        ):
             answered = False
-            async with aclosing(phases.analyse(run)) as events:
+            async with aclosing(phases.analyse(run, narrate=not hybrid)) as events:
                 async for event in events:
                     if event is ANSWERED:
                         answered = True
@@ -499,16 +644,28 @@ class RunManager:
             state.consult_closed = True
             state.put_in_request(CONSULT_CLOSED_NOTE, state.messages[-1]["content"])
         if replacement := plan.field_replacement:
-            call = ToolCall(f"call_{uuid.uuid4().hex}", "replace_text", json.dumps(replacement, ensure_ascii=False))
-            async with aclosing(self.dispatcher.run_tools(run, Completion(tool_calls=[call]))) as events:
-                async for event in events:
-                    yield event
-            gap = delivery_gap("edit", plan.document, state.calls)
+            for attempt in range(2):
+                call = ToolCall(f"call_{uuid.uuid4().hex}", "replace_text", json.dumps(replacement, ensure_ascii=False))
+                async with aclosing(self.dispatcher.run_tools(run, Completion(tool_calls=[call]))) as events:
+                    async for event in events:
+                        yield event
+                if attempt or len(state.calls) != 1 or not transient_failure(state.calls[0]):
+                    break
+                async with aclosing(self.dispatcher.readback(run)) as events:
+                    async for event in events:
+                        yield event
+                if not retry_verified(plan.document, state.calls, call.name, replacement):
+                    break
+            if edits(state.calls):
+                async with aclosing(self.dispatcher.readback(run)) as events:
+                    async for event in events:
+                        yield event
+            gap = delivery_gap("literal", plan.document, state.calls)
             if gap:
                 state.outcome = Outcome.STUCK
                 yield protocol.error(gap)
                 return
-            reply = "L’app ha confermato la sostituzione del campo nel documento."
+            reply = "L’app ha confermato la sostituzione richiesta nel documento."
             state.reply.append(reply)
             yield protocol.text(reply)
             async with aclosing(self._end(run, Outcome.DONE)) as events:
@@ -525,6 +682,10 @@ class RunManager:
                 yield protocol.error("Compilazione interrotta. L’app non ha confermato tutte le sostituzioni.")
                 return
             example_steps = len(state.calls)
+            if edits(state.calls):
+                async with aclosing(self.dispatcher.readback(run)) as events:
+                    async for event in events:
+                        yield event
             if only_examples(plan.request):
                 gap = delivery_gap(plan.edit_target, plan.document, state.calls)
                 if gap:
@@ -538,9 +699,23 @@ class RunManager:
                     async for event in events:
                         yield event
                 return
+        # Once preparation has run, a standalone draft has no open source document to consult.
+        create_first = (plan.new_document and plan.document is None and not plan.doc_names and not plan.passages
+                        and not plan.precedents and not plan.critique and not router.legal_intent(plan.request)
+                        and not set(plan.public_goals).intersection({"research", "compare", "calculate"}))
         apart = False
         phase = Phase.STEP
-        for step in range(1, self.settings.max_steps + 1):
+        # Checkpoints may spend a second bounded window while real work is still advancing.
+        window = self.settings.max_steps
+        progressed_at = 0
+        known_evidence = {item.source_id for item in state.consulted}
+        initial_pages = len((plan.document or {}).get("pages") or [])
+        revised_pages: set[int] = set()
+        for step in range(1, 2 * window + initial_pages + 1):
+            if step > 2 * window + len(revised_pages):
+                break
+            if step > window and step - progressed_at > 2 and not state.answer_now:
+                break
             run.metrics.steps = step
             output = self.settings.max_output_tokens
             if step > 1 or hybrid:
@@ -558,10 +733,18 @@ class RunManager:
             completion = Completion()
             last_heartbeat = time.monotonic()
             draft = Draft(plan.doc_names, plan.source_ids, self._streams(run), "".join(state.reply), apart)
+            required: frozenset[str] = frozenset()
+            if (plan.new_document and (create_first or state.repair_attempts["edit_delivery"])
+                    and not any(c.ok and c.name == "create_document" for c in state.calls)):
+                required = frozenset({"create_document"})
+            elif (plan.edit_target and phase == Phase.REPAIR and state.repair_attempts["edit_delivery"]
+                    and not state.reading and not edits(state.calls)):
+                # The one delivery repair asked for the edit itself: a second prose answer cannot deliver it.
+                required = EDITS_OPEN
             try:
                 async with aclosing(self.scheduler.generate(state.messages, state, run.metrics, output,
                                                             phase=Phase.PAGE if state.split else phase,
-                                                            key=plan.session_id)) as events:
+                                                            key=plan.session_id, required=required)) as events:
                     async for event in events:
                         if isinstance(event, Completion):
                             completion = event
@@ -582,6 +765,9 @@ class RunManager:
                                     run.metrics.held = [*(run.metrics.held or []), found]
                                     draft.stop()
                                 elif draft.live:
+                                    if unsupported_web_report(plan.request, draft.whole(judged), state.web_searched, state.web_urls):
+                                        draft.stop()
+                                        continue
                                     for shown in self._show(run, draft, judged, writing=True):
                                         last_heartbeat = time.monotonic()
                                         yield shown
@@ -632,14 +818,26 @@ class RunManager:
                 creation_pending = plan.new_document and not any(c.ok and c.name == "create_document" for c in state.calls)
                 if creation_pending:
                     gap = CREATE_PENDING
+                elif plan.source_fields:
+                    gap = transfer_gap(plan.source_fields, state.calls)
                 if gap:
-                    if state.repair_attempts["edit_delivery"] or state.answer_now or any(
-                            not c.ok and c.name in MUTATING for c in state.calls):
+                    spent = state.repair_attempts["edit_delivery"] >= delivery_reminders(state.calls)
+                    if gap == READ_PENDING or spent or state.answer_now or any(
+                            not c.ok and c.name in MUTATING and not transient_failure(c) for c in state.calls):
                         state.outcome = Outcome.PARTIAL if edits(state.calls) else Outcome.STUCK
-                        yield protocol.error(gap)
+                        yield protocol.error(FIELDS_PENDING if plan.source_fields and not creation_pending else gap)
                         return
                     state.repair_attempts["edit_delivery"] += 1
-                    replace_candidate(state.messages, plan, completion.text, gap + " " + (CREATE_NOTE if creation_pending else edit_instruction(plan.edit_target)))
+                    instruction = (CREATE_NOTE if creation_pending else "Correggi la bozza già creata nell’editor."
+                                   if plan.source_fields else edit_instruction(plan.edit_target))
+                    if state.calls and transient_failure(state.calls[-1]):
+                        # The reminder only asks for an edit: the readback the retry needs is the server's own.
+                        async with aclosing(self.dispatcher.readback(run)) as events:
+                            async for event in events:
+                                yield event
+                        if retry_verified(plan.document, state.calls, state.calls[-2].name, state.calls[-2].args):
+                            instruction = RETRY_NOTE + instruction
+                    replace_candidate(state.messages, plan, completion.text, gap + " " + instruction)
                     yield protocol.status(Step.SELF_CHECK, "Verifico le modifiche nel documento")
                     phase = Phase.REPAIR
                     continue
@@ -695,6 +893,18 @@ class RunManager:
                     state.outcome = Outcome.STUCK
                     yield protocol.error("Nessuna modifica verificata nel documento aperto.")
                     return
+                if unsupported_web_report(plan.request, completion.text, state.web_searched, state.web_urls):
+                    if (self.dispatcher.web.mode != "off" and not state.repair_attempts["web_report"]
+                            and not state.answer_now and not state.consult_closed):
+                        state.repair_attempts["web_report"] += 1
+                        replace_candidate(state.messages, plan, completion.text, "Usa cerca_web per la consultazione "
+                                          "richiesta. Riporta solo i link restituiti dallo strumento.")
+                        yield protocol.status(Step.SELF_CHECK, "Verifico la consultazione web")
+                        phase = Phase.REPAIR
+                        continue
+                    state.outcome = Outcome.WEB_UNVERIFIED
+                    yield protocol.error("Manca un riscontro verificabile della consultazione web richiesta.")
+                    return
                 if (hybrid and plan.new_document and set(plan.public_goals) == {"draft"}
                         and completion.finish_reason != "length" and all(c.ok for c in state.calls)
                         and not state.split):
@@ -713,10 +923,23 @@ class RunManager:
                 run.metrics.narration_shown = (run.metrics.narration_shown or 0) + 1
             apart = bool(state.reply)
             phase = Phase.STEP
+            before_calls = len(state.calls)
             closed, asked = state.consult_closed, state.refused[Kind.SEARCH_LIMIT]
             async with aclosing(self.dispatcher.run_tools(run, completion)) as events:
                 async for event in events:
                     yield event
+            new_evidence = {item.source_id for item in state.consulted if item.text and item.origin not in {Origin.UNKNOWN, Origin.WEB_REFERENCE}}
+            changed = edits(state.calls[before_calls:])
+            if changed and (plan.source_fields or plan.edit_target == "fill_examples"):
+                async with aclosing(self.dispatcher.readback(run)) as events:
+                    async for event in events:
+                        yield event
+            revised_pages.update(page for call in changed
+                                 if call.name in {"update_page", "update_block", "replace_text", "format_block"}
+                                 and type(page := call.args.get("page")) is int and 1 <= page <= initial_pages)
+            if changed or new_evidence - known_evidence:
+                progressed_at = step
+            known_evidence.update(new_evidence)
             if state.refused[Kind.UNKNOWN_TOOL] == 1 and not writes(state.calls) and self.capability is not None:
                 missing = await self.capability.refusal({"prompt": plan.request, "document": plan.document,
                                                          "history": plan.history})
@@ -785,7 +1008,7 @@ class RunManager:
         the memo left in the chat, judge it whole), and not the answer asked for without tools (it may come back
         as a call written as text, see TOOL_MARKUP)."""
         return (self.settings.stream_reply and not (run.plan.edit_target or run.plan.new_document) and not verification_request(run.plan.request)
-                and not run.plan.critique and not run.plan.precedents
+                and not web_requested(run.plan.request) and not run.plan.critique and not run.plan.precedents
                 and not edits(run.state.calls) and not run.state.answer_now)
 
     def _show(self, run: Run, draft: Draft, reviewed: str, writing: bool = False) -> Iterator[dict[str, Any]]:
@@ -815,7 +1038,14 @@ class RunManager:
         the norms card (prepared alongside a check, unless `fresh`), then done."""
         run.state.outcome = outcome
         if getattr(run.plan, "new_document", False) and not any(c.ok and c.name == "create_document" for c in run.state.calls):
+            if outcome in {Outcome.DONE, Outcome.DONE_IDLE, Outcome.ANALYSIS}:
+                run.state.outcome = Outcome.PARTIAL if writes(run.state.calls) else Outcome.STUCK
             yield protocol.error(CREATE_PENDING)
+            return
+        if (getattr(run.plan, "source_fields", ()) and outcome in {Outcome.DONE, Outcome.DONE_IDLE, Outcome.ANALYSIS}
+                and transfer_gap(run.plan.source_fields, run.state.calls)):
+            run.state.outcome = Outcome.PARTIAL
+            yield protocol.error(FIELDS_PENDING)
             return
         if say is not None and self.settings.planner_provider == "local":
             said = bool(run.state.reply or writes(run.state.calls))
@@ -827,7 +1057,7 @@ class RunManager:
             async with aclosing(self.phases.critique_report(run)) as events:
                 async for event in events:
                     yield event
-        if norms and (not run.plan.reading or router.legal_intent(run.plan.request)):
+        if norms and not router.document_only(run.plan.request) and (not run.plan.reading or router.legal_intent(run.plan.request)):
             try:
                 async with aclosing(self._norms(run, fresh)) as events:
                     async for event in events:

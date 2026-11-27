@@ -212,3 +212,15 @@ def test_what_the_lawyer_wrote_earlier_in_the_chat_is_the_request_evidence() -> 
                 conversation="la notifica è del 3 marzo 2025\nok, fammi l'atto")
     request = read_in_sources(plan, RunState(messages=[])).text(Origin.REQUEST)
     assert "3 marzo 2025" in request and "fammi l'atto" in request
+
+
+def test_a_reference_that_names_no_document_says_so_and_how_a_norm_is_cited() -> None:
+    """q8 fix5: with nothing attached the 9B cited art. 641 c.p.c. as [S1, p. 1]; told "page not found" five times,
+    it kept the key and changed the page. A reference to no document is not a wrong page."""
+    sources = _sources(legal="Art. 641 c.p.c.: decreto motivato entro trenta giorni dal deposito del ricorso.")
+    [unknown] = validate_claims("L'art. 641 c.p.c. [S1, p. 1] prevede il decreto entro trenta giorni.", sources)
+    assert unknown.status == ClaimStatus.UNSUPPORTED
+    assert "nessun documento" in unknown.reason and "articolo" in unknown.reason
+    pages = page_evidence([(1, "fattura.pdf", 1, "Fattura insoluta di 8.200 €.")])
+    [wrong_page] = validate_claims("La fattura è di 8.200 € [S1, p. 2].", sources, pages, aliases={"S1": 1})
+    assert wrong_page.reason == "pagina [S1, p. 2] non trovata"

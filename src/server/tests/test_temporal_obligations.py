@@ -407,3 +407,24 @@ def test_constitution_identity_uses_its_official_publication_not_zero_act_number
             acquisition.normattiva_article(None, 'test', spec)
     else:
         assert acquisition.normattiva_article(None, 'test', spec)['versions'][0]['valid_from'] == '1948-01-01'
+
+
+@pytest.mark.parametrize('head', ['versione indicizzata al 04/11/2026', 'vigenza 04/11/2026', 'versione al 2026-11-04'])
+def test_the_version_the_server_served_is_metadata_in_the_words_of_its_own_head(library, head):
+    """q8 fix5: the 9B copied "versione indicizzata al 05/03/2026" from the head of the article the server gave it,
+    and the date was refused as a fact of the case."""
+    from daylex_server.casefile.provenance import ClaimStatus, validate_claims
+    from daylex_server.kit.evidence import EvidenceSet
+
+    results = validate_claims(f'Art. 183 c.p.c. ({head}): il termine della fixture è di dieci giorni.',
+                              EvidenceSet(()), library=library)
+    assert results and all(r.status == ClaimStatus.TRACEABLE for r in results)
+
+
+def test_a_version_date_the_server_did_not_verify_is_refused_naming_the_one_it_did(library):
+    from daylex_server.casefile.provenance import ClaimStatus, validate_claims
+    from daylex_server.kit.evidence import EvidenceSet
+
+    [result] = validate_claims('Art. 183 c.p.c. (testo vigente al 2022-11-01): il termine è di dieci giorni.',
+                               EvidenceSet(()), library=library)
+    assert result.status == ClaimStatus.UNSUPPORTED and '04/11/2026' in result.reason

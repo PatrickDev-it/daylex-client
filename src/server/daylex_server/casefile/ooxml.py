@@ -1,5 +1,6 @@
 """Textual Word structure, with explicit limits; never a substitute for Word pagination."""
 import io
+import re
 import zipfile
 from collections.abc import Iterator
 from xml.etree import ElementTree as ET
@@ -7,6 +8,9 @@ from xml.etree import ElementTree as ET
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 BODY = "word/document.xml"
 DOCTYPE = "<!DOCTYPE"
+TABLE = "[Tabella]"
+# The lines `read` writes about the file, not from its text: the part a section comes from, a table, a note.
+MARKER = re.compile(r"(?m)^\[(?:word/[^\]\n]+\.xml|Tabella|Nota o commento [^\]\n]+)\]$")
 
 
 def _paragraph(p: ET.Element) -> str:
@@ -64,7 +68,7 @@ def read(data: bytes, max_xml: int) -> tuple[str, list[str]]:
                     if text := _paragraph(node).strip():
                         lines.append(text)
                 elif node.tag == W+"tbl":
-                    lines.append("[Tabella]")
+                    lines.append(TABLE)
                     lines.extend(" | ".join(row) for row in _rows(node))
                 elif node.tag != W+"del":
                     if node.tag in (W+"footnote", W+"endnote", W+"comment"):

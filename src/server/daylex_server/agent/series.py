@@ -20,6 +20,47 @@ _OWN_TEXT = ("metti nel testo anche le parole vicine che lo distinguono, per ese
              "sostituisce solo lo spazio e le parole restano. Oppure modifica prima la pagina perché ogni spazio abbia "
              "un testo suo, per esempio «[codice fiscale]».")
 
+_REPEAT = re.compile(r"(?:usa (?:la )?pagina (?P<template>[1-9]\d{0,4}) come (?:modello|template) e "
+                     r"(?:ripetila|replicala|copiala)|(?:ripeti|replica|copia) (?:la )?pagina (?P<page>[1-9]\d{0,4})) "
+                     r"per (?:ogni|ciascuna?) (?:riga|persona|voce|nominativo|record) della tabella "
+                     r"(?:in |di |nell['’]allegato )?(?P<file>[\w -]+\.docx)(?:, con (?P<fields>[^.?!;:\n]+))?\.?",
+                     re.IGNORECASE)
+
+
+def labelled_order(request: str):
+    """Recognize a complete order to repeat an open page from one named attachment."""
+    return _REPEAT.fullmatch(request.strip())
+
+
+def labelled_arguments(order: re.Match, document: dict, tables: list[list[list[str]]]) -> dict | None:
+    """Bind exact bracketed labels to a unique header; defer uncertain mappings to the private reader."""
+    page = int(order["template"] or order["page"])
+    pages = document.get("pages") or []
+    if len(tables) != 1 or page > len(pages):
+        return None
+    slots = sorted({m.group() for s in _texts(_page(pages[page - 1])) for m in _SLOT.finditer(s)})
+    if not slots or not all(s.startswith("[") and fold(s) for s in slots):
+        return None
+    matches = [(i, row) for i, row in enumerate(tables[0])
+               if all(_named(s, [row], len(row)) is not None for s in slots)]
+    if len(matches) != 1:
+        return None
+    index, header = matches[0]
+    data = tables[0][index + 1:]
+    if (not data or len(data) > MAX_ROWS or any(len(r) != len(header) or not any(c.strip() for c in r) for r in data)
+            or any(len(r) >= len(header) for r in tables[0][:index])):
+        return None
+    if fields := order["fields"]:
+        # A qualifier or subset must never silently become permission to fill every field.
+        labels = {fold(s) for s in slots}
+        fields = re.sub(r"\s+di ciascun[oa]$", "", fields.strip(), flags=re.IGNORECASE)
+        names = re.split(r",\s*|\s+e\s+", fields, flags=re.IGNORECASE)
+        resolved = [{label for label in labels if label == fold(n) or label.startswith(fold(n) + " ")} for n in names]
+        if any(len(group) != 1 for group in resolved) or set.union(*resolved) != labels:
+            return None
+    return {"allegato": order["file"], "pagina": page, "intestazione": index + 1,
+            "campi": [{"testo": s, "colonna": header[_named(s, [header], len(header))]} for s in slots]}
+
 
 @dataclass(frozen=True)
 class Fill:

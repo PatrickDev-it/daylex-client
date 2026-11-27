@@ -6,16 +6,16 @@ import base64
 import hashlib
 import json
 import uuid
-from pathlib import Path
 
 from daylex_server import client as agent
+from evals.fascicolo_e2e import text_pdf
 
 
-async def evaluate(url: str = "https://api.daylex.it") -> dict:
+async def evaluate(url: str = "https://api.daylex.it", token_file: str = "/etc/daylex/token.env") -> dict:
     session = "source-smoke-" + uuid.uuid4().hex
-    data = (Path(__file__).parent / "fixtures" / "source-navigation.pdf").read_bytes()
+    data = text_pdf([["Pagina 1 - documento sintetico"], ["Pagina 2 - quietanza sintetica"]])
     path = f"/v1/sessions/{session}"
-    async with agent.connect(url, "/etc/daylex/token.env") as client:
+    async with agent.connect(url, token_file) as client:
         try:
             upload = await client.post(path + "/attachments", json={"name": "quietanza.pdf", "mimeType": "application/pdf",
                                        "data": base64.b64encode(data).decode()})
@@ -34,7 +34,7 @@ async def evaluate(url: str = "https://api.daylex.it") -> dict:
             missing = await client.get(path + "/source", params={"name": "quietanza.pdf", "page": 3})
             assert missing.status_code == 404
             if url.startswith("https://"):
-                async with agent.connect("http://127.0.0.1:8787", "/etc/daylex/token.env") as local:
+                async with agent.connect("http://127.0.0.1:8787", token_file) as local:
                     health = await agent.provenance(local)
             else:
                 health = await agent.provenance(client)

@@ -100,10 +100,10 @@ async def probe() -> dict:
                                document=1, name="perizia.pdf", page=17)
         late_state = RunState(messages=[], consulted=[consulted])
         _, material = semantic_audit.sample("La perizia è definitiva.", run_of(plan, late_state))
-        observations["late_consultation_visible_to_judge"] = consulted.text in material
+        observations["late_consultation_visible_to_judge"] = consulted.text in material.values()
         old_text, new_text = "La fattura è saldata.", "La fattura non è saldata."
         write_state = RunState(messages=[], calls=[
-            Call("create_document", {"pages": [{"blocks": [{"type": "paragraph", "text": old_text}]}]}, {"ok": True}),
+            Call("create_document", {"title": "Nota", "pages": [{"blocks": [{"type": "paragraph", "text": old_text}]}]}, {"ok": True}),
             Call("replace_text", {"find": old_text, "replace": new_text}, {"ok": True})])
         acts, _ = semantic_audit.sample("Documento preparato.", run_of(plan, write_state))
         observations["audit_current_document"] = {"claims": acts, "obsoleteClaimSampled": old_text in acts}

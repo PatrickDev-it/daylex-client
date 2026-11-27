@@ -229,6 +229,19 @@ def test_structured_budget_stops_generation_for_an_oversized_schema(tmp_path):
     asyncio.run(go())
 
 
+def test_invalid_unicode_in_structured_model_output_uses_the_recoverable_error(tmp_path):
+    from daylex_server.agent.scheduler import Scheduler
+    from daylex_server.kit.llm import LlmError, model_json
+
+    model = ScriptedModel([('text', r'{"frasi":["\ud800"]}')])
+    engine = Scheduler(_settings(tmp_path), model)
+    async def go():
+        with pytest.raises(LlmError, match="not JSON"):
+            _ = [e async for e in engine.structured([], {}, 64, RunMetrics(), phase=Phase.TARGETED_REPAIR)]
+    asyncio.run(go())
+    assert model_json(r'{"frasi":["\ud83d\ude00"]}') == {"frasi": ["😀"]}
+
+
 def test_repeated_token_count_uses_one_request_and_keeps_message_overhead(tmp_path):
     import httpx
 

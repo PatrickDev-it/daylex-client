@@ -18,13 +18,13 @@ from ..casefile.provenance import consultation_evidence
 from ..casefile.references import resolve_keys
 from ..kit.config import Settings
 from ..kit.evidence import Evidence, Origin
-from ..kit.llm import Completion
+from ..kit.llm import Completion, ToolCall
 from ..kit.rules import refusal
 from ..legal import router, temporal
 from ..legal.citations import UNVERIFIED
 from ..legal.library import Library
 from ..protocol import MAX_PAGE_WORDS, Step
-from ..tools import ATTACHMENT_TOOLS, SERIES_TOOLS, SERVER_TOOLS, WRITES_TEXT
+from ..tools import ATTACHMENT_TOOLS, EXPORT_TOOLS, SERIES_TOOLS, SERVER_TOOLS, WRITES_TEXT
 from . import critique
 from .checks import Call, fix_call, resent_unfounded, text_of, walk_text
 from .context import compact_tool_result
@@ -75,6 +75,10 @@ class Dispatcher:
         self.document_review = DocumentReview(settings.grammar_url)
         self.web = WebSearch(settings.web_search_provider, settings.brave_search_api_key)
 
+    def readback(self, run: Run) -> AsyncIterator[dict[str, Any]]:
+        call = ToolCall(f"call_{uuid.uuid4().hex}", "read_document", "{}")
+        return self.run_tools(run, Completion(tool_calls=[call]))
+
     async def run_tools(self, run: Run, completion: Completion) -> AsyncIterator[dict[str, Any]]:
         plan, state = run.plan, run.state
         completion.tool_calls = _without_copies(completion.tool_calls)
@@ -103,7 +107,13 @@ class Dispatcher:
                 if p.name in {"copertura_fascicolo", "riesamina_allegato"}:
                     pass
                 elif p.name == "cerca_web":
-                    state.consulted.append(Evidence.of(Origin.WEB_REFERENCE, content, scope=plan.session_id))
+                    if result.get("ok") is True:
+                        urls = [row["url"] for row in result["results"]]
+                        state.web_searched = True
+                        state.web_urls.update(urls)
+                        yield {**protocol.status(Step.CONSULT_SOURCES, "Consultazione web terminata"),
+                               "webSources": {"provider": result["provider"], "coverage": result["coverage"], "urls": urls}}
+                        state.consulted.append(Evidence.of(Origin.WEB_REFERENCE, content, scope=plan.session_id))
                 elif (result.get("ok") and not str(result.get("summary", "")).startswith(
                         ("Nessun risultato", "Nessun passo"))):
                     found = consultation_evidence(
@@ -137,13 +147,17 @@ class Dispatcher:
                     state.beyond_request += 1
                     yield protocol.status(Step.DEGRADED, "Modifico anche parti non richieste",
                                           f"Cambiati anche blocchi che la richiesta non nomina: {places(p.beyond)}.")
+                if p.name in EXPORT_TOOLS and state.grammar_open:
+                    yield protocol.status(Step.DEGRADED, "Esporto con rilievi linguistici aperti",
+                                          f"Rilievi linguistici non risolti: {state.grammar_open}.")
+                    state.grammar_open = ""
                 yield protocol.tool_call(p.call_id, p.name, p.args or {})
                 result: dict[str, Any] = {}
                 async for beat in self._waited(run.session, p.call_id, result):
                     yield beat
                 result = _annotated(result, p, fixes.get(p.call_id))
                 state.calls.append(Call(p.name, p.args or {}, result))
-                content = compact_tool_result(result, self.settings.tool_result_budget_chars)
+                content = compact_tool_result(result, self.settings.tool_result_budget_chars, request=run.plan.request)
             state.messages.append({"role": "tool", "tool_call_id": p.call_id, "content": content})
 
     async def _parse_calls(self, run: Run, completion: Completion

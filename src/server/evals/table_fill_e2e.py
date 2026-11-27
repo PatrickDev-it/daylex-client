@@ -131,7 +131,7 @@ async def one(client: httpx.AsyncClient, variant: Variant, run_log: str | None, 
         (f"sotto {SECONDS:.0f} s ({reply.seconds} s)", reply.seconds < SECONDS),
     ]
     if variant.name == "conteggio_36":
-        checks.append(("la risposta dà il numero vero, 37", "37" in reply.text))
+        checks.append(("la risposta dà il numero vero, 37", "37" in reply.answer))
     entry = await asyncio.to_thread(_logged, run_log, session)
     if run_log:
         fill = (entry or {}).get("tableFill") or {}

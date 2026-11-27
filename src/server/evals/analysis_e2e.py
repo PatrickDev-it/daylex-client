@@ -97,7 +97,7 @@ def check_analysis(result: agent.Reply, pages: dict[str, str]) -> list[tuple[str
         ("at least 3 links", len(links) >= 3),
         ("links of 2 degrees or more", len({link["degree"] for link in links}) >= 2),
         ("every quoted fact is on the page it names", bool(facts) and every_quote_on_its_page),
-        ("each link has a fact and 2+ elements", all(len(link["elements"]) >= 2 and any(
+        ("each link has a fact and 2+ elements", bool(links) and all(len(link["elements"]) >= 2 and any(
             e["kind"] == "fact" for e in link["elements"]) for link in links)),
         ("late report of defects found (PEC vs 8 days)", "otto giorni" in text or "8 giorni" in text
          or "tardiv" in text or "decadenz" in text),
@@ -106,9 +106,9 @@ def check_analysis(result: agent.Reply, pages: dict[str, str]) -> list[tuple[str
             n["ref"] == "art. 1495 c.c." for n in props["norms"])),
         ("strategies for both sides", {"assistito", "controparte"} <= {p for p, _ in quadrants}),
         ("attack and defence", {"attacco", "difesa"} <= {k for _, k in quadrants}),
-        ("strategies point at shown links", all(set(s["links"]) <= {link["id"] for link in links}
+        ("strategies point at shown links", bool(props["strategies"]) and all(s["links"] and set(s["links"]) <= {link["id"] for link in links}
                                                 for s in props["strategies"])),
-        ("summary in the reply", "collegament" in result.text.lower()),
+        ("summary in the reply", "collegament" in result.answer.lower()),
         ("digest for the history", bool(props.get("digest"))),
     ]
 
@@ -120,11 +120,11 @@ def check_norms(result: agent.Reply) -> list[tuple[str, bool]]:
     return [
         ("no errors", not result.errors),
         ("norms card shown", bool(cards)),
-        ("explains the norms the reply cites", bool(refs) and all(r.split(" ", 2)[1] in result.text for r in refs)),
-        ("every norm explained in full", all(n["summary"] and n["link"] and n["why"] and n["text"]
+        ("explains the norms the reply cites", bool(refs) and all(r.split(" ", 2)[1] in result.answer for r in refs)),
+        ("every norm explained in full", bool(refs) and all(n["summary"] and n["link"] and n["why"] and n["text"]
                                              for n in props["norms"])),
-        ("says where each norm came from", all(n["origin"] for n in props["norms"])),
-        ("official link", all(n["url"].startswith("https://") for n in props["norms"] if n.get("url"))),
+        ("says where each norm came from", bool(refs) and all(n["origin"] for n in props["norms"])),
+        ("official link", bool(refs) and all((n.get("url") or "").startswith("https://") for n in props["norms"])),
         ("history digest", str(props.get("digest", "")).startswith("[Norme spiegate:")),
     ]
 

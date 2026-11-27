@@ -1,0 +1,117 @@
+import json
+from unittest.mock import AsyncMock
+
+from test_cloud_planning import decision
+from test_runs import _run
+
+from daylex_server.agent import orchestration, receipts
+from daylex_server.casefile import excerpts
+from daylex_server.casefile.fascicolo import Store
+from daylex_server.casefile.provenance import page_evidence
+
+
+def test_selected_span_keeps_punctuation_page_and_private_scope(tmp_path, monkeypatch):
+    sentence = "Il verbale è stato firmato venerdì."
+    body = "Riferimento A-42.\n" + sentence + "\nLa consegna era mercoledì."
+    store = Store(str(tmp_path / "f"))
+    store.add("s1", "verbale.txt", "text/plain", body.encode())
+    assert not store.analysis_pages("s1", "", 1000, expected_sources={"verbale.txt": "superseded"})
+    cloud = AsyncMock(return_value='{"cover":"Controllerò il verbale.","actions":["deliver"]}')
+    reporter = AsyncMock(return_value='{"sentences":["' + receipts.Receipt.RESULT.value[0] + '"]}')
+    monkeypatch.setattr(orchestration, "mirror", cloud)
+    monkeypatch.setattr(receipts, "mirror", reporter)
+    events, log, _ = _run(tmp_path, "Riporta in chat la frase esatta sulla firma. Citala con la pagina.",
+                          [decision(["answer"]), ("text", '{"status":"selected","index":2,"indices":[3]}')],
+                          planner_provider="claude", intent_gate_mode="enforce")
+    assert log["outcome"] == "done"
+    audit = next(e["audit"] for e in events if e["type"] == "evidence")
+    citation, = audit["pack"]["citations"]
+    assert citation["quote"] == body[citation["start"]:citation["end"]] == sentence
+    assert citation["source"]["page"] == 1 and citation["source"]["name"] == "verbale.txt"
+    assert any(e["type"] == "ui" and sentence in str(e) for e in events)
+    public = str([e for e in events if e["type"] == "text"]) + cloud.await_args.args[-1].prompt() + reporter.await_args.args[-1].prompt()
+    assert all(x not in public for x in (sentence, "verbale.txt", "A-42"))
+
+
+def test_unclear_quote_asks_for_a_private_clarification_without_claiming_success(tmp_path, monkeypatch):
+    Store(str(tmp_path / "f")).add("s1", "verbale.txt", "text/plain", b"Consegna lunedi. Rinnovo venerdi.")
+    monkeypatch.setattr(orchestration, "mirror", AsyncMock(
+        return_value='{"cover":"Controllo la richiesta.","actions":["deliver"]}'))
+    reporter = AsyncMock(return_value=json.dumps({"sentences": [
+        receipts.Receipt.QUESTION.value[0]]}))
+    monkeypatch.setattr(receipts, "mirror", reporter)
+    events, log, _ = _run(tmp_path, "Riporta in chat la frase esatta sul fatto principale.",
+                          [decision(["clarify"]), ("text", '{"status":"unclear","indices":[2,1]}')],
+                          planner_provider="claude", intent_gate_mode="enforce")
+    assert log["outcome"] == "stuck" and not any(e["type"] in {"done", "tool_call"} for e in events)
+    assert any(e["type"] == "ui" and excerpts.CLARIFICATION in str(e) for e in events)
+    assert log["preflight"]["reportDelivered"] == 1
+    card = next(e for e in events if e["type"] == "ui" and excerpts.CLARIFICATION in str(e))
+    options = card["props"]["sections"][1]["items"]
+    assert len(options) == 2 and "Rinnovo venerdi." in options[0] and "Consegna lunedi." in options[1]
+    assert all(choice in card["props"]["digest"] for choice in options)
+    public = reporter.await_args.args[-1].prompt() + str([e for e in events if e["type"] in {"text", "error"}])
+    assert all(s not in public for s in ("Rinnovo", "Consegna", "verbale.txt"))
+
+    reporter.return_value = json.dumps({"sentences": [receipts.Receipt.RESULT.value[0]]})
+    events, log, _ = _run(tmp_path, "Il secondo passaggio. Citalo con la pagina.", [decision(["answer"])],
+                          planner_provider="claude", intent_gate_mode="enforce",
+                          history=({"role": "user", "text": "Riporta la frase esatta sul fatto principale."},
+                                   {"role": "assistant", "text": card["props"]["digest"]}))
+    assert log["outcome"] == "done"
+    audit = next(e["audit"] for e in events if e["type"] == "evidence")
+    assert [c["quote"] for c in audit["pack"]["citations"]] == ["Consegna lunedi."]
+    assert not any(e["type"] == "tool_call" for e in events)
+
+
+def test_option_must_still_match_a_unique_current_passage():
+    current = excerpts.choices(page_evidence([(1, "f.txt", 1, "Rinvio confermato. Rinvio revocato.")]))
+    digest = excerpts.CLARIFICATION + "\n1. [f.txt, p. 1]\nRinvio confermato."
+    history = [{"role": "assistant", "content": digest}]
+    choice = excerpts.chosen_option("La prima.", history)
+    assert excerpts.choice_indices(choice, current) == [1]
+    assert excerpts.choice_indices(choice, current[1:]) == []
+    assert excerpts.choice_indices(choice, current + current) == []
+    assert excerpts.chosen_option("La prima e modifica il documento.", history) is None
+
+
+def test_single_fact_and_unique_reference_use_independent_source_offsets():
+    prompt = "Riporta la frase esatta e il riferimento della pratica."
+    text = "Verbale della pratica S-2026/15\nConsegna confermata. Scadenza rinviata."
+    spans = excerpts.choices(page_evidence([(1, "fonte.txt", 1, text)], scope="s"))
+    result, audit = excerpts.answer([2], spans, "s", prompt)
+    assert result == "Consegna confermata.\n\nS-2026/15"
+    for ref in audit["pack"]["citations"]:
+        assert ref["quote"] == text[ref["start"]:ref["end"]]
+    assert excerpts.answer([2, 3], spans, "s", prompt) is None
+    assert excerpts.answer([1], spans[1:], "s", prompt) is None
+    second = excerpts.choices(page_evidence([(1, "fonte.txt", 2, "Pratica S-2026/24")], scope="s"))
+    assert excerpts.answer([2], spans + second, "s", prompt) is None
+
+
+def test_excerpt_selection_falls_back_for_unbounded_ambiguous_or_mixed_work():
+    sources = page_evidence([(1, "fonte.txt", 1, "La consegna è lunedì.")], scope="s")
+    spans = excerpts.choices(sources)
+    for invalid in (None, [0], [2], [True], ["1"], [], [1, 1]):
+        assert excerpts.answer(invalid, spans, "s", "") is None
+    for text in ("NOTE RISERVATE: valore interno.", "x" * (1 + excerpts.MAX_CHARS)):
+        assert not excerpts.choices(page_evidence([(1, "f", 1, text)]))
+    assert not excerpts.requested("Spiega la frase esatta e proponi una correzione.")
+    assert not excerpts.requested("Non riportare la frase esatta.")
+    assert not excerpts.requested("Rispondi senza usare la frase esatta.")
+    assert excerpts.direct_quote("Citami la frase esatta con file e pagina.")
+    assert not excerpts.direct_quote("Spiegami la frase esatta con parole semplici.")
+
+
+def test_the_markers_of_a_word_file_are_never_offered_as_a_sentence():
+    """q8 fix5: "[word/document.xml]" was offered to the reader as two sentences, "[word/document." and "xml]"."""
+    text = "[word/document.xml]\nVerbale della pratica P-1\nLa consegna è subordinata.\n[Tabella]\nCampo | Valore"
+    spans = excerpts.choices(page_evidence([(1, "verbale.docx", 1, text)], scope="s"))
+    assert [s.text for s in spans] == ["Verbale della pratica P-1", "La consegna è subordinata.", "Campo | Valore"]
+    assert all(s.text == text[s.start:s.end] for s in spans)
+
+
+def test_the_main_fact_left_unnamed_is_the_first_the_document_states():
+    """q8 fix5: asked for "il fatto principale" of a verbale with two facts, the 9B asked back or took the second."""
+    [system, _] = excerpts.messages("Riporta la frase esatta del fatto principale.", [])
+    assert "il primo fatto" in system["content"]

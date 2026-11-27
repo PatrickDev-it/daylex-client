@@ -59,8 +59,25 @@ _LEGAL_LABEL = re.compile(r"\b(?:norm\w*|articol\w*|legge|codice|giurisprudenza|
 _ABBREVIATED_ARTICLE = re.compile(r'\bartt?\.\s*\d+', re.IGNORECASE)
 
 
+_LAYOUT = re.compile(r"\b(?:sottolineatur\w*|grassetto|corsivo|impagina\w*|colora\w*|allinea\w*)\b", re.IGNORECASE)
+_MARK_EXCERPT = re.compile(r"\b(?:sottolinea\w*|evidenzia\w*)\b.{0,100}\b(?:parentesi|appunt[io]|parol[ae]|"
+                           r"fras[ei]|giallo|corsivo|grassetto|sottolinea\w*)\b", re.IGNORECASE)
+_PRIVATE_ARTICLE = re.compile(r"\bart(?:icolo|\.)\s*\d+(?:[- ](?:bis|ter))?\s+(?:del(?:la)?|di questo)\s+"
+                              r"(?:contratto|documento|accordo|bozza|modello|capitolato)\b", re.IGNORECASE)
+_LAW_TASK = re.compile(r"\b(?:giurisprudenz\w*|normativ\w*|norm[ae]|verifica\w*\s+(?:la\s+)?validit[aà]|"
+                       r"conformit[aà]|compatibilit[aà]|validit[aà]|valid[oa]|nullit[aà]|efficac\w*|legge|codice|legittim\w*|ricerc\w*|parere|applicabil\w*|responsabilit[aà])\b|"
+                       r"\bc\.\s*(?:p\.\s*c\.|c\.|p\.)", re.IGNORECASE)
+
+
+def document_only(prompt: str) -> bool:
+    """Recognise a local formatting or contract-clause task; a combined legal question keeps retrieval."""
+    return bool((_LAYOUT.search(prompt) or _MARK_EXCERPT.search(prompt) or _PRIVATE_ARTICLE.search(prompt)) and not _LAW_TASK.search(prompt))
+
+
 def legal_intent(prompt: str, parere: bool = False) -> bool:
     """A document reading request does not trigger topical law search merely because it ends in '?' ."""
+    if document_only(prompt):
+        return False
     if parere or _ABBREVIATED_ARTICLE.search(prompt):
         return True
     if _DOCUMENT_LOOKUP.search(prompt) and not _LEGAL_LABEL.search(prompt):
@@ -122,7 +139,7 @@ def sources_for(library: Library | None, prompt: str, document_text: str, anchor
     the contract) also brings its norms, when the question itself does not name it ("può rifiutare il
     pagamento?"). `conversation` is what the user wrote in the thread: the deadline computed on an earlier
     turn stays in front of the model on the later ones, which recounted it from memory."""
-    if library is None or not library.available:
+    if document_only(prompt) or library is None or not library.available:
         return ""
     try:
         as_of = temporal.requested_date(prompt) or temporal.requested_date(conversation)

@@ -11,10 +11,11 @@ from pathlib import Path
 
 import httpx
 
-from daylex_server.agent.capability import _CATALOG
 from daylex_server.agent.scope import INTENT_SCHEMA, intent_message, intent_system, route_intent
 from daylex_server.agent.web_search import search_description
-from daylex_server.tools import EXPORT_FORMATS
+from daylex_server.kit.config import ENV_DIR, Settings, deploy_env, read_env_file
+from daylex_server.kit.llm import LlmClient, model_server_props
+from daylex_server.tools import EXPORT_FORMATS, capability_catalog
 
 CASES = [
     ("recipe", "Scrivi la ricetta della carbonara", "unrelated", "available", "", ""),
@@ -90,27 +91,38 @@ async def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runtime", action="store_true")
     parser.add_argument("--holdout", action="store_true")
+    parser.add_argument("--url", help="Override the dedicated local model endpoint for an isolated benchmark")
+    parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     cases = HOLDOUT if args.holdout else CASES
     sem = asyncio.Semaphore(3)
-    system = intent_system(_CATALOG + "\n" + search_description("duckduckgo", ""))
+    env = deploy_env()
+    owner = ENV_DIR / "owner-planner.env"
+    if owner.exists():
+        env.update(read_env_file(owner))
+    # No API request uses this credential. Managed installations may have no bootstrap key.
+    env["API_TOKEN"] = "classifier-evaluation-in-process-inert-credential"
+    base = Settings.from_env(env)
+    if args.url:
+        from dataclasses import replace
+        base = replace(base, llm_url=args.url)
+    settings = base.with_model_server(await model_server_props(base.llm_url))
+    catalog = capability_catalog(settings) + "\n" + search_description(settings.web_search_provider, settings.brave_search_api_key)
+    system = intent_system(catalog)
+    full_web = settings.web_search_provider == "brave" and bool(settings.brave_search_api_key)
     llm = gate = None
     if args.runtime:
         from daylex_server.agent.scheduler import Scheduler
         from daylex_server.agent.scope import IntentGate
-        from daylex_server.kit.config import Settings, deploy_env
-        from daylex_server.kit.llm import LlmClient, model_server_props
-        base = Settings.from_env(deploy_env())
-        settings = base.with_model_server(await model_server_props(base.llm_url))
         llm = LlmClient(settings)
-        gate = IntentGate(Scheduler(settings, llm), _CATALOG + "\n" + search_description("duckduckgo", ""))
-    async with httpx.AsyncClient(base_url="http://127.0.0.1:8081", timeout=90) as http:
+        gate = IntentGate(Scheduler(settings, llm), catalog, full_web=full_web, plan_cloud=settings.planner_provider != "local")
+    async with httpx.AsyncClient(base_url=settings.llm_url, timeout=90) as http:
         async def one(case, repeat):
             key, prompt, purpose, capability, history, document = case
             request = {"prompt": prompt, "history": [{"role": "user", "text": history}] if history else [],
                        "exportFormats": list(EXPORT_FORMATS)}
             pages = [(1, "allegato.txt", 1, document)] if document else []
-            payload = {"model": "qwen3.8-27b", "messages": [{"role": "system", "content": system},
+            payload = {"model": settings.model, "messages": [{"role": "system", "content": system},
                 {"role": "user", "content": intent_message(request, pages)}], "max_tokens": 100,
                 "temperature": 0, "top_p": 1, "stream": False, "chat_template_kwargs": {"enable_thinking": False},
                 "response_format": {"type": "json_schema", "json_schema": {"schema": INTENT_SCHEMA}}}
@@ -121,7 +133,7 @@ async def main():
                     response.raise_for_status()
                     data = response.json()
                     actual = json.loads(data["choices"][0]["message"]["content"])
-                    stopped = route_intent(actual["purpose"], actual["capability"], request).say
+                    stopped = route_intent(actual["purpose"], actual["capability"], request, full_web=full_web).say
                 else:
                     decision = await gate.assess(request, pages)
                     actual = {"purpose": decision.purpose, "capability": decision.capability}
@@ -141,12 +153,13 @@ async def main():
                                  and r["expectedCapability"] != "unavailable" for r in rows),
                "classifierUnavailable": sum(r["actual"]["purpose"] == "unavailable" for r in rows),
                "p50": statistics.median(r["seconds"] for r in rows), "mismatches": mismatches}
-    report = {"caseHash": hashlib.sha256(json.dumps(cases).encode()).hexdigest(), "cases": cases,
+    report = {"model": settings.model, "web": settings.web_search_provider, "planner": settings.planner_provider,
+              "caseHash": hashlib.sha256(json.dumps(cases).encode()).hexdigest(), "cases": cases,
               "summary": summary, "rows": rows}
     output = "/tmp/daylex-intent-stress-runtime.json" if args.runtime else "/tmp/daylex-intent-stress.json"
     if args.holdout:
         output = output.replace(".json", "-holdout.json")
-    Path(output).write_text(json.dumps(report, ensure_ascii=False, indent=2))
+    (args.output or Path(output)).write_text(json.dumps(report, ensure_ascii=False, indent=2))
     print(json.dumps(summary, ensure_ascii=False), flush=True)
 
 

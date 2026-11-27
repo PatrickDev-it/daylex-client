@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import time
+from collections import Counter
 from collections.abc import AsyncIterator
 from contextlib import aclosing
 from dataclasses import dataclass
@@ -12,7 +13,8 @@ from typing import Any
 from ..casefile.provenance import claim_sentences, classify_claim
 from ..kit.evidence import Origin
 from ..kit.llm import LlmError
-from .checks import written_text
+from .checks import writes
+from .critique import apply, located
 from .runstate import Phase, Run, read_in_sources
 from .scheduler import Scheduler
 from .semantic_review import LABELS, SCHEMA, SYSTEM, prompt, validate
@@ -48,27 +50,35 @@ def source_packet(run: Run) -> SourcePacket:
                         total, len(entries), complete)
 
 
-def _claims(text: str, run: Run) -> list[str]:
-    def relevant(body: str) -> list[str]:
-        return [s for s in claim_sentences(body) if len(s) <= MAX_CLAIM_CHARS
-                and classify_claim(s) in (Origin.CASE_DOCUMENT, Origin.LEGAL_AUTHORITY)]
+def _claims(text: str, run: Run) -> tuple[list[str], int]:
+    def document_claims(document):
+        return [sentence for _, _, block in located(document) for sentence in claim_sentences(block)]
 
-    act = relevant(written_text(run.state.calls))
-    reply = relevant(text)
-    return [*act[:2], *reply[:MAX_CLAIMS - min(2, len(act))]]
+    added = []
+    applied = writes(run.state.calls)
+    if applied:
+        before = Counter() if any(c.name == "create_document" for c in applied) else Counter(document_claims(run.plan.document))
+        for sentence in document_claims(apply(run.plan.document, run.state.calls)):
+            if before[sentence]:
+                before[sentence] -= 1
+            else:
+                added.append(sentence)
+    eligible = [[s for s in rows if classify_claim(s) in (Origin.CASE_DOCUMENT, Origin.LEGAL_AUTHORITY)]
+                for rows in (added, claim_sentences(text))]
+    act, reply = ([s for s in rows if len(s) <= MAX_CLAIM_CHARS] for rows in eligible)
+    return [*act[:2], *reply[:MAX_CLAIMS - min(2, len(act))]], sum(map(len, eligible))
 
 
 def sample(text: str, run: Run) -> tuple[list[str], dict[str, str]]:
     """Bound the number of complete claims; an incomplete evidence packet authorizes no verdict."""
-    return _claims(text, run), source_packet(run).sources
+    return _claims(text, run)[0], source_packet(run).sources
 
 
 async def observe(scheduler: Scheduler, run: Run, reply: str) -> AsyncIterator[dict[str, Any]]:
     """Only aggregate verdict counts and time; failures are counted and never obstruct the main run."""
     packet = source_packet(run)
-    claims, sources = _claims(reply, run), packet.sources
-    eligible = sum(classify_claim(s) in (Origin.CASE_DOCUMENT, Origin.LEGAL_AUTHORITY)
-                   for s in claim_sentences(written_text(run.state.calls)) + claim_sentences(reply))
+    claims, eligible = _claims(reply, run)
+    sources = packet.sources
     if not claims or not sources:
         run.metrics.semantic_audit = {"sampled": 0, 'notSampled': eligible,
                                       'evidenceComplete': packet.complete,

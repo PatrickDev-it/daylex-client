@@ -34,6 +34,25 @@ CLEAN = {"metadata": {"title": "Atto di citazione"}, "pages": [{"title": "Citazi
 LEAK = {"title": "Conclusioni", "blocks": [_para("Si chiede il pagamento: l'attore subisce un pignoramento.")]}
 
 
+def test_a_private_quantity_is_checked_as_a_value_and_unit_before_writing(tmp_path: Path) -> None:
+    request = ("Redigi un atto di citazione. Il 15 marzo sono state pagate due mensilità.\n\n"
+               "NOTE RISERVATE: il cliente accetterebbe quindici mensilità.")
+    doc = {"metadata": {"title": "Citazione"}, "pages": [{"title": "Conclusioni", "blocks": [
+        _para("Si chiede il pagamento di 15 mensilità.")]}]}
+    events, log, _ = _run(tmp_path, request, [("tools", [("create_document", doc)])])
+    assert log["refused"].get(Kind.PRIVATE) == 1
+    assert not any(e["type"] == "tool_call" for e in events)
+
+
+def test_a_public_quantity_can_be_repeated_even_when_the_internal_notes_mention_it() -> None:
+    from daylex_server.agent.checks import private_leak
+
+    request = ("FASCICOLO: il contratto prevede quindici mensilità.\n\n"
+               "NOTE RISERVATE: accetterebbe 15 mensilità o quattro rate.")
+    assert private_leak(request, "Si invoca il pagamento di 15 mensilità.") is None
+    assert private_leak(request, "Si invoca il pagamento in 4 rate.", "rate di pagamento")
+
+
 def test_a_reserved_fact_in_a_separate_create_document_is_refused(tmp_path: Path) -> None:
     leaked = {**CLEAN, "pages": [*CLEAN["pages"], LEAK]}
     _, log, _ = _run(tmp_path, RESERVED, [("tools", [("create_document", leaked)])])

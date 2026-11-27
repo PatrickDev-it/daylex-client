@@ -40,6 +40,15 @@ class BoundaryTests(unittest.IsolatedAsyncioTestCase):
                 await self.planner.plan(goals, self.send, available=allowed, required=required)
         self.send.assert_not_awaited()
 
+    async def test_sentence_punctuation_does_not_block_a_valid_workflow(self):
+        for cover in ("Ricontrollo il risultato: manca la conferma.", "Verifico il risultato; poi ti aggiorno."):
+            self.send.return_value = json.dumps({"cover": cover, "actions": ["restore"]})
+            self.assertEqual((await self.planner.plan([Goal.RESTORE], self.send)).cover, cover)
+        for cover in ("mailto:external", "https://example.org", "<a>link</a>"):
+            self.send.return_value = json.dumps({"cover": cover, "actions": ["restore"]})
+            with self.assertRaises(PlanningError):
+                await self.planner.plan([Goal.RESTORE], self.send)
+
     async def test_reject_entire_invalid_schedule(self):
         for codes in ([], ["notify", "restore"], ["check_backup"], ["restore"], ["check_backup", "check_backup", "restore"],
                       ["private", "restore"]):

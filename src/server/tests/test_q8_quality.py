@@ -1,9 +1,18 @@
 """Negative controls for experiment grading; failures must never become promoted results."""
+import json
 from copy import deepcopy
 
 from daylex_server.docsim import DocSim
-from evals.q8_compare import compare
-from evals.q8_quality import citation_integrity, content_checks, docx, visible_content
+from daylex_server.protocol import FINDINGS_SECTION, FINDINGS_TITLE
+from evals.q8_compare import compare, regrade
+from evals.q8_quality import (
+    citation_integrity,
+    content_checks,
+    docx,
+    original_document_checks,
+    tool_effect_checks,
+    visible_content,
+)
 
 
 def test_structured_field_has_same_semantics_as_plain_label():
@@ -18,6 +27,48 @@ def test_structured_field_has_same_semantics_as_plain_label():
 def test_unknown_deadline_cannot_pass_with_invented_date():
     case = {'expected': ['Scadenza: non determinabile'], 'forbidden': ['2026-02-11']}
     assert not all(content_checks(case, 'Scadenza: non determinabile. Tuttavia scade il 2026-02-11.').values())
+
+
+def test_revising_a_perfect_copy_does_not_change_the_original(tmp_path):
+    case = {'flow': 'review', 'read_only': False, 'expected': ['Corretto'], 'forbidden': []}
+    before = {'pages': [{'blocks': [{'type': 'paragraph', 'text': 'Vecchio'}]}]}
+    after = {'pages': [{'blocks': [{'type': 'paragraph', 'text': 'Corretto'}]}]}
+    assert original_document_checks(case, before, after, 0)['edited_original']
+    assert not original_document_checks(case, before, {**after, 'id': 'copy'}, 0)['edited_original']
+    variant = tmp_path / 'variant'
+    variant.mkdir()
+    row = {'id': 'a', 'before': before, 'document': after, 'checks': {'http': True},
+           'reply': {'text': '', 'tools': [{'name': 'create_document', 'result': {'ok': True}}]}}
+    (variant / 'results.jsonl').write_text(json.dumps(row))
+    assert not regrade(tmp_path, 'variant', {'a': case})['a']['passed']
+
+
+def test_recovery_requires_a_confirmed_edit_after_rejection():
+    case = {'flow': 'recovery', 'read_only': False}
+    ok = {'ok': True}
+    edit = ('replace_text', ok)
+    reject = ('replace_text', {'ok': False})
+    calls = [edit, reject, ('read_document', ok), ('create_document', ok)]
+    assert not tool_effect_checks(case, calls)['recovered_after_real_error']
+    assert tool_effect_checks(case, [*calls, edit])['recovered_after_real_error']
+    assert not tool_effect_checks(case, [reject, edit], injected=False)['recovered_after_real_error']
+    assert not tool_effect_checks({'read_only': True}, calls)['no_confirmed_mutations']
+    assert tool_effect_checks({'read_only': True}, [reject, ('read_document', ok)])['no_confirmed_mutations']
+
+
+def test_archived_hybrid_runs_grade_the_private_answer(tmp_path):
+    cases = {'a': {'flow': 'grounding', 'read_only': True, 'expected': ['Fatto A'], 'forbidden': []}}
+    (tmp_path / 'variant').mkdir()
+    result = tmp_path / 'variant' / 'results.jsonl'
+    card = {'component': 'matrix', 'props': {'title': FINDINGS_TITLE, 'pages': [],
+            'sections': [{'title': FINDINGS_SECTION, 'items': ['Fatto A']}], 'digest': 'Fatto A'}}
+    row = {'id': 'a', 'document': None, 'checks': {'http': True},
+           'reply': {'text': 'Apri la scheda privata.', 'ui': [card]}}
+    result.write_text(json.dumps(row))
+    assert regrade(tmp_path, 'variant', cases)['a']['passed']
+    row['reply']['ui'] = []
+    result.write_text(json.dumps(row))
+    assert not regrade(tmp_path, 'variant', cases)['a']['passed']
 
 
 def test_italian_money_format_preserves_value_but_different_amount_fails():

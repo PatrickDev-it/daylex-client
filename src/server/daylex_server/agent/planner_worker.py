@@ -46,11 +46,12 @@ async def dispatch(request: dict, profiles: str, default_provider: str, personal
             or not isinstance(public, dict)):
         raise ValueError("invalid request")
     selection = PlannerSelection.model_validate(request["selection"]) if "selection" in request else None
-    if set(public) == {"receipts"}:
+    if set(public) in ({"receipts"}, {"receipts", "previous"}):
         from bounded_planner.reporting import ReceiptReport
+
         from .public_task import Receipt
 
-        report = ReceiptReport.decode(public["receipts"], Receipt)
+        report = ReceiptReport.decode(public["receipts"], Receipt, public.get("previous"))
         if default_provider == "claude" and holder == "":
             selection = PlannerSelection(model="claude-opus-5-5", effort=selection.effort if selection else "high")
         send = owner_transport(profiles, default_provider, personal_dir, holder, selection)

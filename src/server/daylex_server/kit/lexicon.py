@@ -11,6 +11,13 @@ dalle dei del della delle dello degli di dopo e è ed entro era essere fa gli ha
 nel nella nelle negli non o ogni per perché piu più può puo prima qual quale quali quando quanto quella quello questa
 questo se secondo senza si sia sono su sua sue suo sul sulla tra un una uno verso""".split())
 REQUEST_WORDS = frozenset("caso casi fare deve devono dire dimmi spiega spiegami cerca trova".split())
+# What names the document, its parts or the operation asked on it, never the subject of a clause.
+DOCUMENT_WORDS = frozenset("""documento documenti atto atti contratto contratti accordo testo bozza clausola clausole
+articolo articoli comma commi paragrafo paragrafi pagina pagine sezione sezioni aperto aperta frase frasi parola
+parole fine inizio numero numeri indica indicami riporta richiama richiami richiamo disciplina disciplinano regola
+regolano prevede prevedono riguarda riguardano tratta modifica modificare modificato cambia cambiare aggiungi
+aggiungere inserisci inserire scrivi scrivere correggi correggere sostituisci sostituire evidenzia sottolinea elimina
+togli altro altra resto""".split())
 ITALIAN_MARKERS = frozenset("il lo la le gli di del della dei delle che e è un una per con non si da al alla nel "
                             "nella sono come ma anche più questo questa ai dal sul".split())
 
@@ -22,7 +29,7 @@ therefore because while after before between under over without within according
 created replaced done let my i'm i've i'll here's there's it's don't doesn't can't won't summary note table section
 letter client lawyer court""".split())
 ENGLISH_MARKERS = frozenset("the and of is are was were be have has you your we our they this that with for from to "
-                            "on at by it will would should can not which what here there please thank".split())
+                            "on at by it its as shall will would should can not which what here there please thank".split())
 ITALIAN_IN_ENGLISH = frozenset({"i", "me", "do", "a", "in", "come", "se", "no", "e", "o", "da", "per", "non", "ma",
                                 "con"})
 

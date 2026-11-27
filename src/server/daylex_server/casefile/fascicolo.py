@@ -1008,13 +1008,18 @@ class Store:
                            db.execute("SELECT page, text FROM pages WHERE doc_id=? AND text != ''", (doc_id,))),
                           key=lambda p: (p[0], p[2]))
 
-    def analysis_pages(self, session: str, passages: str, limit: int) -> list[tuple[int, str, int, str]]:
+    def analysis_pages(self, session: str, passages: str, limit: int, *,
+                       expected_sources: dict[str, str] | None = None) -> list[tuple[int, str, int, str]]:
         """Relevant pages first, then document openings; bounded before material enters Python memory."""
         from .provenance import PAGE_REFERENCE
         with self._case(session) as db:
             if db is None:
                 return []
+            if expected_sources is not None:
+                db.execute("BEGIN")
             docs = self._docs(db)
+            if expected_sources is not None and {d["name"]: d["sha"] for d in docs} != expected_sources:
+                return []
             by_name = {d["name"]: d for d in docs}
             wanted = [(by_name[m[1].strip()], int(m[2])) for m in PAGE_REFERENCE.finditer(passages)
                       if m[1].strip() in by_name]

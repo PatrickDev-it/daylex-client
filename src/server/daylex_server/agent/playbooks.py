@@ -459,6 +459,11 @@ class Playbook:
     supersedes: tuple[str, ...] = ()
     anchors: tuple[tuple[str, str], ...] = ()
 
+    def asked_in(self, text: str) -> bool:
+        """A trigger is a word of `text`, or the start of one ("licenziament"): never a part inside another word,
+        so "promemoria" does not ask for a memoria and "racconto" does not ask for an acconto."""
+        return any(re.search(rf"(?<!\w){re.escape(t)}", text) for t in self.triggers)
+
 
 _FILED = ("ricorso", "diffida", "parere")
 
@@ -537,8 +542,7 @@ def select(prompt: str, title: str = "") -> list[Playbook]:
     """The playbooks a request needs, most specific first, at most MAX_GUIDES. `title` is the open document's:
     "correggi la memoria" on a "Memoria strategica" is still the firm's memo, not a memoria for the court."""
     text = request_text(prompt).lower()
-    matched = [p for p in PLAYBOOKS if any(t in text for t in p.triggers)
-               or (p.key == "strategia" and any(t in title.lower() for t in p.triggers))]
+    matched = [p for p in PLAYBOOKS if p.asked_in(text) or (p.key == "strategia" and p.asked_in(title.lower()))]
     overridden = {key for p in matched for key in p.supersedes}
     chosen = [p for p in matched if p.key not in overridden]
     if any(p.key == "precedente" for p in chosen):

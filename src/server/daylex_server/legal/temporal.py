@@ -21,8 +21,11 @@ CREATE VIRTUAL TABLE legal_versions_fts USING fts5(text,content='legal_versions'
  tokenize='unicode61 remove_diacritics 2');
 """
 NOTE = "Vigenza del testo distinta dall'applicabilità al caso: verificare deroghe e disciplina transitoria."
+# The words that date a version of a norm, the server's own among them: router.article_head writes
+# "versione indicizzata al 05/03/2026" and "versione al 2022-11-01" above the text it gives the model.
 _VERSION_MARKER = re.compile(r'(?:vigente\s+(?:al|il)|vigenza\s+(?:al|del)|testo\s+(?:al|del)|'
-                             r'normativa\s+(?:al|del))\s*|'
+                             r'normativa\s+(?:al|del)|versione\s+(?:indicizzata\s+)?al)\s*|'
+                             r'vigenza\s+(?=\d{1,4}[/.-]\d)|'
                              r'alla\s+data\s+(?=[^?;\n]{0,180}\b(?:quale\s+testo|testo\s+vigente|'
                              r'quale\s+fonte\s+(?:normativa|legislativa|è\s+disponibile\s+per\s+art(?:icolo|\.)?)|'
                              r'normativa\s+vigente)\b[^?;\n]*\?)', re.IGNORECASE)

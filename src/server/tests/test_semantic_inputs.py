@@ -15,6 +15,17 @@ def test_consulted_law_is_not_lost_after_admission():
     assert text in sources.values()
 
 
+def test_a_corrected_document_is_audited_in_its_delivered_state():
+    from daylex_server.agent.checks import Call
+
+    old, new = "La fattura è saldata.", "La fattura non è saldata."
+    run = run_with()
+    run.state.calls = [Call("create_document", {"title": "Nota", "pages": [
+        {"blocks": [{"type": "paragraph", "text": old}]}]}, {"ok": True}),
+        Call("replace_text", {"find": old, "replace": new}, {"ok": True})]
+    assert sample("", run)[0] == [new]
+
+
 def test_source_tail_is_not_silently_removed():
     text = 'Premessa senza indicazioni. ' * 70 + 'La norma non si applica al caso.'
     _, sources = sample('La norma si applica al caso.', run_with(sources=text))

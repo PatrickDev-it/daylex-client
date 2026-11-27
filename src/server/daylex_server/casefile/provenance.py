@@ -26,6 +26,8 @@ if TYPE_CHECKING:
     from ..legal.library import Library
 
 
+# A norm is cited by its article: a source key names a document of the request, never the norm it carries.
+NO_SOURCE_KEY = "nessun documento di questa richiesta: una norma si cita con il suo articolo, senza pagina"
 _PAGE = re.compile(r"\[([^\[\]\n]{1,256}?),\s*(?:pp?\.|pag(?:ina|ine)?\.?)\s*"
                    r"(\d{1,5})(?:\s*[-–]\s*(\d{1,5}))?\s*\]", re.IGNORECASE)
 PAGE_REFERENCE = _PAGE
@@ -67,9 +69,10 @@ _CASE_WORDS = re.compile(
     r"importo\w*|somma\w*|nostr\w*|caso|notificat\w*|deposit\w*|memori\w*|replica|"
     r"contributi\s+pubblici|decreto\s+dirigenziale)\b"
 )
+# An abbreviation's own dot closes it: a \b after "art." would ask for a word right after the dot.
 _LAW_WORDS = re.compile(
-    r"(?i)\b(?:artt?\.|contribut\w*|scaglion\w*|aliquot\w*|sogli\w*|norm\w*|"
-    r"legge|codice|articol\w*|preved\w*|stabilisc\w*|D\.?Lgs\.?|D\.?P\.?R\.?)\b"
+    r"(?i)\b(?:artt?\.|D\.?Lgs\.?|D\.?P\.?R\.?|(?:contribut\w*|scaglion\w*|aliquot\w*|sogli\w*|norm\w*|"
+    r"legge|codice|articol\w*|preved\w*|stabilisc\w*)\b)"
 )
 _INFERENCE = re.compile(r"(?i)\b(?:si\s+può\s+sostenere|potrebbe|si\s+può\s+desumere|a\s+nostro\s+avviso)\b")
 _CONDITION_VALUE = re.compile(r"(?i)\b(?:valore|scaglione|soglia)\s+(?:di|pari\s+a)\s*$")
@@ -349,10 +352,13 @@ def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...]
             first, last = int(ref[2]), int(ref[3] or ref[2])
             name = ref[1].strip()
             production = production_number(name)
-            matching = [p for p in pages if p.page is not None and first <= p.page <= last and
-                        (p.name.casefold() == name.casefold() or
-                         p.document == aliases_by_name.get(name.casefold()) or
-                         (production is not None and p.document == production and p.origin == Origin.CASE_DOCUMENT))]
+            named = [p for p in pages if p.name.casefold() == name.casefold() or
+                     p.document == aliases_by_name.get(name.casefold()) or
+                     (production is not None and p.document == production and p.origin == Origin.CASE_DOCUMENT)]
+            matching = [p for p in named if p.page is not None and first <= p.page <= last]
+            if not named:
+                problem = f"il riferimento [{ref[1]}, p. {ref[2]}] non indica {NO_SOURCE_KEY}"
+                break
             if first < 1 or last < first or len({p.page for p in matching}) != last - first + 1:
                 problem = f"pagina [{ref[1]}, p. {ref[2]}] non trovata"
                 break
@@ -404,8 +410,13 @@ def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...]
             from ..legal.temporal import version_dates
             try:
                 markers = version_dates(clean)
-                if any(stamp != as_of for _, _, stamp in markers):
-                    raise ValueError('data di vigenza diversa dalla versione verificata')
+                # The version the server verified: the one asked for, else the one each cited article is indexed at.
+                verified = {as_of} if as_of else {a.vigenza[:10] for a in legal_articles
+                                                  if re.match(r"\d{4}-\d{2}-\d{2}", a.vigenza or "")}
+                if any(stamp not in verified for _, _, stamp in markers):
+                    shown = ", ".join(show_date(date.fromisoformat(v)) for v in sorted(verified)) or "nessuna"
+                    raise ValueError(f'data di vigenza diversa dalla versione verificata ({shown}): togli la data '
+                                     f'dal richiamo della norma o scrivi quella verificata')
                 identity_dates = act_date_spans(clean, legal_references, legal_articles)
             except ValueError as exc:
                 results.append(ClaimResult(claim, origin, ClaimStatus.UNSUPPORTED, str(exc)))

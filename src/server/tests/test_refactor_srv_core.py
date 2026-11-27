@@ -56,7 +56,7 @@ def test_outcome_values_are_the_run_log_names() -> None:
     assert RunState(messages=[]).outcome == "disconnected"
     assert {o.value for o in Outcome} == {
         "disconnected", "superseded", "model_error", "context_full", "analysis", "partial", "done", "stuck",
-        "done_idle", "step_limit", "admission"}
+        "done_idle", "step_limit", "admission", "web_unverified"}
     assert json.dumps({"outcome": Outcome.DONE}) == '{"outcome": "done"}'
 
 

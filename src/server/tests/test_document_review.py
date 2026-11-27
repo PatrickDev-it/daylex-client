@@ -216,3 +216,20 @@ def test_the_titles_and_latin_of_a_legal_letter_do_not_stop_its_export():
         assert not spelled(letter, token, start)['blocking'], token
     assert spelled("il tempore è scaduto", "tempore")['blocking']
     assert spelled("il sig Rossi", "sig")['blocking']
+
+
+def test_pdf_comparison_preserves_literal_symbols_and_removes_only_paired_styles():
+    from daylex_server.casefile.document_review import printed_inline
+    assert printed_inline(r"A ==__(nota)__== dopo **fine**. *x*") == "A (nota) dopo fine. x"
+    assert printed_inline(r"A \*x\* === ____ == x") == "A *x* === ____ == x"
+
+
+def test_review_ignores_only_invisible_style_delimiters_at_utf16_offsets():
+    class Engine(DocumentReview):
+        async def _matches(self, text):
+            if "**" not in text:
+                return []
+            return [match(3) | {"length": 2}, match(5), match(14) | {"length": 2}, match(22) | {"length": 2}]
+
+    result = asyncio.run(Engine("local").review(document("😀 **rilettuto** poi  **")))
+    assert [(issue["text"], issue["blocking"]) for issue in result["issues"]] == [("rilettuto", True), ("**", True)]

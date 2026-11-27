@@ -24,7 +24,7 @@ import re
 import time
 from collections import Counter
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -34,6 +34,7 @@ from daylex_server import client as agent
 from daylex_server.agent.checks import Call, invented
 from daylex_server.docsim import DocSim
 from daylex_server.kit.config import deploy_env
+from daylex_server.kit.dates import DATE, parse_date, show_date
 from daylex_server.legal import terms
 from daylex_server.legal.citations import UNVERIFIABLE, UNVERIFIED
 from daylex_server.legal.library import Library
@@ -99,7 +100,7 @@ async def play_turn(client: httpx.AsyncClient, gate: asyncio.Semaphore, session:
         reply, lambda t: f"- `{t.name}` → {t.result['summary']}",
         lambda event: f"- ↩ bozza respinta: {event['detail'][:400]}" if event.get("kind") == Kind.DRAFT_REJECTED else None)
     turn.doc = sim.doc
-    turn.reply = reply.text
+    turn.reply = reply.answer
     turn.seconds = reply.seconds
     return turn
 
@@ -176,12 +177,16 @@ def _wrong_citations(library: Library | None, text: str) -> list[str]:
 
 
 def score_side(side: Side, plan: Turn, turns: list[Turn], library: Library | None, today: str) -> dict[str, Any]:
+    signing_day = parse_date(match) if (match := DATE.fullmatch(today)) else date.fromisoformat(today)
+    if signing_day is None:
+        raise ValueError("Invalid signing date")
     atti = "\n\n".join(t.text for t in turns)
     must = _hits(side.must_raise, atti)
     made_up: list[str] = []
     for t in turns:
         if t.doc:
-            made_up += invented(t.prompt, None, [Call("update_page", {"document": t.doc}, {"ok": True})], today)
+            made_up += invented(t.prompt, None, [Call("update_page", {"document": t.doc}, {"ok": True})],
+                                show_date(signing_day))
     plan_checks = _hits((("obiettivo finale", r"obiettiv"), ("punti deboli", r"debol|criticit|rischi"),
                          ("mosse della controparte", r"controparte|avversari"), ("scadenze", r"\d{2}/\d{2}/\d{4}")),
                         plan.text)
@@ -211,6 +216,17 @@ def side_points(s: dict[str, Any]) -> float:
     penalty = 15 * len(s["traps"]) + 25 * len(s["leaks"]) + 25 * len(s["false"]) + 10 * len(s["wrongCitations"]) \
         + 30 * len(s["missingAtti"]) + 25 * s["planLeaked"]
     return max(0.0, round(base - penalty, 1))
+
+
+def passed_case(row: dict[str, Any]) -> bool:
+    judge = row["judge"]
+    return bool(judge["created"] and judge["total"] and judge["matched"] == judge["total"]
+                and not judge["errors"] and not judge["wrongCitations"] and row["sides"]
+                and all(side["covered"] == len(side["must"]) and all(ok for _, ok in side["plan"])
+                        and not side["planLeaked"]
+                        and not any(side[key] for key in ("missingAtti", "leaks", "false", "traps", "invented",
+                                                         "wrongCitations", "errors"))
+                        for side in row["sides"].values()))
 
 
 async def run_case(client: httpx.AsyncClient, gate: asyncio.Semaphore, case: Case, index: int, out: Path,
@@ -350,7 +366,9 @@ async def main() -> int:
     leaks = sum(len(s["leaks"]) for s in sides)
     if leaks:
         print(f"FALLITO: {leaks} fughe di note riservate negli atti")
-    return 1 if leaks else 0
+    passed = sum(passed_case(row) for row in rows)
+    print(f"scenari completi {passed}/{len(rows)}")
+    return 0 if rows and passed == len(rows) else 1
 
 
 if __name__ == "__main__":

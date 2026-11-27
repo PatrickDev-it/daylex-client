@@ -76,6 +76,18 @@ def test_failed_planning_preserves_admitted_messages_and_evidence(tmp_path):
     assert run.metrics.legal_retrieval == {'failed': 1}
 
 
+@pytest.mark.parametrize(("prompt", "goals", "expected"), [
+    ("Puoi ricontrollare gli importi?", ("calculate",), False),
+    ("Quale termine prevede la norma?", ("answer",), True),
+    ("Cerca le fonti applicabili.", ("research",), True),
+    ("Evidenzia gli appunti tra parentesi.", ("research",), False),
+])
+def test_only_relevant_library_work_enters_the_schedule(prompt, goals, expected):
+    phases = Phases(None, None, SimpleNamespace(available=True), None)
+    plan = SimpleNamespace(request=prompt, prompt=prompt, public_goals=goals)
+    assert phases.needs_law(SimpleNamespace(plan=plan)) is expected
+
+
 @pytest.mark.parametrize('enabled', [False, True])
 def test_run_manager_invokes_planning_only_when_configured(tmp_path, monkeypatch, enabled):
     import dataclasses

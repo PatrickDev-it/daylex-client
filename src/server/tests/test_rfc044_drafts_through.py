@@ -137,3 +137,11 @@ def test_the_work_asked_in_writing_goes_in_the_document_not_the_chat() -> None:
     assert _in_writing("fammi l'atto", "Prima di scriverlo mi serve la data della notifica.") == []
     assert _in_writing("cosa dice la documentazione", MEMO) == []
     assert _in_writing("fammi l'atto", MEMO, [_call("Atto.")]) == []
+
+
+def test_the_version_of_a_norm_is_never_a_date_the_case_must_give() -> None:
+    """q8 fix5: the 9B copied "versione indicizzata al 05/03/2026" from the head of the article the server served, and
+    the date was refused as made up; whether it is the verified version is provenance's check, not this one's."""
+    for head in ("versione indicizzata al 05/03/2026", "vigenza 05/03/2026", "versione al 2026-03-05"):
+        assert invented("Redigi l'atto.", None, [_call(f"Art. 641 c.p.c. ({head}): il giudice provvede.")], TODAY) == []
+    assert invented("Redigi l'atto.", None, [_call("Il 05/03/2026 il cliente ha pagato.")], TODAY) == ["05/03/2026"]

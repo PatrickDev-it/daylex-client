@@ -1,4 +1,5 @@
-"""Paired evidence ablation on the unchanged Q3 judge; synthetic development, not legal gold."""
+"""Paired evidence ablation on one private model and prompt across conditions."""
+import argparse
 import asyncio
 import hashlib
 import json
@@ -40,7 +41,7 @@ def freeze(directory):
     return hashlib.sha256(body.encode()).hexdigest()
 
 
-async def main(directory):
+async def main(directory, model, url):
     directory.mkdir(parents=True, exist_ok=True)
     digest = freeze(directory)
     raw = directory / 'causal-rows.jsonl'
@@ -53,7 +54,7 @@ async def main(directory):
                 arms = ARMS[index % 3:] + ARMS[:index % 3]
                 for arm in arms:
                     row = await one(client, asyncio.Semaphore(1), supplied(example, arm), False, 0,
-                                    'qwen3.8-27b', 'http://127.0.0.1:8082')
+                                    model, url)
                     row.update(arm=arm, complete_gold=example.gold)
                     rows.append(row)
                     output.write(json.dumps(row, ensure_ascii=False) + '\n')
@@ -69,14 +70,18 @@ async def main(directory):
     grouped = {e.key: {r['arm']: r for r in rows if r['key'] == e.key} for e in cases()}
     transitions = [{'key': k, 'gold': arms['minimal']['complete_gold'],
                     **{a: arms[a]['label'] for a in ARMS}} for k, arms in grouped.items()]
-    report = {'input_sha256': digest, 'summaries': summaries, 'transitions': transitions,
+    report = {'model': model, 'input_sha256': digest, 'summaries': summaries, 'transitions': transitions,
               'legal_qualification': False, 'split': 'synthetic_development_evidence_ablation',
-              'interpretation': 'Residual errors identify Q3 plus prompt limitations, not quantization causality.'}
+              'interpretation': 'Residual errors describe this model and prompt on the supplied evidence.'}
     (directory / 'causal-summary.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
     print(json.dumps({k: {p: v[p] for p in ('n', 'correct', 'false_clear', 'invalid_or_error')}
                       for k, v in summaries.items()}), flush=True)
 
 
 if __name__ == '__main__':
-    import sys
-    asyncio.run(main(Path(sys.argv[1])))
+    options = argparse.ArgumentParser(description=__doc__)
+    options.add_argument('directory', type=Path)
+    options.add_argument('--model', default='qwen3.8-27b')
+    options.add_argument('--url', default='http://127.0.0.1:8082')
+    args = options.parse_args()
+    asyncio.run(main(args.directory, args.model, args.url))

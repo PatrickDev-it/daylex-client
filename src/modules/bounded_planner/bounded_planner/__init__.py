@@ -31,8 +31,11 @@ class PublicTask:
         return ("Plan the shortest sufficient workflow for these ordered abstract goals. Select useful actions in "
                 "dependency order, include all required actions, then finish with the terminal action. "
                 "Use each at most once. Return only a JSON object with actions (an array of action codes) and cover "
-                f"(one short plain {self.language.value} sentence announcing the plan in the future tense, no claims "
-                "of completed work, names, URLs or markup). No tools.\n" + json.dumps(self.codes()))
+                f"(one short {self.language.value} sentence to the colleague who asked for help. Use your "
+                "own voice. Start directly with the action verb; skip introductory phrases. Describe the "
+                "first useful step in everyday language, as you would to a colleague at your desk. "
+                "Only describe planned work. Do not promise delivery or presume private details or feelings). "
+                "No names, URLs, markup or tools.\n" + json.dumps(self.codes()))
 
 
 type Transport = Callable[[PublicTask], Awaitable[str]]
@@ -75,7 +78,8 @@ class Planner[G: StrEnum, A: StrEnum]:
             if not isinstance(data, dict) or set(data) != {"cover", "actions"}:
                 raise ValueError
             cover, codes = data["cover"], data["actions"]
-            if not isinstance(cover, str) or not re.fullmatch(r"[A-Za-zÀ-ÖØ-öø-ÿ ,’'.!?-]{1,200}", cover):
+            # Sentence punctuation may separate clauses. A colon may not introduce a URI scheme payload.
+            if not isinstance(cover, str) or not re.fullmatch(r"(?:[A-Za-zÀ-ÖØ-öø-ÿ ,’'.!?-]|[:;](?= )){1,200}", cover):
                 raise ValueError
             if not isinstance(codes, list) or not 1 <= len(codes) <= len(self.actions):
                 raise ValueError

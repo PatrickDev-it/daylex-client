@@ -7,11 +7,24 @@ from __future__ import annotations
 
 import re
 
-from .intents import ASKS_FOR_WORK
+from .intents import ASKS_FOR_WORK, UNCHANGED_DOCUMENT, separate_draft
 
 _READ = re.compile(r"(?i)\b(?:spiegami|spiega|riassumi|dimmi|mi dici|cosa (?:chiede|mi chiede|significa)|"
                    r"quali (?:sono|rischi)|che cosa)\b")
-_NO_WRITE = re.compile(r"(?i)\b(?:non modificare|senza modificare|non cambiare|solo (?:lettura|spiegazione))\b")
+_QUESTION = re.compile(r"^\s*(?:(?:ora|adesso|invece|quindi|ma|e)\b[,\s]+)*(?:quale|quali|quando|quanto|quanti|dove|chi|che cosa|cosa)\b", re.IGNORECASE)
+_FOLLOWUP = re.compile(r"^\s*e\s+(?:(?:il|la|lo|i|gli|le)\s+|l['’])[^?!.;]+\?\s*$", re.IGNORECASE)
+_ANSWER_FORMAT = re.compile(r"[?.!]\s*scrivi\s+(?:in chat\s+)?(?:solo|soltanto)\s+"
+                            r"(?:la data|la cifra|il numero|il nome|la risposta|una frase)\s*[.!]?\s*$", re.IGNORECASE)
+_EDIT_VERB = re.compile(r"\b(?:sostituisci|compila|evidenzia|sottolinea|elimina|rimuovi|esporta|"
+                        r"inserisci|applica|salva|firma|annota|cancella|formatta|sposta)\w*", re.IGNORECASE)
+# "non cambiare altro", "senza modificare il resto" limit an edit to its place: they do not forbid it.
+_NO_WRITE = re.compile(r"(?i)\b(?:(?:non|senza) (?:modificare|cambiare)\b(?!\s+(?:(?:nient|null)['’]\s*altro|altro|"
+                       r"(?:il |tutto il )?resto|(?:le |gli |tutte le |tutti gli )?altr[eio])\b)|"
+                       rf"solo (?:lettura|spiegazione)\b|{UNCHANGED_DOCUMENT})")
+_INSPECT_MATERIAL = re.compile(r"\b(?:analizza|esamina|confronta)\s+(?:il fascicolo|gli allegati|i documenti|"
+                               r"il documento|la pratica)\b", re.IGNORECASE)
+_OUTPUT = re.compile(r"\b(?:dammi|fornisci(?:mi)?|consegna(?:mi)?|restituisci(?:mi)?|ottieni)\s+"
+                     r"(?:una?|il|la)\s+(?:bozza|relazione|parere|nota|atto|memo|tabella|file|pdf)\b", re.IGNORECASE)
 
 
 # A standalone confirmation or inspection, including its object and timing. A second
@@ -32,7 +45,12 @@ def verification_request(request: str) -> bool:
     return matched and not remaining
 
 
-def read_only(request: str) -> bool:
-    if _NO_WRITE.search(request) or verification_request(request):
+def read_only(request: str, *, document_questions: bool = True) -> bool:
+    if _NO_WRITE.search(request):
+        return not separate_draft(request)
+    if verification_request(request):
         return True
-    return bool(_READ.search(request) and not ASKS_FOR_WORK.search(request))
+    request = _ANSWER_FORMAT.sub("?", request)
+    return bool((_READ.search(request) or _INSPECT_MATERIAL.search(request) and not _OUTPUT.search(request)
+                 or document_questions and "?" in request and (_QUESTION.search(request) or _FOLLOWUP.fullmatch(request)))
+                and not (ASKS_FOR_WORK.search(request) or _EDIT_VERB.search(request)))

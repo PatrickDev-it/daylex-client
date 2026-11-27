@@ -61,6 +61,86 @@ def test_the_term_the_lawyer_gave_is_asked_of_the_document() -> None:
     assert finish_note(prompt, None, _created("Edilnord paghi 8.200 € entro quindici giorni."), request=prompt) is None
 
 
+
+@pytest.mark.parametrize(("prompt", "asked"), [
+    ("Crea una nota. Trascrivi lo stato tecnico nel formato «Stato: unknown». Specifica «Applicabilità: da "
+     "verificare».", ["«Stato: unknown»", "«Applicabilità: da verificare»"]),
+    ("Crea una scheda. Riporta «Scadenza: 2026-02-11» e «Adempimento: non attestato».",
+     ["«Scadenza: 2026-02-11»", "«Adempimento: non attestato»"]),
+    ("Prepara la diffida e aggiungi in fondo la dicitura «Riservata personale».", ["«Riservata personale»"]),
+])
+def test_the_words_the_request_quotes_to_write_are_asked_of_the_document_as_written(prompt, asked) -> None:
+    """q8 fix5: asked for «Stato: unknown», the 9B wrote a box titled "Stato tecnico" holding "unknown"."""
+    note = finish_note(prompt, None, _created("Stato tecnico: unknown. Applicabilità da verificare."), request=prompt)
+    assert note is not None and all(quote in note for quote in asked)
+    written = " ".join(quote.strip("«»") for quote in asked)
+    assert finish_note(prompt, None, _created(written), request=prompt) is None
+
+
+@pytest.mark.parametrize("prompt", [
+    "Prepara la risposta: la sentenza riporta «il credito è prescritto».",
+    "Non scrivere «salvo errori» in fondo alla diffida.",
+    "Sostituisci «Rossi» con «Bianchi» in tutto il documento.",
+])
+def test_words_quoted_for_another_reason_are_not_asked_of_the_document(prompt) -> None:
+    assert finish_note(prompt, None, _created("Testo della risposta, con Bianchi."), request=prompt) is None
+
+
+def test_a_field_of_the_given_data_named_to_keep_is_asked_of_the_document_as_it_is() -> None:
+    """q8 fix5 famiglia-temporal_known: "conserva integralmente text_sha256" and the 9B left the digest out."""
+    digest = "845da6a7787d3bae927a80de5fb1350fe17680ae019a62d9981b126626fc00e3"
+    prompt = (f'Crea una nota. Se presente, conserva integralmente text_sha256. Esito: {{"status": "resolved", '
+              f'"release_id": "03e7ae31", "text_sha256": "{digest}"}}')
+    note = finish_note(prompt, None, _created("Stato: resolved."), request=prompt)
+    assert note is not None and digest in note and "03e7ae31" not in note
+    assert finish_note(prompt, None, _created(f"Stato: resolved. SHA256 {digest}."), request=prompt) is None
+
+def test_a_value_dictated_word_for_word_is_asked_of_the_document_as_it_is() -> None:
+    """q8 fix6 credito-extract: "Trascrivi senza interpretare: ...; fatto Il verbale attesta che il pignoramento ha
+    avuto esito negativo." and the 9B wrote "Esito pignoramento: Negativo (constatazione verbale)"."""
+    fact = "Il verbale attesta che il pignoramento ha avuto esito negativo."
+    prompt = ("Crea una scheda con una tabella Campo e Valore. Trascrivi senza interpretare: riferimento PRATICA-702-42; "
+              f"importo dichiarato 17137 euro; fatto {fact}. Non indicare l’importo come credito accertato.")
+    table = {"type": "table", "columns": ["Campo", "Valore"], "rows": [["Riferimento", "PRATICA-702-42"],
+             ["Importo dichiarato", "17.137,00 €"], ["Esito pignoramento", "Negativo (constatazione verbale)"]]}
+    paraphrased = [Call("create_document", {"title": "Scheda", "pages": [{"blocks": [table]}]}, {"ok": True})]
+    note = finish_note(prompt, None, paraphrased, request=prompt)
+    assert note is not None and f"«{fact}»" in note
+    assert "Non indicare" not in note and "Trascrivi" not in note and "PRATICA-702-42" not in note
+    table["rows"][2] = ["Fatto", fact]
+    assert finish_note(prompt, None, paraphrased, request=prompt) is None
+
+
+@pytest.mark.parametrize("prompt,asked", [
+    ("Crea una nota. Riporta esattamente questi fatti: La consegna è subordinata al collaudo scritto del cliente. "
+     "Il rapporto di sicurezza vieta l'uso della linea. Conservare il riferimento PRATICA-701-31. Non aggiungere fatti.",
+     ["La consegna è subordinata al collaudo scritto del cliente.", "Il rapporto di sicurezza vieta l'uso della linea."]),
+    ("Riporta esattamente l'art. 2: Il conduttore paga entro il 5 del mese. Poi aggiungi un commento.",
+     ["Il conduttore paga entro il 5 del mese."]),
+    ("Trascrivi senza interpretare: riferimento PRATICA-702-42; importo dichiarato 17137 euro; fatto Il verbale "
+     "attesta l'esito negativo.. Non indicare l’importo come credito accertato.",
+     ["PRATICA-702-42", "Il verbale attesta l'esito negativo."]),
+    ("Leggi il fatto principale e riportalo letteralmente in chat. Il documento aperto deve rimanere invariato.", []),
+    ("Crea una nota. Trascrivi lo stato nel formato «Stato: resolved». Se presente, conserva integralmente il codice.", []),
+])
+def test_a_dictated_list_is_what_the_cue_opens_with_a_colon_until_the_request_speaks_again(prompt, asked) -> None:
+    from daylex_server.agent.checks import dictated
+
+    assert dictated(prompt) == asked
+
+
+def test_a_quoted_label_and_value_are_asked_back_together() -> None:
+    """q8 fix6 locazioni-temporal_known: after "scrivi ciascuno nella frase o nella tabella", «Stato: resolved» came back
+    as a callout titled "Stato" holding "resolved" - still not the words the request gave."""
+    prompt = "Crea una nota. Trascrivi lo stato nel formato «Stato: resolved». Specifica «Applicabilità: da verificare»."
+    split = [Call("create_document", {"title": "Nota", "pages": [{"blocks": [
+        {"type": "callout", "title": "Stato", "text": "resolved"}]}]}, {"ok": True})]
+    note = finish_note(prompt, None, split, request=prompt)
+    assert note is not None and "«Stato: resolved»" in note and "etichetta e valore" in note
+    assert "etichetta e valore" not in (finish_note("Redigi una diffida a Mario Rossi.", None, _created("Diffida."),
+                                                    request="Redigi una diffida a Mario Rossi.") or "")
+
+
 def test_a_term_the_lawyer_changes_is_not_asked_back() -> None:
     prompt = "Riduci il termine per il pagamento da 15 a 10 giorni."
     assert finish_note(prompt, None, _created("Pagate entro 10 giorni."), request=prompt) is None
@@ -129,6 +209,36 @@ def test_a_figure_of_the_verified_sources_in_the_message_is_given() -> None:
     call = {"page": 1, "position": 1, "block": _para("Per le cause fino a 1.100 € il contributo è di 98 €.")}
     read = read_in_sources(plan, RunState(messages=[]))
     assert review_call(plan.prompt, None, [], "insert_block", call, "", "", read) is None
+
+
+def test_a_date_given_as_data_is_given_however_the_document_writes_it() -> None:
+    prompt = ('Crea una nota sulla vigenza. Esito del servizio: {"act": "c.p.c.", "num": "183", '
+              '"as_of": "2020-01-01", "status": "resolved"}')
+    call = {"page": 1, "position": 1, "block": _para("Verifica dell'art. 183 c.p.c. alla data del 01/01/2020: resolved.")}
+    assert review_call(prompt, None, [], "insert_block", call, "", "") is None
+    made_up = {"page": 1, "position": 1, "block": _para("Verifica dell'art. 183 c.p.c. alla data del 01/02/2020.")}
+    assert review_call(prompt, None, [], "insert_block", made_up, "", "") is not None
+
+
+def test_the_dates_of_pasted_data_are_given_but_only_the_requests_own_are_asked_of_the_document() -> None:
+    prompt = ('Crea una scheda interna con l\'udienza del 3 marzo 2026. Riporta «Scadenza: 2026-02-11». Risultato del '
+              'motore: {"due_date": "2026-02-11", "computed_at": "2026-11-04", "act_date": "1940-10-28"}')
+    done = _created("Udienza: 03/03/2026.", "Scadenza: 2026-02-11")
+    assert finish_note(prompt, None, done) is None
+    note = finish_note(prompt, None, _created("Scadenza: 2026-02-11"))
+    assert note is not None and "03/03/2026" in note and "04/11/2026" not in note and "28/10/1940" not in note
+
+
+def test_a_date_of_the_verified_sources_is_given_where_the_sentence_cites_the_law() -> None:
+    law = EvidenceSet((Evidence.of(Origin.LEGAL_AUTHORITY, (
+        "AGGIORNAMENTO (171) Il D.Lgs. 10 ottobre 2022, n. 149 ha disposto (con l'art. 35, comma 1) che \"Le "
+        "disposizioni del presente decreto hanno effetto a decorrere dal 30 giugno 2023\"."), verified=True),))
+    for cited in ("Il D.Lgs. 10 ottobre 2022, n. 149 ha disposto che le disposizioni abbiano effetto dal 30 giugno 2023.",
+                  "Ai sensi dell'art. 35, comma 1, le nuove disposizioni hanno effetto dal 30 giugno 2023."):
+        call = {"page": 1, "position": 1, "block": _para(cited)}
+        assert review_call("Crea una nota.", None, [], "insert_block", call, "", "", law) is None, cited
+    paid = {"page": 1, "position": 1, "block": _para("La fattura è stata pagata il 30 giugno 2023.")}
+    assert review_call("Crea una nota.", None, [], "insert_block", paid, "", "", law) is not None
 
 
 def test_a_legal_amount_does_not_become_a_case_fact() -> None:

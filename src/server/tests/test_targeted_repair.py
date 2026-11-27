@@ -61,3 +61,14 @@ def test_a_targeted_repair_touches_at_most_half_the_reply_and_leaves_no_double_s
     assert splice(text, spans, ["Seconda, corretta."]) == "Prima frase. Seconda, corretta. Terza frase."  # type: ignore[arg-type]
     cited = "Lo chiede l'atto [atto.pdf, p. 2]. Fine."
     assert [cited[s:e] for s, e in reply_sentences(cited)] == ["Lo chiede l'atto [atto.pdf, p. 2].", "Fine."]
+
+
+def test_a_repair_with_no_document_to_cite_never_asks_for_a_source_key() -> None:
+    from daylex_server.agent.repair import amend_message, repair_message
+    from daylex_server.agent.runstate import Plan
+    plan = Plan(session_id="s", history=[], messages=[], prompt_tokens=0, trimmed=[], request="Scrivi la scheda")
+    for message in (amend_message(plan, [("L'art. 641 c.p.c. [S1, p. 1] fissa trenta giorni.", "problema")]),
+                    repair_message(plan, "problema")):
+        assert "ripeti [S1, p. N]" not in message and "articolo" in message
+    plan = Plan(session_id="s", history=[], messages=[], prompt_tokens=0, trimmed=[], doc_names={1: "verbale.docx"})
+    assert '"S1": "verbale.docx"' in amend_message(plan, [("Frase [S2, p. 1].", "problema")])

@@ -8,7 +8,7 @@ import pytest
 from test_runs import _para, _run
 
 from daylex_server.agent.gates import Kind
-from daylex_server.agent.series import expand
+from daylex_server.agent.series import expand, labelled_arguments, labelled_order
 from daylex_server.casefile.fascicolo import Store
 from daylex_server.casefile.ooxml import read, tables
 from daylex_server.docsim import DocSim
@@ -22,6 +22,30 @@ FIELDS = [{"testo": "NOME", "colonna": "Nome e cognome"}, {"testo": "CODICE", "c
           {"testo": "DATA", "colonna": "data di nascita"}]
 FILL = {"allegato": "elenco.docx", "pagina": 1, "campi": FIELDS}
 PROMPT = "Ripeti la pagina 1 per ogni persona della tabella in elenco.docx."
+
+
+@pytest.mark.parametrize("variant", VARIANTS[:3], ids=lambda v: v.name)
+def test_named_fields_reach_the_editor_without_regenerating_rows(tmp_path, variant):
+    Store(str(tmp_path / "f")).add("s1", "elenco.docx", DOCX, _docx(variant.table))
+    events, log, _ = _run(tmp_path, variant.prompt, [], variant.document(), table_fill=True)
+    sim = DocSim(variant.document())
+    for event in events:
+        if event["type"] == "tool_call":
+            assert sim.execute(event["name"], event["arguments"])["ok"]
+    assert log["outcome"] == "done"
+    assert [page_text(p) for p in sim.doc["pages"]] == [variant.expected(row) for row in variant.data]
+
+
+def test_bulk_binding_defers_subsets_conditions_and_ambiguous_sources():
+    variant = VARIANTS[0]
+    order = labelled_order(variant.prompt)
+    for source in ([variant.table, variant.table], [[HEADER, HEADER, *ROWS]], [[HEADER, *ROWS, []]]):
+        assert labelled_arguments(order, variant.document(), source) is None
+    for fields in ("nome", "nome, codice fiscale e data di nascita solo se maggiorenne"):
+        restricted = labelled_order(PROMPT[:-1] + ", con " + fields + ".")
+        assert labelled_arguments(restricted, variant.document(), [variant.table]) is None
+    assert labelled_order("Non " + PROMPT) is None
+    assert labelled_order("Spiega come " + PROMPT) is None
 
 
 def _fill(tmp_path: Path, script: list[tuple[Any, ...]], rows: list[list[str]], **settings: Any

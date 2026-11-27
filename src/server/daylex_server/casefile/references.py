@@ -34,6 +34,15 @@ def citation_map(names: dict[int, str]) -> str:
         {f"S{number}": name for number, name in names.items()}, ensure_ascii=False)
 
 
+def citation_guide(names: dict[int, str]) -> str:
+    """How a repair cites: by the S keys of the map when the request has documents, by no key when it has none."""
+    from .provenance import NO_SOURCE_KEY
+    if not names:
+        return f"Le chiavi [S1, p. N] non indicano {NO_SOURCE_KEY}; togli ogni [S…, p. N]."
+    return ("Per ogni citazione ripeti [S1, p. N] con la chiave della fonte corretta; mai la sola pagina.\n"
+            + citation_map(names))
+
+
 def resolve_keys(text: str, names: dict[int, str]) -> str:
     """Resolve only explicit source keys. Never infer a source from a bare page or a truncated title."""
     from .provenance import PAGE_REFERENCE

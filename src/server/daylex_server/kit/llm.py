@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import re
 from collections import OrderedDict
 from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass, field
@@ -52,6 +53,20 @@ CHAT_PATH = "/v1/chat/completions"
 
 class LlmError(Exception):
     pass
+
+
+_SURROGATE = re.compile(r"\\u[dD][89a-fA-F][a-fA-F0-9]{2}|[\ud800-\udfff]")
+
+
+def model_json(raw: str) -> Any:
+    """Reject invalid Unicode in model values and keys before text reaches tools or the editor."""
+    value = json.loads(raw)
+    if _SURROGATE.search(raw):
+        try:
+            json.dumps(value, ensure_ascii=False).encode("utf-8")
+        except UnicodeEncodeError as exc:
+            raise json.JSONDecodeError("invalid Unicode in model output", raw, 0) from exc
+    return value
 
 
 def _wire_error(e: Exception) -> LlmError:
@@ -234,7 +249,7 @@ class LlmClient:
                     data = line[6:].strip()
                     if data == "[DONE]":
                         break
-                    for event in _apply_chunk(json.loads(data), result, calls):
+                    for event in _apply_chunk(model_json(data), result, calls):
                         yield event
         except (httpx.HTTPError, ValueError) as e:
             raise _wire_error(e) from e

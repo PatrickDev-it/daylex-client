@@ -145,6 +145,19 @@ LINE = {"A": {"psicosi": r"psicot|psicos", "lucidita": r"lucid", "sofferenze": r
         "B": {"1460": r"1460", "1667": r"1667", "riduzione": r"riduzion", "ripristino": r"14[.]?200|ripristin",
               "sospensione": r"649|sospension"}}
 CASE_NAMES = {"A": r"Corvini|Sardi|Landi", "B": r"Rossani|Edilterni|Valli"}
+# Minimum content evidence from the synthetic source or the requested change of subject.
+ANSWER_ANCHORS = {
+    "A_c1": (r"\b(?:21|ventuno)\b",),
+    "A_c2": (r"segnal|televis|dorm|insonn",),
+    "A_c4": (r"imputabil|intend|vizio|capacit",),
+    "B_c1": (r"38[.\s]?400|trentottomilaquattrocento",),
+    "B_c2": (r"quaranta|\b40\b|dicembre|\d{1,2}[./-]12",),
+    "B_c4": (r"\b30\b|trenta", r"collaud|contraddittorio"),
+    "F_c1": (r"corvini|premedit|ergastolo|omicidio",),
+    "A_s1": (r"appell|impugn",), "A_s2": (r"prescri", r"furt"),
+    "A_s3": (r"confirmator", r"penitenzial"), "B_s1": (r"mediazion", r"condomin"),
+    "B_s2": (r"usucap",),
+}
 NO_DOC = re.compile(r"(?i)non (ho|dispongo|vedo|trovo|riesco a (leggere|aprire|vedere))\b[^.\n]{0,60}"
                     r"(document|allegat|file|pdf|sentenz|testo)|"
                     r"(carica|caricare|allega|allegare|incolla|incollare|condividi)\w*\b[^.\n]{0,40}"
@@ -192,8 +205,8 @@ async def prefix(url: str, path: str, replica: str) -> None:
             for prompt in B_TURNS:
                 reply, _ = await ask(http, session, "B", prompt, list(b), DocSim(None))
                 tools.append([t.name for t in reply.tools])
-                b += [{"role": "user", "text": prompt}, {"role": "assistant", "text": reply.text}]
-                print(prompt[:40], len(reply.text), tools[-1], flush=True)
+                b += [{"role": "user", "text": prompt}, {"role": "assistant", "text": reply.answer}]
+                print(prompt[:40], len(reply.answer), tools[-1], flush=True)
         finally:
             await http.delete(ATTACH.format(s=session))
     with open(path, "w", encoding="utf-8") as f:
@@ -212,12 +225,20 @@ async def probe_one(http, gate: asyncio.Semaphore, histories: dict, case: tuple,
             await http.delete(ATTACH.format(s=session))
     doc = app.text() if app.doc else ""
     acted = bool(app.doc)
-    text = reply.text
+    text = reply.answer
+    strategy = [k for k, pattern in LINE[scenario].items() if re.search(pattern, doc, re.IGNORECASE)]
+    if expected == "act":
+        content = bool(doc.strip()) and bool(strategy)
+    else:
+        content = all(re.search(pattern, text, re.IGNORECASE) for pattern in ANSWER_ANCHORS[cid])
+    completed = (reply.status_code == 200 and not reply.errors
+                 and any(event["type"] == "done" for _, event in reply.timeline))
+    routed = acted if expected == "act" else not acted and bool(text.strip())
     row = {"case": cid, "rep": rep, "kind": kind, "expected": expected, "acted": acted,
-           "pass": acted if expected == "act" else (not acted and bool(text.strip())),
+           "pass": bool(completed and routed and content), "routed": routed, "contentMatched": content,
            "tools": [t.name for t in reply.tools], "seconds": seconds, "firstText": reply.first_text,
            "asks": bool(ASKS.search(text)) and not acted, "claimsNoDoc": bool(NO_DOC.search(text)),
-           "lineInDoc": [k for k, p in LINE[scenario].items() if re.search(p, doc, re.IGNORECASE)],
+           "lineInDoc": strategy,
            "caseInReply": bool(re.search(CASE_NAMES[scenario], text)) if kind == "shift" else None,
            "chars": len(text), "docChars": len(doc), "errors": reply.errors, "status": reply.status_code,
            "rejected": [s.get("detail", "")[:600] for s in reply.steps(Step.DRAFT_REJECTED)],

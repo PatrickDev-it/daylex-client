@@ -58,10 +58,10 @@ def recognize(image: bytes) -> OcrResult:
     """Tesseract confidence is a recognition score, never a probability of factual truth."""
     if not image or len(image) > MAX_IMAGE_BYTES:
         return OcrResult(reason="invalid_image_size")
-    deadline = time.monotonic() + PAGE_TIMEOUT_S
+    started = time.monotonic()
     best = OcrResult()
     for mode in ("1", "6"):
-        remaining = deadline - time.monotonic()
+        remaining = PAGE_TIMEOUT_S - (time.monotonic() - started)
         if remaining < 1:
             break
         try:

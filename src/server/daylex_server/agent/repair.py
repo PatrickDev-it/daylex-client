@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from ..casefile.references import citation_map
+from ..casefile.references import citation_guide
 from ..kit.rules import system_note
 from ..kit.textmatch import sentence_spans
 from .runstate import Plan
@@ -67,8 +67,7 @@ def amend_message(plan: Plan, contested: list[tuple[str, str]]) -> str:
                        "Riscrivi solo queste frasi, nello stesso ordine: ognuna prende il posto della sua nella "
                        "risposta, che per il resto resta com'è e la circonda. Correggi solo il punto segnalato: "
                        "attribuisci l'affermazione alla fonte giusta tra quelle qui sopra, oppure togli ciò che nessuna "
-                       "fonte regge. Una frase che non si può correggere diventa vuota. Per ogni citazione ripeti "
-                       "[S1, p. N] con la chiave della fonte corretta.", citation_map(plan.doc_names))
+                       "fonte regge. Una frase che non si può correggere diventa vuota.", citation_guide(plan.doc_names))
 
 
 def amend_schema(count: int) -> dict[str, Any]:
@@ -97,7 +96,6 @@ def repair_message(plan: Plan, issue: str, shown: str = "") -> str:
         _MARKER + task +
         "Non sostituire la risposta con il resoconto del controllo o con scuse. "
         "Una correzione della chat non richiede modifiche all'atto. "
-        "Per ogni citazione ripeti [S1, p. N] con la chiave della fonte corretta; mai la sola pagina.\n"
-        + citation_map(plan.doc_names) + "\n"
+        + citation_guide(plan.doc_names) + "\n"
         + json.dumps(context, ensure_ascii=False)
     )

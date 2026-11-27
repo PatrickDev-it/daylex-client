@@ -280,14 +280,23 @@ TERM_SET_BY_JUDGE = re.compile(r"termin\w*[^.\n]{0,60}?(?:ridott|ridur|abbreviat
                                re.IGNORECASE)
 
 
-_UNITS = {"g": "giorni", "m": "mesi", "a": "anni"}
-_DURATION = re.compile(r"(?<![\w/.,])(\d{1,3}|" + "|".join(sorted(_DURATION_WORDS, key=len, reverse=True))
-                       + r")\s+(giorn[oi]|gg\b|mes[ei]|ann[oi])\b", re.IGNORECASE)
+_COUNT = r"(?<![\w/.,])(\d{1,3}|" + "|".join(sorted(_DURATION_WORDS, key=len, reverse=True)) + r")\s+"
+_DURATION = re.compile(_COUNT + r"(giorn[oi]|gg|mes[ei]|ann[oi])\b", re.IGNORECASE)
+_INSTALMENTS = re.compile(_COUNT + r"(mensilità|rat[ae])\b", re.IGNORECASE)
+
+
+def _counted(text: str, pattern: re.Pattern[str], units: dict[str, str]) -> dict[tuple[int, str], str]:
+    found: dict[tuple[int, str], str] = {}
+    for m in pattern.finditer(text):
+        found.setdefault((_number(m[1], _DURATION_WORDS), units[m[2][0].lower()]), m[0])
+    return found
 
 
 def durations(text: str) -> dict[tuple[int, str], str]:
     """Every "15 giorni", "quindici giorni", "6 mesi", "un anno" of the text, by (number, unit), as written."""
-    found: dict[tuple[int, str], str] = {}
-    for m in _DURATION.finditer(text):
-        found.setdefault((_number(m[1], _DURATION_WORDS), _UNITS[m[2][0].lower()]), m[0])
-    return found
+    return _counted(text, _DURATION, {"g": "giorni", "m": "mesi", "a": "anni"})
+
+
+def instalments(text: str) -> dict[tuple[int, str], str]:
+    """A number of payments or months of pay, retaining its unit and original wording."""
+    return _counted(text, _INSTALMENTS, {"r": "rate", "m": "mensilità"})

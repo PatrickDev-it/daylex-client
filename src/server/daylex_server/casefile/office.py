@@ -15,6 +15,7 @@ from xml.etree import ElementTree as ET
 
 from . import guard
 from .guard import Archive, Budget, Damaged, flow, local, xml_events, xml_tree
+from .ooxml import TABLE as TABLE_LINE
 
 Doc = tuple[list[str], list[str], bool]
 _X = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
@@ -316,7 +317,7 @@ def _slide_lines(root: ET.Element) -> list[str]:
             if text := flow(node, _A_MARKS, _is_slide_number).strip():
                 lines.append(text)
         elif node.tag == _A + "tbl":
-            lines.append("[Tabella]")
+            lines.append(TABLE_LINE)
             for row in (r for r in node if r.tag == _A + "tr"):
                 lines.append(" | ".join(" / ".join(flow(p, _A_MARKS).strip() for p in _outer(cell, frozenset([_A + "p"])))
                                         for cell in row if cell.tag == _A + "tc"))
@@ -408,7 +409,7 @@ def _blocks(node: ET.Element, flags: set[str]) -> list[str]:
             if text := _paragraph(n):
                 lines.append(text)
         elif n.tag == TABLE:
-            lines.append("[Tabella]")
+            lines.append(TABLE_LINE)
             lines.extend(" | ".join(row) for row in _table_rows(n) if any(row))
         elif n.tag == T_TRACKED:
             flags.add("Revisioni presenti: testo eliminato escluso; verificare le revisioni nell'originale")

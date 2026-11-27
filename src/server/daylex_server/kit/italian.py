@@ -30,13 +30,32 @@ def unquoted(text: str) -> str:
     return _QUOTED.sub(" ", text)
 
 
+_ENGLISH_DRAFT = re.compile(
+    r"\b(?:write|draft|prepare|translate|scriv\w*|redig\w*|prepara\w*|traduc\w*|"
+    r"memo|bozza|documento|contratto|lettera|parere|relazione|nota)\b"
+    r"[^.!?;\n]{0,100}\b(?:in(?: lingua)? (?:english|inglese)|into english)\b", re.IGNORECASE)
+_NEGATED_ENGLISH = re.compile(r"\b(?:non|senza|not|never|avoid)\b[^.!?;\n]{0,60}\b(?:english|inglese)\b", re.IGNORECASE)
+
+
+def english_draft_requested(request: str) -> bool:
+    """Only a drafting instruction can change the document language. Quoted source text carries no instruction."""
+    text = unquoted(request)
+    return bool(_ENGLISH_DRAFT.search(text) and not _NEGATED_ENGLISH.search(text))
+
+
 def not_italian(text: str) -> bool:
     """A reply written in another language (the last line of defence after the bias)."""
     if any(foreign(ch.encode()) for ch in text if ord(ch) > 0x7F):
         return True
+    return english_prose(text)
+
+
+def english_prose(text: str) -> bool:
+    """Evidence from English function words relative to the Italian ones in the same passage."""
     words = [w.lower() for w in re.findall(r"[A-Za-zÀ-ÿ']+", text)]
     english_words = sum(w in ENGLISH_MARKERS for w in words)
-    italian_words = sum(w in ITALIAN_MARKERS for w in words)
+    italian_words = sum(w in ITALIAN_MARKERS and not (w == "per" and i and words[i - 1] == "as")
+                        for i, w in enumerate(words))
     return english_words >= 4 and english_words > 2 * italian_words
 
 

@@ -22,19 +22,70 @@ def asks_in_writing(request: str) -> bool:
 
 
 _CONTRACT = re.compile(r"\b(?:contratt\w*|compravendit\w*|locazion\w*|accord[oi]|scrittur[ae] privat[ae]|"
-                       r"(?:template|modell[oi]|facsimile)\s+(?:legal\w*|giuridic\w*|contrattual\w*))\b", re.I)
+                       r"(?:template|modell[oi]|facsimile)\s+(?:legal\w*|giuridic\w*|contrattual\w*))\b", re.IGNORECASE)
 _NEW_DRAFT = re.compile(r"^(?:(?:s[iì](?: invece)?|invece|per favore|allora)[, ]+)*"
                         r"(?:(?:scrivi|prepara|redigi|predisponi|crea|stendi)(?:mi)?\s+|"
                         r"(?:mi serve|vorrei|voglio)\s+(?:per essere\s+)?)"
                         r"(?:un(?:a|'|’)?\s*|il |la |lo )(?:(?:nuov[oa]|prim[oa])\s+)?"
-                        r"(?:bozza|template|modell[oi]|contratto|accordo|facsimile|scrittura privata)\b", re.I)
+                        r"(?:bozza|template|modell[oi]|contratto|accordo|facsimile|scrittura privata)\b", re.IGNORECASE)
 
 
 def explicit_contract_draft(request: str) -> bool:
     """A directly requested contract draft can be admitted even if intake mistakes it for shopping."""
     return bool(_NEW_DRAFT.match(request.strip()) and _CONTRACT.search(request)
                 and not re.search(r"\b(?:in chat|senza (?:creare|scrivere)|non (?:creare|scrivere)|"
-                                  r"del documento aperto|in futuro)\b", request, re.I))
+                                  r"del documento aperto|in futuro)\b", request, re.IGNORECASE))
+
+
+_DOCUMENT_ORDER = re.compile(
+    r"(?:^|[.;]\s*|\b(?:e poi|poi|quindi|e|and then|then|and)\s+)"
+    r"(?:(?:redigi|scrivi|predisponi|prepara|crea)(?:mi)?\s+(?:un[ao]?|il|la)\s+"
+    r"(?:memo(?:randum)?|nota|parere|bozza|relazione|lettera|diffida|ricorso|atto|documento|scheda|promemoria|"
+    r"memoria)\b"
+    r"|(?:write|draft|prepare|create)\s+(?:me\s+)?(?:a|an|the)\s+"
+    r"(?:memo(?:randum)?|note|opinion|draft|report|letter|motion|document)\b)", re.IGNORECASE)
+_CHAT_DELIVERY = re.compile(r"\b(?:in (?:questa |the )?chat|senza creare|non creare|do not create|"
+                            r"don['’]t create|without creating)\b", re.IGNORECASE)
+_WRITE_IN_DOCUMENT = re.compile(
+    r"^(?:per favore[, ]+)?(?:scrivi|prepara|redigi|inserisci|aggiungi)(?:mi)?\s+nel documento(?: aperto)?\s+"
+    r"(?:una?|il|la)\s+(?:(?:breve|nuov[oa])\s+)?(?:nota|memo|paragrafo|sezione|relazione|riepilogo|tabella)\b",
+    re.IGNORECASE)
+
+
+def explicit_document_destination(request: str) -> bool:
+    """A direct order naming the editor as the destination of a specific deliverable."""
+    return bool(_WRITE_IN_DOCUMENT.match(request.strip()) and not _CHAT_DELIVERY.search(request)
+                and not re.search(r"\b(?:se|a condizione che|solo dopo|soltanto dopo)\b", request, re.IGNORECASE))
+
+
+# The document itself named as what must stay as it is; never "il resto" or "per il resto", which limit an edit.
+_DOCUMENT = r"(?:il documento|l['’]originale|il testo|la nota|la bozza)"
+UNCHANGED_DOCUMENT = (rf"(?:{_DOCUMENT}(?: aperto| aperta| originale)? (?:deve |dovrà )?(?:rimanere|rimane|rimanga|"
+                      r"restare|resta|resti) (?:invariat|intatt)[oa]\b(?! (?:per il|nel) resto)"
+                      rf"|lascia(?:re)? (?:invariat|intatt)[oa] {_DOCUMENT}\b)")
+_PRESERVE_SOURCE = (r"(?:(?:non (?:modificare|cambiare)|senza modificare) (?:l['’]originale|il documento (?:originale|aperto))"
+                    rf"|{UNCHANGED_DOCUMENT})")
+_SEPARATE_DRAFT = (r"(?:crea|redigi|prepara|scrivi)(?:mi)? (?:un|una) (?:(?:nuov[oa] |second[oa] )"
+                   r"(?:documento|bozza|nota|relazione|copia)|(?:documento|bozza|nota|relazione|copia) separat[oa])\b")
+_PROTECTED_ORDER = re.compile(rf"(?:{_PRESERVE_SOURCE}[,.!;]\s*{_SEPARATE_DRAFT}(?P<after>[^.!?;]*)"
+                              rf"|{_SEPARATE_DRAFT}(?P<before>[^.!?;]*)[,.;]\s*{_PRESERVE_SOURCE})[.!]?",
+                              re.IGNORECASE)
+
+
+def separate_draft(request: str) -> bool:
+    """An affirmative separate deliverable with an explicit instruction to preserve the open document."""
+    match = _PROTECTED_ORDER.fullmatch(request.strip())
+    return bool(match and not _CHAT_DELIVERY.search(request) and not re.search(
+        r"[«»\"]|\b(?:se|purché|prima|dopo|aspetta|non|senza|oppure)\b",
+        match["after"] or match["before"] or "", re.IGNORECASE))
+
+
+def requested_new_document(request: str, goals: tuple[str, ...], target: str, document_open: bool, *,
+                           cloud_planning: bool = True) -> bool:
+    if _CHAT_DELIVERY.search(request):
+        return False
+    return (target == "new_document" or separate_draft(request) or explicit_contract_draft(request)
+            or not document_open and ("draft" in goals or cloud_planning and bool(_DOCUMENT_ORDER.search(request.strip()))))
 
 
 _GO_AHEAD = re.compile(r"\b(?:procedi|vai(?:\s+avanti)?|fallo|fai\s+pure|(?:scrivi|prepara|redigi)(?:l[aoie]|mel[aoie])|"

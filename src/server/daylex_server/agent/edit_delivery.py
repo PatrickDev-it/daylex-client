@@ -12,10 +12,10 @@ from uuid import uuid4
 from .. import protocol
 from ..docsim import DocSim
 from ..kit.llm import Completion, ToolCall
+from ..tools import EDITS_OPEN, MUTATING
+from .checks import Call
 from .runstate import Phase
 from .scheduler import MAX_CALLS_PER_STEP
-from ..tools import EDITS_OPEN
-from .checks import Call
 from .workflow import verification_request
 
 _FIELD = re.compile(r"\[[^\[\]\n]{1,80}\]")
@@ -38,12 +38,17 @@ _EXAMPLE_COMMAND = re.compile(
     r"(?:dei\s+|i\s+)?dati\s+(?:manichino|finti|fittizi|di\s+(?:esempio|prova|fantasia))"
     r"(?:\s+(?:al\s+momento|per\s+ora|nel(?:la)?\s+(?:bozza|documento)))?\s*[.!]?\s*$")
 _RESTRICTED = re.compile(r"(?i)\b(?:non|senza|se|solo|soltanto|eccetto|tranne|prima|chat|esclud\w*)\b|[?\"«»]")
+_SAMPLE_DATA = re.compile(r"(?i)\b(?:manichino|fint[ie]|fittizi\w*|fantasia|immaginari\w*|inventat\w*|"
+                          r"di (?:esempio|prova)|esemplificativ\w*)\b")
 
 
 def requested_target(request: str, classified: str) -> str:
-    """An unqualified fill command on the open document survives an incorrect intake label."""
+    """An unqualified fill command on the open document survives an incorrect intake label;
+    a fill label on a request that asks for no sample data is an ordinary edit."""
     if not _RESTRICTED.search(request) and _EXAMPLE_COMMAND.search(request.strip()):
         return "fill_examples"
+    if classified == "fill_examples" and not _SAMPLE_DATA.search(request):
+        return "edit"
     return classified
 
 
@@ -51,15 +56,25 @@ _LITERAL_FILL = re.compile(
     r"(?:nel documento aperto[, ]+)?sostituisci\s+(?:il campo\s+)?(?P<label>\[[^\[\]\n]{1,80}\])"
     r"\s+con\s+(?:«(?P<quoted>[^«»\n]{1,120})»|\"(?P<double>[^\"\n]{1,120})\"|"
     r"(?P<plain>[\wÀ-ÿ'’/-]+(?: [\wÀ-ÿ'’/-]+){0,7}))"
-    r"(?:[.]\s*lascia invariato il resto)?[.]?", re.I)
+    r"(?:[.]\s*lascia invariato il resto)?[.]?", re.IGNORECASE)
+
+_LITERAL_EDIT = re.compile(
+    r"(?:correggi (?:nel documento )?(?:soltanto |solo )?(?:la frase(?: errata)?|il testo)\s+"
+    r"«(?P<old>[^«»\n]+)»,?\s+sostituendol[oa] (?:esattamente )?con\s+«(?P<new>[^«»\n]+)»|"
+    r"sostituisci (?:nel documento )?«(?P<find>[^«»\n]+)» (?:esattamente )?con «(?P<replace>[^«»\n]+)»)"
+    r"\.?(?:\s*(?:conserva (?:integralmente )?|lascia invariato )il resto\.?)?", re.IGNORECASE)
 
 
 def literal_field_replacement(request: str, document: dict | None) -> dict[str, str] | None:
     """A single explicit label/value pair in the current request. More complex edits use the normal tool loop."""
+    if document and (literal := _LITERAL_EDIT.fullmatch(request.strip())):
+        old, new = literal["old"] or literal["find"], literal["new"] or literal["replace"]
+        if old != new and old not in new and DocSim(document).count(old) == 1:
+            return {"find": old, "replace": new}
     match = _LITERAL_FILL.fullmatch(request.strip())
     if not document or not match or match["label"] not in _possible_fields(DocSim(document).text()):
         return None
-    if match["plain"] and re.search(r"\b(?:e|ma|solo|poi|se|tranne|senza|anche|però|nel|nella)\b", match["plain"], re.I):
+    if match["plain"] and re.search(r"\b(?:e|ma|solo|poi|se|tranne|senza|anche|però|nel|nella)\b", match["plain"], re.IGNORECASE):
         return None
     value = match["quoted"] or match["double"] or match["plain"]
     return {"find": match["label"], "replace": value} if value.strip() and not re.search(r"[\[\]]", value) else None
@@ -169,6 +184,19 @@ def inspection_summary(document: dict) -> str:
             f"Possibili segnaposto distinti tra parentesi quadre: {len(fields)}.")
 
 
+def _current_editor_text(document, calls):
+    for call in reversed(calls):
+        if call.name == "read_document":
+            snapshot = call.result.get("data")
+            if (call.result.get("ok") is True and isinstance(snapshot, dict) and isinstance(snapshot.get("pages"), list)
+                    and (not document.get("id") or snapshot.get("id") == document["id"])):
+                return DocSim(snapshot).text()
+            break
+        if call.ok and call.name in MUTATING:
+            break
+    return None
+
+
 def delivery_gap(target: str, document: dict | None, calls: list[Call]) -> str:
     applied = [call for call in calls if call.ok and call.name in EDITS_OPEN]
     unchanged = "Nessuna modifica verificata nel documento aperto."
@@ -177,18 +205,23 @@ def delivery_gap(target: str, document: dict | None, calls: list[Call]) -> str:
     sim = DocSim(document, attachment=lambda _: True)
     original = _without_ids(sim.doc)
     fields = _possible_fields(sim.text()) if target == "fill_examples" else set()
-    filled = set()
+    filled = {}
     for call in applied:
         if not sim.execute(call.name, call.args).get("ok"):
             return "L’app ha ricevuto modifiche, ma il loro effetto sul documento non è verificabile."
         if call.name == "replace_text":
             needle, value = call.args.get("find"), call.args.get("replace")
             if isinstance(needle, str) and needle in fields and isinstance(value, str) and value.strip() and not _FIELD.search(value):
-                filled.add(needle)
+                filled[needle] = value
     if original == _without_ids(sim.doc):
         return unchanged
-    if fields:
-        missing = (fields - filled) | _possible_fields(sim.text())
+    if target in {"literal", "fill_examples"} and _current_editor_text(document, calls) != sim.text():
+        return "La rilettura del documento aperto non conferma il testo previsto dopo la modifica."
+    if target == "fill_examples":
+        if not fields:
+            return "Nella versione iniziale non ho individuato campi dei quali verificare la compilazione."
+        missing = {label for label in fields if not filled.get(label) or not sim.count(filled[label])}
+        missing |= _possible_fields(sim.text())
         if missing:
             return f"Compilazione parziale. Campi tra parentesi quadre ancora da verificare: {len(missing)}."
     return ""

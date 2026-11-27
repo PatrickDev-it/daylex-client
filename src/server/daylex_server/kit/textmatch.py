@@ -73,7 +73,8 @@ def quoted_span(quote: str, text: str) -> str | None:
     return text[spans[start][1]:spans[start + len(q) - 1][2]]
 
 
-ABBREVIATIONS = ("art", "Art", "artt", "Artt", "Ill", "Ecc", "Cass", "Sez", "sent", "ord", "doc", "cfr", "pag", "pagg")
+ABBREVIATIONS = ("art", "Art", "artt", "Artt", "Ill", "Ecc", "Cass", "Sez", "sent", "ord", "doc", "cfr", "pag", "pagg",
+                 "Lgs", "lgs")
 CODES = ("cod", "proc", "pen", "civ")
 _SENTENCE = re.compile(r"(?:[^.;!?\n]|(?<=\d)\.(?=\d)|(?<=\b[a-zA-Z])\.|"
                        + "|".join(rf"(?<=\b{a})\." for a in ABBREVIATIONS) + "|"

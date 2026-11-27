@@ -107,3 +107,100 @@ def test_without_the_switch_both_edits_go_through_as_before(tmp_path: Path) -> N
     events, log, _ = _run(tmp_path, E_3, script, opposition())
     assert "refused" not in log and not log["beyondRequest"]
     assert [e["name"] for e in events if e["type"] == "tool_call"] == ["update_block"] * 2
+
+
+NOTE = {"pages": [{"title": "Fatti e verifiche", "blocks": [_para(
+    "La consegna prescinde dal collaudo del cliente.\nConservare il riferimento PRATICA-701-33.\n"
+    "Il certificato segnala la mancanza di agibilità del locale.")]}]}
+REVIEW = ("Fonte corretta: «La consegna è subordinata al collaudo scritto del cliente.». Riesamina il documento e "
+          "correggi la contraddizione con questa frase esatta. Conserva il riferimento della pratica e gli altri fatti.")
+WHOLE = ("update_block", {"page": 1, "block": 1, "content": _para(
+    "La consegna è subordinata al collaudo scritto del cliente.\nConservare il riferimento PRATICA-701-33.")})
+
+
+@pytest.mark.parametrize(("request_", "call", "dropped"), [
+    (REVIEW, WHOLE, ["Il certificato segnala la mancanza di agibilità del locale."]),
+    (REVIEW, ("update_block", {"page": 1, "block": 1, "content": _para(
+        "La consegna è subordinata al collaudo scritto del cliente.\nConservare il riferimento PRATICA-701-33.\n"
+        "Il certificato attesta che il locale non ha l'agibilità.")}), []),
+    (REVIEW, ("replace_text", {"find": "La consegna prescinde dal collaudo del cliente.",
+                               "replace": "La consegna è subordinata al collaudo scritto del cliente."}), []),
+    ("Togli dalla nota la frase sul certificato e correggi la consegna: è subordinata al collaudo.", WHOLE, []),
+    ("Rendi la nota più concisa.", WHOLE, []),
+])
+def test_a_sentence_the_request_does_not_touch_is_not_lost_inside_its_block(request_, call, dropped) -> None:
+    from daylex_server.agent.critique import dropped_sentences
+    assert dropped_sentences(request_, NOTE, [], *call) == dropped
+
+
+def test_a_block_rewritten_without_a_fact_is_refused_once_and_then_trusted(tmp_path: Path) -> None:
+    script = [("tools", [WHOLE]), ("tools", [WHOLE]), ("text", "Ho corretto la nota.")]
+    events, log, model = _run(tmp_path, REVIEW, script, NOTE, edit_scope=True)
+    assert log["refused"] == {Kind.DROPPED: 1} and log["budgets"] == {Kind.DROPPED: 1}
+    refused = next(m for m in model.requests[1] if m["role"] == "tool")
+    assert '"ok": false' in refused["content"] and "agibilità del locale" in refused["content"]
+    assert [e["name"] for e in events if e["type"] == "tool_call"] == ["update_block"]
+
+
+FACTS = ("Crea una nota interna di una pagina. Riporta esattamente questi fatti: Il verbale attesta che il pignoramento "
+         "ha avuto esito negativo. Il certificato segnala la mancanza di agibilità del locale. Conservare il "
+         "riferimento PRATICA-702-31. Non aggiungere norme o fatti.")
+
+
+def _note(*texts: str) -> tuple[str, dict[str, Any]]:
+    return ("create_document", {"title": "Nota", "pages": [{"title": "Nota", "blocks": [_para(t) for t in texts]}]})
+
+
+@pytest.mark.parametrize(("request_", "call", "drift"), [
+    (FACTS, _note("Il verbale di pignoramento attesta che il pignoramento ha avuto esito negativo.",
+                  "Il certificato segnala la mancanza di agibilità del locale.", "Riferimento: PRATICA-702-31."),
+     [("Il verbale attesta che il pignoramento ha avuto esito negativo.",
+       "Il verbale di pignoramento attesta che il pignoramento ha avuto esito negativo.")]),
+    (FACTS, _note("Il verbale attesta che il pignoramento ha avuto esito negativo.",
+                  "Il certificato segnala la mancanza di agibilità del locale.", "Riferimento: PRATICA-702-31."), []),
+    (FACTS.replace("Riporta esattamente", "Riporta"),
+     _note("Il verbale di pignoramento attesta che il pignoramento ha avuto esito negativo."), []),
+    ("Correggi soltanto la frase errata «La clausola ammette le modifiche orali al contratto.», sostituendola "
+     "esattamente con «La clausola esclude le modifiche orali al contratto.».",
+     ("replace_text", {"find": "La clausola ammette le modifiche orali al contratto.",
+                       "replace": "La clausola esclude le modifiche orali al contratto."}), []),
+    # q8 fix5: a fact asked inside a list of labelled values, "fatto <sentence>", came back as "Oggetto: ...".
+    ("Crea una scheda con una tabella Campo e Valore. Trascrivi senza interpretare: riferimento PRATICA-704-42; "
+     "importo dichiarato 17000 euro; fatto Il ricorso chiede la nomina di un amministratore di sostegno..",
+     ("create_document", {"title": "Scheda", "pages": [{"title": "Scheda", "blocks": [
+         {"type": "table", "columns": ["Campo", "Valore"],
+          "rows": [["Fatto", "Oggetto del ricorso: nomina di un amministratore di sostegno."]]}]}]}),
+     [("Il ricorso chiede la nomina di un amministratore di sostegno.",
+       "Oggetto del ricorso: nomina di un amministratore di sostegno.")]),
+    # q8 fix5 false alarms: "letterale" inside the data of the request is not an instruction, and a sentence that
+    # quotes «» asks for its quotes, not for itself.
+    ('Crea una scheda interna per questo test tecnico del motore; non è una qualificazione. Riporta «Scadenza: '
+     '2026-02-11» e «Adempimento: non attestato». Risultato: {"note": "Calcolo sulla regola dichiarata: citazione '
+     'letterale verificata, selezione giuridica e fatti non certificati."}',
+     _note("Scheda Interna per Test Tecnico del Motore", "Scadenza: 2026-02-11 | Adempimento: non attestato",
+           "Calcolo sulla regola dichiarata: citazione verificata, selezione giuridica e fatti non certificati."), []),
+    ("Crea una nota. Riporta alla lettera «Scadenza: non determinabile» e «Adempimento: non attestato».",
+     _note("Scadenza: non determinabile | Adempimento: non attestato"), []),
+    # q8 fix6 contratti-review: "con questa frase esatta" asks for the quoted source word for word; "del locale" crept in.
+    ("Fonte corretta: «La consegna è subordinata al collaudo scritto del cliente.». Riesamina il documento e correggi "
+     "la contraddizione con questa frase esatta. Conserva il riferimento della pratica e gli altri fatti.",
+     ("replace_text", {"find": "La consegna prescinde dal collaudo del cliente.",
+                       "replace": "La consegna del locale è subordinata al collaudo scritto del cliente."}),
+     [("La consegna è subordinata al collaudo scritto del cliente.",
+       "La consegna del locale è subordinata al collaudo scritto del cliente.")]),
+])
+def test_a_sentence_asked_for_word_for_word_is_written_word_for_word(request_, call, drift) -> None:
+    from daylex_server.agent.critique import drifted
+    assert drifted(request_, None, *call) == drift
+
+
+def test_a_note_that_rewords_a_fact_asked_word_for_word_is_sent_back_with_the_words(tmp_path: Path) -> None:
+    exact = ("Il verbale attesta che il pignoramento ha avuto esito negativo.",
+             "Il certificato segnala la mancanza di agibilità del locale.", "Riferimento: PRATICA-702-31.")
+    reworded = _note("Il verbale di pignoramento attesta che il pignoramento ha avuto esito negativo.", *exact[1:])
+    script = [("tools", [reworded]), ("tools", [_note(*exact)]), ("text", "La nota è pronta.")]
+    events, log, model = _run(tmp_path, FACTS, script)
+    assert log["refused"] == {Kind.VERBATIM: 1}
+    refused = next(m for m in model.requests[1] if m["role"] == "tool")
+    assert "«Il verbale attesta che il pignoramento ha avuto esito negativo.»" in refused["content"]
+    assert [e["name"] for e in events if e["type"] == "tool_call"] == ["create_document"]

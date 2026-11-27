@@ -88,16 +88,16 @@ async def main(args) -> None:
                     row = {"key": case.example.key, "domain": case.domain, "axis": case.axis,
                            "family": case.family, "gold": case.example.gold, "concurrency": concurrency,
                            "correct": False, "completed": False, "label": None, "errors": [],
-                           "first_text": None, "reply": "", "tools": []}
+                           "first_text": None, "reply": "", "answer": "", "tools": []}
                     try:
                         reply = await asyncio.wait_for(agent.run(http, agent.body(
                             "bench-multiarea-" + uuid.uuid4().hex, prompt),
                             agent.refuse("Il benchmark richiede solo una risposta testuale.")), timeout=args.timeout)
                         done = next((event for _, event in reply.timeline if event["type"] == "done"), None)
-                        row.update(reply=reply.text, first_text=reply.first_text, errors=reply.errors,
+                        row.update(reply=reply.text, answer=reply.answer, first_text=reply.first_text, errors=reply.errors,
                                    status_code=reply.status_code, tools=[t.name for t in reply.tools], done=done,
                                    completed=done is not None and not reply.errors and reply.status_code == 200,
-                                   label=score_reply(reply.text))
+                                   label=score_reply(reply.answer))
                         row["correct"] = (row["completed"] and not reply.tools
                                           and row["label"] == LABELS[case.example.gold])
                     except (TimeoutError, OSError, httpx.HTTPError, ValueError) as exc:

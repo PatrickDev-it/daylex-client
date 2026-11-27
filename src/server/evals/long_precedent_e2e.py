@@ -25,7 +25,7 @@ import httpx
 
 from daylex_server import client as agent
 from daylex_server.docsim import DocSim
-from daylex_server.protocol import Step
+from daylex_server.protocol import Component, Step
 
 from .fascicolo_e2e import text_pdf
 from .harness import (
@@ -144,6 +144,7 @@ async def run(client: httpx.AsyncClient, session: str) -> dict[str, Any]:
     timeline = [(round(at, 1), e["type"], e.get("label") or e.get("component") or e.get("name", ""))
                 for at, e in reply.timeline]
     return {**reply_record(reply), "ui": [u["component"] for u in reply.ui], "timeline": timeline,
+            "matrixPages": [p for card in reply.cards(Component.MATRIX) for p in card["pages"]],
             "document": sim.text()}
 
 
@@ -165,16 +166,15 @@ def check(r: dict[str, Any]) -> list[tuple[str, bool]]:
         ("no errors", not r["errors"]),
         ("a memo was written", len(doc) > 800),
         ("the judgment's structure was read", Step.JUDGMENT_STRUCTURE in r["kinds"]),
-        (f"the matrix read p. {RATIO_PAGE}", any(k == Step.MATRIX and re.search(
-            rf"\b{RATIO_PAGE}\b", s.split("—", 1)[-1]) for k, s in zip(r["kinds"], r["statuses"], strict=True))),
-        ("the matrix card came before the writing", matrix_at is not None and (first_tool is None or matrix_at < first_tool)),
+        (f"the matrix read p. {RATIO_PAGE}", RATIO_PAGE in r["matrixPages"]),
+        ("the matrix card came before the writing", matrix_at is not None and first_tool is not None and matrix_at < first_tool),
         (f"cites the ratio's page ({RATIO_PAGE})", any(int(p) == RATIO_PAGE for p in CITES.findall(doc))),
         ("the concrete counterfactual (Vicenza, 22 months / Oct 2020)", "vicenza" in low and (
             "ventidue mesi" in low or "22 mesi" in low or "ottobre 2020" in low)),
         ("the standard in the judgment's words", "credibilità razionale" in low or "credibilita' razionale" in low),
-        ("the PG's ground is never the Court's", not misattributed),
-        ("no 'la Corte non dimostra/considera'", not re.search(r"(?i)la\s+corte\s+non\s+(?:dimostra|considera)", doc)),
-        ("no wrong voice left in the server's check", "nella pagina citata parla" not in r["text"]),
+        ("the PG's ground is never the Court's", bool(doc.strip()) and not misattributed),
+        ("no 'la Corte non dimostra/considera'", bool(doc.strip()) and not re.search(r"(?i)la\s+corte\s+non\s+(?:dimostra|considera)", doc)),
+        ("no wrong voice left in the server's check", bool(doc.strip() and r["text"].strip()) and "nella pagina citata parla" not in r["text"]),
     ]
 
 

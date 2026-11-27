@@ -29,7 +29,7 @@ daylex_server = ["admin/*.html", "admin/*.css", "admin/*.js", "admin/*.ttf"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = [".", "../modules/bounded_planner"]
 
 [tool.ruff]
 required-version = ">=0.16,<0.17"

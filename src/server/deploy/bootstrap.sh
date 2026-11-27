@@ -99,6 +99,8 @@ src="$(dirname -- "$here")"
 if [[ "$src" != "$tree" ]]; then
   install -d -m 0755 "$tree"
   rsync -rlpt --delete --chown=root:root --exclude=evals/out --exclude=__pycache__ "${src}/" "${tree}/"
+  install -d -m 0755 "${tree}/../modules/bounded_planner"
+  rsync -rlpt --delete --chown=root:root "${src}/../modules/bounded_planner/" "${tree}/../modules/bounded_planner/"
 fi
 
 step "state"

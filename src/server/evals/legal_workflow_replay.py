@@ -8,21 +8,42 @@ from __future__ import annotations
 import asyncio
 import dataclasses
 import json
+import os
 import time
 from pathlib import Path
 
 import httpx
 
 from daylex_server.agent.runs import RunManager
-from daylex_server.agent.scheduler import Scheduler
 from daylex_server.casefile.fascicolo import Store
+from daylex_server.client import Reply
 from daylex_server.docsim import DocSim
 from daylex_server.kit.config import Settings, deploy_env
 from daylex_server.kit.llm import Completion, LlmClient, model_server_props
 from daylex_server.legal.library import Library
+from daylex_server.tools import MUTATING
 from evals.harness import parser as shared_parser
 
 CORPUS = Path('/srv/daylex/datasets/legal-cases-v1')
+
+
+def restore_prefix(prior, start_turn, sim):
+    """Restore the editor and chat together before measuring a follow-up turn."""
+    prefix = prior[:start_turn - 1]
+    if [row['turn'] for row in prefix] != list(range(1, start_turn)):
+        raise ValueError('Replay history is missing a prerequisite turn')
+    history = []
+    for row in prefix:
+        confirmed = {e['callId'] for e in row['events'] if e['type'] == 'eval_tool_result'
+                     and e['result'].get('ok') is True}
+        for e in row['events']:
+            if e['type'] != 'tool_call' or e['id'] not in confirmed or e['name'] not in MUTATING:
+                continue
+            if not sim.execute(e['name'], e['arguments']).get('ok'):
+                raise ValueError('An acknowledged editor operation could not be restored')
+        history.extend([{'role': 'user', 'text': row['prompt']},
+                        {'role': 'assistant', 'text': row.get('historyText', row['reply'])}])
+    return history
 
 
 class TraceClient(LlmClient):
@@ -31,10 +52,10 @@ class TraceClient(LlmClient):
         super().__init__(settings)
         self.trace = trace
 
-    async def stream(self, messages, tools, max_tokens, sampling=None, schema=None):
+    async def stream(self, messages, tools, max_tokens, sampling=None, schema=None, **placement):
         with self.trace.open('a', encoding='utf-8') as f:
             f.write(json.dumps({'messages': messages, 'maxTokens': max_tokens}, ensure_ascii=False) + '\n')
-        async for event in super().stream(messages, tools, max_tokens, sampling, schema):
+        async for event in super().stream(messages, tools, max_tokens, sampling, schema, **placement):
             if isinstance(event, Completion):
                 with self.trace.open('a', encoding='utf-8') as f:
                     f.write(json.dumps({'candidate': event.text, 'finish': event.finish_reason}, ensure_ascii=False) + '\n')
@@ -73,25 +94,26 @@ def prompts(family: str) -> list[str]:
 
 
 async def main(args):
-    output = CORPUS / 'evaluations' / args.variant / args.family
+    os.umask(0o077)
+    output = (args.output or CORPUS / 'evaluations' / args.variant) / args.family
     output.mkdir(parents=True, exist_ok=True, mode=0o700)
-    settings = Settings.from_env(deploy_env())
+    env = deploy_env()
+    # Replay has its own in-process client. A managed installation has no bootstrap token on disk.
+    env['API_TOKEN'] = 'private-replay-in-process-inert-credential'
+    settings = Settings.from_env(env)
     settings = settings.with_model_server(await model_server_props(settings.llm_url))
     settings = dataclasses.replace(settings, fascicoli_dir=str(output / 'casefiles'),
                                    run_log=str(output / 'runs.jsonl'), web_search_provider='off',
-                                   intent_gate_mode=args.intent_mode)
+                                   intent_gate_mode=args.intent_mode, planner_provider='local',
+                                   operations_db='', capability_llm_url='', voice_llm_url='',
+                                   brave_search_api_key='', capture_prompts=False)
     manifest = json.loads((CORPUS / 'manifest.json').read_text())
     docs = [d for d in manifest['documents'] if d['case_family'] == args.family]
-    client = TraceClient(settings, output / 'private-trace.jsonl')
-    small = None
-    kwargs = {}
-    if args.variant != 'baseline' and args.intent_mode != 'off':
-        small_settings = dataclasses.replace(settings, llm_url='http://127.0.0.1:8083',
-                                             model='daylex-intent', parallel=1, lang_bias='')
-        small = LlmClient(small_settings)
-        kwargs['intent_scheduler'] = Scheduler(small_settings, small)
+    if not docs:
+        raise ValueError('the selected corpus family has no documents')
+    client = TraceClient(settings, output / 'private-trace.jsonl') if args.trace else LlmClient(settings)
     store = Store(settings.fascicoli_dir)
-    manager = RunManager(settings, client, Library(settings.legal_db), store, **kwargs)
+    manager = RunManager(settings, client, Library(settings.legal_db), store)
     session = 'regression-' + args.family
     for d in docs:
         store.add(session, d['name'], 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -105,8 +127,7 @@ async def main(args):
     history, rows = [], []
     if args.history_from:
         prior = json.loads((CORPUS / 'evaluations' / args.history_from / args.family / 'replay.json').read_text())
-        for row in prior[:args.start_turn - 1]:
-            history.extend([{'role': 'user', 'text': row['prompt']}, {'role': 'assistant', 'text': row['reply']}])
+        history = restore_prefix(prior, args.start_turn, sim)
     try:
         for i, prompt in enumerate(prompts(args.family)):
             if i + 1 < args.start_turn:
@@ -119,13 +140,14 @@ async def main(args):
                 raise RuntimeError('Live user activity; replay paused before next turn')
             before = json.dumps(sim.doc, sort_keys=True)
             begin = time.monotonic()
-            plan = await manager.prepare({'sessionId': session, 'prompt': prompt, 'history': history,
-                                          'document': sim.doc, 'attachments': []})
+            plan = None
             events = []
             reply_ready = None
             timed_out = False
             try:
                 async with asyncio.timeout(240):
+                    plan = await manager.prepare({'sessionId': session, 'prompt': prompt, 'history': history,
+                                                  'document': sim.doc, 'attachments': []})
                     async for event in manager.execute(plan):
                         events.append(event)
                         if event['type'] == 'text' and reply_ready is None:
@@ -138,28 +160,29 @@ async def main(args):
                 timed_out = True
                 events.append({'type': 'error', 'message': 'Evaluation deadline exceeded (240 seconds)'})
             reply = ''.join(e.get('text', '') for e in events if e['type'] == 'text')
-            row = {'turn': i + 1, 'prompt': prompt, 'reply': reply, 'events': events,
+            history_text = Reply(text=reply, ui=[e for e in events if e['type'] == 'ui']).history_text
+            row = {'turn': i + 1, 'prompt': prompt, 'reply': reply, 'events': events, 'historyText': history_text,
                    'intentMode': settings.intent_gate_mode, 'maxOutputTokens': settings.max_output_tokens,
-                   'reading': getattr(plan, 'reading', False), 'promptTokens': plan.prompt_tokens,
+                   'reading': getattr(plan, 'reading', None), 'promptTokens': getattr(plan, 'prompt_tokens', None),
                    'seconds': time.monotonic() - begin,
                    'replyReadySeconds': reply_ready, 'timedOut': timed_out,
                    'changed': before != json.dumps(sim.doc, sort_keys=True),
                    'historyChars': sum(len(x['text']) for x in history),
                    'sourceHashes': [d['sha256'] for d in docs]}
             rows.append(row)
-            history.extend([{'role': 'user', 'text': prompt}, {'role': 'assistant', 'text': reply}])
+            history.extend([{'role': 'user', 'text': prompt}, {'role': 'assistant', 'text': history_text}])
             (output / 'replay.json').write_text(json.dumps(rows, ensure_ascii=False, indent=2))
             print(json.dumps({k: row[k] for k in ('turn', 'seconds', 'changed', 'historyChars')}), flush=True)
     finally:
         await client.close()
-        if small is not None:
-            await small.close()
 
 
 if __name__ == '__main__':
     parser = shared_parser(repeat=False)
     parser.add_argument('--variant', required=True)
     parser.add_argument('--family', required=True)
+    parser.add_argument('--output', type=Path, help='private output root; one directory per family')
+    parser.add_argument('--trace', action='store_true', help='also retain full private model traces')
     parser.add_argument('--turns', type=int, default=0)
     parser.add_argument('--intent-mode', choices=['off', 'enforce'], default='enforce')
     parser.add_argument('--start-turn', type=int, default=1)

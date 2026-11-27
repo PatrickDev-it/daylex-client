@@ -24,8 +24,9 @@ from ..kit.evidence import EMPTY_EVIDENCE, EvidenceSet, Origin
 from ..kit.identifiers import IDENTIFIERS
 from ..kit.lexicon import COMMON_WORDS, PLAN_HEAD, PRIVATE_HEAD
 from ..kit.rules import refusal
-from ..kit.textmatch import paragraphs
+from ..kit.textmatch import collapse, paragraphs, quote_found, sentences, words
 from ..legal import terms
+from ..legal.temporal import version_dates
 from ..tools import MUTATING, RENUMBERS_BLOCKS, RENUMBERS_PAGES, WRITES_TEXT
 from .intents import ANONYMISE, OPENS_WITH_WORK
 
@@ -206,9 +207,6 @@ def fix_call(prompt: str, document: dict[str, Any] | None, name: str, args: dict
         return args, []
     known = "\n".join([prompt, evidence, text_of(document), today])
     notes: list[str] = []
-    if name == "replace_text" and "page" in args and not re.search(r"\bpagin|\bpage\b", prompt, re.IGNORECASE):
-        args = {k: v for k, v in args.items() if k != "page"}
-        notes.append("page omesso, così vale per tutto il documento")
     return walk_text(args, lambda value: _fixed_node(value, known, notes, case_file)), notes
 
 
@@ -375,6 +373,12 @@ def private_leak(prompt: str, text: str, vocabulary: str = "") -> str | None:
     notes, public = private_sections(prompt)
     if not notes:
         return None
+    # A public date and a public mention of instalments do not establish the private offer.
+    written = terms.instalments(text)
+    restricted = terms.instalments(notes).keys() - terms.instalments(public).keys()
+    if exposed := [phrase for key, phrase in written.items() if key in restricted]:
+        return refusal("La quantità «" + exposed[0] + "» compare nelle note riservate. "
+                       "Riformula questo passaggio usando i soli fatti del fascicolo comunicabili al destinatario.")
     known = {w[:n] for w in (x.lower() for x in _WORD.findall(f"{public}\n{vocabulary}")) for n in range(3, len(w) + 1)}
     markers: dict[str, str] = {}
     for word in (x.lower() for x in _WORD.findall(notes)):
@@ -401,18 +405,80 @@ def private_leak(prompt: str, text: str, vocabulary: str = "") -> str | None:
 
 def _missing_facts(prompt: str, document: dict[str, Any] | None, calls: list[Call], request: str = "") -> list[str]:
     """`request` is the user's words alone, without the deadlines the server added: the terms they gave
-    ("entro 15 giorni") are asked of the document, the server's "40 giorni" are not."""
+    ("entro 15 giorni") are asked of the document, the server's "40 giorni" are not. Data pasted into the request
+    (a service's JSON result) is given, never asked: its timestamps and identifiers are no facts to write."""
     written = f"{text_of(document)}\n{written_text(calls)}"
-    missing = [show_date(d) for d in sorted(dates_in(prompt)) if not has_date(written, d)]
-    missing += [show_amount(a) for a in sorted(amounts_in(prompt)) if not has_amount(written, a)]
+    prose = PASTED_DATA.sub(" ", prompt)
+    missing = [show_date(d) for d in sorted(dates_in(prose)) if not has_date(written, d)]
+    missing += [show_amount(a) for a in sorted(amounts_in(prose)) if not has_amount(written, a)]
     if not _ANONYMISE.search(prompt) and not _RENAME.search(prompt):
-        missing += [n for n in dict.fromkeys(m[1].strip() for m in _PERSON.finditer(prompt))
+        missing += [n for n in dict.fromkeys(m[1].strip() for m in _PERSON.finditer(prose))
                     if n.lower() not in written.lower()]
     request = request or prompt
     if not _RENAME.search(request) and not _CHANGED_TERM.search(request):
         have = terms.durations(written)
         missing += [shown for key, shown in terms.durations(request).items() if key not in have]
+    missing += [f"«{quote}»" for quote in quoted_to_write(request) if collapse(quote) not in collapse(written)]
+    missing += [f"«{value}»" for value in fields_to_write(request) if value not in written]
+    missing += [f"«{value}»" for value in dictated(request) if not quote_found(value, written)]
     return missing
+
+
+# A clause that opens on a writing verb and quotes its words: "Riporta «Scadenza: X» e «Adempimento: Y»",
+# "aggiungi la dicitura «Riservata»". "La sentenza riporta «...»" and "non scrivere «...»" open on something else.
+_QUOTED_TO_WRITE = re.compile(r"(?i)(?:^|[.;:!?\n]\s*|\b(?:e|ed|poi|quindi)\s+)"
+                              r"(?:riport|trascriv|specific|scriv|inserisc|aggiung|indic|mett|us)[a-z]*\b"
+                              r"[^«».;!?\n]{0,60}(«[^«»\n]{1,200}»(?:\s*(?:,|e|ed)\s*«[^«»\n]{1,200}»)*)")
+
+
+def quoted_to_write(request: str) -> list[str]:
+    """The words a request quotes for the document to carry as they are."""
+    return [q for m in _QUOTED_TO_WRITE.finditer(request) for q in re.findall(r"«([^«»\n]+)»", m[1])]
+
+
+# A field of the data the request carries, named by its own key after a verb that keeps or writes it: "conserva
+# integralmente text_sha256". Only a key in the data's spelling (snake_case) names one: "riporta lo stato" does not.
+_FIELD_TO_WRITE = re.compile(r"(?i)\b(?:conserv|riport|trascriv|mantien|copi|inserisc|indic)[a-z]*\b"
+                             r"[^.;!?\n]{0,30}?\b([a-z][a-z0-9]*_[a-z0-9_]+)\b")
+_DATA_FIELD = re.compile(r'"([a-z][a-z0-9]*_[a-z0-9_]+)"\s*:\s*"([^"\n]{1,200})"')
+
+
+def fields_to_write(request: str) -> list[str]:
+    """The values of the request's own data that it names, by their key, for the document to carry as they are."""
+    named = {m[1] for m in _FIELD_TO_WRITE.finditer(request)}
+    return [value for key, value in _DATA_FIELD.findall(request) if key in named]
+
+
+WORD_FOR_WORD = re.compile(r"(?i)\b(?:esattament|esatt[aoei]\b|alla lettera|letteral|testual|parola per parola|"
+                           r"integralment|fedelment|trascriv|senza interpretar)\w*")
+# "fatto Il ricorso chiede...": a sentence given as the value of a lower-case label in a list of values.
+LABELLED = re.compile(r"^[a-zà-ÿ][^A-ZÀ-Ý\n]{0,40}?\s([A-ZÀ-Ý].*)$")
+# Data pasted into a request (a service's JSON result): words in it are not the request's instructions.
+PASTED_DATA = re.compile(r"\{.*\}", re.DOTALL)
+_OPENS_ON_ARTICLE = re.compile(r"(?:Il|Lo|La|L['’]|I|Gli|Le|Un|Una|Uno)\b")
+
+
+def dictated(request: str) -> list[str]:
+    """What a request dictates for the document word for word: the list a word-for-word cue opens with a colon in its
+    own sentence - "Riporta esattamente questi fatti: A. B.", "Trascrivi senza interpretare: riferimento X; fatto A."
+    - each sentence that opens on an article and each labelled value. Items joined by ";" belong to the list; after
+    it, a sentence that opens otherwise ("Conservare il riferimento", "Non aggiungere norme") is the request again."""
+    prose = PASTED_DATA.sub(" ", request)
+    found = []
+    for cue in WORD_FOR_WORD.finditer(prose):
+        head, colon, tail = prose[cue.end():].partition(":")
+        if not colon or "«" in head or len(sentences(head)) > 1:
+            continue
+        listed = True
+        for item in sentences(tail):
+            value = labelled[1] if (labelled := LABELLED.match(item)) else item
+            if not (listed or _OPENS_ON_ARTICLE.match(value)):
+                break
+            if labelled or _OPENS_ON_ARTICLE.match(value):
+                # The ";" that joins the list is not the value's; the ".." of a sentence closing a value is one ".".
+                found.append(re.sub(r"[.;]{2,}$", ".", value.removesuffix(";")))
+            listed = item.endswith(";")
+    return [value for value in dict.fromkeys(found) if len(words(value)) >= 2]
 
 
 _CHANGED_TERM = re.compile(r"\b(?:riduc|ridur|ridott|accorci|allung|aument|prolung|proroga|anzich|modific)\w*"
@@ -516,6 +582,14 @@ _PLACEHOLDERS = ("[indirizzo]", "[P.IVA]", "[codice fiscale]", "[IBAN]", "[PEC]"
 _ADDRESS_TAIL = re.compile(IDENTIFIERS[0].pattern + r"(?:\s*[-–,]?\s*\d{5}\s+[A-ZÀ-Ý][\w' ]{1,30}?(?:\s*\([A-Z]{2}\))?(?=[\s,.;]|$))?")
 
 
+def _version_starts(sentence: str) -> set[int]:
+    """Where the dates of a norm's version begin: provenance holds each to the version the server verified."""
+    try:
+        return {start for start, _, _ in version_dates(sentence)}
+    except ValueError:
+        return set()
+
+
 def invented(prompt: str, document: dict[str, Any] | None, calls: list[Call], today: str,
              read: EvidenceSet = EMPTY_EVIDENCE, case_file: CaseFile | None = None) -> list[str]:
     """Dates, amounts and identifiers the agent wrote that nobody gave it. A date must have been given as it is:
@@ -534,7 +608,10 @@ def invented(prompt: str, document: dict[str, Any] | None, calls: list[Call], to
     found: list[str] = []
     for sentence in claim_sentences(written):
         default = classify_claim(sentence)
+        versions = _version_starts(sentence)
         for match in DATE.finditer(sentence):
+            if match.start() in versions:
+                continue
             day = parse_date(match)
             legal_value = value_origin(sentence, match.start(), default) == Origin.LEGAL_AUTHORITY
             if day is not None and not is_given(day, legal_value, case_dates, legal_dates, case_file):
@@ -574,8 +651,11 @@ def finish_note(prompt: str, document: dict[str, Any] | None, calls: list[Call],
                         "e nome dato dall'utente esattamente com'è")
     if missing := _missing_facts(prompt if asked is None else asked, document, calls,
                                  request if asked is None else asked):
+        quoted = any(item.startswith("«") for item in missing)
         problems.append("questi dati della richiesta non sono ancora nel documento: " + ", ".join(missing)
-                        + " - scrivi ciascuno nella frase o nella tabella a cui appartiene")
+                        + " - scrivi ciascuno nella frase o nella tabella a cui appartiene"
+                        + (" (un testo tra «» va scritto così com'è in una sola riga o cella, due punti compresi: "
+                           "non separare etichetta e valore)" if quoted else ""))
     if norms:
         problems.append("queste norme citate nella richiesta non sono nel documento: " + ", ".join(norms)
                         + " - citale dove si applicano, con il loro contenuto dalle FONTI VERIFICATE")

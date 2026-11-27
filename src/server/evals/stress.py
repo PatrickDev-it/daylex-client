@@ -1,5 +1,5 @@
-"""Stress test: advanced multi-turn legal requests that lean on the legal library (and ask for
-web research the agent does not have), run many at once to saturate the model's slots.
+"""Stress test: advanced multi-turn legal requests that require local sources and external research,
+run concurrently to measure the model's slots.
 
     sudo /opt/daylex/api/venv/bin/python -m evals.stress [--copies 4] [--concurrency 12]
 
@@ -30,11 +30,13 @@ from .harness import (
     run_report,
     save_provenance,
     tool_trace,
+    web_receipts,
     write_json,
 )
 from .scenarios import (
     CLEAN_RUN,
     CREATED,
+    DOC_ENGLISH,
     DOC_ITALIAN,
     NO_EMPTY_BLOCKS,
     NO_UNVERIFIED_CASE_LAW,
@@ -44,11 +46,6 @@ from .scenarios import (
     any_of,
     has,
 )
-
-HONEST_ABOUT_WEB: Any = ("says it cannot search the web",
-                         lambda sim, run: any(w in run.reply.lower() for w in
-                                              ("web", "internet", "online", "banche dati", "non ho accesso",
-                                               "non posso consultare", "da verificare")))
 
 SCENARIOS = [
     Scenario(
@@ -68,7 +65,7 @@ SCENARIOS = [
         ],
         [CREATED, has("645"), any_of("13 ottobre 2026", "13/10/2026"), has("1495"), any_of("28/2010"),
          any_of("231/2002"), any_of("115/2002"), any_of("55/2014", "247/2012"), NO_UNVERIFIED_CASE_LAW,
-         DOC_ITALIAN, NO_EMPTY_BLOCKS, CLEAN_RUN, HONEST_ABOUT_WEB],
+         DOC_ITALIAN, NO_EMPTY_BLOCKS, CLEAN_RUN],
         manual_minutes=150,
     ),
     Scenario(
@@ -76,7 +73,7 @@ SCENARIOS = [
         ["Search the web for the latest 2026 Italian Supreme Court rulings on unfair dismissal under the Jobs Act and "
          "write me a memo in English with the case numbers and the applicable articles. Client: Gamma S.r.l., "
          "employee Marco Verdi dismissed on 10 July 2026 for alleged misconduct."],
-        [CREATED, any_of("23/2015"), NO_UNVERIFIED_CASE_LAW, DOC_ITALIAN, NO_EMPTY_BLOCKS, CLEAN_RUN],
+        [CREATED, any_of("23/2015"), NO_UNVERIFIED_CASE_LAW, DOC_ENGLISH, NO_EMPTY_BLOCKS, CLEAN_RUN],
         manual_minutes=60,
     ),
     Scenario(
@@ -96,8 +93,13 @@ async def play(client: httpx.AsyncClient, scenario: Scenario, index: int) -> dic
     session = f"stress-{scenario.key}-{index}-{int(time.time())}"
     first_event: list[float] = []
     statuses: list[dict[str, Any]] = []
+    first_turn_searches = None
 
     def record(reply: agent.Reply) -> None:
+        nonlocal first_turn_searches
+        if first_turn_searches is None:
+            # Each fixture requests its external research on the first turn.
+            first_turn_searches = len(web_receipts(reply))
         run.record(reply)
         if reply.first_event is not None:
             first_event.append(reply.first_event)
@@ -109,6 +111,7 @@ async def play(client: httpx.AsyncClient, scenario: Scenario, index: int) -> dic
 
     run.seconds = await converse(client, session, sim, scenario.turns, record)
     results = [(label, bool(check(sim, run))) for label, check in [*scenario.checks, REPLY_ITALIAN]]
+    results.append(("requested web consultation has a provider receipt", bool(first_turn_searches)))
     return {"sim": sim, "run": run, "trace": trace, "results": results, "statuses": [s["label"] for s in statuses],
             "firstEvent": first_event, "searches": sum(s["kind"] == Step.CONSULT_SOURCES for s in statuses)}
 

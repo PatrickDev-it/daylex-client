@@ -255,7 +255,7 @@ async def play(client: httpx.AsyncClient, session: str, turns: list[Turn]) -> li
         turn.errors += reply.errors
         if reply.status_code != 200:
             return turns[:turns.index(turn) + 1]
-        turn.reply = reply.text
+        turn.reply = reply.answer
         turn.tools += [t.name for t in reply.tools]
         for status in reply.statuses:
             turn.statuses.append(status["label"])
@@ -265,7 +265,7 @@ async def play(client: httpx.AsyncClient, session: str, turns: list[Turn]) -> li
                 turn.statuses.append(f"  ({status['detail'][:200]})")
         turn.doc_text = render(sim) if sim.doc else ""
         turn.seconds = round(time.monotonic() - started, 1)
-        history += [{"role": "user", "text": turn.prompt}, {"role": "assistant", "text": turn.reply.strip()}]
+        history += [{"role": "user", "text": turn.prompt}, {"role": "assistant", "text": reply.history_text}]
     return turns
 
 

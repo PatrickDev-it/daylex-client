@@ -71,6 +71,20 @@ def test_live_grading_does_not_accept_a_substring(text):
     assert score_reply(text) is None
 
 
+def test_grade_only_the_identifiable_private_answer_or_the_legacy_chat():
+    from daylex_server import protocol
+    from daylex_server.client import Reply
+
+    answer = protocol.ui(protocol.Component.MATRIX, {"title": protocol.FINDINGS_TITLE, "pages": [],
+        "sections": [{"title": protocol.FINDINGS_SECTION, "items": ["B"]}]})
+    other = {**answer, "props": {**answer["props"], "title": "Allegato A"}}
+    assert score_reply(Reply(text="C", ui=[other]).answer) == "C"
+    assert score_reply(Reply(text="C", ui=[other, answer]).answer) == "B"
+    assert score_reply(Reply(text="C", ui=[answer, answer]).answer) is None
+    answer["props"]["sections"][0]["items"].append("C")
+    assert score_reply(Reply(text="C", ui=[answer]).answer) is None
+
+
 def test_failed_requests_stay_in_live_latency_and_quality_denominators():
     report = summarize([{"axis": "area", "domain": "contratti", "correct": False, "completed": False, "label": None,
                              "errors": ["TimeoutError"], "seconds": 180, "first_text": None, "gold": "entailed"}], 180)
@@ -81,3 +95,27 @@ def test_failed_requests_stay_in_live_latency_and_quality_denominators():
     assert report["completed_requests_per_minute"] == 0
     assert report["latency_seconds_completed"]["p95"] is None
     assert report["latency_seconds_failed"]["p95"] == 180
+
+
+def test_litigation_requires_delivered_documents_supported_facts_and_the_expected_decision():
+    from evals.arena import passed_case
+
+    side = {"must": [("issue", True)], "covered": 1, "plan": [("strategy", True)], "planLeaked": False,
+            "missingAtti": [], "leaks": [], "false": [], "traps": [], "invented": [], "wrongCitations": [], "errors": []}
+    judge = {"created": True, "total": 1, "matched": 1, "errors": [], "wrongCitations": []}
+    assert passed_case({"sides": {"party": side}, "judge": judge})
+    for change in ({"missingAtti": ["brief"]}, {"invented": ["date"]}, {"plan": [("strategy", False)]}):
+        assert not passed_case({"sides": {"party": {**side, **change}}, "judge": judge})
+    assert not passed_case({"sides": {"party": side}, "judge": {**judge, "matched": 0}})
+
+
+@pytest.mark.parametrize(("today", "invented"), [
+    ("24/11/2026", False), ("2026-11-24", False), ("2026-11-23", True)])
+def test_arena_signing_date_uses_the_calendar_day(today, invented):
+    from evals.arena import Turn, score_side
+    from evals.cases import GMO
+    from evals.editor_scope import page
+
+    signed = Turn("atto", doc={"pages": [page("Firma", "Firmato il 24/11/2026.")]})
+    result = score_side(GMO.sides["bassi"], Turn("piano"), [signed], None, today)
+    assert bool(result["invented"]) is invented

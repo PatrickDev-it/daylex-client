@@ -35,7 +35,7 @@ async def main() -> None:
                                  DocSim(None).execute)
     print(json.dumps({"source": health["source"], "precheckConflicts": len(precheck),
                       "ocrDocuments": sorted(ocr_documents(cards)),
-                      "status": result.status_code, "seconds": result.seconds, "reply": result.text,
+                      "status": result.status_code, "seconds": result.seconds, "reply": result.answer,
                       "statuses": [s["kind"] for s in result.statuses],
                       "errors": result.errors, "tools": [t.name for t in result.tools]}, ensure_ascii=False))
 

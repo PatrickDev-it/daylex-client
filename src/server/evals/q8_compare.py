@@ -6,8 +6,17 @@ import statistics
 from collections import Counter
 from pathlib import Path
 
+from daylex_server.client import Reply
 from daylex_server.docsim import DocSim
-from evals.q8_quality import citation_integrity, content_checks, dump, sha, visible_content
+from evals.q8_quality import (
+    citation_integrity,
+    content_checks,
+    dump,
+    original_document_checks,
+    sha,
+    tool_effect_checks,
+    visible_content,
+)
 
 
 def regrade(root, variant, cases):
@@ -18,8 +27,14 @@ def regrade(root, variant, cases):
     for row in rows:
         case = cases[row['id']]
         if 'checks' in row:
-            text = visible_content(case, row['reply']['text'], DocSim(row['document']))
+            reply = row['reply']
+            answer = Reply(text=reply['text'], ui=reply.get('ui', [])).answer
+            text = visible_content(case, answer, DocSim(row['document']))
             row['checks'].update(content_checks(case, text))
+            created = any(t.get('name') == 'create_document' and t.get('result', {}).get('ok')
+                          for t in reply.get('tools', []))
+            row['checks'].update(original_document_checks(case, row.get('before'), row['document'], created))
+            row['checks'].update(tool_effect_checks(case, ((t['name'], t['result']) for t in reply.get('tools', []))))
             if case['flow'] == 'citation':
                 row['checks'].pop('evidence_emitted', None)
                 row['checks']['citation_integrity'] = citation_integrity(case, row['reply']['evidence'])

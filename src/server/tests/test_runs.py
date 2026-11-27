@@ -42,6 +42,7 @@ class ScriptedModel:
         self.requests: list[list[dict[str, Any]]] = []
         self.tools: list[set[str]] = []
         self.choices: list[str | None] = []
+        self.schemas: list[dict[str, Any] | None] = []
 
     async def healthy(self) -> bool:
         return True
@@ -53,6 +54,7 @@ class ScriptedModel:
         self.requests.append(json.loads(json.dumps(messages)))
         self.tools.append({t["function"]["name"] for t in tools})
         self.choices.append(tool_choice)
+        self.schemas.append(schema)
         step = self.script.pop(0) if self.script else ("text", "Ho completato quanto richiesto.")
         if step[0] == "error":
             raise LlmError(step[1])
@@ -303,6 +305,31 @@ def test_a_consultation_answer_is_clipped_to_the_room_left() -> None:
     assert RunState(messages=[]).consult_budget(16000) == 16000
 
 
+def test_document_creation_retries_follow_editor_receipts_and_allow_a_distinct_deliverable() -> None:
+    from daylex_server.agent.checks import Call
+    from daylex_server.agent.gates import _twice
+    from evals.scenarios import CREATED
+    from evals.scenarios import Run as ScenarioRun
+
+    plan = Plan(session_id="s1", history=[], messages=[], prompt_tokens=0, trimmed=[])
+    state = RunState(messages=[])
+    original = {"title": "Lettera di incarico", "pages": []}
+    retry = {"title": " LETTERA  di incarico ", "pages": [{"title": "Dettagli"}]}
+    gate = GateCall(plan, state, "create_document", retry, [], None, None)
+    state.calls.append(Call(gate.name, original, {"ok": False}))
+    assert asyncio.run(_twice(gate)) is None
+    state.calls.append(Call(gate.name, original, {"ok": True}))
+    assert asyncio.run(_twice(gate))
+    gate.args = {"title": "Allegato"}
+    assert asyncio.run(_twice(gate)) is None
+    gate.parsed.append(Parsed("a", gate.name, {"title": "Allegato", "pages": []}, None))
+    assert asyncio.run(_twice(gate))
+
+    sim = DocSim()
+    sim.created = 2
+    assert not CREATED[1](sim, ScenarioRun())
+
+
 def test_with_no_room_for_an_answer_the_request_says_the_consultations_are_closed(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(runs, "WRITE_ROOM_TOKENS", 10**6)
@@ -494,7 +521,7 @@ def test_a_reply_written_unseen_says_how_much_is_written_and_a_line_before_a_cal
     reply = "La diffida contiene la richiesta di pagamento del credito. " * 12
     events, _, _ = _run(tmp_path, "Spiegami la diffida.", [("tools", [("read_document", {})], "Leggo il documento."),
                                                            ("text", reply)], DOC)
-    lines = [e for e in events if e["type"] == "status" and e["label"] == "Sto scrivendo"]
+    lines = [e for e in events if e["type"] == "status" and e["label"] == "Preparo il testo da verificare"]
     assert len(lines) == 1 and lines[0]["kind"] == "writing" and lines[0]["detail"] == "circa 108 parole finora"
     assert events.index(lines[0]) < next(i for i, e in enumerate(events) if e["type"] == "text")
 

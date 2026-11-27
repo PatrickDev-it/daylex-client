@@ -51,7 +51,8 @@ def scores(rows):
             'guided_retrieval_seconds': quantiles([r['retrieval_seconds'] for r in rows])}
 
 
-async def main(directory, prepare_only=False, *, db=DB, endpoint='http://127.0.0.1:8086', dataset=None):
+async def main(directory, prepare_only=False, *, db=DB, endpoint='http://127.0.0.1:8086', dataset=None,
+               model_url='http://127.0.0.1:8082', model='qwen3.8-27b'):
     directory.mkdir(parents=True, exist_ok=True)
     library = Library(db)
     dataset, input_sha = freeze(directory, library, dataset)
@@ -70,8 +71,8 @@ async def main(directory, prepare_only=False, *, db=DB, endpoint='http://127.0.0
                 started = time.monotonic()
                 error, raw, plan = '', {}, {}
                 try:
-                    response = await client.post('http://127.0.0.1:8082/v1/chat/completions', json={
-                        'model': 'qwen3.8-27b', 'messages': query_plan.messages(case['question']),
+                    response = await client.post(model_url.rstrip('/') + '/v1/chat/completions', json={
+                        'model': model, 'messages': query_plan.messages(case['question']),
                         **query_plan.SAMPLING, 'max_tokens': query_plan.MAX_TOKENS, 'stream': False,
                         'chat_template_kwargs': {'enable_thinking': False}, 'cache_prompt': True,
                         'response_format': {'type': 'json_schema', 'json_schema': {'schema': query_plan.SCHEMA}}})
@@ -100,7 +101,7 @@ async def main(directory, prepare_only=False, *, db=DB, endpoint='http://127.0.0
     domains = {key: scores([r for r in rows if f"{r['axis']}:{r['domain']}" == key])
                for key in sorted({f"{r['axis']}:{r['domain']}" for r in rows})}
     summary = scores(rows)
-    report = {'input_sha256': input_sha, 'db_sha256': db_sha, 'db_unchanged': db_sha == digest(db),
+    report = {'model': model, 'input_sha256': input_sha, 'db_sha256': db_sha, 'db_unchanged': db_sha == digest(db),
               'query_contract_sha256': digest(Path(query_plan.__file__)),
               'summary': summary, 'domains': domains, 'legal_qualification': False,
               'split': 'new_authored_development_not_professional_gold',
@@ -112,5 +113,13 @@ async def main(directory, prepare_only=False, *, db=DB, endpoint='http://127.0.0
 
 
 if __name__ == '__main__':
-    import sys
-    asyncio.run(main(Path(sys.argv[1]), '--prepare' in sys.argv))
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('directory', type=Path)
+    parser.add_argument('--prepare', action='store_true')
+    parser.add_argument('--model-url', default='http://127.0.0.1:8082')
+    parser.add_argument('--model', default='qwen3.8-27b')
+    parser.add_argument('--endpoint', default='http://127.0.0.1:8086')
+    args = parser.parse_args()
+    asyncio.run(main(args.directory, args.prepare, model_url=args.model_url,
+                     model=args.model, endpoint=args.endpoint))

@@ -12,10 +12,10 @@ from typing import TYPE_CHECKING, Any
 
 from .. import protocol
 from ..kit.config import Settings
-from ..kit.llm import LlmError
+from .critique import edit_claims
 from .public_task import Action, Goal
 from .runstate import Phase, Run
-from .scheduler import Scheduler, pinging
+from .scheduler import Scheduler, StructuredOutputError, pinging
 from .workflow import verification_request
 
 if TYPE_CHECKING:
@@ -65,27 +65,35 @@ async def prepare_work(run: Run, scheduler: Scheduler, settings: Settings, phase
     except ImportError:
         raise OrchestrationError("Il modulo di pianificazione non è installato sul server.") from None
     operations = {}
-    if settings.legal_query_planning:
-        operations[Action.SEARCH] = phases.retrieve_law
-    if run.plan.precedents:
-        operations[Action.MATRIX] = phases.matrix
-    if run.plan.critique:
-        operations[Action.CHECKLIST] = phases.checklist
+    direct_edit = bool(run.plan.table_arguments or run.plan.field_replacement or run.plan.fields_only_note)
+    available_work = () if direct_edit else WORK
+    if not direct_edit:
+        if settings.legal_query_planning and phases.needs_law(run):
+            operations[Action.SEARCH] = phases.retrieve_law
+        if run.plan.precedents:
+            operations[Action.MATRIX] = phases.matrix
+        if run.plan.critique:
+            operations[Action.CHECKLIST] = phases.checklist
     planner = Planner(Goal, Action, Action.DELIVER, Language.ITALIAN)
     started = time.monotonic()
-    planning = asyncio.create_task(planner.plan((Goal(code) for code in run.plan.public_goals), transport,
-        available=[*WORK, *operations, Action.DELIVER], required=operations))
-    try:
-        async for beat in pinging(planning):
-            yield beat
-        schedule = await planning
-        run.metrics.preflight["plannerActions"] = len(schedule.actions)
-    except PlanningError:
-        raise OrchestrationError("Pianificazione cloud non disponibile. Riprova più tardi.") from None
-    finally:
-        run.metrics.preflight["plannerMs"] = round((time.monotonic() - started) * 1000)
-        planning.cancel()
-        await asyncio.gather(planning, return_exceptions=True)
+    # Planning has no side effect: one schedule the planner's validation refuses is asked for once more.
+    for attempt in range(2):
+        planning = asyncio.create_task(planner.plan((Goal(code) for code in run.plan.public_goals), transport,
+            available=[*available_work, *operations, Action.DELIVER], required=operations))
+        try:
+            async for beat in pinging(planning):
+                yield beat
+            schedule = await planning
+            run.metrics.preflight["plannerActions"] = len(schedule.actions)
+            break
+        except PlanningError:
+            run.metrics.preflight["plannerRetries"] = attempt + 1
+            if attempt:
+                raise OrchestrationError("Pianificazione cloud non disponibile. Riprova più tardi.") from None
+        finally:
+            run.metrics.preflight["plannerMs"] = round((time.monotonic() - started) * 1000)
+            planning.cancel()
+            await asyncio.gather(planning, return_exceptions=True)
 
     provider = {"claude": "Claude", "codex": "Codex", "gemini": "Gemini"}[settings.planner_provider]
     yield protocol.status(protocol.Step.SELF_CHECK, f"Piano ricevuto da {provider}. Esecuzione sul server privato")
@@ -94,7 +102,7 @@ async def prepare_work(run: Run, scheduler: Scheduler, settings: Settings, phase
     elif verification_request(run.plan.request):
         yield protocol.status(protocol.Step.SELF_CHECK, "Controllo la richiesta sul testo disponibile")
     else:
-        yield protocol.text(schedule.cover + "\n\n")
+        yield {"type": "planner_cover", "text": schedule.cover}
     for action in schedule.actions[:-1]:
         if action in operations:
             async with aclosing(operations[action](run)) as events:
@@ -105,14 +113,20 @@ async def prepare_work(run: Run, scheduler: Scheduler, settings: Settings, phase
         messages = [*run.state.messages[:-1], {**run.state.messages[-1],
                     "content": run.state.messages[-1]["content"] + "\n\n" + instruction}]
         note = None
-        async with aclosing(scheduler.structured(messages, NOTE_SCHEMA, 512, run.metrics,
-                                                 phase=Phase.PREPARATION, key=run.plan.session_id)) as events:
-            async for event in events:
-                if event.get("type") == "json":
-                    note = event["data"].get("note") if isinstance(event["data"], dict) else None
-                else:
-                    yield event
-        if not isinstance(note, str) or not note.strip() or len(note) > 1500:
-            raise LlmError("invalid local work note")
+        try:
+            async with aclosing(scheduler.structured(messages, NOTE_SCHEMA, 512, run.metrics,
+                                                     phase=Phase.PREPARATION, key=run.plan.session_id)) as events:
+                async for event in events:
+                    if event.get("type") == "json":
+                        note = event["data"].get("note") if isinstance(event["data"], dict) else None
+                    else:
+                        yield event
+        except StructuredOutputError:
+            pass
+        # A note that reports edits as done is a receipt the tools never gave: read back, it stands in for the work.
+        if not isinstance(note, str) or not note.strip() or len(note) > 1500 or edit_claims(note):
+            metrics = run.metrics.preflight
+            metrics["discardedWorkNotes"] = metrics.get("discardedWorkNotes", 0) + 1
+            continue
         run.state.put_in_request("Appunti di lavoro da verificare sui materiali (" + action.value + "):\n" + note,
                                  run.state.messages[-1]["content"])

@@ -33,6 +33,10 @@ $savedLegal = Join-Path $backup "legal.sqlite"
 $savedState = Join-Path $backup "state.tgz.dpapi"
 $stage = Join-Path $env:TEMP "daylex-rebuild"
 $remote = "/tmp/daylex-rebuild-$PID"
+$moduleProject = Join-Path (Split-Path -Parent $src) "modules/bounded_planner/pyproject.toml"
+if (-not (Test-Path -LiteralPath $moduleProject -PathType Leaf)) {
+    throw "The rebuild requires the Daylex src tree with modules/bounded_planner beside server."
+}
 
 function Assert-Ok([string]$what) {
     if ($LASTEXITCODE -ne 0) { throw "$what failed (exit $LASTEXITCODE)" }
@@ -65,7 +69,8 @@ $name = Split-Path -Leaf $src
 & tar.exe -czf (Join-Path $stage "src.tgz") -C (Split-Path -Parent $src) `
     --exclude "$name/.git" --exclude "$name/contract" --exclude "$name/tests" `
     --exclude "$name/evals/out" --exclude "__pycache__" --exclude ".pytest_cache" `
-    --exclude ".mypy_cache" --exclude ".ruff_cache" --exclude ".context-worker" $name
+    --exclude ".mypy_cache" --exclude ".ruff_cache" --exclude ".context-worker" --exclude "*.egg-info" `
+    --exclude "modules/bounded_planner/build" $name modules/bounded_planner
 Assert-Ok "tar"
 if ($PackageOnly) {
     Write-Host "packaged $(Join-Path $stage 'src.tgz'); nothing sent"

@@ -16,7 +16,16 @@ from typing import Any
 import httpx
 
 from .kit.config import api_url, deploy_env, read_env_file
-from .protocol import HEALTH_PATH, PROTOCOL_HEADER, PROTOCOL_VERSION, RUNS_PATH, TOOL_RESULTS_PATH, Step
+from .protocol import (
+    HEALTH_PATH,
+    PROTOCOL_HEADER,
+    PROTOCOL_VERSION,
+    RUNS_PATH,
+    TOOL_RESULTS_PATH,
+    Component,
+    Step,
+    findings_from_cards,
+)
 
 Execute = Callable[[str, dict[str, Any]], dict[str, Any]]
 
@@ -105,6 +114,18 @@ class Reply:
 
     def cards(self, component: str) -> list[dict[str, Any]]:
         return [u["props"] for u in self.ui if u["component"] == component]
+
+    @property
+    def answer(self) -> str:
+        """The substantive answer seen in the app, including the private card on a hybrid run."""
+        findings = findings_from_cards(self.cards(Component.MATRIX))
+        return self.text if findings is None else findings
+
+    @property
+    def history_text(self) -> str:
+        """Keep the card digests alongside visible prose, as the app's conversationOf does."""
+        digests = [event["props"]["digest"] for event in self.ui if event["props"].get("digest")]
+        return "\n\n".join(part for part in [*digests, self.text] if part)
 
 
 def line(status: dict[str, Any]) -> str:

@@ -18,9 +18,9 @@ from contextlib import aclosing
 from typing import Any
 
 from .. import protocol
-from ..casefile import analysis, matrix, outline
+from ..casefile import analysis, excerpts, matrix, outline
 from ..casefile.fascicolo import Store
-from ..casefile.provenance import consultation_evidence
+from ..casefile.provenance import consultation_evidence, page_evidence
 from ..kit.llm import LlmError
 from ..legal import query_plan, router
 from ..legal.library import Library
@@ -86,11 +86,15 @@ class Phases:
                 else:
                     yield event
 
+    def needs_law(self, run: Run) -> bool:
+        plan = run.plan
+        request = plan.request or plan.prompt
+        return bool(self.library and self.library.available and not router.document_only(request)
+                    and ("research" in plan.public_goals or router.legal_intent(request)))
+
     async def retrieve_law(self, run: Run) -> AsyncIterator[dict[str, Any]]:
         """One optional query plan; failed expansion preserves admitted sources and cannot inject generated law."""
-        standalone_question = '?' in run.plan.prompt and not run.plan.doc_names and not run.plan.document
-        if (not self.library or not self.library.available
-                or not (router.legal_intent(run.plan.prompt) or standalone_question)):
+        if not self.needs_law(run):
             return
         original = list(run.state.messages)
         try:
@@ -129,7 +133,55 @@ class Phases:
             run.metrics.legal_retrieval = {'failed': 1}
             logging.getLogger(__name__).exception("legal query planning failed; retained admitted sources")
 
-    async def analyse(self, run: Run) -> AsyncIterator[dict[str, Any]]:
+    async def quote_attachment(self, run: Run) -> AsyncIterator[dict[str, Any]]:
+        plan = run.plan
+        choice = excerpts.chosen_option(plan.request, plan.history)
+        if (len(plan.doc_names) != 1 or plan.internal or plan.precedents or plan.ocr_docs or plan.degraded
+                or plan.edit_target or plan.new_document or not (choice or excerpts.requested(plan.request))
+                or not (choice or plan.reading or "in chat" in plan.request.casefold() or excerpts.direct_quote(plan.request))
+                or set(plan.public_goals) - {"answer", "summarize", "research", "clarify"}):
+            return
+        pages = await asyncio.to_thread(self.store.analysis_pages, plan.session_id, plan.passages,
+                                        excerpts.MAX_CHARS + 1, expected_sources=plan.source_ids)
+        if not pages or any(plan.doc_names.get(n) != name for n, name, _, _ in pages):
+            return
+        sources = page_evidence(pages, scope=plan.session_id, source_ids=plan.source_ids)
+        spans = excerpts.choices(sources)
+        if not spans:
+            return
+        data = {}
+        if choice:
+            data = {"status": "selected", "indices": excerpts.choice_indices(choice, spans)}
+        else:
+            try:
+                contract = excerpts.schema(plan.request)
+                async with aclosing(self._json(run, excerpts.messages(plan.request, spans), contract, 100,
+                                               data, phase=Phase.ANALYSIS)) as events:
+                    async for event in events:
+                        yield event
+                if contract is excerpts.SINGLE_SELECTION and data.get("status") == "selected":
+                    data["indices"] = [data.get("index")]
+            except LlmError:
+                reason = "La lettura del passaggio si è interrotta. Riprova a cercare la citazione."
+                yield protocol.clarification("Lettura interrotta", reason)
+                yield protocol.error(reason)
+                return
+        if data.get("status") == "other_work":
+            return
+        selected = (excerpts.answer(data.get("indices"), spans, plan.session_id, plan.request)
+                    if data.get("status") == "selected" else None)
+        if selected:
+            text, run.state.evidence_audit = selected
+            run.state.reply.append(text)
+            yield protocol.text(text)
+            yield ANSWERED
+        else:
+            options = excerpts.alternatives(data.get("indices"), spans) if data.get("status") == "unclear" else []
+            run.state.clarification_requested = True
+            yield protocol.clarification("Passaggio da individuare", excerpts.CLARIFICATION, options)
+            yield protocol.error(excerpts.CLARIFICATION)
+
+    async def analyse(self, run: Run, *, narrate: bool = True) -> AsyncIterator[dict[str, Any]]:
         """The case analysis card, with its summary as the reply, then ANSWERED. On failure nothing is shown and the
         run goes on as a normal answer."""
         plan = run.plan
@@ -174,13 +226,15 @@ class Phases:
             run.metrics.analysis = None
             yield protocol.status(Step.ANALYSIS_SKIPPED, "Rispondo senza l'analisi strutturata")
             return
-        if self.voice is not None:
+        if not props["links"]:
+            yield protocol.status(Step.ANALYSIS_SKIPPED, "Proseguo la verifica sui materiali disponibili")
+            return
+        if narrate and self.voice is not None:
             async with aclosing(self.voice.speak(Say(Situation.ANALYSIS, facts), plan.request, metrics=run.metrics,
                                                  required=False)) as events:
                 async for event in events:
                     yield event
-        if props["links"]:
-            yield protocol.ui(Component.CASE_ANALYSIS, props)
+        yield protocol.ui(Component.CASE_ANALYSIS, props)
         yield ANSWERED
 
     async def checklist(self, run: Run) -> AsyncIterator[dict[str, Any]]:

@@ -12,6 +12,7 @@ import json
 import re
 import unicodedata
 from collections import OrderedDict
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any
 
@@ -19,7 +20,7 @@ import httpx
 
 from ..docsim import read_theme, shown_region
 
-RULESET = "it-LT6.6-v1"
+RULESET = "it-LT6.6-v2"
 ENABLED_RULES = "GR_01_001,GR_02_001"
 _ADVISORY_RULES = frozenset({"UPPERCASE_SENTENCE_START", "GR_09_004", "DATE_WEEKDAY", "WHITESPACE_RULE",
                            "ST_03_001", "WHITESPACE_PUNCTUATION", "COMMA_PARENTHESIS_WHITESPACE"})
@@ -174,12 +175,51 @@ class DocumentReview:
         units = text_units(document)
         issues = []
         for unit in units:
-            issues.extend(_issue(unit, m) for m in await self._matches(unit.text))
+            matches = await self._matches(unit.text)
+            if matches:
+                hidden = list(_inline_syntax(unit.text))
+                for match in matches:
+                    issue = _issue(unit, match)
+                    start = len(_utf16(unit.text, 0, issue["offset"]))
+                    if not any(a <= start and start + len(issue["text"]) <= b for a, b in hidden):
+                        issues.append(issue)
         result = {"revision": fingerprint(document), "ruleset": RULESET, "complete": True,
                   "unitsChecked": len(units), "issues": issues, "pdf": None}
         if pdf is not None:
             result["pdf"] = await asyncio.to_thread(inspect_pdf, document, pdf)
         return result
+
+
+_INLINE_TOKENS = re.compile(r"\\[*_=]|\*+|_+|=+")
+
+
+def _inline_syntax(text: str) -> Iterator[tuple[int, int]]:
+    """Source ranges hidden by the editor's paired marks and backslash escapes."""
+    marks = {"**", "*", "__", "=="}
+    tokens = list(_INLINE_TOKENS.finditer(text))
+    last_close = {m[0]: m.start() for m in tokens if m[0] in marks and m.start() and not text[m.start()-1].isspace()}
+    active = set()
+    for m in tokens:
+        token = m[0]
+        if token.startswith("\\"):
+            yield m.start(), m.start() + 1
+        elif token in active and m.start() and not text[m.start()-1].isspace():
+            active.remove(token)
+            yield m.span()
+        elif (token not in active and m.start() < last_close.get(token, -1)
+              and m.end() < len(text) and not text[m.end()].isspace()):
+            active.add(token)
+            yield m.span()
+
+
+def printed_inline(text: str) -> str:
+    """Visible characters of the editor's paired inline marks, including escaped and literal runs."""
+    parts = []
+    start = 0
+    for left, right in _inline_syntax(text):
+        parts.append(text[start:left])
+        start = right
+    return "".join((*parts, text[start:]))
 
 
 def _normal(text: str) -> str:
@@ -209,7 +249,7 @@ def inspect_pdf(document: dict[str, Any], encoded: str) -> dict[str, Any]:
                     normal = _normal(text)
                     rendered_text.append(normal)
                     for unit in units:
-                        if unit.page == i + 1 and _normal(unit.text) not in normal:
+                        if unit.page == i + 1 and _normal(unit.text) not in normal and _normal(printed_inline(unit.text)) not in normal:
                             issues.append(f"Pagina {i + 1}: testo mancante o non fedele al documento ({unit.path}).")
                     if "\ufffd" in text:
                         issues.append(f"Pagina {i + 1}: caratteri non rappresentati correttamente.")
@@ -242,7 +282,7 @@ def inspect_pdf(document: dict[str, Any], encoded: str) -> dict[str, Any]:
                     page.close()
             pages = len(pdf)
         title = str(document.get("metadata", {}).get("title", ""))
-        if title and not any(_normal(title) in text for text in rendered_text):
+        if title and not any(_normal(title) in text or _normal(printed_inline(title)) in text for text in rendered_text):
             issues.append("Il titolo completo del documento non è presente nel PDF.")
         return {"complete": True, "pagesChecked": pages, "issues": list(dict.fromkeys(issues)),
                 "sha256": hashlib.sha256(raw).hexdigest()}

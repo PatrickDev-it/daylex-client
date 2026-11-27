@@ -76,6 +76,8 @@ class RunRequest(BaseModel):
     # this server does not know is kept out of the run, never refused: a newer app still runs.
     exportFormats: list[Annotated[str, Field(max_length=16)]] = Field(default_factory=list, max_length=32)
     # 1 from an app that styles its documents (rfc/055): it is offered set_style, set_header_footer and format_block.
+    secondaryEditor: bool = False
+    inlineHighlight: Literal[0, 1] = 0
     documentStyle: Literal[0, 1] = 0
 
 
@@ -298,6 +300,28 @@ class MatrixProps(_Props):
     title: str
     pages: list[int]
     sections: list[MatrixSection]
+    digest: str | None = None
+
+
+FINDINGS_TITLE = "Risultato privato sul dedicato"
+FINDINGS_SECTION = "Riscontro locale"
+
+
+def findings_from_cards(cards: list[dict[str, Any]]) -> str | None:
+    """Read the sole local answer from the app's findings card, keeping unrelated evidence separate."""
+    findings = [card for card in cards if card.get("title") == FINDINGS_TITLE]
+    if not findings:
+        return None
+    if len(findings) == 1:
+        try:
+            card = MatrixProps.model_validate(findings[0])
+        except ValidationError:
+            return ""
+        if not card.pages and len(card.sections) == 1:
+            section = card.sections[0]
+            if section.title == FINDINGS_SECTION and len(section.items) == 1:
+                return section.items[0]
+    return ""
 
 
 PROPS: dict[Component, type[_Props]] = {
@@ -401,6 +425,17 @@ def ui(component: Component, props: dict[str, Any]) -> dict[str, Any]:
 
 def error(message: str) -> dict[str, Any]:
     return {"type": "error", "message": message}
+
+
+def clarification(title: str, reason: str, alternatives: tuple[str, ...] | list[str] = ()) -> dict[str, Any]:
+    sections = [{"title": title, "items": [reason]}]
+    digest = [title, reason]
+    if alternatives:
+        options = [f"{i}. {s}" for i, s in enumerate(alternatives, 1)]
+        sections.append({"title": "Passaggi possibili", "items": options})
+        digest.extend(options)
+    return ui(Component.MATRIX, {"title": "Dato da chiarire", "pages": [],
+        "sections": sections, "digest": "\n".join(digest)})
 
 
 def schema() -> dict[str, Any]:

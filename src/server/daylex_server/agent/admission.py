@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
@@ -23,7 +24,7 @@ from ..kit.config import Settings
 from ..kit.llm import STEP_MARGIN_TOKENS, TOOLS_TEMPLATE_FACTOR, LlmClient, LlmError, structured_tokens
 from ..legal import router, terms
 from ..legal.library import Library
-from ..tools import EXPORT_FORMATS, app_features, offered
+from ..tools import EXPORT_FORMATS, INLINE_HIGHLIGHT, WRITES_TEXT, app_features, offered
 from . import critique
 from .anchors import opposed
 from .checks import text_of
@@ -79,6 +80,7 @@ class _Draft:
 
     session_id: str
     prompt: str
+    reading: bool
     # The features the run's app declares: the tools it is offered, and counted.
     app: frozenset[str]
     doc: Any
@@ -117,9 +119,10 @@ def _lacks(degraded: list[str] | None, key: str) -> None:
         degraded.append(key)
 
 
-def reading_lane(settings: Settings, prompt: str) -> bool:
+def reading_lane(settings: Settings, request: dict[str, Any], *, stored_material: bool = False) -> bool:
     """A turn that only reads and explains: its own system prompt and tools."""
-    return settings.reading_workflow and read_only(prompt)
+    material = stored_material or request.get("document") is not None or bool(request.get("attachments"))
+    return settings.reading_workflow and read_only(request["prompt"], document_questions=material)
 
 
 def kept_history(settings: Settings, request: dict[str, Any]) -> list[dict[str, str]]:
@@ -127,10 +130,10 @@ def kept_history(settings: Settings, request: dict[str, Any]) -> list[dict[str, 
     return trim_history(request.get("history", []), settings.history_budget_chars, settings.stable_history)
 
 
-def opening(settings: Settings, request: dict[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+def opening(settings: Settings, request: dict[str, Any], *, stored_material: bool = False) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """What a run's first request starts with - its lane's system prompt and the history as kept - and its tools:
     the beginning the intake filter shares with it (rfc/046 B2b)."""
-    reading = reading_lane(settings, request["prompt"])
+    reading = reading_lane(settings, request, stored_material=stored_material)
     system = READ_SYSTEM_PROMPT if reading else SYSTEM_PROMPT
     return ([{"role": "system", "content": system}, *kept_history(settings, request)],
             offered(reading, settings, app_features(request)))
@@ -210,17 +213,23 @@ class Admission:
         degraded: list[str] = []
         cited = await asyncio.to_thread(self._precedents, session_id, conversation, degraded)
         title = str((doc.get("metadata") or {}).get("title", "")) if document is not None else ""
-        playbooks = select_playbooks(topic, title)
+        playbooks = [] if router.document_only(prompt) else select_playbooks(topic, title)
         if cited and not uses(playbooks, PRECEDENT):
             playbooks.append(PRECEDENT)
         critique_text = critique.critique_of(prompt, said) if document is not None else ""
         guides = [p.guide for p in playbooks]
+        if INLINE_HIGHLIGHT in app_features(request):
+            guides.append("Per evidenziare un passo usa replace_text sulla pagina interessata: "
+                          "racchiudi soltanto le parole richieste in ==...==; per evidenziare e sottolineare "
+                          "insieme usa ==__(appunto)__==. Conserva parentesi e testo circostante. "
+                          "Gli allegati sono consultabili; solo il documento aperto è modificabile.")
         guides.append("Stato ricerca esterna: " + search_description(
             self.settings.web_search_provider, self.settings.brave_search_api_key))
         if uses(playbooks, PRECEDENT) and not critique_text:
             guides.append(PRECEDENT_WRITING)
         draft = _Draft(
-            session_id=session_id, prompt=prompt, app=app_features(request), doc=doc, document=document,
+            session_id=session_id, prompt=prompt, reading=False,
+            app=app_features(request), doc=doc, document=document,
             page_count=len(doc.get("pages") or []) if document is not None else 0,
             current_page=request.get("currentPage"),
             attachments=[(a["name"], a["mimeType"]) for a in request.get("attachments", [])],
@@ -233,6 +242,7 @@ class Admission:
             topic=topic, resolution=resolution)
         draft.fascicolo, draft.passages, draft.evidence, draft.notices = await asyncio.to_thread(
             self._case_file, session_id, topic, draft.new, draft.case_budget, cited, draft.degraded)
+        draft.reading = reading_lane(self.settings, request, stored_material=bool(draft.fascicolo))
         if draft.passages:
             draft.cards = await asyncio.to_thread(self.store.cards, session_id)
             numbers = {card["index"]: card["name"] for card in draft.cards}
@@ -255,12 +265,16 @@ class Admission:
 
     async def _assemble(self, draft: _Draft) -> tuple[list[dict[str, Any]], int]:
         """The run's first request as the draft stands, and what it costs in tokens."""
-        compact = compact_document(draft.doc, draft.doc_budget)
+        # Resolve an implicit follow-up only from turns the intake actually linked.
+        focus = draft.prompt
+        if draft.resolution and draft.resolution.recalled and not re.search(r"\bart(?:icolo|\.)\s*\d+", focus, re.IGNORECASE):
+            focus = max(draft.resolution.recalled, key=lambda turn: turn[0])[1]
+        compact = compact_document(draft.doc, draft.doc_budget, request=focus, focus_page=draft.current_page)
         resolved = resolved_request(draft.resolution.recalled) if draft.resolution else ""
         message = user_message(draft.prompt, compact, draft.page_count, draft.current_page, draft.attachments,
                                draft.guides, draft.today, draft.sources, draft.fascicolo, resolved,
                                draft.previous_reply)
-        system = READ_SYSTEM_PROMPT if reading_lane(self.settings, draft.prompt) else SYSTEM_PROMPT
+        system = READ_SYSTEM_PROMPT if draft.reading else SYSTEM_PROMPT
         messages = [{"role": "system", "content": system}, *draft.history, {"role": "user", "content": message}]
         return messages, await self.count(messages, draft.app)
 
@@ -296,7 +310,7 @@ class Admission:
         cards = draft.cards or (await asyncio.to_thread(self.store.cards, draft.session_id) if draft.fascicolo else [])
         return Plan(
             session_id=draft.session_id, history=draft.history, messages=messages, prompt_tokens=tokens,
-            reading=reading_lane(self.settings, draft.prompt), app=draft.app,
+            reading=draft.reading, app=draft.app,
             trimmed=draft.trimmed, degraded=tuple(draft.degraded), playbooks=draft.playbooks, prompt=facts,
             request=prompt, document=draft.document,
             today=draft.today, sources=draft.sources,
@@ -408,6 +422,8 @@ class Admission:
         tool_indexes = _tool_indexes(messages)
         if tool_indexes and await room() < reserve:
             drop_rejected_drafts(messages)
+        if tool_indexes and await room() < reserve:
+            compact_acknowledged_writes(messages)
         if sources and await room() < reserve:
             _replace_in_request(messages, sources, SOURCES_OMITTED)
         if passages and await room() < reserve:
@@ -466,6 +482,29 @@ def drop_oldest_exchange(history: list[dict[str, str]]) -> list[dict[str, str]]:
     while rest and rest[0]["role"] != "user":
         rest = rest[1:]
     return rest
+
+
+
+def compact_acknowledged_writes(messages: list[dict[str, Any]]) -> None:
+    """Keep the address and receipt of older confirmed writes; the exact payload stays in RunState.calls."""
+    confirmed = {m.get("tool_call_id") for m in messages if m["role"] == "tool"
+                 and (tool_header(m.get("content", "")) or {}).get("ok") is True}
+    batches = [m for m in messages if m["role"] == "assistant" and m.get("tool_calls")]
+    for message in batches[:-1]:
+        for call in message["tool_calls"]:
+            operation = call["function"]
+            raw = operation.get("arguments")
+            if (call.get("id") not in confirmed or operation["name"] not in WRITES_TEXT
+                    or not isinstance(raw, str) or len(raw) < 700):
+                continue
+            try:
+                args = json.loads(raw)
+            except ValueError:
+                continue
+            if not isinstance(args, dict):
+                continue
+            address = {k: args[k] for k in ("page", "block") if type(args.get(k)) is int}
+            operation["arguments"] = json.dumps({**address, "nota": "modifica confermata; testo disponibile in read_document"})
 
 
 def drop_rejected_drafts(messages: list[dict[str, Any]], newest_too: bool = False) -> None:

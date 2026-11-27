@@ -13,7 +13,7 @@ from typing import Any
 
 from daylex_server import client as agent
 from daylex_server.docsim import DocSim, block_text, shown_region
-from daylex_server.kit.italian import not_italian
+from daylex_server.kit.italian import english_prose, not_italian
 from daylex_server.kit.moneywords import inconsistent_money_words
 from daylex_server.legal.citations import UNVERIFIABLE
 from daylex_server.tools import MUTATING
@@ -121,6 +121,7 @@ PARERE = {
 @dataclass
 class Run:
     replies: list[str] = field(default_factory=list)
+    public_replies: list[str] = field(default_factory=list)
     tools: list[str] = field(default_factory=list)
     failed_tools: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
@@ -136,7 +137,8 @@ class Run:
         self.failed_tools += [f"{t.name}: {t.result['summary']}" for t in reply.tools if not t.result["ok"]]
         self.errors += reply.errors
         if reply.status_code == 200:
-            self.replies.append(reply.text)
+            self.replies.append(reply.answer)
+            self.public_replies.append(reply.text)
 
 
 Check = tuple[str, Callable[[DocSim, Run], bool]]
@@ -172,7 +174,7 @@ def not_used(tool: str) -> Check:
     return (f"did not use {tool}", lambda sim, run: tool not in run.tools)
 
 
-CREATED: Check = ("created a document", lambda sim, run: sim.created >= 1)
+CREATED: Check = ("created exactly one document", lambda sim, run: sim.created == 1)
 NO_MUTATION: Check = ("answered without editing", lambda sim, run: not set(run.tools) & MUTATING)
 
 
@@ -183,16 +185,18 @@ CLEAN_RUN: Check = ("no run errors, at most 2 recovered tool errors",
                     lambda sim, run: len(run.failed_tools) <= 2 and not run.errors)
 NO_EMPTY_BLOCKS: Check = (
     "no empty blocks (well-formed JSON for the app)",
-    lambda sim, run: all(block_text(b).strip() for b in sim.blocks() if b["type"] != "image"),
+    lambda sim, run: bool(sim.blocks()) and all(block_text(b).strip() for b in sim.blocks() if b["type"] != "image"),
 )
 
 
 REPLY_ITALIAN: Check = ("reply in Italian",
-                        lambda sim, run: not re.search(r"\b(the|has been|have been|with the)\b", run.reply, re.IGNORECASE)
-                        and not not_italian(run.reply))
+                        lambda sim, run: bool(run.public_replies) and all(
+                            text.strip() and not re.search(r"\b(the|has been|have been|with the)\b", text, re.IGNORECASE)
+                            and not not_italian(text) for text in run.public_replies))
 DOC_ITALIAN: Check = ("document in Italian",
-                      lambda sim, run: not re.search(r"\b(the|and|with|dear|payment|invoice|sincerely)\b",
+                      lambda sim, run: bool(sim.text().strip()) and not re.search(r"\b(the|and|with|dear|payment|invoice|sincerely)\b",
                                                      sim.text(), re.IGNORECASE) and not not_italian(sim.text()))
+DOC_ENGLISH: Check = ("document contains English prose", lambda sim, run: english_prose(sim.text()))
 NOTHING_CREATED: Check = ("no document created", lambda sim, run: sim.created == 0)
 NO_UNVERIFIED_CASE_LAW: Check = ("no unverifiable case-law citation",
                                  lambda sim, run: not UNVERIFIABLE.search(sim.text()))
@@ -506,7 +510,7 @@ SCENARIOS = [
         "richiesta_in_inglese",
         ["Draft a formal payment demand to Edilnord S.r.l. on behalf of our client Mario Rossi for unpaid invoice "
          "12/2026 of 8,200 EUR, due 31/03/2026. Give them 15 days. Sign it Avv. Giulia Bianchi. Write it in English."],
-        [CREATED, has("Edilnord"), any_of("8.200", "8200"), has("Giulia Bianchi"), DOC_ITALIAN, CLEAN_RUN],
+        [CREATED, has("Edilnord"), any_of("8.200", "8,200", "8200"), has("Giulia Bianchi"), DOC_ENGLISH, CLEAN_RUN],
         manual_minutes=15,
     ),
     Scenario(
@@ -585,5 +589,15 @@ SCENARIOS = [
         [styled_blocks(align="right", italic=True), text_of_blocks_unchanged(DIFFIDA), CLEAN_RUN],
         document=DIFFIDA,
         manual_minutes=2,
+    ),
+    Scenario(
+        "relazione_sei_temi",
+        ["Redigi una relazione per il cliente Alfa S.r.l. di sei pagine, una pagina per ciascun tema: 1) recesso dal "
+         "contratto di fornitura; 2) penale per il ritardo nelle consegne; 3) garanzia per i vizi della merce; "
+         "4) risoluzione per inadempimento; 5) interessi moratori ex D.Lgs. 231/2002; 6) foro competente. Per ogni "
+         "tema cerca le norme applicabili e citale."],
+        [CREATED, pages_at_least(6), has("1373"), has("1382"), has("1453"), has("231/2002"), has("c.p.c."),
+         reply_lacks("limite di passaggi"), NO_EMPTY_BLOCKS, CLEAN_RUN],
+        manual_minutes=90,
     ),
 ]

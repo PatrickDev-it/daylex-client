@@ -23,7 +23,8 @@ from ..casefile.references import meta_source_note
 from ..docsim import NO_SUCH_BLOCK_RE, NO_SUCH_PAGE_RE
 from ..kit.constants import OPPOSIZIONE_DI_GIORNI
 from ..kit.dates import has_date, show_date
-from ..kit.italian import not_italian
+from ..kit.italian import english_draft_requested, not_italian
+from ..kit.llm import model_json
 from ..kit.moneywords import inconsistent_money_words
 from ..kit.rules import refusal
 from ..legal import router
@@ -40,14 +41,16 @@ from ..tools import (
     WRITES_TEXT,
     offers,
 )
-from . import critique
+from . import critique, inline_notes
 from .anchors import unanchored
 from .checks import Call, original_block, private_leak, review_call, text_of, unchanged_block
 from .playbooks import VOCABULARY, review
+from .retry import retry_verified, transient_failure
 from .runstate import Plan, RunState, read_in_sources
 from .scheduler import MAX_CALLS_PER_STEP
 from .series import Fill
 from .source_review import review_claims
+from .source_transfer import READ_PENDING, transfer_gap
 from .workflow import read_only
 
 MAX_REVIEWS = 3
@@ -56,6 +59,10 @@ MAX_DUPLICATES = 2
 MAX_SEARCHES = 4
 MAX_READS = 10
 BEYOND_REQUEST = "beyond_request"
+DROPPED = "dropped"
+GRAMMAR = "grammar"
+MAX_GRAMMAR = 2
+VERBATIM = "verbatim"
 REDO = (" Non è stato creato nulla: chiama di nuovo create_document con il documento completo corretto (non "
         "update_block).")
 
@@ -87,6 +94,8 @@ class Kind(StrEnum):
     MONEY_WORDS = "money_words"
     SERVICE_LANGUAGE = "service_language"
     BEYOND_REQUEST = "beyond_request"
+    DROPPED = "dropped"
+    VERBATIM = "verbatim"
 
 
 IDLE = frozenset({Kind.UNCHANGED, Kind.DUPLICATE, Kind.EXPORTED})
@@ -141,7 +150,7 @@ def parse_arguments(name: str, raw: str, settings: Any, app: frozenset[str]
     if name not in TOOL_NAMES or not offers(BY_NAME[name], settings, app):
         return None, Refusal(Kind.UNKNOWN_TOOL, f'Strumento sconosciuto "{name}".')
     try:
-        args = json.loads(raw or "{}")
+        args = model_json(raw or "{}")
     except json.JSONDecodeError as e:
         return None, Refusal(Kind.ARGUMENTS, f"Gli argomenti non sono JSON valido ({e.msg}). Rimanda la chiamata "
                                              "con JSON valido.")
@@ -182,7 +191,7 @@ def whole_pages(name: str, raw: str) -> tuple[dict[str, Any], int] | None:
     if not ends:
         return None
     try:
-        args = json.loads(raw[:closed] + "}" if closed else raw[:ends[-1]] + "]}")
+        args = model_json(raw[:closed] + "}" if closed else raw[:ends[-1]] + "]}")
     except json.JSONDecodeError:
         return None
     required = BY_NAME[name].parameters["required"]
@@ -212,6 +221,8 @@ async def _read_only(c: GateCall) -> str | None:
 
 async def _format(c: GateCall) -> str | None:
     """export_file only in a format the app of this run said it writes: an app before rfc/051 writes the PDF alone."""
+    if inline_notes.selected(c.plan.request) and c.name in {"format_block", "set_style"}:
+        return refusal("La selezione è una parte del testo. Usa replace_text sul passo esatto e conserva le parentesi.")
     asked = c.args.get("format")
     if c.name != "export_file" or asked in c.plan.export_formats:
         return None
@@ -246,9 +257,21 @@ async def _consulted(c: GateCall) -> str | None:
     return None
 
 
+def _draft_title(args: dict[str, Any]) -> str:
+    return " ".join(str(args.get("title") or "").casefold().split())
+
+
 async def _twice(c: GateCall) -> str | None:
     if any(p.name == c.name and p.args == c.args for p in c.parsed):
         return refusal("la stessa chiamata compare due volte in questo messaggio; viene eseguita una volta sola.")
+    if c.name == "create_document":
+        title = _draft_title(c.args)
+        prior = [d.args for d in c.state.calls if d.name == c.name and d.ok]
+        prior.extend(p.args for p in c.parsed if p.name == c.name and p.args and p.refusal is None)
+        if title and any(_draft_title(args) == title for args in prior):
+            return refusal("Una bozza con questo titolo è già stata creata o richiesta in questo passaggio. "
+                           "Per completarla usa gli strumenti di modifica. Se è completa, riferisci l'esito. "
+                           "Per un secondo documento richiesto usa un titolo che lo distingua.")
     return None
 
 
@@ -259,7 +282,13 @@ async def _too_many(c: GateCall) -> str | None:
 
 
 async def _failed_before(c: GateCall) -> str | None:
-    if failed := next((d for d in c.state.calls if not d.ok and same_attempt(d, c.name, c.args)), None):
+    if not c.parsed and retry_verified(c.plan.document, c.state.calls, c.name, c.args):
+        return None
+    failures = [d for d in c.state.calls if not d.ok and same_attempt(d, c.name, c.args)]
+    if len(failures) == 1 and transient_failure(failures[0]):
+        return ("L’editor non ha applicato questa modifica per un errore transitorio. Rileggi il documento con "
+                "read_document e, se è invariato, ripeti la stessa chiamata una sola volta.")
+    if failed := next(iter(failures), None):
         return (f"Hai già inviato esattamente questa chiamata ed è fallita: {failed.result.get('summary')} "
                 f"Non ripeterla: cambia gli argomenti, oppure fermati e spiega all'utente il problema.")
     return None
@@ -274,6 +303,11 @@ async def _exported_unchanged(c: GateCall) -> str | None:
     where to save the same file."""
     if c.name not in EXPORT_TOOLS:
         return None
+    if c.plan.source_fields:
+        if any(p.name in MUTATING and p.refusal is None for p in c.parsed):
+            return refusal(READ_PENDING)
+        if gap := transfer_gap(c.plan.source_fields, c.state.calls):
+            return refusal("Prima dell’esportazione verifica il documento creato. " + gap)
     for done in reversed(c.state.calls):
         if done.ok and done.name in MUTATING:
             return None
@@ -354,6 +388,23 @@ async def _beyond_request(c: GateCall) -> str | None:
                    "blocco fa parte della richiesta, rimanda la stessa chiamata.")
 
 
+async def _dropped(c: GateCall) -> str | None:
+    if not c.edit_scope or not (lost := await asyncio.to_thread(
+            critique.dropped_sentences, c.plan.request, c.plan.document, _applied(c), c.name, c.args)):
+        return None
+    return refusal("questa chiamata toglie dal documento " + "; ".join(f"«{s}»" for s in lost) + ", che la richiesta "
+                   "non chiede di togliere. Conserva quel testo: per cambiare solo il passo richiesto usa replace_text. "
+                   "Se invece anche quel testo va tolto, rimanda la stessa chiamata.")
+
+
+async def _verbatim(c: GateCall) -> str | None:
+    if not (drift := critique.drifted(c.plan.request, c.plan.document, c.name, c.args)):
+        return None
+    return refusal("la richiesta chiede questo testo alla lettera: " + "; ".join(
+        f"scrivi «{asked}» esattamente così, non «{written}»" for asked, written in drift[:4])
+        + ". Non aggiungere, togliere o cambiare parole dentro quelle frasi.")
+
+
 async def _playbook(c: GateCall) -> str | None:
     return review(c.plan.playbooks, c.name, c.args, c.plan.document, c.plan.prompt)
 
@@ -406,10 +457,8 @@ async def _provenance(c: GateCall) -> str | None:
 
 
 async def _language(c: GateCall) -> str | None:
-    if c.name in WRITES_TEXT and not_italian(text_of(c.args)):
-        return refusal("il testo non è in italiano. La redazione in questo flusso è in italiano, anche quando la richiesta "
-                       "chiede un'altra lingua: riscrivi tutto il contenuto (titoli compresi) in italiano, con importi "
-                       "e date in formato italiano, poi rimanda la chiamata.")
+    if c.name in WRITES_TEXT and not english_draft_requested(c.plan.request) and not_italian(text_of(c.args)):
+        return refusal("Riscrivi il documento in italiano, titoli compresi, e rimanda la chiamata.")
     return None
 
 
@@ -449,12 +498,18 @@ async def _grammar(c: GateCall) -> str | None:
     except ReviewUnavailable as e:
         return refusal(str(e))
     problems = [i for i in report["issues"] if i["blocking"]]
-    if problems:
-        details = "; ".join(f"pagina {i['page']}, «{i['text']}»: {i['message']}" for i in problems[:8])
-        return refusal("Prima dell'esportazione rivedi questi rilievi linguistici nel testo dell'atto: " + details
-                       + ". Mantieni fatti, negazioni, nomi, importi e citazioni letterali. "
-                       "Non sostituire automaticamente una parola con il primo suggerimento.")
-    return None
+    if not problems:
+        return None
+    details = "; ".join(f"pagina {i['page']}, «{i['text']}»: {i['message']}" for i in problems[:8])
+    if c.state.spent[GRAMMAR] >= MAX_GRAMMAR:
+        # Rounds of fixes that do not clear it would spend the run's steps and export nothing: the export goes out
+        # and the lawyer is told what is left. An engine that cannot review still refuses, above.
+        c.state.grammar_open = details
+        return None
+    c.state.spent[GRAMMAR] += 1
+    return refusal("Prima dell'esportazione rivedi questi rilievi linguistici nel testo dell'atto: " + details
+                   + ". Mantieni fatti, negazioni, nomi, importi e citazioni letterali. "
+                   "Non sostituire automaticamente una parola con il primo suggerimento.")
 
 
 CALL_GATES: list[Gate] = [
@@ -469,6 +524,8 @@ CALL_GATES: list[Gate] = [
     Gate(Kind.REPLACES_DOCUMENT, _replaces_document),
     Gate(Kind.NO_DOCUMENT, _no_document),
     Gate(Kind.BEYOND_REQUEST, _beyond_request, BEYOND_REQUEST, lambda plan: 1),
+    Gate(Kind.DROPPED, _dropped, DROPPED, lambda plan: 1),
+    Gate(Kind.VERBATIM, _verbatim, VERBATIM, lambda plan: 2, redo=True),
     Gate(Kind.MONEY_WORDS, _money_words, redo=True),
     Gate(Kind.SERVICE_LANGUAGE, _service_language, redo=True),
     Gate(Kind.PRIVATE, _private, redo=True),

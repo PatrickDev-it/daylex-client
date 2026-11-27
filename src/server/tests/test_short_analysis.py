@@ -134,6 +134,12 @@ def card(events: list[dict[str, Any]]) -> dict[str, Any]:
     return next(e["props"] for e in events if e.get("type") == "ui" and e["component"] == Component.CASE_ANALYSIS)
 
 
+def test_unverified_links_keep_the_private_analysis_open(tmp_path: Path) -> None:
+    events, _ = analyse(tmp_path, [FULL | {"collegamenti": []}])
+    assert ANSWERED not in events
+    assert events[-1]["kind"] == protocol.Step.ANALYSIS_SKIPPED
+
+
 def test_with_the_switch_off_the_model_is_asked_what_it_was_asked_before(tmp_path: Path) -> None:
     library, _, pages = case_pages(tmp_path)
     chosen = analysis.material(pages, "", analysis.MATERIAL_CHARS)

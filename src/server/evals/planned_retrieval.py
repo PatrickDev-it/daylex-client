@@ -1,4 +1,4 @@
-"""Q3-planned retrieval, fixed 132 external regression questions; no answers passed to the model."""
+"""Model-planned retrieval on fixed external regression questions, without supplying answers."""
 import asyncio
 import hashlib
 import json
@@ -21,23 +21,26 @@ async def main():
     options=parser(repeat=False)
     options.add_argument('--db',type=Path,required=True)
     options.add_argument('--out',type=Path,required=True)
+    options.add_argument('--model', default='qwen3.8-27b')
+    options.add_argument('--model-url', default='http://127.0.0.1:8082')
+    options.add_argument('--endpoint', default='http://127.0.0.1:8087')
     args=options.parse_args()
     if args.out.exists(): raise ValueError('immutable evaluation output already exists')
     library=Library(args.db)
-    provider=LegalProvider(library,backend=LocalBackend('http://127.0.0.1:8087'))
+    provider=LegalProvider(library,backend=LocalBackend(args.endpoint))
     cases=[c for c in json.loads((FIXTURES/'gold_cases.json').read_text())['cases'] if c.get('must_retrieve')]
     rows=[]
     async with httpx.AsyncClient(timeout=30) as client:
         for case in cases:
             started=time.monotonic()
             expected={tuple(r) for r in evaluate(library,case,20)['expected']}
-            payload={'model':'qwen3.8-27b','messages':query_plan.messages(case['question']),
+            payload={'model':args.model,'messages':query_plan.messages(case['question']),
                      **query_plan.SAMPLING,'max_tokens':query_plan.MAX_TOKENS,'stream':False,
                      'chat_template_kwargs':{'enable_thinking':False},'cache_prompt':True,
                      'response_format':{'type':'json_schema','json_schema':{'schema':query_plan.SCHEMA}}}
             plan,error={},''
             try:
-                response=await client.post('http://127.0.0.1:8082/v1/chat/completions',json=payload)
+                response=await client.post(args.model_url.rstrip('/')+'/v1/chat/completions',json=payload)
                 response.raise_for_status()
                 raw=response.json()
                 plan=query_plan.validate(json.loads(raw['choices'][0]['message']['content']))
@@ -57,7 +60,7 @@ async def main():
     summary.update(quantiles([r['seconds'] for r in rows]),n=len(rows),errors=sum(bool(r['error']) for r in rows),
                    degraded=sum(bool(r['degraded']) for r in rows))
     report={'complete':True,'summary':summary,'rows':rows,'legal_qualification':False,
-            'split':'seen_external_regression','method':'original dense + Q3 plans; not standalone embedding recall',
+            'split':'seen_external_regression','method':'original dense + generated plans','model':args.model,
             'dataset_sha256':hashlib.sha256((FIXTURES/'gold_cases.json').read_bytes()).hexdigest(),
             'contract_sha256':hashlib.sha256(Path(query_plan.__file__).read_bytes()).hexdigest()}
     args.out.write_text(json.dumps(report,ensure_ascii=False,indent=2))

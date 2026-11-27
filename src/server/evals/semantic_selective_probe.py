@@ -4,6 +4,7 @@ Offline evaluation only. No agent policy or production configuration is changed.
 """
 from __future__ import annotations
 
+import argparse
 import asyncio
 import hashlib
 import json
@@ -83,7 +84,7 @@ CASES = [
 ]
 
 
-async def one(http, sem, case, mode, reverse, repeat):
+async def one(http, sem, case, mode, reverse, repeat, model):
     key, role, source, claim, gold, expected = case
     sources = [{"id": f"S{i}", "role": role, "text": text.strip()}
                for i, text in enumerate(source.split(" || "), 1)]
@@ -91,7 +92,7 @@ async def one(http, sem, case, mode, reverse, repeat):
     claim_text = "FRASI:\n0. " + claim
     block = "FONTI:\n" + source_text
     prompt = f"{claim_text}\n\n{block}" if reverse else f"{block}\n\n{claim_text}"
-    payload = {"model": "qwen3.8-27b", "messages": [
+    payload = {"model": model, "messages": [
         {"role": "system", "content": semantic_audit.SYSTEM if mode == "current" else SYSTEM},
         {"role": "user", "content": prompt}], "max_tokens": 280, "temperature": 0, "top_p": 1,
         "stream": False, "chat_template_kwargs": {"enable_thinking": False}, "cache_prompt": True,
@@ -146,24 +147,29 @@ def summary(rows):
     return groups
 
 
-async def main():
-    output = Path("/tmp/daylex-semantic-selective-results.json")
-    sem = asyncio.Semaphore(4)
+async def main(args):
+    output = args.output
+    sem = asyncio.Semaphore(args.concurrency)
     case_hash = hashlib.sha256(json.dumps(CASES, ensure_ascii=False).encode()).hexdigest()
     jobs = []
-    async with httpx.AsyncClient(base_url="http://127.0.0.1:8081", timeout=180) as http:
+    async with httpx.AsyncClient(base_url=args.url, timeout=180) as http:
         for repeat in range(2):
             for case in CASES:
                 for reverse in (False, True):
                     for mode in ("current", "selective") if repeat == 0 else ("selective", "current"):
-                        jobs.append(one(http, sem, case, mode, reverse, repeat))
+                        jobs.append(one(http, sem, case, mode, reverse, repeat, args.model))
         rows = await asyncio.gather(*jobs, return_exceptions=True)
     errors = [type(r).__name__ + ": " + str(r) for r in rows if isinstance(r, Exception)]
     valid = [r for r in rows if isinstance(r, dict)]
-    result = {"caseHash": case_hash, "cases": CASES, "summary": summary(valid), "errors": errors, "rows": valid}
+    result = {"model": args.model, "caseHash": case_hash, "cases": CASES, "summary": summary(valid), "errors": errors, "rows": valid}
     output.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps({"caseHash": case_hash, "summary": result["summary"], "errors": errors}, ensure_ascii=False), flush=True)
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    options = argparse.ArgumentParser(description=__doc__)
+    options.add_argument("--url", default="http://127.0.0.1:8081")
+    options.add_argument("--model", default="qwen3.8-27b")
+    options.add_argument("--output", type=Path, default=Path("/tmp/daylex-semantic-selective-results.json"))
+    options.add_argument("--concurrency", type=int, choices=(1, 2, 3, 4), default=4)
+    asyncio.run(main(options.parse_args()))

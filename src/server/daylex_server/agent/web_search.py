@@ -22,6 +22,38 @@ _SENSITIVE = re.compile(
     r"(?:\+\d[\d ()-]{8,}\d)|\b\d{9,}\b|"
     r"\b(?:password|api[_ -]?key|access[_ -]?token)\s*[:=]\s*\S+", re.IGNORECASE)
 
+_WEB = r"(?:web|online|internet|duckduckgo|brave\s+search|cerca_web)"
+_REQUEST = re.compile(r"\b(?:consulta|cerca|cercami|trova|usa|search|look up|effettua una ricerca)\s+"
+                      r"(?:(?:anche|sul|in|il|su|con|tramite|the|on|le risposte sintetiche|lo strumento)\s+)*" + _WEB
+                      + r"\b|\b(?:consulta|cerca|trova|search)\b[^.!?;\n]{1,85}?\b(?:sul web|su internet|"
+                      r"su duckduckgo|con cerca_web|on the web)\b", re.IGNORECASE)
+_NEGATION = re.compile(r"\b(?:non|senza|evita di|do not|don't)\s*$", re.IGNORECASE)
+_CLAIM = re.compile(r"\b(?:ho|abbiamo)\s+(?:consultato|cercato|trovato|verificato|effettuato una ricerca)"
+                    r"\b[^.!?;\n]{0,75}?\b" + _WEB + r"\b", re.IGNORECASE)
+_LINK = re.compile(r"""https?://[^\s<>\[\]"']+""", re.IGNORECASE)
+
+
+def web_requested(request: str) -> bool:
+    return any(not _NEGATION.search(request[:m.start()]) for m in _REQUEST.finditer(request))
+
+
+def reply_urls(reply: str) -> set[str]:
+    urls = set()
+    for match in _LINK.findall(reply):
+        url = match.rstrip(".,;:!?")
+        while url.endswith(")") and url.count(")") > url.count("("):
+            url = url[:-1]
+        urls.add(url)
+    return urls
+
+
+def unsupported_web_report(request: str, reply: str, searched: bool, urls: set[str]) -> bool:
+    """A current external search and the URLs attributed to it require a successful provider receipt."""
+    claims_search = any(not _NEGATION.search(reply[:m.start()]) for m in _CLAIM.finditer(reply))
+    if not claims_search and not web_requested(request):
+        return False
+    return not searched or not reply_urls(reply) <= urls
+
 
 def clean(text: object, limit: int) -> str:
     return " ".join(html.unescape(re.sub(r"<[^>]*>", " ", str(text or ""))).split())[:limit]

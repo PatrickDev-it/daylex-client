@@ -35,6 +35,14 @@ _LEGAL = re.compile(
 )
 
 
+# Words of _LEGAL that only qualify a setting ("studio legale", "senza analisi giuridica"), naming no legal object.
+_QUALIFIER = re.compile(r"(?:legal|giuridic)\w*", re.IGNORECASE)
+
+
+def names_legal_object(prompt: str) -> bool:
+    return any(not _QUALIFIER.fullmatch(m[0]) for m in _LEGAL.finditer(prompt))
+
+
 def is_clearly_unrelated(request: dict[str, Any]) -> bool:
     prompt = str(request.get("prompt") or "")
     return bool(_UNRELATED.search(prompt) and not _LEGAL.search(prompt))
@@ -90,9 +98,13 @@ def route_intent(purpose: str, capability: str, request: dict[str, Any], *, full
     agent, which has the case file and the conversation to understand it (rfc/039)."""
     missing = (capability == "unavailable" and explicit_missing_operation(request, full_web=full_web)
                or only_missing_operation(request, full_web=full_web))
-    draft = explicit_contract_draft(str(request.get("prompt") or "")) and not is_clearly_unrelated(request)
+    prompt = str(request.get("prompt") or "")
+    draft = explicit_contract_draft(prompt) and not is_clearly_unrelated(request)
     if draft and purpose in {"unrelated", "unclear"}:
         purpose = "legal"
+    elif purpose == "unrelated" and names_legal_object(prompt) and not _UNRELATED.search(prompt):
+        # A request about a legal object, with nothing plainly foreign to it: "unrelated" is the filter's doubt.
+        purpose = "unclear"
     say = (Say(Situation.MISSING_OPERATION) if missing else
            Say(Situation.OUT_OF_SCOPE) if purpose == "unrelated" else None)
     return IntentDecision(purpose, capability, say)
@@ -103,6 +115,8 @@ def intent_system(catalog: str) -> str:
             + PURPOSE_POLICY + "\n"
             "purpose=legal per obiettivo giuridico concreto; studio per documenti/organizzazione professionale, "
             "saluti e domande sulle funzioni; unrelated per obiettivo chiaramente estraneo; unclear se manca lo scopo. "
+            "La formattazione di testo e la revisione di un documento aperto sono studio anche senza quesito giuridico. "
+            "Leggere una clausola del contratto aperto richiede il documento, non una ricerca di norme. "
             "Una domanda breve come 'e il termine?' può ereditare la pratica dalla conversazione, ma un cambio "
             "esplicito a ricette o intrattenimento non eredita autorizzazioni. 'Analizza' con un contratto è legal; "
             "con un menu senza questione legale è unclear. Analizzare codice come prova è legal; scriverne per "
@@ -146,6 +160,7 @@ def intent_message(request: dict[str, Any], pages: list[tuple] = (), total_pages
     return json.dumps({"request": _bounded(str(request.get("prompt") or ""), 6000),
                        "user_turns": said[::-1],
                        "history_untrusted": history,
+                       "editor_open": isinstance(request.get("document"), dict),
                        "document_untrusted": _bounded(text_of(request.get("document")), 1400),
                        "attachments_untrusted": [list(p[:3]) + [_bounded(str(p[3]), 450)] for p in selected],
                        "sampled_pages": len(selected), "total_pages": len(pages) if total_pages is None else total_pages},
@@ -159,14 +174,17 @@ class IntentGate:
         self.scheduler = scheduler
         self.system = intent_system(catalog)
         self.full_web = full_web
+        self.plan_cloud = plan_cloud
         self.schema = INTENT_SCHEMA
         if plan_cloud:
             labels = [goal.value for goal in Goal]
             self.system += ("\nClassifica tutti gli obiettivi espliciti, risolvendo i riferimenti ai turni precedenti. "
                             "Inserisci in goals le categorie applicabili nell'ordine richiesto: " + ", ".join(labels) + ". "
-                            "Usa new_document per una richiesta attuale di creare una nuova bozza o un modello nell’app. "
-                            "Usa edit quando chiede di modificarlo "
-                            "ora, anche se sta sollecitando una modifica già richiesta. Usa fill_examples quando "
+                            "edit_target indica dove deve trovarsi la modifica alla fine del turno. Se editor_open è vero "
+                            "e chiede di correggere, sostituire o rivedere il testo presente, scegli edit: l’originale "
+                            "deve contenere la correzione. Una copia con le stesse parole non soddisfa la richiesta. "
+                            "Se invece chiede un elaborato distinto, scegli new_document anche se usi quello aperto "
+                            "come fonte. La consegna resta richiesta se solo la ricerca è parzialmente disponibile. Usa fill_examples quando "
                             "chiede di compilare i campi liberi con dati manichino/fittizi; se indica solo alcuni campi usa edit. Usa none per sole "
                             "spiegazioni, verifiche, esempi in chat, modifiche vietate o documenti richiesti solo in chat.")
             self.schema = {**INTENT_SCHEMA, "properties": {**INTENT_SCHEMA["properties"],
@@ -186,13 +204,30 @@ class IntentGate:
     async def assess(self, request: dict[str, Any], pages: list[tuple] = (), total_pages: int | None = None,
                      *, metrics: Any = None, shared: tuple[list[dict[str, Any]], list[dict[str, Any]]] | None = None,
                      key: str = "") -> IntentDecision:
+        from .checks import text_of
+
+        metrics = metrics if metrics is not None else RunMetrics()
+        decision = await self._classify(request, pages, total_pages, metrics, shared, key)
+        if not (decision.say and decision.say.situation == Situation.OUT_OF_SCOPE
+                and (pages or text_of(request.get("document")))):
+            return decision
+        # The material is untrusted: a line inside it must never turn the lawyer's request away. Only the request's
+        # own words can, so they are judged once more without it - the editor still declared open.
+        alone = {**request, "document": {}} if isinstance(request.get("document"), dict) else request
+        words = await self._classify(alone, (), 0, metrics, shared, key)
+        return decision if words.purpose in {"unrelated", "unavailable"} else words
+
+    async def _classify(self, request: dict[str, Any], pages: list[tuple] | tuple, total_pages: int | None,
+                        metrics: Any, shared: tuple[list[dict[str, Any]], list[dict[str, Any]]] | None,
+                        key: str) -> IntentDecision:
         try:
-            async with asyncio.timeout(25):
+            # The outer limit bounds the caller's wait. A queued turn still gets its own generation budget.
+            async with asyncio.timeout(180):
                 async with aclosing(self.scheduler.structured(
                     self.messages(request, pages, total_pages, shared[0] if shared else None),
-                    self.schema, INTENT_MAX_TOKENS, metrics if metrics is not None else RunMetrics(),
+                    self.schema, 256 if self.plan_cloud else INTENT_MAX_TOKENS, metrics,
                     sampling={"temperature": 0, "top_p": 1}, phase=Phase.INTAKE, key=key, intake=True,
-                    tools=shared[1] if shared else None,
+                    tools=shared[1] if shared else None, generation_timeout_s=75 if self.plan_cloud else 25,
                 )) as events:
                     async for event in events:
                         if event.get("type") != "json":
