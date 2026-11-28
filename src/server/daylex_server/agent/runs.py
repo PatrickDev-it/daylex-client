@@ -997,7 +997,7 @@ class RunManager:
                     yield again.status
                     continue
                 # A claim to have changed the document is held to the edits made since the last check that asked
-                # for a change (hooks.REVISIONS): those of the first pass do not back the correction asked after them.
+                # for a change (FollowUp.revises): those of the first pass do not back the correction asked after them.
                 since = state.revision_calls
                 claimed = ((plan.document is not None or since is not None) and not edits(state.calls[since or 0:])
                            and edit_claims(completion.text))

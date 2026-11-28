@@ -247,7 +247,8 @@ async def _pair_review(phases: Phases, run: Run, completion: Completion) -> Asyn
         async for event in events:
             yield event
     if found:
-        yield FollowUp(pair.note(found), protocol.status(Step.SELF_CHECK, "Correggo i punti di un secondo controllo"))
+        yield FollowUp(pair.note(found), protocol.status(Step.SELF_CHECK, "Correggo i punti di un secondo controllo"),
+                       revises=pair.revises(found))
 
 
 POST_REPLY_HOOKS: list[Hook] = [
@@ -268,8 +269,9 @@ POST_REPLY_HOOKS: list[Hook] = [
 
 INVARIANTS = frozenset({"reply_money", "reply_provenance"})
 # The passes whose note asks for the document to change: a reply after one of them that says the document was changed
-# is held to the edits made since (runs.py), never to those of the first pass.
-REVISIONS = frozenset({"in_writing", "self_check", "critique", "precedent_claims", "pair_review"})
+# is held to the edits made since (runs.py), never to those of the first pass. The pair's review asks for it only on
+# a requirement the document does not meet, and says so on its own FollowUp (pair.revises).
+REVISIONS = frozenset({"in_writing", "self_check", "critique", "precedent_claims"})
 # The server's own closing check, answered with edits, judges the document once more: what the repair left undone is
 # still the run's (fix13 run_evals relazione_anonimizza: the repair replaced one of the names it was given, and the
 # run ended with the other in the document).
@@ -334,7 +336,7 @@ async def follow_up(phases: Phases, run: Run, completion: Completion) -> AsyncIt
             run.state.followed_up.add(event.hook)
             run.state.repair_attempts[event.hook] += 1
             yield replace(event.follow_up, phase=REPAIR_PHASES.get(event.hook, Phase.REPAIR),
-                          revises=event.hook in REVISIONS)
+                          revises=event.hook in REVISIONS or event.follow_up.revises)
             return
 
 
