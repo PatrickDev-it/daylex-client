@@ -56,17 +56,16 @@ def test_the_reply_goes_back_once_with_the_documents_number_and_the_answer_given
 
 
 def test_a_number_written_into_the_document_is_held_to_the_document_as_the_run_left_it() -> None:
-    from daylex_server.agent import critique
-    from daylex_server.agent.checks import Call, written_text
+    from daylex_server.agent.checks import Call, apply, written_text
     doc = contract()
     wrong = Call("insert_block", {"page": 1, "position": 5, "block": {
         "type": "paragraph", "text": "Per il rinnovo si rinvia all'art. 18."}}, {"ok": True})
-    assert misnumbered(written_text([wrong]), critique.apply(doc, [wrong])) == [
+    assert misnumbered(written_text([wrong]), apply(doc, [wrong])) == [
         "«Per il rinnovo si rinvia all'art. 18.»: nel documento aperto «Rinnovo» è l'art. 13, mentre l'art. 18 è "
         "«Comunicazioni»"]
     right = Call("insert_block", {"page": 1, "position": 5, "block": {
         "type": "paragraph", "text": "Per il rinnovo si rinvia all'art. 13."}}, {"ok": True})
-    assert misnumbered(written_text([right]), critique.apply(doc, [right])) == []
+    assert misnumbered(written_text([right]), apply(doc, [right])) == []
 
 
 def test_the_number_the_request_asks_to_cite_keeps_its_number_and_takes_its_subject() -> None:

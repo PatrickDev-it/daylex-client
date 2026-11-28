@@ -46,6 +46,7 @@ from .anchors import unanchored
 from .checks import (
     AS_QUOTED,
     Call,
+    apply,
     given_verbatim,
     original_block,
     parted,
@@ -444,8 +445,8 @@ async def _lost_given(c: GateCall) -> str | None:
     if c.name not in EDITS_OPEN or not (given := given_verbatim(c.plan.asked_request)):
         return None
     applied = _applied(c)
-    before = text_of(critique.apply(c.plan.document, applied))
-    after = text_of(critique.apply(c.plan.document, [*applied, Call(c.name, c.args, {"ok": True})]))
+    before = text_of(apply(c.plan.document, applied))
+    after = text_of(apply(c.plan.document, [*applied, Call(c.name, c.args, {"ok": True})]))
     lost = [v for v, found in given if found(v, before) and not found(v, after)]
     if not lost:
         return None
@@ -457,7 +458,7 @@ async def _lost_given(c: GateCall) -> str | None:
 async def _verbatim(c: GateCall) -> str | None:
     """A text the request gives word for word, written otherwise: reworded, or a quoted «label: value» parted in a
     box or a row - refused at the write, before the app shows it, rather than at the close."""
-    drift = critique.drifted(c.plan.request, critique.apply(c.plan.document, _applied(c)), c.name, c.args)
+    drift = critique.drifted(c.plan.request, apply(c.plan.document, _applied(c)), c.name, c.args)
     apart = [found for quote in quoted_to_write(c.plan.request) if (found := parted(quote, c.args))]
     if not drift and not apart:
         return None
@@ -551,7 +552,7 @@ def _reviews(plan: Plan) -> int:
 async def _grammar(c: GateCall) -> str | None:
     if c.name not in EXPORT_TOOLS or c.document_review is None or not c.document_review.url:
         return None
-    candidate = critique.apply(c.plan.document, _applied(c) + [Call(c.name, c.args, {"ok": True})])
+    candidate = apply(c.plan.document, _applied(c) + [Call(c.name, c.args, {"ok": True})])
     if candidate is None:
         return None
     try:

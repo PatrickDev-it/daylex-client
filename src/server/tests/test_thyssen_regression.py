@@ -17,7 +17,7 @@ from types import SimpleNamespace
 import pytest
 
 from daylex_server.agent import critique, playbooks, support
-from daylex_server.agent.checks import Call, text_of
+from daylex_server.agent.checks import Call, apply, text_of
 from daylex_server.casefile import fascicolo, matrix, outline
 from daylex_server.kit.textmatch import sentences
 
@@ -41,7 +41,7 @@ def case(tmp_path_factory: pytest.TempPathFactory) -> SimpleNamespace:
 
 
 def _first_draft() -> dict:
-    return critique.apply(None, [Call(c["name"], c["args"], {"ok": True}) for c in C_CALLS
+    return apply(None, [Call(c["name"], c["args"], {"ok": True}) for c in C_CALLS
                                  if c["name"] == "create_document"])
 
 

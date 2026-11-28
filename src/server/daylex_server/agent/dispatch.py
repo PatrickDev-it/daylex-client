@@ -25,10 +25,10 @@ from ..legal.citations import UNVERIFIED
 from ..legal.library import Library
 from ..protocol import MAX_PAGE_WORDS, Step
 from ..tools import ATTACHMENT_TOOLS, EXPORT_TOOLS, SERIES_TOOLS, SERVER_TOOLS, WRITES_TEXT
-from . import critique
 from .checks import (
     NON_TEXT_KEYS,
     Call,
+    apply,
     as_given,
     as_held,
     fix_call,
@@ -304,7 +304,7 @@ class Dispatcher:
                                                          str(args.get("allegato") or ""))
         except LookupError as e:
             return refused(Kind.ARGUMENTS, refusal(str(e)))
-        document = await asyncio.to_thread(critique.apply, plan.document, state.calls)
+        document = await asyncio.to_thread(apply, plan.document, state.calls)
         fill = expand(document, args, attachment, tables)
         if isinstance(fill, str):
             return refused(Kind.ARGUMENTS, refusal(fill))

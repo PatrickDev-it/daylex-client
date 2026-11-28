@@ -29,7 +29,7 @@ from ..legal.temporal import requested_date
 from ..protocol import Component, Step
 from . import critique, support
 from .admission import PASSAGES_OMITTED, Admission, PreflightError
-from .checks import Call, writes, written_text
+from .checks import Call, apply, writes, written_text
 from .pair import Pair
 from .runstate import Phase, Run
 from .scheduler import STRUCTURED_SAMPLING, Scheduler
@@ -371,7 +371,7 @@ class Phases:
         """What the document attributes to each precedent, read on the precedent's pages (support.py). In a
         critique turn the whole document, else the sentences this run wrote."""
         plan, state, calls = run.plan, run.state, run.state.calls
-        final = critique.apply(plan.document, calls)
+        final = apply(plan.document, calls)
         written = None if plan.critique else written_text(calls)
         since = state.support_calls
         changed = written_text(calls[since:]) if since is not None else None
@@ -415,7 +415,7 @@ class Phases:
     async def verify_critique(self, run: Run) -> AsyncIterator[dict[str, Any]]:
         """Every point of the critique judged on the document as this run leaves it."""
         plan, state = run.plan, run.state
-        final = critique.apply(plan.document, state.calls)
+        final = apply(plan.document, state.calls)
         critique.still_there(state.checklist, final)
         yield protocol.status(Step.CRITIQUE_VERIFY, "Verifico ogni punto della critica sul documento")
         data: dict[str, Any] = {}

@@ -129,17 +129,26 @@ def original_block(document: dict[str, Any] | None, calls: list[Call], page: Any
     return next((b for p, n, b in document_blocks(document) if p == page and n == block), None)
 
 
+def apply(document: dict[str, Any] | None, calls: list[Call]) -> dict[str, Any] | None:
+    """The request's document with this run's applied calls replayed, as the app applied them: by the app's own
+    rules (docsim, pinned to the app by the shared tool cases), so the block numbers the critique reports are
+    the ones the model's next call will use. Calls the app refused change nothing; every image it added was
+    found in the session."""
+    sim = DocSim(document if isinstance(document, dict) else None, attachment=lambda name: True)
+    for call in calls:
+        if call.ok and call.name in MUTATING:
+            sim.execute(call.name, call.args or {})
+    return sim.doc
+
+
 def unchanged_block(document: dict[str, Any] | None, calls: list[Call], args: dict[str, Any]) -> str | None:
     """update_block that would write back exactly what the block already says."""
     page, block, content = args.get("page"), args.get("block"), args.get("content")
-    sim = DocSim(document if isinstance(document, dict) else None, attachment=lambda name: True)
     try:
-        for call in calls:
-            if call.ok and call.name in MUTATING:
-                sim.execute(call.name, call.args)
+        now = apply(document, calls)
     except ToolError:
         return None
-    current = next((b for p, n, b in document_blocks(sim.doc) if p == page and n == block), None)
+    current = next((b for p, n, b in document_blocks(now) if p == page and n == block), None)
     if not isinstance(current, dict) or not isinstance(content, dict):
         return None
     proposed = parse_block(content)
@@ -989,21 +998,27 @@ def invented(prompt: str, document: dict[str, Any] | None, calls: list[Call], to
     return found
 
 
-_A_TABLE = re.compile(r"(?i)\buna\s+tabella\b")
+# A block the request asks for by its kind, and how to write it: its name, then the instruction.
+_ASKED_KINDS = {"table": (re.compile(r"(?i)\buna\s+tabella\b"), "una tabella",
+                          "metti questi dati in una tabella (un blocco table con le colonne chieste)"),
+                "callout": (re.compile(r"(?i)\bun\s+(?:callout|riquadro|box)\b"), "un riquadro",
+                            "scrivi quel contenuto in un riquadro (un blocco callout)")}
 _DECLINED = re.compile(r"(?i)\b(?:senza|non|niente)\b[^.;:]{0,20}$")
 
 
-def asks_table(request: str) -> bool:
-    """Whether the request asks for a new table ("con una tabella di due colonne", "metti le fatture in una
-    tabella"); not the one already there ("alla tabella") nor one it declines ("senza una tabella")."""
-    return any(not _DECLINED.search(request[max(0, m.start() - 30):m.start()]) for m in _A_TABLE.finditer(request))
+def asked_kinds(request: str) -> list[str]:
+    """The kinds of block the request asks for as new ones: "con una tabella di due colonne", "metti le fatture in
+    una tabella", "aggiungi in fondo alle conclusioni un callout con i tre punti chiave"; not the one already there
+    ("alla tabella", "il riquadro") nor one it declines ("senza una tabella")."""
+    return [kind for kind, (asked, _, _) in _ASKED_KINDS.items()
+            if any(not _DECLINED.search(request[max(0, m.start() - 30):m.start()]) for m in asked.finditer(request))]
 
 
-def _has_table(value: Any) -> bool:
+def _has_kind(value: Any, kind: str) -> bool:
     if isinstance(value, list):
-        return any(_has_table(v) for v in value)
+        return any(_has_kind(v, kind) for v in value)
     if isinstance(value, dict):
-        return value.get("type") == "table" or any(_has_table(v) for v in value.values())
+        return value.get("type") == kind or any(_has_kind(v, kind) for v in value.values())
     return False
 
 
@@ -1037,10 +1052,13 @@ def finish_note(prompt: str, document: dict[str, Any] | None, calls: list[Call],
         problems.append("questi dati della richiesta non sono ancora nel documento: " + ", ".join(missing)
                         + " - scrivi ciascuno nella frase o nella tabella a cui appartiene"
                         + (f" ({AS_QUOTED})" if quoted else "") + (": " + "; ".join(apart) if apart else ""))
-    if (asks_table((request if asked is None else asked) or prompt) and not _has_table(document)
-            and not any(c.name == "add_table" or _has_table(c.args) for c in writes(calls))):
-        problems.append("la richiesta chiede una tabella e il documento non ne ha: metti questi dati in una tabella "
-                        "(un blocco table con le colonne chieste)")
+    # Held to the document as the run leaves it: a later call can take the asked block away (run_evals
+    # parere_stato_revisione, phase A 28-11: the callout written, then rewritten as a paragraph by the repair).
+    left = apply(document, calls)
+    for kind in asked_kinds((request if asked is None else asked) or prompt):
+        if not _has_kind(left, kind):
+            _, name, how = _ASKED_KINDS[kind]
+            problems.append(f"la richiesta chiede {name} e il documento non ne ha: {how}")
     if norms:
         problems.append("queste norme citate nella richiesta non sono nel documento: " + ", ".join(norms)
                         + " - citale dove si applicano, con il loro contenuto dalle FONTI VERIFICATE")

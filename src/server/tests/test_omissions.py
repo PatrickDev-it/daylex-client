@@ -275,6 +275,22 @@ def test_a_table_the_request_asks_for_is_asked_of_the_document() -> None:
         assert finish_note(other, None, paragraphs, request=other) is None, other
 
 
+def test_a_riquadro_the_request_asks_for_is_held_to_the_document_as_the_run_leaves_it() -> None:
+    """run_evals parere_stato_revisione, phase A 28-11: the callout asked at the end of the conclusions was written,
+    then rewritten as a paragraph by the repair, and the run ended done without it."""
+    prompt = "Aggiungi in fondo alle conclusioni un callout con i tre punti chiave per il cliente."
+    document = {"pages": [{"title": "Conclusioni", "blocks": [{"type": "paragraph", "text": "Il recesso è illegittimo."}]}]}
+    callout = {"type": "callout", "title": "Punti chiave", "text": "Il preavviso non è stato rispettato."}
+    written = [Call("insert_block", {"page": 1, "position": 2, "block": callout}, {"ok": True})]
+    assert finish_note(prompt, document, written, request=prompt) is None
+    flattened = [*written, Call("update_block", {"page": 1, "block": 2, "content": {
+        "type": "paragraph", "text": callout["text"]}}, {"ok": True})]
+    note = finish_note(prompt, document, flattened, request=prompt)
+    assert note is not None and "chiede un riquadro" in note
+    for other in ("Togli il riquadro in fondo alle conclusioni.", "Riscrivi le conclusioni senza un riquadro."):
+        assert "chiede un riquadro" not in (finish_note(other, document, flattened, request=other) or ""), other
+
+
 def test_a_term_the_lawyer_changes_is_not_asked_back() -> None:
     prompt = "Riduci il termine per il pagamento da 15 a 10 giorni."
     assert finish_note(prompt, None, _created("Pagate entro 10 giorni."), request=prompt) is None

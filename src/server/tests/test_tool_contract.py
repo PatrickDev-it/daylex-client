@@ -17,7 +17,7 @@ import pytest
 from daylex_server import tools
 from daylex_server.agent import critique
 from daylex_server.agent.capability import only_missing_operation
-from daylex_server.agent.checks import Call
+from daylex_server.agent.checks import Call, apply
 from daylex_server.agent.context import READ_SYSTEM_PROMPT, SYSTEM_PROMPT
 from daylex_server.agent.renumber import renumbered, shift_blocks
 from daylex_server.docsim import DocSim
@@ -106,5 +106,5 @@ def test_the_critique_replays_calls_as_the_app_applies_them() -> None:
              {"ok": True}),
         Call("remove_block", {"page": 1, "block": 9}, {"ok": False}),
     ]
-    located = critique.located(critique.apply(letter, calls))
+    located = critique.located(apply(letter, calls))
     assert located == [(1, 2, "Egregio signor Bianchi,"), (1, 3, "Cordiali saluti."), (1, 4, "Distinti saluti.")]

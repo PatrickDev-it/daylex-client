@@ -26,7 +26,7 @@ from ..legal.library import Library
 from ..protocol import Step
 from . import articles, critique, pair, support
 from .anchors import unfinished_atto
-from .checks import DROPS_NORMS, edits, finish_note, text_of, writes, written_text
+from .checks import DROPS_NORMS, apply, edits, finish_note, text_of, writes, written_text
 from .intents import asks_in_writing
 from .pipeline import MAPPED_PRECEDENTS, Phases
 from .repair import AMEND_SENTENCE_TOKENS, amend_message, amend_schema, contested_spans, reply_sentences, splice
@@ -149,7 +149,7 @@ async def _self_check(phases: Phases, run: Run, completion: Completion) -> Async
                                        run.state.case_file)
     # A number written in the document is held to the document as this run left it: a renumbering is no error. The
     # articles the request designates are numbers to keep, whose subject is to be given.
-    after = critique.apply(plan.document, calls) if writes(calls) else None
+    after = apply(plan.document, calls) if writes(calls) else None
     asked = {h.key for h in articles.designated(plan.asked_request, articles.headings(after))} if after else set()
     wrong = articles.misnumbered(written_text(calls), after, asked) if after else []
     misnumbered = ARTICLES_NOTE.format("; ".join(wrong)) + " Correggi il documento come indicato." if wrong else None
@@ -185,7 +185,7 @@ async def _critique(phases: Phases, run: Run, completion: Completion) -> AsyncIt
         async for event in events:
             yield event
     if critique.open_points(state.checklist):
-        yield FollowUp(critique.retry_note(state.checklist, critique.apply(run.plan.document, state.calls)),
+        yield FollowUp(critique.retry_note(state.checklist, apply(run.plan.document, state.calls)),
                        protocol.status(Step.CRITIQUE_RETRY, "Alcuni punti della critica non sono corretti: riprendo"))
 
 
@@ -200,11 +200,11 @@ async def _precedent_claims(phases: Phases, run: Run,
     async with aclosing(phases.check_support(run)) as events:
         async for event in events:
             yield event
-    current = {(p, b): t for p, b, t in critique.located(critique.apply(plan.document, state.calls))}
+    current = {(p, b): t for p, b, t in critique.located(apply(plan.document, state.calls))}
     note = "\n".join(n for label, found, clashes, loose in state.support
                      if (n := support.retry_note(support.problems(found), clashes, loose, label, current)))
     if not plan.critique:
-        written = text_of(critique.apply(plan.document, state.calls))
+        written = text_of(apply(plan.document, state.calls))
         gaps = [(label, support.ratio_gaps(m, written), support.standard_gap(m, written))
                 for index, label in list(plan.precedents.items())[:MAPPED_PRECEDENTS] if (m := state.matrices.get(index, {}))]
         metrics.ratio_gaps = sum(len(g) for _, g, _ in gaps)
@@ -222,7 +222,7 @@ async def _claims(phases: Phases, run: Run, completion: Completion) -> AsyncIter
     if completion.finish_reason == "length":
         return
     problems = critique.claim_problems(completion.text, calls, plan.document is not None,
-                                       text_of(critique.apply(plan.document, calls)), unread(run, completion.text))
+                                       text_of(apply(plan.document, calls)), unread(run, completion.text))
     if note := critique.claims_problems_note(problems):
         run.metrics.claims = sorted(problems)
         yield FollowUp(note, protocol.status(Step.REPLY_CHECK, "Confronto la risposta con le modifiche fatte"))

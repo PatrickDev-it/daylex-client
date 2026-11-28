@@ -23,29 +23,16 @@ from collections import Counter
 from collections.abc import Sequence
 from typing import Any
 
-from ..docsim import DocSim
 from ..kit.rules import refusal, system_note
 from ..kit.textmatch import collapse, fold, quote_found, sentences
-from ..tools import BY_NAME, EDITS_OPEN, MUTATING, REGION_SIDES, REMOVES_BLOCK, WRITES_TEXT
-from .checks import Call, document_blocks, edits, naming, text_of, verbatim_texts
+from ..tools import BY_NAME, EDITS_OPEN, REGION_SIDES, REMOVES_BLOCK, WRITES_TEXT
+from .checks import Call, apply, document_blocks, edits, naming, text_of, verbatim_texts
 
 MAX_POINTS = 8
 CHECKLIST_MAX_TOKENS = 2000
 VERIFY_MAX_TOKENS = 1600
 _BLOCK_CHARS = 1200
 _DOCUMENT_CHARS = 16_000
-
-
-def apply(document: dict[str, Any] | None, calls: list[Call]) -> dict[str, Any] | None:
-    """The request's document with this run's applied calls replayed, as the app applied them: by the app's own
-    rules (docsim, pinned to the app by the shared tool cases), so the block numbers the critique reports are
-    the ones the model's next call will use. Calls the app refused change nothing; every image it added was
-    found in the session."""
-    sim = DocSim(document if isinstance(document, dict) else None, attachment=lambda name: True)
-    for call in calls:
-        if call.ok and call.name in MUTATING:
-            sim.execute(call.name, call.args or {})
-    return sim.doc
 
 
 def located(doc: dict[str, Any] | None) -> list[tuple[int, int, str]]:

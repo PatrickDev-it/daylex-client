@@ -29,8 +29,8 @@ from typing import Any
 from ..kit.config import PAIR_ROLES
 from ..kit.llm import LlmError
 from ..kit.textmatch import NEGATIONS, fold, quote_found, sentences, words
-from .checks import document_blocks, text_of, writes
-from .critique import LOCATOR, apply, located, located_kinds, numbered
+from .checks import apply, document_blocks, text_of, writes
+from .critique import LOCATOR, located, located_kinds, numbered
 from .edit_delivery import KEEPS_THE_REST
 from .intents import ASKS_FOR_WORK, EDIT_VERBS
 from .runstate import Phase, Run

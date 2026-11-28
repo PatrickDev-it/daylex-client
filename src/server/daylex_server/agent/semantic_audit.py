@@ -13,8 +13,8 @@ from typing import Any
 from ..casefile.provenance import claim_sentences, classify_claim
 from ..kit.evidence import Origin
 from ..kit.llm import LlmError
-from .checks import writes
-from .critique import apply, located
+from .checks import apply, writes
+from .critique import located
 from .runstate import Phase, Run, read_in_sources
 from .scheduler import Scheduler
 from .semantic_review import LABELS, SCHEMA, SYSTEM, prompt, validate
