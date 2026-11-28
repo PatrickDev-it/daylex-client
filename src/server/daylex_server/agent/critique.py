@@ -26,7 +26,8 @@ from typing import Any
 from ..kit.rules import refusal, system_note
 from ..kit.textmatch import collapse, fold, quote_found, sentences
 from ..tools import BY_NAME, EDITS_OPEN, REGION_SIDES, REMOVES_BLOCK, WRITES_TEXT
-from .checks import Call, apply, document_blocks, edits, naming, text_of, verbatim_texts
+from . import articles
+from .checks import Call, apply, document_blocks, edits, naming, quoted_to_write, text_of, verbatim_texts
 
 MAX_POINTS = 8
 CHECKLIST_MAX_TOKENS = 2000
@@ -396,6 +397,80 @@ def written_after_signature(request: str, document: dict[str, Any] | None, calls
     return refusal(f"la richiesta chiede questo testo prima della firma, e questa chiamata lo scrive dopo la firma "
                    f"(pagina {page}, blocco {block}). Lascia la firma com'è e inserisci il nuovo testo in un blocco "
                    f"nuovo prima di quel blocco: insert_block con page {page} e position {block}.")
+
+
+# A passage of the document the request puts new text right after: "Dopo la frase «X» aggiungi…", "Annota «Y» subito
+# dopo «X»".
+_AFTER_PASSAGE = re.compile(r"(?i)\b(?:subito\s+)?dopo\s+(?:la\s+frase\s+|il\s+passo\s+|le\s+parole\s+)?«([^«»\n]{3,300})»")
+
+
+def placed_apart(request: str, document: dict[str, Any] | None, calls: list[Call], name: str,
+                 args: dict[str, Any]) -> str | None:
+    """The refusal for a block inserted with text the request puts right after a passage the document holds: that
+    text goes in the passage's own block, after it (q8_hard appunto_nuovo: the 9B wrote «(appunto: …)» in a paragraph
+    of its own 14 times in 16, the note moved away from the sentence it annotates); else None."""
+    if name != "insert_block":
+        return None
+    current = text_of(apply(document, calls))
+    held = [p for p in (m[1] for m in _AFTER_PASSAGE.finditer(request)) if quote_found(p, current)]
+    if not held:
+        return None
+    return refusal(f"la richiesta mette il nuovo testo subito dopo «{held[0]}», nello stesso blocco di quella frase: "
+                   f"non inserire un blocco nuovo. Usa replace_text con find «{held[0]}» e, in replace, la stessa frase "
+                   "seguita dal nuovo testo, nella forma che la richiesta indica.")
+
+
+# A request that wants the text changed wherever it is.
+_EVERYWHERE = re.compile(r"(?i)\b(?:ovunque|dappertutto|in tutto il documento|ogni volta che|"
+                         r"tutte le (?:volte|occorrenze))\b")
+# Up to this many characters, the article's block is given back whole as the text to find.
+_WHOLE_BLOCK_CHARS = 600
+
+
+def outside_article(request: str, document: dict[str, Any] | None, calls: list[Call], name: str,
+                    args: dict[str, Any]) -> str | None:
+    """The refusal for a replace_text that would change its text outside the articles the request places the edit
+    in: replace_text changes every copy in its scope, and the sentence the request quotes from one article can be
+    repeated by another (q8_hard articolo: «La stessa frase compare nell'art. 18 come dichiarazione della controparte:
+    lì deve restare com'è» - the 9B's calls changed both copies 8 times in 26); else None."""
+    if name != "replace_text" or _EVERYWHERE.search(request) or not (where := articles.placed(request)):
+        return None
+    find, page = str(args.get("find") or ""), args.get("page")
+    current = apply(document, calls)
+    spans = articles.extents(current)
+    if not find or not where <= spans.keys():
+        return None
+    inside = set().union(*(spans[number] for number in where))
+    blocks = {(p, b): block for p, b, block in document_blocks(current) if page is None or str(p) == str(page)}
+    hits = [place for place, block in blocks.items() if find in text_of(block)]
+    if not (outside := [place for place in hits if place not in inside]):
+        return None
+    named = ", ".join(f"art. {number}" for number in sorted(where))
+    copies = ", ".join(f"pagina {p} blocco {b}" for p, b in outside)
+    own = [place for place in hits if place in inside]
+    text = str(blocks[own[0]].get("text") or "") if own else ""
+    if not own:
+        how = f"Nell'{named} quel testo non c'è più: la modifica che la richiesta chiede è fatta."
+    elif text and len(text) <= _WHOLE_BLOCK_CHARS and sum(text in text_of(b) for b in blocks.values()) == 1:
+        how = (f"Cambia solo la copia dell'{named}: usa replace_text con find «{text}» e, in replace, lo stesso testo "
+               "con la sola sostituzione richiesta.")
+    else:
+        how = (f"Cambia solo la copia dell'{named}: usa update_block su pagina {own[0][0]} blocco {own[0][1]}, con lo "
+               "stesso testo e la sola sostituzione richiesta.")
+    return refusal(f"«{find}» compare anche in {copies}, fuori dall'{named} dove la richiesta chiede la modifica, e "
+                   f"replace_text cambierebbe ogni copia: lascia com'è quella copia. {how}")
+
+
+def captioned(request: str, name: str, args: dict[str, Any]) -> str | None:
+    """The refusal for a placeholder image whose caption is a text the request gives to write: a paragraph it asks for
+    is written as one (q8_hard composta: «aggiungi in fondo alla seconda pagina il paragrafo «…»» became an image
+    placeholder with that caption); else None."""
+    if name != "add_image" or args.get("attachment") or not (caption := collapse(str(args.get("caption") or ""))):
+        return None
+    if not any(collapse(quote) == caption for quote in quoted_to_write(request)):
+        return None
+    return refusal(f"«{caption}» è un testo che la richiesta chiede di scrivere, non la didascalia di un'immagine: "
+                   "scrivilo come paragrafo con insert_block, nel punto che la richiesta indica.")
 
 
 _FIRST_PAGE_ONLY = re.compile(r"(?i)\b(?:sol(?:o|tanto)|unicamente|esclusivamente)\s+(?:sul|nel|in)(?:la)?\s+prima\s+"

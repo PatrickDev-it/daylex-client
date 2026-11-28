@@ -17,7 +17,7 @@ import pytest
 from test_runs import _para, _run
 
 from daylex_server.agent.checks import Call, as_given, as_held, fix_call
-from daylex_server.agent.critique import beyond_request
+from daylex_server.agent.critique import beyond_request, captioned, outside_article
 from daylex_server.agent.gates import GateCall, Kind, first_refusal
 from daylex_server.agent.gates import beyond_request as gated
 from daylex_server.agent.runstate import Plan, RunState
@@ -379,6 +379,85 @@ def test_a_sentence_of_the_document_written_back_with_a_slip_is_written_as_the_d
                                             "avvenuta il 12 marzo nel magazzino centrale della società.")]}]}
     assert as_held(CORRECTION, document, "update_block", {"page": 1, "block": 1, "content": changed}) == (
         {"page": 1, "block": 1, "content": changed}, [])
+
+
+def test_marks_put_inside_a_sentence_of_the_document_are_formatting_not_a_slip() -> None:
+    """q8_hard appunti: the 9B wrote «…pagata. ==__(appunto: verificare la data del sopralluogo)__== Si richiama…»
+    back over its block, and as_held wrote the document's sentence over it: the closing __== went, the app showed
+    an underline opened and never closed. A slip in a formatted sentence is still respelled, its marks kept."""
+    held = "(appunto: verificare la data del sopralluogo) Si richiama la regola generale (art. 1218 c.c.)."
+    document = {"pages": [{"blocks": [_para(f"Il creditore dichiara che la fattura non è stata pagata. {held}")]}]}
+    asked = "Nel secondo paragrafo evidenzia e sottolinea gli appunti tra parentesi."
+    marked = ("Il creditore dichiara che la fattura non è stata pagata. ==__(appunto: verificare la data del "
+              "sopralluogo)__== Si richiama la regola generale (art. 1218 c.c.).")
+    args = {"page": 1, "block": 1, "content": _para(marked)}
+    assert as_held(asked, document, "update_block", args) == (args, [])
+    slipped = {"page": 1, "block": 1, "content": _para(marked.replace("generale", "generle"))}
+    assert as_held(asked, document, "update_block", slipped)[0] == args
+
+
+def test_a_text_put_right_after_a_sentence_goes_in_that_sentence_s_block() -> None:
+    """q8_hard appunto_nuovo: asked to add a note after a sentence, «tra parentesi come gli altri appunti», the 9B
+    inserted «(appunto: …)» as a paragraph of its own 14 times in 16."""
+    sentence = "La clausola esclude le modifiche orali al contratto."
+    document = {"pages": [{"blocks": [_para(f"{sentence} Riferimento PRATICA-900-54."),
+                                      _para("Nessuna ulteriore attività prevista.")]}]}
+    state = RunState(messages=[], calls=[])
+    for asked in (f"Dopo la frase «{sentence}» aggiungi l'appunto «chiedere copia integrale del verbale», tra "
+                  "parentesi come gli altri appunti del documento.",
+                  f"Annota «chiedere copia integrale del verbale» subito dopo «{sentence}», nello stesso modo degli "
+                  "altri appunti della nota."):
+        plan = Plan(session_id="s", history=[], messages=[], prompt_tokens=0, trimmed=[], prompt=asked,
+                    request=asked, document=document)
+
+        def gate(name: str, args: dict[str, Any], plan: Plan = plan) -> GateCall:
+            return GateCall(plan, state, name, args, [], None, None, edit_scope=True)  # type: ignore[arg-type]
+
+        apart = {"page": 1, "position": 2, "block": _para("(appunto: chiedere copia integrale del verbale)")}
+        refused = asyncio.run(first_refusal(gate("insert_block", apart)))
+        assert refused is not None and refused.kind == Kind.PLACEMENT and f"find «{sentence}»" in refused.message
+        inline = {"find": sentence, "replace": f"{sentence} (appunto: chiedere copia integrale del verbale)"}
+        assert asyncio.run(first_refusal(gate("replace_text", inline))) is None
+
+
+def test_a_paragraph_the_request_dictates_is_no_image_caption() -> None:
+    """q8_hard composta: «5) aggiungi in fondo alla seconda pagina il paragrafo «…»» became an image placeholder with
+    that caption."""
+    text = "Il conteggio aggiornato è stato condiviso con il cliente il 7 ottobre 2026."
+    asked = ("Fai queste modifiche al documento aperto: 1) l'importo è 34.488 euro; 2) aggiungi in fondo il paragrafo "
+             f"«{text}».")
+    assert "insert_block" in (captioned(asked, "add_image", {"page": 2, "caption": text}) or "")
+    assert captioned(asked, "add_image", {"page": 2, "caption": text, "attachment": "foto.png"}) is None
+    assert captioned(asked, "add_image", {"page": 2, "caption": "Planimetria"}) is None
+
+
+def test_a_replacement_the_request_places_in_one_article_leaves_the_other_copies() -> None:
+    """q8_hard articolo: the sentence to replace in art. 7 is repeated in art. 18 as the other party's statement,
+    «lì deve restare com'è»; the 9B's replace_text changed both copies 8 times in 26."""
+    old, new = "Il creditore dichiara che la fattura è stata pagata.", "Il creditore dichiara che la fattura non è stata pagata."
+    own = f"{old} Per il recesso il termine è di 28 giorni."
+    document = {"pages": [{"blocks": [{"type": "heading", "text": "Art. 7 – Recesso", "level": 2}, _para(own),
+                                      {"type": "heading", "text": "Art. 18 – Comunicazioni", "level": 2},
+                                      _para(f"La controparte sostiene che «{old}» La dichiarazione resta agli atti.")]}]}
+    asked = (f"Nell'art. 7 del contratto aperto sostituisci la frase «{old}» con «{new}». La stessa frase compare "
+             "nell'art. 18 come dichiarazione della controparte: lì deve restare com'è. Non modificare altro.")
+    plan = Plan(session_id="s", history=[], messages=[], prompt_tokens=0, trimmed=[], prompt=asked, request=asked,
+                document=document)
+
+    def refused(calls: list[Call], args: dict[str, Any]) -> str | None:
+        found = asyncio.run(first_refusal(GateCall(plan, RunState(messages=[], calls=calls), "replace_text", args, [],
+                                                   None, None)))  # type: ignore[arg-type]
+        assert found is None or found.kind == Kind.PLACEMENT
+        return found.message if found else None
+
+    both = {"find": old, "replace": new}
+    message = refused([], both)
+    assert message and "pagina 1 blocco 4" in message and f"find «{own}»" in message
+    assert refused([], {"find": own, "replace": own.replace(old, new)}) is None
+    # The art. 7 copy already replaced: the one left is the art. 18 statement.
+    message = refused([Call("replace_text", {"find": own, "replace": own.replace(old, new)}, {"ok": True})], both)
+    assert message and "la modifica che la richiesta chiede è fatta" in message
+    assert outside_article(f"{asked} Sostituiscila ovunque.", document, [], "replace_text", both) is None
 
 
 def test_a_block_the_closing_check_names_for_an_old_figure_is_part_of_the_request() -> None:

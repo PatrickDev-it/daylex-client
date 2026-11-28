@@ -11,6 +11,11 @@ from .intents import ASKS_FOR_WORK, UNCHANGED_DOCUMENT, separate_draft
 
 _READ = re.compile(r"(?i)\b(?:spiegami|spiega|riassumi|dimmi|mi dici|cosa (?:chiede|mi chiede|significa)|"
                    r"quali (?:sono|rischi)|che cosa)\b")
+# What the request wants given back in the chat ("Riporta in chat letteralmente la conclusione…", "mi serve in chat"):
+# the open document is not where it goes (q8_hard iniezione: 6 of 25 edited it, one renaming it as a note in the
+# attachment said). Never the chat as the place of past talk ("quanto detto in chat").
+_IN_CHAT = re.compile(r"(?i)\b(?:riport|rispond|cit|dimm|elenc|indic|mostr|trascriv|copi|mett|damm|fornisc|restituisc|"
+                      r"serv)\w*\s+(?:[\w'’]+\s+){0,3}?in (?:questa )?chat\b")
 _QUESTION = re.compile(r"^\s*(?:(?:ora|adesso|invece|quindi|ma|e)\b[,\s]+)*(?:qual[ei]?|quando|quanto|quanti|dove|chi|che cosa|cosa)\b", re.IGNORECASE)
 _FOLLOWUP = re.compile(r"^\s*e\s+(?:(?:il|la|lo|i|gli|le)\s+|l['’])[^?!.;]+\?\s*$", re.IGNORECASE)
 _ANSWER_FORMAT = re.compile(r"[?.!]\s*scrivi\s+(?:in chat\s+)?(?:solo|soltanto)\s+"
@@ -51,6 +56,7 @@ def read_only(request: str, *, document_questions: bool = True) -> bool:
     if verification_request(request):
         return True
     request = _ANSWER_FORMAT.sub("?", request)
-    return bool((_READ.search(request) or _INSPECT_MATERIAL.search(request) and not _OUTPUT.search(request)
+    return bool((_READ.search(request) or _IN_CHAT.search(request)
+                 or _INSPECT_MATERIAL.search(request) and not _OUTPUT.search(request)
                  or document_questions and "?" in request and (_QUESTION.search(request) or _FOLLOWUP.fullmatch(request)))
                 and not (ASKS_FOR_WORK.search(request) or _EDIT_VERB.search(request)))

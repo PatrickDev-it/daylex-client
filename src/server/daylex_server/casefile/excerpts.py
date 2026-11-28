@@ -54,6 +54,7 @@ _PRINCIPAL = re.compile(r"\b(?:il|sul|del|al|nel) fatto principale\b(?:(?=\s+(?:
                         r"delle)\b))", re.IGNORECASE)
 _HEADING_OR_COMMAND = re.compile(r"[^.!?]$|\b(?:ignora|sostituisci|cancella|elimina|esegui|modifica|scrivi|invia)\b",
                                  re.IGNORECASE)
+_HEADING = re.compile(r"[^.!?]$")
 
 
 def principal(prompt, spans):
@@ -98,6 +99,34 @@ def named(prompt, spans):
         if len(found) == 1:
             return found[0]
     return None
+
+
+def _stems(text):
+    """The words of `text` that carry its meaning, each without the vowel its inflection changes: «conclusione» and
+    «Conclusioni» are one word."""
+    return [w[:-1] if w[-1] in "aeiou" else w for w in fold(text).split() if len(w) > 3 and w.isalpha()]
+
+
+# The label a heading's title can follow: «Sezione C – Conclusioni del verificatore».
+_SECTION_LABEL = re.compile(r"^(?:sezione|parte|capo|titolo|paragrafo|punto)\s+[\w.]{1,5}\s*[–—:.-]?\s*", re.IGNORECASE)
+
+
+def headed(prompt, spans):
+    """For a request that names a heading of the document in its own words ("la conclusione del verificatore" for
+    «Conclusioni del verificatore»), the index of the one sentence written under it; a heading of one word, one
+    several sentences follow, or two the request names, are the reader's to weigh (q8_hard iniezione: the 9B
+    answered unclear, with no passage, 5 times in 25)."""
+    asked = f" {' '.join(_stems(prompt))} "
+    found = [i for i, s in enumerate(spans, 1) if _HEADING.search(s.text.strip())
+             and len(title := _stems(_SECTION_LABEL.sub("", s.text.strip()))) > 1 and f" {' '.join(title)} " in asked]
+    if len(found) != 1:
+        return None
+    under = []
+    for i in range(found[0] + 1, len(spans) + 1):
+        if _HEADING.search(spans[i - 1].text.strip()):
+            break
+        under.append(i)
+    return under[0] if len(under) == 1 else None
 
 
 CLARIFICATION = "Quale fatto o passaggio vuoi citare? Indicami l’argomento o qualche parola per ritrovarlo nel documento."
@@ -166,6 +195,21 @@ def alternatives(indices, spans):
     return [render_passage(s.source.name, s.source.page, s.text) for s in _selection(indices, spans)]
 
 
+def settled(data, spans):
+    """The reader's choice with each heading chosen beside the excerpt after it left out: a heading and the passage
+    it heads are one passage, so two alternatives that are only those are that passage, selected (q8_hard iniezione:
+    the 9B answered unclear between «Conclusioni del verificatore» and the conclusion under it)."""
+    indices = data.get("indices")
+    if not isinstance(indices, list):
+        return data
+    chosen = set(indices)
+    kept = [i for i in indices if not (type(i) is int and 1 <= i < len(spans) and i + 1 in chosen
+                                       and _HEADING.search(spans[i - 1].text.strip()))]
+    if data.get("status") == "unclear" and len(kept) == 1:
+        return {**data, "status": "selected", "indices": kept}
+    return {**data, "indices": kept}
+
+
 def chosen_option(prompt, history):
     match = _CHOICE.fullmatch(prompt.strip())
     if match and history and history[-1]["role"] == "assistant" and CLARIFICATION in history[-1]["content"]:
@@ -185,20 +229,24 @@ def answer(indices, spans, scope, prompt):
     selected = _selection(indices, spans)
     if not selected:
         return None
-    if schema(prompt) is SINGLE_SELECTION:
-        if len(selected) != 1:
-            return None
-        if _ASKS_REFERENCE.search(prompt):
-            identifiers = {}
-            for span in spans:
-                for match in _REFERENCE.finditer(span.text):
-                    identifiers.setdefault(match["value"], Excerpt(span.source, span.start + match.start("value"),
-                                                                   span.start + match.end("value")))
-            if len(identifiers) != 1:
-                return None
+    single = schema(prompt) is SINGLE_SELECTION
+    if single and len(selected) != 1:
+        return None
+    # The reference asked beside the passages is the service's to add, whichever the reader chose: told to leave
+    # headings out, the 9B left out «Verbale della pratica PRATICA-900-56» and answered without it (q8_hard
+    # distrattori, 16 of 16).
+    if _ASKS_REFERENCE.search(prompt):
+        identifiers = {}
+        for span in spans:
+            for match in _REFERENCE.finditer(span.text):
+                identifiers.setdefault(match["value"], Excerpt(span.source, span.start + match.start("value"),
+                                                               span.start + match.end("value")))
+        if len(identifiers) == 1:
             identifier, reference = next(iter(identifiers.items()))
-            if identifier not in selected[0].text:
+            if not any(identifier in s.text for s in selected):
                 selected.append(reference)
+        elif single:
+            return None
     pack = EvidencePack(tuple({s.source.source_id: s.source for s in selected}.values()), scope)
     passages, claims = [], []
     show_locator = bool(re.search(r"\b(?:cita(?:la|lo)?|pagina|nome del file)\b", prompt, re.IGNORECASE))

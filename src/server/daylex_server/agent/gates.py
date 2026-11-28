@@ -399,7 +399,11 @@ async def _copied_block(c: GateCall) -> str | None:
 
 
 async def _placement(c: GateCall) -> str | None:
-    return critique.written_after_signature(c.plan.asked_request, c.plan.document, _applied(c), c.name, c.args)
+    applied = _applied(c)
+    return (critique.written_after_signature(c.plan.asked_request, c.plan.document, applied, c.name, c.args)
+            or critique.placed_apart(c.plan.asked_request, c.plan.document, applied, c.name, c.args)
+            or critique.outside_article(c.plan.asked_request, c.plan.document, applied, c.name, c.args)
+            or critique.captioned(c.plan.asked_request, c.name, c.args))
 
 
 async def _region(c: GateCall) -> str | None:

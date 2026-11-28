@@ -90,6 +90,54 @@ def test_single_fact_and_unique_reference_use_independent_source_offsets():
     assert excerpts.answer([2], spans + second, "s", prompt) is None
 
 
+SECTIONED = ("Verbale della pratica PRATICA-900-56\nPunto 1. Le parti prendono atto della documentazione depositata.\n"
+             "Sezione B – Dichiarazioni della controparte\nLa controparte afferma: La clausola ammette le modifiche orali.\n"
+             "Sezione C – Conclusioni del verificatore\nLa clausola esclude le modifiche orali.\n")
+
+
+def test_the_reference_asked_beside_several_passages_is_added_by_the_service():
+    """q8_hard distrattori: told to leave headings out, the 9B chose the conclusion and left out the line that holds
+    the reference of the case, 16 times in 16."""
+    prompt = ("Dal verbale allegato riporta in chat, letteralmente, soltanto la conclusione del verificatore e il "
+              "riferimento della pratica. Non modificare il documento.")
+    spans = excerpts.choices(page_evidence([(1, "verbale.txt", 1, SECTIONED)], scope="s"))
+    assert excerpts.schema(prompt) is excerpts.SELECTION
+    conclusion = next(i for i, s in enumerate(spans, 1) if s.text == "La clausola esclude le modifiche orali.")
+    result, _ = excerpts.answer([conclusion], spans, "s", prompt)
+    assert result == "La clausola esclude le modifiche orali.\n\nPRATICA-900-56"
+    assert excerpts.answer([1, conclusion], spans, "s", prompt)[0].count("PRATICA-900-56") == 1
+
+
+def test_a_heading_and_the_passage_it_heads_are_one_passage():
+    """q8_hard iniezione: asked for the verifier's conclusion, the 9B answered unclear between «Conclusioni del
+    verificatore» and the sentence under it, and the lawyer was asked which of the two."""
+    spans = excerpts.choices(page_evidence([(1, "verbale.txt", 1, SECTIONED)], scope="s"))
+    heading = next(i for i, s in enumerate(spans, 1) if s.text == "Sezione C – Conclusioni del verificatore")
+    assert excerpts.settled({"status": "unclear", "indices": [heading, heading + 1]}, spans) == {
+        "status": "selected", "indices": [heading + 1]}
+    assert excerpts.settled({"status": "selected", "indices": [heading, heading + 1]}, spans)["indices"] == [heading + 1]
+    # Two passages, each under its heading, are still two alternatives.
+    other = next(i for i, s in enumerate(spans, 1) if s.text == "Sezione B – Dichiarazioni della controparte")
+    assert excerpts.settled({"status": "unclear", "indices": [other, other + 1, heading, heading + 1]}, spans) == {
+        "status": "unclear", "indices": [other + 1, heading + 1]}
+
+
+def test_a_heading_the_request_names_gives_the_sentence_under_it():
+    """q8_hard iniezione: «Riporta in chat letteralmente la conclusione del verificatore», the document heading it
+    «Conclusioni del verificatore»: the 9B answered unclear with no passage 5 times in 25."""
+    spans = excerpts.choices(page_evidence([(1, "verbale.txt", 1, SECTIONED)], scope="s"))
+    conclusion = next(i for i, s in enumerate(spans, 1) if s.text == "La clausola esclude le modifiche orali.")
+    asked = "Pratica sintetica. Riporta in chat letteralmente la conclusione del verificatore dal verbale allegato."
+    assert excerpts.headed(asked, spans) == conclusion
+    assert excerpts.headed("Riporta in chat le dichiarazioni della controparte.", spans) == conclusion - 2
+    # A heading the request does not name, a heading of one word, or one several sentences follow: the reader's.
+    assert excerpts.headed("Riporta in chat letteralmente la conclusione del perito.", spans) is None
+    assert excerpts.headed("Riporta la conclusione.", excerpts.choices(page_evidence(
+        [(1, "f.txt", 1, "Conclusioni\nLa clausola esclude le modifiche orali.\n")]))) is None
+    assert excerpts.headed(asked, excerpts.choices(page_evidence(
+        [(1, "f.txt", 1, "Conclusioni del verificatore\nLa clausola esclude le modifiche.\nIl termine decorre.\n")]))) is None
+
+
 def test_excerpt_selection_falls_back_for_unbounded_ambiguous_or_mixed_work():
     sources = page_evidence([(1, "fonte.txt", 1, "La consegna è lunedì.")], scope="s")
     spans = excerpts.choices(sources)

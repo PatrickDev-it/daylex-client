@@ -32,10 +32,24 @@ def opposed(prompt: str, playbooks: list[Playbook], cards: list[dict[str, Any]])
             for c in cards if c["kind"] in kinds]
 
 
+_FACT_PART = re.compile(r"(?im)^\W*(?:in\s+)?fatto\b[^\n]{0,40}$")
+
+
+def drafts_atto(plan: Plan, calls: list[Call]) -> bool:
+    """Whether the work of a run whose request picked the atto's guide is an atto: one it creates, or the open
+    document when that is one - titled as an atto, or written in its parts. A table added to a note is not, though
+    the request lists «il termine per la replica» among its fields (q8_hard estrazione: the finish note had the 9B
+    add IN DIRITTO and the conclusions to the note 8 times in 25)."""
+    if plan.document is None or any(c.ok and c.name == "create_document" for c in calls):
+        return True
+    title = str((plan.document.get("metadata") or {}).get("title") or "")
+    return ATTO.asked_in(title.lower()) or bool(_FACT_PART.search(text_of(plan.document)))
+
+
 def unfinished_atto(plan: Plan, calls: list[Call]) -> str | None:
     """An atto written in this run that stops before its conclusions, or never states which attached decision
     it opposes (its court, R.G. and amount: what the judge reads first)."""
-    if not writes(calls) or not plan.is_atto:
+    if not writes(calls) or not plan.is_atto or not drafts_atto(plan, calls):
         return None
     written = "\n".join([text_of(plan.document), written_text(calls)])
     missing = _missing(plan, written)

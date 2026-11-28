@@ -155,7 +155,7 @@ class Phases:
         if choice:
             data = {"status": "selected", "indices": excerpts.choice_indices(choice, spans)}
         elif (first := excerpts.opening(plan.request, spans) or excerpts.named(plan.request, spans)
-                or excerpts.principal(plan.request, spans)) is not None:
+                or excerpts.headed(plan.request, spans) or excerpts.principal(plan.request, spans)) is not None:
             data = {"status": "selected", "indices": [first]}
         else:
             try:
@@ -171,6 +171,7 @@ class Phases:
                 yield protocol.clarification("Lettura interrotta", reason)
                 yield protocol.error(reason)
                 return
+            data = excerpts.settled(data, spans)
         selected = (excerpts.answer(data.get("indices"), spans, plan.session_id, plan.request)
                     if data.get("status") == "selected" else None)
         if selected:

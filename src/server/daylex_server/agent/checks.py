@@ -20,7 +20,7 @@ from typing import Any
 from ..casefile.provenance import CaseFile, claim_sentences, classify_claim, is_given, value_origin
 from ..docsim import BLOCK_KINDS, DocSim, ToolError, parse_block
 from ..kit.amounts import amount_spans, amounts_in, derivable, has_amount, near_any, show_amount, whole_pattern
-from ..kit.dates import DATE, dates_in, has_date, parse_date, show_date
+from ..kit.dates import DATE, dates_in, has_date, parse_date, show_date, spelled
 from ..kit.evidence import EMPTY_EVIDENCE, EvidenceSet, Origin
 from ..kit.identifiers import IDENTIFIERS
 from ..kit.italian import close_elisions
@@ -610,10 +610,13 @@ def private_leak(prompt: str, text: str, vocabulary: str = "") -> str | None:
 def _missing_facts(prompt: str, document: dict[str, Any] | None, calls: list[Call], request: str = "") -> list[str]:
     """`request` is the user's words alone, without the deadlines the server added: the terms they gave
     ("entro 15 giorni") are asked of the document, the server's "40 giorni" are not. Data pasted into the request
-    (a service's JSON result) is given, never asked: its timestamps and identifiers are no facts to write."""
-    written = f"{text_of(document)}\n{written_text(calls)}"
+    (a service's JSON result) is given, never asked: its timestamps and identifiers are no facts to write. The
+    document is also read as the run leaves it, so a text any tool placed counts; and a date is asked for as the
+    request writes it (q8_hard composta: «…il 7 ottobre 2026.» put in a caption, the note asked for «07/10/2026» and
+    the 9B rewrote the dictated paragraph to match)."""
+    written = f"{text_of(document)}\n{text_of(apply(document, calls))}\n{written_text(calls)}"
     prose = PASTED_DATA.sub(" ", prompt)
-    missing = [show_date(d) for d in sorted(dates_in(prose)) if not has_date(written, d)]
+    missing = [spelled(prose, d) for d in sorted(dates_in(prose)) if not has_date(written, d)]
     missing += [show_amount(a) for a in sorted(amounts_in(prose)) if not has_amount(written, a)]
     if not _ANONYMISE.search(prompt) and not _RENAME.search(prompt):
         missing += [n for n in dict.fromkeys(m[1].strip() for m in _PERSON.finditer(prose))
@@ -650,8 +653,9 @@ def given_verbatim(request: str) -> list[tuple[str, Callable[[str, str], bool]]]
 
 
 # A clause that opens on a writing verb and quotes its words: "Riporta «Scadenza: X» e «Adempimento: Y»",
-# "aggiungi la dicitura «Riservata»". "La sentenza riporta «...»" and "non scrivere «...»" open on something else.
-_QUOTED_TO_WRITE = re.compile(r"(?i)(?:^|[.;:!?\n]\s*|\b(?:e|ed|poi|quindi)\s+)"
+# "aggiungi la dicitura «Riservata»", an item of a list ("…; 5) aggiungi in fondo il paragrafo «…»": q8_hard
+# composta). "La sentenza riporta «...»" and "non scrivere «...»" open on something else.
+_QUOTED_TO_WRITE = re.compile(r"(?i)(?:^|[.;:!?\n]\s*|\b(?:e|ed|poi|quindi)\s+)(?:(?:\d{1,2}|[a-z])\)\s*)?"
                               r"(?:riport|trascriv|specific|scriv|inserisc|aggiung|indic|mett|us)[a-z]*\b"
                               r"[^«».;!?\n]{0,60}(«[^«»\n]{1,200}»(?:\s*(?:,|e|ed)\s*«[^«»\n]{1,200}»)*)")
 
@@ -734,6 +738,23 @@ def as_held(request: str, document: dict[str, Any] | None, name: str, args: dict
     return _respelled(held, name, args, frozenset(words(request)))
 
 
+# The editor's inline marks (**, *, __, ==): how a passage is formatted, never a slip in its words.
+_MARK_RUNS = re.compile(r"\*+|_+|=+")
+
+
+def _wordwise(written: str, spelled: str) -> str | None:
+    """`written` with each word as `spelled` writes it, and what lies between the words - spaces, punctuation, the
+    editor's marks - as written; None when the two do not have the same number of words."""
+    mine, theirs = (list(re.finditer(r"[^\W_]+", text)) for text in (written, spelled))
+    if len(mine) != len(theirs):
+        return None
+    parts, at = [], 0
+    for word, spelling in zip(mine, theirs):
+        parts += [written[at:word.start()], spelling[0]]
+        at = word.end()
+    return "".join([*parts, written[at:]])
+
+
 def _respelled(passages: list[str], name: str, args: dict[str, Any], keep: frozenset[str] = frozenset()
                ) -> tuple[dict[str, Any], list[str]]:
     """The call with each of `passages` it holds spelled otherwise (quoted_bounds) written as the passage is, unless
@@ -754,6 +775,11 @@ def _respelled(passages: list[str], name: str, args: dict[str, Any], keep: froze
             if ends != [said[0], said[-1]] or (set(words(written)) - set(said)) & keep:
                 continue
             spelled = written[0] + passage[1:] if written[0].lower() == passage[0].lower() else passage
+            # Marks the call puts inside the passage format it as the request asks: only its words are respelled
+            # (q8_hard appunti: the 9B's «(appunto: …)__== Si richiama…», its closing marks taken for a slip and dropped).
+            if _MARK_RUNS.findall(written) != _MARK_RUNS.findall(passage) and (
+                    spelled := _wordwise(written, spelled)) is None:
+                continue
             if spelled != written:
                 notes.append(f"«{written}» -> «{spelled}»")
                 text = f"{text[:start]}{spelled}{text[end:]}"

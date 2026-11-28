@@ -81,6 +81,8 @@ def test_a_term_inside_the_data_the_request_pastes_is_not_asked() -> None:
     ("Crea una scheda. Riporta «Scadenza: 2026-02-11» e «Adempimento: non attestato».",
      ["«Scadenza: 2026-02-11»", "«Adempimento: non attestato»"]),
     ("Prepara la diffida e aggiungi in fondo la dicitura «Riservata personale».", ["«Riservata personale»"]),
+    ("Prepara la nota con due aggiunte: 1) aggiungi in fondo il paragrafo «Il conteggio è stato condiviso.»; 2) scrivi "
+     "la dicitura «Riservata».", ["«Il conteggio è stato condiviso.»", "«Riservata»"]),
 ])
 def test_the_words_the_request_quotes_to_write_are_asked_of_the_document_as_written(prompt, asked) -> None:
     """q8 fix5: asked for «Stato: unknown», the 9B wrote a box titled "Stato tecnico" holding "unknown"."""
@@ -88,6 +90,19 @@ def test_the_words_the_request_quotes_to_write_are_asked_of_the_document_as_writ
     assert note is not None and all(quote in note for quote in asked)
     written = " ".join(quote.strip("«»") for quote in asked)
     assert finish_note(prompt, None, _created(written), request=prompt) is None
+
+
+def test_a_missing_date_is_asked_for_as_the_request_writes_it_and_wherever_the_run_put_it() -> None:
+    """q8_hard composta: the dictated «…il 7 ottobre 2026.», put in an image caption, was asked back as «07/10/2026»,
+    and the 9B rewrote the dictated paragraph to match."""
+    prompt = "Aggiorna la nota: l'udienza è fissata per il 7 ottobre 2026."
+    note = finish_note(prompt, None, _created("L'udienza è fissata."), request=prompt)
+    assert note is not None and "7 ottobre 2026" in note and "07/10/2026" not in note
+    document = {"pages": [{"blocks": [_para("Nota.")]}]}
+    calls = [Call("add_image", {"page": 1, "caption": "L'udienza è fissata per il 7 ottobre 2026."}, {"ok": True}),
+             Call("replace_text", {"find": "Nota.", "replace": "Nota della pratica."}, {"ok": True})]
+    note = finish_note(prompt, document, calls, request=prompt)
+    assert note is None or "ottobre" not in note
 
 
 @pytest.mark.parametrize("label", ["Scadenza:", "Scadenza"])
@@ -376,7 +391,7 @@ def test_the_dates_of_pasted_data_are_given_but_only_the_requests_own_are_asked_
     done = _created("Udienza: 03/03/2026.", "Scadenza: 2026-02-11")
     assert finish_note(prompt, None, done) is None
     note = finish_note(prompt, None, _created("Scadenza: 2026-02-11"))
-    assert note is not None and "03/03/2026" in note and "04/11/2026" not in note and "28/10/1940" not in note
+    assert note is not None and "3 marzo 2026" in note and "04/11/2026" not in note and "28/10/1940" not in note
 
 
 def test_a_date_of_the_verified_sources_is_given_where_the_sentence_cites_the_law() -> None:

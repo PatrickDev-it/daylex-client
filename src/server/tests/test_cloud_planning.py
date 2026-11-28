@@ -628,7 +628,22 @@ def test_a_deliverable_ordered_from_the_open_document_is_a_new_document(request_
      "contraddice, usando esattamente questa formulazione e mantenendo riferimento e altri fatti.", True, False),
     ("Controlla la nota rispetto a questo dato accertato: «La polizza esclude i danni.». Se una frase lo contraddice, "
      "sostituiscila con questa frase esatta senza cambiare il resto.", True, False),
-    ("Rivedi la nota e dimmi se è chiara.", True, True),
+    # With a document open the label stands only where the request makes something: a question on the open note is
+    # not a new document.
+    ("Rivedi la nota e dimmi se è chiara.", True, False),
+    ("Rivedi la nota e prepara una sintesi per il cliente.", True, True),
+    ("Redigi l'atto di appello contro questa sentenza.", True, True),
+    # q8_hard: the 9B labelled these new_document and the open contract or note was replaced by a new one.
+    ("Fai tutte queste modifiche al documento aperto: 1) sostituisci «A.» con «B.»; 2) l'udienza è il 22 aprile "
+     "2026, non il 15 marzo 2026. Non cambiare altro.", True, False),
+    ("Ora, nell'articolo che disciplina i pagamenti, porta il termine a 100 giorni. Non toccare gli altri articoli.",
+     True, False),
+    ("Passiamo alla clausola che riguarda i pagamenti: il termine deve diventare di 100 giorni. Il resto del contratto "
+     "resta com'è.", True, False),
+    ("Dopo la frase «La clausola esclude le modifiche orali al contratto.» aggiungi l'appunto «chiedere copia "
+     "integrale del verbale», tra parentesi come gli altri appunti del documento.", True, False),
+    ("Annota «chiedere copia integrale del verbale» subito dopo «La clausola esclude le modifiche orali al contratto.», "
+     "nello stesso modo degli altri appunti della nota.", True, False),
 ])
 def test_an_order_to_edit_the_open_document_overrules_a_new_document_label(request_text, document_open, expected):
     from daylex_server.agent.edit_delivery import requested_target

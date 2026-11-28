@@ -108,9 +108,14 @@ EDIT_VERBS = ("aggiungi", "aggiorna", "modifica", "correggi", "inserisci", "togl
               "sostituisci", "riduci", "allinea", "imposta", "metti", "completa", "integra", "sposta", "cambia",
               "riscrivi", "accorcia", "anonimizza", "evidenzia", "sottolinea")
 # An edit verb as an order: opening a sentence, or after another order or a condition it completes ("Rivedi la nota e
-# correggi la frase…", "Se una frase lo contraddice, sostituiscila…": phase A 28-11, p1-9b assicurativo-review).
-_EDIT_ORDER = re.compile(rf"(?:^|[.;:!?,]\s+|\b(?:e|poi)\s+)(?:{'|'.join(EDIT_VERBS)})(?:l[aoie]|gli|ne)?\b",
+# correggi la frase…", "Se una frase lo contraddice, sostituiscila…": phase A 28-11, p1-9b assicurativo-review), after
+# the passage it is placed by or the number of a list ("Dopo la frase «…» aggiungi…", "…: 1) sostituisci…": q8_hard).
+_EDIT_ORDER = re.compile(rf"(?:^|[.;:!?,»”)]\s+|\b(?:e|poi)\s+)(?:{'|'.join(EDIT_VERBS)})(?:l[aoie]|gli|ne)?\b",
                          re.IGNORECASE)
+# A verb that makes something: with a document open, intake's new_document label stands only where the request says
+# one. The 9B labelled new_document «Fai tutte queste modifiche al documento aperto: …» and «Ora, nell'articolo che
+# disciplina i pagamenti, porta il termine a 100 giorni», and the contract was replaced by a note (q8_hard, 25 of 160).
+_MAKES = re.compile(rf"\b(?:{'|'.join(DRAFT_VERBS)}|fammi|genera)(?:mi|l[aoie]|mel[aoie])?\b", re.IGNORECASE)
 
 
 def edits_open_document(request: str) -> bool:
@@ -124,12 +129,13 @@ def edits_open_document(request: str) -> bool:
 
 def requested_new_document(request: str, goals: tuple[str, ...], target: str, document_open: bool, *,
                            cloud_planning: bool = True) -> bool:
-    """Whether the request's deliverable is a new document. Intake's new_document label stands unless a document is
-    open and the request's own words order an edit of it. A file ordered made with nothing open ("prepara un file
-    Excel con le scadenze") is one too: its export needs a document to export."""
+    """Whether the request's deliverable is a new document. Intake's new_document label stands with no document open,
+    and with one open where the request makes something and orders no edit of it. A file ordered made with nothing
+    open ("prepara un file Excel con le scadenze") is one too: its export needs a document to export."""
     if _CHAT_DELIVERY.search(request):
         return False
-    return ((target == "new_document" and not (document_open and edits_open_document(request)))
+    makes = not document_open or bool(_MAKES.search(request)) and not edits_open_document(request)
+    return ((target == "new_document" and makes)
             or separate_draft(request) or derived_draft(request) or explicit_contract_draft(request)
             or not document_open and ("draft" in goals or cloud_planning and bool(
                 _DOCUMENT_ORDER.search(request.strip()) or _FILE_ORDER.search(request))))

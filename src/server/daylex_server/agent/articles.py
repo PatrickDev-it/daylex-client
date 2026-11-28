@@ -11,6 +11,7 @@ from typing import Any, NamedTuple
 
 from ..kit.lexicon import DOCUMENT_WORDS, ITALIAN_STOPWORDS, VERB_NOUNS, stem
 from ..kit.textmatch import sentences
+from .intents import EDIT_VERBS
 
 ARTICLE = re.compile(r"\bart(?:icolo|\.)\s*(\d+(?:[- ](?:bis|ter|quater))?)\b", re.IGNORECASE)
 HEADING = re.compile(r"(?im)^\s*(?:[#*_]+\s*)?art(?:icolo|\.)\s*(\d+(?:[- ](?:bis|ter|quater))?)\b", re.IGNORECASE)
@@ -69,6 +70,32 @@ def headings(doc: dict[str, Any] | None) -> list[Heading]:
                 found.append(Heading(key(match[1]), re.sub(r"^[\s–—:.)-]+", "", line).strip(), subjects(line),
                                      passage))
     return found
+
+
+def extents(doc: dict[str, Any] | None) -> dict[str, set[tuple[int, int]]]:
+    """Every article of the document as the (page, block) places it spans, numbered as the tools number them: from
+    its heading to the block before the next article's heading."""
+    out: dict[str, set[tuple[int, int]]] = {}
+    current: set[tuple[int, int]] | None = None
+    for p, page in enumerate(doc.get("pages") or [] if isinstance(doc, dict) else [], 1):
+        for b, block in enumerate((page or {}).get("blocks") or [] if isinstance(page, dict) else [], 1):
+            if isinstance(block, dict) and (match := HEADING.match(str(block.get("text") or ""))):
+                current = out.setdefault(key(match[1]), set())
+            if current is not None:
+                current.add((p, b))
+    return out
+
+
+# An edit a sentence orders; what a quote between «» holds is text to write, never an order.
+_EDIT = re.compile(rf"\b(?:{'|'.join(EDIT_VERBS)})(?:l[aoie]|gli|ne)?\b", re.IGNORECASE)
+
+
+def placed(request: str) -> set[str]:
+    """The articles `request` places its edit in: those a sentence ordering an edit cites ("Nell'art. 7 sostituisci
+    …"), never one a sentence names where a text only is or stays ("La stessa frase compare nell'art. 18: lì deve
+    restare com'è")."""
+    bare = re.sub(r"«[^«»]*»", "«»", request)
+    return {number for sentence in sentences(bare) if _EDIT.search(sentence) for number in cited(sentence)}
 
 
 def designated(text: str, found: list[Heading]) -> list[Heading]:

@@ -58,3 +58,8 @@ def has_date(text: str, day: date) -> bool:
 def show_date(day: date) -> str:
     """The date as the documents write it: 03/09/2026."""
     return f"{day:%d/%m/%Y}"
+
+
+def spelled(text: str, day: date) -> str:
+    """The date as `text` writes it ("7 ottobre 2026"), or as the documents write it when `text` has it otherwise."""
+    return next((m[0] for m in DATE.finditer(text) if parse_date(m) == day), show_date(day))
