@@ -3,7 +3,10 @@ spelling or case is moved where the tool reads it, its value kept. The app refus
 and a small model that reads the refusal does not always find the shape: the 9B sent set_style {"styles": {"font":
 "Garamond", "size": 13, "line_height": 1.5, "margin_left": 3, "title_align": "center"}} (fix13 run_evals
 stile_documento), was refused, and the document never got its style. A field nobody can place stays where it was
-written, for the app's refusal to name.
+written, for the app's refusal to name. A block written with its style (update_block, insert_block, a page's blocks)
+is read the same way, and a flag CSS names by its value is that flag: the 9B sent update_block {"style":
+{"alignment": "right", "fontStyle": "italic"}} for a signature to set right and in italics, its text unchanged, and
+was told the block already said exactly that (r27 run_evals firma_a_destra).
 
 A header or a footer is written once for every page, so a page number written there as a figure ("pag. 2 di 3": the
 9B in fix13 carta_intestata, Spark-X2.5-4B in fix12) is the placeholder the app numbers each page with."""
@@ -24,6 +27,12 @@ def _compact(key: str) -> str:
 # A field by every spelling of its name, and the names CSS gives the same fields.
 _FIELDS = {_compact(name): name for name in STYLE_FIELDS} | {
     "fontsize": "size", "fontfamily": "font", "textalign": "align", "alignment": "align", "linespacing": "lineHeight"}
+# A flag CSS names by a value, with the values that set it: font-style: italic is italic: true; normal clears it.
+_FLAGS = {"fontstyle": ("italic", ("italic", "oblique")), "fontweight": ("bold", ("bold", "bolder", "700", "800", "900")),
+          "textdecoration": ("underline", ("underline",)), "texttransform": ("caps", ("uppercase",))}
+_CLEARS = ("normal", "none", "400")
+# The tools that write blocks; a style object in their call is a block's.
+_WRITES_BLOCKS = ("create_document", "add_page", "update_page", "insert_block", "update_block")
 _ROLES = {_compact(role): role for role in STYLE_ROLES}
 _TITLE = ("title", "titolo")
 _SIDES = {spelled: side for side in MARGIN_SIDES for spelled in (f"margin{side}", f"margins{side}", f"{side}margin")}
@@ -40,6 +49,8 @@ def shaped(name: str, args: dict[str, Any], document: dict[str, Any] | None = No
         args = _set_style(args, _title_role(document), moves)
     elif name in ("format_block", "set_header_footer") and isinstance(args.get("style"), dict):
         args = {**args, "style": _style(args["style"], "style", moves)}
+    elif name in _WRITES_BLOCKS:
+        args = _block_styles(args, "", moves)
     if moves:
         notes.append("campi messi dove lo strumento li legge: " + "; ".join(moves))
     if name == "set_header_footer":
@@ -76,12 +87,20 @@ def _moved(where: str, to: str, written: Any, value: Any, moves: list[str]) -> N
         moves.append(f"{where} → {to}" + (f" («{written}» → «{value}»)" if written != value else ""))
 
 
+def _field(key: str, value: Any) -> tuple[str, Any]:
+    """The field a key written with `value` names, and the value it takes; a key that names none, as written."""
+    compact = _compact(key)
+    if (flag := _FLAGS.get(compact)) and (word := str(value).strip().lower()) in (*flag[1], *_CLEARS):
+        return flag[0], word in flag[1]
+    field = _FIELDS.get(compact, key)
+    return field, _value(field, value) if field in STYLE_FIELDS else value
+
+
 def _fields(style: dict[str, Any]) -> list[tuple[str, str, Any, Any]]:
     """Each field of a style object as (written key, field, written value, value), the fields written under their own
     name first: of two spellings of one field, that one is kept. A key that names no field is kept as written."""
     ordered = sorted(style.items(), key=lambda item: item[0] not in STYLE_FIELDS)
-    return [(key, field, value, _value(field, value) if field in STYLE_FIELDS else value)
-            for key, value in ordered for field in (_FIELDS.get(_compact(key), key),)]
+    return [(key, field, value, taken) for key, value in ordered for field, taken in (_field(key, value),)]
 
 
 def _style(style: dict[str, Any], where: str, moves: list[str]) -> dict[str, Any]:
@@ -96,6 +115,17 @@ def _style(style: dict[str, Any], where: str, moves: list[str]) -> dict[str, Any
     return out
 
 
+def _block_styles(value: Any, where: str, moves: list[str]) -> Any:
+    """A call that writes blocks, the style of each block in it with each field under its own name."""
+    if isinstance(value, list):
+        return [_block_styles(item, f"{where}[{i}]", moves) for i, item in enumerate(value)]
+    if not isinstance(value, dict):
+        return value
+    inner = {key: f"{where}.{key}" if where else key for key in value}
+    return {key: _style(item, inner[key], moves) if key == "style" and isinstance(item, dict)
+            else _block_styles(item, inner[key], moves) for key, item in value.items()}
+
+
 def _place(key: str, value: Any, title: str) -> list[tuple[str, tuple[str, ...], Any, Any]] | None:
     """Where in a set_style call a field written as `key` goes, as (where below `key` it was written, path, value
     written, value placed); None where nobody can say."""
@@ -103,8 +133,8 @@ def _place(key: str, value: Any, title: str) -> list[tuple[str, tuple[str, ...],
     roles = {**_ROLES, **dict.fromkeys(_TITLE, title)}
     if compact in roles and isinstance(value, dict):
         return [(f".{k}", ("styles", roles[compact], field), w, v) for k, field, w, v in _fields(value)]
-    if field := _FIELDS.get(compact):
-        return [("", ("styles", "body", field), value, _value(field, value))]
+    if (field := _field(key, value))[0] in STYLE_FIELDS:
+        return [("", ("styles", "body", field[0]), value, field[1])]
     if side := _SIDES.get(compact):
         return [("", ("page", "margins", side), value, value)]
     if compact in _MARGINS and isinstance(value, dict):

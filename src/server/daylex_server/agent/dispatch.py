@@ -208,7 +208,8 @@ class Dispatcher:
                     (args, cut), refused = kept, None
                     state.salvaged += cut
             if args is not None:
-                args, notes, evidence_args = await asyncio.to_thread(_fixed, plan, state, call.name, args)
+                args, notes, evidence_args = await asyncio.to_thread(_fixed, plan, state, call.name, args,
+                                                                     self.settings.lean_harness)
                 if notes:
                     fixes[call_id] = notes
                 if shifted := shift_blocks(call.name, args, [(p.name, p.args) for p in parsed
@@ -220,7 +221,8 @@ class Dispatcher:
                 pages = await self._new_document_pages(plan, call.name, args, parsed)
                 gate_call = GateCall(plan, state, call.name, args, parsed, self.library, self.store,
                                      joins=pages is not None, document_review=self.document_review,
-                                     evidence_args=evidence_args, edit_scope=self.settings.edit_scope)
+                                     evidence_args=evidence_args, edit_scope=self.settings.edit_scope,
+                                     lean=self.settings.lean_harness)
                 refused = await first_refusal(gate_call)
                 if refused is None and state.spent[BEYOND_REQUEST]:
                     beyond = await asyncio.to_thread(beyond_request, gate_call)
@@ -311,7 +313,8 @@ class Dispatcher:
             return refused(Kind.ARGUMENTS, refusal(f"{name} va inviata da sola, in un messaggio senza altre chiamate: "
                                                    "le pagine che aggiunge spostano i numeri delle pagine successive."))
         gate_call = GateCall(plan, state, name, args, parsed, self.library, self.store,
-                             document_review=self.document_review, edit_scope=self.settings.edit_scope)
+                             document_review=self.document_review, edit_scope=self.settings.edit_scope,
+                             lean=self.settings.lean_harness)
         if (stopped := await first_refusal(gate_call)) is not None:
             return Parsed(call_id, name, args, stopped)
         try:
@@ -325,7 +328,8 @@ class Dispatcher:
             return refused(Kind.ARGUMENTS, refusal(fill))
         for row, (page_tool, page_args) in zip(fill.rows, fill.calls, strict=True):
             page_call = GateCall(plan, state, page_tool, page_args, parsed, self.library, self.store,
-                                 document_review=self.document_review, edit_scope=self.settings.edit_scope)
+                                 document_review=self.document_review, edit_scope=self.settings.edit_scope,
+                             lean=self.settings.lean_harness)
             if (stopped := await first_refusal(page_call)) is not None:
                 return refused(stopped.kind, f"Riga {row} della tabella: {stopped.message} Correggi la pagina modello, "
                                              f"poi rimanda {name}.")
@@ -400,19 +404,24 @@ def _annotated(result: dict[str, Any], p: Parsed, notes: list[str] | None, calls
     return result
 
 
-def _fixed(plan: Plan, state: RunState, name: str, args: dict[str, Any]
+def _fixed(plan: Plan, state: RunState, name: str, args: dict[str, Any], lean: bool = False
            ) -> tuple[dict[str, Any], list[str], dict[str, Any]]:
-    """The call with what the server corrects itself, and a note of each correction for the model."""
+    """The call with what the server corrects itself, and a note of each correction for the model. A lean harness
+    (rfc/063) keeps the corrections that hold for any request - the tool's shapes, a date nobody gave, citations - and
+    leaves the ones that interpret the request (the text as the request spells it, marks it did not ask) to the
+    model."""
     read, case_file = read_in_sources(plan, state), state.case_file
     args, notes = shaped(name, args, plan.document)
+    shapes = len(notes)
     args, fixed = fix_call(plan.prompt, plan.document, name, args, plan.today, read.all_text, case_file)
     notes += fixed
-    args, spelled = as_given(plan.asked_request, name, args)
-    notes += spelled
-    args, held = as_held(plan.asked_request, plan.document, name, args, plan.case_facts)
-    notes += held
-    args, unmarked = unasked_marks(plan.asked_request, plan.document, name, args)
-    notes += unmarked
+    if not lean:
+        args, spelled = as_given(plan.asked_request, name, args)
+        notes += spelled
+        args, held = as_held(plan.asked_request, plan.document, name, args, plan.case_facts)
+        notes += held
+        args, unmarked = unasked_marks(plan.asked_request, plan.document, name, args)
+        notes += unmarked
     if name in WRITES_TEXT and state.unfounded:
         args, written = resent_unfounded(plan.prompt, plan.document, name, args, plan.today, plan.case_facts, read,
                                          case_file, state.unfounded)
@@ -441,6 +450,7 @@ def _fixed(plan: Plan, state: RunState, name: str, args: dict[str, Any]
         if cited != args:
             args = cited
             notes.append("riferimenti agli allegati scritti come (doc. N), note interne non citate")
+    state.corrected += len(notes) > shapes
     return args, notes, evidence_args
 
 

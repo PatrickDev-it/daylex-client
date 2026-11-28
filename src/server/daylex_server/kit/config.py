@@ -204,6 +204,9 @@ class Settings:
     intake_slot: bool = False
     intake_prefix: bool = False
     table_fill: bool = False
+    # LEAN_HARNESS (rfc/063): the server keeps its invariants and leaves to the model what needs reading the request -
+    # the gates, fixes and closing notes marked `reads_request` stay off.
+    lean_harness: bool = False
     semantic_audit_mode: str = "off"
     intent_gate_mode: str = "off"
     planner_provider: str = "local"
@@ -276,6 +279,8 @@ class Settings:
                     raise ConfigError(f"{name} richiede un endpoint HTTP di loopback") from e
         if env.get("READING_WORKFLOW", "on") not in ("on", "off"):
             raise ConfigError("READING_WORKFLOW deve essere on oppure off")
+        if env.get("LEAN_HARNESS", "off") not in ("on", "off"):
+            raise ConfigError("LEAN_HARNESS deve essere on oppure off")
         if env.get("WEB_SEARCH_PROVIDER", "off") not in ("off", "auto", "brave", "duckduckgo"):
             raise ConfigError("WEB_SEARCH_PROVIDER deve essere off, auto, brave o duckduckgo")
         for key in RFC046_FLAGS:
@@ -329,6 +334,7 @@ class Settings:
             planner_owner_device=env.get("PLANNER_OWNER_DEVICE", ""),
             planner_socket=env.get("PLANNER_SOCKET", "/run/daylex-planner.sock"),
             reading_workflow=env.get("READING_WORKFLOW", "on") == "on",
+            lean_harness=env.get("LEAN_HARNESS", "off") == "on",
             web_search_provider=env.get("WEB_SEARCH_PROVIDER", "off"),
             brave_search_api_key=env.get("BRAVE_SEARCH_API_KEY", ""),
             **{field: env.get(key, "off") == "on" for key, field in RFC046_FLAGS.items()},

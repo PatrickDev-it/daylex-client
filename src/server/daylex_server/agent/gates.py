@@ -149,15 +149,20 @@ class GateCall:
     document_review: DocumentReview | None = None
     evidence_args: dict[str, Any] | None = None
     edit_scope: bool = False
+    lean: bool = False  # LEAN_HARNESS: the gates that read the request stay off (rfc/063)
 
 
 @dataclass(frozen=True)
 class Gate:
+    """One check every call goes through. `reads_request`: it decides by interpreting the request - where to write,
+    what to keep, how to mark - which is the model's skill, not an invariant of the server (rfc/063); a lean harness
+    leaves it off."""
     kind: Kind
     check: Callable[[GateCall], Awaitable[str | None]]
     budget: str | None = None
     limit: Callable[[Plan], int] = lambda plan: 0
     redo: bool = False
+    reads_request: bool = False
 
 
 def parse_arguments(name: str, raw: str, settings: Any, app: frozenset[str]
@@ -229,6 +234,8 @@ def whole_pages(name: str, raw: str) -> tuple[dict[str, Any], int] | None:
 
 async def first_refusal(call: GateCall) -> Refusal | None:
     for gate in CALL_GATES:
+        if call.lean and gate.reads_request:
+            continue
         if gate.budget is not None and call.state.spent[gate.budget] >= gate.limit(call.plan):
             continue
         if not (message := await gate.check(call)):
@@ -416,7 +423,7 @@ async def _region(c: GateCall) -> str | None:
 def beyond_request(c: GateCall) -> list[tuple[int, int]]:
     """The blocks this call changes that the request does not name (critique.beyond_request), with the switch on: a
     block that still states a figure the run changed elsewhere is the server's own closing check asking for it."""
-    if not c.edit_scope:
+    if not c.edit_scope or c.lean:
         return []
     applied = _applied(c)
     where = critique.beyond_request(c.plan.request, c.plan.document, applied, c.name, c.args)
@@ -595,19 +602,19 @@ CALL_GATES: list[Gate] = [
     Gate(Kind.EXPORTED, _exported_unchanged),
     Gate(Kind.REPLACES_DOCUMENT, _replaces_document),
     Gate(Kind.NO_DOCUMENT, _no_document),
-    Gate(Kind.BEYOND_REQUEST, _beyond_request, BEYOND_REQUEST, lambda plan: 1),
-    Gate(Kind.DROPPED, _dropped, DROPPED, lambda plan: 1),
-    Gate(Kind.LOST_GIVEN, _lost_given, LOST_GIVEN, lambda plan: 2),
-    Gate(Kind.PLACEMENT, _placement, "placement", lambda plan: 2),
-    Gate(Kind.REGION, _region, "region", lambda plan: 3),
-    Gate(Kind.VERBATIM, _verbatim, VERBATIM, lambda plan: 2, redo=True),
+    Gate(Kind.BEYOND_REQUEST, _beyond_request, BEYOND_REQUEST, lambda plan: 1, reads_request=True),
+    Gate(Kind.DROPPED, _dropped, DROPPED, lambda plan: 1, reads_request=True),
+    Gate(Kind.LOST_GIVEN, _lost_given, LOST_GIVEN, lambda plan: 2, reads_request=True),
+    Gate(Kind.PLACEMENT, _placement, "placement", lambda plan: 2, reads_request=True),
+    Gate(Kind.REGION, _region, "region", lambda plan: 3, reads_request=True),
+    Gate(Kind.VERBATIM, _verbatim, VERBATIM, lambda plan: 2, redo=True, reads_request=True),
     Gate(Kind.MONEY_WORDS, _money_words, redo=True),
     Gate(Kind.SERVICE_LANGUAGE, _service_language, redo=True),
     Gate(Kind.PRIVATE, _private, redo=True),
     Gate(Kind.PRECEDENT, _misused_precedent, "precedent", lambda plan: MAX_REVIEWS, redo=True),
     Gate(Kind.COPIED_BLOCK, _copied_block, "copied_block", lambda plan: MAX_DUPLICATES),
     Gate(Kind.DEADLINE, _deadline, "deadline", lambda plan: MAX_REVIEWS),
-    Gate(Kind.PLAYBOOK, _playbook, REVIEWS, _reviews, redo=True),
+    Gate(Kind.PLAYBOOK, _playbook, REVIEWS, _reviews, redo=True, reads_request=True),
     Gate(Kind.FACTS, _facts, redo=True),
     Gate(Kind.PROVENANCE, _provenance, redo=True),
     Gate(Kind.ANCHORS, _anchors, REVIEWS, _reviews, redo=True),

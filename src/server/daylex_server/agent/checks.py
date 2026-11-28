@@ -18,7 +18,7 @@ from datetime import date
 from typing import Any
 
 from ..casefile.provenance import CaseFile, claim_sentences, classify_claim, is_given, value_origin
-from ..docsim import BLOCK_KINDS, DocSim, ToolError, parse_block
+from ..docsim import BLOCK_KINDS, DocSim, ToolError, parse_block, read_style
 from ..kit.amounts import amount_spans, amounts_in, derivable, has_amount, near_any, show_amount, whole_pattern
 from ..kit.dates import DATE, dates_in, has_date, parse_date, show_date, spelled
 from ..kit.evidence import EMPTY_EVIDENCE, EvidenceSet, Origin
@@ -188,6 +188,9 @@ def unchanged_block(document: dict[str, Any] | None, calls: list[Call], args: di
     current = next((b for p, n, b in document_blocks(now) if p == page and n == block), None)
     if not isinstance(current, dict) or not isinstance(content, dict):
         return None
+    style = content.get("style")
+    if isinstance(style, dict) and set(read_style(style)) != {key for key, value in style.items() if value is not None}:
+        return None  # a style field the app cannot read: its refusal names the field, this one would call it applied
     proposed = parse_block(content)
     if {k: v for k, v in current.items() if k != "id"} != {k: v for k, v in proposed.items() if k != "id"}:
         return None
@@ -1148,8 +1151,10 @@ def _has_kind(value: Any, kind: str) -> bool:
 def finish_note(prompt: str, document: dict[str, Any] | None, calls: list[Call], today: str = "",
                 asked: str | None = None, evidence: str = "", request: str = "",
                 norms: Sequence[str] = (), read: EvidenceSet = EMPTY_EVIDENCE,
-                case_file: CaseFile | None = None) -> str | None:
-    """What the agent left undone, as one instruction - or None when the work is complete.
+                case_file: CaseFile | None = None, lean: bool = False) -> str | None:
+    """What the agent left undone, as one instruction - or None when the work is complete. `lean` (rfc/063) keeps
+    what holds whatever was asked - no made-up data, no old figure left beside the new one - and leaves to the model
+    what reading the request decides: its facts, kinds, norms, names and removals.
 
     `asked` is the part of the request that asks for the work, when it differs from the whole request: in a
     litigation request the case file and the client's confidential notes are context, and demanding that each of
@@ -1168,6 +1173,20 @@ def finish_note(prompt: str, document: dict[str, Any] | None, calls: list[Call],
                         + ", ".join(made_up) + " - sostituisci solo questi con un segnaposto come [data], [importo], "
                         "[indirizzo], [P.IVA], [PEC], salvo che siano un calcolo corretto; lascia ogni data, importo "
                         "e nome dato dall'utente esattamente com'è")
+    if stale := stale_figures(document, calls, given):
+        problems.append("una cifra vecchia è ancora scritta altrove: " + "; ".join(note for _, _, note in stale))
+    if not lean:
+        problems += _unanswered(prompt, document, calls, asked, request, wanted, norms)
+    if not problems:
+        return None
+    return ("CONTROLLO PRIMA DI CHIUDERE - " + "; ".join(problems)
+            + ". Correggi ora con gli strumenti, poi rispondi con un breve riepilogo in italiano.")
+
+
+def _unanswered(prompt: str, document: dict[str, Any] | None, calls: list[Call], asked: str | None, request: str,
+                wanted: str, norms: Sequence[str]) -> list[str]:
+    """What the request asks that the run left out (finish_note), read from the request's own words."""
+    problems = []
     if missing := _missing_facts(prompt if asked is None else asked, document, calls,
                                  request if asked is None else asked):
         quoted = any(item.startswith("«") for item in missing)
@@ -1186,17 +1205,12 @@ def finish_note(prompt: str, document: dict[str, Any] | None, calls: list[Call],
     if norms:
         problems.append("queste norme citate nella richiesta non sono nel documento: " + ", ".join(norms)
                         + " - citale dove si applicano, con il loro contenuto dalle FONTI VERIFICATE")
-    if stale := stale_figures(document, calls, given):
-        problems.append("una cifra vecchia è ancora scritta altrove: " + "; ".join(note for _, _, note in stale))
     if left := _leftover_names(calls, wanted, document):
         problems.append(f"dopo le tue sostituzioni {_still_contains(left)}")
     if kept := _not_removed(wanted, document, calls):
         problems.append("la richiesta chiede di eliminare " + ", ".join(kept) + ", che è ancora nel documento: togli il "
                         "blocco con remove_block, o il solo passo con replace_text se il blocco dice anche altro")
-    if not problems:
-        return None
-    return ("CONTROLLO PRIMA DI CHIUDERE - " + "; ".join(problems)
-            + ". Correggi ora con gli strumenti, poi rispondi con un breve riepilogo in italiano.")
+    return problems
 
 
 def resent_unfounded(prompt: str, document: dict[str, Any] | None, name: str, args: dict[str, Any], today: str,

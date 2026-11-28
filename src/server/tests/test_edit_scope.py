@@ -657,3 +657,29 @@ def test_a_block_the_closing_check_names_for_an_old_figure_is_part_of_the_reques
     # A block the closing check does not name is still beyond the request.
     other = {"page": 1, "block": 7, "content": _para("In difetto, agirò in giudizio senza ulteriore avviso.")}
     assert gated(gate("update_block", other)) == [(1, 7)]
+
+
+def test_a_lean_harness_leaves_the_request_to_the_model_and_keeps_its_invariants(tmp_path: Path) -> None:
+    """rfc/063: r27 run_evals relazione_anonimizza - of the 9B's four replacements in one turn, the counterpart's was
+    refused by beyond_request, which reads the request to guess what it names, and never resent. A lean harness
+    leaves the request to the model: every replacement reaches the document."""
+    from evals.scenarios import RELAZIONE
+    asked = ("Anonimizza la relazione per usarla come modello: sostituisci il cliente con [CLIENTE], la controparte con "
+             "[CONTROPARTE], il giudice con [GIUDICE] e il numero di ruolo con [R.G.].")
+    batch = [("replace_text", {"find": "Edilnord S.r.l.", "replace": "[CONTROPARTE]"}),
+             ("replace_text", {"find": "Mario Rossi", "replace": "[CLIENTE]"}),
+             ("replace_text", {"find": "dott.ssa Anna Neri", "replace": "[GIUDICE]"}),
+             ("replace_text", {"find": "12345/2025", "replace": "[R.G.]"})]
+
+    def sent(script: list[tuple[Any, ...]], **settings: Any) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+        events, log, _ = _run(tmp_path, asked, script, RELAZIONE, edit_scope=True, **settings)
+        return [e["arguments"] for e in events if e["type"] == "tool_call"], log
+
+    done = ("text", "Relazione anonimizzata.")
+    guessed, log = sent([("tools", batch), done])
+    assert batch[0][1] not in guessed and log["refused"] == {Kind.BEYOND_REQUEST: 1}
+    lean, log = sent([("tools", batch), done], lean_harness=True)
+    assert lean == [args for _, args in batch] and not log.get("refused")
+    # What holds whatever was asked stays: the same call twice in one message still goes out once.
+    twice, _ = sent([("tools", [*batch, batch[1]]), done], lean_harness=True)
+    assert twice == lean

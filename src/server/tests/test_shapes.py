@@ -84,6 +84,29 @@ def test_a_block_or_region_style_is_put_in_shape_field_by_field() -> None:
     assert shaped("set_header_footer", region)[0]["style"] == {"size": 9}
 
 
+# r27 run_evals firma_a_destra: the style written as CSS writes it, the text as it was; told the block already said
+# that, the 9B sent it twice more and gave up.
+SIGNED = {"page": 1, "block": 9, "content": {"type": "paragraph", "text": "Milano, 22 aprile 2026 — Avv. Giulia Bianchi",
+                                             "style": {"alignment": "right", "fontStyle": "italic"}}}
+
+
+def test_a_block_written_with_its_style_has_the_style_in_shape_and_is_not_called_unchanged() -> None:
+    from daylex_server.agent.checks import unchanged_block
+    args, notes = shaped("update_block", SIGNED, DIFFIDA)
+    assert args["content"]["style"] == {"align": "right", "italic": True}
+    assert "content.style.fontStyle → content.style.italic" in notes[0]
+    assert unchanged_block(DIFFIDA, [], args) is None
+    assert _failed("firma_a_destra", [("update_block", SIGNED)]) == []
+    page = {"page": {"title": "", "blocks": [{"type": "paragraph", "text": "x", "style": {"font-weight": "bold",
+                                                                                       "textDecoration": "none"}}]}}
+    assert shaped("add_page", page)[0]["page"]["blocks"][0]["style"] == {"bold": True, "underline": False}
+    # A field nobody can place is the app's to name: the call is not called a no-op for it.
+    unread = {**SIGNED, "content": {**SIGNED["content"], "style": {"textIndent": 2}}}
+    assert shaped("update_block", unread, DIFFIDA) == (unread, [])
+    assert unchanged_block(DIFFIDA, [], unread) is None
+    assert "textIndent" in DocSim(DIFFIDA).execute("update_block", unread)["summary"]
+
+
 LETTERHEAD = ("set_header_footer", {"region": "firstHeader", "line": True, "center": (
     "**Studio Legale Bianchi**\nVia Larga 8, 20122 Milano\nPEC giulia.bianchi@milano.pecavvocati.it · tel. 02 7654321")})
 

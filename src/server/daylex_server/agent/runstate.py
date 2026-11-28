@@ -166,6 +166,7 @@ class RunState:
     split: bool = False
     salvaged: int = 0
     beyond_request: int = 0
+    corrected: int = 0  # calls the server corrected beyond the tool's shapes (dispatch._fixed): not the model's own
     grammar_open: str = ""
     table_fill: dict[str, int] | None = None
     followed_up: set[str] = field(default_factory=set)
@@ -335,7 +336,8 @@ class RunMetrics:
             "trimmed": self.trimmed, "degraded": self.degraded, "tools": dict(self.tools),
             "searches": len(state.searches),
             "resampled": state.resampled, "split": state.split, "salvaged": state.salvaged,
-            "beyondRequest": state.beyond_request, "tableFill": state.table_fill, "idle": state.idle,
+            "beyondRequest": state.beyond_request, "corrected": state.corrected, "tableFill": state.table_fill,
+            "idle": state.idle,
             "followUps": sorted(state.followed_up), "refused": dict(state.refused), "budgets": dict(state.spent),
             "repairAttempts": dict(state.repair_attempts),
             "analysis": self.analysis, "critique": self.critique, "critiqueOpen": self.critique_open,

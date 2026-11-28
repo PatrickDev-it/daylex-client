@@ -26,7 +26,7 @@ from ..legal.library import Library
 from ..protocol import Step
 from . import articles, critique, inline_notes, pair, support
 from .anchors import unfinished_atto
-from .checks import DROPS_NORMS, apply, edits, finish_note, text_of, writes, written_text
+from .checks import DROPS_NORMS, Call, apply, edits, finish_note, text_of, writes, written_text
 from .intents import asks_in_writing
 from .pipeline import MAPPED_PRECEDENTS, Phases
 from .repair import AMEND_SENTENCE_TOKENS, amend_message, amend_schema, contested_spans, reply_sentences, splice
@@ -143,10 +143,20 @@ async def _self_check(phases: Phases, run: Run, completion: Completion) -> Async
     plan, calls = run.plan, run.state.calls
     if completion.finish_reason == "length":
         return
-    norms = await asyncio.to_thread(_missing_norms, phases.library, plan, run.state)
+    # A lean harness (rfc/063) checks what holds whatever was asked; what the request asks is the model's to read.
+    lean = phases.admission.settings.lean_harness
+    norms = [] if lean else await asyncio.to_thread(_missing_norms, phases.library, plan, run.state)
     finished = await asyncio.to_thread(finish_note, plan.prompt, plan.document, calls, plan.today, plan.asked,
                                        plan.case_facts, plan.request, norms, read_in_sources(plan, run.state),
-                                       run.state.case_file)
+                                       run.state.case_file, lean)
+    notes = (finished,) if lean else (finished, unfinished_atto(plan, calls), *_as_asked(plan, calls))
+    if note := "\n".join(n for n in notes if n):
+        yield FollowUp(note, protocol.status(Step.SELF_CHECK, "Controllo il lavoro"),
+                       gap=bool(completion.text.strip()))
+
+
+def _as_asked(plan: Plan, calls: list[Call]) -> tuple[str | None, str | None]:
+    """The articles the request designates, misnumbered, and its notes in parentheses not yet marked as it asks."""
     # A number written in the document is held to the document as this run left it: a renumbering is no error. The
     # articles the request designates are numbers to keep, whose subject is to be given.
     after = apply(plan.document, calls) if writes(calls) else None
@@ -156,9 +166,7 @@ async def _self_check(phases: Phases, run: Run, completion: Completion) -> Async
     marks = inline_notes.unmarked(plan.asked_request, after) if after else []
     unmarked = ("CONTROLLO PRIMA DI CHIUDERE - gli appunti tra parentesi non sono ancora come la richiesta chiede: "
                 + "; ".join(marks) + ". Cambia solo i segni, non il testo.") if marks else None
-    if note := "\n".join(n for n in (finished, unfinished_atto(plan, calls), misnumbered, unmarked) if n):
-        yield FollowUp(note, protocol.status(Step.SELF_CHECK, "Controllo il lavoro"),
-                       gap=bool(completion.text.strip()))
+    return misnumbered, unmarked
 
 
 def _missing_norms(library: Library, plan: Plan, state: RunState) -> list[str]:

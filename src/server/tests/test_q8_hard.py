@@ -7,7 +7,11 @@ import pytest
 from daylex_server.client import Reply, ToolRun
 from daylex_server.docsim import DocSim
 from evals.q8_hard import SPLITS, build, freeze
-from evals.q8_quality import grade
+from evals.q8_quality import grade, sha
+
+# The splits as the dedicated host froze them (manifest.json of q8-trainhard-dev and -test): measured, never rebuilt.
+FROZEN = {'dev': '862b5b8a1f55b5b5f932d652413651980ee123bc9982a6de7a97c36fe8d51a66',
+          'test': '77f6e07572e7aa011b80e9aa0474503fc5ddb562530402d60d4e35e2b1cdc81a'}
 
 
 def run(case, calls=(), reply=''):
@@ -96,3 +100,23 @@ def test_a_split_is_frozen_once_and_the_two_share_no_request(tmp_path):
     assert len(dev) == len(test) == 256
     assert not {c['prompt'] for c in dev} & {c['prompt'] for c in test}
     assert not {c['fact'] for c in dev} & {c['fact'] for c in test}
+
+
+@pytest.mark.parametrize('split', FROZEN)
+def test_the_measured_splits_are_built_again_byte_for_byte(split, tmp_path):
+    freeze(tmp_path, split)
+    assert sha(tmp_path / 'cases.json') == FROZEN[split]
+
+
+def test_the_training_split_shares_no_fact_wording_or_marker_with_the_measured_ones(tmp_path):
+    """rfc/063: what the executor's fine-tune reads is never what a measure reads."""
+    freeze(tmp_path, 'train')
+    train = json.loads((tmp_path / 'cases.json').read_text(encoding='utf-8'))
+    measured = [case for split in FROZEN for case, _ in build(split)]
+    assert len(train) == 512 and {c['split'] for c in train} == {'train'}
+    for key in ('fact', 'contrary', 'marker', 'prompt'):
+        assert not {c[key] for c in train} & {c[key] for c in measured}, key
+
+    def wording(case):
+        return case['prompt'].split('verifica tecnica. ', 1)[1][:40]
+    assert not {wording(c) for c in train} & {wording(c) for c in measured}
