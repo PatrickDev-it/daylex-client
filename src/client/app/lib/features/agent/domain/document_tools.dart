@@ -87,10 +87,10 @@ abstract interface class ToolHost {
 
   AgentAttachment? attachment(String name);
 
-  /// The studio's style, which a new document starts from (rfc/055).
+  /// The default style, which a new document starts from (rfc/055).
   DocTheme get defaultTheme;
 
-  /// Makes [theme] the studio's style.
+  /// Makes [theme] the default style.
   void saveDefaultTheme(DocTheme theme);
 }
 
@@ -514,12 +514,12 @@ class DocumentToolExecutor {
     );
   }
 
-  /// [done], and the document's style saved as the studio's when the call asks (`saveAsDefault`).
+  /// [done], and the document's style saved as the default when the call asks (`saveAsDefault`).
   ToolResult _savedAsDefault(_Run r, ToolResult done) {
     if (r.args['saveAsDefault'] != true) return done;
     host.saveDefaultTheme(host.activeDocument!.theme);
     return ToolResult.ok(
-      '${done.summary}. Salvato come stile dello studio: i nuovi documenti partiranno da qui',
+      '${done.summary}. Salvato come stile predefinito: i nuovi documenti partiranno da qui',
       focusPage: done.focusPage,
     );
   }

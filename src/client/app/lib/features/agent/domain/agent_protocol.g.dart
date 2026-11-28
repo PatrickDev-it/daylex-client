@@ -140,7 +140,7 @@ abstract final class ServerComponents {
   /// What an attached judgment proves, decides and why, and what the parties
   /// argued, each entry with its page, built before the writing.
   ///
-  /// `{title, pages: [int], sections: [{title, items: [String]}]}`
+  /// `{title, pages: [int], sections: [{title, items: [String]}], digest?}`
   static const matrix = 'matrix';
 
   static const all = {norms, caseAnalysis, matrix};

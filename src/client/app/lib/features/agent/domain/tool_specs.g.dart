@@ -389,7 +389,7 @@ const _toolsJson = r'''
   },
   {
     "name": "set_theme",
-    "description": "Cambia il colore di accento o il nome dello studio.",
+    "description": "Cambia il colore di accento o il nome nell'intestazione.",
     "parameters": {
       "type": "object",
       "properties": {
@@ -408,7 +408,7 @@ const _toolsJson = r'''
   },
   {
     "name": "set_style",
-    "description": "Cambia lo stile dell'intero documento. base: legal (DM 110/2023: Times 12, interlinea 1,5, margini 2,5 cm, giustificato) o report. page: orientamento, margini e distanza di intestazione e piè di pagina dal bordo. styles: per ruolo (body, heading1, heading2, heading3, bullets, table, tableHeader, quote, callout, caption, metrics) uno stile con i campi di format_block. Manda solo ciò che cambia; null riporta un campo, un ruolo, la pagina o tutti gli stili alla base. Per un solo blocco usa format_block. saveAsDefault: true solo se l'avvocato chiede che diventi lo stile dello studio, da cui partono i nuovi documenti.",
+    "description": "Cambia lo stile dell'intero documento. base: legal (DM 110/2023: Times 12, interlinea 1,5, margini 2,5 cm, giustificato) o report. page: orientamento, margini e distanza di intestazione e piè di pagina dal bordo. styles: per ruolo (body, heading1, heading2, heading3, bullets, table, tableHeader, quote, callout, caption, metrics) uno stile con i campi di format_block. Manda solo ciò che cambia; null riporta un campo, un ruolo, la pagina o tutti gli stili alla base. Per un solo blocco usa format_block. saveAsDefault: true solo se l'utente chiede di salvare lo stile predefinito per l'area di lavoro, da cui partono i nuovi documenti.",
     "parameters": {
       "type": "object",
       "properties": {
@@ -442,7 +442,7 @@ const _toolsJson = r'''
   },
   {
     "name": "set_header_footer",
-    "description": "Imposta l'intestazione o il piè di pagina. region: header e footer valgono per ogni pagina, firstHeader e firstFooter per la sola prima (la carta intestata: studio, indirizzo, PEC, telefono, CF/P.IVA, logo). left, center, right: il testo di ogni lato, righe separate da \\n, con **grassetto**, *corsivo*, __sottolineato__ e i segnaposto {pagina} {pagine} {titolo} {sottotitolo} {cliente} {autore} {data} {studio} {sezione}; manda solo i lati che cambiano, \"\" ne svuota uno. style: uno stile con i campi di format_block. line: una linea tra la regione e il testo. logo: un'immagine allegata, null la toglie. remove: true lascia la regione vuota; reset: true la riporta alla base. Le pagine con layout cover non hanno intestazione né piè di pagina. saveAsDefault come in set_style.",
+    "description": "Imposta l'intestazione o il piè di pagina. region: header e footer valgono per ogni pagina, firstHeader e firstFooter per la sola prima (carta intestata: nome, indirizzo, PEC, telefono, CF/P.IVA, logo). left, center, right: il testo di ogni lato, righe separate da \\n, con **grassetto**, *corsivo*, __sottolineato__ e i segnaposto {pagina} {pagine} {titolo} {sottotitolo} {cliente} {autore} {data} {studio} {sezione}; manda solo i lati che cambiano, \"\" ne svuota uno. style: uno stile con i campi di format_block. line: una linea tra la regione e il testo. logo: un'immagine allegata, null la toglie. remove: true lascia la regione vuota; reset: true la riporta alla base. Le pagine con layout cover non hanno intestazione né piè di pagina. saveAsDefault come in set_style.",
     "parameters": {
       "type": "object",
       "properties": {

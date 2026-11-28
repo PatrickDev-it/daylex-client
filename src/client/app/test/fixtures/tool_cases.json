@@ -2483,7 +2483,7 @@
       }
     },
     {
-      "name": "set_style saved as the studio style",
+      "name": "set_style saved as the default style",
       "document": "intestato",
       "call": {
         "name": "set_style",
@@ -2494,7 +2494,7 @@
       },
       "result": {
         "ok": true,
-        "summary": "Stile aggiornato. Salvato come stile dello studio: i nuovi documenti partiranno da qui"
+        "summary": "Stile aggiornato. Salvato come stile predefinito: i nuovi documenti partiranno da qui"
       },
       "after": {
         "metadata": {
@@ -3435,7 +3435,7 @@
       }
     },
     {
-      "name": "set_header_footer saved as the studio style",
+      "name": "set_header_footer saved as the default style",
       "document": "atto",
       "call": {
         "name": "set_header_footer",
@@ -3447,7 +3447,7 @@
       },
       "result": {
         "ok": true,
-        "summary": "Piè di pagina aggiornato. Salvato come stile dello studio: i nuovi documenti partiranno da qui"
+        "summary": "Piè di pagina aggiornato. Salvato come stile predefinito: i nuovi documenti partiranno da qui"
       },
       "after": {
         "metadata": {
