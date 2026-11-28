@@ -74,8 +74,8 @@ def test_production_review_preserves_the_bound_page_identity():
 
 
 def test_a_reply_that_quotes_what_the_run_wrote_quotes_no_norm():
-    """long_chat, phase A 28-11 (Gemma 4 12B): the sentence the run had added beside «Art. 5» was read as the
-    article's words, and the true reply was sent back until the run ended."""
+    """long_chat, phase A 28-11 (Gemma 4 12B with Spark-X2.5-4B): the sentence the run had added beside «Art. 5»
+    was read as the article's words, and the true reply was sent back until the run ended."""
     added = "Per il corrispettivo il termine è di 13 giorni. Si rimanda all'Art. 5 per quanto riguarda il collaudo."
     plan = Plan(session_id="s", history=[], messages=[], prompt_tokens=0, trimmed=[],
                 prompt="Alla fine dell'art. 2 aggiungi una frase che richiami l'articolo che disciplina il collaudo.",

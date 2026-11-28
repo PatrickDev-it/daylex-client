@@ -124,7 +124,8 @@ UNKNOWN_TOOL_FACT = "il lavoro richiede uno strumento che l'app non ha"
 SHOWN_FACT = "la parte della risposta già mostrata è verificata e resta; il seguito non viene mostrato"
 UNEDITED_NOTE = system_note("dopo l'ultima verifica nessuna modifica è stata applicata al documento, ma la risposta dice "
                             "di averlo modificato. Applica ora con gli strumenti la correzione indicata dalla verifica; "
-                            "se non va fatta, di' in una frase perché, senza dire di averla fatta.")
+                            "se non va fatta, di' in una frase perché, riportando tra virgolette il testo del documento "
+                            "che lo mostra, senza dire di averla fatta.")
 UNEDITED = "La correzione indicata dall'ultima verifica non risulta applicata; le modifiche precedenti restano nel documento."
 
 

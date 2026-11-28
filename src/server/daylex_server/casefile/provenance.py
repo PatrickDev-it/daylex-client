@@ -334,7 +334,7 @@ def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...]
     `case_file` answers for a case value no page cited and no passage of the run holds (rfc/044). `own` is what the
     run's documents hold of the run: their titles and the text its calls wrote. A quote of it names or shows the
     document and quotes no source: «Si rimanda all'Art. 5 per quanto riguarda il collaudo.», the sentence the run had
-    added, was read as the words of art. 5 (long_chat, phase A 28-11, Gemma 4 12B)."""
+    added, was read as the words of art. 5 (long_chat, phase A 28-11, Gemma 4 12B with Spark-X2.5-4B)."""
     results: list[ClaimResult] = []
     case_pages = tuple(p for p in pages if p.origin == Origin.CASE_DOCUMENT)
     case_basis = _ValueIndex.of(sources.case_text)
