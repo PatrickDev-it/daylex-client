@@ -44,14 +44,14 @@ def sentence_found(sentence: str, text: str) -> bool:
         f" {fold(s)}".endswith(f" {fold(said[-1])}") for s in sentences(text))
 
 
-_NEGATIONS = frozenset({"non", "ne", "nessun", "nessuno", "nessuna", "mai", "senza", "nulla", "niente", "neppure",
-                        "nemmeno", "neanche"})
+NEGATIONS = frozenset({"non", "ne", "nessun", "nessuno", "nessuna", "mai", "senza", "nulla", "niente", "neppure",
+                       "nemmeno", "neanche"})
 
 
 def _slip(written: str, page: str) -> bool:
     """One word written for another by a slip («agevile» for «agevole»): nearly the same letters, not a figure
     nor a negation."""
-    return (not any(c.isdigit() for c in written + page) and not {written, page} & _NEGATIONS
+    return (not any(c.isdigit() for c in written + page) and not {written, page} & NEGATIONS
             and SequenceMatcher(None, written, page, autojunk=False).ratio() >= 0.75)
 
 
@@ -76,7 +76,7 @@ def quoted_bounds(quote: str, text: str) -> tuple[int, int] | None:
         return None
     slips = 0
     for i, (page, written) in enumerate(zip(t[start:start + len(q)], q)):
-        edge = (not any(c.isdigit() for c in page + written) and not {page, written} & _NEGATIONS
+        edge = (not any(c.isdigit() for c in page + written) and not {page, written} & NEGATIONS
                 and ((i == len(q) - 1 and page.startswith(written)) or (i == 0 and page.endswith(written))))
         if page == written or edge:
             continue

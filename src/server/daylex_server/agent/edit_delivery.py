@@ -82,12 +82,16 @@ _CORRECTIONS = (
     rf"{_PUT}\s+{_NEW}\s+{_INSTEAD}\s+{_OLD}",
     rf"{_OLD}\s+(?:diventa|deve\s+diventare|va\s+(?:sostituit|cambiat|corrett)[oa]\s+(?:con|in))\s+{_NEW}",
 )
+# The rest of the document kept as it is, in the words a request says it: what a literal correction may end with,
+# and what a second reader's «the rest was not kept» is held against (pair.py).
+KEEP_REST_WORDS = (r"(?:(?:conserva|lascia|mantieni)\s+(?:(?:integralmente|invariato|intatto|tutto)\s+)*"
+                   r"il\s+resto(?:\s+(?:così\s+)?com['’]è|\s+invariato|\s+intatto)?"
+                   r"|(?:tutto\s+)?il\s+resto\s+(?:resta|rimane|resti|rimanga)\s+(?:invariato|intatto|(?:così\s+)?com['’]è)"
+                   r"|non\s+(?:toccare|modificare|cambiare)\s+(?:altro|nient['’]altro|il\s+resto))")
+KEEPS_THE_REST = re.compile(KEEP_REST_WORDS, re.IGNORECASE)
 # What may follow it to the end of the request: where it is, and the rest kept as it is.
 _KEEP_REST = (r"(?:\s+nel(?:la)?\s+(?:nota|documento(?:\s+aperto)?|testo|bozza|atto))?\s*[.;,]?"
-              r"(?:\s*(?:e\s+)?(?:(?:conserva|lascia|mantieni)\s+(?:(?:integralmente|invariato|intatto|tutto)\s+)*"
-              r"il\s+resto(?:\s+(?:così\s+)?com['’]è|\s+invariato|\s+intatto)?"
-              r"|(?:tutto\s+)?il\s+resto\s+(?:resta|rimane|resti|rimanga)\s+(?:invariato|intatto|(?:così\s+)?com['’]è)"
-              r"|non\s+(?:toccare|modificare|cambiare)\s+(?:altro|nient['’]altro|il\s+resto))\s*[.!]?)?")
+              rf"(?:\s*(?:e\s+)?{KEEP_REST_WORDS}\s*[.!]?)?")
 _LITERAL_EDITS = tuple(re.compile(rf"{core}{_KEEP_REST}\s*\Z", re.IGNORECASE) for core in _CORRECTIONS)
 # What the sentence may say before the correction it ends with: where the text is («Nel documento aperto la frase»,
 # «Va corretta una frase della nota:»), never a condition, a negation or other work.

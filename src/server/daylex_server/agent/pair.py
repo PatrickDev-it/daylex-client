@@ -6,8 +6,10 @@ other, whose blind spots are not the same.
 - the document after its edits, and the reply - and names each requirement of the request the work does not meet
 and each statement of the reply the work does not bear out, quoting them. Its word alone never sends the work back:
 a row whose quotes are not in the request, the document or the reply is void, and so is a requirement called
-missing whose every figure and quoted passage the document holds. `repair`: the work sent back - by any check of
-the run - is written again by the partner, not by the model that missed it.
+missing whose every figure and quoted passage the document holds, and one the run's change bears out when all it did
+was put text the request gives word for word in place of the document's sentences (`given_change`): the server sees
+that work entire. `repair`: the work sent back - by any check of the run - is written again by the partner, not by
+the model that missed it.
 
 With the partner on the first model's own server the pair reads its own work twice: the control that tells a second
 model from a second look.
@@ -26,9 +28,11 @@ from typing import Any
 
 from ..kit.config import PAIR_ROLES
 from ..kit.llm import LlmError
-from ..kit.textmatch import fold, quote_found
-from .checks import text_of, writes
-from .critique import apply, located, numbered
+from ..kit.textmatch import NEGATIONS, fold, quote_found, sentences, words
+from .checks import document_blocks, text_of, writes
+from .critique import LOCATOR, apply, located, located_kinds, numbered
+from .edit_delivery import KEEPS_THE_REST
+from .intents import ASKS_FOR_WORK, EDIT_VERBS
 from .runstate import Phase, Run
 from .scheduler import Scheduler
 
@@ -42,7 +46,9 @@ SAMPLING = {"temperature": 0, "top_p": 1}
 
 SYSTEM = (
     "Sei il secondo lettore del lavoro che un altro assistente ha fatto per un avvocato. Confronta la RICHIESTA con "
-    "ciò che il lavoro ha lasciato: il DOCUMENTO dopo le modifiche e la RISPOSTA scritta in chat.\n"
+    "ciò che il lavoro ha lasciato: il DOCUMENTO dopo le modifiche e la RISPOSTA scritta in chat. Ogni blocco del "
+    "documento si apre con il suo posto e, se non è un paragrafo, il suo tipo: [pagina 1, blocco 2, tabella]; in una "
+    "tabella « / » separa le righe e « | » le celle.\n"
     "requisiti: ogni richiesta che il documento non rispetta. Un dato, un testo o un'etichetta chiesti che mancano o "
     "sono diversi; una forma chiesta e non seguita (per esempio note tra parentesi diventate un riquadro, una "
     "tabella chiesta e vuota); un divieto della richiesta violato. In 'richiesta' copia LETTERALMENTE le parole della "
@@ -69,6 +75,8 @@ NOTE_TAIL = ("Correggi il documento con gli strumenti dove serve, poi scrivi la 
 
 _QUOTED = re.compile(r"[«“\"]([^»”\"]{2,200})[»”\"]")
 _FIGURE = re.compile(r"\w*\d[\w./,:-]*")
+_EDIT = re.compile(rf"\b(?:{'|'.join(EDIT_VERBS)})\w*", re.IGNORECASE)
+_GIVES = re.compile(r"[«»“”\"]")  # a sentence split inside «…» still gives a text word for word
 
 
 @dataclass(frozen=True)
@@ -135,9 +143,82 @@ def held(requirement: str, document: str) -> bool:
     return all(f" {fold(q)} " in folded for q in quoted) and all(_digits(f) & have for f in figures)
 
 
-def validate(data: object, request: str, document: str, reply: str) -> tuple[list[Finding], dict[str, int]]:
+@dataclass(frozen=True)
+class Change:
+    """A run's whole change as `given_change` admits it: the scene the request opens with, and the document's text
+    before and after, each folded and padded for `in`; the digits of every figure the document holds after it."""
+
+    scene: str
+    before: str
+    after: str
+    figures: frozenset[str]
+
+
+def _padded(texts: list[str]) -> str:
+    return f" {fold(' '.join(texts))} "
+
+
+def _scene(request: str) -> list[str]:
+    """The sentences the request opens with that only say what it is about ("Area: civile. Settore: edilizia."):
+    up to the first that orders, asks, denies or gives a figure or a text word for word."""
+    scene = []
+    for sentence in sentences(request):
+        if (_GIVES.search(sentence) or "?" in sentence or any(c.isdigit() for c in sentence)
+                or set(words(sentence)) & NEGATIONS or ASKS_FOR_WORK.search(sentence) or _EDIT.search(sentence)):
+            break
+        scene.append(sentence)
+    return scene
+
+
+def given_change(request: str, before: dict[str, Any] | None, after: dict[str, Any] | None) -> Change | None:
+    """The run's change, when all it did was put passages the request gives word for word («…») in place of sentences
+    of the document: no block added, removed or turned into another kind, no other text written, no more sentences
+    gone than written, and none gone that the request does not quote when it quotes some of the document's. None for
+    any other change: the partner's word on it is then all there is (phase A 28-11, p1-gemma-spark: Spark-X2.5-4B
+    called «Il resto resta invariato» broken by the very sentences kept, and the corrected sentence missing)."""
+    if before is None or after is None:
+        return None
+    kinds = [[block.get("type") for _, _, block in document_blocks(d)] for d in (before, after)]
+    if kinds[0] != kinds[1]:
+        return None
+    blocks = [[text for _, _, text in located(d)] for d in (before, after)]
+    old, new = ({fold(s) for text in texts for s in sentences(text)} - {""} for texts in blocks)
+    given = {fold(s) for passage in _QUOTED.findall(request) for s in sentences(passage)} - {""}
+    removed, added, named = old - new, new - old, given & old
+    if not added or not added <= given or len(removed) > len(added) or (named and not removed <= named):
+        return None
+    return Change(_padded(_scene(request)), _padded(blocks[0]), _padded(blocks[1]),
+                  frozenset(d for text in blocks[1] for f in _FIGURE.findall(text) for d in _digits(f)))
+
+
+def borne_out(asked: str, change: Change) -> bool:
+    """Whether the change bears a requirement out: every passage it quotes that the document lacked is there now, and
+    of those it quotes from the document each is gone when the requirement gives one to put in its place, there
+    still when it gives none. Quoting nothing, it is borne out when it asks to keep the rest - the change kept it - or
+    only repeats the scene the request opens with."""
+    quoted = [f" {fold(q)} " for q in _QUOTED.findall(asked)]
+    if not quoted:
+        return bool(KEEPS_THE_REST.search(asked)) or f" {fold(asked)} " in change.scene
+    new = [q for q in quoted if q not in change.before]
+    return all(q in change.after for q in new) and all(
+        (q in change.after) != bool(new) for q in quoted if q in change.before)
+
+
+def gives_other_data(said: str, change: Change) -> bool:
+    """Whether a statement of the reply gives a figure or quotes a passage the document does not hold after the
+    change. What else it says of that change is the claims check's to hold against the calls (critique.claim_problems):
+    a second reader that finds the reply "does not confirm" what the server saw done adds no fact."""
+    figures = [f for f in _FIGURE.findall(said) if any(c.isdigit() for c in f)]
+    return (any(f" {fold(q)} " not in change.after for q in _QUOTED.findall(said))
+            or any(not _digits(f) & change.figures for f in figures))
+
+
+def validate(data: object, request: str, document: str, reply: str,
+             change: Change | None = None) -> tuple[list[Finding], dict[str, int]]:
     """The partner's rows that stand: every quote found where it says it is, no requirement whose content the
-    document holds. The rest is counted as void, never passed on."""
+    document holds or that the run's change bears out, and on that change no statement but one giving data the
+    document lacks. A passage quoted from the document by its place alone names no text. The rest is counted as void,
+    never passed on."""
     found: list[Finding] = []
     rows = 0
     if isinstance(data, dict):
@@ -146,11 +227,14 @@ def validate(data: object, request: str, document: str, reply: str) -> tuple[lis
             if not isinstance(row, dict):
                 continue
             asked, shown, problem = (str(row.get(k) or "").strip() for k in ("richiesta", "documento", "problema"))
+            shown = LOCATOR.sub("", shown).strip()
             if not problem or not quote_found(asked, request):
                 continue
             if shown and not quote_found(shown, document):
                 continue
             if not shown and held(asked, document):
+                continue
+            if change is not None and borne_out(asked, change):
                 continue
             found.append(Finding("requisito", asked, problem, shown))
         for row in data.get("affermazioni") or []:
@@ -158,7 +242,7 @@ def validate(data: object, request: str, document: str, reply: str) -> tuple[lis
             if not isinstance(row, dict):
                 continue
             said, problem = (str(row.get(k) or "").strip() for k in ("risposta", "problema"))
-            if problem and quote_found(said, reply):
+            if problem and quote_found(said, reply) and (change is None or gives_other_data(said, change)):
                 found.append(Finding("affermazione", said, problem))
     kept = list(dict.fromkeys(found))[:MAX_ROWS]
     return kept, {"rows": rows, "kept": len(kept), "void": rows - len(kept)}
@@ -183,7 +267,8 @@ async def review(partner: Scheduler, run: Run, reply: str, into: list[Finding]) 
         return
     after = apply(plan.document, state.calls) if writes(state.calls) else plan.document
     request = plan.asked_request[:MAX_REQUEST_CHARS]
-    shown, whole, said = numbered(located(after)), text_of(after), reply[-MAX_REPLY_CHARS:]
+    shown, whole, said = numbered(located_kinds(after)), text_of(after), reply[-MAX_REPLY_CHARS:]
+    change = given_change(request, plan.document, after)
     counts = {"reviewed": 1, "rows": 0, "kept": 0, "void": 0}
     started = time.monotonic()
     try:
@@ -193,7 +278,7 @@ async def review(partner: Scheduler, run: Run, reply: str, into: list[Finding]) 
                 if event.get("type") != "json":
                     yield event
                     continue
-                kept, tally = validate(event["data"], request, f"{shown}\n{whole}", said)
+                kept, tally = validate(event["data"], request, f"{shown}\n{whole}", said, change)
                 counts.update(tally)
                 into.extend(kept)
     except (LlmError, OSError, ValueError, TypeError):

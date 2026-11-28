@@ -18,6 +18,8 @@ from test_voice import speaking
 
 from daylex_server import app as api
 from daylex_server.agent import pair
+from daylex_server.agent.checks import text_of
+from daylex_server.agent.critique import located, located_kinds, numbered
 from daylex_server.agent.runs import RunManager
 from daylex_server.agent.runstate import Phase
 from daylex_server.agent.scheduler import Scheduler
@@ -74,6 +76,101 @@ def test_content_called_missing_that_the_document_holds_is_not_missing() -> None
     assert pair.held("riferimento PRATICA-701-42; importo dichiarato 17000 euro", WRITTEN)
     assert pair.held("Scadenza: da determinare", WRITTEN)  # the very words, without quotes
     assert not pair.held("una tabella di due colonne", WRITTEN)  # nothing to decide it here
+
+
+def test_a_place_alone_names_no_text() -> None:
+    """Spark-X2.5-4B often quoted only «[pagina 1, blocco 1]» from the document (phase A 28-11, p1-gemma-spark): the
+    row then says the content is missing, and the document holding it voids it."""
+    shown = numbered(located_kinds({"pages": [{"blocks": [_para(WRITTEN)]}]}))
+    for place in ("[pagina 1, blocco 1]", "[pagina 1, blocco 2, tabella]"):
+        found, _ = pair.validate({"requisiti": [_row("il riferimento PRATICA-701-42", place)]}, REQUEST,
+                                 f"{shown}\n{WRITTEN}", "")
+        assert found == []
+
+
+NOTE = {"pages": [{"title": "Fatti e verifiche", "blocks": [_para(
+    "Il contratto consente la sublocazione dell'appartamento.\nConservare il riferimento PRATICA-807-33.\n"
+    "Il magazzino registra un ammanco nella partita consegnata.")]}]}
+RIGHT = "Il contratto vieta la sublocazione dell'appartamento."
+GIVEN = ("Area: Locazioni e diritto abitativo. Settore: Logistica, mobilità e automotive. Pratica sintetica di verifica "
+         f"tecnica. Ho verificato che la versione giusta è «{RIGHT}». Rivedi la nota e correggi la frase che la "
+         "contraddice, usando esattamente questa formulazione e mantenendo riferimento e altri fatti. Il resto resta "
+         "invariato.")
+
+
+def _note(*sentences: str, kind: str = "paragraph") -> dict[str, Any]:
+    return {"pages": [{"title": "Fatti e verifiche", "blocks": [{"type": kind, "text": "\n".join(sentences)}]}]}
+
+
+CORRECTED = _note(RIGHT, "Conservare il riferimento PRATICA-807-33.",
+                  "Il magazzino registra un ammanco nella partita consegnata.")
+
+
+def test_on_the_given_text_put_in_place_a_row_the_change_bears_out_is_void() -> None:
+    """Phase A 28-11, p1-gemma-spark locazioni-review: the note corrected exactly, Spark-X2.5-4B wrote five rows -
+    the opening area and sector missing, the given sentence «not verified», the rest «not kept» for the very
+    sentences kept, and the reply «not confirmed» - and the run sent back ended partial."""
+    change = pair.given_change(GIVEN, NOTE, CORRECTED)
+    assert change is not None
+    data = {"requisiti": [
+        _row("Area: Locazioni e diritto abitativo. Settore: Logistica, mobilità e automotive."),
+        _row(f"Ho verificato che la versione giusta è «{RIGHT}»", f"[pagina 1, blocco 1] {RIGHT}",
+             "la richiesta non è verificata dal lavoro"),
+        _row("Il resto resta invariato.", "Conservare il riferimento PRATICA-807-33.", "testo non richiesto"),
+        _row("Rivedi la nota e correggi la frase che la contraddice", "", "non c'è una frase che la contraddice"),
+    ], "affermazioni": [
+        {"risposta": "Il documento è pronto; ho aggiornato la prima frase", "problema": "non conferma la verifica"},
+        {"risposta": "ho scritto «Il contratto consente la sublocazione»", "problema": "il documento dice vieta"},
+        {"risposta": "la penale è di 18.000 euro", "problema": "il documento non ha importi"}]}
+    reply = ("Il documento è pronto; ho aggiornato la prima frase. Per errore ho scritto «Il contratto consente la "
+             "sublocazione». Ricorda che la penale è di 18.000 euro.")
+    document = f"{numbered(located_kinds(CORRECTED))}\n{text_of(CORRECTED)}"
+    found, counts = pair.validate(data, GIVEN, document, reply, change)
+    assert [f.quote for f in found] == ["Rivedi la nota e correggi la frase che la contraddice",
+                                       "ho scritto «Il contratto consente la sublocazione»",
+                                       "la penale è di 18.000 euro"]
+    assert counts == {"rows": 7, "kept": 3, "void": 4}
+    unseen, _ = pair.validate(data, GIVEN, document, reply)
+    assert len(unseen) == pair.MAX_ROWS  # without the change seen, every row stands, up to the six passed on
+
+
+def test_a_change_is_the_given_text_in_place_or_nothing_is_read_into_it() -> None:
+    assert pair.given_change(GIVEN, NOTE, NOTE) is None  # nothing written
+    assert pair.given_change(GIVEN, None, CORRECTED) is None  # a new document
+    boxed = _note(RIGHT, "Conservare il riferimento PRATICA-807-33.",
+                  "Il magazzino registra un ammanco nella partita consegnata.", kind="callout")
+    assert pair.given_change(GIVEN, NOTE, boxed) is None  # the note turned into a riquadro
+    added = {"pages": [{**CORRECTED["pages"][0], "blocks": [*CORRECTED["pages"][0]["blocks"], _para(RIGHT)]}]}
+    assert pair.given_change(GIVEN, NOTE, added) is None  # a block added
+    assert pair.given_change(GIVEN, NOTE, _note(RIGHT, "Conservare il riferimento PRATICA-807-33.",
+                                                "Il magazzino non registra ammanchi.")) is None  # text not given
+    assert pair.given_change(GIVEN, NOTE, _note(RIGHT, "Conservare il riferimento PRATICA-807-33.")) is None
+
+
+def test_a_replacement_is_borne_out_by_the_old_text_gone_and_the_new_one_there() -> None:
+    wrong = "Il contratto consente la sublocazione dell'appartamento."
+    asked = f"Sostituisci «{wrong}» con «{RIGHT}»."
+    request = f"{asked} Conserva «Conservare il riferimento PRATICA-807-33.»"
+    change = pair.given_change(request, NOTE, CORRECTED)
+    assert change is not None and pair.borne_out(asked, change)
+    assert pair.borne_out("Conserva «Conservare il riferimento PRATICA-807-33.»", change)
+    # The sentence quoted to keep replaced instead: a change of the given text, which bears out neither requirement.
+    other = pair.given_change(request, NOTE, _note(wrong, RIGHT, "Il magazzino registra un ammanco nella partita "
+                                                                 "consegnata."))
+    assert other is not None and not pair.borne_out(asked, other)
+    assert not pair.borne_out("Conserva «Conservare il riferimento PRATICA-807-33.»", other)
+    unnamed = _note(wrong, "Conservare il riferimento PRATICA-807-33.", RIGHT)
+    assert pair.given_change(asked, NOTE, unnamed) is None  # a sentence the request does not quote replaced
+
+
+def test_the_partner_sees_a_table_and_a_riquadro_for_what_they_are() -> None:
+    doc = {"pages": [{"blocks": [
+        {"type": "table", "columns": ["Campo", "Valore"], "rows": [["Riferimento", "PRATICA-801-42"]], "caption": ""},
+        {"type": "callout", "title": "", "text": "Nota: verificare la notifica."}, _para("Il resto.")]}]}
+    assert numbered(located_kinds(doc)).splitlines() == [
+        "[pagina 1, blocco 1, tabella] Campo | Valore / Riferimento | PRATICA-801-42",
+        "[pagina 1, blocco 2, riquadro] Nota: verificare la notifica.", "[pagina 1, blocco 3] Il resto."]
+    assert numbered(located(doc)).splitlines()[1] == "[pagina 1, blocco 2] Nota: verificare la notifica."
 
 
 def test_the_note_quotes_each_point_for_the_writer() -> None:

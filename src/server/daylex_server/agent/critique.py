@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+from collections.abc import Sequence
 from typing import Any
 
 from ..docsim import DocSim
@@ -53,11 +54,37 @@ def located(doc: dict[str, Any] | None) -> list[tuple[int, int, str]]:
     return [(p, b, text) for p, b, block in document_blocks(doc) if (text := collapse(text_of(block)))]
 
 
-def numbered(blocks: list[tuple[int, int, str]]) -> str:
+# What a block is, named for a reader of its text alone, who could not tell a note in brackets put in a riquadro, or
+# a list of fields that is a table (phase A 28-11, p1-gemma-spark: Spark-X2.5-4B called the two-column tables of
+# five extract runs "un elenco di dati in formato testuale").
+KIND_NAMES = {"heading": "titolo", "bullets": "elenco", "table": "tabella", "metrics": "indicatori",
+              "quote": "citazione", "callout": "riquadro", "image": "immagine"}
+
+
+def _shown(block: dict[str, Any]) -> str:
+    if block.get("type") != "table":
+        return text_of(block)
+    rows = [block.get("columns") or [], *(block.get("rows") or [])]
+    return " / ".join(filter(None, [str(block.get("caption") or ""),
+                                    *(" | ".join(map(str, row)) for row in rows if any(row))]))
+
+
+def located_kinds(doc: dict[str, Any] | None) -> list[tuple[int, int, str, str]]:
+    """`located` with each block's kind when it is not a paragraph, and a table row by row."""
+    return [(p, b, text, KIND_NAMES.get(block.get("type"), "")) for p, b, block in document_blocks(doc)
+            if (text := collapse(_shown(block)))]
+
+
+# Where a block is, as `numbered` writes it before the block's text: a quote of it alone names no text.
+LOCATOR = re.compile(rf"\[pagina \d+, blocco \d+(?:, (?:{'|'.join(KIND_NAMES.values())}))?\]")
+
+
+def numbered(blocks: Sequence[tuple[int, int, str] | tuple[int, int, str, str]]) -> str:
+    """The blocks, each after its place - and its kind, when `located_kinds` gave it."""
     out: list[str] = []
     used = 0
-    for p, b, text in blocks:
-        line = f"[pagina {p}, blocco {b}] {text[:_BLOCK_CHARS]}"
+    for p, b, text, *kind in blocks:
+        line = f"[pagina {p}, blocco {b}{''.join(f', {k}' for k in kind if k)}] {text[:_BLOCK_CHARS]}"
         if used + len(line) > _DOCUMENT_CHARS:
             out.append("[… il resto del documento è omesso]")
             break
