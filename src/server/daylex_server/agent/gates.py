@@ -395,7 +395,9 @@ def _applied(c: GateCall) -> list[Call]:
 
 
 async def _copied_block(c: GateCall) -> str | None:
-    return critique.duplicate_block(c.plan.document, _applied(c), c.name, c.args)
+    applied = _applied(c)
+    return (critique.duplicate_block(c.plan.document, applied, c.name, c.args)
+            or critique.copied_page(c.plan.asked_request, c.plan.document, applied, c.name, c.args))
 
 
 async def _placement(c: GateCall) -> str | None:

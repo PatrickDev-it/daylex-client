@@ -16,10 +16,11 @@ from typing import Any
 import pytest
 from test_runs import _para, _run
 
-from daylex_server.agent.checks import Call, as_given, as_held, finish_note, fix_call, kept_copies
+from daylex_server.agent.checks import Call, as_given, as_held, finish_note, fix_call, kept_copies, quoted_to_remove
 from daylex_server.agent.critique import (
     beyond_request,
     captioned,
+    copied_page,
     marks_only,
     note_unbracketed,
     outside_article,
@@ -403,10 +404,27 @@ def test_marks_put_inside_a_sentence_of_the_document_are_formatting_not_a_slip()
     assert as_held(asked, document, "update_block", slipped)[0] == args
 
 
+def test_a_sentence_of_an_attachment_asked_as_it_stands_keeps_the_attachment_s_words() -> None:
+    """q8_hard concorrenza-estrazione (src27): asked for the verifier's conclusion «come compaiono nel verbale
+    allegato», the 9B wrote the record's «La corrispondenenza documenta…» as «corrispondenza». A draft that only uses
+    the attachment keeps the model's spelling: a scan's misread word is not written into it."""
+    record = ("Conclusione del verificatore:\nLa corrispondenenza documenta il rifiuto di condividere i listini con il "
+              "concorrente.\nPunto 6. Le parti chiedono di acquisire la corrispondenza intercorsa.")
+    asked = ("Aggiungi al documento aperto una tabella con due colonne, Campo e Valore, con il protocollo e la "
+             "conclusione del verificatore, come compaiono nel verbale allegato.")
+    written = "La corrispondenza documenta il rifiuto di condividere i listini con il concorrente."
+    table = {"page": 1, "block": {"type": "table", "columns": ["Campo", "Valore"],
+                                  "rows": [["Conclusione del verificatore", written]]}}
+    args, notes = as_held(asked, None, "insert_block", table, record)
+    assert args["block"]["rows"][0][1] == written.replace("corrispondenza", "corrispondenenza") and notes
+    drafted = "Redigi una nota che riassume la conclusione del verificatore nel verbale allegato."
+    assert as_held(drafted, None, "insert_block", table, record) == (table, [])
+
+
 def test_a_text_put_right_after_a_sentence_goes_in_that_sentence_s_block() -> None:
     """q8_hard appunto_nuovo: asked to add a note after a sentence, «tra parentesi come gli altri appunti», the 9B
     inserted «(appunto: …)» as a paragraph of its own 14 times in 16; on src27 it wrote the note bare, followed by the
-    first paragraph's note taken for the form, twice in 16."""
+    first paragraph's note taken for the form, twice in 16, and once after the reference that closes the block."""
     sentence, other = "La clausola esclude le modifiche orali al contratto.", "(appunto: sentire il consulente tecnico)"
     document = {"pages": [{"blocks": [_para(f"Il magazzino registra un ammanco. {other}"),
                                       _para(f"{sentence} Riferimento PRATICA-900-54."),
@@ -439,6 +457,13 @@ def test_a_text_put_right_after_a_sentence_goes_in_that_sentence_s_block() -> No
                                               "chiedere copia integrale del verbale)"}
         assert "più di una volta e con segni che la richiesta non chiede" in (
             note_unbracketed(asked, document, [], "replace_text", twice) or "")
+        away = {"find": "Riferimento PRATICA-900-54.", "replace": "Riferimento PRATICA-900-54. (appunto: chiedere "
+                                                                  "copia integrale del verbale)"}
+        message = note_unbracketed(asked, document, [], "replace_text", away) or ""
+        assert f"lo scrive non subito dopo «{sentence}», dove la richiesta lo mette" in message
+        assert f"find «{sentence}»" in message
+        after = {"find": sentence, "replace": f"{sentence[:-1]} (appunto: chiedere copia integrale del verbale)."}
+        assert note_unbracketed(asked, document, [], "replace_text", after) is None
 
 
 def test_a_paragraph_the_request_dictates_is_no_image_caption() -> None:
@@ -535,6 +560,53 @@ def test_a_copy_the_request_keeps_in_another_article_is_not_asked_for_again() ->
     everywhere = f"Sostituisci la frase «{old}» con «{new}» in tutto il documento."
     assert kept_copies(calls, everywhere, document) == ""
     assert f'contiene ancora "{old}"' in (finish_note(everywhere, document, calls, request=everywhere) or "")
+
+
+PROVISIONAL = "Nota provvisoria: stima non verificata, da eliminare prima dell'invio."
+SHARED = "Il conteggio aggiornato è stato condiviso con il cliente il 19 ottobre 2026."
+COUNTS = {"pages": [
+    {"title": "Fatti", "blocks": [_para("Pratica PRATICA-918-55. Udienza fissata per il 15 marzo 2026."),
+                                  _para("Il gestore ha respinto la richiesta di connessione dell'impianto.")]},
+    {"title": "Conteggi", "blocks": [_para("Importo richiesto: 34.114 euro."), _para(PROVISIONAL),
+                                     _para("Le parti si riservano ulteriori deduzioni.")]}]}
+SEVERAL = (f"Fai tutte queste modifiche al documento aperto: 1) l'importo richiesto è 36.564 euro; 2) elimina il "
+           f"paragrafo «{PROVISIONAL}»; 3) aggiungi in fondo alla seconda pagina il paragrafo «{SHARED}». Non cambiare altro.")
+
+
+def test_a_page_added_as_a_copy_of_the_document_s_blocks_is_refused() -> None:
+    """q8_hard ambiente-composta (src27): asked to add a paragraph at the end of page 2, the 9B added a third page
+    repeating page 2 - the paragraph the request deletes with it - and closed with both copies in the document."""
+    from daylex_server.agent.gates import _copied_block
+
+    copy = {"page": {"title": "Conteggi", "blocks": [_para("Importo richiesto: 34.114 euro."), _para(PROVISIONAL),
+                                                     _para("Le parti si riservano ulteriori deduzioni."),
+                                                     _para(SHARED)]}}
+    plan = Plan(session_id="s", history=[], messages=[], prompt_tokens=0, trimmed=[], prompt=SEVERAL,
+                request=SEVERAL, document=COUNTS)
+    gate = GateCall(plan, RunState(messages=[], calls=[]), "add_page", copy, [], None, None)  # type: ignore[arg-type]
+    message = asyncio.run(_copied_block(gate))
+    assert message and "Importo richiesto: 34.114 euro." in message and "insert_block" in message
+    # A page of new text, or a copy the request asks for, goes through.
+    assert copied_page(SEVERAL, COUNTS, [], "add_page", {"page": {"title": "Nota", "blocks": [_para(SHARED)]}}) is None
+    assert copied_page(f"Duplica la pagina 2. {SEVERAL}", COUNTS, [], "add_page", copy) is None
+
+
+def test_a_paragraph_the_request_quotes_to_delete_cannot_close_still_in_the_document() -> None:
+    """q8_hard ambiente-composta (src27): «elimina il paragrafo «Nota provvisoria: …»» closed with the note on page 2
+    and on the copy of page 2 the run added; the closing check asked for nothing."""
+    calls = [Call("replace_text", {"find": "34.114 euro", "replace": "36.564 euro"}, {"ok": True}),
+             Call("insert_block", {"page": 2, "block": _para(SHARED)}, {"ok": True})]
+    assert f"chiede di eliminare «{PROVISIONAL}» (pagina 2 blocco 2)" in (finish_note(SEVERAL, COUNTS, calls,
+                                                                              request=SEVERAL) or "")
+    removed = [*calls, Call("remove_block", {"page": 2, "block": 2}, {"ok": True})]
+    assert "chiede di eliminare" not in (finish_note(SEVERAL, COUNTS, removed, request=SEVERAL) or "")
+    # A text quoted as the place of the edit, a single word or a text the request keeps is not one to delete.
+    sentence = "Il conduttore paga il canone mensile entro il giorno 5."
+    assert quoted_to_remove(SEVERAL) == [PROVISIONAL]
+    assert quoted_to_remove(f"Togli la virgola dopo «{sentence}».") == []
+    assert quoted_to_remove(f"Elimina dalla frase «{sentence}» la parola «mensile».") == []
+    assert quoted_to_remove("Elimina la parola «euro» dal titolo.") == []
+    assert quoted_to_remove(f"Non eliminare «{PROVISIONAL}».") == []
 
 
 def test_a_block_the_closing_check_names_for_an_old_figure_is_part_of_the_request() -> None:

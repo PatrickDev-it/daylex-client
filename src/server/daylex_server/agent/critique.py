@@ -372,6 +372,27 @@ def duplicate_block(document: dict[str, Any] | None, calls: list[Call], name: st
     return None
 
 
+# A request that asks for a copy: «duplica la seconda pagina», «copia il paragrafo …».
+_COPIES = re.compile(r"(?i)\b(?:duplic|copi|ripet)\w*")
+
+
+def copied_page(request: str, document: dict[str, Any] | None, calls: list[Call], name: str,
+                args: dict[str, Any]) -> str | None:
+    """The refusal for a page added with blocks the document already holds word for word, at least half of them, when
+    the request asks for no copy (q8_hard ambiente-composta on src27: asked to add a paragraph at the end of page 2,
+    the 9B added a third page repeating page 2, the paragraph the request deletes with it); else None."""
+    if name != "add_page" or _COPIES.search(request) or not isinstance(page := args.get("page"), dict):
+        return None
+    texts = [text for block in page.get("blocks") or [] if isinstance(block, dict) and (text := collapse(text_of(block)))]
+    held = {text for _, _, text in located(apply(document, calls))}
+    if not (repeated := [text for text in texts if text in held]) or 2 * len(repeated) < len(texts):
+        return None
+    return refusal(f"questa pagina ripete blocchi che il documento ha già, come «{repeated[0]}»: non aggiungere una "
+                   "pagina che li copia. Per aggiungere un paragrafo in fondo a una pagina usa insert_block con quella "
+                   "pagina e senza position; per cambiare un blocco usa update_block o replace_text, per toglierlo "
+                   "remove_block.")
+
+
 def _shingles(words: list[str]) -> set[tuple[str, ...]]:
     return {tuple(words[i:i + 3]) for i in range(len(words) - 2)}
 
@@ -445,7 +466,8 @@ def note_unbracketed(request: str, document: dict[str, Any] | None, calls: list[
     of them, written twice, in marks no one asked for or with another note of the document beside it (q8_hard
     appunto_nuovo on src27, 3 runs in 16: the 9B's «… l'istanza di accesso. controllare il calcolo degli interessi
     (appunto: sentire il consulente tecnico)», the first paragraph's note taken for the form; «… ==__(verificare la
-    notifica alla controparte)__== (appunto: verificare la notifica alla controparte)»); else None."""
+    notifica alla controparte)__== (appunto: verificare la notifica alla controparte)») or away from the passage the
+    request puts it after (penale_impresa: «… rimasta inevasa. Riferimento PRATICA-920-54. (appunto: …)»); else None."""
     like_others = _LIKE_OTHERS.search(request)
     if name not in WRITES_TEXT or not (like_others or _IN_BRACKETS.search(request)):
         return None
@@ -460,18 +482,25 @@ def note_unbracketed(request: str, document: dict[str, Any] | None, calls: list[
         return None
     was, text = written[0]
     copied = [other for other in _BRACKETED.findall(text) if note not in other and text.count(other) > was.count(other)]
+    bracketed = rf"\((?:[^()\n:]{{1,30}}:\s*)?{re.escape(note)}\.?\)"
+    passage = next((m[1] for m in _AFTER_PASSAGE.finditer(request) if quote_found(m[1], text_of(current))), "")
+    # Held only for a note in brackets where the block carries the passage word for word: a copy with a slip is not
+    # refused for its place, and marks between the two are told apart as marks.
+    stem, inside = passage.rstrip("."), re.search(bracketed, text)
     problems = [problem for problem, found in (
-        ("senza parentesi", not re.search(rf"\((?:[^()\n:]{{1,30}}:\s*)?{re.escape(note)}\.?\)", text)),
+        ("senza parentesi", not inside),
         ("più di una volta", text.count(note) - was.count(note) > 1),
         ("con segni che la richiesta non chiede", not asks_marks(request)
          and any(text.count(mark) > was.count(mark) for mark in ("==", "__", "**"))),
-        (f"insieme a «{copied[0]}», che è un altro appunto del documento" if copied else "", bool(copied))) if found]
+        (f"insieme a «{copied[0]}», che è un altro appunto del documento" if copied else "", bool(copied)),
+        (f"non subito dopo «{passage}», dove la richiesta lo mette",
+         bool(inside and stem and stem in text and not re.search(rf"{re.escape(stem)}\.?[\s=_*]*{bracketed}", text))))
+        if found]
     if not problems:
         return None
     labels = Counter(_NOTE_LABEL.findall(text_of(current))).most_common(1) if like_others else []
     form = f"({labels[0][0]}: {note})" if labels else f"({note})"
     wrong = ", ".join(problems[:-1]) + (" e " if len(problems) > 1 else "") + problems[-1]
-    passage = next((m[1] for m in _AFTER_PASSAGE.finditer(request) if quote_found(m[1], text_of(current))), "")
     how = (f"usa replace_text con find «{passage}» e replace «{passage} {form}»" if passage
            else f"scrivi l'appunto come «{form}»")
     asked_as = "tra parentesi, come gli altri appunti del documento" if like_others else "tra parentesi"

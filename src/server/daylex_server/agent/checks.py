@@ -666,6 +666,36 @@ def quoted_to_write(request: str) -> list[str]:
     return [q for m in _QUOTED_TO_WRITE.finditer(request) for q in re.findall(r"«([^«»\n]+)»", m[1])]
 
 
+# A clause that opens on a removing verb and quotes what goes: "4) elimina il paragrafo «…»", "togli la frase «…»".
+# The words between verb and quote are kept to tell what goes from where it goes: "togli la virgola dopo «…»" and
+# "elimina dalla frase «…» la parola …" quote a text that stays.
+_QUOTED_TO_REMOVE = re.compile(r"(?i)(?:^|[.;:!?\n]\s*|\b(?:e|ed|poi|quindi)\s+)(?:(?:\d{1,2}|[a-z])\)\s*)?"
+                               r"(?:elimin|togli|rimuov|cancell)[a-z]*\b([^«».;!?\n]{0,60})«([^«»\n]{1,300})»")
+_A_PLACE = re.compile(r"(?i)\b(?:da|dal|dallo|dalla|dai|dagli|dalle|dall|in|nel|nello|nella|nei|negli|nelle|nell|dopo|"
+                      r"prima|tra|fra|accanto|vicino|sopra|sotto)\b")
+_REMOVED_WORDS = 4
+
+
+def quoted_to_remove(request: str) -> list[str]:
+    """The texts `request` quotes for the document to lose, a sentence or more each: a single word it removes may
+    rightly stay elsewhere in the document."""
+    return [m[2] for m in _QUOTED_TO_REMOVE.finditer(request)
+            if not _A_PLACE.search(m[1]) and len(m[2].split()) >= _REMOVED_WORDS]
+
+
+def _not_removed(request: str, document: dict[str, Any] | None, calls: list[Call]) -> list[str]:
+    """Each text `request` quotes to take out that the document as the run leaves it still holds, with its place -
+    in the articles the request places its edit in, when it places it in some (q8_hard ambiente-composta on src27:
+    «4) elimina il paragrafo «Nota provvisoria: …»» closed with that paragraph on a page the run added)."""
+    if not (quotes := quoted_to_remove(request)):
+        return []
+    current = apply(document, calls)
+    _, inside = articles.confined(request, current)
+    held = [(p, b, text_of(block)) for p, b, block in document_blocks(current) if not inside or (p, b) in inside]
+    return [f"«{quote}» (pagina {where[0]} blocco {where[1]})" for quote in quotes
+            if (where := next(((p, b) for p, b, text in held if quote_found(quote, text)), None))]
+
+
 # How a quoted text is written: said before the first draft and again by the closing check, in the same words.
 AS_QUOTED = "un testo tra «» va scritto così com'è in una sola riga o cella, due punti compresi: non separare etichetta e valore"
 
@@ -723,20 +753,26 @@ def as_given(request: str, name: str, args: dict[str, Any]) -> tuple[dict[str, A
 
 # A request that asks for the spelling corrected: a word changed by a letter or two is then its point.
 _RESPELLS = re.compile(r"(?i)\b(?:refus|battitur|ortograf|grammatic|svist|typo)\w*")
+# A request that asks for its sources' words as they stand: «come compaiono nel verbale allegato».
+_AS_THEY_STAND = re.compile(r"(?i)\bcome\s+(?:compai|figur|(?:è|sono)\s+scritt|si\s+legg)\w*")
 
 
-def as_held(request: str, document: dict[str, Any] | None, name: str, args: dict[str, Any]
+def as_held(request: str, document: dict[str, Any] | None, name: str, args: dict[str, Any], sources: str = ""
             ) -> tuple[dict[str, Any], list[str]]:
-    """The call with each sentence of the open document it writes back with a slip of the pen written as the
-    document holds it: correcting the sentence the request gave, Spark-X2.5-4B wrote back the document's
-    «L'inventario segnala l'assenza dei gioielli…» as «segnale» (q8 fix12 finanziario-review). Eight words at least,
-    a word in fifteen (quoted_bounds); not where the request asks for the spelling corrected, nor where a word the
-    call wrote instead is the request's. Returns the args and a note of each sentence written back."""
-    if name not in WRITES_TEXT or not document or _RESPELLS.search(request):
+    """The call with each sentence of the open document, or of the attachments' text `sources`, it writes back with a
+    slip of the pen written as the source holds it: correcting the sentence the request gave, Spark-X2.5-4B wrote back
+    the document's «L'inventario segnala l'assenza dei gioielli…» as «segnale» (q8 fix12 finanziario-review); asked
+    for the verifier's conclusion «come compaiono nel verbale allegato», the 9B wrote the record's «La
+    corrispondenenza documenta…» as «corrispondenza» (q8_hard concorrenza-estrazione on src27). The attachments only
+    where the request asks for their words as they stand: a scan's misread word is not written into a draft. Eight
+    words at least, a word in fifteen (quoted_bounds); not where the request asks for the spelling corrected, nor where
+    a word the call wrote instead is the request's. Returns the args and a note of each sentence written back."""
+    sources = sources if WORD_FOR_WORD.search(request) or _AS_THEY_STAND.search(request) else ""
+    if name not in WRITES_TEXT or not (document or sources) or _RESPELLS.search(request):
         return args, []
-    held = [s[found[0].start():found[-1].end()] for s in sentences(text_of(document))
+    held = [s[found[0].start():found[-1].end()] for s in sentences(f"{text_of(document)}\n{sources}")
             if len(found := list(re.finditer(r"[^\W_]+", s))) >= 8]
-    return _respelled(held, name, args, frozenset(words(request)))
+    return _respelled(list(dict.fromkeys(held)), name, args, frozenset(words(request)))
 
 
 # The editor's inline marks (**, *, __, ==): how a passage is formatted, never a slip in its words.
@@ -762,18 +798,19 @@ def _respelled(passages: list[str], name: str, args: dict[str, Any], keep: froze
     a word the call wrote instead is one of `keep`. The passage keeps the case it opens with, as a sentence written
     inside another does; never the text a replace_text looks for."""
     notes: list[str] = []
+    # Each passage's words once: a case file's sentences are checked against every text the call writes.
+    worded = [(passage, said, set(said)) for passage in passages for said in [words(passage)]]
 
     def fixed(text: str) -> str:
         present = set(words(text))
-        for passage in passages:
+        for passage, said, kinds in worded:
             # A passage the text lacks more words of than quoted_bounds takes slips cannot be in it.
-            said = words(passage)
-            if len(set(said) - present) > max(1, len(said) // 15) or (bounds := quoted_bounds(passage, text)) is None:
+            if len(kinds - present) > max(1, len(said) // 15) or (bounds := quoted_bounds(passage, text)) is None:
                 continue
             start, end = bounds
             written = text[start:end]
             ends = [words(written)[0], words(written)[-1]]
-            if ends != [said[0], said[-1]] or (set(words(written)) - set(said)) & keep:
+            if ends != [said[0], said[-1]] or (set(words(written)) - kinds) & keep:
                 continue
             spelled = written[0] + passage[1:] if written[0].lower() == passage[0].lower() else passage
             # Marks the call puts inside the passage format it as the request asks: only its words are respelled
@@ -1125,6 +1162,7 @@ def finish_note(prompt: str, document: dict[str, Any] | None, calls: list[Call],
         return None
     problems = []
     given = _given(prompt, evidence)
+    wanted = (request if asked is None else asked) or prompt
     if made_up := invented(given, document, calls, today, read, case_file):
         problems.append("questi dati non sono nella richiesta, negli allegati né nel documento, quindi non vanno inventati: "
                         + ", ".join(made_up) + " - sostituisci solo questi con un segnaposto come [data], [importo], "
@@ -1141,7 +1179,7 @@ def finish_note(prompt: str, document: dict[str, Any] | None, calls: list[Call],
     # Held to the document as the run leaves it: a later call can take the asked block away (run_evals
     # parere_stato_revisione, phase A 28-11: the callout written, then rewritten as a paragraph by the repair).
     left = apply(document, calls)
-    for kind in asked_kinds((request if asked is None else asked) or prompt):
+    for kind in asked_kinds(wanted):
         if not _has_kind(left, kind):
             _, name, how = _ASKED_KINDS[kind]
             problems.append(f"la richiesta chiede {name} e il documento non ne ha: {how}")
@@ -1150,8 +1188,11 @@ def finish_note(prompt: str, document: dict[str, Any] | None, calls: list[Call],
                         + " - citale dove si applicano, con il loro contenuto dalle FONTI VERIFICATE")
     if stale := stale_figures(document, calls, given):
         problems.append("una cifra vecchia è ancora scritta altrove: " + "; ".join(note for _, _, note in stale))
-    if left := _leftover_names(calls, (request if asked is None else asked) or prompt, document):
+    if left := _leftover_names(calls, wanted, document):
         problems.append(f"dopo le tue sostituzioni {_still_contains(left)}")
+    if kept := _not_removed(wanted, document, calls):
+        problems.append("la richiesta chiede di eliminare " + ", ".join(kept) + ", che è ancora nel documento: togli il "
+                        "blocco con remove_block, o il solo passo con replace_text se il blocco dice anche altro")
     if not problems:
         return None
     return ("CONTROLLO PRIMA DI CHIUDERE - " + "; ".join(problems)

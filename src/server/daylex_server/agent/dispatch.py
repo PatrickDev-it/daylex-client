@@ -408,7 +408,7 @@ def _fixed(plan: Plan, state: RunState, name: str, args: dict[str, Any]
     notes += fixed
     args, spelled = as_given(plan.asked_request, name, args)
     notes += spelled
-    args, held = as_held(plan.asked_request, plan.document, name, args)
+    args, held = as_held(plan.asked_request, plan.document, name, args, plan.case_facts)
     notes += held
     if name in WRITES_TEXT and state.unfounded:
         args, written = resent_unfounded(plan.prompt, plan.document, name, args, plan.today, plan.case_facts, read,
