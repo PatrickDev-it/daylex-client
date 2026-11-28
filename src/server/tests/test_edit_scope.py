@@ -333,6 +333,24 @@ def test_a_text_given_word_for_word_is_written_as_given(request_: str, name: str
     assert as_given(request_, name, args)[0] == (args if given is None else given)
 
 
+EXACT = "La corrispondenenza documenta il rifiuto di condividere i listini con il concorrente."
+EXACTLY = (f"Ho verificato che la versione giusta è «{EXACT}». Rivedi la nota e correggi la frase che la contraddice, "
+           "usando esattamente questa formulazione e mantenendo riferimento e altri fatti.")
+
+
+def test_a_slip_in_a_sentence_the_drift_gate_holds_to_the_letter_is_written_as_given_before_it() -> None:
+    """q8 fix13 concorrenza-review (Gemma 4 12B): the sentence given by «» under "usando esattamente questa
+    formulazione" was the drift gate's and not as_given's, so «corrispondenza» was refused twice and let through the
+    third time. What the gate holds to the letter is what the server writes as given."""
+    from daylex_server.agent.critique import drifted
+    rest = "\nConservare il riferimento PRATICA-824-33."
+    slipped = {"page": 1, "block": 1, "content": _para(EXACT.replace("corrispondenenza", "corrispondenza") + rest)}
+    assert drifted(EXACTLY, None, "update_block", slipped) != []
+    args, notes = as_given(EXACTLY, "update_block", slipped)
+    assert args["content"]["text"] == EXACT + rest and notes
+    assert drifted(EXACTLY, None, "update_block", args) == []
+
+
 HELD = "L'inventario segnala l'assenza dei gioielli descritti dal dichiarante."
 PROSPECTUS = {"metadata": {"title": "Nota della pratica"}, "pages": [{"title": "Fatti e verifiche", "blocks": [_para(
     f"Il prospetto garantisce la restituzione del capitale.\nConservare il riferimento PRATICA-713-33.\n{HELD}")]}]}

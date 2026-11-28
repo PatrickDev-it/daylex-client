@@ -24,11 +24,10 @@ from collections.abc import Sequence
 from typing import Any
 
 from ..docsim import DocSim
-from ..kit.lexicon import ITALIAN_STOPWORDS
 from ..kit.rules import refusal, system_note
 from ..kit.textmatch import collapse, fold, quote_found, sentences
 from ..tools import BY_NAME, EDITS_OPEN, MUTATING, REGION_SIDES, REMOVES_BLOCK, WRITES_TEXT
-from .checks import LABELLED, PASTED_DATA, WORD_FOR_WORD, Call, document_blocks, edits, text_of
+from .checks import Call, document_blocks, edits, naming, text_of, verbatim_texts
 
 MAX_POINTS = 8
 CHECKLIST_MAX_TOKENS = 2000
@@ -264,13 +263,6 @@ def judge(points: list[dict[str, Any]], data: dict[str, Any], final: dict[str, A
     return points
 
 
-_NAMING = re.compile(r"\d{1,3}(?:\.\d{3})+|\d{3,}|[^\W\d_]{4,}(?!['’])")
-
-
-def _naming(text: str) -> set[str]:
-    return {token.replace(".", "") for token in _NAMING.findall(text.lower())} - ITALIAN_STOPWORDS
-
-
 def beyond_request(request: str, document: dict[str, Any] | None, calls: list[Call], name: str,
                    args: dict[str, Any]) -> list[tuple[int, int]]:
     """The blocks of the request's document that this call changes and the request does not name, in a run that
@@ -280,9 +272,9 @@ def beyond_request(request: str, document: dict[str, Any] | None, calls: list[Ca
     if name not in EDITS_OPEN:
         return []
     original = located(apply(document, []))
-    held = [_naming(text) for _, _, text in original]
+    held = [naming(text) for _, _, text in original]
     seen = Counter(token for tokens in held for token in tokens)
-    asked = {token for token in _naming(request) if seen[token] == 1}
+    asked = {token for token in naming(request) if seen[token] == 1}
     named = Counter(text for (_, _, text), tokens in zip(original, held, strict=True) if tokens & asked)
     after = Counter(text for _, _, text in located(apply(document, [*calls, Call(name, args, {"ok": True})])))
     if not named - after:
@@ -317,59 +309,35 @@ def dropped_sentences(request: str, document: dict[str, Any] | None, calls: list
         return []
     original = fold(" ".join(text for _, _, text in located(apply(document, []))))
     now = fold(" ".join(after.elements()))
-    wrote, asked = _naming(" ".join((after - before).elements())), _naming(request)
+    wrote, asked = naming(" ".join((after - before).elements())), naming(request)
     out = []
     for sentence in (s for text in gone for s in sentences(text)):
-        tokens = _naming(sentence)
+        tokens = naming(sentence)
         if (len(tokens) >= 3 and fold(sentence) in original and fold(sentence) not in now
                 and len(tokens & asked) < 2 and 2 * len(tokens & wrote) < len(tokens)):
             out.append(sentence)
     return out
 
 
-_GUILLEMETS = re.compile(r"«([^»]+)»")
-
-
-def _asked_verbatim(request: str) -> list[str]:
-    """The sentences of five words or more a request gives to be written as they are, from its first word-for-word
-    cue ("esattamente", "trascrivi"...) outside pasted data: whole, after a colon, inside «», as an item of a list
-    after a colon ("riferimento X; fatto Il ricorso chiede...") or the value of its label. A sentence that quotes
-    «» asks for its quotes, not for itself; one that holds a cue says how to write ("conserva integralmente
-    text_sha256") and gives only what follows its colon."""
-    prose = PASTED_DATA.sub(" ", request)
-    if (cue := WORD_FOR_WORD.search(prose)) is None:
-        return []
-    found = []
-    for s, quoted in [*((s, False) for s in sentences(prose[cue.start():]) if "«" not in s),
-                      *((q, True) for m in _GUILLEMETS.finditer(prose) for q in sentences(m[1]))]:
-        head, colon, after = s.rpartition(":")
-        says_how = not quoted and WORD_FOR_WORD.search(head if colon else s)
-        given = [after, *after.split(";")] if colon or not says_how else []
-        for part in given if says_how else [s, *given]:
-            part = part.strip()
-            found += [part, *(m[1] for m in [LABELLED.match(part)] if m)]
-    return list(dict.fromkeys(re.sub(r"\.{2,}$", ".", p) for p in found if len(_naming(p)) >= 5))
-
-
 def drifted(request: str, document: dict[str, Any] | None, name: str, args: dict[str, Any]) -> list[tuple[str, str]]:
     """(asked, written) for each new sentence this call writes that nearly copies one the request asks for word for
     word ("esattamente", "alla lettera"...) without being it: "Il verbale di pignoramento attesta..." for "Il verbale
-    attesta...". The sentences asked are _asked_verbatim's; nearly, when it holds three in five of their words, however
-    many of its own it adds ("Il perito ha escluso la sussistenza di un danno..." for "Il perito esclude un danno...").
-    A sentence the request or the document already holds is a copy; one the document holds word for word is written,
-    and a sentence on it is no drift."""
-    if name not in WRITES_TEXT or not (asked := _asked_verbatim(request)):
+    attesta...". The sentences asked are verbatim_texts', the ones as_given writes as asked when the call slips a letter;
+    nearly, when it holds three in five of their words, however many of its own it adds ("Il perito ha escluso la
+    sussistenza di un danno..." for "Il perito esclude un danno..."). A sentence the request or the document already
+    holds is a copy; one the document holds word for word is written, and a sentence on it is no drift."""
+    if name not in WRITES_TEXT or not (asked := verbatim_texts(request)):
         return []
     written = str(args.get("replace") or "") if name == "replace_text" else text_of(args)
     held, now, kept = fold(f"{request}\n{text_of(document)}"), fold(written), fold(text_of(document))
     out = []
     for sentence in sentences(written):
-        tokens = _naming(sentence)
+        tokens = naming(sentence)
         if len(tokens) < 4 or fold(sentence) in held:
             continue
-        near = max(asked, key=lambda a: len(tokens & _naming(a)) / len(tokens | _naming(a)), default=None)
+        near = max(asked, key=lambda a: len(tokens & naming(a)) / len(tokens | naming(a)), default=None)
         if (near is not None and fold(near) not in now and fold(near) not in kept
-                and 5 * len(tokens & _naming(near)) >= 3 * len(_naming(near))):
+                and 5 * len(tokens & naming(near)) >= 3 * len(naming(near))):
             out.append((near, sentence))
     return out
 

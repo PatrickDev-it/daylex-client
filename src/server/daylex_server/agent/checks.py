@@ -23,7 +23,7 @@ from ..kit.dates import DATE, dates_in, has_date, parse_date, show_date
 from ..kit.evidence import EMPTY_EVIDENCE, EvidenceSet, Origin
 from ..kit.identifiers import IDENTIFIERS
 from ..kit.italian import close_elisions
-from ..kit.lexicon import COMMON_WORDS, PLAN_HEAD, PRIVATE_HEAD
+from ..kit.lexicon import COMMON_WORDS, ITALIAN_STOPWORDS, PLAN_HEAD, PRIVATE_HEAD
 from ..kit.moneywords import one_word
 from ..kit.rules import refusal
 from ..kit.textmatch import collapse, paragraphs, quote_found, quoted_bounds, sentence_found, sentences, words
@@ -658,15 +658,14 @@ def verbatim_note(request: str) -> str:
 
 
 def as_given(request: str, name: str, args: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
-    """The call with each passage the request gives word for word (given_verbatim) written as the request writes it,
+    """The call with each passage the request gives word for word (verbatim_texts) written as the request writes it,
     where the call holds the same words spelled otherwise: "all' assemblea" for "all'assemblea" (Gemma 4 12B, q8
-    fix12 societario-create), a slip of the pen in a long sentence ("riconsegina", locazioni-extract). Five words at
-    least, from the first to the last: fewer may be another sentence on them («Stato: unknown» in 'uno stato
-    "unknown"', the 9B), and a word cut at either end is another word. The passage keeps the case it opens with, as a
+    fix12 societario-create), a slip of the pen in a long sentence ("riconsegina", locazioni-extract). From the first
+    word to the last: a word cut at either end is another word. The passage keeps the case it opens with, as a
     sentence written inside another does; never the text a replace_text looks for. Returns the args and a note of
     each passage rewritten."""
-    given = [value[found[0].start():found[-1].end()] for value, _ in given_verbatim(request)
-             if len(found := list(re.finditer(r"[^\W_]+", value))) >= 5]
+    given = [value[found[0].start():found[-1].end()] for value in verbatim_texts(request)
+             if (found := list(re.finditer(r"[^\W_]+", value)))]
     if name not in WRITES_TEXT or not given:
         return args, []
     return _respelled(given, name, args)
@@ -772,6 +771,51 @@ def dictated(request: str) -> list[str]:
                 found.append(re.sub(r"[.;]{2,}$", ".", value.removesuffix(";")))
             listed = item.endswith(";")
     return [value for value in dict.fromkeys(found) if len(words(value)) >= 2]
+
+
+_NAMING = re.compile(r"\d{1,3}(?:\.\d{3})+|\d{3,}|[^\W\d_]{4,}(?!['’])")
+
+
+def naming(text: str) -> set[str]:
+    """The words of a text that name something: figures, and words of four letters or more that are no stopword."""
+    return {token.replace(".", "") for token in _NAMING.findall(text.lower())} - ITALIAN_STOPWORDS
+
+
+_GUILLEMETS = re.compile(r"«([^»]+)»")
+
+
+def _asked_verbatim(request: str) -> list[str]:
+    """The sentences a request gives to be written as they are, from its first word-for-word cue ("esattamente",
+    "trascrivi"...) outside pasted data: whole, after a colon, inside «», as an item of a list after a colon
+    ("riferimento X; fatto Il ricorso chiede...") or the value of its label. A sentence that quotes «» asks for its
+    quotes, not for itself; one that holds a cue says how to write ("conserva integralmente text_sha256") and gives
+    only what follows its colon."""
+    prose = PASTED_DATA.sub(" ", request)
+    if (cue := WORD_FOR_WORD.search(prose)) is None:
+        return []
+    found = []
+    for s, quoted in [*((s, False) for s in sentences(prose[cue.start():]) if "«" not in s),
+                      *((q, True) for m in _GUILLEMETS.finditer(prose) for q in sentences(m[1]))]:
+        head, colon, after = s.rpartition(":")
+        says_how = not quoted and WORD_FOR_WORD.search(head if colon else s)
+        given = [after, *after.split(";")] if colon or not says_how else []
+        for part in given if says_how else [s, *given]:
+            part = part.strip()
+            found += [part, *(m[1] for m in [LABELLED.match(part)] if m)]
+    return [re.sub(r"\.{2,}$", ".", p) for p in found]
+
+
+def verbatim_texts(request: str) -> list[str]:
+    """Every text of five naming words or more the request gives word for word: what it gives the document to carry
+    (given_verbatim) and each sentence from its word-for-word cue on (_asked_verbatim). The one list both hold a call
+    to: as_given writes a slip of the pen in one as the request does, drifted refuses a sentence that only nearly copies
+    one - read apart, a sentence given by «...» under "usando esattamente questa formulazione" was refused twice for
+    «corrispondenza» and let through the third time, never respelled (q8 fix13 concorrenza-review, Gemma 4 12B).
+    Broader than given_verbatim, which the document must carry: a sentence after the cue may be an instruction, which
+    a call need not write but must not write nearly. Fewer words may be another sentence on them («Stato: unknown» in
+    'uno stato "unknown"', the 9B)."""
+    found = [*(value for value, _ in given_verbatim(request)), *_asked_verbatim(request)]
+    return [text for text in dict.fromkeys(found) if len(naming(text)) >= 5]
 
 
 _CHANGED_TERM = re.compile(r"\b(?:riduc|ridur|ridott|accorci|allung|aument|prolung|proroga|anzich|modific)\w*"
