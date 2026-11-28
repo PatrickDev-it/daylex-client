@@ -41,9 +41,9 @@ from ..tools import APP_FEATURES, EDITS_OPEN, EXPORT_TOOLS, MUTATING, capability
 from . import inline_notes
 from .admission import CHARS_PER_TOKEN, DEGRADED, WRITE_ROOM_TOKENS, Admission, PreflightError, opening
 from .capability import CapabilityGate
-from .checks import edits, verbatim_note, writes
+from .checks import edits, verbatim_note, writes, written_text
 from .context import READ_SYSTEM_PROMPT, SYSTEM_PROMPT
-from .critique import edit_claims
+from .critique import edit_claims, receipt
 from .dispatch import Dispatcher, Superseded
 from .edit_delivery import (
     corrects_open_document,
@@ -947,14 +947,17 @@ class RunManager:
                 # A claim to have changed the document is held to the edits made since the last check that asked
                 # for a change (hooks.REVISIONS): those of the first pass do not back the correction asked after them.
                 since = state.revision_calls
-                if ((plan.document is not None or since is not None) and not edits(state.calls[since or 0:])
-                        and edit_claims(completion.text)):
-                    if since is not None and not state.repair_attempts["edit_claim"] and not state.answer_now:
-                        state.repair_attempts["edit_claim"] += 1
-                        replace_candidate(state.messages, plan, completion.text, UNEDITED_NOTE)
-                        yield protocol.status(Step.SELF_CHECK, "Verifico le modifiche nel documento")
-                        phase = Phase.REPAIR
-                        continue
+                claimed = ((plan.document is not None or since is not None) and not edits(state.calls[since or 0:])
+                           and edit_claims(completion.text))
+                if claimed and since is not None and not state.repair_attempts["edit_claim"] and not state.answer_now:
+                    state.repair_attempts["edit_claim"] += 1
+                    replace_candidate(state.messages, plan, completion.text, UNEDITED_NOTE)
+                    yield protocol.status(Step.SELF_CHECK, "Verifico le modifiche nel documento")
+                    phase = Phase.REPAIR
+                    continue
+                # Told once, a reply that quotes only what the run's calls wrote restates them: the writer holds the
+                # correction unfounded, and the reply says what the document holds.
+                if claimed and not (since is not None and receipt(completion.text, written_text(state.calls))):
                     if inspection:
                         state.outcome = Outcome.PARTIAL
                         yield protocol.text("Il controllo automatico conferma solo i dati del documento indicati sopra. "

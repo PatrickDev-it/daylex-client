@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from daylex_server.agent.checks import Call
 from daylex_server.agent.runstate import Plan, RunState, read_in_sources
 from daylex_server.agent.source_review import review_claims
 from daylex_server.casefile.provenance import consultation_evidence, page_evidence
@@ -70,6 +71,24 @@ def test_production_review_preserves_the_bound_page_identity():
     assert results[0].source_ids == (source.source_id,)
     assert source.record()["original_sha256"] == "a" * 64
     assert all(e.scope == "case-a" for e in read_in_sources(plan, state).items)
+
+
+def test_a_reply_that_quotes_what_the_run_wrote_quotes_no_norm():
+    """long_chat, phase A 28-11 (Gemma 4 12B): the sentence the run had added beside «Art. 5» was read as the
+    article's words, and the true reply was sent back until the run ended."""
+    added = "Per il corrispettivo il termine è di 13 giorni. Si rimanda all'Art. 5 per quanto riguarda il collaudo."
+    plan = Plan(session_id="s", history=[], messages=[], prompt_tokens=0, trimmed=[],
+                prompt="Alla fine dell'art. 2 aggiungi una frase che richiami l'articolo che disciplina il collaudo.",
+                document={"pages": [{"blocks": [{"type": "paragraph", "text": "Per il corrispettivo il termine è di "
+                                                                                "13 giorni."}]}]})
+    state = RunState(messages=[], calls=[Call("update_block", {"page": 1, "block": 1, "content": {
+        "type": "paragraph", "text": added}}, {"ok": True})])
+    store = SimpleNamespace(cited_pages=lambda session, text: [])
+    said = ("Il blocco 1 della pagina 1 ora contiene la frase «Si rimanda all'Art. 5 per quanto riguarda il "
+            "collaudo.», che richiama l'Art. 5.")
+    assert not [r.reason for r in asyncio.run(review_claims(said, plan, state, store, None)) if r.reason]
+    invented = said.replace("Si rimanda", "Il collaudo è disciplinato")
+    assert any("citazione" in r.reason for r in asyncio.run(review_claims(invented, plan, state, store, None)))
 
 
 def test_the_day_the_server_gives_is_not_an_invented_date():

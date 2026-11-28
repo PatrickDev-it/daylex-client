@@ -329,16 +329,18 @@ def _source_ids(claim: str, origin: Origin, sources: EvidenceSet) -> tuple[str, 
 def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...] = (),
                     library: Library | None = None,
                     aliases: dict[str, int] | None = None, as_of: str | None = None,
-                    case_file: CaseFile | None = None, names: Sequence[str] = ()) -> list[ClaimResult]:
+                    case_file: CaseFile | None = None, own: Sequence[str] = ()) -> list[ClaimResult]:
     """Validate explicit references and exact values; return UNKNOWN for semantic claims not decidable here.
-    `case_file` answers for a case value no page cited and no passage of the run holds (rfc/044). `names` are
-    the titles of the run's documents: a quoted title names its document and quotes no source."""
+    `case_file` answers for a case value no page cited and no passage of the run holds (rfc/044). `own` is what the
+    run's documents hold of the run: their titles and the text its calls wrote. A quote of it names or shows the
+    document and quotes no source: «Si rimanda all'Art. 5 per quanto riguarda il collaudo.», the sentence the run had
+    added, was read as the words of art. 5 (long_chat, phase A 28-11, Gemma 4 12B)."""
     results: list[ClaimResult] = []
     case_pages = tuple(p for p in pages if p.origin == Origin.CASE_DOCUMENT)
     case_basis = _ValueIndex.of(sources.case_text)
     legal_basis = _ValueIndex.of(sources.legal_text)
     said = sources.text(Origin.REQUEST)
-    titled = "\n".join(names)
+    owned = "\n".join(own)
     aliases_by_name = {name.casefold(): number for name, number in (aliases or {}).items()}
     for claim in claim_sentences(text):
         origin = classify_claim(claim, library)
@@ -428,7 +430,7 @@ def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...]
                 checked_values = checked_values[:start] + ' ' * (end - start) + checked_values[end:]
         conditional_unknown = False
         calculated = False
-        quotes = [q for q in literal_quotes(clean) if not quote_found(q, titled)]
+        quotes = [q for q in literal_quotes(clean) if not quote_found(q, owned)]
         if cited:
             basis = _ValueIndex.of("\n".join(p.text for p in cited))
             if any(not quote_found(q, basis.text) for q in quotes):

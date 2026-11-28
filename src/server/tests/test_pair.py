@@ -267,6 +267,17 @@ def test_a_correction_claimed_twice_with_no_edit_is_not_a_done_run(tmp_path: Pat
     assert log["outcome"] == "partial" and log["repairAttempts"]["edit_claim"] == 1 and len(model.requests) == 4
 
 
+@pytest.mark.parametrize(("quoted", "outcome"), [(WRONG["text"], "done"), (FIXED["text"], "partial")])
+def test_once_told_a_reply_that_quotes_only_what_the_run_wrote_restates_it(tmp_path: Path, quoted: str,
+                                                                          outcome: str) -> None:
+    """long_chat, phase A 28-11: told after a review that no correction followed, Gemma 4 12B answered with the
+    sentence its first pass had added, between quotes - true - and the run ended partial with the article right. A
+    reply that quotes a text no call wrote is still held to an edit."""
+    restated = ("text", f"Il paragrafo è stato aggiunto: «{quoted}».")
+    log, model, _ = _paired(tmp_path, [INSERT, SAID, restated, restated], [_review(FOUND)], "review")
+    assert log["outcome"] == outcome and log["repairAttempts"]["edit_claim"] == 1 and len(model.requests) == 4
+
+
 def test_a_document_created_in_the_run_holds_a_later_claim_to_the_edits_made_since(tmp_path: Path) -> None:
     create = ("tools", [("create_document", {"title": "Richiesta", "pages": [{"title": "Richiesta", "blocks": [
         WRONG]}]})])

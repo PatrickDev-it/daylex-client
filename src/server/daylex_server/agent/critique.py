@@ -561,6 +561,15 @@ def edit_claims(reply: str) -> list[str]:
     return claims
 
 
+def receipt(reply: str, written: str) -> bool:
+    """Whether a reply that claims an edit restates edits the run made: it quotes what was written, and the run's
+    calls wrote every text it quotes. Told once that no correction followed a review, Gemma 4 12B answered «è stata
+    aggiunta la frase "Il rinnovo è disciplinato dall'Art. 13."» - its first pass, true - and the run ended partial
+    with the article right (long_chat, phase A 28-11, Spark-X2.5-4B reviewing)."""
+    quoted = [m.group()[1:-1] for m in _QUOTED.finditer(reply)]
+    return bool(quoted) and all(quote_found(q, written) for q in quoted)
+
+
 _CLAIMS_DONE = re.compile(rf"(?i)\b(?:ho|abbiamo|è\s+stat[oa]|sono\s+stat[ie])\s+(?:\w+\s+){{0,2}}?(?:{_CREATED})[oaie]\b"
                           rf"|^\s*(?:{_EDITED}|{_CREATED})[oaie]\b|\b(?:è|sono)\s+(?:ora\s+)?pront[oaie]\b")
 
