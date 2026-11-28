@@ -20,6 +20,14 @@ def transient_failure(call: Call) -> bool:
                 and re.search(r"[.;:]\s*riprova\b", summary, re.IGNORECASE))
 
 
+def unread_retry(calls: list[Call], name: str) -> bool:
+    """A write sent again right after the editor declared it retryable and did not apply it, with no readback between:
+    the readback `retry_verified` holds the retry to is the server's own, as after a reminder (phase A 28-11,
+    q8-train-hard *-recovery: Gemma 4 12B sent the same update_block three times, each refused for want of a
+    read_document it never sent, and the run ended stuck)."""
+    return bool(calls) and calls[-1].name == name and transient_failure(calls[-1])
+
+
 # Told after the run itself read the document back, unchanged, behind a write the editor did not apply.
 RETRY_NOTE = ("L’editor non ha applicato la modifica per un errore transitorio e la rilettura mostra il documento "
               "invariato: ripeti la stessa chiamata una sola volta. ")

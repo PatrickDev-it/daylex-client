@@ -385,15 +385,37 @@ def test_the_delivery_repair_of_an_edit_can_only_write_an_editing_call(tmp_path,
     assert log["outcome"] == "done" and log["repairAttempts"]["edit_delivery"] == 1
 
 
-def test_a_transient_editor_failure_is_retried_once_after_an_unchanged_readback(tmp_path, monkeypatch):
+@pytest.mark.parametrize("reads", [True, False])
+def test_a_transient_editor_failure_is_retried_once_after_an_unchanged_readback(tmp_path, monkeypatch, reads):
+    """Phase A 28-11, q8-train-hard *-recovery: Gemma 4 12B sent the write the editor had not applied again, three
+    times, each refused for want of a read_document it never sent, and the run ended stuck. Read back by the model or,
+    when it sends the write straight again, by the server, the retry goes through once."""
     edit = ("tools", [("replace_text", {"find": WRONG, "replace": RIGHT})])
     read = ("tools", [("read_document", {})])
-    events, log, model = _correction(tmp_path, monkeypatch, [edit, edit, read, edit, read, ("text", "Fatto.")], TRANSIENT)
+    steps = [edit, *[read] * reads, edit, read, ("text", "Fatto.")]
+    events, log, _ = _correction(tmp_path, monkeypatch, steps, TRANSIENT)
     calls = [e["name"] for e in events if e["type"] == "tool_call"]
     assert calls == ["replace_text", "read_document", "replace_text", "read_document"]
-    assert log["refused"] == {"repeat": 1}
-    assert "Rileggi il documento" in json.dumps(model.requests[-4], ensure_ascii=False)
-    assert log["outcome"] == "done"
+    assert not log.get("refused") and log["outcome"] == "done"
+
+
+def test_a_write_sent_again_on_a_document_the_readback_shows_changed_is_refused(tmp_path, monkeypatch):
+    """The server's readback lets through only the retry of a write the editor left the document unchanged by."""
+    edit = ("tools", [("replace_text", {"find": WRONG, "replace": RIGHT})])
+    execute = DocSim.execute
+
+    def read(sim, name, args):
+        result = execute(sim, name, args)
+        if name == "read_document" and result.get("ok"):
+            result = {**result, "data": {**result["data"], "pages": []}}
+        return result
+
+    monkeypatch.setattr(DocSim, "execute", read)
+    events, log, model = _correction(tmp_path, monkeypatch, [edit, edit, ("text", "Non riesco.")], TRANSIENT)
+    calls = [e["name"] for e in events if e["type"] == "tool_call"]
+    assert calls[:2] == ["replace_text", "read_document"] and calls.count("replace_text") == 1
+    assert log["refused"]["repeat"] >= 1
+    assert any("Rileggi il documento" in json.dumps(r, ensure_ascii=False) for r in model.requests)
 
 
 def test_a_write_the_editor_could_not_apply_earns_one_more_reminder(tmp_path, monkeypatch):

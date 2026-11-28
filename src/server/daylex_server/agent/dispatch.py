@@ -53,6 +53,7 @@ from .gates import (
     whole_pages,
 )
 from .renumber import renumbered, shift_blocks
+from .retry import unread_retry
 from .runstate import Plan, Run, RunState, Session, read_in_sources
 from .scheduler import HEARTBEAT_S
 from .series import expand
@@ -99,6 +100,10 @@ class Dispatcher:
     async def run_tools(self, run: Run, completion: Completion) -> AsyncIterator[dict[str, Any]]:
         plan, state = run.plan, run.state
         completion.tool_calls = _without_copies(completion.tool_calls)
+        if completion.tool_calls and unread_retry(state.calls, completion.tool_calls[0].name):
+            async with aclosing(self.readback(run)) as events:
+                async for event in events:
+                    yield event
         parsed, fixes, merged = await self._parse_calls(run, completion)
         idle = bool(parsed) and all(p.refusal is not None and p.refusal.kind in IDLE for p in parsed)
         state.idle = state.idle + 1 if idle else 0
