@@ -157,6 +157,26 @@ def test_a_scoped_note_command_teaches_the_inline_marks_the_app_renders(tmp_path
     assert "==evidenziato==" in sent and "non cambiare lo stile dell'intero blocco" in sent
 
 
+_SENTENCE = "Il provvedimento nega il permesso."
+
+
+@pytest.mark.parametrize(("prompt", "replace", "shown"), [
+    (f"Dopo la frase «{_SENTENCE}» aggiungi l'appunto «verificare la notifica», tra parentesi come gli altri appunti "
+     "del documento.", f"{_SENTENCE} (appunto: verificare la notifica)", False),
+    (f"Evidenzia la frase «{_SENTENCE}».", f"=={_SENTENCE}==", True)])
+def test_only_a_request_that_marks_text_is_shown_the_marks(tmp_path: Path, prompt: str, replace: str,
+                                                           shown: bool) -> None:
+    """q8_hard urbanistica-appunto_nuovo (src27): asked to add a note in brackets, with the highlight guide's
+    ==__(appunto)__== in its prompt, the 9B wrote the note in those marks, and once more beside them."""
+    doc = {"pages": [{"title": "Appunti", "blocks": [_para(f"{_SENTENCE} Riferimento PRATICA-1."),
+                                                     _para("Il termine decorre. (appunto: calcolare il termine)")]}]}
+    _, _, model = _run(tmp_path, prompt, [("tools", [("replace_text", {"find": _SENTENCE, "replace": replace})]),
+                                          ("text", "Fatto.")], doc, features=("documentStyle", "inlineHighlight"))
+    sent = json.dumps(model.requests[0], ensure_ascii=False)
+    assert ("==__(appunto)__==" in sent) is shown
+    assert "solo il documento aperto è modificabile" in sent
+
+
 def test_parenthetical_references_are_not_automatically_treated_as_notes():
     from daylex_server.agent import inline_notes
     doc = {"pages": [{"blocks": [_para("Consegna (art. 12) entro domani (verificare).")]}]}
@@ -164,6 +184,37 @@ def test_parenthetical_references_are_not_automatically_treated_as_notes():
     calls = inline_notes.replacements("Evidenzia il testo tra parentesi", doc)
     assert [c["find"] for c in calls] == ["(art. 12)", "(verificare)"]
     assert inline_notes.scope_problem("Sottolinea il prezzo nel documento secondario.", frozenset())
+
+
+@pytest.mark.parametrize("prompt", [
+    "Nel secondo e nel terzo paragrafo evidenzia e sottolinea gli appunti tra parentesi; i riferimenti tra parentesi a "
+    "norme e documenti non sono appunti e restano come sono.",
+    "Evidenzia e sottolinea soltanto gli appunti tra parentesi del secondo e del terzo paragrafo. Lascia senza segni i "
+    "riferimenti a norme e documenti e il primo paragrafo."])
+def test_the_notes_a_request_marks_are_held_at_the_close_in_the_paragraphs_it_names(prompt: str) -> None:
+    """q8_hard appunti: the 9B marked the second paragraph's note and closed, the third left as it was, 5 runs in 6."""
+    from daylex_server.agent import inline_notes
+    first, second, third = "(appunto: chiedere conferma)", "(appunto: verificare la data)", "(appunto: confrontare)"
+    texts = [f"Fatto. {first} Riferimento X.", f"Fatto. {second} Vedi (art. 1218 c.c.).",
+             f"Memoria (doc. 4) depositata. {third} (di seguito «la Memoria»)", "Prossima udienza (Roma)."]
+
+    def left(*changes: tuple[int, str, str]) -> dict:
+        blocks = list(texts)
+        for n, old, new in changes:
+            blocks[n] = blocks[n].replace(old, new)
+        return {"pages": [{"blocks": [_para(text) for text in blocks]}]}
+
+    marked = (1, second, f"==__{second}__=="), (2, third, f"==__{third}__==")
+    [undone] = inline_notes.unmarked(prompt, left(marked[0]))
+    assert third in undone and "blocco 3" in undone and f"==__{third}__==" in undone
+    assert inline_notes.unmarked(prompt, left(*marked)) == []
+    inside = (1, second, "(==__appunto: verificare la data__==)"), (2, third, f"__=={third}==__")
+    assert inline_notes.unmarked(prompt, left(*inside)) == []
+    [reference] = inline_notes.unmarked(prompt, left(*marked, (2, "(doc. 4)", "==(doc. 4)==")))
+    assert "(doc. 4)" in reference and "riferimento" in reference
+    [outside] = inline_notes.unmarked(prompt, left(*marked, (0, first, f"=={first}==")))
+    assert first in outside and "non nomina" in outside
+    assert inline_notes.unmarked("Riassumi gli appunti tra parentesi.", left()) == []
 
 
 def test_late_contract_clause_survives_compaction_and_does_not_trigger_law_search() -> None:

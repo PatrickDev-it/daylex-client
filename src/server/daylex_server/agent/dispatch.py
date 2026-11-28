@@ -32,6 +32,7 @@ from .checks import (
     as_given,
     as_held,
     fix_call,
+    kept_copies,
     replaced_before,
     resent_unfounded,
     text_of,
@@ -175,7 +176,7 @@ class Dispatcher:
                 result: dict[str, Any] = {}
                 async for beat in self._waited(run.session, p.call_id, result):
                     yield beat
-                result = _annotated(result, p, fixes.get(p.call_id), state.calls)
+                result = _annotated(result, p, fixes.get(p.call_id), state.calls, run.plan)
                 state.calls.append(Call(p.name, p.args or {}, result))
                 content = compact_tool_result(result, self.settings.tool_result_budget_chars, request=run.plan.request)
             state.messages.append({"role": "tool", "tool_call_id": p.call_id, "content": content})
@@ -380,16 +381,21 @@ def _assistant_message(completion: Completion, parsed: list[Parsed], fixes: dict
     }
 
 
-def _annotated(result: dict[str, Any], p: Parsed, notes: list[str] | None, calls: list[Call]) -> dict[str, Any]:
+def _annotated(result: dict[str, Any], p: Parsed, notes: list[str] | None, calls: list[Call],
+               plan: Plan) -> dict[str, Any]:
     """The app's result with what the server corrected before applying, how the block numbers moved and, for a
-    replacement this run already made, what is left to replace."""
+    replacement this run already made, what is left to replace; for a replacement that leaves a copy the request
+    keeps, that it stays."""
     if notes:
         result = {**result, "summary": f"{result.get('summary', '')} (Corretto prima di applicare: "
                                        f"{'; '.join(notes)}.)"}
     if result.get("ok") and (moved := renumbered(p.name, p.args)):
         result = {**result, "summary": f"{result.get('summary', '')} {moved}"}
-    if done := replaced_before(calls, p.name, p.args or {}, result):
+    if done := replaced_before(calls, p.name, p.args or {}, result, plan.asked_request, plan.document):
         result = {**result, "summary": f"{result.get('summary', '')} {done}"}
+    if result.get("ok") and (kept := kept_copies([*calls, Call(p.name, p.args or {}, result)], plan.asked_request,
+                                                 plan.document)):
+        result = {**result, "summary": f"{result.get('summary', '')} {kept}"}
     return result
 
 

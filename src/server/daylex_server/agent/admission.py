@@ -218,10 +218,13 @@ class Admission:
         critique_text = critique.critique_of(prompt, said) if document is not None else ""
         guides = [p.guide for p in playbooks]
         if INLINE_HIGHLIGHT in app_features(request):
-            guides.append("Per evidenziare un passo usa replace_text sulla pagina interessata: "
-                          "racchiudi soltanto le parole richieste in ==...==; per evidenziare e sottolineare "
-                          "insieme usa ==__(appunto)__==. Conserva parentesi e testo circostante. "
-                          "Gli allegati sono consultabili; solo il documento aperto è modificabile.")
+            # Only for a conversation that asks for marks: shown to every request, its ==__(appunto)__== was copied
+            # around a note asked plain (q8_hard urbanistica-appunto_nuovo on src27).
+            if critique.asks_marks(conversation):
+                guides.append("Per evidenziare un passo usa replace_text sulla pagina interessata: "
+                              "racchiudi soltanto le parole richieste in ==...==; per evidenziare e sottolineare "
+                              "insieme usa ==__(appunto)__==. Conserva parentesi e testo circostante.")
+            guides.append("Gli allegati sono consultabili; solo il documento aperto è modificabile.")
         guides.append("Stato ricerca esterna: " + search_description(
             self.settings.web_search_provider, self.settings.brave_search_api_key))
         if uses(playbooks, PRECEDENT) and not critique_text:

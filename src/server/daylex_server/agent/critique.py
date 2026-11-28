@@ -23,11 +23,13 @@ from collections import Counter
 from collections.abc import Sequence
 from typing import Any
 
+from ..casefile.document_review import printed_inline
 from ..kit.rules import refusal, system_note
 from ..kit.textmatch import collapse, fold, quote_found, sentences
 from ..tools import BY_NAME, EDITS_OPEN, REGION_SIDES, REMOVES_BLOCK, WRITES_TEXT
 from . import articles
 from .checks import Call, apply, document_blocks, edits, naming, quoted_to_write, text_of, verbatim_texts
+from .intents import EDIT_VERBS
 
 MAX_POINTS = 8
 CHECKLIST_MAX_TOKENS = 2000
@@ -255,15 +257,21 @@ def beyond_request(request: str, document: dict[str, Any] | None, calls: list[Ca
                    args: dict[str, Any]) -> list[tuple[int, int]]:
     """The blocks of the request's document that this call changes and the request does not name, in a run that
     changes a block the request does name (rfc/046 D2), numbered as before the call. A block is named by a word or
-    a number of the request no other block holds; it is changed when its text is no longer in the document - blocks
-    are compared, never phrases. Empty when the request names no block, or the run changes none it names."""
+    a number of the request no other block holds, or by being in an article the request places its edit in (q8_hard
+    urbanistica-articolo: the sentence of art. 12 also quoted by art. 18, whose «dichiarazione della controparte»
+    named it alone, art. 12's paragraph was refused as one the request does not name); it is changed when its text
+    is no longer in the document - blocks are compared, never phrases. Empty when the request names no block, or the
+    run changes none it names."""
     if name not in EDITS_OPEN:
         return []
-    original = located(apply(document, []))
+    start = apply(document, [])
+    original = located(start)
     held = [naming(text) for _, _, text in original]
     seen = Counter(token for tokens in held for token in tokens)
     asked = {token for token in naming(request) if seen[token] == 1}
-    named = Counter(text for (_, _, text), tokens in zip(original, held, strict=True) if tokens & asked)
+    _, inside = articles.confined(request, start)
+    named = Counter(text for (p, b, text), tokens in zip(original, held, strict=True)
+                    if tokens & asked or (p, b) in inside)
     after = Counter(text for _, _, text in located(apply(document, [*calls, Call(name, args, {"ok": True})])))
     if not named - after:
         return []
@@ -420,9 +428,57 @@ def placed_apart(request: str, document: dict[str, Any] | None, calls: list[Call
                    "seguita dal nuovo testo, nella forma che la richiesta indica.")
 
 
-# A request that wants the text changed wherever it is.
-_EVERYWHERE = re.compile(r"(?i)\b(?:ovunque|dappertutto|in tutto il documento|ogni volta che|"
-                         r"tutte le (?:volte|occorrenze))\b")
+# A note the request adds, and the brackets it asks for: «aggiungi l'appunto «…», tra parentesi come gli altri appunti
+# del documento», «annota «…» subito dopo «…», nello stesso modo degli altri appunti della nota».
+_NEW_NOTE = re.compile(r"(?i)\b(?:appunto|annot\w*|nota)\s+«([^«»\n]{2,300})»")
+_LIKE_OTHERS = re.compile(r"(?i)\b(?:come|nello\s+stesso\s+modo\s+de\w*)\s+(?:gli\s+|le\s+)?altr[ie]\s+"
+                          r"(?:appunti|annotazioni|note)\b")
+_IN_BRACKETS = re.compile(r"(?i)\b(?:tra|fra|in)\s+parentesi\b")
+_BRACKETED = re.compile(r"\([^()\n]+\)")
+# The label the document's notes open with: «(appunto: sentire il consulente tecnico)».
+_NOTE_LABEL = re.compile(r"\(([^\W\d]+):\s")
+
+
+def note_unbracketed(request: str, document: dict[str, Any] | None, calls: list[Call], name: str,
+                     args: dict[str, Any]) -> str | None:
+    """The refusal for a write of the note a request adds in brackets, as the document's other notes are, left out
+    of them, written twice, in marks no one asked for or with another note of the document beside it (q8_hard
+    appunto_nuovo on src27, 3 runs in 16: the 9B's «… l'istanza di accesso. controllare il calcolo degli interessi
+    (appunto: sentire il consulente tecnico)», the first paragraph's note taken for the form; «… ==__(verificare la
+    notifica alla controparte)__== (appunto: verificare la notifica alla controparte)»); else None."""
+    like_others = _LIKE_OTHERS.search(request)
+    if name not in WRITES_TEXT or not (like_others or _IN_BRACKETS.search(request)):
+        return None
+    if not (asked := _NEW_NOTE.search(request)) or not (note := asked[1].strip().rstrip(".")):
+        return None
+    current = apply(document, calls)
+    old = {(p, b): text_of(block) for p, b, block in document_blocks(current)}
+    after = apply(current, [Call(name, args, {"ok": True})])
+    written = [(old.get((p, b), ""), text) for p, b, block in document_blocks(after)
+               if note in (text := text_of(block)) and text != old.get((p, b))]
+    if not written:
+        return None
+    was, text = written[0]
+    copied = [other for other in _BRACKETED.findall(text) if note not in other and text.count(other) > was.count(other)]
+    problems = [problem for problem, found in (
+        ("senza parentesi", not re.search(rf"\((?:[^()\n:]{{1,30}}:\s*)?{re.escape(note)}\.?\)", text)),
+        ("più di una volta", text.count(note) - was.count(note) > 1),
+        ("con segni che la richiesta non chiede", not asks_marks(request)
+         and any(text.count(mark) > was.count(mark) for mark in ("==", "__", "**"))),
+        (f"insieme a «{copied[0]}», che è un altro appunto del documento" if copied else "", bool(copied))) if found]
+    if not problems:
+        return None
+    labels = Counter(_NOTE_LABEL.findall(text_of(current))).most_common(1) if like_others else []
+    form = f"({labels[0][0]}: {note})" if labels else f"({note})"
+    wrong = ", ".join(problems[:-1]) + (" e " if len(problems) > 1 else "") + problems[-1]
+    passage = next((m[1] for m in _AFTER_PASSAGE.finditer(request) if quote_found(m[1], text_of(current))), "")
+    how = (f"usa replace_text con find «{passage}» e replace «{passage} {form}»" if passage
+           else f"scrivi l'appunto come «{form}»")
+    asked_as = "tra parentesi, come gli altri appunti del documento" if like_others else "tra parentesi"
+    return refusal(f"la richiesta chiede l'appunto «{note}» {asked_as}, e questa chiamata lo scrive {wrong}: {how}, "
+                   "senza altro testo.")
+
+
 # Up to this many characters, the article's block is given back whole as the text to find.
 _WHOLE_BLOCK_CHARS = 600
 
@@ -433,19 +489,17 @@ def outside_article(request: str, document: dict[str, Any] | None, calls: list[C
     in: replace_text changes every copy in its scope, and the sentence the request quotes from one article can be
     repeated by another (q8_hard articolo: «La stessa frase compare nell'art. 18 come dichiarazione della controparte:
     lì deve restare com'è» - the 9B's calls changed both copies 8 times in 26); else None."""
-    if name != "replace_text" or _EVERYWHERE.search(request) or not (where := articles.placed(request)):
+    if name != "replace_text" or not (find := str(args.get("find") or "")):
         return None
-    find, page = str(args.get("find") or ""), args.get("page")
-    current = apply(document, calls)
-    spans = articles.extents(current)
-    if not find or not where <= spans.keys():
+    page, current = args.get("page"), apply(document, calls)
+    where, inside = articles.confined(request, current)
+    if not where:
         return None
-    inside = set().union(*(spans[number] for number in where))
     blocks = {(p, b): block for p, b, block in document_blocks(current) if page is None or str(p) == str(page)}
     hits = [place for place, block in blocks.items() if find in text_of(block)]
     if not (outside := [place for place in hits if place not in inside]):
         return None
-    named = ", ".join(f"art. {number}" for number in sorted(where))
+    named = ", ".join(f"art. {number}" for number in where)
     copies = ", ".join(f"pagina {p} blocco {b}" for p, b in outside)
     own = [place for place in hits if place in inside]
     text = str(blocks[own[0]].get("text") or "") if own else ""
@@ -471,6 +525,63 @@ def captioned(request: str, name: str, args: dict[str, Any]) -> str | None:
         return None
     return refusal(f"«{caption}» è un testo che la richiesta chiede di scrivere, non la didascalia di un'immagine: "
                    "scrivilo come paragrafo con insert_block, nel punto che la richiesta indica.")
+
+
+# A request that marks text the document holds - highlights, underlines, bold, italics - and edits nothing else; a
+# part of a line, when it marks notes, words in brackets, a phrase or the words it quotes.
+_MARK_VERB = r"\b(?:evidenzi|sottoline|grassett|corsiv)\w*"
+_PART = r"«|\b(?:parentesi|appunt\w*|annotazion\w*|note|parol[ae]|fras[ei]|pass[oi])\b"
+_MARKED_TEXT = re.compile(rf"(?is){_MARK_VERB}.{{0,120}}?(?:{_PART}|\b(?:testo|righ[ea])\b)")
+_MARKED_PART = re.compile(rf"(?is){_MARK_VERB}.{{0,120}}?(?:{_PART})")
+_MARK_PHRASE = re.compile(r"(?i)\bmett\w*\s+in\s+(?:evidenza|grassetto|corsivo|risalto)\b")
+_OTHER_EDIT = re.compile(rf"(?i)\b(?:{'|'.join(v for v in EDIT_VERBS if v not in ('evidenzia', 'sottolinea'))})"
+                         r"(?:l[aoie]|gli|ne)?\b")
+
+
+def asks_marks(request: str) -> bool:
+    """A request that asks for marks on text: highlights, underlines, bold, italics."""
+    return bool(re.search(_MARK_VERB, request, re.IGNORECASE) or _MARK_PHRASE.search(request))
+
+
+def marks_only(request: str) -> bool:
+    """A request whose only edit is marks on text the document holds: «Evidenzia e sottolinea gli appunti tra
+    parentesi», «metti in grassetto la frase «…»»; not «evidenzia i rischi in una nota» nor «evidenzia e sostituisci»."""
+    bare = _MARK_PHRASE.sub(" evidenzia ", request)
+    return bool(_MARKED_TEXT.search(bare)) and not _OTHER_EDIT.search(bare)
+
+
+def _as_shown(doc: dict[str, Any] | None, look: bool) -> list[tuple[int, int, str, str, Any]]:
+    """(page, block, kind, words as the editor shows them without its marks, style) of every block; kind and style
+    only when `look`."""
+    return [(p, b, str(block.get("type") or "paragraph") if look else "", collapse(printed_inline(text_of(block))),
+             block.get("style") if look else None) for p, b, block in document_blocks(doc)]
+
+
+def remarked(request: str, document: dict[str, Any] | None, calls: list[Call], name: str,
+             args: dict[str, Any]) -> str | None:
+    """The refusal for a call that, asked only to mark text, changes more than the marks: a word, a bracket, a block -
+    or, when the marks are for part of a line, the block's kind or colour (q8_hard appunti: the 9B's «(appunto:
+    ==__(verificare la data del sopralluogo)__==)», a bracket pair added; the boxes and coloured blocks reported in use
+    for notes to highlight); else None. «Metti in grassetto il testo del secondo paragrafo» may style the block."""
+    if name not in EDITS_OPEN or not marks_only(request):
+        return None
+    look = bool(_MARKED_PART.search(_MARK_PHRASE.sub(" evidenzia ", request)))
+    before = _as_shown(apply(document, calls), look)
+    after = _as_shown(apply(document, [*calls, Call(name, args, {"ok": True})]), look)
+    if before == after:
+        return None
+    if len(before) != len(after):
+        change = "aggiunge o toglie blocchi"
+    else:
+        (p, b, kind, text, _), (_, _, new_kind, new_text, _) = next(
+            (old, new) for old, new in zip(before, after) if old != new)
+        change = (f"fa di pagina {p} blocco {b} un {KIND_NAMES.get(new_kind, new_kind)}" if new_kind != kind
+                  else f"a pagina {p} blocco {b} cambia il testo da «{text}» a «{new_text}»" if new_text != text
+                  else f"cambia colore o stile a pagina {p} blocco {b}")
+    return refusal(f"la richiesta chiede solo di segnare il testo, e questa chiamata {change}. Parole, parentesi, blocchi "
+                   "e colori restano come sono: rimanda la chiamata con il testo identico e i soli segni attorno al passo "
+                   "esatto, ==…== per evidenziare, __…__ per sottolineare, **…** per il grassetto, *…* per il corsivo, "
+                   "combinati se la richiesta ne chiede più d'uno (==__…__==).")
 
 
 _FIRST_PAGE_ONLY = re.compile(r"(?i)\b(?:sol(?:o|tanto)|unicamente|esclusivamente)\s+(?:sul|nel|in)(?:la)?\s+prima\s+"

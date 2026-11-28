@@ -402,6 +402,7 @@ async def _placement(c: GateCall) -> str | None:
     applied = _applied(c)
     return (critique.written_after_signature(c.plan.asked_request, c.plan.document, applied, c.name, c.args)
             or critique.placed_apart(c.plan.asked_request, c.plan.document, applied, c.name, c.args)
+            or critique.note_unbracketed(c.plan.asked_request, c.plan.document, applied, c.name, c.args)
             or critique.outside_article(c.plan.asked_request, c.plan.document, applied, c.name, c.args)
             or critique.captioned(c.plan.asked_request, c.name, c.args))
 
@@ -461,7 +462,10 @@ async def _lost_given(c: GateCall) -> str | None:
 
 async def _verbatim(c: GateCall) -> str | None:
     """A text the request gives word for word, written otherwise: reworded, or a quoted «label: value» parted in a
-    box or a row - refused at the write, before the app shows it, rather than at the close."""
+    box or a row - refused at the write, before the app shows it, rather than at the close. The document's own text is
+    given so when the request only marks it."""
+    if marks := critique.remarked(c.plan.asked_request, c.plan.document, _applied(c), c.name, c.args):
+        return marks
     drift = critique.drifted(c.plan.request, apply(c.plan.document, _applied(c)), c.name, c.args)
     apart = [found for quote in quoted_to_write(c.plan.request) if (found := parted(quote, c.args))]
     if not drift and not apart:

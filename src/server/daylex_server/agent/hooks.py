@@ -24,7 +24,7 @@ from ..kit.rules import system_note
 from ..legal import router
 from ..legal.library import Library
 from ..protocol import Step
-from . import articles, critique, pair, support
+from . import articles, critique, inline_notes, pair, support
 from .anchors import unfinished_atto
 from .checks import DROPS_NORMS, apply, edits, finish_note, text_of, writes, written_text
 from .intents import asks_in_writing
@@ -153,7 +153,10 @@ async def _self_check(phases: Phases, run: Run, completion: Completion) -> Async
     asked = {h.key for h in articles.designated(plan.asked_request, articles.headings(after))} if after else set()
     wrong = articles.misnumbered(written_text(calls), after, asked) if after else []
     misnumbered = ARTICLES_NOTE.format("; ".join(wrong)) + " Correggi il documento come indicato." if wrong else None
-    if note := "\n".join(n for n in (finished, unfinished_atto(plan, calls), misnumbered) if n):
+    marks = inline_notes.unmarked(plan.asked_request, after) if after else []
+    unmarked = ("CONTROLLO PRIMA DI CHIUDERE - gli appunti tra parentesi non sono ancora come la richiesta chiede: "
+                + "; ".join(marks) + ". Cambia solo i segni, non il testo.") if marks else None
+    if note := "\n".join(n for n in (finished, unfinished_atto(plan, calls), misnumbered, unmarked) if n):
         yield FollowUp(note, protocol.status(Step.SELF_CHECK, "Controllo il lavoro"),
                        gap=bool(completion.text.strip()))
 

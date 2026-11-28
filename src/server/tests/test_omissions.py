@@ -560,7 +560,8 @@ def test_a_replacement_already_made_is_answered_with_what_is_left() -> None:
     def answered(find: str, summary: str, page: int | None = None, before: list[Call] = calls) -> str:
         args = {"find": find, "replace": "[X]", **({"page": page} if page else {})}
         result = {"ok": False, "summary": summary}
-        return _annotated(result, Parsed("call_1", "replace_text", args, None), None, before)["summary"]
+        return _annotated(result, Parsed("call_1", "replace_text", args, None), None, before,
+                          _plan("Anonimizza la relazione."))["summary"]
 
     done = answered("R.G. n. 12345/2025", '"R.G. n. 12345/2025" non trovato.', page=2)
     assert done.startswith('"R.G. n. 12345/2025" non trovato.') and "già sostituito con \"[R.G.]\"" in done

@@ -236,6 +236,17 @@ def test_what_the_lawyer_wrote_earlier_in_the_chat_is_the_request_evidence() -> 
     assert "3 marzo 2025" in request and "fammi l'atto" in request
 
 
+def test_a_document_reference_the_open_document_already_makes_is_kept_not_cited_anew() -> None:
+    """q8_hard appunti: the 9B rewrote a block to mark the note after it, and the sentence before the note, the open
+    document's own, was refused for «(doc. 4)» until the run failed. A new sentence citing doc. 4 still is."""
+    kept = "La controparte ha depositato la memoria (doc. 4) entro il termine. (appunto: sentire il cliente)"
+    sources = EvidenceSet((Evidence.of(Origin.OPEN_DOCUMENT, kept),))
+    assert _statuses("La controparte ha depositato la memoria (doc. 4) entro il termine.", sources) != [
+        ClaimStatus.UNSUPPORTED]
+    [made] = validate_claims("La controparte ha rinunciato alla domanda (doc. 4).", sources)
+    assert made.reason == "doc. 4 non presente tra gli allegati producibili"
+
+
 def test_a_reference_that_names_no_document_says_so_and_how_a_norm_is_cited() -> None:
     """q8 fix5: with nothing attached the 9B cited art. 641 c.p.c. as [S1, p. 1]; told "page not found" five times,
     it kept the key and changed the page. A reference to no document is not a wrong page."""

@@ -109,13 +109,17 @@ def _stems(text):
 
 # The label a heading's title can follow: «Sezione C – Conclusioni del verificatore».
 _SECTION_LABEL = re.compile(r"^(?:sezione|parte|capo|titolo|paragrafo|punto)\s+[\w.]{1,5}\s*[–—:.-]?\s*", re.IGNORECASE)
+# A numbered item, which opens an entry of its own: «Punto 5. Si rinvia…» (its label a sentence of its own when the
+# text is split in sentences), «5) …», «b) …».
+_ITEM = re.compile(r"^(?:(?i:punto|paragrafo|art\.|articolo)\s+\d+[.):]?|\d{1,3}[.)]|[a-z]\))(?:\s|$)")
 
 
 def headed(prompt, spans):
     """For a request that names a heading of the document in its own words ("la conclusione del verificatore" for
-    «Conclusioni del verificatore»), the index of the one sentence written under it; a heading of one word, one
-    several sentences follow, or two the request names, are the reader's to weigh (q8_hard iniezione: the 9B
-    answered unclear, with no passage, 5 times in 25)."""
+    «Conclusioni del verificatore»), the index of the one sentence written under it, before the next heading or
+    numbered item; a heading of one word, one several sentences follow, or two the request names, are the reader's
+    to weigh (q8_hard iniezione: the 9B answered unclear, with no passage, 5 times in 25; distrattori: the record's
+    «Punto 5.» after the conclusion left the server asking which passage, 3 times in 6)."""
     asked = f" {' '.join(_stems(prompt))} "
     found = [i for i, s in enumerate(spans, 1) if _HEADING.search(s.text.strip())
              and len(title := _stems(_SECTION_LABEL.sub("", s.text.strip()))) > 1 and f" {' '.join(title)} " in asked]
@@ -123,7 +127,7 @@ def headed(prompt, spans):
         return None
     under = []
     for i in range(found[0] + 1, len(spans) + 1):
-        if _HEADING.search(spans[i - 1].text.strip()):
+        if _HEADING.search(text := spans[i - 1].text.strip()) or _ITEM.match(text):
             break
         under.append(i)
     return under[0] if len(under) == 1 else None

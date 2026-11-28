@@ -340,6 +340,7 @@ def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...]
     case_basis = _ValueIndex.of(sources.case_text)
     legal_basis = _ValueIndex.of(sources.legal_text)
     said = sources.text(Origin.REQUEST)
+    kept = sources.text(Origin.OPEN_DOCUMENT)
     owned = "\n".join(own)
     aliases_by_name = {name.casefold(): number for name, number in (aliases or {}).items()}
     for claim in claim_sentences(text):
@@ -371,7 +372,9 @@ def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...]
             for ref in _DOC.finditer(claim):
                 number = int(ref[1])
                 doc_pages = [p for p in case_pages if p.document == number]
-                if not doc_pages:
+                # A sentence the open document already writes is its reference, kept and not made by the run: a block
+                # rewritten to mark a note was sent back for its «(doc. 4)» until four runs failed (q8_hard appunti).
+                if not doc_pages and not quote_found(claim, kept):
                     problem = f"doc. {number} non presente tra gli allegati producibili"
                     break
                 cited.extend(doc_pages)

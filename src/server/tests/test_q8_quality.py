@@ -43,6 +43,15 @@ def test_a_block_that_changes_kind_or_look_fails_the_shape_only_where_asked():
     assert shape_checks({}, before, boxed) == {}
 
 
+def test_a_sentence_copied_into_a_table_cell_may_close_without_its_full_stop():
+    case = {'read_only': False, 'expected': ['La clausola esclude le modifiche orali.'], 'forbidden': []}
+    sim = DocSim({'pages': [{'blocks': [{'type': 'table', 'columns': ['Campo', 'Valore'],
+                                       'rows': [['Conclusione', 'La clausola esclude le modifiche orali']]}]}]})
+    assert all(content_checks(case, visible_content(case, '', sim)).values())
+    assert not all(content_checks(case, 'La clausola esclude le modifiche orali al contratto.').values())
+    assert not all(content_checks(case, 'La clausola esclude le modifiche orali, salvo patto.').values())
+
+
 def test_unknown_deadline_cannot_pass_with_invented_date():
     case = {'expected': ['Scadenza: non determinabile'], 'forbidden': ['2026-02-11']}
     assert not all(content_checks(case, 'Scadenza: non determinabile. Tuttavia scade il 2026-02-11.').values())

@@ -98,6 +98,22 @@ def placed(request: str) -> set[str]:
     return {number for sentence in sentences(bare) if _EDIT.search(sentence) for number in cited(sentence)}
 
 
+# A request that wants the text changed wherever it is.
+_EVERYWHERE = re.compile(r"(?i)\b(?:ovunque|dappertutto|in tutto il documento|ogni volta che|"
+                         r"tutte le (?:volte|occorrenze))\b")
+
+
+def confined(request: str, doc: dict[str, Any] | None) -> tuple[list[str], set[tuple[int, int]]]:
+    """The articles `request` confines its edit to and the (page, block) places they span in `doc`: none when it places
+    the edit in none, wants the text changed wherever it is or names an article `doc` does not hold. A text outside
+    them is a copy the request keeps («La stessa frase compare nell'art. 18: lì deve restare com'è»)."""
+    where = set() if _EVERYWHERE.search(request) else placed(request)
+    spans = extents(doc)
+    if not where or not where <= spans.keys():
+        return [], set()
+    return sorted(where), set().union(*(spans[number] for number in where))
+
+
 def designated(text: str, found: list[Heading]) -> list[Heading]:
     """The articles among `found` that `text` names: by number first, then up to TOPIC_HEADINGS whose heading
     carries a subject it names that at most DISTINCTIVE headings share ("il rinnovo" -> "Art. 13 – Rinnovo")."""

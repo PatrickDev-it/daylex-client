@@ -31,6 +31,7 @@ from ..kit.textmatch import collapse, paragraphs, quote_found, quoted_bounds, se
 from ..legal import terms
 from ..legal.temporal import version_dates
 from ..tools import EXPORT_TOOLS, MUTATING, RENUMBERS_BLOCKS, RENUMBERS_PAGES, WRITES_TEXT
+from . import articles
 from .intents import ANONYMISE, OPENS_WITH_WORK
 
 
@@ -980,15 +981,37 @@ def _reported_left(call: Call) -> list[str]:
     return [] if mark is None else _LEFT.findall(summary[mark.end():])
 
 
-def _leftover_names(calls: list[Call]) -> list[str]:
-    """Forms a replace_text result reported as still present and no later call replaced."""
+def _kept(forms: list[str], calls: list[Call], request: str, document: dict[str, Any] | None) -> list[str]:
+    """The `forms` the run leaves only outside the articles `request` confines its edit to: the copies it keeps."""
+    current = apply(document, calls) if forms and request else None
+    where, inside = articles.confined(request, current) if current else ([], set())
+    if not where:
+        return []
+    return [form for form in forms if not any(form in text_of(block) and (p, b) in inside
+                                              for p, b, block in document_blocks(current))]
+
+
+def _leftover_names(calls: list[Call], request: str = "", document: dict[str, Any] | None = None) -> list[str]:
+    """Forms a replace_text result reported as still present and no later call replaced, but for the copies `request`
+    keeps (see `_kept`)."""
     left: list[str] = []
     for i, call in enumerate(calls):
         for form in _reported_left(call):
             later = [c for c in calls[i + 1:] if c.ok and c.name == "replace_text" and form in str(c.args.get("find"))]
             if not later and form not in left:
                 left.append(form)
-    return left
+    kept = _kept(left, calls, request, document)
+    return [form for form in left if form not in kept]
+
+
+def kept_copies(calls: list[Call], request: str, document: dict[str, Any] | None) -> str:
+    """For the last call, a replace_text whose result reports a text still in the document only where `request` keeps
+    it, the note that it stays: the result's «sostituisci anche questo» sent the 9B after the art. 18 copy the request
+    keeps, refused each time until its steps ran out (q8_hard famiglia-articolo, the edit itself made)."""
+    if not calls or not (kept := _kept(_reported_left(calls[-1]), calls, request, document)):
+        return ""
+    return ("La richiesta lascia com'è il testo fuori dagli articoli in cui chiede la modifica: "
+            + ", ".join(f'"{form}"' for form in kept) + " resta dov'è, non sostituirlo.")
 
 
 def _still_contains(left: list[str]) -> str:
@@ -996,17 +1019,18 @@ def _still_contains(left: list[str]) -> str:
             + " (replace_text senza page, se è lo stesso nome)")
 
 
-def replaced_before(calls: list[Call], name: str, args: dict[str, Any], result: dict[str, Any]) -> str:
+def replaced_before(calls: list[Call], name: str, args: dict[str, Any], result: dict[str, Any], request: str = "",
+                    document: dict[str, Any] | None = None) -> str:
     """A replace_text that found nothing because an earlier call of this run already replaced all of that text,
-    answered with that call and with what the replacements left: sent again, the same replacement only spends the
-    steps the rest of the work needs."""
+    answered with that call and with what the replacements left (the copies `request` keeps aside): sent again, the
+    same replacement only spends the steps the rest of the work needs."""
     find = args.get("find")
     if name != "replace_text" or result.get("ok") or not find:
         return ""
     done = next((c for c in reversed(calls) if c.ok and c.name == "replace_text" and c.args.get("find") == find), None)
     if done is None or find in _reported_left(done):
         return ""
-    left = _leftover_names(calls)
+    left = _leftover_names(calls, request, document)
     return (f'"{find}" è già sostituito con "{done.args.get("replace", "")}" da una tua modifica precedente: non '
             f"ripeterla" + (f"; {_still_contains(left)}." if left else "."))
 
@@ -1126,7 +1150,7 @@ def finish_note(prompt: str, document: dict[str, Any] | None, calls: list[Call],
                         + " - citale dove si applicano, con il loro contenuto dalle FONTI VERIFICATE")
     if stale := stale_figures(document, calls, given):
         problems.append("una cifra vecchia è ancora scritta altrove: " + "; ".join(note for _, _, note in stale))
-    if left := _leftover_names(calls):
+    if left := _leftover_names(calls, (request if asked is None else asked) or prompt, document):
         problems.append(f"dopo le tue sostituzioni {_still_contains(left)}")
     if not problems:
         return None

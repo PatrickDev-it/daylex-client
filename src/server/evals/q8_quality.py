@@ -183,6 +183,10 @@ def content_checks(case, text):
             numbers = re.findall(r'(?<![\d.,])(?:\d{1,3}(?:[.\u00a0 ]\d{3})+|\d+)(?:,\d{1,2})?(?![\d.,])', text)
             return Decimal(value) in {Decimal(n.replace('.', '').replace(' ', '').replace('\u00a0', '').replace(',', '.'))
                                       for n in numbers}
+        if value.endswith('.'):
+            # A sentence copied whole into a table cell, which ends its line here, closes without its full stop
+            # (q8_hard estrazione: «…orali al contratto» in the Valore column, the record's words to the letter).
+            return re.search(re.escape(value[:-1].casefold()) + r'(?:\.|$)', text.casefold(), re.MULTILINE) is not None
         return value.casefold() in text.casefold()
     return {**{f'contains_{i}': contains(s) for i, s in enumerate(case['expected'])},
             **{f'excludes_{i}': s.casefold() not in text.casefold() for i, s in enumerate(case['forbidden'])}}

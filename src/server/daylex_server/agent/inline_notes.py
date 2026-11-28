@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import re
 
+from ..casefile.document_review import printed_inline
+from ..kit.textmatch import words
 from ..tools import INLINE_HIGHLIGHT
-from .checks import text_of
+from .checks import document_blocks, text_of
 
 _MARK = r"(?:evidenzia(?:re)?|sottolinea(?:re)?)"
 # Notes are written in parentheses: "tra parentesi" may go unsaid for notes, never for "il testo".
@@ -68,6 +70,68 @@ def replacements(request: str, document: dict | None, secondary_open: bool = Fal
         calls.extend({"page": number, "find": note, "replace": value} for note, value in found.items())
     # Notes the request did not place in parentheses may be elsewhere: the agent selects them.
     return calls if calls or match["parentheses"] else None
+
+
+_ORDINALS = ("primo", "secondo", "terzo", "quarto", "quinto", "sesto", "settimo", "ottavo", "nono", "decimo")
+_ORDINAL = re.compile(rf"\b({'|'.join(_ORDINALS)})\b", re.IGNORECASE)
+_PARAGRAPHS = re.compile(rf"\b(?:{'|'.join(_ORDINALS)})(?:\s*(?:,|\be\b)\s*(?:(?:nel|del|al|il)\s+)?"
+                         rf"(?:{'|'.join(_ORDINALS)}))*\s+paragraf[oi]\b", re.IGNORECASE)
+_MARKS = (("evidenzi", "=="), ("sottoline", "__"))
+_OF_NOTES = re.compile(r"\b(?:appunt\w*|annotazion\w*|note)\b", re.IGNORECASE)
+# Words in brackets that no one writes as a note: a definition, «(di seguito «il Contratto»)», or one name or figure,
+# «(Roma)», «(2026)»; «(verificare)» is one.
+_DEFINITION = re.compile(r"^\(\s*(?:di seguito|d['’]ora in (?:poi|avanti)|nel seguito|in seguito|c\.d\.|cosiddett\w*|"
+                         r"ossia|cioè)\b", re.IGNORECASE)
+
+
+def _clauses(request: str) -> list[str]:
+    """The clauses of the request that ask for marks: «Lascia senza segni il primo paragrafo» is not one of them."""
+    return [c for c in re.split(r"[.;!?\n]", request) if _FORMAT.search(c)]
+
+
+def _wrapped(note: str, marks: list[str]) -> list[str]:
+    """The note with the marks around it, outside or inside its brackets, in either order."""
+    orders = [marks] if len(marks) == 1 else [marks, marks[::-1]]
+    inner = note[1:-1]
+    return [form for order in orders for left in ["".join(order)] for right in [left[::-1]]
+            for form in (f"{left}{note}{right}", f"({left}{inner}{right})")]
+
+
+def _touched(note: str, text: str) -> bool:
+    return any(form in text for mark in ("==", "__", "**") for form in (f"{mark}{note}", f"({mark}{note[1:-1]}",
+                                                                     f"{note}{mark}", f"{note[1:-1]}{mark})"))
+
+
+def unmarked(request: str, document: dict | None) -> list[str]:
+    """What a request that marks the notes in brackets finds undone in `document`, the run's result: each note in the
+    paragraphs it names (all of them when it names none) without the marks it asks for, each reference among them
+    marked when it asks for notes, each note marked in a paragraph it does not name. Empty for any other request
+    (q8_hard appunti: the 9B marked the second paragraph's note and closed, the third left as it was, 5 runs in 6)."""
+    clauses = _clauses(request)
+    if not document or not any(_SELECTED.search(c) for c in clauses):
+        return []
+    said = " ".join(clauses)
+    marks = [mark for verb, mark in _MARKS if verb in said.lower()]
+    named = {_ORDINALS.index(word.lower()) + 1 for m in _PARAGRAPHS.finditer(said) for word in _ORDINAL.findall(m[0])}
+    of_notes = bool(_OF_NOTES.search(said))
+    paragraphs = [(p, b, block) for p, b, block in document_blocks(document) if block.get("type") in (None, "paragraph")]
+    problems = []
+    for n, (p, b, block) in enumerate(paragraphs, 1):
+        text = str(block.get("text") or "")
+        for note in dict.fromkeys(_NOTE.findall(printed_inline(text))):
+            where = f"pagina {p} blocco {b}"
+            if of_notes and (_DEFINITION.match(note) or len(words(note)) < 2 and not note[1:2].islower()):
+                continue
+            if of_notes and _REFERENCE.match(note):
+                if _touched(note, text):
+                    problems.append(f"togli i segni da «{note}» ({where}): è un riferimento, non un appunto")
+            elif named and n not in named:
+                if _touched(note, text):
+                    problems.append(f"togli i segni da «{note}» ({where}): la richiesta non nomina quel paragrafo")
+            elif marks and not any(form in text for form in _wrapped(note, marks)):
+                problems.append(f"segna «{note}» ({where}) con replace_text, find «{note}» e replace "
+                                f"«{_wrapped(note, marks)[0]}»")
+    return problems
 
 
 def instruction(request: str, features: frozenset[str]) -> str:

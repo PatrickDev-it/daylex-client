@@ -138,6 +138,20 @@ def test_a_heading_the_request_names_gives_the_sentence_under_it():
         [(1, "f.txt", 1, "Conclusioni del verificatore\nLa clausola esclude le modifiche.\nIl termine decorre.\n")]))) is None
 
 
+def test_the_numbered_points_after_a_heading_s_sentence_are_not_written_under_it():
+    """q8_hard distrattori: the record's last section, «Sezione C – Conclusioni del verificatore», is followed by its
+    «Punto 5.», «Punto 6.»: the server asked which passage to quote 3 times in 6."""
+    record = ("Verbale della pratica PRATICA-901-56\nPunto 4. Le parti chiedono di acquisire la corrispondenza.\n"
+              "Sezione C – Conclusioni del verificatore\nIl creditore dichiara che la fattura non è stata pagata.\n"
+              "Punto 5. Si rinvia alla documentazione fotografica.\nPunto 6. Il verbale è redatto in due originali.\n")
+    spans = excerpts.choices(page_evidence([(1, "verbale.txt", 1, record)], scope="s"))
+    conclusion = next(i for i, s in enumerate(spans, 1) if s.text.startswith("Il creditore dichiara"))
+    asked = "Dal verbale allegato riporta in chat, letteralmente, soltanto la conclusione del verificatore."
+    assert excerpts.headed(asked, spans) == conclusion
+    unnumbered = record.replace("Punto 5. ", "")
+    assert excerpts.headed(asked, excerpts.choices(page_evidence([(1, "verbale.txt", 1, unnumbered)]))) is None
+
+
 def test_excerpt_selection_falls_back_for_unbounded_ambiguous_or_mixed_work():
     sources = page_evidence([(1, "fonte.txt", 1, "La consegna è lunedì.")], scope="s")
     spans = excerpts.choices(sources)
