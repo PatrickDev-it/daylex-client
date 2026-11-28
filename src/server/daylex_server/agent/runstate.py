@@ -195,6 +195,7 @@ class RunState:
     precedent_text: tuple[str, str] | None = None
     norms_job: asyncio.Task[list[dict[str, Any]]] | None = None
     english_draft: bool = False
+    rerun: bool = False  # the run made again from the start after a failed one (pair retry, fallback)
     outcome: Outcome = Outcome.DISCONNECTED
 
     def consult_left(self) -> int | None:

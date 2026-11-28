@@ -144,13 +144,11 @@ class Dispatcher:
                 run.metrics.tools[p.name] += 1
                 done, failed = 0, None
                 for name, args in p.fill.calls:
-                    call_id = f"call_{uuid.uuid4().hex[:10]}"
-                    run.session.pending[call_id] = asyncio.get_running_loop().create_future()
                     run.metrics.tools[name] += 1
-                    yield protocol.tool_call(call_id, name, args)
                     result = {}
-                    async for beat in self._waited(run.session, call_id, result):
-                        yield beat
+                    async with aclosing(self.send(run.session, name, args, result)) as beats:
+                        async for beat in beats:
+                            yield beat
                     state.calls.append(Call(name, args, result))
                     if not result.get("ok"):
                         failed = str(result.get("summary") or "")
@@ -272,6 +270,16 @@ class Dispatcher:
                                            str(args.get("fonte", "tutte")), as_of or "")
         except Exception:  # noqa: BLE001
             return {"ok": False, "summary": "La consultazione non risponde: non citare ciò che non hai già."}
+
+    async def send(self, session: Session, name: str, args: dict[str, Any], result: dict[str, Any]
+                   ) -> AsyncIterator[dict[str, Any]]:
+        """A call the server composes itself, sent to the app and waited for: the call and the heartbeats to pass on;
+        the app's result is written into `result`."""
+        call_id = f"call_{uuid.uuid4().hex[:10]}"
+        session.pending[call_id] = asyncio.get_running_loop().create_future()
+        yield protocol.tool_call(call_id, name, args)
+        async for beat in self._waited(session, call_id, result):
+            yield beat
 
     async def _waited(self, session: Session, call_id: str, result: dict[str, Any]) -> AsyncIterator[dict[str, Any]]:
         """The heartbeats while the app runs a call, to pass on; its result is written into `result`."""

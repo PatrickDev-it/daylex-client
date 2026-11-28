@@ -9,7 +9,8 @@ a row whose quotes are not in the request, the document or the reply is void, an
 missing whose every figure and quoted passage the document holds, and one the run's change bears out when all it did
 was put text the request gives word for word in place of the document's sentences (`given_change`): the server sees
 that work entire. `repair`: the work sent back - by any check of the run - is written again by the partner, not by
-the model that missed it.
+the model that missed it. `retry` and `fallback`: a run the server sees fail by itself is run again from the start,
+once, on the document as the run found it - by the same writer, or by the partner with the first model reading it.
 
 With the partner on the first model's own server the pair reads its own work twice: the control that tells a second
 model from a second look.
@@ -91,13 +92,24 @@ class Pair:
         if not self.roles or self.roles - PAIR_ROLES:
             raise ValueError(f"pair roles must be among {sorted(PAIR_ROLES)}: {sorted(self.roles)}")
 
-    def writer(self, phase: Phase, retrying: bool) -> Scheduler:
+    def writer(self, phase: Phase, retrying: bool, rerun: bool = False) -> Scheduler:
         """Who writes this step: the partner when the step repairs what the other wrote - a reply sent back, or a
         tool call that did not parse - and repairing is its role, if its slots hold what the first model's do."""
+        first, partner = self.sides(rerun)
         if ("repair" in self.roles and (phase in REPAIRS or retrying)
-                and self.partner.settings.ctx_per_slot >= self.first.settings.ctx_per_slot):
-            return self.partner
-        return self.first
+                and partner.settings.ctx_per_slot >= first.settings.ctx_per_slot):
+            return partner
+        return first
+
+    def sides(self, rerun: bool) -> tuple[Scheduler, Scheduler]:
+        """The run's writer and its reader: the first model and the partner, swapped in a run the partner makes
+        again (fallback)."""
+        return (self.partner, self.first) if rerun and "fallback" in self.roles else (self.first, self.partner)
+
+    @property
+    def reruns(self) -> bool:
+        """A run the server sees fail is run again from the start (retry, fallback)."""
+        return bool(self.roles & {"retry", "fallback"})
 
 
 @dataclass(frozen=True)

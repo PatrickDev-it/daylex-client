@@ -10,6 +10,7 @@ precise instruction. A run gets at most one finishing nudge, so a check can neve
 
 from __future__ import annotations
 
+import copy
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -29,7 +30,7 @@ from ..kit.rules import refusal
 from ..kit.textmatch import collapse, paragraphs, quote_found, quoted_bounds, sentence_found, sentences, words
 from ..legal import terms
 from ..legal.temporal import version_dates
-from ..tools import MUTATING, RENUMBERS_BLOCKS, RENUMBERS_PAGES, WRITES_TEXT
+from ..tools import EXPORT_TOOLS, MUTATING, RENUMBERS_BLOCKS, RENUMBERS_PAGES, WRITES_TEXT
 from .intents import ANONYMISE, OPENS_WITH_WORK
 
 
@@ -139,6 +140,41 @@ def apply(document: dict[str, Any] | None, calls: list[Call]) -> dict[str, Any] 
         if call.ok and call.name in MUTATING:
             sim.execute(call.name, call.args or {})
     return sim.doc
+
+
+_DETAILS = ("title", "subtitle", "client", "author", "status")
+
+
+def restoring(document: dict[str, Any] | None, calls: list[Call]) -> list[tuple[str, dict[str, Any]]] | None:
+    """The app calls that put back the document a run found, after the run's `calls`: each page they changed written
+    again whole (update_page, its blocks with their ids) and the details (update_metadata). [] when the calls changed
+    nothing the app holds; None when no such calls bring it back exactly - a document created, a file exported, a
+    page added or taken away, the theme, the header or the styles changed, a page or block with no id to keep."""
+    done = [c for c in calls if c.ok]
+    if any(c.name == "create_document" or c.name in EXPORT_TOOLS for c in done):
+        return None
+    if not any(c.name in MUTATING for c in done):
+        return []
+    pages = document.get("pages") if isinstance(document, dict) else None
+    if not isinstance(pages, list) or not all(isinstance(p, dict) and p.get("id") and all(
+            isinstance(b, dict) and b.get("id") for b in p.get("blocks") or []) for p in pages):
+        return None
+    found, now = apply(document, []), apply(document, calls)
+    if found is None or now is None or [p["id"] for p in found["pages"]] != [p["id"] for p in now["pages"]]:
+        return None
+    if {k: v for k, v in found.items() if k not in ("pages", "metadata")} != {
+            k: v for k, v in now.items() if k not in ("pages", "metadata")}:
+        return None
+    restore: list[tuple[str, dict[str, Any]]] = []
+    if found["metadata"] != now["metadata"]:
+        restore.append(("update_metadata", {k: v for k, v in found["metadata"].items() if k in _DETAILS}))
+    restore += [("update_page", {"page": number, "title": was["title"], "layout": was["layout"],
+                                 "blocks": copy.deepcopy(was["blocks"])})
+                for number, (was, page) in enumerate(zip(found["pages"], now["pages"], strict=True), 1) if was != page]
+    sim = DocSim(now, attachment=lambda name: True)
+    if not all(sim.execute(name, args).get("ok") for name, args in restore) or sim.doc != found:
+        return None
+    return restore
 
 
 def unchanged_block(document: dict[str, Any] | None, calls: list[Call], args: dict[str, Any]) -> str | None:

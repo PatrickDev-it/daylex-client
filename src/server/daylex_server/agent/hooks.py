@@ -243,7 +243,7 @@ async def _pair_review(phases: Phases, run: Run, completion: Completion) -> Asyn
     if second is None or "review" not in second.roles or completion.finish_reason == "length":
         return
     found: list[pair.Finding] = []
-    async with aclosing(pair.review(second.partner, run, completion.text, found)) as events:
+    async with aclosing(pair.review(second.sides(run.state.rerun)[1], run, completion.text, found)) as events:
         async for event in events:
             yield event
     if found:

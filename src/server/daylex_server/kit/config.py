@@ -44,8 +44,9 @@ RETRIEVAL_URL, RETRIEVAL_MODE, CASE_RETRIEVAL_MODE = (
     "DAYLEX_RETRIEVAL_URL", "DAYLEX_RETRIEVAL_MODE", "DAYLEX_CASE_RETRIEVAL_MODE")
 RETRIEVAL_ENV: dict[str, str] = {RETRIEVAL_URL: "", RETRIEVAL_MODE: "bm25", CASE_RETRIEVAL_MODE: "bm25"}
 # What the pair's second model does in a run (rfc/060 §7, agent/pair.py): reads the work against the request, and
-# writes again the work sent back.
-PAIR_ROLES = frozenset({"review", "repair"})
+# writes again the work sent back; a run the server sees fail is run again from the start, by the same writer
+# (retry) or by the second model (fallback).
+PAIR_ROLES = frozenset({"review", "repair", "retry", "fallback"})
 
 
 def retrieval_env(key: str) -> str:
@@ -82,6 +83,8 @@ def _pair(env: Mapping[str, str]) -> frozenset[str]:
     roles = frozenset(role.strip() for role in env.get("PAIR_ROLES", "").split(",") if role.strip())
     if unknown := roles - PAIR_ROLES:
         raise ConfigError(f"PAIR_ROLES ammette {', '.join(sorted(PAIR_ROLES))}, non {', '.join(sorted(unknown))}")
+    if {"retry", "fallback"} <= roles:
+        raise ConfigError("PAIR_ROLES: una corsa si rifà una volta sola, con retry oppure con fallback")
     if roles and not url:
         raise ConfigError("PAIR_ROLES richiede PARTNER_LLM_URL e PARTNER_MODEL")
     return roles

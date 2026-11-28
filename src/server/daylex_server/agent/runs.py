@@ -41,7 +41,7 @@ from ..tools import APP_FEATURES, EDITS_OPEN, EXPORT_TOOLS, MUTATING, capability
 from . import inline_notes
 from .admission import CHARS_PER_TOKEN, DEGRADED, WRITE_ROOM_TOKENS, Admission, PreflightError, opening
 from .capability import CapabilityGate
-from .checks import edits, verbatim_note, writes, written_text
+from .checks import edits, restoring, verbatim_note, writes, written_text
 from .context import READ_SYSTEM_PROMPT, SYSTEM_PROMPT
 from .critique import edit_claims, receipt
 from .dispatch import Dispatcher, Superseded
@@ -98,6 +98,9 @@ MAX_RESAMPLES = 3
 MAX_CONSULT_REFUSED = 2
 # Refusals that send back no write: a search past its limit, a tool the app lacks, a write in a run that only reads.
 NO_WRITE = frozenset({Kind.SEARCH_LIMIT, Kind.UNKNOWN_TOOL, Kind.READ_ONLY})
+# The ends the server gives the work by its own checks, which the pair's retry or fallback runs again: never the model
+# or the context failing, which a second run on the same request meets again.
+RERUN = frozenset({Outcome.PARTIAL, Outcome.STUCK, Outcome.STEP_LIMIT})
 CONSULT_CLOSED_NOTE = system_note("le consultazioni sono chiuse per questa richiesta: non chiamare più gli strumenti che "
                                   "cercano nelle fonti o negli allegati, verrebbero rifiutati. Svolgi ora la richiesta "
                                   "con i fatti, i passi e le fonti che hai già qui sopra.")
@@ -159,6 +162,10 @@ class RunManager:
 
     def status(self) -> dict[str, int]:
         return self.scheduler.status()
+
+    def _writer(self, run: Run) -> Scheduler:
+        """The model that writes this run: the first one, or the partner in a run it makes again (pair fallback)."""
+        return self.pair.sides(run.state.rerun)[0] if self.pair is not None else self.scheduler
 
     async def health(self) -> dict[str, Any]:
         legal = await asyncio.to_thread(self.library.stats) if self.library.available else {}
@@ -457,31 +464,75 @@ class RunManager:
             self._log(run, started)
 
     async def _events(self, run: Run, hybrid: bool) -> AsyncIterator[dict[str, Any]]:
-        failed = False
-        private_card = False
+        seen = {"error": False, "card": False}
+        async with aclosing(self._shown(run, hybrid, seen)) as events:
+            async for event in events:
+                yield event
+        if hybrid and self.pair is not None and self.pair.reruns and run.state.outcome in RERUN:
+            async with aclosing(self._again(run, seen)) as events:
+                async for event in events:
+                    yield event
+        if hybrid:
+            card = findings_card(run)
+            if card:
+                seen["card"] = True
+                yield card
+            # A request turned away is answered with its reason, as the voice answers it without the planner.
+            failed = seen["error"] or run.state.outcome not in {Outcome.DONE, Outcome.ANALYSIS, Outcome.DONE_IDLE,
+                                                                 Outcome.ADMISSION}
+            async with aclosing(report(run, self.settings, failed, seen["card"])) as events:
+                async for event in events:
+                    yield event
+
+    async def _shown(self, run: Run, hybrid: bool, seen: dict[str, bool]) -> AsyncIterator[dict[str, Any]]:
+        """The work's events as the app gets them. Under the planner the local model's text is held back and the
+        work's own end left to the report: `seen` notes an error end, and a card only the lawyer sees."""
         async with aclosing(self._work(run, hybrid)) as events:
             async for event in events:
                 kind = event["type"]
                 if hybrid and kind == "planner_cover":
-                    yield protocol.text(event["text"] + "\n\n")
+                    if not run.state.rerun:
+                        yield protocol.text(event["text"] + "\n\n")
                     continue
                 if hybrid and kind in {"done", "error"}:
-                    failed = kind == "error"
+                    seen["error"] = kind == "error"
                     break
                 if hybrid and kind == "text":
                     continue
-                private_card |= kind == "ui"
+                seen["card"] |= kind == "ui"
                 yield event
-        if hybrid:
-            card = findings_card(run)
-            if card:
-                private_card = True
-                yield card
-            # A request turned away is answered with its reason, as the voice answers it without the planner.
-            failed |= run.state.outcome not in {Outcome.DONE, Outcome.ANALYSIS, Outcome.DONE_IDLE, Outcome.ADMISSION}
-            async with aclosing(report(run, self.settings, failed, private_card)) as events:
+
+    async def _again(self, run: Run, seen: dict[str, bool]) -> AsyncIterator[dict[str, Any]]:
+        """A run the server saw fail by itself, run again from the start, once (pair retry, fallback). Only under the
+        planner, where nothing the first run wrote reached the lawyer but its calls; the app's document is put back
+        as the run found it first, and only by calls that put it back exactly."""
+        restore = None if run.state.rerun else restoring(run.plan.document, run.state.calls)
+        counts = run.metrics.pair or {}
+        if restore is None:
+            run.metrics.pair = {**counts, "rerunSkipped": counts.get("rerunSkipped", 0) + 1}
+            return
+        yield protocol.status(Step.RETRY, "Rifaccio il lavoro da capo",
+                              "Il primo tentativo non è riuscito: riporto il documento com'era e riprovo.")
+        for name, args in restore:
+            result: dict[str, Any] = {}
+            async with aclosing(self.dispatcher.send(run.session, name, args, result)) as events:
                 async for event in events:
                     yield event
+            if not result.get("ok"):
+                logging.getLogger(__name__).warning("rerun: %s did not put the document back", name)
+                run.metrics.pair = {**counts, "rerunSkipped": counts.get("rerunSkipped", 0) + 1}
+                return
+        if run.state.norms_job is not None:
+            run.state.norms_job.cancel()
+        run.state = RunState.start(run.plan)
+        run.state.rerun = True
+        if run.plan.doc_names:
+            run.state.case_file = CaseFile(self.store.pages, run.plan.session_id, run.plan.precedents)
+        run.metrics.pair = {**counts, "rerun": counts.get("rerun", 0) + 1}
+        seen["error"] = False
+        async with aclosing(self._shown(run, True, seen)) as events:
+            async for event in events:
+                yield event
 
     async def _work(self, run: Run, hybrid: bool) -> AsyncIterator[dict[str, Any]]:
         plan = run.plan
@@ -532,7 +583,7 @@ class RunManager:
             yield protocol.text(inspection + "\n\n")
         if hybrid:
             try:
-                async with aclosing(prepare_work(run, self.scheduler, self.settings, phases)) as events:
+                async with aclosing(prepare_work(run, self._writer(run), self.settings, phases)) as events:
                     async for event in events:
                         yield event
             except OrchestrationError:
@@ -728,7 +779,7 @@ class RunManager:
                 return
         example_steps = 0
         if plan.edit_target == "fill_examples" and explicit_examples(plan.request):
-            async with aclosing(fill_examples(run, self.scheduler, self.dispatcher, self.settings.max_steps)) as events:
+            async with aclosing(fill_examples(run, self._writer(run), self.dispatcher, self.settings.max_steps)) as events:
                 async for event in events:
                     yield event
             if any(not c.ok for c in state.calls):
@@ -796,7 +847,7 @@ class RunManager:
                     and not state.reading and not edits(state.calls)):
                 # The one delivery repair asked for the edit itself: a second prose answer cannot deliver it.
                 required = EDITS_OPEN
-            writer = self.pair.writer(phase, retrying) if self.pair is not None else self.scheduler
+            writer = self.pair.writer(phase, retrying, state.rerun) if self.pair is not None else self.scheduler
             try:
                 async with aclosing(writer.generate(state.messages, state, run.metrics, output,
                                                     phase=Phase.PAGE if state.split else phase,
