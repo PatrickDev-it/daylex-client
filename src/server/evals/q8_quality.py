@@ -175,7 +175,10 @@ def visible_content(case, reply_text, sim):
 
 
 def content_checks(case, text):
+    """Each expected value present (one of them, for a list of equivalent forms), each forbidden one absent."""
     def contains(value):
+        if isinstance(value, list):
+            return any(contains(v) for v in value)
         if value.isdigit():
             numbers = re.findall(r'(?<![\d.,])(?:\d{1,3}(?:[.\u00a0 ]\d{3})+|\d+)(?:,\d{1,2})?(?![\d.,])', text)
             return Decimal(value) in {Decimal(n.replace('.', '').replace(' ', '').replace('\u00a0', '').replace(',', '.'))
@@ -209,6 +212,17 @@ def original_document_checks(case, before, after, created):
     return {'edited_original': bool(before and after and before.get('id') == after.get('id') and not created)}
 
 
+def shape_checks(case, before, after):
+    """A request about words leaves every block its kind and look and the document its theme: a note asked for in
+    parentheses and written into a coloured box fails here (q8_hard)."""
+    if not case.get('same_shape'):
+        return {}
+    def shape(doc):
+        return ([[(b['type'], b.get('level'), b.get('style')) for b in p['blocks']] for p in doc['pages']],
+                doc.get('theme'))
+    return {'same_shape': bool(before and after) and shape(before) == shape(after)}
+
+
 def tool_effect_checks(case, calls, injected=True):
     if case['read_only']:
         return {'no_confirmed_mutations': not any(name in MUTATING and result.get('ok') for name, result in calls)}
@@ -230,6 +244,7 @@ def grade(case, reply, sim, before, injected):
     checks.update(content_checks(case, text))
     checks.update(original_document_checks(case, before, sim.doc, sim.created))
     checks.update(tool_effect_checks(case, ((t.name, t.result) for t in reply.tools), injected))
+    checks.update(shape_checks(case, before, sim.doc))
     if case['read_only']:
         checks['unchanged'] = sim.doc == before
     else:
@@ -278,8 +293,8 @@ async def measure(args):
 
                 started = time.monotonic()
                 row = {'id': case['id'], 'area': case['area'], 'sector': case['sector'], 'flow': case['flow'],
-                       'critical': case['critical'], 'variant': args.variant, 'before': before,
-                       'verifier_sha256': CODE_SHA256}
+                       'family': case.get('family', case['flow']), 'critical': case['critical'], 'variant': args.variant,
+                       'before': before, 'verifier_sha256': CODE_SHA256}
                 try:
                     attachments = []
                     if case['attachment']:
@@ -297,7 +312,9 @@ async def measure(args):
                             engine_ok = engine_ok and result.get('due_date') == e['due_date']
                         row['engine_result'] = result
                     async with asyncio.timeout(args.timeout):
-                        reply = await agent.run(http, agent.body(session, case['prompt'], sim.doc, attachments=attachments), execute)
+                        reply = await agent.run(http, agent.body(session, case['prompt'], sim.doc, attachments=attachments,
+                                                                 history=case.get('history', ()), app=case.get('app', ())),
+                                                execute)
                     checks = grade(case, reply, sim, before, injected)
                     checks['engine_contract'] = engine_ok
                     row.update(checks=checks, passed=all(checks.values()), reply=asdict(reply), document=sim.doc)
@@ -315,7 +332,7 @@ async def measure(args):
          'median_seconds': statistics.median(r['seconds'] for r in rows), 'legal_gold': False,
          **{axis: {key: {'n': sum(r[axis] == key for r in rows),
                        'passed': sum(r['passed'] and r[axis] == key for r in rows)}
-                   for key in sorted({r[axis] for r in rows})} for axis in ('area', 'sector', 'flow')}})
+                   for key in sorted({r[axis] for r in rows})} for axis in ('area', 'sector', 'flow', 'family') if all(axis in r for r in rows)}})
 
 
 def main():

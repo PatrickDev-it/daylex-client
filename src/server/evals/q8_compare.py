@@ -14,6 +14,7 @@ from evals.q8_quality import (
     dump,
     original_document_checks,
     sha,
+    shape_checks,
     tool_effect_checks,
     visible_content,
 )
@@ -35,6 +36,7 @@ def regrade(root, variant, cases):
                           for t in reply.get('tools', []))
             row['checks'].update(original_document_checks(case, row.get('before'), row['document'], created))
             row['checks'].update(tool_effect_checks(case, ((t['name'], t['result']) for t in reply.get('tools', []))))
+            row['checks'].update(shape_checks(case, row.get('before'), row['document']))
             if case['flow'] == 'citation':
                 row['checks'].pop('evidence_emitted', None)
                 row['checks']['citation_integrity'] = citation_integrity(case, row['reply']['evidence'])

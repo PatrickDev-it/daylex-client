@@ -10,6 +10,7 @@ from evals.q8_quality import (
     content_checks,
     docx,
     original_document_checks,
+    shape_checks,
     tool_effect_checks,
     visible_content,
 )
@@ -22,6 +23,24 @@ def test_structured_field_has_same_semantics_as_plain_label():
     assert all(content_checks(case, visible_content(case, '', sim)).values())
     sim.doc['pages'][0]['blocks'][0]['rows'][0][1] = 'resolved'
     assert not all(content_checks(case, visible_content(case, '', sim)).values())
+
+
+def test_a_list_of_expected_forms_needs_one_of_them():
+    case = {'expected': [['==__(nota)__==', '__==(nota)==__']], 'forbidden': []}
+    assert all(content_checks(case, 'Testo __==(nota)==__ fine.').values())
+    assert not all(content_checks(case, 'Testo (nota) fine.').values())
+
+
+def test_a_block_that_changes_kind_or_look_fails_the_shape_only_where_asked():
+    before = DocSim({'pages': [{'blocks': [{'type': 'paragraph', 'text': 'Fatto (nota)'}]}]}).doc
+    marked, boxed, shaded = deepcopy(before), deepcopy(before), deepcopy(before)
+    marked['pages'][0]['blocks'][0]['text'] = 'Fatto ==__(nota)__=='
+    boxed['pages'][0]['blocks'][0].update(type='callout', title='Nota')
+    shaded['pages'][0]['blocks'][0]['style'] = {'background': '#fff3c4'}
+    case = {'same_shape': True}
+    assert shape_checks(case, before, marked) == {'same_shape': True}
+    assert shape_checks(case, before, boxed) == shape_checks(case, before, shaded) == {'same_shape': False}
+    assert shape_checks({}, before, boxed) == {}
 
 
 def test_unknown_deadline_cannot_pass_with_invented_date():
