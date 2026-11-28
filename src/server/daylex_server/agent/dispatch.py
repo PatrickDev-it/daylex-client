@@ -39,6 +39,7 @@ from .checks import (
     walk_text,
 )
 from .context import compact_tool_result
+from .critique import unasked_marks
 from .gates import (
     BEYOND_REQUEST,
     IDLE,
@@ -410,6 +411,8 @@ def _fixed(plan: Plan, state: RunState, name: str, args: dict[str, Any]
     notes += spelled
     args, held = as_held(plan.asked_request, plan.document, name, args, plan.case_facts)
     notes += held
+    args, unmarked = unasked_marks(plan.asked_request, plan.document, name, args)
+    notes += unmarked
     if name in WRITES_TEXT and state.unfounded:
         args, written = resent_unfounded(plan.prompt, plan.document, name, args, plan.today, plan.case_facts, read,
                                          case_file, state.unfounded)

@@ -28,7 +28,7 @@ from ..kit.rules import refusal, system_note
 from ..kit.textmatch import collapse, fold, quote_found, sentences
 from ..tools import BY_NAME, EDITS_OPEN, REGION_SIDES, REMOVES_BLOCK, WRITES_TEXT
 from . import articles
-from .checks import Call, apply, document_blocks, edits, naming, quoted_to_write, text_of, verbatim_texts
+from .checks import Call, apply, document_blocks, edits, naming, quoted_to_write, text_of, verbatim_texts, walk_text
 from .intents import EDIT_VERBS
 
 MAX_POINTS = 8
@@ -437,16 +437,19 @@ def placed_apart(request: str, document: dict[str, Any] | None, calls: list[Call
                  args: dict[str, Any]) -> str | None:
     """The refusal for a block inserted with text the request puts right after a passage the document holds: that
     text goes in the passage's own block, after it (q8_hard appunto_nuovo: the 9B wrote «(appunto: …)» in a paragraph
-    of its own 14 times in 16, the note moved away from the sentence it annotates); else None."""
+    of its own 14 times in 16, the note moved away from the sentence it annotates). The call to send instead is
+    written out: told only how, the 9B rewrote the whole block and lost its reference (consumatori on src27)."""
     if name != "insert_block":
         return None
     current = text_of(apply(document, calls))
     held = [p for p in (m[1] for m in _AFTER_PASSAGE.finditer(request)) if quote_found(p, current)]
     if not held:
         return None
+    added = collapse(text_of(args.get("block")))
+    replace = f"replace «{held[0]} {added}»" if added else "in replace la stessa frase seguita dal nuovo testo"
     return refusal(f"la richiesta mette il nuovo testo subito dopo «{held[0]}», nello stesso blocco di quella frase: "
-                   f"non inserire un blocco nuovo. Usa replace_text con find «{held[0]}» e, in replace, la stessa frase "
-                   "seguita dal nuovo testo, nella forma che la richiesta indica.")
+                   f"non inserire un blocco nuovo. Usa replace_text con find «{held[0]}» e {replace}, nella forma che "
+                   "la richiesta indica; il resto del blocco resta com'è.")
 
 
 # A note the request adds, and the brackets it asks for: «aggiungi l'appunto «…», tra parentesi come gli altri appunti
@@ -535,8 +538,10 @@ def outside_article(request: str, document: dict[str, Any] | None, calls: list[C
     if not own:
         how = f"Nell'{named} quel testo non c'è più: la modifica che la richiesta chiede è fatta."
     elif text and len(text) <= _WHOLE_BLOCK_CHARS and sum(text in text_of(b) for b in blocks.values()) == 1:
-        how = (f"Cambia solo la copia dell'{named}: usa replace_text con find «{text}» e, in replace, lo stesso testo "
-               "con la sola sostituzione richiesta.")
+        # The call to send written out: told only how, the 9B answered that it had made the change and stopped
+        # (processuale-articolo on src27).
+        how = (f"Cambia solo la copia dell'{named}: usa replace_text con find «{text}» e replace "
+               f"«{text.replace(find, str(args.get('replace') or ''))}».")
     else:
         how = (f"Cambia solo la copia dell'{named}: usa update_block su pagina {own[0][0]} blocco {own[0][1]}, con lo "
                "stesso testo e la sola sostituzione richiesta.")
@@ -570,6 +575,40 @@ _OTHER_EDIT = re.compile(rf"(?i)\b(?:{'|'.join(v for v in EDIT_VERBS if v not in
 def asks_marks(request: str) -> bool:
     """A request that asks for marks on text: highlights, underlines, bold, italics."""
     return bool(re.search(_MARK_VERB, request, re.IGNORECASE) or _MARK_PHRASE.search(request))
+
+
+# The editor's highlight and underline around a passage, «==…==» and «__…__», either inside the other; a longer
+# run of _ is a blank to fill.
+_HIGHLIGHTS = tuple(re.compile(rf"(?<!{c}){c}{c}(?![{c}\s])([^\n]+?)(?<![{c}\s]){c}{c}(?!{c})") for c in ("=", "_"))
+
+
+def unasked_marks(request: str, document: dict[str, Any] | None, name: str, args: dict[str, Any]
+                  ) -> tuple[dict[str, Any], list[str]]:
+    """The call without the highlights and underlines it puts on text when the request asks for no marks, and a note
+    of each passage freed: replacing a clause, the 9B wrote the new sentence as «==…==» (q8_hard concorrenza-articolo
+    on src27), a coloured line the lawyer has to take out of the contract. Marks the open document holds stay."""
+    if name not in WRITES_TEXT or asks_marks(request):
+        return args, []
+    held = text_of(document)
+    freed: list[str] = []
+
+    def bare(match: re.Match[str]) -> str:
+        # «__/__/____» is a date to fill in, not a passage underlined.
+        if match[0] in held or not re.search(r"[^\W_]", match[1]):
+            return match[0]
+        freed.append(f"«{match[0]}» -> «{match[1]}»")
+        return match[1]
+
+    def plain(text: str) -> str:
+        while (unmarked := _HIGHLIGHTS[1].sub(bare, _HIGHLIGHTS[0].sub(bare, text))) != text:
+            text = unmarked
+        return text
+
+    if name == "replace_text":
+        args = {**args, "replace": plain(str(args.get("replace", "")))}
+    else:
+        args = walk_text(args, lambda value: plain(value) if isinstance(value, str) else value)
+    return args, [f"tolti i segni che la richiesta non chiede: {'; '.join(freed)}"] if freed else []
 
 
 def marks_only(request: str) -> bool:

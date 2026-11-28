@@ -25,6 +25,7 @@ from daylex_server.agent.critique import (
     note_unbracketed,
     outside_article,
     remarked,
+    unasked_marks,
 )
 from daylex_server.agent.gates import GateCall, Kind, first_refusal
 from daylex_server.agent.gates import beyond_request as gated
@@ -444,6 +445,7 @@ def test_a_text_put_right_after_a_sentence_goes_in_that_sentence_s_block() -> No
         apart = {"page": 1, "position": 2, "block": _para("(appunto: chiedere copia integrale del verbale)")}
         refused = asyncio.run(first_refusal(gate("insert_block", apart)))
         assert refused is not None and refused.kind == Kind.PLACEMENT and f"find «{sentence}»" in refused.message
+        assert f"replace «{sentence} (appunto: chiedere copia integrale del verbale)»" in refused.message
         inline = {"find": sentence, "replace": f"{sentence} (appunto: chiedere copia integrale del verbale)"}
         assert asyncio.run(first_refusal(gate("replace_text", inline))) is None
         assert asyncio.run(first_refusal(gate("replace_text", {"find": sentence, "replace": f"{sentence} (chiedere "
@@ -464,6 +466,26 @@ def test_a_text_put_right_after_a_sentence_goes_in_that_sentence_s_block() -> No
         assert f"find «{sentence}»" in message
         after = {"find": sentence, "replace": f"{sentence[:-1]} (appunto: chiedere copia integrale del verbale)."}
         assert note_unbracketed(asked, document, [], "replace_text", after) is None
+
+
+def test_marks_the_request_does_not_ask_for_are_taken_off_what_a_call_writes() -> None:
+    """q8_hard concorrenza-articolo (src27): asked to replace a sentence of art. 7, the 9B wrote the new one as
+    «==…==», a coloured line in the contract no one asked for."""
+    old = "La corrispondenza documenta l'accordo di condividere i listini con il concorrente."
+    new = "La corrispondenza documenta il rifiuto di condividere i listini con il concorrente."
+    document = {"pages": [{"blocks": [_para(f"{old} Per il recesso il termine è di 28 giorni."),
+                                      _para("==Termine essenziale.== Il pagamento avviene entro 30 giorni.")]}]}
+    asked = f"Nell'art. 7 sostituisci la frase «{old}» con «{new}». Non modificare altro."
+    args, notes = unasked_marks(asked, document, "replace_text", {"find": old, "replace": f"==__{new}__=="})
+    assert args == {"find": old, "replace": new} and notes == [
+        f"tolti i segni che la richiesta non chiede: «==__{new}__==» -> «__{new}__»; «__{new}__» -> «{new}»"]
+    # Marks the request asks for, marks the document holds and blanks to fill in stay.
+    marked = {"find": new, "replace": f"=={new}=="}
+    assert unasked_marks(f"Evidenzia la frase «{new}».", document, "replace_text", marked) == (marked, [])
+    kept = {"page": 1, "block": 2, "content": _para("==Termine essenziale.== Il pagamento avviene entro 60 giorni.")}
+    assert unasked_marks("Il pagamento avviene entro 60 giorni.", document, "update_block", kept) == (kept, [])
+    blank = {"page": 1, "block": {"type": "paragraph", "text": "Firma: ________ Data: __/__/____"}}
+    assert unasked_marks("Aggiungi la riga della firma.", document, "insert_block", blank) == (blank, [])
 
 
 def test_a_paragraph_the_request_dictates_is_no_image_caption() -> None:
@@ -527,6 +549,7 @@ def test_a_replacement_the_request_places_in_one_article_leaves_the_other_copies
     both = {"find": old, "replace": new}
     message = refused([], both)
     assert message and "pagina 1 blocco 4" in message and f"find «{own}»" in message
+    assert f"replace «{own.replace(old, new)}»" in message
     assert refused([], {"find": own, "replace": own.replace(old, new)}) is None
     # The art. 7 copy already replaced: the one left is the art. 18 statement.
     message = refused([Call("replace_text", {"find": own, "replace": own.replace(old, new)}, {"ok": True})], both)
