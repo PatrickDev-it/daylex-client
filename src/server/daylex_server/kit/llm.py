@@ -244,6 +244,7 @@ class LlmClient:
             "chat_template_kwargs": NO_THINKING,
             "cache_prompt": True,
             **SAMPLING,
+            **dict(self._settings.sampling),
             **({"logit_bias": self.language_bias} if self.language_bias else {}),
             **(sampling or {}),
         }

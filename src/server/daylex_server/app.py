@@ -136,7 +136,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         small_scheduler = None
         if configured.capability_llm_url:
             small_settings = dataclasses.replace(configured, llm_url=configured.capability_llm_url,
-                                                 model=configured.capability_model, lang_bias="")
+                                                 model=configured.capability_model, lang_bias="", sampling=())
             small_settings = small_settings.with_model_server(await model_server_props(small_settings.llm_url))
             small_llm = LlmClient(small_settings)
             small_scheduler = Scheduler(small_settings, small_llm)
@@ -145,7 +145,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if configured.pair_roles and configured.partner_llm_url != configured.llm_url:
             partner_settings = dataclasses.replace(configured, llm_url=configured.partner_llm_url,
                                                    model=configured.partner_model,
-                                                   lang_bias=configured.partner_lang_bias)
+                                                   lang_bias=configured.partner_lang_bias,
+                                                   sampling=configured.partner_sampling)
             partner_settings = partner_settings.with_model_server(await model_server_props(partner_settings.llm_url))
             log.info("pair partner %s: %s, %d slots x %d tokens, roles %s", partner_settings.llm_build,
                      partner_settings.model, partner_settings.parallel, partner_settings.ctx_per_slot,

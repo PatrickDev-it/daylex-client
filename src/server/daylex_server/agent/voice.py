@@ -63,7 +63,8 @@ class Voice:
         """The CPU model's scheduler, made at first use: the API starts, and keeps speaking, without it."""
         if self._voice is None and self.settings.voice_llm_url:
             settings = dataclasses.replace(self.settings, llm_url=self.settings.voice_llm_url,
-                                           model=self.settings.voice_model, lang_bias="", max_output_tokens=MAX_TOKENS)
+                                           model=self.settings.voice_model, lang_bias="", sampling=(),
+                                           max_output_tokens=MAX_TOKENS)
             try:
                 settings = settings.with_model_server(await model_server_props(settings.llm_url, wait_s=0))
             except (LlmError, ConfigError) as e:

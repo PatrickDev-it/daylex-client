@@ -47,6 +47,11 @@ RETRIEVAL_ENV: dict[str, str] = {RETRIEVAL_URL: "", RETRIEVAL_MODE: "bm25", CASE
 # writes again the work sent back; a run the server sees fail is run again from the start, by the same writer
 # (retry) or by the second model (fallback).
 PAIR_ROLES = frozenset({"review", "repair", "retry", "fallback"})
+# The sampling a model's makers recommend, laid over kit/llm.SAMPLING (Qwen's): LLM_SAMPLING for the first model,
+# PARTNER_SAMPLING for the pair's second, as `temperature=1.0,top_p=0.95,top_k=64`; empty keeps the defaults. A
+# request's own sampling (structured output, the pair's review) still wins. top_k=0 turns top-k off.
+SAMPLING_RANGES: dict[str, tuple[float, float]] = {"temperature": (0.0, 2.0), "top_p": (0.0, 1.0), "top_k": (0, 1000),
+                                                   "min_p": (0.0, 1.0)}
 
 
 def retrieval_env(key: str) -> str:
@@ -88,6 +93,24 @@ def _pair(env: Mapping[str, str]) -> frozenset[str]:
     if roles and not url:
         raise ConfigError("PAIR_ROLES richiede PARTNER_LLM_URL e PARTNER_MODEL")
     return roles
+
+
+def _sampling(env: Mapping[str, str], key: str) -> tuple[tuple[str, float], ...]:
+    """`key` as `name=value,...` (SAMPLING_RANGES), sorted by name; ConfigError naming the key otherwise."""
+    given: dict[str, float] = {}
+    for item in filter(None, (part.strip() for part in env.get(key, "").split(","))):
+        name, _, value = (s.strip() for s in item.partition("="))
+        if name not in SAMPLING_RANGES:
+            raise ConfigError(f"{key}: {name!r} non è un parametro di campionamento ({', '.join(SAMPLING_RANGES)})")
+        low, high = SAMPLING_RANGES[name]
+        try:
+            number = float(value)
+        except ValueError as e:
+            raise ConfigError(f"{key}: {name}={value!r} non è un numero") from e
+        if not low <= number <= high:
+            raise ConfigError(f"{key}: {name} va da {low:g} a {high:g}, non {value}")
+        given[name] = int(number) if name == "top_k" else number
+    return tuple(sorted(given.items()))
 
 
 def _number(env: Mapping[str, str], key: str) -> int:
@@ -167,6 +190,8 @@ class Settings:
     partner_model: str = ""
     partner_lang_bias: str = ""
     pair_roles: frozenset[str] = frozenset()
+    sampling: tuple[tuple[str, float], ...] = ()  # LLM_SAMPLING, over kit/llm.SAMPLING for this model
+    partner_sampling: tuple[tuple[str, float], ...] = ()  # PARTNER_SAMPLING, the second model's
     grammar_url: str = ""
     legal_query_planning: bool = False
     stream_reply: bool = False
@@ -293,6 +318,8 @@ class Settings:
             partner_model=env.get("PARTNER_MODEL", ""),
             partner_lang_bias=env.get("PARTNER_LANG_BIAS", ""),
             pair_roles=pair_roles,
+            sampling=_sampling(env, "LLM_SAMPLING"),
+            partner_sampling=_sampling(env, "PARTNER_SAMPLING"),
             legal_query_planning=env.get("LEGAL_QUERY_PLANNING", "off") == "on",
             stream_reply=env.get("STREAM_REPLY", "off") == "on",
             case_prewarm=env.get("CASE_PREWARM", "off") == "on",

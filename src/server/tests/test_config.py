@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import dataclasses
+import json
 import re
 import sys
 from pathlib import Path
@@ -16,7 +18,7 @@ from daylex_server.agent.runs import RunManager
 from daylex_server.casefile import case_retrieval
 from daylex_server.casefile.fascicolo import Store
 from daylex_server.kit.config import RETRIEVAL_ENV, ConfigError, Settings, read_env_file
-from daylex_server.kit.llm import served_vocab
+from daylex_server.kit.llm import LlmClient, served_vocab
 from daylex_server.legal.library import Library
 from daylex_server.ocr_worker import minicpm
 from daylex_server.protocol import MAX_ATTACHMENT_BYTES
@@ -53,6 +55,37 @@ def test_the_served_vocabulary_reaches_the_settings():
     settings = Settings.from_env(deploy_env())
     assert settings.with_model_server({**PROPS, "n_vocab": 262144}).n_vocab == 262144
     assert settings.with_model_server(PROPS).n_vocab == 0
+
+
+def test_a_model_s_own_sampling_is_read_checked_and_laid_over_the_defaults(tmp_path):
+    settings = Settings.from_env(deploy_env(LLM_SAMPLING="temperature=1.0, top_p=0.95,top_k=64",
+                                            PARTNER_SAMPLING="top_k=0"))
+    assert settings.sampling == (("temperature", 1.0), ("top_k", 64), ("top_p", 0.95))
+    assert settings.partner_sampling == (("top_k", 0),)
+    assert Settings.from_env(deploy_env()).sampling == ()
+    for wrong in ("temp=1", "top_p=2", "temperature=calda"):
+        with pytest.raises(ConfigError, match="LLM_SAMPLING"):
+            Settings.from_env(deploy_env(LLM_SAMPLING=wrong))
+
+    sent = []
+
+    def served(request: httpx.Request) -> httpx.Response:
+        sent.append(json.loads(request.content))
+        return httpx.Response(200, text="data: [DONE]\n\n")
+
+    async def ask(sampling=None) -> None:
+        client = LlmClient(dataclasses.replace(_settings(tmp_path), sampling=settings.sampling))
+        await client._http.aclose()
+        client._http = httpx.AsyncClient(transport=httpx.MockTransport(served), base_url="http://unused")
+        try:
+            [_ async for _ in client.stream([{"role": "user", "content": "x"}], [], 16, sampling)]
+        finally:
+            await client.close()
+
+    asyncio.run(ask())
+    asyncio.run(ask({"temperature": 0, "top_p": 1}))
+    assert [(s["temperature"], s["top_p"], s["top_k"], s["min_p"]) for s in sent] == [(1.0, 0.95, 64, 0.0),
+                                                                                    (0, 1, 64, 0.0)]
 
 
 def test_the_body_limit_takes_the_most_files_the_app_sends_at_once():
