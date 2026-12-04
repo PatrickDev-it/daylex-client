@@ -55,6 +55,6 @@ class LibreOffice:
             made = folder / f"input.{target.split(':')[0]}"
             if done is None:
                 raise Problem("converter_timeout", seconds=self.timeout_s)
-            if not made.is_file() or made.stat().st_size > guard.MAX_PART_BYTES:
+            if not made.is_file() or made.stat().st_size > guard.limits().max_part_bytes:
                 raise Problem("converter_failed")
             return made.read_bytes()

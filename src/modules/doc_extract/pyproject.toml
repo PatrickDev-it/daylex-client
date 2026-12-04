@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "doc-extract"
-version = "0.2.0"
+version = "0.3.0"
 requires-python = ">=3.12"
 description = "The text of every kind of file a person receives, in the reader's language, hostile files refused within limits."
 readme = "README.md"

@@ -1,7 +1,7 @@
 """Every kind of file a person receives: `sniff` says what a file is from its content, with the name only as a hint,
 and `read` turns it into text, the sheets or slides it has, and the files inside it. The caller reads those files
 again, one level deeper (`MAX_DEPTH`). The readers live beside this module; the limits and what a hostile file costs
-are in `guard`; every word written for a person comes from the caller's `Locale`."""
+are in `guard`, and the caller may pass its own; every word written for a person comes from the caller's `Locale`."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from collections.abc import Callable
 from xml.etree import ElementTree as ET
 
 from . import docx, guard, mail, markup, office, pages, rtf, signed
-from .guard import Damaged, Problem, Read, Refused
+from .guard import Damaged, Limits, Problem, Read, Refused
 from .libreoffice import LibreOffice
 from .locales import ENGLISH, Locale
 from .pages import Engine
@@ -251,13 +251,15 @@ def _text_kind(data: bytes, ext: str) -> str:
     return "txt"
 
 
-def sniff(name: str, data: bytes) -> str | None:
+def sniff(name: str, data: bytes, *, limits: Limits | None = None) -> str | None:
     """What a file is, from its content: the name's extension only tells apart what content cannot (a table of text
     from other text, a recording from noise). A PDF named .docx is "pdf", a ZIP named .pdf is "zip". None when it is
-    nothing this package knows, and the caller says so."""
+    nothing this package knows, and the caller says so. `limits` are those the caller will `read` it with: an archive
+    past them is a "zip", whose reader says why."""
     if not data:
         return None
-    kind = _binary(data, ext := _ext(name))
+    with guard.within(limits):
+        kind = _binary(data, ext := _ext(name))
     if kind is None and _is_text(data):
         return _text_kind(data, ext)
     return kind
@@ -376,8 +378,8 @@ def _zip(name: str, data: bytes, loc: Locale) -> Read:
             continue
         if archive.encrypted(entry):
             locked.append(entry)
-        elif len(files) >= guard.MAX_PARTS:
-            notes.append(loc.say("zip_over_parts", parts=guard.MAX_PARTS))
+        elif len(files) >= guard.limits().max_parts:
+            notes.append(loc.say("zip_over_parts", parts=guard.limits().max_parts))
             break
         else:
             try:
@@ -398,7 +400,7 @@ def _heic(name: str, data: bytes, loc: Locale) -> Read:
     except ImportError:
         return Read(notes=[loc.say("heic_missing")], complete=False)
     heif = pillow_heif.open_heif(io.BytesIO(data), convert_hdr_to_8bit=True)
-    if heif.size[0] * heif.size[1] > guard.MAX_IMAGE_PIXELS:
+    if heif.size[0] * heif.size[1] > guard.limits().max_image_pixels:
         raise Refused("heic_too_large")
     image = heif.to_pillow()
     image = image if image.mode in ("RGB", "RGBA", "L") else image.convert("RGB")
@@ -466,10 +468,10 @@ def _paged(found: pages.Pages) -> Read:
 
 
 def _capped(out: Read, loc: Locale) -> Read:
-    """The text within `guard.MAX_TEXT_CHARS`, cut at a line end, and a note when it was cut."""
+    """The text within `max_text_chars`, cut at a line end, and a note when it was cut."""
     cut = False
     if out.units is not None:
-        left, kept = guard.MAX_TEXT_CHARS, []
+        left, kept = guard.limits().max_text_chars, []
         for unit in out.units:
             shown, short = guard.clip(unit, max(left, 0))
             if left > 0:
@@ -480,19 +482,26 @@ def _capped(out: Read, loc: Locale) -> Read:
     else:
         out.text, cut = guard.clip(out.text)
     if cut:
-        out.notes.append(loc.say("text_cut", chars=loc.count(guard.MAX_TEXT_CHARS)))
+        out.notes.append(loc.say("text_cut", chars=loc.count(guard.limits().max_text_chars)))
         out.complete = False
     out.notes = list(dict.fromkeys(out.notes))
     return out
 
 
 def read(kind: str, name: str, data: bytes, *, locale: Locale = ENGLISH, converter: LibreOffice | None = None,
-         ocr: Engine | None = None) -> Read:
+         ocr: Engine | None = None, limits: Limits | None = None) -> Read:
     """The text, the sheets, slides or pages, the notes and the files inside, of a file `sniff` named, every word in
     `locale`. `converter` is the LibreOffice for the old Office formats and for any Office file the readers could not
     parse: no program is started without one (`LibreOffice()` finds it on the PATH). `ocr` reads photos and the PDF
-    pages without a usable text layer (`pages`); without one they are said unread. A damaged or hostile file never
-    raises: it is a Read with a note and `complete` False."""
+    pages without a usable text layer (`pages`); without one they are said unread. `limits` bound what the file may
+    cost (`guard.LIMITS` without them). A damaged or hostile file never raises: it is a Read with a note and
+    `complete` False."""
+    with guard.within(limits):
+        return _reading(kind, name, data, locale, converter, ocr)
+
+
+def _reading(kind: str, name: str, data: bytes, locale: Locale, converter: LibreOffice | None,
+             ocr: Engine | None) -> Read:
     if kind == "pdf":
         return _capped(_paged(pages.read_pdf(data, engine=ocr, locale=locale)), locale)
     if kind == "image":

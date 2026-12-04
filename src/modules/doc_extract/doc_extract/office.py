@@ -59,7 +59,7 @@ def _rels(archive: Archive, part: str) -> dict[str, tuple[str, str]]:
     path = f"{base}/_rels/{leaf}.rels" if base else f"_rels/{leaf}.rels"
     if not archive.has(path):
         return {}
-    root = xml_tree(archive.read(path, guard.MAX_XML_BYTES))
+    root = xml_tree(archive.xml(path))
     return {r.get("Id", ""): (r.get("Type", ""), _target(base, r.get("Target", ""))) for r in root
             if r.tag == _PKG + "Relationship" and r.get("TargetMode") != "External"}
 
@@ -120,7 +120,7 @@ def _styles(archive: Archive) -> list[_Fmt]:
     """The number format of each cell style, in the order cells name them."""
     if not archive.has("xl/styles.xml"):
         return []
-    root = xml_tree(archive.read("xl/styles.xml", guard.MAX_XML_BYTES))
+    root = xml_tree(archive.xml("xl/styles.xml"))
     codes = {int(n.get("numFmtId", -1)): n.get("formatCode", "") for e in root if e.tag == _X + "numFmts" for n in e
              if n.get("numFmtId", "").isdigit()}
     formats: list[_Fmt] = []
@@ -195,7 +195,7 @@ def _cell(c: ET.Element, shared: list[str], styles: list[_Fmt], date1904: bool, 
         style = c.get("s", "0")
         fmt = styles[int(style)] if style.isdigit() and int(style) < len(styles) else _Fmt("general")
         text = _number(value, fmt, date1904, loc) if value else ""
-    return " ".join(text.split())[:guard.MAX_CELL_CHARS]
+    return " ".join(text.split())[:guard.limits().max_cell_chars]
 
 
 def _column(ref: str) -> int:
@@ -213,9 +213,9 @@ def _shared(archive: Archive) -> list[str]:
     if not archive.has("xl/sharedStrings.xml"):
         return []
     strings: list[str] = []
-    for event, si, parent in xml_events(archive.read("xl/sharedStrings.xml", guard.MAX_XML_BYTES)):
+    for event, si, parent in xml_events(archive.xml("xl/sharedStrings.xml")):
         if event == "end" and si.tag == _X + "si":
-            strings.append(_runs(si)[:guard.MAX_CELL_CHARS])
+            strings.append(_runs(si)[:guard.limits().max_cell_chars])
             if parent is not None:
                 del parent[-1]
     return strings
@@ -232,7 +232,7 @@ def _sheet(data: bytes, shared: list[str], styles: list[_Fmt], date1904: bool, b
             text = _cell(element, shared, styles, date1904, loc)
             at = _column(element.get("r", ""))
             at = row[-1][0] + 1 if at < 0 and row else max(at, 0)
-            if text and at < guard.MAX_COLS:
+            if text and at < guard.limits().max_cols:
                 if not budget.take("", 1):
                     break
                 row.append((at, text))
@@ -256,7 +256,7 @@ def xlsx(data: bytes, loc: Locale) -> Doc:
     archive = Archive(data)
     if not archive.has("xl/workbook.xml"):
         raise Damaged("no_workbook")
-    book = xml_tree(archive.read("xl/workbook.xml", guard.MAX_XML_BYTES))
+    book = xml_tree(archive.xml("xl/workbook.xml"))
     date1904 = any(e.get("date1904") in ("1", "true") for e in book if e.tag == _X + "workbookPr")
     rels = _rels(archive, "xl/workbook.xml")
     shared, styles, budget = _shared(archive), _styles(archive), Budget()
@@ -274,7 +274,7 @@ def xlsx(data: bytes, loc: Locale) -> Doc:
                 notes.append(loc.say("sheet_unread", name=name))
                 complete = False
                 continue
-            lines = _sheet(archive.read(path, guard.MAX_XML_BYTES), shared, styles, date1904, budget, loc)
+            lines = _sheet(archive.xml(path), shared, styles, date1904, budget, loc)
             units.append(loc.say("sheet_hidden" if name in hidden else "sheet", name=name) + "\n" +
                          ("\n".join(lines) if lines else loc.say("sheet_empty")))
             if budget.cut:
@@ -338,7 +338,7 @@ def pptx(data: bytes, loc: Locale) -> Doc:
     archive = Archive(data)
     if not archive.has("ppt/presentation.xml"):
         raise Damaged("no_presentation")
-    deck = xml_tree(archive.read("ppt/presentation.xml", guard.MAX_XML_BYTES))
+    deck = xml_tree(archive.xml("ppt/presentation.xml"))
     rels = _rels(archive, "ppt/presentation.xml")
     order = [rels[s.get(_R + "id", "")][1] for e in deck if e.tag == _P + "sldIdLst" for s in e
              if s.get(_R + "id", "") in rels]
@@ -349,9 +349,9 @@ def pptx(data: bytes, loc: Locale) -> Doc:
         if not archive.has(path):
             notes.append(loc.say("slide_missing", number=number))
             continue
-        lines = _slide_lines(xml_tree(archive.read(path, guard.MAX_XML_BYTES)), loc)
+        lines = _slide_lines(xml_tree(archive.xml(path)), loc)
         speaker = [t for kind, target in _rels(archive, path).values() if kind.endswith("/notesSlide")
-                   and archive.has(target) for t in _slide_lines(xml_tree(archive.read(target, guard.MAX_XML_BYTES)), loc)]
+                   and archive.has(target) for t in _slide_lines(xml_tree(archive.xml(target)), loc)]
         text = _slide(number, lines, speaker, loc)
         if not budget.take(text):
             notes.append(loc.say("slides_cut", number=number - 1))
@@ -380,12 +380,13 @@ def _cell_text(cell: ET.Element, marks: guard.Marks) -> str:
 def _cells(row: ET.Element, marks: guard.Marks) -> list[str]:
     """A row's cells in their columns: a run of empty ones stays as long as it is, up to Excel's last column."""
     cells: list[str] = []
+    bound = guard.limits()
     for cell in row:
-        if cell.tag not in (CELL, COVERED) or len(cells) >= guard.MAX_COLS:
+        if cell.tag not in (CELL, COVERED) or len(cells) >= bound.max_cols:
             continue
         text = _cell_text(cell, marks) if cell.tag == CELL else ""
-        repeat = _count(cell.get(_COLS_REPEATED), guard.MAX_REPEAT if text else guard.MAX_COLS)
-        cells.extend([text] * min(repeat, guard.MAX_COLS - len(cells)))
+        repeat = _count(cell.get(_COLS_REPEATED), bound.max_repeat if text else bound.max_cols)
+        cells.extend([text] * min(repeat, bound.max_cols - len(cells)))
     while cells and not cells[-1]:
         cells.pop()
     return cells
@@ -398,7 +399,7 @@ def _table_rows(table: ET.Element, marks: guard.Marks) -> list[list[str]]:
         node = stack.pop()
         if node.tag == ROW:
             cells = _cells(node, marks)
-            rows.extend([cells] * (_count(node.get(_ROWS_REPEATED), guard.MAX_REPEAT) if any(cells) else 1))
+            rows.extend([cells] * (_count(node.get(_ROWS_REPEATED), guard.limits().max_repeat) if any(cells) else 1))
         elif node.tag != TABLE:
             stack.extend(reversed(node))
     return rows
@@ -444,7 +445,7 @@ def _ods(content: bytes, loc: Locale) -> tuple[list[str], list[str]]:
         elif event == "end" and element.tag == ROW and nesting == 1:
             cells = _cells(element, marks)
             line = ";".join(cells)
-            times = _count(element.get(_ROWS_REPEATED), guard.MAX_REPEAT) if any(cells) else 0
+            times = _count(element.get(_ROWS_REPEATED), guard.limits().max_repeat) if any(cells) else 0
             capped = capped or _count(element.get(_ROWS_REPEATED), sys.maxsize) > times > 0
             for _ in range(times):
                 if not budget.take(line, sum(map(bool, cells))):
@@ -457,7 +458,7 @@ def _ods(content: bytes, loc: Locale) -> tuple[list[str], list[str]]:
             units.append(loc.say("sheet", name=name) + "\n" + "\n".join(lines))
             break
     if capped:
-        notes.append(loc.say("repeated_rows", count=loc.count(guard.MAX_REPEAT)))
+        notes.append(loc.say("repeated_rows", count=loc.count(guard.limits().max_repeat)))
     return units, notes
 
 
@@ -466,7 +467,7 @@ def odf(kind: str, data: bytes, loc: Locale) -> Doc:
     archive = Archive(data)
     if not archive.has("content.xml"):
         raise Damaged("no_content")
-    content = archive.read("content.xml", guard.MAX_XML_BYTES)
+    content = archive.xml("content.xml")
     flags: set[str] = set()
     notes: list[str] = []
     if kind == "ods":

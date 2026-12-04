@@ -9,11 +9,12 @@ import shutil
 import subprocess
 import time
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
 
-from doc_extract import ITALIAN, LibreOffice, formats, guard, mail, signed
+from doc_extract import ITALIAN, LibreOffice, Limits, formats, guard, mail, signed
 from doc_extract import samples as fx
 
 MB = 1024 * 1024
@@ -25,14 +26,15 @@ FAST = 5.0  # seconds: every hostile input is judged in far less; the margin is 
 REAL = LibreOffice(os.environ.get("SOFFICE") or None, os.environ.get("SOFFICE_PROFILE_TEMPLATE") or None)
 
 
-def read_as(kind: str, name: str, data: bytes, converter: LibreOffice | None = REAL) -> formats.Read:
-    return formats.read(kind, name, data, locale=ITALIAN, converter=converter)
+def read_as(kind: str, name: str, data: bytes, converter: LibreOffice | None = REAL,
+            limits: Limits | None = None) -> formats.Read:
+    return formats.read(kind, name, data, locale=ITALIAN, converter=converter, limits=limits)
 
 
-def read(name: str, data: bytes, converter: LibreOffice | None = REAL) -> formats.Read:
-    kind = formats.sniff(name, data)
+def read(name: str, data: bytes, converter: LibreOffice | None = REAL, limits: Limits | None = None) -> formats.Read:
+    kind = formats.sniff(name, data, limits=limits)
     assert kind is not None, f"{name} was not recognised"
-    return read_as(kind, name, data, converter)
+    return read_as(kind, name, data, converter, limits)
 
 
 def timed(name: str, data: bytes) -> tuple[formats.Read, float]:
@@ -338,9 +340,8 @@ def test_an_archive_with_an_encrypted_entry_reads_the_others_and_says_which_it_c
         guard.Archive(data).read("segreto.pdf")
 
 
-def test_a_zip_with_more_files_than_the_case_file_can_hold_stops_at_the_limit_and_says_so(monkeypatch):
-    monkeypatch.setattr(guard, "MAX_PARTS", 3)
-    out = read("tanti.zip", fx.build_zip({f"{i}.txt": "x" for i in range(5)}))
+def test_a_zip_with_more_files_than_the_case_file_can_hold_stops_at_the_limit_and_says_so():
+    out = read("tanti.zip", fx.build_zip({f"{i}.txt": "x" for i in range(5)}), limits=Limits(max_parts=3))
     assert len(out.parts) == 3
     assert out.notes == ["Archivio oltre 3 file: i seguenti non letti"]
     assert not out.complete
@@ -596,34 +597,36 @@ def test_the_old_excel_and_powerpoint_files_libreoffice_makes_are_recognised_by_
 
 # ---- hostile files: each guard, with the limit that stops the file and the proof that the limit is what did -------------
 
-def test_a_zip_bomb_by_ratio_is_refused_and_a_raised_limit_reads_it(monkeypatch):
+def test_a_zip_bomb_by_ratio_is_refused_and_a_raised_limit_reads_it():
     bomb = fx.build_zip({"bomb.txt": bytes(8 * MB)})
     assert len(bomb) < 20_000
     out, seconds = timed("bomba.zip", bomb)
     assert seconds < FAST
     refused(out, "archivio con compressione anomala (zip bomb)")
-    monkeypatch.setattr(guard, "MAX_ZIP_RATIO", 100_000)
-    assert [(n, len(d)) for n, _, d in read("bomba.zip", bomb).parts] == [("bomb.txt", 8 * MB)]
+    raised = Limits(max_zip_ratio=100_000)
+    assert [(n, len(d)) for n, _, d in read("bomba.zip", bomb, limits=raised).parts] == [("bomb.txt", 8 * MB)]
 
 
-def test_a_zip_bomb_by_total_size_is_refused_before_anything_is_read(monkeypatch):
+def test_a_zip_bomb_by_total_size_is_refused_before_anything_is_read():
     forged = fx.build_zip({f"{i}.bin": b"x" * 100 for i in range(3)})
     for i in range(3):  # three entries that claim 90 MB each, at a ratio of 45: the ratio guard lets each of them through
         forged = fx.patch_directory(forged, f"{i}.bin", sizes=(2 * MB, 90 * MB))
     out, seconds = timed("totale.zip", forged)
     assert seconds < FAST
     refused(out, "archivio troppo grande una volta decompresso")
-    monkeypatch.setattr(guard, "MAX_ZIP_TOTAL", 10**12)
-    assert guard.Archive(forged).names() == ["0.bin", "1.bin", "2.bin"]
+    with guard.within(Limits(max_zip_total=10**12)):
+        assert guard.Archive(forged).names() == ["0.bin", "1.bin", "2.bin"]
 
 
-def test_a_zip_with_too_many_entries_is_refused_and_a_raised_limit_reads_them(monkeypatch):
+def test_a_zip_with_too_many_entries_is_refused_and_a_raised_limit_reads_them():
     many = fx.build_zip({f"{i}.txt": "x" for i in range(1001)})
     out, seconds = timed("troppi.zip", many)
     assert seconds < FAST
     refused(out, "archivio con troppi file")
-    monkeypatch.setattr(guard, "MAX_ZIP_ENTRIES", 5000)
-    assert len(read("troppi.zip", many).parts) == guard.MAX_PARTS  # then the case file's own limit is what stops it
+    raised = Limits(max_zip_entries=5000)
+    assert len(read("troppi.zip", many, limits=raised).parts) == guard.LIMITS.max_parts  # then the parts limit stops it
+    word = fx.build_zip({"word/document.xml": "<w:document/>", **{f"{i}.txt": "x" for i in range(1001)}})
+    assert (formats.sniff("a.docx", word), formats.sniff("a.docx", word, limits=raised)) == ("zip", "docx")
 
 
 def test_a_zip_whose_end_record_undercounts_is_refused_before_zipfile_builds_an_object_for_each_entry(monkeypatch):
@@ -643,14 +646,14 @@ def test_a_zip_whose_end_record_undercounts_is_refused_before_zipfile_builds_an_
         guard.Archive(bytes(liar))
 
 
-def test_an_undercounted_directory_of_a_modest_size_is_still_counted_when_zipfile_lists_it(monkeypatch):
+def test_an_undercounted_directory_of_a_modest_size_is_still_counted_when_zipfile_lists_it():
     liar = bytearray(fx.build_zip({f"{i}": "x" for i in range(1001)}))
     end = liar.rfind(b"PK\x05\x06")
     liar[end + 8:end + 12] = (1).to_bytes(2, "little") * 2  # the end record says 1 entry; the directory, 50 KB, holds 1001
     with pytest.raises(guard.Refused, match="^zip_too_many_entries$"):
         guard.Archive(bytes(liar))
-    monkeypatch.setattr(guard, "MAX_ZIP_ENTRIES", 2000)
-    assert len(guard.Archive(bytes(liar)).names()) == 1001
+    with guard.within(Limits(max_zip_entries=2000)):
+        assert len(guard.Archive(bytes(liar)).names()) == 1001
 
 
 def bomb_xml(depth: int) -> bytes:
@@ -682,19 +685,17 @@ def test_a_dtd_is_refused_inside_each_container_that_holds_xml(tmp_path):
     assert read_as("xml", "f.xml", fattura.encode()).notes == ["XML con DTD rifiutato"]
 
 
-def test_ten_thousand_levels_of_xml_are_refused_and_a_raised_limit_reads_them(monkeypatch):
+def test_ten_thousand_levels_of_xml_are_refused_and_a_raised_limit_reads_them():
     out, seconds = timed("fondo.xml", b'<?xml version="1.0"?>' + bomb_xml(10_000))
     assert seconds < FAST
     refused(out, "XML con annidamento eccessivo")
-    monkeypatch.setattr(guard, "MAX_XML_DEPTH", 20_000)
-    assert read("fondo.xml", b'<?xml version="1.0"?>' + bomb_xml(10_000)).text.endswith(": fondo")
+    deeper = Limits(max_xml_depth=20_000)
+    assert read("fondo.xml", b'<?xml version="1.0"?>' + bomb_xml(10_000), limits=deeper).text.endswith(": fondo")
 
 
-def test_a_million_elements_are_refused_where_a_raised_limit_reads_them(monkeypatch):
+def test_a_million_elements_are_refused_where_a_raised_limit_reads_them():
     wide = b'<?xml version="1.0"?><r>' + b"<e>x</e>" * 5000 + b"</r>"
-    monkeypatch.setattr(guard, "MAX_TREE_ELEMENTS", 1000)
-    refused(read("largo.xml", wide), "XML con troppi elementi")
-    monkeypatch.setattr(guard, "MAX_TREE_ELEMENTS", 1_000_000)
+    refused(read("largo.xml", wide, limits=Limits(max_tree_elements=1000)), "XML con troppi elementi")
     assert read("largo.xml", wide).text.count("r/e: x") == 5000
 
 
@@ -713,13 +714,12 @@ def test_html_that_makes_the_standard_parser_quadratic_is_read_in_linear_time(pa
     assert out.complete
 
 
-def test_ten_thousand_nested_rtf_groups_are_refused_and_a_raised_limit_reads_them(monkeypatch):
+def test_ten_thousand_nested_rtf_groups_are_refused_and_a_raised_limit_reads_them():
     deep = rb"{\rtf1 " + b"{" * 10_000 + b"x" + b"}" * 10_000 + b"}"
     out, seconds = timed("fondo.rtf", deep)
     assert seconds < FAST
     refused(out, "RTF con troppi gruppi annidati")
-    monkeypatch.setattr(guard, "MAX_RTF_DEPTH", 20_000)
-    assert read("fondo.rtf", deep).text == "x"
+    assert read("fondo.rtf", deep, limits=Limits(max_rtf_depth=20_000)).text == "x"
 
 
 def test_rtf_with_unbalanced_groups_is_read_as_far_as_it_goes_and_says_so():
@@ -747,19 +747,30 @@ def test_ten_thousand_nested_mime_parts_are_refused_before_the_parser_costs_more
     refused(out, "messaggio con troppi livelli annidati")
 
 
-def test_mime_parts_nested_deeper_than_the_limit_are_refused_and_a_raised_limit_reads_them(monkeypatch):
-    deeper = nested_mime(guard.MAX_MIME_DEPTH + 8)  # deep enough for the limit, shallow enough for the parser
+def test_mime_parts_nested_deeper_than_the_limit_are_refused_and_a_raised_limit_reads_them():
+    deeper = nested_mime(guard.LIMITS.max_mime_depth + 8)  # deep enough for the limit, shallow enough for the parser
     refused(read("fondo.eml", deeper), "messaggio con troppi livelli annidati")
-    monkeypatch.setattr(guard, "MAX_MIME_DEPTH", guard.MAX_MIME_DEPTH + 16)
-    assert read("fondo.eml", deeper).text.endswith("fondo")
+    raised = Limits(max_mime_depth=guard.LIMITS.max_mime_depth + 16)
+    assert read("fondo.eml", deeper, limits=raised).text.endswith("fondo")
 
 
-def test_every_byte_read_from_an_archive_is_counted_against_the_total(monkeypatch):
-    archive = guard.Archive(fx.build_zip({"a.txt": b"x" * 10_000}))
+def test_every_byte_read_from_an_archive_is_counted_against_the_total_it_was_opened_with():
+    with guard.within(Limits(max_zip_total=15_000)):
+        archive = guard.Archive(fx.build_zip({"a.txt": b"x" * 10_000}))
     assert len(archive.read("a.txt")) == 10_000
-    monkeypatch.setattr(guard, "MAX_ZIP_TOTAL", 15_000)
     with pytest.raises(guard.Refused, match="^zip_too_large$"):
         archive.read("a.txt")  # the second reading would take it past 15 000 bytes in all
+
+
+def test_limits_hold_for_the_call_they_are_passed_to_and_for_no_other_thread():
+    # Until 0.3.0 the limits were module attributes: one consumer that raised one raised it for every other.
+    many = fx.build_zip({f"{i}.txt": "x" for i in range(5)})
+    assert len(read("tanti.zip", many, limits=Limits(max_parts=3)).parts) == 3
+    assert len(read("tanti.zip", many).parts) == 5 and guard.limits() is guard.LIMITS
+    with guard.within(Limits(max_parts=3)), ThreadPoolExecutor(1) as other:
+        beside = other.submit(lambda: len(read("tanti.zip", many).parts)).result()
+        assert len(read("tanti.zip", many).parts) == 3
+    assert beside == 5
 
 
 def test_a_bomb_inside_an_office_package_is_refused_and_not_handed_to_the_converter(monkeypatch):
@@ -790,24 +801,20 @@ def test_a_forged_heic_is_a_note_and_never_an_exception():
     assert read_as("heic", "a.heic", b"\0\0\0\x18ftypheic" + bytes(100)).notes == ["Immagine HEIC: file danneggiato o troppo grande"]
 
 
-def test_a_heic_of_more_pixels_than_the_limit_is_refused_before_it_is_decoded(monkeypatch):
-    monkeypatch.setattr(guard, "MAX_IMAGE_PIXELS", 64 * 48 - 1)
-    refused(read("a.heic", HEIC), "immagine HEIC troppo grande")
-    monkeypatch.setattr(guard, "MAX_IMAGE_PIXELS", 64 * 48)
-    assert len(read("a.heic", HEIC).parts) == 1
+def test_a_heic_of_more_pixels_than_the_limit_is_refused_before_it_is_decoded():
+    refused(read("a.heic", HEIC, limits=Limits(max_image_pixels=64 * 48 - 1)), "immagine HEIC troppo grande")
+    assert len(read("a.heic", HEIC, limits=Limits(max_image_pixels=64 * 48)).parts) == 1
 
 
-def test_a_text_longer_than_the_limit_is_cut_at_a_line_and_says_so(monkeypatch):
-    monkeypatch.setattr(guard, "MAX_TEXT_CHARS", 100)
-    out = read_as("txt", "a.txt", b"riga di testo\n" * 50)
+def test_a_text_longer_than_the_limit_is_cut_at_a_line_and_says_so():
+    out = read_as("txt", "a.txt", b"riga di testo\n" * 50, limits=Limits(max_text_chars=100))
     assert out.text == "\n".join(["riga di testo"] * 7)
     assert out.notes == ["Testo troncato oltre 100 caratteri"]
     assert not out.complete
 
 
-def test_a_workbook_with_more_cells_than_the_limit_is_cut_at_a_sheet_and_says_so(monkeypatch):
-    monkeypatch.setattr(guard, "MAX_CELLS", 3)
-    out = read("a.xlsx", fx.xlsx())
+def test_a_workbook_with_more_cells_than_the_limit_is_cut_at_a_sheet_and_says_so():
+    out = read("a.xlsx", fx.xlsx(), limits=Limits(max_cells=3))
     assert out.units == ["Foglio: Spese\nData;Importo;Causale"]
     assert out.notes == ["Foglio Spese e i seguenti troncati: troppe celle o troppo testo"]
     assert not out.complete
@@ -815,7 +822,7 @@ def test_a_workbook_with_more_cells_than_the_limit_is_cut_at_a_sheet_and_says_so
 
 def test_a_sheet_with_a_hundred_thousand_identical_rows_writes_a_thousand_and_says_so():
     out = read("a.ods", fx.ods(repeat=100_000))
-    assert out.text.count("Bollo;16,00") == guard.MAX_REPEAT
+    assert out.text.count("Bollo;16,00") == guard.LIMITS.max_repeat
     assert out.notes == ["Righe identiche ripetute oltre 1.000 volte: le copie in eccesso non sono riportate"]
     assert not out.complete
 

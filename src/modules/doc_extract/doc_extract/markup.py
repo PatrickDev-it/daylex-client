@@ -60,9 +60,9 @@ def html_text(source: str) -> str:
             if gt < 0:
                 put(html.unescape(source[j:]))
                 break
-        found = _NAME.match(source, j + 1, gt) if gt - j <= guard.MAX_TAG_CHARS else None
+        found = _NAME.match(source, j + 1, gt) if gt - j <= guard.limits().max_tag_chars else None
         if found is None:
-            if source.startswith(("<!", "<?"), j) and gt - j <= guard.MAX_TAG_CHARS:
+            if source.startswith(("<!", "<?"), j) and gt - j <= guard.limits().max_tag_chars:
                 i = gt + 1
             else:
                 put("<")
@@ -243,7 +243,7 @@ def fattura(root: ET.Element, loc: Locale) -> tuple[str, list[tuple[str, bytes]]
             fmt = _val(attached, "FormatoAttachment").lower()
             if fmt and not name.lower().endswith("." + fmt):
                 name += "." + fmt
-            if len(text) > guard.MAX_PART_BYTES * 4 // 3 + 4:
+            if len(text) > guard.limits().max_part_bytes * 4 // 3 + 4:
                 notes.append(loc.say("attachment_too_large", name=name))
                 continue
             try:

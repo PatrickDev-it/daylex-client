@@ -45,7 +45,7 @@ def _skip(data: bytes, pos: int, limit: int) -> int:
                 return pos
         elif length is None:
             open_, pos = open_ + 1, pos + size
-            if open_ > guard.MAX_BER_DEPTH:
+            if open_ > guard.limits().max_ber_depth:
                 raise Refused("envelope_too_deep")
         else:
             pos += size + length
@@ -66,7 +66,7 @@ def _items(data: bytes, start: int, end: int) -> list[Element]:
             raise Damaged("envelope_unreadable")
         items.append((tag, pos + size, stop - 2 if length is None else stop))
         pos = stop
-        if len(items) > guard.MAX_BER_ITEMS:
+        if len(items) > guard.limits().max_ber_items:
             raise Refused("envelope_too_many")
     return items
 
@@ -95,7 +95,7 @@ def _octets(data: bytes, element: Element) -> bytes:
             stack.extend(reversed(_items(data, start, end)))
         else:
             raise Damaged("envelope_unreadable")
-        if len(out) > guard.MAX_PART_BYTES:
+        if len(out) > guard.limits().max_part_bytes:
             raise Refused("content_too_large")
     return bytes(out)
 
@@ -135,7 +135,7 @@ def openssl(data: bytes) -> bytes | None:
     """The second try for a .p7m: openssl unwraps what the reader above could not, DER or PEM."""
     for form in ("DER", "PEM"):
         done = guard.run(["openssl", "cms", "-verify", "-noverify", "-inform", form, "-binary"],
-                         guard.OPENSSL_TIMEOUT_S, data)
+                         guard.limits().openssl_timeout_s, data)
         if done is not None and done.returncode == 0 and done.stdout:
             return done.stdout
     return None
