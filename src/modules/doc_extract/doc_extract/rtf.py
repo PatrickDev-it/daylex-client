@@ -50,7 +50,7 @@ def text(data: bytes, loc: Locale) -> tuple[str, list[str], bool]:
             pending.clear()
         first, start = start, 0
         if brace == b"{":
-            if len(stack) >= guard.MAX_RTF_DEPTH:
+            if len(stack) >= guard.limits().max_rtf_depth:
                 raise guard.Refused("rtf_too_deep")
             stack.append((uc, ignore))
             start, skip = 1, 0

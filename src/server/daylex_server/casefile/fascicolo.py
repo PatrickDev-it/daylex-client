@@ -190,6 +190,15 @@ def _quality(page: Page) -> dict[str, Any]:
             "chars": page.chars, "reason": page.reason}
 
 
+# How whole the text an OCR reading gives a page is: read whole, read with words missing; any other status gives none.
+_OCR_TEXT = {"read": 2, "uncertain": 1}
+
+
+def _replaces(new: dict[str, Any], held: dict[str, Any]) -> bool:
+    """Whether the OCR reading `new` gives a page text at least as whole as the reading the page `held`."""
+    return new.get("status") in _OCR_TEXT and _OCR_TEXT[new["status"]] >= _OCR_TEXT.get(held.get("status"), 0)
+
+
 def _pdf(source: bytes | Path) -> Extracted:
     """A PDF's pages, read by `doc_extract` in Italian: from bytes, or from a file PDFium reads page by page (a court
     file of gigabytes); the scanned ones by the OCR worker until OCR_DOCUMENT_SECONDS, the rest left to the
@@ -1290,7 +1299,7 @@ class Store:
         extracted = _ocr_pages(pdf, d["pages"], wanted)
         if not self._write_ocr(session, d["id"], d["sha"], extracted, wanted, outcomes=False):
             return {"ok": False, "summary": "Documento rimosso durante il riesame."}
-        success = sum(extracted.quality[n-1].get("status") == "read" for n in wanted)
+        success = sum(extracted.quality[n-1].get("status") in _OCR_TEXT for n in wanted)
         return {"ok": success > 0, "summary": f"Riesaminate {success}/{len(wanted)} pagine. "
                 "Leggi nuovamente i passaggi con leggi_allegato; controlla copertura_fascicolo."}
 
@@ -1320,8 +1329,9 @@ class Store:
     def _write_ocr(self, session: str, doc_id: int, sha: str, extracted: Extracted, numbers: list[int], *,
                    outcomes: bool) -> bool:
         """Writes the OCR of the pages `numbers` into a document still there with the same bytes: the text of every
-        page read; with `outcomes`, also a page that could not be read, so the background never tries it again.
-        False when the document went meanwhile."""
+        page read, whole or with words missing, unless the page holds a reading more whole (`_replaces`); with
+        `outcomes`, also what the OCR said of a page still unread that gave no text, so the background never tries it
+        again. False when the document went meanwhile."""
         with self._lock(session), self._case(session) as db:
             live = db.execute("SELECT * FROM docs WHERE id=? AND sha=? AND NOT removed", (doc_id, sha)).fetchone() \
                 if db is not None else None
@@ -1331,14 +1341,14 @@ class Store:
             quality = {p["page"]: p for p in card.get("coverage", {}).get("pages", [])}
             with db:
                 for n in numbers:
-                    q = extracted.quality[n-1]
-                    if q.get("status") == "read":
+                    q, held = extracted.quality[n-1], quality.get(n, {})
+                    if _replaces(q, held):
                         for cid, body in db.execute("SELECT id,text FROM chunks WHERE doc_id=? AND page=?", (doc_id, n)):
                             db.execute("INSERT INTO chunks_fts(chunks_fts,rowid,text) VALUES('delete',?,?)", (cid, body))
                         db.execute("DELETE FROM chunks WHERE doc_id=? AND page=?", (doc_id, n))
                         db.execute("DELETE FROM pages WHERE doc_id=? AND page=?", (doc_id, n))
                         _index_page(db, doc_id, n, extracted.pages[n-1])
-                    elif not (outcomes and q):
+                    elif not (outcomes and q and held.get("status") == "unread"):
                         continue
                     quality[n] = q
                 c = card.get("coverage", {})

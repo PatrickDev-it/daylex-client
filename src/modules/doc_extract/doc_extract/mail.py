@@ -93,7 +93,7 @@ def eml(data: bytes, loc: Locale) -> Mail:
     stack = [(message, 0)]
     while stack:
         part, depth = stack.pop()
-        if depth > guard.MAX_MIME_DEPTH:
+        if depth > guard.limits().max_mime_depth:
             raise Refused("mail_too_deep")
         kind = part.get_content_type()
         if part.is_multipart() and not kind.startswith("message/"):
@@ -125,14 +125,14 @@ def eml(data: bytes, loc: Locale) -> Mail:
             payload = part.get_payload(decode=True)
             raw = payload if isinstance(payload, bytes) else b""
             name = _name(part, len(files) + tiny + 1, loc)
-            if kind.startswith("image/") and len(raw) < guard.MIN_INLINE_IMAGE and (
+            if kind.startswith("image/") and len(raw) < guard.limits().min_inline_image and (
                     part.get("Content-ID") or part.get_content_disposition() == "inline"):
                 tiny += 1
                 continue
-        if len(raw) > guard.MAX_PART_BYTES:
+        if len(raw) > guard.limits().max_part_bytes:
             notes.append(loc.say("attachment_too_large", name=name))
             complete = False
-        elif len(files) >= guard.MAX_PARTS:
+        elif len(files) >= guard.limits().max_parts:
             notes.append(loc.say("attachments_over"))
             complete = False
             break
@@ -157,7 +157,7 @@ def lzfu(data: bytes) -> bytes:
     body = data[16:4 + size]
     if kind == 0x414C454D:  # "MELA": not compressed
         return body[:raw]
-    if kind != 0x75465A4C or raw > guard.MAX_TEXT_CHARS:  # "LZFu"
+    if kind != 0x75465A4C or raw > guard.limits().max_text_chars:  # "LZFu"
         raise Damaged("rtf_compressed_unreadable")
     window = bytearray(_LZFU + b" " * (4096 - len(_LZFU)))
     write, i, out = len(_LZFU), 0, bytearray()
@@ -194,7 +194,7 @@ class _Msg:
         self.storages = {"/".join(path) for path in self.ole.listdir(streams=False, storages=True)}
 
     def stream(self, path: str) -> bytes | None:
-        if not self.ole.exists(path) or self.ole.get_size(path) > guard.MAX_PART_BYTES:
+        if not self.ole.exists(path) or self.ole.get_size(path) > guard.limits().max_part_bytes:
             return None
         with self.ole.openstream(path) as handle:
             return handle.read()
@@ -281,7 +281,7 @@ def _msg(box: _Msg, loc: Locale) -> Mail:
                                     loc.say("name_numbered_attachment", number=len(files) + 1))
             nested = f"{storage}/__substg1.0_3701000D"
             if nested in box.storages:
-                if depth < guard.MAX_MSG_NEST:
+                if depth < guard.limits().max_msg_nest:
                     work.append((nested + "/", depth + 1))
                 else:
                     notes.append(loc.say("embedded_over", name=name))
@@ -291,10 +291,10 @@ def _msg(box: _Msg, loc: Locale) -> Mail:
             if raw is None:
                 notes.append(loc.say("attachment_unreadable", name=name))
                 complete = False
-            elif name.lower().endswith(_IMAGES) and len(raw) < guard.MIN_INLINE_IMAGE and (
+            elif name.lower().endswith(_IMAGES) and len(raw) < guard.limits().min_inline_image and (
                     box.text(storage + "/", "3712") or 0x7FFE in sprops):
                 continue
-            elif len(files) >= guard.MAX_PARTS:
+            elif len(files) >= guard.limits().max_parts:
                 notes.append(loc.say("attachments_over"))
                 complete = False
                 break

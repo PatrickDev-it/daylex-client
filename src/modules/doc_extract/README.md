@@ -76,16 +76,22 @@ and one that lacks a key, or changes a sentence's `{fields}`, is refused when it
 raises a `Problem` (`Refused` for a hostile file, `Damaged` for a broken one) whose `key` is safe to log and which
 `locale.problem(error)` turns into a sentence; `read` does that itself.
 
-The limits that stop a hostile file are constants in `doc_extract.guard`, each with its reason: a ZIP bomb by ratio
-or by total size, too many archive entries, XML entities and depth, cells, RTF and MIME nesting, image pixels, text
-length. They are read at each call, so a consumer may change one. Nothing is ever written to disk under a name the
-file chose; LibreOffice runs with a fresh profile in a fresh directory, a deadline, and none of the caller's
-environment but its paths, and on the deadline everything it started is killed.
+The limits that stop a hostile file are a `Limits`, one field each with its reason: a ZIP bomb by ratio or by total
+size, too many archive entries, XML entities and depth, cells, RTF and MIME nesting, image pixels, text length.
+`LIMITS` holds the defaults. A caller passes its own to `sniff` and `read`
+(`limits=dataclasses.replace(LIMITS, max_parts=50)`), and they hold for that call alone, in its thread, so two
+consumers in one process never change each other's. `docx` and a `guard.Archive` opened directly keep the limits in
+force, which `guard.within(limits)` sets. Nothing is ever written to disk under a name the file chose; LibreOffice
+runs with a fresh profile in a fresh directory, a deadline, and none of the caller's environment but its paths, and
+on the deadline everything it started is killed.
 
 Run `python -m pytest tests` from this folder. The samples are real files built in code (`doc_extract.samples`);
 the tests that need LibreOffice run when `$SOFFICE` names it or it is on the PATH (`$SOFFICE_PROFILE_TEMPLATE` may
 name a profile it has started once, to save its first-start work), the HEIC ones when the `heic` extra is installed,
 the PDF ones when the `pdf` extra is installed.
 
+0.3.0 takes the limits from the caller (`Limits`, `LIMITS`, `read(..., limits=)`, `sniff(..., limits=)`): the
+`guard.MAX_*`, `MIN_INLINE_IMAGE`, `ZIP_RATIO_FLOOR` and `OPENSSL_TIMEOUT_S` constants are gone, and a consumer that
+set one passes `Limits` with the same name in lower case; an `Archive` keeps the limits it was opened with.
 0.2.0 reads PDFs and photos (`pages`, the `pdf` extra, `read(..., ocr=engine)`) and adds the `ocr_*`, `image_*` and
 `pdf_*` locale keys, which a `Locale` made for 0.1.0 needs; 0.1.0 left PDFs and images to the caller with a note.

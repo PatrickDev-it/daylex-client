@@ -1,8 +1,10 @@
-"""What every reader of an untrusted file keeps: the limits, one constant each with its reason; the result a reader
+"""What every reader of an untrusted file keeps: the limits, one field each with its reason; the result a reader
 returns; and the hardened ways to open a ZIP, parse XML, run a program. A file is read in memory, never written to
 disk under a name it chose, and a limit that is hit ends in a note, never in a crash.
 
-The limits are module attributes read at each call, so a consumer (or a test) may raise or lower one."""
+The limits are a `Limits` the caller passes to `read` or `sniff`: they hold for that call alone, in its thread, so
+two consumers in one process never change each other's. Anything else keeps the limits in force (`within`), and
+without any a call keeps `LIMITS`."""
 
 from __future__ import annotations
 
@@ -16,42 +18,74 @@ import subprocess
 import zipfile
 import zlib
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from itertools import chain
 from xml.etree import ElementTree as ET
 
 _MB = 1024 * 1024
-MAX_TEXT_CHARS = 6_000_000  # the text one document may give: 2000 dense pages
-MAX_PARTS = 300  # embedded files one container yields: an archive or a mail of more is a dump, not a document
-MAX_PART_BYTES = 2048 * _MB  # one embedded file, and one envelope's content
-MAX_NAME_CHARS = 200  # a name for a part: a longer one is an attack on a filesystem or a log, never a title
-
-MAX_ZIP_ENTRIES = 1000  # a real archive holds tens of files; a million tiny entries cost memory in the index alone
-MAX_ZIP_TOTAL = 200 * _MB  # everything an archive may unpack to, declared and then counted while reading
-MAX_ZIP_RATIO = 250  # deflate cannot do better than ~1030:1 on zeros; real documents stay below 100:1
-ZIP_RATIO_FLOOR = _MB  # a small entry may compress hugely and harm nothing, so only a larger one is judged by ratio
 ZIP_CHUNK = 64 * 1024  # the unit an entry is read in, so a lying size is caught when the bytes arrive, not after
 ZIP_CD_ENTRY_BYTES = 512  # central directory bytes one entry may take; an end record that undercounts is caught here
-
-MAX_XML_BYTES = 64 * _MB  # one XML part; Word's own limit for a body is of the same order
-MAX_XML_DEPTH = 128  # no word processor, spreadsheet or invoice nests this deep; 10000 levels is an attack
-MAX_TREE_ELEMENTS = 1_000_000  # elements a whole tree may hold in memory (about 250 MB)
-MAX_STREAM_ELEMENTS = 4_000_000  # elements a sheet may stream past, kept one row at a time: CPU, not memory
 XML_CHUNK = 64 * 1024  # the unit an XML part is fed to the parser in, so a limit stops it early
 
-MAX_CELLS = 1_000_000  # non-empty cells one workbook may give; Excel's own sheet holds 17 billion
-MAX_COLS = 16_384  # Excel's last column (XFD); a reference past it is a forged one
-MAX_CELL_CHARS = 32_767  # Excel's own limit for the text of one cell
-MAX_REPEAT = 1_000  # copies of one repeated non-empty ODS row or cell that are written out
-MAX_RTF_DEPTH = 128  # RTF groups open at once; Word nests tables a dozen deep
-MAX_TAG_CHARS = 4096  # a "<" with no ">" in this many characters is text, not a tag, and costs no more scanning
-MAX_BER_DEPTH = 16  # indefinite-length elements open at once in a CMS envelope; a real one nests 6
-MAX_BER_ITEMS = 200_000  # elements one BER constructed value may list (a content cut into chunks of 150 bytes)
-MAX_MIME_DEPTH = 32  # parts inside parts of one message; a forwarded chain of forwarded mails nests less
-MAX_MSG_NEST = 3  # messages inside messages of one .msg, read in place
-MIN_INLINE_IMAGE = 20 * 1024  # an inline image under this size is a logo or a signature, not a document
-MAX_IMAGE_PIXELS = 64_000_000  # a HEIC is checked at this size before it is decoded: 64 Mpx is 190 MB of RGB
-OPENSSL_TIMEOUT_S = 60  # an envelope that takes longer than this is not one
+
+@dataclass(frozen=True)
+class Limits:
+    """How much of an untrusted file a reader takes before it stops and says so. Each default holds a real document
+    of its kind with room to spare and refuses the attack named beside it; a caller changes one with
+    `dataclasses.replace(LIMITS, max_parts=50)`."""
+
+    max_text_chars: int = 6_000_000  # the text one document may give: 2000 dense pages
+    max_parts: int = 300  # embedded files one container yields: an archive or a mail of more is a dump, not a document
+    max_part_bytes: int = 2048 * _MB  # one embedded file, and one envelope's content
+    max_name_chars: int = 200  # a name for a part: a longer one is an attack on a filesystem or a log, never a title
+
+    max_zip_entries: int = 1000  # a real archive holds tens of files; a million tiny entries cost memory in the index
+    max_zip_total: int = 200 * _MB  # everything an archive may unpack to, declared and then counted while reading
+    max_zip_ratio: int = 250  # deflate cannot do better than ~1030:1 on zeros; real documents stay below 100:1
+    zip_ratio_floor: int = _MB  # a small entry may compress hugely and harm nothing: only a larger one is judged
+
+    max_xml_bytes: int = 64 * _MB  # one XML part; Word's own limit for a body is of the same order
+    max_xml_depth: int = 128  # no word processor, spreadsheet or invoice nests this deep; 10000 levels is an attack
+    max_tree_elements: int = 1_000_000  # elements a whole tree may hold in memory (about 250 MB)
+    max_stream_elements: int = 4_000_000  # elements a sheet may stream past, kept one row at a time: CPU, not memory
+
+    max_cells: int = 1_000_000  # non-empty cells one workbook may give; Excel's own sheet holds 17 billion
+    max_cols: int = 16_384  # Excel's last column (XFD); a reference past it is a forged one
+    max_cell_chars: int = 32_767  # Excel's own limit for the text of one cell
+    max_repeat: int = 1_000  # copies of one repeated non-empty ODS row or cell that are written out
+    max_rtf_depth: int = 128  # RTF groups open at once; Word nests tables a dozen deep
+    max_tag_chars: int = 4096  # a "<" with no ">" in this many characters is text, not a tag: no more scanning
+    max_ber_depth: int = 16  # indefinite-length elements open at once in a CMS envelope; a real one nests 6
+    max_ber_items: int = 200_000  # elements one BER constructed value may list (a content cut into 150-byte chunks)
+    max_mime_depth: int = 32  # parts inside parts of one message; a forwarded chain of forwarded mails nests less
+    max_msg_nest: int = 3  # messages inside messages of one .msg, read in place
+    min_inline_image: int = 20 * 1024  # an inline image under this size is a logo or a signature, not a document
+    max_image_pixels: int = 64_000_000  # a HEIC is checked at this size before it is decoded: 64 Mpx is 190 MB of RGB
+    openssl_timeout_s: float = 60  # an envelope that takes longer than this is not one
+
+
+LIMITS = Limits()
+_IN_FORCE: ContextVar[Limits] = ContextVar("doc_extract_limits", default=LIMITS)
+
+
+def limits() -> Limits:
+    """The limits of the reading in progress: those its caller passed, else `LIMITS`."""
+    return _IN_FORCE.get()
+
+
+@contextmanager
+def within(chosen: Limits | None) -> Iterator[None]:
+    """`chosen` in force for what runs inside, in this thread; None keeps the ones in force."""
+    if chosen is None:
+        yield
+        return
+    token = _IN_FORCE.set(chosen)
+    try:
+        yield
+    finally:
+        _IN_FORCE.reset(token)
 
 
 class Problem(ValueError):
@@ -90,8 +124,8 @@ class Budget:
     """What a reader may still write: cells and characters. `cut` is set when it stopped short."""
 
     def __init__(self) -> None:
-        self.cells = MAX_CELLS
-        self.chars = MAX_TEXT_CHARS
+        self.cells = limits().max_cells
+        self.chars = limits().max_text_chars
         self.cut = False
 
     def take(self, text: str, cells: int = 0) -> bool:
@@ -106,7 +140,7 @@ class Budget:
 
 def clip(text: str, limit: int | None = None) -> tuple[str, bool]:
     """The text cut at a line end within the limit, and whether it was cut."""
-    limit = MAX_TEXT_CHARS if limit is None else limit
+    limit = limits().max_text_chars if limit is None else limit
     if len(text) <= limit:
         return text, False
     return text[:text.rfind("\n", 0, limit) + 1 or limit].rstrip(), True
@@ -116,7 +150,7 @@ def clean_name(name: str, fallback: str) -> str:
     """A name a file chose for itself, safe to show and to store: no directory climbing, no control characters."""
     parts = [re.sub(r"[\x00-\x1f\x7f]", "", p).strip() for p in re.split(r"[\\/]+", name)]
     kept = "/".join(p for p in parts if p not in ("", ".", ".."))
-    return kept[-MAX_NAME_CHARS:] or fallback
+    return kept[-limits().max_name_chars:] or fallback
 
 
 def decode_text(data: bytes) -> str:
@@ -135,21 +169,23 @@ def decode_text(data: bytes) -> str:
 
 class Archive:
     """A ZIP read in memory within limits: entries counted before they are listed, sizes summed, ratios judged, and
-    every byte counted as it arrives. No entry is ever written to disk, so no name can climb out of a directory."""
+    every byte counted as it arrives. No entry is ever written to disk, so no name can climb out of a directory. The
+    limits are those in force when it is opened."""
 
     def __init__(self, data: bytes) -> None:
-        _count_entries(data)
+        self._limits = bound = limits()
+        _count_entries(data, bound)
         try:
             self._zip = zipfile.ZipFile(io.BytesIO(data))
         except (zipfile.BadZipFile, OSError, ValueError, NotImplementedError) as e:
             raise Damaged("zip_damaged") from e
         infos = self._zip.infolist()
-        if len(infos) > MAX_ZIP_ENTRIES:
+        if len(infos) > bound.max_zip_entries:
             raise Refused("zip_too_many_entries")
-        if sum(i.file_size for i in infos) > MAX_ZIP_TOTAL:
+        if sum(i.file_size for i in infos) > bound.max_zip_total:
             raise Refused("zip_too_large")
         for info in infos:
-            if info.file_size > ZIP_RATIO_FLOOR and info.file_size > MAX_ZIP_RATIO * max(info.compress_size, 1):
+            if info.file_size > bound.zip_ratio_floor and info.file_size > bound.max_zip_ratio * max(info.compress_size, 1):
                 raise Refused("zip_ratio")
         self._infos = {i.filename: i for i in infos}
         self.spent = 0
@@ -169,7 +205,7 @@ class Archive:
     def read(self, name: str, limit: int | None = None) -> bytes:
         """One entry, at most `limit` bytes, read in chunks: the count that decides is the one of the bytes that come."""
         info = self._infos[name]
-        limit = MAX_PART_BYTES if limit is None else limit
+        limit = self._limits.max_part_bytes if limit is None else limit
         if info.flag_bits & 0x1:
             raise Refused("file_password")
         if info.file_size > limit:
@@ -179,7 +215,7 @@ class Archive:
             with self._zip.open(info) as entry:
                 while chunk := entry.read(ZIP_CHUNK):
                     out += chunk
-                    if len(out) > limit or self.spent + len(out) > MAX_ZIP_TOTAL:
+                    if len(out) > limit or self.spent + len(out) > self._limits.max_zip_total:
                         raise Refused("zip_too_large")
         except Refused:
             raise
@@ -189,14 +225,18 @@ class Archive:
         self.spent += len(out)
         return bytes(out)
 
+    def xml(self, name: str) -> bytes:
+        """One XML part of a package, at most `max_xml_bytes`."""
+        return self.read(name, self._limits.max_xml_bytes)
 
-def _count_entries(data: bytes) -> None:
+
+def _count_entries(data: bytes, bound: Limits) -> None:
     """Refuse an archive that says it holds too many entries before zipfile builds an object for each one."""
     end = data.rfind(b"PK\x05\x06", max(0, len(data) - 65_557))
     if end < 0 or end + 22 > len(data):
         raise Damaged("zip_damaged")
     entries, directory = struct.unpack_from("<10xHI", data, end)
-    if entries > MAX_ZIP_ENTRIES or directory > MAX_ZIP_ENTRIES * ZIP_CD_ENTRY_BYTES:
+    if entries > bound.max_zip_entries or directory > bound.max_zip_entries * ZIP_CD_ENTRY_BYTES:
         raise Refused("zip_too_many_entries")
 
 
@@ -221,7 +261,8 @@ def xml_events(data: bytes, limit: int | None = None) -> Iterator[tuple[str, ET.
     depth and element count stop a hostile file where it stands. After an "end" the caller may `del parent[-1]` to
     free what it has read: the one element it has finished is the parent's last."""
     refuse_dtd(data)
-    limit = MAX_STREAM_ELEMENTS if limit is None else limit
+    bound = limits()
+    limit = bound.max_stream_elements if limit is None else limit
     parser = ET.XMLPullParser(events=("start", "end"))
     stack: list[ET.Element] = []
     count = 0
@@ -236,7 +277,7 @@ def xml_events(data: bytes, limit: int | None = None) -> Iterator[tuple[str, ET.
                 if count > limit:
                     raise Refused("xml_too_many_elements")
                 stack.append(element)
-                if len(stack) > MAX_XML_DEPTH:
+                if len(stack) > bound.max_xml_depth:
                     raise Refused("xml_too_deep")
                 yield event, element, stack[-2] if len(stack) > 1 else None
             else:
@@ -247,7 +288,7 @@ def xml_events(data: bytes, limit: int | None = None) -> Iterator[tuple[str, ET.
 def xml_tree(data: bytes, limit: int | None = None) -> ET.Element:
     """A whole XML part as a tree, within the same limits."""
     root = None
-    for _, element, _ in xml_events(data, MAX_TREE_ELEMENTS if limit is None else limit):
+    for _, element, _ in xml_events(data, limits().max_tree_elements if limit is None else limit):
         root = element if root is None else root
     if root is None:
         raise Damaged("xml_empty")

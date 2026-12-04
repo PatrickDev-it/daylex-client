@@ -64,12 +64,13 @@ def _part(archive: zipfile.ZipFile, name: str) -> ET.Element:
 
 
 def _limit(max_xml: int | None) -> int:
-    return guard.MAX_XML_BYTES if max_xml is None else max_xml
+    return guard.limits().max_xml_bytes if max_xml is None else max_xml
 
 
 def read(data: bytes, *, locale: Locale = ENGLISH, max_xml: int | None = None) -> Read:
     """The text of a .docx and its notes; `complete` is False when embedded content was left out. `max_xml` bounds
-    the XML of the parts read together (default `guard.MAX_XML_BYTES`). A `Refused` or `Damaged` when it cannot."""
+    the XML of the parts read together (default: `max_xml_bytes` of the limits in force, `guard.limits()`). A
+    `Refused` or `Damaged` when it cannot."""
     try:
         return _read(data, locale, _limit(max_xml))
     except guard.Problem:
