@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "doc-extract"
+version = "0.2.0"
+requires-python = ">=3.12"
+description = "The text of every kind of file a person receives, in the reader's language, hostile files refused within limits."
+readme = "README.md"
+dependencies = []
+
+# Each extra reads one more format; without it that format is said unread, never a crash. LibreOffice (the old Office
+# formats) runs only when the caller passes one, and so does an OCR engine; openssl (a second try on .p7m) is used
+# when the PATH has it.
+[project.optional-dependencies]
+ole = ["olefile==0.47"]  # Outlook .msg, and the old Office files told apart by their streams
+heic = ["pillow-heif==1.8.1"]  # photos taken on a phone, turned into PNG for the caller's OCR
+pdf = ["pypdfium2==5.14.0", "pillow==12.3.0"]  # PDF pages, and the scanned ones rendered for the caller's OCR
+
+[tool.setuptools.packages.find]
+include = ["doc_extract*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+required-version = ">=0.16,<0.17"
+line-length = 120
+target-version = "py312"

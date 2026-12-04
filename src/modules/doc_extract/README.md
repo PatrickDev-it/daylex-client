@@ -1,0 +1,91 @@
+# doc-extract
+
+This Python package turns the files people receive into text, in the reader's language. `sniff` tells what a file
+is from its content (a PDF named `.docx` is a PDF); `read` gives its text, one entry per sheet or slide when the
+format has them, notes on what was left out or approximated, and the files inside it, which the caller reads again.
+A hostile or damaged file never raises: it is a result with a note and `complete=False`.
+
+Install with `python -m pip install .`; the standard library reads everything but three formats, each an extra:
+`.[ole]` for Outlook `.msg` (and to tell the old Office files apart by their streams), `.[heic]` for phone photos,
+`.[pdf]` for PDFs (pypdfium2, and Pillow to render a scanned page). LibreOffice reads the old Office formats, and only
+when the caller passes a `LibreOffice` converter: without one no program is started and a note says so. An OCR
+engine is the caller's in the same way. openssl is the second try on a `.p7m`. Programs are run, never imported.
+
+```python
+from pathlib import Path
+from doc_extract import ENGLISH, LibreOffice, read, sniff
+
+def text_of(path: Path, engine=None) -> str:
+    data = path.read_bytes()
+    kind = sniff(path.name, data)
+    if kind is None:
+        return ""
+    found = read(kind, path.name, data, locale=ENGLISH, converter=LibreOffice(timeout_s=60), ocr=engine)
+    return "\n".join([found.text, *found.notes])  # found.parts: (name, media type, bytes) to read one level deeper
+```
+
+| Formats | Read as |
+| --- | --- |
+| XLSX, ODS, CSV | one unit per sheet, rows as `;`-separated cells; dates, numbers and booleans as the locale writes them |
+| PPTX, ODP | one unit per slide, with its speaker notes |
+| DOCX (`docx.read`, `docx.tables`), ODT, RTF | flowing text, tables as `|`-joined rows under a table marker |
+| HTML, XML, TXT | readable text; an Italian e-invoice (FatturaPA) as an invoice, in its specification's Italian terms |
+| EML, M7M, MSG | a header block, the body, and each attachment or forwarded message as a part |
+| ZIP, P7M, TSD | each file inside as a part; signatures and time stamps are not verified, and a note says so |
+| PDF | one unit per page: its own text, or the caller's OCR engine where that text is missing or unusable |
+| PNG, JPEG, TIFF and other images | one page read by the caller's OCR engine |
+| HEIC | a PNG part for the caller's OCR |
+| DOC, XLS, PPT | a PDF part made by LibreOffice, which is also the second try for any Office file that does not parse |
+| audio, video, DICOM | recognized; a note says they hold no text |
+
+`MEDIA_TYPES` maps every extension this package recognizes to its media type, for a file picker. `MAX_DEPTH` is
+how many container levels a caller should open. `quality.issue(text)` says whether a PDF page's text layer is too
+sparse, garbled or fragmented to trust; `read_pdf` sends those pages to OCR.
+
+PDFs and photos are read page by page by `read_pdf` and `read_image`, which give `Pages`: each `Page` with its
+number, text, method (`native` or `ocr`), status and the characters found, the pages left for later, and the notes.
+A page without a usable text layer is rendered in grayscale at 300 dpi, within `pages.MAX_PIXELS`, and handed to the
+engine: any function from PNG bytes to an `OcrPage(text, status, confidence, reason)`, whose status is `read`,
+`uncertain` (some words were not read), `empty` or `failed`; any other status stops the reading with a `ValueError`.
+Up to `parallel` pages are read at once, in the caller's executor when it passes one. PDFium is not thread-safe, so
+it runs under one lock, `pages.PDFIUM`, which a caller that opens PDFs itself must share. `ocr_seconds` bounds the
+engine's time: the pages it did not reach are in `Pages.left`, and `ocr_pdf(source, left, engine)` reads them later.
+Without an engine a scanned page is `unread` and keeps whatever text layer it had. A damaged or password-protected
+PDF is a note, never an exception. The source is bytes or a path, so a file of gigabytes is not loaded whole.
+
+An engine wraps any reader. With `page-ocr`, a separate package that doc-extract never imports:
+
+```python
+from page_ocr import PageReader, ReadError
+from doc_extract import OcrPage
+
+def engine(image: bytes) -> OcrPage:
+    try:
+        page = reader.read(image)  # a PageReader built once, safe from `parallel` threads
+    except ReadError:
+        return OcrPage(status="failed", reason="no_region_read")
+    status = "uncertain" if page.unread else "read" if page.text.strip() else "empty"
+    return OcrPage(page.text, status)
+```
+
+Every word written for a person comes from a `Locale`: the notes, the headings (`Sheet: ...`), the markers
+(`[Table]`), the names given to unnamed parts, the number and date format and the truth values. `ENGLISH` is the
+default and `ITALIAN` ships beside it; another language is
+`Locale({**ENGLISH.messages, ...}, decimal=",", thousands=".", date="{day}.{month}.{year}", true="WAHR", false="FALSCH")`,
+and one that lacks a key, or changes a sentence's `{fields}`, is refused when it is made. A reader that gives up
+raises a `Problem` (`Refused` for a hostile file, `Damaged` for a broken one) whose `key` is safe to log and which
+`locale.problem(error)` turns into a sentence; `read` does that itself.
+
+The limits that stop a hostile file are constants in `doc_extract.guard`, each with its reason: a ZIP bomb by ratio
+or by total size, too many archive entries, XML entities and depth, cells, RTF and MIME nesting, image pixels, text
+length. They are read at each call, so a consumer may change one. Nothing is ever written to disk under a name the
+file chose; LibreOffice runs with a fresh profile in a fresh directory, a deadline, and none of the caller's
+environment but its paths, and on the deadline everything it started is killed.
+
+Run `python -m pytest tests` from this folder. The samples are real files built in code (`doc_extract.samples`);
+the tests that need LibreOffice run when `$SOFFICE` names it or it is on the PATH (`$SOFFICE_PROFILE_TEMPLATE` may
+name a profile it has started once, to save its first-start work), the HEIC ones when the `heic` extra is installed,
+the PDF ones when the `pdf` extra is installed.
+
+0.2.0 reads PDFs and photos (`pages`, the `pdf` extra, `read(..., ocr=engine)`) and adds the `ocr_*`, `image_*` and
+`pdf_*` locale keys, which a `Locale` made for 0.1.0 needs; 0.1.0 left PDFs and images to the caller with a note.
