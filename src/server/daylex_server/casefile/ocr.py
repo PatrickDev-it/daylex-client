@@ -25,11 +25,10 @@ class OcrResult:
     def wire(self) -> dict:
         return asdict(self)
 
-    def quality(self, page: int) -> dict:
-        """A page with a region the engine did not answer is read but uncertain: words of it are missing."""
-        uncertain = self.status == "read" and self.reason == UNREAD_REGIONS
-        return {"page": page, "method": "ocr", "status": "uncertain" if uncertain else self.status,
-                "confidence": self.mean_confidence, "chars": len(self.text), "reason": self.reason}
+    def outcome(self) -> str:
+        """The page's status for the case file: a page with a region the engine did not answer is read but uncertain,
+        words of it are missing."""
+        return "uncertain" if self.status == "read" and self.reason == UNREAD_REGIONS else self.status
 
 
 def read_page(image: bytes) -> OcrResult:

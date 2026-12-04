@@ -39,10 +39,12 @@ the third-party packages, and the suite holds the code to it both ways (nothing 
   CPython 3.13 venv: Paddle publishes no 3.14 wheel (rfc/060 §6).
 
 **Depends on** the independently installable file reader, planner and page OCR packages and these server packages:
-- `fastapi`, `uvicorn`: the API; `httpx`: its calls to the model and the services; `pypdfium2`, `pillow`: PDF text
-  and pages for OCR (not PyMuPDF, which is AGPL); `doc_extract` with its `ole` and `heic` extras reads every other
-  format (rfc/051, rfc/061): `casefile/formats.py` binds it to Italian, the Word limits and this machine's LibreOffice;
-  its `olefile` and `pillow-heif` stay pinned in `deploy/requirements.lock`.
+- `fastapi`, `uvicorn`: the API; `httpx`: its calls to the model and the services; `doc_extract` with its `ole`,
+  `heic` and `pdf` extras reads every format (rfc/051, rfc/061), PDFs and photos page by page with the OCR worker as
+  its engine: `casefile/formats.py` binds it to Italian, the Word limits and this machine's LibreOffice, `fascicolo`
+  to the worker, the OCR deadline and the case file's coverage; `pypdfium2` and `pillow` (not PyMuPDF, which is AGPL)
+  also render the page images of `document_review`; `olefile`, `pillow-heif`, `pypdfium2` and `pillow` stay pinned in
+  `deploy/requirements.lock`.
 - extra `retrieval` (`onnxruntime`, `numpy`, `tokenizers`): the retrieval service only, pinned for its model;
   extra `test` (`pytest`, `ruff` 0.16 pinned, `reportlab`): checks only; `gguf`, the tokenizer-bias build's only
   (`language`), is a build tool the host pins in `deploy/host.env` (`BUILD_TOOLS`).

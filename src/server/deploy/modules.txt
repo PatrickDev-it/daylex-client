@@ -1,5 +1,5 @@
 # The reusable modules the agent API installs from src/modules, with the extras it uses (rfc/061), one per line.
 # Read by install.sh on the host and by `python check.py --host`, under the pins of requirements.lock.
-doc_extract[ole,heic]
+doc_extract[ole,heic,pdf]
 agent_providers[anthropic,openai,gemini,claude-code]
 bounded_planner

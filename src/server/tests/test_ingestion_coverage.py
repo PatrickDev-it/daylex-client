@@ -111,9 +111,8 @@ def test_the_worker_engine_tells_a_page_with_unread_regions_from_a_whole_one(mon
     assert fake.settings == [("http://127.0.0.1:8087", "minicpm-ocr", Path("/opt/daylex/ocr/models/layout"), None,
                               "cpu", ocr.WORKERS, 2, ocr.PAGE_TIMEOUT_S, Path("/run/daylex-ocr"))]
     whole, partial, blank, lost, failed = (read(b"png") for _ in range(5))
-    assert (whole.status, whole.words, whole.mean_confidence, whole.quality(1)["status"]) == ("read", 6, None, "read")
-    assert (partial.status, partial.quality(2)["status"], partial.quality(2)["reason"]) == (
-        "read", "uncertain", ocr.UNREAD_REGIONS)
+    assert (whole.status, whole.words, whole.mean_confidence, whole.outcome()) == ("read", 6, None, "read")
+    assert (partial.status, partial.outcome(), partial.reason) == ("read", "uncertain", ocr.UNREAD_REGIONS)
     assert (blank.status, lost.status, failed.status, failed.reason) == ("empty", "failed", "failed", "engine_error")
 
 

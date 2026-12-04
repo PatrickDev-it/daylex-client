@@ -114,10 +114,15 @@ def test_coverage_gate_does_not_treat_a_single_page_as_whole_case():
     assert attests_full_review('Ho letto integralmente tutti i documenti.')
 
 
-def test_an_ocr_page_missing_a_region_is_to_be_checked_on_the_original():
-    from daylex_server.casefile import ocr
-    assert ocr.OcrResult('Atto', 'read', None, 1, ocr.UNREAD_REGIONS).quality(1)['status'] == 'uncertain'
-    assert ocr.OcrResult('Atto', 'read', None, 1).quality(1) == {
+def test_an_ocr_page_missing_a_region_is_to_be_checked_on_the_original(monkeypatch):
+    from doc_extract import Page
+
+    from daylex_server.casefile import fascicolo, ocr
+    answers = iter([ocr.OcrResult('Atto', 'read', None, 1, ocr.UNREAD_REGIONS), ocr.OcrResult('Atto', 'read', None, 1)])
+    monkeypatch.setattr(ocr, 'read_page', lambda image: next(answers))
+    assert fascicolo._worker(b'png').status == 'uncertain'
+    whole = fascicolo._worker(b'png')
+    assert fascicolo._quality(Page(1, whole.text, 'ocr', whole.status, 4, whole.reason, whole.confidence)) == {
         'page': 1, 'method': 'ocr', 'status': 'read', 'confidence': None, 'chars': 4, 'reason': ''}
 
 

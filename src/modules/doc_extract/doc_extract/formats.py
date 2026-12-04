@@ -16,10 +16,11 @@ import zipfile
 from collections.abc import Callable
 from xml.etree import ElementTree as ET
 
-from . import docx, guard, mail, markup, office, rtf, signed
+from . import docx, guard, mail, markup, office, pages, rtf, signed
 from .guard import Damaged, Problem, Read, Refused
 from .libreoffice import LibreOffice
 from .locales import ENGLISH, Locale
+from .pages import Engine
 
 __all__ = ["MAX_DEPTH", "MEDIA_TYPES", "Read", "convert", "mime_of", "read", "sniff"]
 
@@ -453,8 +454,15 @@ _READERS: dict[str, _Reader] = {
     "docx": _docx, "rtf": _rtf, "html": _html, "xml": _xml, "csv": _csv, "txt": _txt, "eml": _mail, "m7m": _mail,
     "msg": _msg, "zip": _zip, "heic": _heic, "p7m": _p7m, "tsd": _tsd, "audio": _said("not_text"),
     "video": _said("not_text"), "dicom": _said("not_text"), "encrypted": _said("protected"),
-    "opc": _said("office_unsupported"), "pdf": _said("by_caller"), "image": _said("by_caller"),
+    "opc": _said("office_unsupported"),
 }
+
+
+def _paged(found: pages.Pages) -> Read:
+    """A PDF's or a photo's pages as a Read, one unit per page: complete when every page of the file was read."""
+    complete = bool(found.total) and len(found.pages) == found.total and all(p.status == "read" for p in found.pages)
+    units = [p.text for p in found.pages]
+    return Read(text="\n\n".join(units), units=units, unit="page", notes=found.notes, complete=complete)
 
 
 def _capped(out: Read, loc: Locale) -> Read:
@@ -478,11 +486,17 @@ def _capped(out: Read, loc: Locale) -> Read:
     return out
 
 
-def read(kind: str, name: str, data: bytes, *, locale: Locale = ENGLISH, converter: LibreOffice | None = None) -> Read:
-    """The text, the sheets or slides, the notes and the files inside, of a file `sniff` named, every word in
+def read(kind: str, name: str, data: bytes, *, locale: Locale = ENGLISH, converter: LibreOffice | None = None,
+         ocr: Engine | None = None) -> Read:
+    """The text, the sheets, slides or pages, the notes and the files inside, of a file `sniff` named, every word in
     `locale`. `converter` is the LibreOffice for the old Office formats and for any Office file the readers could not
-    parse: no program is started without one (`LibreOffice()` finds it on the PATH). A damaged or hostile file never
+    parse: no program is started without one (`LibreOffice()` finds it on the PATH). `ocr` reads photos and the PDF
+    pages without a usable text layer (`pages`); without one they are said unread. A damaged or hostile file never
     raises: it is a Read with a note and `complete` False."""
+    if kind == "pdf":
+        return _capped(_paged(pages.read_pdf(data, engine=ocr, locale=locale)), locale)
+    if kind == "image":
+        return _capped(_paged(pages.read_image(data, engine=ocr, locale=locale)), locale)
     if kind in _CONVERTIBLE and kind not in _READERS:
         return _capped(convert(kind, name, data, locale, converter), locale)  # the old formats: LibreOffice reads them
     if (reader := _READERS.get(kind)) is None:

@@ -11,8 +11,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_the_public_names_are_the_documented_ones():
     assert sorted(doc_extract.__all__) == sorted(
-        ["ENGLISH", "ITALIAN", "KEYS", "MAX_DEPTH", "MEDIA_TYPES", "Damaged", "LibreOffice", "Locale", "Problem", "Read",
-         "Refused", "convert", "docx", "guard", "mime_of", "quality", "read", "sniff"])
+        ["ENGLISH", "ITALIAN", "KEYS", "MAX_DEPTH", "MEDIA_TYPES", "Damaged", "Engine", "LibreOffice", "Locale", "OcrPage",
+         "Page", "Pages", "Problem", "Read", "Refused", "convert", "docx", "guard", "mime_of", "pages", "quality", "read",
+         "read_image", "read_pdf", "sniff"])
     assert all(hasattr(doc_extract, name) for name in doc_extract.__all__)
     assert doc_extract.MEDIA_TYPES["docx"].endswith("wordprocessingml.document")
 

@@ -26,14 +26,14 @@ import threading
 import time
 import uuid
 from collections.abc import Iterator
-from concurrent.futures import Future, ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from doc_extract import Problem
-from doc_extract.quality import issue as text_issue
+from doc_extract import OcrPage, Page, Problem
+from doc_extract import pages as doc_pages
 
 from ..kit.amounts import amounts_in, show_amount
 from ..kit.dates import dates_in, show_date
@@ -47,12 +47,11 @@ from .references import CASE_FILE_REMINDER
 
 _MB = 1024 * 1024
 STAMP_STEP_S = 0.001
-MAX_PAGES = 50_000
-OCR_MAX_PAGES = MAX_PAGES
+MAX_PAGES = doc_pages.MAX_PAGES
 OCR_DOCUMENT_SECONDS = 900
 # The scanned pages one background OCR step reads past the deadline, between other uploads (a minute or two).
 OCR_BATCH_PAGES = 40
-OCR_PENDING = "OCR in corso in sottofondo"
+OCR_PENDING = formats.OCR_PENDING
 # A format other than PDF is read whole in memory: past this it is kept, not read.
 MAX_READ_BYTES = 512 * _MB
 # Free disk an upload must leave, for every other case file and for the server itself.
@@ -60,8 +59,8 @@ DISK_RESERVE_BYTES = 2 * 1024 * _MB
 # A chunked upload never completed is removed after this.
 SPOOL_TTL_S = 86400
 OCR_PARALLEL = ocr.WORKERS
-OCR_DPI = 300
-RENDER_MAX_PIXELS = 40_000_000
+OCR_DPI = doc_pages.OCR_DPI
+RENDER_MAX_PIXELS = doc_pages.MAX_PIXELS
 # What `extract_file` reads of a file before it knows its format: enough for every signature `formats.sniff` looks at.
 SNIFF_BYTES = 4096
 CHUNK_CHARS = 1100
@@ -115,7 +114,7 @@ CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(text, content='chunks',
                                                          tokenize='unicode61 remove_diacritics 2');
 """
 
-_PDFIUM = threading.Lock()
+_PDFIUM = doc_pages.PDFIUM  # one lock for every PDFium call in the process, doc_extract's own included
 _OCR = ThreadPoolExecutor(OCR_PARALLEL, thread_name_prefix="ocr")
 
 
@@ -156,12 +155,7 @@ class Extracted:
                 "complete": self.content_complete and bool(total) and total == len(pages) and all(p["status"] == "read" for p in pages)}
 
 
-def _clean(text: str) -> str:
-    text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\x00", "").replace("￾", "")
-    text = re.sub(r"([a-zà-ÿ])-\n([a-zà-ÿ])", r"\1\2", text)
-    text = re.sub(r"[ \t\u00a0\u2009\u200b]+", " ", text)
-    text = re.sub(r" ?\n ?", "\n", text)
-    return re.sub(r"\n{3,}", "\n\n", text).strip()
+_clean = doc_pages.clean
 
 
 def ocr_available() -> bool:
@@ -171,110 +165,47 @@ def ocr_available() -> bool:
 
 def render_scale(width: float, height: float, scale: float) -> float:
     """`scale` for a page `width` x `height` points, lowered to stay within RENDER_MAX_PIXELS."""
-    pixels = width * height * scale * scale
-    return scale if pixels <= RENDER_MAX_PIXELS else scale * (RENDER_MAX_PIXELS / pixels) ** 0.5
+    return doc_pages.render_scale(width, height, scale, RENDER_MAX_PIXELS)
 
 
-def ocr_scale(width: float, height: float) -> float:
-    """The render scale of a page `width` x `height` points for OCR: OCR_DPI, within RENDER_MAX_PIXELS."""
-    return render_scale(width, height, OCR_DPI / 72)
+def _worker(image: bytes) -> OcrPage:
+    """One page read by the isolated worker, as `doc_extract` takes it from an OCR engine."""
+    result = ocr.read_page(image)
+    return OcrPage(result.text, result.outcome(), result.mean_confidence, result.reason)
 
 
-def _read_scans(pdf: Any, scans: list[int], out: Extracted) -> int:
-    """OCRs the scanned pages into `out.pages`; returns how many the OCR could not read."""
-    pending: list[tuple[int, Future[ocr.OcrResult]]] = []
-    failed = 0
-    deadline = time.monotonic() + OCR_DOCUMENT_SECONDS
+def _engine() -> doc_pages.Engine | None:
+    """The OCR engine of this machine: the worker when it runs here, else None."""
+    return _worker if ocr_available() else None
 
-    def collect(item: tuple[int, Future[ocr.OcrResult]]) -> None:
-        nonlocal failed
-        index, future = item
-        result = future.result()
-        out.quality[index] = result.quality(index+1)
-        if result.status == "failed":
-            failed += 1
-            return
-        text = _clean(result.text)
-        if text:
-            out.pages[index] = text
-            out.ocr += 1
 
-    for done, i in enumerate(scans):
-        if time.monotonic() > deadline:
-            out.notes.append(f"{OCR_PENDING}: {len(scans) - done} pagine scansionate ancora da leggere; usare "
-                             "riesamina_allegato per pagine urgenti")
-            break
-        with _PDFIUM:
-            page = pdf[i]
-            image = page.render(scale=ocr_scale(*page.get_size()), grayscale=True).to_pil()
-            page.close()
-        buffer = io.BytesIO()
-        image.save(buffer, format="PNG")
-        pending.append((i, _OCR.submit(ocr.read_page, buffer.getvalue())))
-        if len(pending) >= OCR_PARALLEL * 2:
-            collect(pending.pop(0))
-    for item in pending:
-        collect(item)
-    return failed
+def _quality(page: Page) -> dict[str, Any]:
+    """A page's coverage as the case file keeps it: its own text, a scanned page not read yet, or what the OCR read."""
+    if page.method == "native":
+        return {"page": page.number, "method": "native", "status": page.status, "chars": page.chars, "confidence": None}
+    if page.status == "unread":
+        return {"page": page.number, "method": "ocr", "status": "unread", "chars": page.chars, "confidence": None,
+                "reason": page.reason}
+    return {"page": page.number, "method": "ocr", "status": page.status, "confidence": page.confidence,
+            "chars": page.chars, "reason": page.reason}
 
 
 def _pdf(source: bytes | Path) -> Extracted:
-    """A PDF's pages: from bytes, or from a file PDFium reads page by page (a court file of gigabytes)."""
-    import pypdfium2 as pdfium
-
-    try:
-        with _PDFIUM:
-            pdf = pdfium.PdfDocument(source if isinstance(source, bytes) else str(source))
-    except pdfium.PdfiumError as e:
-        protected = "password" in str(e).lower()
-        return Extracted([], notes=["PDF protetto da password" if protected else "PDF danneggiato o non leggibile"])
-    out = Extracted([])
-    try:
-        with _PDFIUM:
-            count = len(pdf)
-        out.total_pages = count
-        if count > MAX_PAGES:
-            out.notes.append(f"lette le prime {MAX_PAGES} pagine su {count}")
-        scans: list[int] = []
-        for i in range(min(count, MAX_PAGES)):
-            with _PDFIUM:
-                page = pdf[i]
-                textpage = page.get_textpage()
-                text = textpage.get_text_range()
-                textpage.close()
-                page.close()
-            out.pages.append(_clean(text))
-            out.quality.append({"page": i+1, "method": "native", "status": "read", "chars": len(_clean(text)),
-                                "confidence": None})
-            if reason := text_issue(text):
-                scans.append(i)
-                out.quality[-1].update(method="ocr", status="unread", reason=reason)
-        out.scanned = len(scans)
-        if scans and not ocr_available():
-            out.notes.append(f"{len(scans)} pagine scansionate non lette (OCR non installato)")
-            return out
-        if len(scans) > OCR_MAX_PAGES:
-            out.notes.append(f"{len(scans) - OCR_MAX_PAGES} pagine scansionate oltre le prime {OCR_MAX_PAGES} non lette")
-        failed = _read_scans(pdf, scans[:OCR_MAX_PAGES], out)
-    finally:
-        with _PDFIUM:
-            pdf.close()
-    if failed:
-        out.notes.append(f"{failed} pagine scansionate non lette (OCR non riuscito)")
-    blank = sum(p.get("status") == "empty" for p in out.quality)
-    if blank > 0 and out.ocr:
-        out.notes.append(f"{blank} pagine senza testo leggibile")
-    return out
+    """A PDF's pages, read by `doc_extract` in Italian: from bytes, or from a file PDFium reads page by page (a court
+    file of gigabytes); the scanned ones by the OCR worker until OCR_DOCUMENT_SECONDS, the rest left to the
+    background (`continue_ocr`)."""
+    found = doc_pages.read_pdf(source, engine=_engine(), locale=formats.LOCALE, max_pages=MAX_PAGES,
+                               ocr_seconds=OCR_DOCUMENT_SECONDS, dpi=OCR_DPI, max_pixels=RENDER_MAX_PIXELS,
+                               executor=_OCR, parallel=OCR_PARALLEL)
+    return Extracted([p.text for p in found.pages], found.scanned, found.ocr, found.notes,
+                     quality=[_quality(p) for p in found.pages], total_pages=found.total)
 
 
 def _image(data: bytes) -> Extracted:
-    if not ocr_available():
-        return Extracted([""], scanned=1, notes=["immagine non letta (OCR non installato)"])
-    result = _OCR.submit(ocr.read_page, data).result()
-    text = _clean(result.text)
-    return Extracted([text], scanned=1, ocr=1 if text else 0,
-                     notes=[] if text else ["immagine senza testo leggibile; verificare l'originale"],
-                     quality=[result.quality(1)])
+    """A photo, one page read by the OCR worker; without one, an empty page and a note."""
+    found = doc_pages.read_image(data, engine=_engine(), locale=formats.LOCALE, executor=_OCR)
+    return Extracted([p.text for p in found.pages], found.scanned, found.ocr, found.notes,
+                     quality=[_quality(p) for p in found.pages if p.status != "unread"])
 
 
 def _docx(data: bytes) -> Extracted:
@@ -1416,7 +1347,7 @@ class Store:
                 card["coverage"] = c
                 left = len(_ocr_left(card))
                 card["notes"] = [n for n in card.get("notes", []) if not n.startswith((OCR_PENDING, "Tempo OCR"))] + (
-                    [f"{OCR_PENDING}: {left} pagine scansionate ancora da leggere"] if left else [])
+                    [formats.LOCALE.say("ocr_pending", pages=left)] if left else [])
                 db.execute("UPDATE docs SET card=?,chars=(SELECT sum(length(text)) FROM pages WHERE doc_id=?) WHERE id=?",
                            (json.dumps(card, ensure_ascii=False), doc_id, doc_id))
                 db.execute("DELETE FROM notes")
@@ -1540,17 +1471,14 @@ def _ocr_left(card: dict[str, Any]) -> list[int]:
 
 
 def _ocr_pages(pdf: Path | bytes, count: int, numbers: list[int]) -> Extracted:
-    """The OCR of the pages `numbers` of a PDF of `count` pages, the others left empty."""
-    import pypdfium2 as pdfium
-
+    """The OCR of the pages `numbers` of a PDF of `count` pages within OCR_DOCUMENT_SECONDS; a page not reached, like
+    every other, is left empty with an empty quality."""
     extracted = Extracted([""] * count, quality=[{} for _ in range(count)])
-    with _PDFIUM:
-        document = pdfium.PdfDocument(pdf if isinstance(pdf, bytes) else str(pdf))
-    try:
-        _read_scans(document, [n-1 for n in numbers], extracted)
-    finally:
-        with _PDFIUM:
-            document.close()
+    found = doc_pages.ocr_pdf(pdf, numbers, _worker, locale=formats.LOCALE, ocr_seconds=OCR_DOCUMENT_SECONDS,
+                              dpi=OCR_DPI, max_pixels=RENDER_MAX_PIXELS, executor=_OCR, parallel=OCR_PARALLEL)
+    for page in found.pages:
+        if page.status != "unread":
+            extracted.pages[page.number - 1], extracted.quality[page.number - 1] = page.text, _quality(page)
     return extracted
 
 

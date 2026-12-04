@@ -7,8 +7,9 @@ consumer's adapter. The server consumes the public API of each.
 server) with the caller's credential, or to Claude through the signed-in Claude Code login.
 `bounded_planner` turns closed goal codes into a validated schedule and a checked report; the model is the caller's.
 `page_ocr` reads one page image into plain text with MiniCPM-OCR 1.0 and PP-DocLayoutV3; its tests need neither.
-`doc_extract` names a file by its content and reads the text of every office, mail, archive, signed and markup
-format in the caller's language, within hostile-file limits; LibreOffice, when the caller gives one, converts the rest.
+`doc_extract` names a file by its content and reads the text of every office, mail, archive, signed, markup and
+PDF format in the caller's language, within hostile-file limits; the caller's LibreOffice converts the rest and
+the caller's OCR engine reads scanned pages and photos.
 
 ```check
 python -m unittest discover -s agent_providers/tests -t agent_providers

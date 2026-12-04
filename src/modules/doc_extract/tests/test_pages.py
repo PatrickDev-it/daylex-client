@@ -1,0 +1,153 @@
+"""PDFs and photos, page by page: a PDF's own text, the pages without a usable text layer read by the caller's engine
+within its time, and every outcome said in the reader's language. The PDFs are built in code (`samples.pdf`); the
+engine is a stand-in that answers by page, so each outcome is the one the test asks for."""
+
+import io
+import threading
+from concurrent.futures import ThreadPoolExecutor
+
+import pytest
+
+pytest.importorskip("pypdfium2")
+pytest.importorskip("PIL")
+
+from PIL import Image
+
+from doc_extract import ENGLISH, ITALIAN, OcrPage, formats, pages
+from doc_extract import samples as fx
+
+ATTO = ("Il Tribunale di Milano, in persona del giudice unico, ha pronunciato la seguente sentenza nella causa "
+        "iscritta al n. 1234/2025 R.G.")
+PERIZIA = "Relazione del consulente tecnico d'ufficio sui vizi dell'immobile, depositata il 12 marzo 2025."
+RECIPE = ("Lemon cake for eight: mix 200 g of flour, 150 g of sugar and three eggs, then bake for 40 minutes at "
+          "180 degrees.")
+
+
+class Engine:
+    """Answers each image with the next prepared page, and counts what it was given."""
+
+    def __init__(self, *answers: OcrPage) -> None:
+        self.answers = list(answers)
+        self.images: list[bytes] = []
+        self.lock = threading.Lock()
+
+    def __call__(self, image: bytes) -> OcrPage:
+        with self.lock:
+            self.images.append(image)
+            return self.answers.pop(0) if self.answers else OcrPage("Pagina letta dall'OCR.", "read", 90.0)
+
+
+def test_each_page_gives_its_own_text_in_order():
+    out = pages.read_pdf(fx.pdf(ATTO, PERIZIA), locale=ITALIAN)
+    assert [(p.number, p.text, p.method, p.status, p.chars) for p in out.pages] == [
+        (1, ATTO, "native", "read", len(ATTO)), (2, PERIZIA, "native", "read", len(PERIZIA))]
+    assert (out.total, out.scanned, out.ocr, out.left, out.notes) == (2, 0, 0, [], [])
+
+
+def test_a_page_of_several_lines_is_cleaned_as_a_reader_quotes_it(tmp_path):
+    source = tmp_path / "atto.pdf"
+    source.write_bytes(fx.pdf("Il ricorrente chiede la condanna della con-\nvenuta al pagamento di euro 12.500,00 oltre "
+                              "interessi."))
+    page = pages.read_pdf(source, locale=ITALIAN).pages[0]  # from a path, as a file of gigabytes is read
+    assert page.text == "Il ricorrente chiede la condanna della convenuta al pagamento di euro 12.500,00 oltre interessi."
+
+
+def test_a_page_without_text_goes_to_the_engine_rendered_at_its_resolution():
+    engine = Engine(OcrPage("Verbale di udienza del 3 aprile 2025.", "read", 88.0))
+    out = pages.read_pdf(fx.pdf(ATTO, ""), engine=engine, locale=ITALIAN)
+    scan = out.pages[1]
+    assert (scan.method, scan.status, scan.text, scan.reason, scan.confidence) == (
+        "ocr", "read", "Verbale di udienza del 3 aprile 2025.", "", 88.0)
+    assert (out.scanned, out.ocr, out.notes) == (1, 1, [])
+    image = Image.open(io.BytesIO(engine.images[0]))
+    assert (image.format, image.mode) == ("PNG", "L")
+    assert abs(image.size[0] - 595 * 300 / 72) < 1.5 and abs(image.size[1] - 842 * 300 / 72) < 1.5  # A4 at 300 dpi
+
+
+def test_a_rendered_page_stays_within_the_pixels_allowed():
+    engine = Engine()
+    pages.read_pdf(fx.pdf(""), engine=engine, max_pixels=1_000_000)
+    width, height = Image.open(io.BytesIO(engine.images[0])).size
+    assert width * height <= 1_010_000 and width < 595 * 300 / 72  # each side rounded up to a whole pixel
+    assert pages.render_scale(595, 842, 300 / 72) == 300 / 72
+    assert (pages.render_scale(14400, 14400, 300 / 72) * 14400) ** 2 <= pages.MAX_PIXELS * 1.000001
+
+
+def test_without_an_engine_the_scanned_pages_are_said_unread_and_keep_their_text_layer():
+    out = pages.read_pdf(fx.pdf(ATTO, "", "p. 3"), locale=ITALIAN)
+    assert [(p.status, p.method, p.reason, p.text) for p in out.pages[1:]] == [
+        ("unread", "ocr", "sparse_text", ""), ("unread", "ocr", "sparse_text", "p. 3")]
+    assert out.notes == ["2 pagine scansionate non lette (OCR non installato)"]
+
+
+def test_the_time_limit_leaves_pages_for_a_later_reading():
+    engine = Engine()
+    source = fx.pdf(ATTO, "", "")
+    first = pages.read_pdf(source, engine=engine, locale=ITALIAN, ocr_seconds=-1)
+    assert (first.left, engine.images, first.notes) == (
+        [2, 3], [], ["OCR non concluso nel tempo: 2 pagine scansionate ancora da leggere"])
+    later = pages.ocr_pdf(source, first.left, engine, locale=ITALIAN)
+    assert [(p.number, p.status, p.text) for p in later.pages] == [
+        (2, "read", "Pagina letta dall'OCR."), (3, "read", "Pagina letta dall'OCR.")]
+    assert (later.total, later.ocr, later.left) == (3, 2, [])
+
+
+def test_a_failed_and_a_blank_page_are_counted_in_the_notes():
+    engine = Engine(OcrPage(status="failed", reason="worker_unavailable"), OcrPage(status="empty"),
+                    OcrPage("Il resto della perizia.", "read"))
+    out = pages.read_pdf(fx.pdf("p. 1", "p. 2", "p. 3"), engine=engine, locale=ITALIAN, parallel=1)
+    assert [(p.status, p.reason, p.text) for p in out.pages] == [
+        ("failed", "worker_unavailable", "p. 1"), ("empty", "", "p. 2"), ("read", "", "Il resto della perizia.")]
+    assert out.notes == ["1 pagine scansionate non lette (OCR non riuscito)", "1 pagine senza testo leggibile"]
+
+
+def test_a_page_read_in_part_is_uncertain_and_its_words_are_kept():
+    out = pages.read_pdf(fx.pdf(""), engine=Engine(OcrPage("Firma e timbro", "uncertain", None, "unread_regions")))
+    assert (out.pages[0].status, out.pages[0].text, out.ocr) == ("uncertain", "Firma e timbro", 1)
+
+
+def test_an_engine_that_breaks_its_contract_is_stopped_at_once():
+    with pytest.raises(ValueError, match="status 'done'"):
+        pages.read_pdf(fx.pdf(""), engine=Engine(OcrPage("x", "done")))
+
+
+def test_a_shared_executor_runs_the_engine_and_is_left_running():
+    with ThreadPoolExecutor(1) as pool:
+        out = pages.read_pdf(fx.pdf("", ""), engine=Engine(), executor=pool, parallel=1)
+        assert out.ocr == 2 and pool.submit(lambda: 1).result() == 1
+
+
+@pytest.mark.parametrize(("data", "note"), [
+    (b"%PDF-1.4\nnot a document at all", "PDF danneggiato o non leggibile"),
+    (fx.pdf(ATTO, encrypted=True), "PDF protetto da password"),
+])
+def test_a_damaged_or_protected_pdf_is_a_note_never_an_exception(data, note):
+    out = pages.read_pdf(data, engine=Engine(), locale=ITALIAN)
+    assert (out.pages, out.total, out.notes) == ([], 0, [note])
+
+
+def test_past_the_page_limit_the_pdf_is_cut_and_says_so():
+    out = pages.read_pdf(fx.pdf(ATTO, PERIZIA, ATTO), locale=ITALIAN, max_pages=2)
+    assert (len(out.pages), out.total, out.notes) == (2, 3, ["lette le prime 2 pagine su 3"])
+
+
+def test_a_photo_is_one_page_read_by_the_engine():
+    assert pages.read_image(fx.PNG, locale=ITALIAN).notes == ["immagine non letta (OCR non installato)"]
+    read = pages.read_image(fx.PNG, engine=Engine(OcrPage("Scontrino n. 42", "read", 75.0)))
+    assert ([(p.method, p.status, p.text) for p in read.pages], read.ocr, read.notes) == (
+        [("ocr", "read", "Scontrino n. 42")], 1, [])
+    blank = pages.read_image(fx.PNG, engine=Engine(OcrPage(status="empty")), locale=ITALIAN)
+    assert (blank.ocr, blank.notes) == (0, ["immagine senza testo leggibile; verificare l'originale"])
+
+
+def test_read_gives_a_pdf_page_by_page_in_another_domain_and_language():
+    complete = formats.read("pdf", "recipe.pdf", fx.pdf(RECIPE, RECIPE.upper()), locale=ENGLISH)
+    assert (complete.units, complete.unit, complete.complete) == ([RECIPE, RECIPE.upper()], "page", True)
+    scanned = formats.read("pdf", "recipe.pdf", fx.pdf(RECIPE, ""), locale=ENGLISH)
+    assert (scanned.complete, scanned.notes) == (False, ["1 scanned pages not read (no OCR engine)"])
+    photo = formats.read("image", "receipt.png", fx.PNG, ocr=Engine(OcrPage("Receipt no. 42", "read")))
+    assert (photo.units, photo.complete) == (["Receipt no. 42"], True)
+
+
+def test_clean_text_joins_a_word_broken_at_a_line_end_and_tidies_the_spaces():
+    assert pages.clean("con-\nvenuta\r\n\r\n\r\n\r\nil  giorno\x00 \u00a0dopo\ufffe") == "convenuta\n\nil giorno dopo"

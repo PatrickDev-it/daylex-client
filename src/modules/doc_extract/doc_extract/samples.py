@@ -452,6 +452,37 @@ def heic_photo() -> bytes:
     return out.getvalue()
 
 
+def pdf(*texts: str, encrypted: bool = False) -> bytes:
+    """A PDF with one A4 page per text, set in Helvetica (WinAnsi, so accents are kept), one line per text line; an
+    empty text is a page without a text layer, as a scan's. `encrypted` declares a password a reader is asked for."""
+    objects = [b"<</Type/Catalog/Pages 2 0 R>>",
+               b"<</Type/Pages/Kids[%s]/Count %d>>" % (b" ".join(b"%d 0 R" % (4 + 2 * i) for i in range(len(texts))),
+                                                        len(texts)),
+               b"<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>"]
+    for i, text in enumerate(texts):
+        lines = [line.encode("cp1252").replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)")
+                 for line in text.split("\n")] if text else []
+        stream = b"BT /F1 11 Tf 14 TL 56 780 Td " + b"".join(b"(%s) Tj T* " % line for line in lines) + b"ET"
+        objects.append(b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</Font<</F1 3 0 R>>>>"
+                       b"/Contents %d 0 R>>" % (5 + 2 * i))
+        objects.append(b"<</Length %d>>stream\n%s\nendstream" % (len(stream), stream))
+    extra = b""
+    if encrypted:  # an owner and a user key no empty password opens: PDFium asks for the password
+        objects.append(b"<</Filter/Standard/V 1/R 2/O<%s>/U<%s>/P -44>>" % (b"ab" * 32, b"cd" * 32))
+        extra = b"/Encrypt %d 0 R/ID[<%s><%s>]" % (len(objects), b"01" * 16, b"01" * 16)
+    out = io.BytesIO(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
+    out.seek(0, io.SEEK_END)
+    offsets = []
+    for number, body in enumerate(objects, 1):
+        offsets.append(out.tell())
+        out.write(b"%d 0 obj\n%s\nendobj\n" % (number, body))
+    start = out.tell()
+    out.write(b"xref\n0 %d\n0000000000 65535 f \n" % (len(objects) + 1))
+    out.write(b"".join(b"%010d 00000 n \n" % offset for offset in offsets))
+    out.write(b"trailer\n<</Size %d/Root 1 0 R%s>>\nstartxref\n%d\n%%%%EOF\n" % (len(objects) + 1, extra, start))
+    return out.getvalue()
+
+
 def fake_soffice(folder: Path, script: str) -> str:
     """A launcher that runs this Python script as if it were LibreOffice: a .cmd on Windows, a shell script elsewhere."""
     body = folder / "fake_soffice.py"
