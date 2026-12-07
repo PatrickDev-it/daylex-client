@@ -119,6 +119,13 @@ class Reader(unittest.TestCase):
         self.assertEqual((layout["device"], layout["use_ocr_for_image_block"]), ("cpu", True))
         self.assertEqual(reader._config(self.work)["markdown"]["ignore_labels"], [])
 
+    def test_the_layout_model_is_read_by_the_provider_named_for_it_whatever_the_sdk_defaults_to(self) -> None:
+        """SDK 1.0.6 made PP-DocLayoutV4 its default: left unnamed, the V4 provider would have read V3's weights."""
+        self.assertEqual(PageReader(self.settings)._config(self.work)["layout"]["provider"], "ppdoclayout3_paddlex")
+        v4 = Settings("http://127.0.0.1:8087", "minicpm-ocr", Path("/models/PP-DocLayoutV4_infer"),
+                      layout_provider="ppdoclayout4_paddlex", work_dir=self.work)
+        self.assertEqual(PageReader(v4)._config(self.work)["layout"]["provider"], "ppdoclayout4_paddlex")
+
     def test_a_page_comes_back_as_text_and_its_folder_goes(self) -> None:
         self.fake.script |= {"markdown": TABLE, "blocks": 2}
         page = PageReader(self.settings).read(b"png")

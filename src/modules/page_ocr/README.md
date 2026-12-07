@@ -33,6 +33,9 @@ A span with no such character stays as written, so a mark is never dropped and g
 With `upright_dir`, every page goes through the orientation models (0.2.0), not only one the SDK counts six lines on.
 A sideways page of one table counts two, and read sideways it lost its title and the line under it.
 The page is still turned only when the orientation model and the vote of its text lines agree.
+`layout_provider` names the SDK's reader of `layout_model_dir` (0.3.0): `ppdoclayout3_paddlex`, the default, for
+PP-DocLayoutV3, `ppdoclayout4_paddlex` for PP-DocLayoutV4. It used to be left to the SDK, and SDK 1.0.6 made V4 its
+default: an upgrade would have read V3's weights with V4's reader.
 `ReadError` means no region came back at all. MiniCPM gives no recognition score, so `Page` has none.
 Nothing outlives a call. The page, its crops and the engine's records live in a temporary folder that is removed
 before `read` returns. The engine logs warnings only.

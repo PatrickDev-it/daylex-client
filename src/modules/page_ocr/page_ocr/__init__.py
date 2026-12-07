@@ -89,6 +89,7 @@ class Settings:
     model: str  # the name the server knows it by
     layout_model_dir: Path  # PP-DocLayoutV3_infer
     upright_dir: Path | None = None  # Paddle's three models that turn a rotated page upright; None reads it as given
+    layout_provider: str = "ppdoclayout3_paddlex"  # the SDK's reader of `layout_model_dir`: ppdoclayout4_paddlex for V4
     device: str = "cpu"  # where the layout model runs: "cpu" or "cuda:0"
     pages_at_once: int = 2  # one layout model each
     regions_at_once: int = 4  # one page's regions in flight at the server
@@ -176,8 +177,8 @@ class PageReader:
             "engine": {"type": "llamacpp", "server_url": "", "server_urls": [s.server_url], "model_name": s.model,
                        "max_model_len": 40960, "startup_timeout_sec": 60, "request_timeout_sec": s.request_timeout_s,
                        "request_ready_timeout_sec": 30},
-            "layout": {"enabled": True, "model_dir": str(s.layout_model_dir), "device": s.device,
-                       "use_ocr_for_image_block": True},
+            "layout": {"enabled": True, "provider": s.layout_provider, "model_dir": str(s.layout_model_dir),
+                       "device": s.device, "use_ocr_for_image_block": True},
             "upright": upright,
             "pipeline": {"overlap_layout": True, "max_workers": max(1, s.regions_at_once),
                          "image_document_scope": "file"},
