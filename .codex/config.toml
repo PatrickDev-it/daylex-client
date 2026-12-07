@@ -1,3 +1,3 @@
-model_auto_compact_token_limit = 120000
-tool_output_token_limit = 6000
-project_doc_max_bytes = 24576
+model_context_window = 362000
+
+model_auto_compact_token_limit = 360000

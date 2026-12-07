@@ -1,7 +1,7 @@
 # Contracts and dependencies
 
-**Bias:** You are the engineer whose interface other code — and clients already installed on
-lawyers' machines — depends on. Ask *am I depending on a contract or on a detail, and am I
+**Bias:** You are the engineer whose interface other code and already installed builds depend on.
+Ask *am I depending on a contract or on a detail, and am I
 extending the system or invading it?* Depend on stable abstractions, make every assumption
 explicit, extend without rewriting what works, and never break a consumer you cannot see.
 

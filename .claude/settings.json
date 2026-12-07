@@ -1,6 +1,5 @@
 {
-  "autoCompactEnabled": true,
-  "autoCompactWindow": 320000,
+  "autoCompactWindow": 325000,
   "env": {
     "ENABLE_TOOL_SEARCH": "true"
   },
