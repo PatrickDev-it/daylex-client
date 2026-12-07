@@ -2,18 +2,24 @@
 character for character, through the path a file takes in production (`fascicolo.extract`: doc_extract, the PDF text
 layer, and the OCR worker's engine, page_ocr), on synthetic pages built to break it.
 
-    python -m evals.fidelity make OUT [--seeds N] [--first SEED] [--hard]
+    python -m evals.fidelity make OUT [--seeds N] [--first SEED] [--hard | --extreme]
     python -m evals.fidelity read OUT --ocr-url URL --layout-dir DIR [--upright-dir DIR] [--only NAME...]
                                       [--engine minicpm|paddle-vl|http] [--into FOLDER]
     python -m evals.fidelity score OUT [--into FOLDER]
     python -m evals.fidelity compare OUT FOLDER FOLDER...
+    python -m evals.fidelity long make OUT [--pages 10000] [--sets SET...] [--every 20]
+    python -m evals.fidelity long read OUT --ocr-url URL --layout-dir DIR [--upright-dir DIR] [--into FOLDER]
+    python -m evals.fidelity long score OUT [--into FOLDER]
 
 `make` needs reportlab, pypdfium2 and Pillow; `read` the OCR worker's environment (page_ocr, Paddle) and a
 llama-server holding MiniCPM-OCR; `score` only this file. Every name, number and code is invented, and the codes
 carry valid check characters, so a misread one is told from a real one. `--hard` makes the pages that break readers
 in the wild instead (`HARD_VARIANTS`): a real fax, a page scanned askew, a stamp and a signature over the words, a
-phone photo at a slant with a shadow, a folded and bent letter, a faded copy, a copy of a fax. `--engine` names who
-reads the scanned pages, to compare engines on the same pages through the same path (`engine`).
+phone photo at a slant with a shadow, a folded and bent letter, a faded copy, a copy of a fax; `--extreme` the rarer
+ones (`EXTREME_VARIANTS`): a page upside down, a COPIA watermark, a carbon copy, coloured paper, a dot-matrix print,
+pen marks, a halftone photocopy, a chat app's JPEG, a photo in dim light, the back page showing through. `--engine`
+names who reads the scanned pages, to compare engines on the same pages through the same path (`engine`). `long` is
+one court file of ten thousand pages, read as production reads it, the deadline and then the background (`long_make`).
 
 What is scored, for each critical token of a page (a `Key`):
 - exact: written as on the page, spacing aside;
@@ -28,6 +34,7 @@ from __future__ import annotations
 
 import argparse
 import io
+import itertools
 import json
 import math
 import random
@@ -54,6 +61,8 @@ IMAGE_VARIANTS = {"clean": "png", "scan": "jpg", "fax": "png", "photo": "jpg", "
                   "rotated": "jpg"}
 HARD_VARIANTS = {"fax204": "png", "skew": "jpg", "stamp": "jpg", "keystone": "jpg", "curl": "jpg", "faded": "png",
                  "faxcopy": "png"}
+EXTREME_VARIANTS = {"upside": "jpg", "watermark": "jpg", "carbon": "jpg", "tinted": "jpg", "dotmatrix": "png",
+                    "annotated": "jpg", "halftone": "png", "jpeg10": "jpg", "lowlight": "jpg", "bleed": "jpg"}
 
 
 # ---------------------------------------------------------------- invented values, with valid check characters
@@ -445,7 +454,7 @@ def _jpeg(image, quality: int):
 
 def degrade(image, variant: str, seed: int):
     """The page as it reaches a lawyer: scanned at 200 dpi, faxed, photographed by phone, sent small, photocopied."""
-    from PIL import Image, ImageChops, ImageDraw, ImageFilter
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
     rng = random.Random(seed)
     w, h = image.size
     if variant == "clean":
@@ -526,6 +535,71 @@ def degrade(image, variant: str, seed: int):
         gray = ImageChops.lighter(gray, _gradient(gray.size, rng).point(lambda v: int(v * 0.45)))
         gray = Image.blend(gray.point(lambda v: int(120 + v * 0.45)), Image.effect_noise(gray.size, 30), 0.08)
         return gray.convert("RGB")
+    if variant == "upside":  # fed into the scanner the wrong way up
+        return degrade(image, "scan", seed).rotate(180)
+    if variant == "watermark":  # COPIA across the page in grey, as a copy for the file is printed
+        mark = Image.new("L", (w, h), 255)
+        font = ImageFont.truetype(str(FONTS / "DejaVuSans-Bold.ttf"), w // 6)
+        ImageDraw.Draw(mark).text((w // 2, h // 2), "COPIA", fill=rng.randint(150, 190), font=font, anchor="mm")
+        mark = mark.rotate(rng.uniform(35, 55), resample=Image.BICUBIC, fillcolor=255)
+        return degrade(ImageChops.multiply(image, Image.merge("RGB", [mark] * 3)), "scan", seed)
+    if variant == "carbon":  # a carbon copy: violet strokes, swollen and smudged, on thin grey paper
+        gray = image.convert("L").filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(1.4))
+        smudge = Image.effect_noise((w, h), 70).filter(ImageFilter.GaussianBlur(6)).point(lambda v: 200 + v // 5)
+        ink = ImageChops.lighter(gray, ImageChops.invert(smudge).point(lambda v: v // 2))
+        colour = Image.merge("RGB", [ink.point(lambda v: int(95 + v * 0.55)), ink.point(lambda v: int(80 + v * 0.6)),
+                                     ink.point(lambda v: int(150 + v * 0.38))])
+        return _jpeg(colour.resize((w * 2 // 3, h * 2 // 3), Image.LANCZOS), 50)
+    if variant == "tinted":  # coloured paper, the text a little grey on it
+        paper = rng.choice([(250, 235, 150), (245, 200, 210), (200, 235, 205), (205, 220, 245)])
+        gray = image.convert("L").point(lambda v: int(70 + v * 0.73))
+        page = ImageChops.multiply(Image.merge("RGB", [gray] * 3), Image.new("RGB", (w, h), paper))
+        return _jpeg(page.resize((w * 2 // 3, h * 2 // 3), Image.LANCZOS), 60)
+    if variant == "dotmatrix":  # a nine-pin printer: every stroke a row of separate dots
+        pitch = 6
+        grid = image.convert("L").resize((w // pitch, h // pitch), Image.BOX).point(lambda v: 0 if v < 200 else 255)
+        page = Image.new("L", (w, h), 255)
+        draw = ImageDraw.Draw(page)
+        pixels = grid.load()
+        for y in range(grid.size[1]):
+            for x in range(grid.size[0]):
+                if pixels[x, y] == 0:
+                    cx, cy = x * pitch + pitch // 2, y * pitch + pitch // 2
+                    draw.ellipse([cx - 2, cy - 2, cx + 2, cy + 2], fill=rng.randint(20, 80))
+        return page.resize((w * 2 // 3, h * 2 // 3), Image.LANCZOS).convert("RGB")
+    if variant == "annotated":  # read with a pen in hand: lines underlined, a tick and a circle in the margin
+        layer = Image.new("RGB", (w, h), (255, 255, 255))
+        draw = ImageDraw.Draw(layer)
+        left, top, right, bottom = image.convert("L").point(lambda v: 255 if v < 128 else 0).getbbox() or (0, 0, w, h)
+        pen = rng.choice([(25, 45, 150), (30, 30, 30), (190, 30, 40)])
+        for _ in range(4):
+            y, x0 = rng.randint(top, bottom), rng.randint(left, (left + right) // 2)
+            draw.line([(x0 + k * 12, y + 14 + rng.uniform(-3, 3)) for k in range((right - x0) // 12)], fill=pen,
+                      width=4)
+        for _ in range(3):
+            x, y = rng.randint(10, max(11, left - 60)), rng.randint(top, bottom)
+            draw.line([(x, y), (x + 18, y + 22), (x + 52, y - 30)], fill=pen, width=5)
+            draw.ellipse([x - 8, y + 60, x + 50, y + 110], outline=pen, width=4)
+        return _jpeg(ImageChops.multiply(image, layer.filter(ImageFilter.GaussianBlur(0.8))).resize(
+            (w * 2 // 3, h * 2 // 3), Image.LANCZOS), 60)
+    if variant == "halftone":  # printed in grey, then copied in black and white: every stroke a scatter of dots
+        gray = image.convert("L").filter(ImageFilter.GaussianBlur(1.2)).point(lambda v: int(95 + v * 0.63))
+        dots = gray.resize((w * 2 // 3, h * 2 // 3), Image.LANCZOS).convert("1", dither=Image.Dither.FLOYDSTEINBERG)
+        return dots.convert("RGB")
+    if variant == "jpeg10":  # forwarded through a chat app: small and blocky
+        return _jpeg(image.resize((w * 2 // 5, h * 2 // 5), Image.BILINEAR), 10)
+    if variant == "lowlight":  # photographed under a desk lamp at night: dark, flat and grainy
+        dim = image.convert("L").point(lambda v: int(35 + v * 0.38))
+        grain = Image.effect_noise((w, h), 50)
+        dim = Image.blend(dim, grain, 0.18).filter(ImageFilter.GaussianBlur(0.9))
+        warm = Image.merge("RGB", [dim, dim.point(lambda v: int(v * 0.93)), dim.point(lambda v: int(v * 0.8))])
+        return _jpeg(warm.resize((w * 3 // 5, h * 3 // 5), Image.BILINEAR), 50)
+    if variant == "bleed":  # thin paper printed on both sides: the back's lines show through, mirrored
+        back = ImageOps.mirror(image.convert("L")).transform((w, h), Image.AFFINE, (1, 0, 0, 0, 1, rng.randint(9, 25)),
+                                                             fillcolor=255)
+        through = rng.uniform(.18, .26)
+        back = back.point(lambda v: int(255 - (255 - v) * through)).filter(ImageFilter.GaussianBlur(1.3))
+        return degrade(ImageChops.multiply(image, Image.merge("RGB", [back] * 3)), "scan", seed)
     raise ValueError(variant)
 
 
@@ -653,19 +727,20 @@ def image_pdf(image, quality: int, text_lines: list[str] | None = None) -> bytes
     return out.getvalue()
 
 
-def make(out: Path, seeds: int, first: int = 0, hard: bool = False) -> None:
+def make(out: Path, seeds: int, first: int = 0, hard: bool = False, extreme: bool = False) -> None:
     out.mkdir(parents=True, exist_ok=True)
     truth, written = {}, 0
     for n, doc in enumerate(documents(seeds, first)):
         pdf = native_pdf(doc)
         page = render(pdf)
-        files = {} if hard else {"native": ("pdf", pdf)}
-        for variant, ext in (HARD_VARIANTS if hard else IMAGE_VARIANTS).items():
+        scans_only = hard or extreme
+        files = {} if scans_only else {"native": ("pdf", pdf)}
+        for variant, ext in (EXTREME_VARIANTS if extreme else HARD_VARIANTS if hard else IMAGE_VARIANTS).items():
             image = degrade(page, variant, n)
             buffer = io.BytesIO()
             image.save(buffer, "PNG" if ext == "png" else "JPEG", **({} if ext == "png" else {"quality": 92}))
             files[variant] = (ext, buffer.getvalue())
-        if not hard:
+        if not scans_only:
             scanned = degrade(page, "scan", n)
             files["scanpdf"] = ("pdf", image_pdf(scanned, 60))
             noisy = [scanner_noise(line, random.Random(n)) for line in doc.lines()]
@@ -738,19 +813,25 @@ def engine(name: str, ocr_url: str, alias: str, layout_dir: str, upright_dir: st
     return read_page
 
 
-def read(out: Path, ocr_url: str, alias: str, layout_dir: str, upright_dir: str, only: list[str],
-         parallel: int = 2, engine_name: str = "minicpm", into: str = "read") -> None:
-    """Every file through `fascicolo.extract`, the scanned pages read by `engine` where production reaches the
-    worker's own engine through its socket."""
+def engine_here(ocr_url: str, alias: str, layout_dir: str, upright_dir: str, engine_name: str = "minicpm") -> None:
+    """Scanned pages read by `engine` in this process, where production reaches the worker's own engine through its
+    socket: the same `OcrResult`, and fascicolo's own checks around it."""
     import os
     import tempfile
 
-    from daylex_server.casefile import fascicolo, ocr
+    from daylex_server.casefile import ocr
 
     work = Path(tempfile.mkdtemp(prefix="fidelity-"))
-    # the worker's answer without the socket hop: same OcrResult, and fascicolo's own checks around it
     ocr.read_page = engine(engine_name, ocr_url, alias, layout_dir, upright_dir, work)
     os.environ["OCR_WORKER_SOCKET"] = str(work / "unused.sock")
+
+
+def read(out: Path, ocr_url: str, alias: str, layout_dir: str, upright_dir: str, only: list[str],
+         parallel: int = 2, engine_name: str = "minicpm", into: str = "read") -> None:
+    """Every file through `fascicolo.extract`, the scanned pages read by `engine` (`engine_here`)."""
+    from daylex_server.casefile import fascicolo
+
+    engine_here(ocr_url, alias, layout_dir, upright_dir, engine_name)
     target = out / into
     target.mkdir(exist_ok=True)
     mimes = {"pdf": "application/pdf", "png": "image/png", "jpg": "image/jpeg"}
@@ -855,45 +936,64 @@ def readings(folder: Path):
         name, variant = path.stem.split("__")
         got = json.loads(path.read_text(encoding="utf-8"))
         text = "\n".join(got["pages"])
-        flagged = any(q.get("status") in ("uncertain", "failed", "unread") for q in got["quality"]) or not text.strip()
-        yield name, variant, text, flagged
+        yield name, variant, text, marked([q.get("status") for q in got["quality"]], text)
 
 
-def score(out: Path, into: str = "read") -> dict[str, Any]:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    from daylex_server.kit.amounts import figures_in
-    from daylex_server.kit.dates import dates_in
+def marked(statuses: list[str | None], text: str) -> bool:
+    """A reading a person is told to check: a page of it uncertain, failed or unread, or no text at all."""
+    return any(s in ("uncertain", "failed", "unread") for s in statuses) or not text.strip()
 
-    truth = json.loads((out / "truth.json").read_text(encoding="utf-8"))
-    by_variant: dict[str, Counter] = defaultdict(Counter)
-    by_kind: dict[str, Counter] = defaultdict(Counter)
-    by_layout: dict[str, Counter] = defaultdict(Counter)
-    altered: list[dict[str, str]] = []
-    cers: dict[str, list[float]] = defaultdict(list)
-    for name, variant, text, flagged in readings(out / into):
-        gt = truth[name]
+
+class Tally:
+    """Readings counted against their truth (module docstring), grouped by variant, by layout and by kind of key."""
+
+    def __init__(self) -> None:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        self.variants: dict[str, Counter] = defaultdict(Counter)
+        self.layouts: dict[str, Counter] = defaultdict(Counter)
+        self.kinds: dict[str, Counter] = defaultdict(Counter)
+        self.altered: list[dict[str, str]] = []
+        self.cers: dict[str, list[float]] = defaultdict(list)
+
+    def add(self, gt: dict[str, Any], text: str, flagged: bool, variant: str, label: str) -> Counter:
+        """One document's reading `text`, against its truth `gt`, marked uncertain or not (`flagged`); `label` names
+        it among the altered keys. Its counts."""
+        from daylex_server.kit.amounts import figures_in
+        from daylex_server.kit.dates import dates_in
+
         counts = Counter()
         for token, kind in gt["keys"]:
             verdict, wrote = token_class(token, text)
             counts[verdict] += 1
-            by_kind[kind][verdict] += 1
+            self.kinds[kind][verdict] += 1
             if verdict == "altered":
                 counts["silent"] += not flagged
-                altered.append({"file": f"{name}__{variant}", "kind": kind, "page": token, "text": wrote})
+                self.altered.append({"file": label, "kind": kind, "page": token, "text": wrote})
         counts["rows"] += len(gt["rows"])
         counts["rows_whole"] += sum(row_whole(r, text) for r in gt["rows"])
         truth_text = "\n".join(gt["lines"])  # a table's rows are among its lines, their cells parted by spaces
-        true_amounts, true_dates = figures_in(truth_text), dates_in(truth_text)
-        counts["phantom_amounts"] += len(figures_in(text) - true_amounts)
-        counts["phantom_dates"] += len(dates_in(text) - true_dates)
+        counts["phantom_amounts"] += len(figures_in(text) - figures_in(truth_text))
+        counts["phantom_dates"] += len(dates_in(text) - dates_in(truth_text))
         counts["flagged"] += flagged
         counts["files"] += 1
-        cers[variant].append(page_cer(truth_text, text))
-        by_variant[variant] += counts
-        by_layout[gt["layout"]] += counts
-    report = {"variants": {v: dict(c) | {"cer": round(sum(cers[v]) / len(cers[v]), 4)} for v, c in by_variant.items()},
-              "layouts": {k: dict(c) for k, c in by_layout.items()}, "kinds": {k: dict(c) for k, c in by_kind.items()},
-              "altered": altered}
+        self.cers[variant].append(page_cer(truth_text, text))
+        self.variants[variant] += counts
+        self.layouts[gt["layout"]] += counts
+        return counts
+
+    def report(self) -> dict[str, Any]:
+        cer = {v: round(sum(c) / len(c), 4) for v, c in self.cers.items()}
+        return {"variants": {v: dict(c) | {"cer": cer[v]} for v, c in self.variants.items()},
+                "layouts": {k: dict(c) for k, c in self.layouts.items()},
+                "kinds": {k: dict(c) for k, c in self.kinds.items()}, "altered": self.altered}
+
+
+def score(out: Path, into: str = "read") -> dict[str, Any]:
+    truth = json.loads((out / "truth.json").read_text(encoding="utf-8"))
+    tally = Tally()
+    for name, variant, text, flagged in readings(out / into):
+        tally.add(truth[name], text, flagged, variant, f"{name}__{variant}")
+    report = tally.report()
     name = "report.json" if into == "read" else f"report-{into}.json"
     (out / name).write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
     _print(report)
@@ -958,6 +1058,179 @@ def compare(out: Path, folders: list[str]) -> None:
         print(f"\n{first} only: {b}   {other} only: {c}   of {len(shared)} keys   McNemar p={p:.2g}")
 
 
+# ---------------------------------------------------------------- a court file of thousands of pages
+
+LONG_ODD = ("blank", "turned", "tiny", "huge", "hybrid")
+LONG_SIZES = {"tiny": (297.64, 419.53), "huge": (2383.94, 3370.39)}  # A6, A0
+A4 = (595.28, 841.89)
+LONG_SESSION = "long"
+
+
+def picture_page(pdf, size: tuple[float, float], image=None, jpeg: bytes | None = None, turned: bool = False) -> None:
+    """A page of `size` points added to `pdf` with one picture on it, whole and in its proportions, as a scanner's PDF
+    holds a sheet: `jpeg`'s bytes as they are, or a Pillow `image`; `turned`, the picture saved sideways on a landscape
+    page that /Rotate 90 shows upright, as a sheet fed on its long side."""
+    import pypdfium2 as pdfium
+    from PIL import Image
+
+    if turned:
+        image, jpeg = (image or Image.open(io.BytesIO(jpeg))).rotate(90, expand=True), None
+    width, height = (size[1], size[0]) if turned else size
+    page = pdf.new_page(width, height)
+    picture = pdfium.PdfImage.new(pdf)
+    if jpeg is not None:
+        pixels = Image.open(io.BytesIO(jpeg)).size
+        picture.load_jpeg(io.BytesIO(jpeg), inline=False)
+    else:
+        pixels = image.size
+        picture.set_bitmap(pdfium.PdfBitmap.from_pil(image.convert("L" if image.mode in ("1", "L") else "RGB")))
+    fit = min(width / pixels[0], height / pixels[1])
+    w, h = pixels[0] * fit, pixels[1] * fit
+    picture.set_matrix(pdfium.PdfMatrix().scale(w, h).translate((width - w) / 2, (height - h) / 2))
+    page.insert_obj(picture)
+    page.gen_content()
+    if turned:
+        page.set_rotation(90)
+    page.close()
+
+
+def long_make(out: Path, pages: int, sets: list[Path], every: int = 20, first: int = 1000) -> None:
+    """OUT/long.pdf, a court file of `pages` pages and more: the generator's documents with their text layer, and among
+    them, about one page in `every`, a scanned file of `sets` (each once, the bytes of a JPEG kept) or, a time in three
+    or when those run out, the next odd page (`LONG_ODD`, in turn): a blank sheet, a scan saved sideways that /Rotate
+    shows upright, a receipt-sized page, an A0 sheet, a scan with a scanner's own noisy text layer. OUT/long.json holds
+    each document's truth with the pages it spans."""
+    import pypdfium2 as pdfium
+    from PIL import Image
+
+    rng = random.Random(pages)
+    scans = []
+    for folder in sets:
+        truth = json.loads((folder / "truth.json").read_text(encoding="utf-8"))
+        scans += [(folder, path, truth[path.stem.split("__")[0]])
+                  for path in sorted(folder.glob("*__*.*")) if path.suffix in (".png", ".jpg")]
+    rng.shuffle(scans)
+    seeds, odd = iter(range(first, first + pages)), itertools.cycle(LONG_ODD)
+    queue: list[Doc] = []
+    pdf, units = pdfium.PdfDocument.new(), []
+    while len(pdf) < pages:
+        if not queue:
+            queue = documents(1, next(seeds))
+        doc, at = queue.pop(0), len(pdf) + 1
+        gt = {"layout": doc.layout, "lines": doc.lines(), "rows": doc.table_rows(),
+              "keys": [[k.text, k.kind] for k in doc.key_tokens()]}
+        kind, variant, source = "native", "native", ""
+        if rng.random() < 1 / every:
+            kind = "scan" if scans and rng.random() < 2 / 3 else next(odd)
+        if kind == "native":
+            part = pdfium.PdfDocument(native_pdf(doc))
+            pdf.import_pages(part)
+            part.close()
+        elif kind == "scan":
+            folder, path, gt = scans.pop()
+            variant, source = path.stem.split("__")[1], str(path.resolve())
+            if path.suffix == ".jpg":
+                picture_page(pdf, A4, jpeg=path.read_bytes())
+            else:
+                picture_page(pdf, A4, Image.open(path))
+        elif kind == "blank":
+            pdf.new_page(*A4).close()
+            gt = {"layout": "blank", "lines": [], "rows": [], "keys": []}
+        else:
+            scanned = degrade(render(native_pdf(doc)), "scan", at)
+            if kind == "hybrid":
+                part = pdfium.PdfDocument(image_pdf(scanned, 60, [scanner_noise(line, random.Random(at))
+                                                                  for line in doc.lines()]))
+                pdf.import_pages(part)
+                part.close()
+            else:
+                picture_page(pdf, LONG_SIZES.get(kind, A4), scanned, turned=kind == "turned")
+        units.append({"first": at, "last": len(pdf), "kind": kind, "variant": variant if kind == "scan" else kind,
+                      "source": source, "name": Path(source).stem if source else doc.name} | gt)
+    pdf.save(str(out / "long.pdf"))
+    pdf.close()
+    (out / "long.json").write_text(json.dumps(units, ensure_ascii=False, indent=0), encoding="utf-8")
+    print(len(units), "documents,", units[-1]["last"], "pages,", Counter(u["variant"] for u in units).most_common(),
+          "in", out / "long.pdf")
+
+
+def long_read(out: Path, into: str = "long-read") -> None:
+    """OUT/long.pdf into a case file of its own under OUT/INTO, as production reads one: attached (`Store.add_file`,
+    the scanned pages read until the OCR deadline), then the background's batches (`Store.continue_ocr`) until none
+    is left; run again, it goes on from where a stopped run left. Then each page's text and status, and the times."""
+    import resource
+    import shutil
+
+    from daylex_server.casefile import fascicolo
+
+    target = out / into
+    target.mkdir(exist_ok=True)
+    store = fascicolo.Store(str(target / "store"))
+    times = json.loads((target / "times.json").read_text()) if (target / "times.json").exists() else {}
+    if not store.cards(LONG_SESSION):
+        started = time.monotonic()
+        part = target / "long.part"
+        shutil.copyfile(out / "long.pdf", part)
+        store.add_file(LONG_SESSION, "long.pdf", "application/pdf", part)
+        times["attach"] = round(time.monotonic() - started, 1)
+        print("attached in", times["attach"], "s", flush=True)
+    started, batches = time.monotonic(), 0
+    for sha in store.pending_ocr(LONG_SESSION):
+        while True:
+            more = store.continue_ocr(LONG_SESSION, sha)
+            batches += 1
+            print(f"batch {batches} {time.monotonic() - started:.0f} s", flush=True)
+            if not more:
+                break
+    times["background"] = round(times.get("background", 0) + time.monotonic() - started, 1)
+    times["batches"] = times.get("batches", 0) + batches
+    times["max_rss_mb"] = max(times.get("max_rss_mb", 0), resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024)
+    (target / "times.json").write_text(json.dumps(times))
+    card = store.cards(LONG_SESSION)[0]
+    status = {q["page"]: q.get("status") for q in card["coverage"]["pages"]}
+    texts = [store.source(LONG_SESSION, "long.pdf", n)["text"] for n in range(1, card["pages"] + 1)]
+    pending = store.pending_ocr(LONG_SESSION)
+    (target / "long.json").write_text(json.dumps({"pages": texts, "status": [status.get(n) for n in range(
+        1, len(texts) + 1)], "pending": bool(pending), "notes": card["notes"], "times": times}, ensure_ascii=False))
+    print(len(texts), "pages,", Counter(status.values()).most_common(), "pending" if pending else "", times)
+
+
+def long_score(out: Path, into: str = "long-read") -> dict[str, Any]:
+    """Each document of OUT/long.pdf against its truth, from the pages it spans, by kind of page (the scans by their
+    variant); each scan also as its set read it alone (SET/read), to tell what the long file costs a page; blank
+    sheets that came back with text; and the times."""
+    units = json.loads((out / "long.json").read_text(encoding="utf-8"))
+    got = json.loads((out / into / "long.json").read_text(encoding="utf-8"))
+    tally, alone, within = Tally(), Tally(), Tally()
+    blank_text = 0
+    for u in units:
+        pages = range(u["first"] - 1, u["last"])
+        text = "\n".join(got["pages"][i] for i in pages)
+        flagged = marked([got["status"][i] for i in pages], text)
+        if u["kind"] == "blank":
+            blank_text += bool(text.strip())
+            continue
+        tally.add(u, text, flagged, u["variant"], f"{u['name']}@{u['first']}")
+        own = Path(u["source"]).parent / "read" / f"{Path(u['source']).stem}.json" if u["source"] else None
+        if own and own.exists():
+            reading = json.loads(own.read_text(encoding="utf-8"))
+            alone_text = "\n".join(reading["pages"])
+            alone.add(u, alone_text, marked([q.get("status") for q in reading["quality"]], alone_text), "scans", "")
+            within.add(u, text, flagged, "scans", "")
+    report = tally.report() | {"blank_with_text": blank_text, "blank": sum(u["kind"] == "blank" for u in units),
+                               "pending": got["pending"], "times": got["times"], "notes": got["notes"]}
+    (out / f"report-{into}.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+    _print(report)
+    for title, t in (("read alone", alone), ("in the long file", within)):
+        c = t.variants.get("scans", Counter())
+        keys = sum(c[k] for k in ("exact", "spacing", "altered", "missing"))
+        print(f"scans {title:17} keys {keys:>5}  exact {100 * c['exact'] / max(1, keys):6.2f}  altered "
+              f"{c['altered']:>4}  missing {c['missing']:>4}" if keys else f"scans {title:17} none read alone")
+    print(f"blank sheets with text: {blank_text}/{report['blank']}   pages still pending: {got['pending']}")
+    print("times:", got["times"], "\nnotes:", got["notes"])
+    return report
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = p.add_subparsers(dest="command", required=True)
@@ -966,15 +1239,11 @@ def main() -> None:
     m.add_argument("--seeds", type=int, default=2)
     m.add_argument("--first", type=int, default=0, help="the first seed: documents no reading was tuned on")
     m.add_argument("--hard", action="store_true", help="HARD_VARIANTS instead of the everyday ones")
+    m.add_argument("--extreme", action="store_true", help="EXTREME_VARIANTS instead of the everyday ones")
     r = sub.add_parser("read")
     r.add_argument("out", type=Path)
-    r.add_argument("--ocr-url", required=True)
-    r.add_argument("--ocr-alias", default="minicpm-ocr")
-    r.add_argument("--layout-dir", required=True)
-    r.add_argument("--upright-dir", default="")
     r.add_argument("--only", nargs="*", default=[])
     r.add_argument("--parallel", type=int, default=2)
-    r.add_argument("--engine", default="minicpm", choices=("minicpm", "paddle-vl", "http"))
     s = sub.add_parser("score")
     s.add_argument("out", type=Path)
     for command in (r, s):
@@ -982,14 +1251,35 @@ def main() -> None:
     c = sub.add_parser("compare")
     c.add_argument("out", type=Path)
     c.add_argument("folders", nargs="+", help="folders under OUT, one per engine; the first is the reference")
+    g = sub.add_parser("long")
+    g.add_argument("step", choices=("make", "read", "score"))
+    g.add_argument("out", type=Path)
+    g.add_argument("--pages", type=int, default=10_000)
+    g.add_argument("--sets", type=Path, nargs="*", default=[], help="sets whose scanned files go into the long file")
+    g.add_argument("--every", type=int, default=20, help="about one page in EVERY is a scan or an odd page")
+    g.add_argument("--into", default="long-read")
+    for command in (r, g):
+        command.add_argument("--ocr-url", required=command is r)
+        command.add_argument("--ocr-alias", default="minicpm-ocr")
+        command.add_argument("--layout-dir", required=command is r)
+        command.add_argument("--upright-dir", default="")
+        command.add_argument("--engine", default="minicpm", choices=("minicpm", "paddle-vl", "http"))
     args = p.parse_args()
     if args.command == "make":
-        make(args.out, args.seeds, args.first, args.hard)
+        make(args.out, args.seeds, args.first, args.hard, args.extreme)
     elif args.command == "read":
         read(args.out, args.ocr_url, args.ocr_alias, args.layout_dir, args.upright_dir, args.only, args.parallel,
              args.engine, args.into)
     elif args.command == "compare":
         compare(args.out, args.folders)
+    elif args.command == "long" and args.step == "make":
+        args.out.mkdir(parents=True, exist_ok=True)
+        long_make(args.out, args.pages, args.sets, args.every)
+    elif args.command == "long" and args.step == "read":
+        engine_here(args.ocr_url, args.ocr_alias, args.layout_dir, args.upright_dir, args.engine)
+        long_read(args.out, args.into)
+    elif args.command == "long":
+        long_score(args.out, args.into)
     else:
         score(args.out, args.into)
 

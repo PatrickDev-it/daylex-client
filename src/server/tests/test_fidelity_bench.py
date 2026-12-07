@@ -51,8 +51,8 @@ def test_compare_counts_the_keys_one_engine_read_exactly_and_the_other_did_not(t
     assert "  50.00    1(  1)" in out and "  50.00    1(  0)" in out  # silent only where the page was not marked
 
 
-@pytest.mark.parametrize("variant", sorted(fidelity.HARD_VARIANTS))
-def test_every_hard_variant_makes_a_page_from_the_page(variant):
+@pytest.mark.parametrize("variant", sorted(fidelity.HARD_VARIANTS | fidelity.EXTREME_VARIANTS))
+def test_every_hard_and_extreme_variant_makes_a_page_from_the_page(variant):
     pytest.importorskip("numpy")
     image_module = pytest.importorskip("PIL.Image")
     if not (fidelity.FONTS / "DejaVuSans.ttf").exists():
@@ -63,3 +63,63 @@ def test_every_hard_variant_makes_a_page_from_the_page(variant):
         ImageDraw.Draw(page).text((60, y), "Il saldo di 1.250,00 al 27/08/2022", fill="black")
     out = fidelity.degrade(page, variant, 3)
     assert out.mode == "RGB" and out.getbbox() and out.tobytes() != page.tobytes()
+
+
+def test_a_long_file_is_read_as_production_reads_it_its_text_layer_exact_and_every_other_page_by_the_engine(
+        tmp_path, monkeypatch):
+    pytest.importorskip("numpy")
+    pytest.importorskip("reportlab")
+    pdfium = pytest.importorskip("pypdfium2")
+    image_module = pytest.importorskip("PIL.Image")
+    if not (fidelity.FONTS / "DejaVuSans.ttf").exists():
+        pytest.skip("DejaVu fonts")
+    import json
+
+    from daylex_server.casefile import fascicolo, ocr
+
+    scans = tmp_path / "set"
+    scans.mkdir()
+    (scans / "truth.json").write_text(json.dumps({"doc-0": {"layout": "atto", "lines": ["Saldo 1.250,00"], "rows": [],
+                                                            "keys": [["1.250,00", "amount"]]}}))
+    from PIL import ImageDraw
+    for name, mode, white in (("doc-0__scan.jpg", "RGB", "white"), ("doc-0__fax.png", "1", 1)):
+        sheet = image_module.new(mode, (620, 877), white)
+        ImageDraw.Draw(sheet).rectangle((60, 80, 560, 120), fill=0)
+        sheet.save(scans / name)
+    out = tmp_path / "long"
+    out.mkdir()
+    fidelity.long_make(out, 40, [scans], every=3)
+    units = json.loads((out / "long.json").read_text())
+    assert [u["first"] for u in units[1:]] == [u["last"] + 1 for u in units[:-1]] and units[-1]["last"] >= 40
+    assert {"native", "scan", "turned", "blank"} <= {u["kind"] for u in units}
+    document = pdfium.PdfDocument(str(out / "long.pdf"))
+    turned = next(u["first"] for u in units if u["kind"] == "turned")
+    shown = document[turned - 1].render(scale=0.2).to_pil()
+    assert len(document) == units[-1]["last"] and shown.height > shown.width  # /Rotate shows the sideways scan upright
+    document.close()
+
+    read = []
+
+    def page(image):  # an engine that finds words wherever there is ink, and none on a white sheet
+        import io
+        read.append(image)
+        if image_module.open(io.BytesIO(image)).convert("L").getextrema()[0] > 200:
+            return ocr.OcrResult("", "empty", None, 0)
+        return ocr.OcrResult("Pagina letta dal motore.", "read", 90, 4)
+
+    monkeypatch.setenv("OCR_WORKER_SOCKET", str(tmp_path / "unused.sock"))
+    monkeypatch.setattr(ocr, "read_page", page)
+    monkeypatch.setattr(fascicolo, "OCR_DOCUMENT_SECONDS", -1)  # out of time: every scanned page left for later
+    monkeypatch.setattr(fascicolo, "OCR_BATCH_PAGES", 4)
+    fidelity.long_read(out)
+    got = json.loads((out / "long-read" / "long.json").read_text())
+    assert not read and got["pending"]
+    monkeypatch.setattr(fascicolo, "OCR_DOCUMENT_SECONDS", 900)
+    fidelity.long_read(out)  # run again, it goes on from where the stopped run left
+    got = json.loads((out / "long-read" / "long.json").read_text())
+    engine_pages = sum(u["last"] - u["first"] + 1 for u in units if u["kind"] != "native")
+    assert len(read) == engine_pages and not got["pending"] and got["times"]["batches"] > 2
+    report = fidelity.long_score(out)
+    native = report["variants"]["native"]
+    assert native["exact"] == sum(native.get(k, 0) for k in ("exact", "spacing", "altered", "missing")) > 0
+    assert report["blank_with_text"] == 0 and report["blank"] >= 1
