@@ -1,0 +1,50 @@
+# Daylex · audit delle richieste e collaudo del 24 novembre 2026
+
+La segnalazione sugli appunti, l'interruzione delle bozze e lo scambio tra articoli hanno trovato riscontro in tre componenti diverse. Le correzioni sono installate sul dedicato e sul PC di collaudo. L'apertura agli altri utenti resta sospesa.
+
+## Copertura dell'audit
+
+Esame in sola lettura sul dedicato. Il registro operativo conservava 909 richieste HTTP di sei profili dal 13 al 22 novembre, di cui 34 avvii agente, 88 risposte ai tool, 718 verifiche di documento, 48 operazioni sugli allegati e 21 altre operazioni. Il testo era disponibile per 33 messaggi distribuiti su otto sessioni. I dati dei profili nella tabella sono aggregati e ordinati per traffico.
+
+| Profilo | Richieste HTTP | Messaggi con testo | Esito del collegamento ai registri di esecuzione |
+| --- | ---: | ---: | --- |
+| A | 437 | 3 | 3 concluse |
+| B | 186 | 20 | 13 concluse, 6 limite passaggi, 1 conclusa senza azione |
+| C | 148 | 7 | 2 concluse, 3 limite passaggi, 1 conclusa senza azione, 1 associazione ambigua |
+| D | 99 | 0 | Nessun testo conservato |
+| E | 34 | 2 | 1 conclusa, 1 limite passaggi |
+| F | 5 | 1 | 1 conclusa |
+
+L'associazione usa lo stesso profilo e la stessa sessione, con un unico inizio di esecuzione entro 30 secondi dalla richiesta. Per i 32 abbinamenti lo scarto massimo è 12,6 secondi. Per il messaggio restante due esecuzioni ricadono nella finestra. Lo stato «conclusa» indica l'esito registrato dal software. La qualità del testo consegnato o la corrispondenza all'intento richiedono anche l'artefatto e il confronto con la richiesta. I dati disponibili impediscono quel confronto retrospettivo per ogni singolo evento.
+
+Gli 81 HTTP 503 si concentrano in un solo profilo il 22 novembre tra le 11:32 e le 11:39 UTC, su 80 verifiche e un avvio. Per tutti gli 81 eventi il registro amministrativo mostra manutenzione attiva e profilo senza esenzione. Il servizio implementa il 503 per tale condizione. Il journal del servizio non conserva righe per quell'intervallo che consentano di attribuire individualmente la risposta.
+
+Il registro tecnico separato conserva 5.733 esecuzioni dal 25 settembre al 24 novembre, collaudi inclusi. Segnala 51 arresti al limite di passaggi, 75 per contesto pieno, 180 risultati parziali, 50 arresti per mancato progresso e 32 errori del modello. Nei 51 arresti al limite ricorrono rifiuti di ulteriori ricerche (104), controlli di provenienza (47), verifiche di fatti (37), controlli grammaticali (25), argomenti non validi (11) e modifiche prive di effetto (10). Più rifiuti possono appartenere alla stessa esecuzione.
+
+## Difetti, correzioni e prove
+
+| Segnalazione | Causa osservata | Correzione e prova |
+| --- | --- | --- |
+| Riquadri al posto degli appunti | Al tool mancava un'evidenziazione a livello di frase. Il filtro locale poteva perfino respingere la richiesta prima della chiamata. | Selezione del testo, evidenziazione e sottolineatura combinabili. Il comando semplice lavora sulle parentesi e conserva le parole circostanti. Le selezioni ambigue passano all'esecutore locale. Due sostituzioni confermate dall'editor simulato, poi verifica geometrica del colore sul PDF nativo. |
+| Modifiche nel documento o nella pagina sbagliata | Il tool poteva perdere il numero di pagina esplicito. Un cambio di scheda poteva cambiare il destinatario durante l'esecuzione. | La chiamata conserva pagina e documento iniziali. Con due bozze editabili si può selezionare la seconda e modificarla. Se il destinatario è ambiguo il sistema richiede la selezione. Gli allegati originali restano in sola lettura. La modifica simultanea di più file non è stata collaudata. |
+| Redazione e ricerca interrotte | Il tetto uniforme fermava anche una riscrittura con una modifica confermata a ogni passaggio. Le chiamate già eseguite occupavano ancora spazio con il testo integrale. | Il budget si estende entro un limite quando arrivano modifiche confermate o nuova evidenza. Le vecchie scritture confermate vengono compattate nel contesto del modello, mantenendo il registro locale. Test controllati su 14 e 30 pagine conclusi in 15 e 31 passaggi. Restano attivi l'arresto senza progresso e i controlli sulle fonti. |
+| Articolo errato nelle chat lunghe | Il riassunto del documento poteva tagliare l'intestazione giusta. Una domanda sul contratto poteva inoltre innescare una ricerca normativa superflua. | L'indice locale recupera intestazione, pagina e passaggio adiacente prima della compattazione. Nella prova reale con 30 pagine e 18 scambi, l'art. 12 in ultima pagina ha restituito il giorno corretto, distinto dall'art. 120 in prima pagina. La risposta di merito era nella scheda privata. |
+| Template promesso senza creazione | Nella prova del contratto il modello locale talvolta rispondeva in prosa anche dopo la richiesta di eseguire il tool. | Una ripetizione ha individuato anche una lettura tentata a editor vuoto. Per una bozza autonoma priva di materiali da consultare il primo tool ammesso è la creazione. Se arriva soltanto prosa, il tentativo di recupero genera localmente gli argomenti secondo lo schema del tool e li sottopone alle stesse verifiche e alla conferma dell’editor. I flussi che richiedono ricerca o confronto conservano i passaggi preparatori. La prova controlla l'esistenza del documento, indirizzo sintetico, tasso fisso, finanziamento green e campi compilabili. Una sostituzione accettata modifica il campo, una respinta lascia il contenuto identico e produce un esito incompleto. |
+| Download PDF bloccato | Il confronto cercava nel PDF anche i marcatori di stile del documento. Cinque rilievi di testo mancante su quattro pagine erano falsi positivi. | Il verificatore confronta il testo stampabile con i byte esportati. Lo stesso PDF sintetico ha superato tutte le quattro pagine. Gli appunti selezionati sono evidenziati entro due punti tipografici dai relativi intervalli di testo. I rilievi reali restano sottoposti a revisione. |
+
+## Modelli e riservatezza
+
+Per il profilo personale abilitato, la prova usa Claude Opus 5.5 con ragionamento alto per la pianificazione sul vocabolario di operazioni e per il resoconto. Qwen3.5-9B Q4 sul dedicato interpreta il testo privato e prepara le chiamate. L'editor restituisce l'esito di ciascuna operazione. Il servizio costruisce da quelle ricevute i soli fatti comunicabili al provider. Il rifiuto esplicito dell'editor è stato provato fino alla risposta visibile di Opus.
+
+Il provider riceve classi di azioni ed esiti, oltre ai normali metadati di connessione e account. Il contenuto del contratto, i campi, i risultati della lettura e le fonti puntuali restano sul dedicato e nell'app. Questo confine limita anche la capacità di Opus di risolvere da solo un'ambiguità sul testo effettivo. L'esattezza dell'interpretazione privata va quindi misurata sull'artefatto prodotto.
+
+Il dedicato dispone di una RTX 5060 Ti da 16 GiB. Il collaudo ha utilizzato uno slot da 32.768 token. Le tre regressioni sono state riprodotte e corrette intervenendo su rappresentazione, selezione e ciclo di esecuzione. Non è stato aggiunto un secondo modello. Due richieste simultanee in sessioni distinte, sul medesimo profilo di prova, hanno ottenuto in 11,1 e 11,5 secondi ciascuna la propria scadenza e nessun dato dell’altra sessione. Con un solo slot le generazioni GPU si alternano. Il carico multiutente rappresentativo, il confronto tra modelli e l’accuratezza su richieste libere restano da misurare.
+
+## Verifiche della release
+
+- Sul dedicato la suite server ha dato **1.398 test superati e uno saltato**. Sette scenari con entrambi i modelli reali hanno verificato formattazione, articolo in chat lunga, creazione del template, compilazione, scrittura rifiutata, ricerca esplicita e seconda bozza. L'API di prova usava un archivio sintetico isolato e un simulatore dell'editor. Sul pacchetto installato l’unità di collaudo daylex-audit-synthetic-installedlast ha ripetuto i sette scenari in 103 secondi, con sette resoconti di Opus consegnati e codice di uscita zero. Gli script sintetici sul dedicato si trovano in `/var/tmp/daylex-audit-20261124/`. La ricerca esplicita ha interrogato la biblioteca in tre rami, con sei riferimenti risolti.
+- Tre creazioni indipendenti del template hanno superato il confronto sul testo prodotto per indirizzo e civico, condizione green, tasso fisso, riduzione e nomi dei due campi esplicitamente richiesti. In una prova di recupero con una prima risposta solo in prosa, due run hanno poi creato il documento. L’asserzione iniziale cercava la frase esatta «tasso fisso» e segnalava erroneamente la variante «tasso di interesse fisso». La prova finale ammette entrambe.
+- In una bozza sintetica precedente alla revisione delle istruzioni il modello ha attribuito la riduzione alla normativa vigente, senza evidenza contrattuale. La release ora richiede di distinguere condizioni proposte e benefici confermati da un terzo. Il collaudo verifica i campi e le condizioni osservabili. L’adeguatezza giuridica di ogni clausola e l’assenza di richiami superflui su richieste libere richiedono ancora revisione professionale.
+- Sul PC la suite completa Flutter ha dato **814 test superati e otto saltati**. La build Windows Release è installata nella cartella personale dei programmi. L'hash SHA-256 del modulo applicativo installato è `74e0e33aa2a9399286df091e33a307abf59f7ce9b604d48c710b8647307859fc`. Render ed esportazione sono stati provati separatamente dal simulatore API.
+- Il controllo di repository `python check.py` ha completato lint, suite disponibili su Windows, protocollo Dart generato e verifica dei percorsi. La suite server su Windows ha riportato 1.371 test superati e 23 saltati.
+- Il rollout ha verificato l’identificativo del sorgente `7f00b7a5420d`, la salute dell'API e la pagina admin. La copia per ripristino è `/opt/daylex/api-backups/daylex_server.20261124T133829Z`. L'endpoint pubblico di stato conferma la manutenzione, con due accessi di collaudo già autorizzati. Prima di riaprire a tutti resta da verificare il percorso interattivo con un avvocato e il carico concorrente rappresentativo.

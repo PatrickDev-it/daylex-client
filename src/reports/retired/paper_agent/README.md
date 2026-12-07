@@ -1,18 +1,18 @@
 # PaperAgent (app desktop)
 
-L'app Flutter con cui l'avvocato lavora: chat con l'agente, documenti, fascicolo degli allegati. L'agente gira sul server (`../paper_agent_server`), l'app ci parla via HTTP.
+Prima implementazione desktop del prototipo Flutter, con chat, documenti e allegati. L'agente gira sul server (`../paper_agent_server`), l'app ci parla via HTTP.
 
 ## Collegare l'app al server
 
 L'indirizzo del server è già nell'app: `lib/features/agent/data/server_endpoint.g.dart`, generato da `PUBLIC_HOST` in `paper_agent_server/deploy/common.env` (unico punto in cui si scrive il dominio; dopo averlo cambiato: `python scripts/gen_dart.py` e una nuova build).
 
-All'avvocato serve solo la sua **chiave di accesso**, emessa sul server con
+Per accedere al prototipo serve una **chiave di accesso**, emessa sul server con
 
 ```
-powershell -ExecutionPolicy Bypass -File paper_agent_server\deploy\daylex.ps1 key add "Studio Rossi"
+powershell -ExecutionPolicy Bypass -File paper_agent_server\deploy\daylex.ps1 key add "Demo locale"
 ```
 
-che la stampa una volta sola (`dlx_…`). L'avvocato la incolla in **Impostazioni → Agente → Chiave di accesso**: l'app la verifica col server e la salva in `.paperagent/server.json` nella cartella utente (`%USERPROFILE%` su Windows, `$HOME` su Mac e Linux). Ogni chiave vede solo le proprie conversazioni; `daylex.ps1 key revoke "Studio Rossi"` la disattiva subito, e una nuova chiave con lo stesso nome ritrova i fascicoli.
+che la stampa una volta sola (`dlx_…`). L'utente la incolla in **Impostazioni → Agente → Chiave di accesso**: l'app la verifica col server e la salva in `.paperagent/server.json` nella cartella utente (`%USERPROFILE%` su Windows, `$HOME` su Mac e Linux). Ogni chiave vede solo le proprie conversazioni; `daylex.ps1 key revoke "Demo locale"` la disattiva subito, e una nuova chiave con lo stesso nome ritrova i fascicoli.
 
 Su un computer di sviluppo si può puntare a un altro server, in quest'ordine:
 
@@ -42,7 +42,7 @@ Per i nuovi PDF il server conserva l'originale nello stesso fascicolo privato, c
 Per gli allegati precedenti mostra il testo della pagina conservato, dichiarando che l'originale non è disponibile.
 Le citazioni già salvate ricevono la stessa presentazione senza riscrivere la conversazione.
 
-Progetti, chat e documenti sono salvati sul computer dell'avvocato, non sul server: `%APPDATA%\PaperAgent\data` su Windows, `~/Library/Application Support/PaperAgent/data` su macOS, `~/.local/share/paperagent/data` su Linux. Su macOS l'app non è più in sandbox (deve poter sostituire se stessa quando si aggiorna): al primo avvio `lib/core/platform/sandbox_migration.dart` copia i dati e `~/.paperagent` dal vecchio container `~/Library/Containers/com.daylex.paperAgent/Data`, senza toccarlo; per questo il bundle ID `com.daylex.paperAgent` non va cambiato. Formato, scelte e punti aperti sono in [ADR-0001](../docs/adr/ADR-0001-dati-locali.md).
+Progetti, chat e documenti sono salvati sul computer dell'utente, non sul server: `%APPDATA%\PaperAgent\data` su Windows, `~/Library/Application Support/PaperAgent/data` su macOS, `~/.local/share/paperagent/data` su Linux. Su macOS l'app non è più in sandbox (deve poter sostituire se stessa quando si aggiorna): al primo avvio `lib/core/platform/sandbox_migration.dart` copia i dati e `~/.paperagent` dal vecchio container `~/Library/Containers/com.daylex.paperAgent/Data`, senza toccarlo; per questo il bundle ID `com.daylex.paperAgent` non va cambiato. Formato, scelte e punti aperti sono in [ADR-0001](../docs/adr/ADR-0001-dati-locali.md).
 
 ## WhatsApp locale
 
@@ -55,7 +55,7 @@ Il bridge in `whatsapp_bridge/` usa Node e whatsapp-web.js; `npm ci --omit=dev -
 Ogni app installata controlla ogni mezz'ora (e da Impostazioni > Aggiornamenti > Controlla ora) il manifesto
 firmato su `https://PUBLIC_HOST/updates/<windows|macos>.json`, scarica in background lo zip della nuova
 versione, ne verifica la firma Ed25519 e lo SHA-256, poi mostra in basso a sinistra il pulsante blu
-"Aggiorna l'app": l'avvocato conferma, il lavoro viene salvato, l'app si chiude, si sostituisce e si riapre.
+"Aggiorna l'app": l'utente conferma, il lavoro viene salvato, l'app si chiude, si sostituisce e si riapre.
 Conta solo il numero di build (`version: X.Y.Z+BUILD` in `pubspec.yaml`).
 
 Pubblicare una versione (dal PC con la chiave `~/.daylex/release-signing.pem`, da `paper_agent_server`):
