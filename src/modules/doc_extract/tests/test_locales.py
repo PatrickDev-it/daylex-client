@@ -10,7 +10,6 @@ from doc_extract import ENGLISH, ITALIAN, KEYS, Locale, Refused, docx, formats
 from doc_extract import samples as fx
 
 SOURCE = Path(__file__).resolve().parents[1] / "doc_extract"
-_W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
 
 
 def _keys_in_source() -> set[str]:
@@ -70,14 +69,9 @@ def test_a_mail_header_block_is_written_in_the_locale():
     assert re.search(r"^Data: \d\d/\d\d/\d{4} \d\d:\d\d$", italian.text, re.MULTILINE)
 
 
-def _word(body: str, *extra: tuple[str, str | bytes], prolog: str = "") -> bytes:
-    return fx.build_zip({"[Content_Types].xml": "<Types/>",
-                         "word/document.xml": f'{prolog}<w:document {_W}><w:body>{body}</w:body></w:document>', **dict(extra)})
-
-
 def test_a_word_file_is_read_by_its_own_reader_with_markers_in_the_locale():
     table = "<w:tbl><w:tr><w:tc><w:p><w:r><w:t>a</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>b</w:t></w:r></w:p></w:tc></w:tr></w:tbl>"
-    data = _word(f"<w:p><w:r><w:t>Testo</w:t></w:r><w:r><w:footnoteReference w:id=\"2\"/></w:r></w:p>{table}",
+    data = fx.docx(f"<w:p><w:r><w:t>Testo</w:t></w:r><w:r><w:footnoteReference w:id=\"2\"/></w:r></w:p>{table}",
                  ("word/media/image1.png", fx.PNG))
     assert formats.sniff("a.docx", data) == "docx"
     english = formats.read("docx", "a.docx", data)
@@ -93,15 +87,15 @@ def test_a_word_file_is_read_by_its_own_reader_with_markers_in_the_locale():
 
 def test_a_broken_word_file_is_a_problem_and_never_a_parser_error():
     with pytest.raises(Refused, match="^xml_dtd$"):
-        docx.read(_word("", prolog='<!DOCTYPE x [<!ENTITY a "b">]>'))
-    for broken in (b"PK\x03\x04 not a zip", fx.build_zip({"other.xml": "<a/>"}), _word("<w:p>")):
+        docx.read(fx.docx("", prolog='<!DOCTYPE x [<!ENTITY a "b">]>'))
+    for broken in (b"PK\x03\x04 not a zip", fx.build_zip({"other.xml": "<a/>"}), fx.docx("<w:p>")):
         with pytest.raises(ValueError) as caught:
             docx.read(broken)
         assert caught.value.__class__.__name__ == "Damaged"
 
 
 def test_the_xml_limit_of_a_word_file_is_the_callers():
-    data = _word("<w:p><w:r><w:t>x</w:t></w:r></w:p>")
+    data = fx.docx("<w:p><w:r><w:t>x</w:t></w:r></w:p>")
     with pytest.raises(Refused, match="^xml_too_large$"):
         docx.read(data, max_xml=10)
     with pytest.raises(Refused, match="^xml_too_large$"):

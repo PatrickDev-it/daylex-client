@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "page-ocr"
-version = "0.1.0"
+version = "0.2.0"
 requires-python = ">=3.12"
 description = "One page image to plain text: PP-DocLayoutV3 regions read by MiniCPM-OCR 1.0 over an OpenAI-compatible server."
 

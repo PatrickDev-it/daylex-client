@@ -144,12 +144,16 @@ def _money(text: str) -> str:
 
 
 def _plain(text: str) -> str:
-    """A quantity or a rate: 10.00000000 -> "10", 22.00 -> "22,00"."""
+    """A quantity or a rate: 10.00000000 -> "10", 1.5 -> "1,50", 2.125 -> "2,125": never fewer decimals than it has."""
     try:
         value = Decimal(text.strip())
     except InvalidOperation:
         return text
-    shown = format(value.normalize() if value == value.to_integral() else value.quantize(Decimal("0.01")), "f")
+    if value == value.to_integral():
+        shown = format(value.normalize(), "f")
+    else:
+        exact = value.normalize()
+        shown = format(exact if exact.as_tuple().exponent < -2 else value.quantize(Decimal("0.01")), "f")
     return shown.replace(".", ",")
 
 

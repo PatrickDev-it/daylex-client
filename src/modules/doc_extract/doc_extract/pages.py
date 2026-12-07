@@ -19,6 +19,7 @@ from typing import Any
 
 from .guard import Damaged, Problem
 from .locales import ENGLISH, Locale
+from .marks import superscript
 from .quality import issue
 
 __all__ = ["MAX_PAGES", "MAX_PIXELS", "OCR_DPI", "OCR_PARALLEL", "PDFIUM", "STATUSES", "Engine", "OcrPage", "Page",
@@ -33,6 +34,14 @@ PDFIUM = threading.Lock()
 # What an engine may say of a page: "uncertain" is read with parts of it missing (a region it did not answer).
 STATUSES = frozenset(["read", "uncertain", "empty", "failed"])
 _HYPHENATED = re.compile(r"([a-zà-ÿ])-\n([a-zà-ÿ])")
+_DIGITS = re.compile(r"[0-9]+")
+# A text layer counts as invisible when this share of its characters is drawn with render mode 3; it is sampled at
+# most this many times a page, so a page of tens of thousands of characters costs as much as a short one.
+INVISIBLE_SHARE = 0.9
+_INVISIBLE_SAMPLES = 400
+# A footnote mark is set at most this high, relative to the character it follows, and raised at least this much:
+# word processors set it at 58-67% of the text, ReportLab at 9 points against 11 (82%).
+_MARK_HEIGHT, _MARK_RISE = 0.9, 0.15
 
 
 @dataclass(frozen=True)
@@ -94,6 +103,53 @@ def render_scale(width: float, height: float, scale: float, max_pixels: int | No
     limit = MAX_PIXELS if max_pixels is None else max_pixels
     pixels = width * height * scale * scale
     return scale if pixels <= limit else scale * (limit / pixels) ** 0.5
+
+
+def _box(raw: Any, textpage: Any, index: int) -> tuple[float, float]:
+    """The height of character `index` as its font sets it (the loose box, ascent to descent) and its baseline."""
+    import ctypes
+
+    rect, x, y = raw.FS_RECTF(), ctypes.c_double(), ctypes.c_double()
+    raw.FPDFText_GetLooseCharBox(textpage, index, ctypes.byref(rect))
+    raw.FPDFText_GetCharOrigin(textpage, index, ctypes.byref(x), ctypes.byref(y))
+    return rect.top - rect.bottom, y.value
+
+
+def _layer(textpage: Any) -> tuple[str, bool]:
+    """A page's own text as a reader sees it, and whether that text is invisible. Digits set smaller and raised after
+    the character before them are a footnote mark and are written as superscripts: "€ 1.250,00" with its note 1 never
+    reads 1.250,001, nor "27/08/2022" with note 3 as 27/08/20223. Text drawn invisible (render mode 3) is a scanner's
+    own reading of the picture beneath it, not words the page shows: the caller's OCR reads the picture instead."""
+    from pypdfium2 import raw
+
+    text, handle, count = textpage.get_text_range(), textpage.raw, textpage.count_chars()
+    shown = [i for i in range(0, count, max(1, count // _INVISIBLE_SAMPLES))
+             if not raw.FPDFText_IsGenerated(handle, i) and not text[i:i + 1].isspace()] if len(text) == count else []
+    invisible = sum(raw.FPDFTextObj_GetTextRenderMode(raw.FPDFText_GetTextObject(handle, i))
+                    == raw.FPDF_TEXTRENDERMODE_INVISIBLE for i in shown)
+    if len(text) != count:  # a character outside the Basic Plane takes two places in the text: no index to trust
+        return text, False
+    marks: dict[int, tuple[float, float]] = {}  # a mark's index: the height and baseline of the line it is set on
+    for run in _DIGITS.finditer(text):  # a mark may follow a digit of the same run: "56" and its note "1" read "561"
+        prior = run.start() - 1
+        glued = prior >= 0 and not text[prior].isspace() and not raw.FPDFText_IsGenerated(handle, prior)
+        line = _box(raw, handle, prior) if glued else None
+        for i in range(run.start(), run.end()):
+            height, base = _box(raw, handle, i)
+            if line and 0 < height <= _MARK_HEIGHT * line[0] and base - line[1] >= _MARK_RISE * line[0]:
+                marks[i] = line  # the next digit of the same mark is measured against the same line
+            else:
+                line = (height, base)
+    chars = list(text)
+    for i, (height, base) in marks.items():
+        chars[i] = superscript(chars[i])
+        after = i + 1
+        while after < count and text[after] in "\r\n" and raw.FPDFText_IsGenerated(handle, after):
+            after += 1
+        # PDFium breaks the line where the text comes back down from a mark; the words after it go on the same line.
+        if after > i + 1 and after < count and abs(_box(raw, handle, after)[1] - base) < _MARK_RISE * height:
+            chars[i + 1:after] = [""] * (after - i - 1)
+    return "".join(chars), bool(shown) and invisible >= INVISIBLE_SHARE * len(shown)
 
 
 def _open(source: bytes | str | Path) -> Any:
@@ -188,12 +244,12 @@ def read_pdf(source: bytes | str | Path, *, engine: Engine | None = None, locale
             with PDFIUM:
                 page = pdf[index]
                 textpage = page.get_textpage()
-                text = textpage.get_text_range()
+                text, invisible = _layer(textpage)
                 textpage.close()
                 page.close()
             shown = clean(text)
             out.pages.append(Page(index + 1, shown, chars=len(shown)))
-            if reason := issue(text):
+            if reason := "invisible_text" if invisible else issue(text):
                 out.pages[-1].method, out.pages[-1].status, out.pages[-1].reason = "ocr", "unread", reason
                 scans.append(out.pages[-1])
         out.scanned = len(scans)

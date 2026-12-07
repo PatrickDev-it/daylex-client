@@ -11,12 +11,14 @@ import posixpath
 import re
 import sys
 from collections.abc import Iterator
+from decimal import ROUND_HALF_UP, Context, Decimal
 from typing import NamedTuple
 from xml.etree import ElementTree as ET
 
 from . import guard
 from .guard import Archive, Budget, Damaged, flow, local, xml_events, xml_tree
 from .locales import Locale
+from .marks import counter, superscript
 
 Doc = tuple[list[str], list[str], bool]
 _X = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
@@ -27,7 +29,8 @@ _P = "{http://schemas.openxmlformats.org/presentationml/2006/main}"
 _ODF = {"office": "urn:oasis:names:tc:opendocument:xmlns:office:1.0", "text": "urn:oasis:names:tc:opendocument:xmlns:text:1.0",
         "table": "urn:oasis:names:tc:opendocument:xmlns:table:1.0", "draw": "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0",
         "presentation": "urn:oasis:names:tc:opendocument:xmlns:presentation:1.0", "dc": "http://purl.org/dc/elements/1.1/",
-        "svg": "urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0"}
+        "svg": "urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0",
+        "style": "urn:oasis:names:tc:opendocument:xmlns:style:1.0"}
 
 
 def _q(prefix: str, name: str) -> str:
@@ -154,6 +157,16 @@ def _when(x: float, fmt: _Fmt, date1904: bool, loc: Locale) -> str:
     return f"{text} {clock}" if fmt.kind == "datetime" and seconds else text
 
 
+def _fixed(x: float, decimals: int, thousands: bool) -> str:
+    """`x` to `decimals` places as Excel shows it: from its 15 significant digits, a half rounded away from zero, so
+    0.125 shows 0.13 and 2.675 shows 2.68 where the binary value, rounded as it is stored, would give 0.12 and 2.67."""
+    if abs(x) >= 1e15:  # past 15 digits there is no decimal part left to round
+        return f"{x:,.{decimals}f}" if thousands else f"{x:.{decimals}f}"
+    value = Decimal(format(x, ".15g")).quantize(Decimal(1).scaleb(-decimals), ROUND_HALF_UP,
+                                                  Context(prec=decimals + 16))
+    return f"{value:,f}" if thousands else f"{value:f}"
+
+
 def _number(text: str, fmt: _Fmt, date1904: bool, loc: Locale) -> str:
     try:
         x = float(text)
@@ -168,7 +181,7 @@ def _number(text: str, fmt: _Fmt, date1904: bool, loc: Locale) -> str:
     if fmt.decimals is None:
         shown = _general(x, loc)
     else:
-        shown = loc.number(f"{x:,.{fmt.decimals}f}" if fmt.thousands else f"{x:.{fmt.decimals}f}")
+        shown = loc.number(_fixed(x, fmt.decimals, fmt.thousands))
     return shown + ("%" if fmt.percent else "") + (" €" if fmt.euro else "")
 
 
@@ -462,6 +475,139 @@ def _ods(content: bytes, loc: Locale) -> tuple[list[str], list[str]]:
     return units, notes
 
 
+def _raised_styles(*roots: ET.Element) -> set[str]:
+    """The text styles that set text raised: a text position of "super" or of a positive percentage ("33% 58%")."""
+    raised = set()
+    for root in roots:
+        for style in root.iter(_q("style", "style")):
+            for props in style.iter(_q("style", "text-properties")):
+                position = (props.get(_q("style", "text-position")) or "").split()
+                if position and (position[0] == "super" or re.fullmatch(r"[1-9]\d*(?:\.\d+)?%", position[0])):
+                    raised.add(style.get(_q("style", "name"), ""))
+    return raised
+
+
+def _raise(body: ET.Element, raised: set[str]) -> None:
+    """Writes the text of every span set raised in superscript (`marks.superscript`), in place, its tail as it is."""
+    if not raised:
+        return
+    for span in body.iter(_q("text", "span")):
+        if span.get(_q("text", "style-name")) in raised:
+            span.text = superscript(span.text) if span.text else span.text
+            for inner in span.iter():
+                if inner is not span:
+                    inner.text = superscript(inner.text) if inner.text else inner.text
+                    inner.tail = superscript(inner.tail) if inner.tail else inner.tail
+
+
+_ODF_FORMATS = {"1": "decimal", "a": "lowerLetter", "A": "upperLetter", "i": "lowerRoman", "I": "upperRoman"}
+_ODF_GAPS = {"listtab": "\t", "space": " ", "nothing": ""}
+_LIST, _ITEM, _NUMBER = _q("text", "list"), _q("text", "list-item"), _q("text", "number")
+_OUTLINE = ""  # the headings' numbering (text:outline-style), keyed apart from every list style
+
+
+class _ListLevel(NamedTuple):
+    kind: str  # the format by Word's name (`marks.counter`), "bullet", or "" for a level that shows no number
+    prefix: str
+    suffix: str  # after the number; a bullet's character
+    start: int
+    shown: int  # how many levels the number shows, this one last: 2 writes "1.3"
+    gap: str  # between the label and the text: a tab, a space or nothing
+
+
+def _list_styles(*roots: ET.Element) -> dict[str, dict[int, _ListLevel]]:
+    """Each list style's levels by name, and the headings' outline numbering under `_OUTLINE`."""
+    styles: dict[str, dict[int, _ListLevel]] = {}
+    numbered = (_q("text", "list-level-style-number"), _q("text", "outline-level-style"))
+    for root in roots:
+        for style in root.iter():
+            if style.tag not in (_q("text", "list-style"), _q("text", "outline-style")):
+                continue
+            levels = styles.setdefault(_OUTLINE if style.tag == _q("text", "outline-style")
+                                       else style.get(_q("style", "name"), ""), {})
+            for spec in style:
+                level = _count(spec.get(_q("text", "level")), 10)
+                align = next(spec.iter(_q("style", "list-level-label-alignment")), None)
+                gap = _ODF_GAPS.get(align.get(_q("text", "label-followed-by"), "listtab") if align is not None else "",
+                                    " ")
+                if spec.tag in numbered:
+                    start = spec.get(_q("text", "start-value"), "1")
+                    levels[level] = _ListLevel(_ODF_FORMATS.get(spec.get(_q("style", "num-format"), ""), ""),
+                                               spec.get(_q("style", "num-prefix"), ""),
+                                               spec.get(_q("style", "num-suffix"), ""),
+                                               int(start) if start.isdigit() else 1,
+                                               _count(spec.get(_q("text", "display-levels")), 10), gap)
+                elif spec.tag == _q("text", "list-level-style-bullet"):
+                    char = spec.get(_q("text", "bullet-char"), "")
+                    # a symbol font's private character has no meaning as text: Word's bullets read "•" too
+                    levels[level] = _ListLevel("bullet", "", char if char and not "" <= char <= "" else "•",
+                                               1, 1, gap)
+    return styles
+
+
+def _label(levels: dict[int, _ListLevel], counts: dict[int, int], level: int) -> str:
+    """The label of the paragraph at `level` once `counts` holds its number, its gap included; "" for none."""
+    spec = levels.get(level)
+    if spec is None:
+        return ""
+    if spec.kind == "bullet":
+        return spec.suffix + spec.gap
+    if not spec.kind:
+        return spec.prefix + spec.suffix + spec.gap if spec.prefix or spec.suffix else ""
+    shown = [counter(counts.get(k, levels[k].start if k in levels else 1),
+                     levels[k].kind if k in levels and levels[k].kind not in ("", "bullet") else "decimal")
+             for k in range(max(1, level - spec.shown + 1), level + 1)]
+    return spec.prefix + ".".join(shown) + spec.suffix + spec.gap
+
+
+def _count_at(counts: dict[int, int], level: int, value: int) -> None:
+    """`level` now counts `value`; the levels below it start again."""
+    counts[level] = value
+    for deeper in [k for k in counts if k > level]:
+        del counts[deeper]
+
+
+def _labelled(paragraph: ET.Element, label: str) -> None:
+    """`label` written before the paragraph's text, unless the file already holds its number (text:number)."""
+    if label and next(paragraph.iter(_NUMBER), None) is None:
+        paragraph.text = label + (paragraph.text or "")
+
+
+def _list_numbers(body: ET.Element, styles: dict[str, dict[int, _ListLevel]]) -> None:
+    """Writes before each list paragraph and numbered heading the label the word processor shows (1., a), Art. 3,
+    1.2, •), in place: it is in the styles, not in the text. A list starts again unless it continues the one before it
+    in the same style; deeper levels start again under each new item."""
+    last: dict[str, dict[int, int]] = {}  # each style's counts as its last list left them
+    headings: dict[int, int] = {}
+    stack: list[tuple[ET.Element, str, int, dict[int, int]]] = [(body, "", 0, {})]
+    while stack:  # in document order, without recursion: nesting depth is the file's to choose
+        node, style, level, counts = stack.pop()
+        if node.tag == _LIST:
+            style = node.get(_q("text", "style-name")) or style
+            if level == 0:
+                going_on = (node.get(_q("text", "continue-numbering")) == "true"
+                            or node.get(_q("text", "continue-list")) is not None)
+                counts = last.get(style, {}) if going_on else {}
+                last[style] = counts
+            level += 1
+        elif node.tag == _ITEM:
+            first = next((c for c in node if c.tag in (T_P, T_H)), None)
+            if first is not None:  # an item that only holds a deeper list counts at that level, not at this one
+                levels = styles.get(style, {})
+                given = node.get(_q("text", "start-value"), "")
+                start = levels[level].start if level in levels else 1
+                _count_at(counts, level, int(given) if given.isdigit() else counts.get(level, start - 1) + 1)
+                _labelled(first, _label(levels, counts, level))
+        elif node.tag == T_H and level == 0 and _OUTLINE in styles and node.get(_q("text", "is-list-header")) != "true":
+            depth = _count(node.get(_q("text", "outline-level")), 10)
+            outline = styles[_OUTLINE]
+            if depth in outline:
+                _count_at(headings, depth, headings.get(depth, outline[depth].start - 1) + 1)
+                _labelled(node, _label(outline, headings, depth))
+        if node.tag not in (T_P, T_H):  # under a paragraph is its text, a note's list left as written
+            stack.extend((child, style, level, counts) for child in reversed(node))
+
+
 def odf(kind: str, data: bytes, loc: Locale) -> Doc:
     """ODT as one flowing unit, ODS one unit per sheet, ODP one per slide with its notes."""
     archive = Archive(data)
@@ -478,6 +624,9 @@ def odf(kind: str, data: bytes, loc: Locale) -> Doc:
         body = next((b[0] for b in root if b.tag == BODY and len(b)), None)
         if body is None:
             raise Damaged("no_body")
+        styles = [root, *([xml_tree(archive.xml("styles.xml"))] if archive.has("styles.xml") else [])]
+        _raise(body, _raised_styles(*styles))
+        _list_numbers(body, _list_styles(*styles))
         if kind == "odp":
             units = []
             for number, page in enumerate((n for n in body if n.tag == PAGE), 1):

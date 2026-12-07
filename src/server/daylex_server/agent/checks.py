@@ -19,7 +19,16 @@ from typing import Any
 
 from ..casefile.provenance import CaseFile, claim_sentences, classify_claim, is_given, value_origin
 from ..docsim import BLOCK_KINDS, DocSim, ToolError, parse_block, read_style
-from ..kit.amounts import amount_spans, amounts_in, derivable, has_amount, near_any, show_amount, whole_pattern
+from ..kit.amounts import (
+    amount_spans,
+    amounts_in,
+    derivable,
+    figures_in,
+    has_amount,
+    near_any,
+    show_amount,
+    whole_pattern,
+)
 from ..kit.dates import DATE, dates_in, has_date, parse_date, show_date, spelled
 from ..kit.evidence import EMPTY_EVIDENCE, EvidenceSet, Origin
 from ..kit.identifiers import IDENTIFIERS
@@ -1098,7 +1107,7 @@ def invented(prompt: str, document: dict[str, Any] | None, calls: list[Call], to
     written = written_text(calls)
     sources = read
     case = "\n".join([prompt, text_of(document), today, sources.case_text])
-    case_amounts = derivable(amounts_in("\n".join([prompt, text_of(document), today]))) | amounts_in(
+    case_amounts = derivable(figures_in("\n".join([prompt, text_of(document), today]))) | figures_in(
         sources.case_text)
     legal = sources.legal_text
     case_dates, legal_dates, legal_amounts = dates_in(case), dates_in(legal), amounts_in(legal)

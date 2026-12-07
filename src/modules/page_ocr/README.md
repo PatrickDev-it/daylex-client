@@ -27,6 +27,12 @@ print(page.text, page.regions, page.unread)
 `PageReader` loads one layout model per page read at once and shares the server connection.
 `read` is safe from `pages_at_once` threads. `Page.unread` counts regions the server did not answer.
 Their words are missing from `text`, so the caller decides whether the page counts as read.
+The engine writes a raised or lowered mark as inline LaTeX; `text` has its Unicode character instead (0.2.0).
+A footnote mark `42.956,56$^{1}$` reads 42.956,56¹, `1$^{a}$` reads 1ª, `n$^{\circ}$` reads n° and `H$_{2}$O` reads H₂O.
+A span with no such character stays as written, so a mark is never dropped and glued to its figure.
+With `upright_dir`, every page goes through the orientation models (0.2.0), not only one the SDK counts six lines on.
+A sideways page of one table counts two, and read sideways it lost its title and the line under it.
+The page is still turned only when the orientation model and the vote of its text lines agree.
 `ReadError` means no region came back at all. MiniCPM gives no recognition score, so `Page` has none.
 Nothing outlives a call. The page, its crops and the engine's records live in a temporary folder that is removed
 before `read` returns. The engine logs warnings only.

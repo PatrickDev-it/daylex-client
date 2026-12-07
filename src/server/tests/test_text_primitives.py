@@ -26,12 +26,17 @@ def test_a_date_is_read_whichever_way_it_is_written():
     assert dates_in("R.G. 123/45/20266") == set()
     assert dates_in('{"as_of": "2020-01-01", "at": "2026-11-27T03:43:27"}') == {date(2020, 1, 1), date(2026, 11, 27)}
     assert dates_in("2020-02-30, 12020-01-01, 2020-01-011") == set()
+    # 07-12: a statement of account and a form write 31.03.2024 and 31-03-2024; one sign parts the three figures.
+    assert dates_in("il 31.03.2024, il 1-4-2024") == {date(2024, 3, 31), date(2024, 4, 1)}
+    assert dates_in("12.05-2024, 1.250.000 euro, 1.2.3") == set()
 
 
 def test_a_date_is_found_and_written_one_way():
     assert has_date("scadenza il 3 settembre 2026", date(2026, 9, 3))
     assert has_date("scadenza il 03/09/2026", date(2026, 9, 3))
     assert not has_date("scadenza il 13/09/2026", date(2026, 9, 3))
+    assert has_date("scadenza il 03.09.2026", date(2026, 9, 3)) and has_date("scadenza il 3-9-2026", date(2026, 9, 3))
+    assert not has_date("scadenza il 03/09-2026", date(2026, 9, 3))
     assert has_date('"as_of": "2026-09-03"', date(2026, 9, 3))
     assert not has_date('"as_of": "2026-09-13"', date(2026, 9, 3))
     assert show_date(date(2026, 9, 3)) == "03/09/2026"

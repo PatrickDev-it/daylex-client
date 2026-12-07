@@ -167,3 +167,20 @@ def test_cancelled_upload_keeps_capacity_until_thread_finishes():
             finish.set()
             queue.close()
     asyncio.run(scenario())
+
+
+def test_a_figure_is_found_however_the_page_writes_it_and_never_inside_a_longer_one(tmp_path, monkeypatch):
+    # 07-12 fidelity: "1.250,00" found 11.250,00 as an exact hit, and 27950 or 31.03.2024 found nothing.
+    pages = ["Bonifico fornitore del 14/03/2024: importo 27.950,00.", "Commissioni 11.250,00 addebitate il 15/03/2024.",
+             "Saldo finale euro 1.250 al 31/03/2024.", "Pratica n. 1234/2025, art. 2770 c.c., anno 1950."]
+    monkeypatch.setattr(fascicolo, "extract_file", lambda *args: fascicolo.Extracted(pages, quality=[
+        {"page": n, "method": "native", "status": "read"} for n in range(1, 5)]))
+    store = fascicolo.Store(str(tmp_path))
+    store.add("s", "estratto.pdf", "application/pdf", b"x")
+    with store._case("s") as db:
+        def exact(query: str) -> list[int]:
+            return sorted({r["page"] for r in store._search(db, query, None, 10) if r["exact"]})
+        assert [exact(q) for q in ("27950", "27.950,00", "27950,00", "1250", "1.250,00", "11.250")] == [
+            [1], [1], [1], [3], [3], [2]]
+        assert [exact(q) for q in ("14 marzo 2024", "31.03.2024", "1234/2025", "950", "art. 2770")] == [
+            [1], [3], [4], [], []]

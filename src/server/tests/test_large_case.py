@@ -126,6 +126,16 @@ def test_an_ocr_page_missing_a_region_is_to_be_checked_on_the_original(monkeypat
         'page': 1, 'method': 'ocr', 'status': 'read', 'confidence': None, 'chars': 4, 'reason': ''}
 
 
+def test_an_ocr_page_has_its_identifiers_checked_before_the_case_file_keeps_it(monkeypatch):
+    from daylex_server.casefile import fascicolo, ocr
+    answers = iter([ocr.OcrResult('IBAN IT95 0027 6767 2372 2722 0728 580', 'read', None, 1),  # the CIN letter O read 0
+                    ocr.OcrResult('IBAN IT96 O027 6767 2372 2722 0728 580', 'read', None, 1)])
+    monkeypatch.setattr(ocr, 'read_page', lambda image: next(answers))
+    fixed, wrong = fascicolo._worker(b'png'), fascicolo._worker(b'png')
+    assert (fixed.text, fixed.status) == ('IBAN IT95 O027 6767 2372 2722 0728 580', 'read')
+    assert (wrong.status, wrong.reason) == ('uncertain', 'unverified_identifier')
+
+
 def test_paragraphs_nested_in_a_cell_are_read_once_in_linear_time():
     # Audit 20-11: each nested paragraph was read again with all the ones inside it, 9 s for 8000 levels in 402 bytes.
     n = 20_000

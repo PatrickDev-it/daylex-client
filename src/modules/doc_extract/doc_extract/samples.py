@@ -21,6 +21,8 @@ PDF = b"%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\
 _MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 _REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 _PKG = "http://schemas.openxmlformats.org/package/2006/relationships"
+W_NS = ('xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
+        'xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"')
 
 
 def build_zip(files: dict[str, str | bytes], stored: tuple[str, ...] = ()) -> bytes:
@@ -90,6 +92,15 @@ def xlsx(*, first: str | None = None) -> bytes:
     })
 
 
+def docx(body: str, *extra: tuple[str, str | bytes], prolog: str = "", numbering: str = "", styles: str = "") -> bytes:
+    """A Word file of this body XML (prefix `w:`), with these numbering and styles definitions when given."""
+    parts = {"word/numbering.xml": f"<w:numbering {W_NS}>{numbering}</w:numbering>" if numbering else "",
+             "word/styles.xml": f"<w:styles {W_NS}>{styles}</w:styles>" if styles else ""}
+    return build_zip({"[Content_Types].xml": "<Types/>",
+                      "word/document.xml": f"{prolog}<w:document {W_NS}><w:body>{body}</w:body></w:document>",
+                      **{name: xml for name, xml in parts.items() if xml}, **dict(extra)})
+
+
 def pptx() -> bytes:
     """Two slides listed in the opposite order to their files, the second with a speaker note."""
     ns = ('xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" '
@@ -117,16 +128,19 @@ def pptx() -> bytes:
 
 _ODF_NS = ('xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" '
            'xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" '
-           'xmlns:presentation="urn:oasis:names:tc:opendocument:xmlns:presentation:1.0"')
+           'xmlns:presentation="urn:oasis:names:tc:opendocument:xmlns:presentation:1.0" '
+           'xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"')
 
 
-def odf(mime: str, body: str) -> bytes:
-    """An OpenDocument file: the `mimetype` entry first and stored, as the standard asks, a manifest and a content.xml."""
+def odf(mime: str, body: str, styles: str = "") -> bytes:
+    """An OpenDocument file: the `mimetype` entry first and stored, as the standard asks, a manifest and a content.xml
+    with these automatic styles."""
     media = f"application/vnd.oasis.opendocument.{mime}"
     manifest = ('<?xml version="1.0"?><manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" '
                 f'manifest:version="1.2"><manifest:file-entry manifest:full-path="/" manifest:media-type="{media}"/>'
                 '<manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/></manifest:manifest>')
-    content = (f'<?xml version="1.0"?><office:document-content {_ODF_NS} office:version="1.2"><office:body>{body}'
+    content = (f'<?xml version="1.0"?><office:document-content {_ODF_NS} office:version="1.2">'
+               f'<office:automatic-styles>{styles}</office:automatic-styles><office:body>{body}'
                '</office:body></office:document-content>')
     return build_zip({"mimetype": media, "META-INF/manifest.xml": manifest, "content.xml": content}, stored=("mimetype",))
 
@@ -452,17 +466,27 @@ def heic_photo() -> bytes:
     return out.getvalue()
 
 
-def pdf(*texts: str, encrypted: bool = False) -> bytes:
+def _shown(line: str, mark: int) -> bytes:
+    """One line for a content stream: what stands between two ^ is a footnote mark, set at `mark` points and raised 4."""
+    parts = [part.encode("cp1252").replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)")
+             for part in line.split("^")]
+    return b"".join(b"/F1 %d Tf 4 Ts (%s) Tj /F1 11 Tf 0 Ts " % (mark, part) if n % 2 else b"(%s) Tj " % part
+                    for n, part in enumerate(parts) if part) + b"T* "
+
+
+def pdf(*texts: str, encrypted: bool = False, invisible: bool = False, mark: int = 7) -> bytes:
     """A PDF with one A4 page per text, set in Helvetica (WinAnsi, so accents are kept), one line per text line; an
-    empty text is a page without a text layer, as a scan's. `encrypted` declares a password a reader is asked for."""
+    empty text is a page without a text layer, as a scan's. A footnote mark is written between carets
+    ("1.250,00^1^"), set at `mark` points against the text's 11. `encrypted` declares a password a reader is asked for; `invisible` draws the text in render mode
+    3, as a scanner lays its own OCR under the picture of a page."""
     objects = [b"<</Type/Catalog/Pages 2 0 R>>",
                b"<</Type/Pages/Kids[%s]/Count %d>>" % (b" ".join(b"%d 0 R" % (4 + 2 * i) for i in range(len(texts))),
                                                         len(texts)),
                b"<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>"]
     for i, text in enumerate(texts):
-        lines = [line.encode("cp1252").replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)")
-                 for line in text.split("\n")] if text else []
-        stream = b"BT /F1 11 Tf 14 TL 56 780 Td " + b"".join(b"(%s) Tj T* " % line for line in lines) + b"ET"
+        lines = text.split("\n") if text else []
+        stream = (b"BT %s/F1 11 Tf 14 TL 56 780 Td " % (b"3 Tr " if invisible else b"")
+                  + b"".join(_shown(line, mark) for line in lines) + b"ET")
         objects.append(b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</Font<</F1 3 0 R>>>>"
                        b"/Contents %d 0 R>>" % (5 + 2 * i))
         objects.append(b"<</Length %d>>stream\n%s\nendstream" % (len(stream), stream))

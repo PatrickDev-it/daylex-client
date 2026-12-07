@@ -27,6 +27,16 @@ def amounts_in(text: str) -> set[int]:
     return {_cents(m, ".") for m in _IT.finditer(text)} | {_cents(m, ",") for m in _EN.finditer(text)}
 
 
+_FIGURE = re.compile(r"(?<![\d.,/])(\d{1,3}(?:\.\d{3})+|\d+),(\d{2})(?![\d]|[.,]\d)")
+
+
+def figures_in(text: str) -> set[int]:
+    """Every amount a source states, in cents: those written with their currency, and every figure with two decimals
+    ("8.438,20" under a column headed "Importo €"). A whole number without its currency is no amount: an article,
+    a docket, a year. For what a source states, never for what a claim asserts, which writes its currency."""
+    return amounts_in(text) | {int(m[1].replace(".", "")) * 100 + int(m[2]) for m in _FIGURE.finditer(text)}
+
+
 def amount_spans(text: str) -> list[tuple[int, int, int]]:
     """Euro amounts with their offsets, in both supported number formats, without overlapping duplicates."""
     found = [(m.start(), m.end(), _cents(m, mark)) for pattern, mark in ((_IT, "."), (_EN, ","))

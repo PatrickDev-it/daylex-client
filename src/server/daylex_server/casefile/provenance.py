@@ -15,7 +15,16 @@ from datetime import date
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from ..kit.amounts import amount_spans, amounts_in, arithmetic_totals, derivable, named_multiples, near_any, show_amount
+from ..kit.amounts import (
+    amount_spans,
+    amounts_in,
+    arithmetic_totals,
+    derivable,
+    figures_in,
+    named_multiples,
+    near_any,
+    show_amount,
+)
 from ..kit.dates import DATE, dates_in, parse_date, show_date
 from ..kit.evidence import Evidence, EvidenceSet, Origin
 from ..kit.identifiers import IDENTIFIERS
@@ -259,7 +268,7 @@ class _ValueIndex:
 
     @classmethod
     def of(cls, text: str) -> _ValueIndex:
-        amounts = amounts_in(text)
+        amounts = figures_in(text)
         return cls(text, frozenset(amounts), frozenset(derivable(amounts)), frozenset(dates_in(text)))
 
 
@@ -281,7 +290,7 @@ class CaseFile:
             if self._values is None:
                 text = "\n".join(body for number, _, _, body in self._pages(self._session)
                                  if number not in self._precedents)
-                self._values = _ValueIndex(text, frozenset(amounts_in(text)), frozenset(), frozenset(dates_in(text)))
+                self._values = _ValueIndex(text, frozenset(figures_in(text)), frozenset(), frozenset(dates_in(text)))
             return self._values
 
     def states(self, value: int | date | str) -> bool:
@@ -340,7 +349,7 @@ def _source_ids(claim: str, origin: Origin, sources: EvidenceSet) -> tuple[str, 
                         else {Origin.REQUEST, Origin.OPEN_DOCUMENT, Origin.CASE_DOCUMENT})
             if e.origin not in accepted:
                 continue
-            present = value in (dates_in(e.text) if isinstance(value, date) else amounts_in(e.text))
+            present = value in (dates_in(e.text) if isinstance(value, date) else figures_in(e.text))
             if present:
                 found.append(e.source_id)
                 break
@@ -516,7 +525,7 @@ def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...]
                                        "valore condizionale non dimostrato dal solo riscontro letterale"))
         elif calculated:
             refs = tuple(e.source_id for e in sources.items if e.origin in (
-                Origin.REQUEST, Origin.OPEN_DOCUMENT, Origin.CASE_DOCUMENT) and amounts_in(e.text))
+                Origin.REQUEST, Origin.OPEN_DOCUMENT, Origin.CASE_DOCUMENT) and figures_in(e.text))
             results.append(ClaimResult(claim, Origin.INFERENCE, ClaimStatus.INFERENCE,
                                        "risultato aritmetico compatibile con gli importi dati; non citazione letterale", refs))
         elif cited or legal_articles or (origin in (Origin.CASE_DOCUMENT, Origin.LEGAL_AUTHORITY)

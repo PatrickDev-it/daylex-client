@@ -14,6 +14,7 @@ The text stays on this server, never in the logs, and is deleted after `ttl_days
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import io
 import json
@@ -32,11 +33,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from doc_extract import OcrPage, Page, Problem
+from doc_extract import OcrPage, Page, Problem, identifiers
 from doc_extract import pages as doc_pages
 
-from ..kit.amounts import amounts_in, show_amount
-from ..kit.dates import dates_in, show_date
+from ..kit.amounts import amounts_in, show_amount, whole_pattern
+from ..kit.dates import DATE, date_pattern, dates_in, parse_date, show_date
 from ..kit.lexicon import ITALIAN_STOPWORDS, REQUEST_WORDS, VERB_NOUNS, fts_query
 from ..kit.limits import MAX_DOCS, MAX_FILE_BYTES, UPLOAD_CHUNK_BYTES
 from . import formats, ocr, outline
@@ -169,9 +170,10 @@ def render_scale(width: float, height: float, scale: float) -> float:
 
 
 def _worker(image: bytes) -> OcrPage:
-    """One page read by the isolated worker, as `doc_extract` takes it from an OCR engine."""
+    """One page read by the isolated worker, as `doc_extract` takes it from an OCR engine, its IBANs, codici fiscali
+    and partite IVA checked: a look-alike the shape forbids put back, a failed check an uncertain page."""
     result = ocr.read_page(image)
-    return OcrPage(result.text, result.outcome(), result.mean_confidence, result.reason)
+    return identifiers.verified(OcrPage(result.text, result.outcome(), result.mean_confidence, result.reason))
 
 
 def _engine() -> doc_pages.Engine | None:
@@ -470,9 +472,40 @@ def _card_data(row: sqlite3.Row) -> dict[str, Any]:
     return json.loads(row["card"])
 
 
-def _figures(query: str) -> list[str]:
-    return list(dict.fromkeys(m.group(0) for m in _FIGURE.finditer(query)
-                              if len(re.sub(r"\D", "", m.group(0))) >= 3 and not _NORM_NUMBER.search(query[:m.start()])))
+_AMOUNT = re.compile(r"(\d{1,3}(?:\.\d{3})+|[1-9]\d*|0)(?:,(\d+))?")
+
+
+def _figures(query: str) -> list[tuple[str, str]]:
+    """The figures a query names, each as the digits every way of writing it holds and the pattern of all of them,
+    bounded so that no figure is found inside a longer one: 27950 finds 27.950,00 and 1.250,00 finds 1.250 but never
+    11.250,00; a date finds itself in figures (/ . -), in words and as data; a docket or a code is found as written.
+    The number of an article or a clause is no figure to look for."""
+    found: list[tuple[str, str]] = []
+    for m in DATE.finditer(query):
+        if (day := parse_date(m)) is not None:
+            found.append((str(day.year), date_pattern(day)))
+    rest = DATE.sub(" ", query)
+    for m in _FIGURE.finditer(rest):
+        token = m.group(0).rstrip(".,")
+        if len(re.sub(r"\D", "", token)) < 3 or _NORM_NUMBER.search(rest[:m.start()]):
+            continue
+        if amount := _AMOUNT.fullmatch(token):
+            whole, cents = amount[1].replace(".", ""), (amount[2] or "").rstrip("0")
+            tail = rf",{cents}0*" if cents else r"(?:,0+)?"
+            found.append((whole[-3:], rf"(?<![\d.,]){whole_pattern(int(whole) * 100)}{tail}(?!\d|[.,]\d)"))
+        else:
+            found.append((token, rf"(?<![\d./]){re.escape(token)}(?![\d/]|[.,]\d)"))
+    return list(dict.fromkeys(found))
+
+
+@functools.lru_cache(maxsize=256)
+def _pattern(source: str) -> re.Pattern[str]:
+    return re.compile(source, re.IGNORECASE)
+
+
+def _finds(source: str, text: str | None) -> bool:
+    """Whether `text` writes the figure of pattern `source`: SQLite's figure(), the bounded search `_figures` asks."""
+    return _pattern(source).search(text or "") is not None
 
 
 def _resolve(docs: list[sqlite3.Row], ref: str) -> list[sqlite3.Row]:
@@ -535,6 +568,7 @@ class Store:
             path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         db = sqlite3.connect(path, timeout=30)
         db.row_factory = sqlite3.Row
+        db.create_function("figure", 2, _finds, deterministic=True)
         db.executescript(_SCHEMA)
         if "removed" not in {r[1] for r in db.execute("PRAGMA table_info(docs)")}:
             db.execute("ALTER TABLE docs ADD COLUMN removed INTEGER NOT NULL DEFAULT 0")
@@ -1139,10 +1173,10 @@ class Store:
     def _search(self, db: sqlite3.Connection, query: str, doc_ids: list[int] | None, limit: int) -> list[sqlite3.Row]:
         rows: list[sqlite3.Row] = []
         where = f" AND c.doc_id IN ({','.join('?' * len(doc_ids))})" if doc_ids else ""
-        for figure in _figures(query):
+        for digits, pattern in _figures(query):  # the digits narrow the chunks the pattern is tried on
             rows += db.execute(f"SELECT c.id, c.doc_id, c.page, c.text, NULL AS bm25, 1 AS exact "
-                               f"FROM chunks c WHERE instr(c.text, ?) > 0{where} "
-                               "LIMIT ?", (figure, *(doc_ids or []), limit)).fetchall()
+                               f"FROM chunks c WHERE instr(c.text, ?) > 0 AND figure(?, c.text){where} "
+                               "LIMIT ?", (digits, pattern, *(doc_ids or []), limit)).fetchall()
         match = fts_query(_NOISE.sub(" ", query), ITALIAN_STOPWORDS | REQUEST_WORDS, VERB_NOUNS)
         if match:
             rows += db.execute(

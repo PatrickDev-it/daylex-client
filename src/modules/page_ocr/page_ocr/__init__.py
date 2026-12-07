@@ -28,16 +28,57 @@ HEADING = re.compile(r"^[ \t]*#{1,6}[ \t]+", re.MULTILINE)
 UPRIGHT = {"model_dir": "PP-LCNet_x1_0_doc_ori", "det_model_dir": "PP-OCRv5_mobile_det",
            "textline_model_dir": "PP-LCNet_x1_0_textline_ori"}
 
+# The engine writes what a page sets raised or lowered as inline LaTeX: a footnote mark "42.956,56$^{1}$", "1$^{a}$",
+# "n$^{\circ}$", "m$^{2}$", "H$_{2}$O". Only a span with a mark (^ _ \) is mathematics: "$5 e $10" are prices.
+MATH = re.compile(r"(?<!\\)\$(?!\$)([^$\n]{1,80}?)(?<!\\)\$|\\\((.{1,80}?)\\\)")
+WORDS = re.compile(r"\\(?:text|textrm|mathrm|mathbf|mathit|operatorname|rm)\s*\{([^{}]*)\}")
+SYMBOLS = {r"\%": "%", r"\S": "§", r"\circ": "°", r"\degree": "°", r"\times": "×", r"\cdot": "·", r"\euro": "€",
+           r"\pm": "±", r"\geq": "≥", r"\ge": "≥", r"\leq": "≤", r"\le": "≤", r"\neq": "≠", r"\approx": "≈",
+           r"\&": "&", r"\#": "#", r"\_": "_", r"\,": " ", r"\;": " ", r"\:": " ", r"\ ": " ", r"\!": ""}
+SYMBOL = re.compile("|".join(re.escape(s) + (r"(?![A-Za-z])" if s[-1].isalpha() else "")  # \S is not \Sigma
+                             for s in sorted(SYMBOLS, key=len, reverse=True)))
+# Raised: digits and signs as Unicode superscripts, and the Italian ordinal's a and o as the ordinal marks (1ª, 2º).
+RAISED = dict(zip("0123456789+-=()ao°", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ªº°"))
+LOWERED = dict(zip("0123456789+-=()", "₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎"))
+SHIFT = re.compile(r"\s*([\^_])\s*(?:\{([^{}]*)\}|(\S))")
+
+
+def _math(span: str) -> str | None:
+    """An inline LaTeX span as the characters a page shows, or None when any part of it has no such character: the
+    span then stays as the engine wrote it, never with a mark dropped (56 with its note 1 must not read 561)."""
+    def shift(match: re.Match[str]) -> str:
+        table = RAISED if match[1] == "^" else LOWERED
+        chars = re.sub(r"\s+", "", match[2] if match[2] is not None else match[3])
+        if not chars or any(c not in table for c in chars):
+            raise LookupError
+        return "".join(table[c] for c in chars)
+
+    text = SYMBOL.sub(lambda m: SYMBOLS[m[0]], WORDS.sub(r"\1", span))
+    try:
+        text = SHIFT.sub(shift, text)
+    except LookupError:
+        return None
+    return None if re.search(r"[\\{}^_]", text) else re.sub(r"\s+", " ", text).strip()
+
+
+def _inline_math(text: str) -> str:
+    def plain(match: re.Match[str]) -> str:
+        span = match[1] if match[1] is not None else match[2]
+        return (_math(span) or match[0]) if re.search(r"[\\^_]", span) else match[0]
+
+    return MATH.sub(plain, text)
+
 
 def plain_text(markdown: str) -> str:
     """The engine's Markdown as the words of the page: a table row is one line with its cells between bars, a heading
-    loses its marks, a picture link goes and the words read inside a picture stay."""
+    loses its marks, a picture link goes and the words read inside a picture stay, and a raised or lowered mark the
+    engine wrote in LaTeX is its Unicode character (`$^{1}$` is ¹)."""
     def table(match: re.Match[str]) -> str:
         rows = ("| " + " | ".join(re.sub(r"\s+", " ", TAG.sub(" ", cell)).strip() for cell in CELL.findall(row)) + " |"
                 for row in ROW.findall(match.group(1)))
         return "\n" + "\n".join(rows) + "\n"
 
-    text = html.unescape(TAG.sub(" ", HEADING.sub("", TABLE.sub(table, IMAGES.sub("", markdown)))))
+    text = html.unescape(TAG.sub(" ", HEADING.sub("", TABLE.sub(table, IMAGES.sub("", _inline_math(markdown))))))
     lines = (re.sub(r"[ \t\xa0]+", " ", line).strip() for line in text.splitlines())
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 
@@ -125,6 +166,9 @@ class PageReader:
             # Named, the CPU makes the SDK build its orientation models without oneDNN: with it, a model read from a
             # thread other than the last raised `std::exception`, and every page runs on a new layout thread.
             upright |= {key: str(s.upright_dir / name) for key, name in UPRIGHT.items()} | {"device": s.device}
+            # The SDK's gate skips a page it counts fewer than six lines on, and a sideways page of one table counts
+            # two: read sideways, its title and the line under it were lost. A turn still needs the line vote.
+            upright["doc_gate"] = False
         overrides = {
             "run": {"run_root": str(folder), "run_tag": "run", "mode": "oneshot_file"},
             "input": {"file_path": str(folder / "page.png"), "file_paths": [], "manifest": "", "image_dir": "",

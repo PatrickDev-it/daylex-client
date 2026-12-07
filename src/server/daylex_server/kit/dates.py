@@ -1,4 +1,5 @@
-"""Dates as Italian legal text writes them - "03/09/2026", "3/9/2026", "3 settembre 2026", "1° marzo 2026" -
+"""Dates as Italian legal text writes them - "03/09/2026", "3/9/2026", "03.09.2026", "03-09-2026", "3 settembre 2026",
+"1° marzo 2026" -
 found, compared and written one way, as `datetime.date`. The checks, the deadlines, the case-file cards and the
 analysis all read a date through here: a date one of them can read and another cannot is a fact checked in one
 place and invented in the other. What a text states also counts the data pasted into it ("as_of": "2020-01-01");
@@ -14,17 +15,18 @@ MONTHS = ("gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio"
 MONTH_NAMES = "|".join(MONTHS)
 _MONTH_NUMBER = {m: i for i, m in enumerate(MONTHS, 1)}
 
-DATE = re.compile(rf"(?<!\d)(\d{{1,2}})(?:/(\d{{1,2}})/(\d{{4}})|°?\s+({MONTH_NAMES})\s+(\d{{4}}))(?!\d)",
-                  re.IGNORECASE)
+# In figures the day, month and year are parted by one sign, the same twice: 03/09/2026, 03.09.2026, 03-09-2026.
+DATE = re.compile(rf"(?<!\d)(?P<day>\d{{1,2}})(?:(?P<sign>[/.-])(?P<month>\d{{1,2}})(?P=sign)(?P<year>\d{{4}})"
+                  rf"|°?\s+(?P<name>{MONTH_NAMES})\s+(?P<named_year>\d{{4}}))(?!\d)", re.IGNORECASE)
 _ISO = re.compile(r"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)")
 
 
 def parse_date(m: re.Match[str]) -> date | None:
     """The date a DATE match writes; None when there is no such day (31/02/2026, 12/13/2026)."""
     try:
-        if m[2]:
-            return date(int(m[3]), int(m[2]), int(m[1]))
-        return date(int(m[5]), _MONTH_NUMBER[m[4].lower()], int(m[1]))
+        if m["month"]:
+            return date(int(m["year"]), int(m["month"]), int(m["day"]))
+        return date(int(m["named_year"]), _MONTH_NUMBER[m["name"].lower()], int(m["day"]))
     except ValueError:
         return None
 
@@ -43,10 +45,11 @@ def dates_in(text: str) -> set[date]:
 
 
 def date_pattern(day: date) -> str:
-    """A regex for this date, in figures (with or without leading zeros), in words or as data (2026-09-03); match
-    it ignoring case."""
+    """A regex for this date, in figures (with or without leading zeros, parted by /, . or -), in words or as data
+    (2026-09-03); match it ignoring case."""
     d, m, y = day.day, day.month, day.year
-    return (rf"(?<!\d)0?{d}/0?{m}/{y}(?!\d)|(?<!\d)0?{d}°?\s+{MONTHS[m - 1]}\s+{y}(?!\d)"
+    figures = "|".join(rf"0?{d}{sign}0?{m}{sign}{y}" for sign in ("/", r"\.", "-"))
+    return (rf"(?<!\d)(?:{figures})(?!\d)|(?<!\d)0?{d}°?\s+{MONTHS[m - 1]}\s+{y}(?!\d)"
             rf"|(?<!\d){y}-{m:02d}-{d:02d}(?!\d)")
 
 

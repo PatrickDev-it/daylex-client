@@ -145,3 +145,17 @@ def test_the_version_of_a_norm_is_never_a_date_the_case_must_give() -> None:
     for head in ("versione indicizzata al 05/03/2026", "vigenza 05/03/2026", "versione al 2026-03-05"):
         assert invented("Redigi l'atto.", None, [_call(f"Art. 641 c.p.c. ({head}): il giudice provvede.")], TODAY) == []
     assert invented("Redigi l'atto.", None, [_call("Il 05/03/2026 il cliente ha pagato.")], TODAY) == ["05/03/2026"]
+
+
+def test_an_amount_a_table_writes_without_its_currency_is_the_cases() -> None:
+    # 07-12 fidelity bench: a statement of account writes "8.438,20" under a column headed "Importo €"; the draft
+    # that cites "€ 8.438,20" quotes it, and a whole number of the same digits (an article, a docket) never counts.
+    read = EvidenceSet((Evidence.of(Origin.CASE_DOCUMENT, "Data | Descrizione | Importo €\n"
+                                                          "14/03/2024 | Bonifico | 8.438,20\nart. 2770 c.c."),))
+    text = "Il bonifico del 14 marzo 2024 è di € 8.438,20."
+    assert invented("", None, [_call(text)], TODAY, read) == []
+    assert ClaimStatus.UNSUPPORTED not in _statuses(validate_claims(text, read))
+    pages = [(1, "estratto.pdf", 1, "14/03/2024 | Bonifico | 8.438,20")]
+    held = CaseFile(lambda session: pages, "s")
+    assert invented("", None, [_call(text)], TODAY, case_file=held) == []
+    assert invented("", None, [_call("La penale è di € 2.770,00.")], TODAY, read) == ["2.770,00 €"]

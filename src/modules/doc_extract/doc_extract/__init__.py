@@ -7,7 +7,7 @@ a PDF's own text, and the pages without a usable one read by the caller's OCR en
 passes (`LIMITS` without them), never by a crash.
 """
 
-from . import docx, guard, pages, quality
+from . import docx, guard, identifiers, pages, quality
 from .formats import MAX_DEPTH, MEDIA_TYPES, convert, mime_of, read, sniff
 from .guard import LIMITS, Damaged, Limits, Problem, Read, Refused
 from .libreoffice import LibreOffice
@@ -16,4 +16,4 @@ from .pages import Engine, OcrPage, Page, Pages, read_image, read_pdf
 
 __all__ = ["ENGLISH", "ITALIAN", "KEYS", "LIMITS", "MAX_DEPTH", "MEDIA_TYPES", "Damaged", "Engine", "LibreOffice",
            "Limits", "Locale", "OcrPage", "Page", "Pages", "Problem", "Read", "Refused", "convert", "docx", "guard",
-           "mime_of", "pages", "quality", "read", "read_image", "read_pdf", "sniff"]
+           "identifiers", "mime_of", "pages", "quality", "read", "read_image", "read_pdf", "sniff"]

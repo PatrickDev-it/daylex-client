@@ -32,6 +32,17 @@ class PlainText(unittest.TestCase):
         self.assertEqual(plain_text("<table><tr><td>Memoria ex art.<br>171-ter</td><td>—</td></tr></table>"),
                          "| Memoria ex art. 171-ter | — |")
 
+    def test_a_raised_or_lowered_mark_in_latex_is_its_character(self) -> None:
+        markdown = ("pari a € 42.956,56$^{1}$, art. 2770 c.c.$^{2}$, 1$^{a}$ sezione, n$^{\\circ}$ 5, 120 m$^{2}$, "
+                    "H$_{2}$O, \\(\\S\\) 3, 22$\\%$\n\n$^{1}$ Importo al netto di IVA.\n\n"
+                    "<table><tr><td>€ 8.438,20$^{4}$</td></tr></table>")
+        self.assertEqual(plain_text(markdown), "pari a € 42.956,56¹, art. 2770 c.c.², 1ª sezione, n° 5, 120 m², H₂O, § 3, "
+                                               "22%\n\n¹ Importo al netto di IVA.\n\n| € 8.438,20⁴ |")
+
+    def test_latex_with_no_character_for_it_and_prices_stay_as_written(self) -> None:
+        self.assertEqual(plain_text("x$^{bis}$ e $\\frac{1}{2}$ costano $5 e $10"),
+                         "x$^{bis}$ e $\\frac{1}{2}$ costano $5 e $10")
+
 
 class FakeEngine:
     """The SDK's surface the reader uses, writing what `script` says one page comes back as."""
@@ -155,6 +166,7 @@ class Reader(unittest.TestCase):
         """Unnamed, the SDK left oneDNN on for them: on 27-11 one page in twenty raised `std::exception`."""
         upright = PageReader(self.settings)._config(self.work)["upright"]
         self.assertEqual((upright["enabled"], upright["device"]), (True, "cpu"))
+        self.assertFalse(upright["doc_gate"])  # a sideways page of one table is turned too, on the line vote
         self.assertEqual(upright["model_dir"], str(Path("/models/upright/PP-LCNet_x1_0_doc_ori")))
 
     def test_without_upright_models_the_page_is_read_as_given(self) -> None:

@@ -387,8 +387,10 @@ def test_the_matrix_note_keeps_the_concrete_reason() -> None:
 
 def test_a_norm_number_is_not_a_figure_but_amounts_and_roll_numbers_are() -> None:
     assert fascicolo._figures("perché l'art. 437, comma 2, c.p. e gli artt. 40 e 41 c.p.") == []
-    assert fascicolo._figures("la penale di 12.500 euro dal 3 marzo 2021, RG 1234/2020, art. 2697 c.c.") == [
-        "12.500", "2021", "1234/2020"]
+    figures = fascicolo._figures("la penale di 12.500 euro dal 3 marzo 2021, RG 1234/2020, art. 2697 c.c.")
+    page = "penale di € 12.500,00 dal 03/03/2021, R.G. n. 1234/2020, art. 2697 c.c."
+    found = sorted(re.search(pattern, page, re.IGNORECASE)[0] for _, pattern in figures)
+    assert found == ["03/03/2021", "12.500,00", "1234/2020"]  # 2697, the article, is no figure to look for
 
 
 @pytest.mark.parametrize("budget", [8500, 4250])

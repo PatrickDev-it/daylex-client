@@ -90,6 +90,21 @@ the tests that need LibreOffice run when `$SOFFICE` names it or it is on the PAT
 name a profile it has started once, to save its first-start work), the HEIC ones when the `heic` extra is installed,
 the PDF ones when the `pdf` extra is installed.
 
+0.4.0 reads a figure as the file shows it, to the character. A footnote mark or exponent, set raised in a PDF, Word,
+RTF or OpenDocument text, is written in superscript digits (`marks.superscript`): 42.956,56 with its note 1 reads
+42.956,56¹, never 42.956,561. A PDF page whose text is drawn invisible (a scanner's own reading under the picture)
+goes to the engine with the reason `invisible_text`. Word list numbers (1., a), Art. 3, II.2) are written before their
+paragraph, as Word counts them from the numbering and the styles, and so are an OpenDocument text's list and heading
+numbers from its list and outline styles; a passage moved with revisions reads once, where it
+went; a drawing's fallback copy is left out; a non-breaking hyphen is kept. A spreadsheet amount is rounded as Excel
+shows it, from its 15 significant digits with a half away from zero: 0.125 at two places is 0.13, never 0.12. An
+e-invoice quantity or rate keeps every decimal it has: 2.125 reads 2,125, never 2,12.
+`identifiers` checks the IBANs, codici fiscali and partite IVA of an engine's text (`verify(text)`, or
+`verified(page)` around an engine): a character the identifier's shape forbids where it stands (0 where an Italian
+IBAN has its CIN letter) is put back as its look-alike when the check then holds, and an identifier whose check fails
+makes the page `uncertain` with the reason `unverified_identifier`. A check digit is never guessed. So does a figure
+grouped by thousands that ends in a group of one or two digits (`GROUPED_FIGURE`: "8.438.20", a decimal comma read as
+a dot or a digit lost), which is never put back.
 0.3.0 takes the limits from the caller (`Limits`, `LIMITS`, `read(..., limits=)`, `sniff(..., limits=)`): the
 `guard.MAX_*`, `MIN_INLINE_IMAGE`, `ZIP_RATIO_FLOOR` and `OPENSSL_TIMEOUT_S` constants are gone, and a consumer that
 set one passes `Limits` with the same name in lower case; an `Archive` keeps the limits it was opened with.

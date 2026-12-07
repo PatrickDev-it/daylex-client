@@ -52,6 +52,25 @@ def test_a_page_of_several_lines_is_cleaned_as_a_reader_quotes_it(tmp_path):
     assert page.text == "Il ricorrente chiede la condanna della convenuta al pagamento di euro 12.500,00 oltre interessi."
 
 
+@pytest.mark.parametrize("mark", [7, 9])  # 9 against 11 is how ReportLab sets <super>
+def test_a_footnote_mark_never_runs_into_the_figure_or_the_word_before_it(mark):
+    out = pages.read_pdf(fx.pdf("Il compenso di euro 42.956,56^1^ scade il 27/08/2022^3^, ai sensi dell'art. 2770 "
+                                "c.c.^12^ e del comma 2 per 15 giorni.", mark=mark))
+    assert out.pages[0].text == ("Il compenso di euro 42.956,56¹ scade il 27/08/2022³, ai sensi dell'art. 2770 c.c.¹² "
+                                 "e del comma 2 per 15 giorni.")
+
+
+def test_an_invisible_text_layer_is_a_scanners_reading_and_the_engine_reads_the_page():
+    misread = ATTO.replace("1234/2025", "1284/2825")
+    alone = pages.read_pdf(fx.pdf(misread, invisible=True), locale=ITALIAN).pages[0]
+    assert (alone.method, alone.status, alone.reason, alone.text) == ("ocr", "unread", "invisible_text", misread)
+    engine = Engine(OcrPage(ATTO, "read"))
+    read = pages.read_pdf(fx.pdf(misread, invisible=True), engine=engine, locale=ITALIAN)
+    assert ([(p.method, p.status, p.text) for p in read.pages], read.scanned, len(engine.images)) == (
+        [("ocr", "read", ATTO)], 1, 1)
+    assert pages.read_pdf(fx.pdf(ATTO), engine=engine).pages[0].method == "native"
+
+
 def test_a_page_without_text_goes_to_the_engine_rendered_at_its_resolution():
     engine = Engine(OcrPage("Verbale di udienza del 3 aprile 2025.", "read", 88.0))
     out = pages.read_pdf(fx.pdf(ATTO, ""), engine=engine, locale=ITALIAN)
