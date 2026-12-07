@@ -2,13 +2,18 @@
 character for character, through the path a file takes in production (`fascicolo.extract`: doc_extract, the PDF text
 layer, and the OCR worker's engine, page_ocr), on synthetic pages built to break it.
 
-    python -m evals.fidelity make OUT [--seeds N]
+    python -m evals.fidelity make OUT [--seeds N] [--first SEED] [--hard]
     python -m evals.fidelity read OUT --ocr-url URL --layout-dir DIR [--upright-dir DIR] [--only NAME...]
-    python -m evals.fidelity score OUT
+                                      [--engine minicpm|paddle-vl|http] [--into FOLDER]
+    python -m evals.fidelity score OUT [--into FOLDER]
+    python -m evals.fidelity compare OUT FOLDER FOLDER...
 
 `make` needs reportlab, pypdfium2 and Pillow; `read` the OCR worker's environment (page_ocr, Paddle) and a
 llama-server holding MiniCPM-OCR; `score` only this file. Every name, number and code is invented, and the codes
-carry valid check characters, so a misread one is told from a real one.
+carry valid check characters, so a misread one is told from a real one. `--hard` makes the pages that break readers
+in the wild instead (`HARD_VARIANTS`): a real fax, a page scanned askew, a stamp and a signature over the words, a
+phone photo at a slant with a shadow, a folded and bent letter, a faded copy, a copy of a fax. `--engine` names who
+reads the scanned pages, to compare engines on the same pages through the same path (`engine`).
 
 What is scored, for each critical token of a page (a `Key`):
 - exact: written as on the page, spacing aside;
@@ -24,6 +29,7 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import math
 import random
 import re
 import sys
@@ -46,6 +52,8 @@ FACES = {"serif": "DejaVuSerif", "serif-bold": "DejaVuSerif-Bold", "sans": "Deja
 VARIANTS = ("native", "clean", "scan", "fax", "photo", "lowres", "copy", "rotated", "scanpdf", "hybrid")
 IMAGE_VARIANTS = {"clean": "png", "scan": "jpg", "fax": "png", "photo": "jpg", "lowres": "jpg", "copy": "png",
                   "rotated": "jpg"}
+HARD_VARIANTS = {"fax204": "png", "skew": "jpg", "stamp": "jpg", "keystone": "jpg", "curl": "jpg", "faded": "png",
+                 "faxcopy": "png"}
 
 
 # ---------------------------------------------------------------- invented values, with valid check characters
@@ -361,9 +369,9 @@ LAYOUTS = {"atto": atto, "fatture": fatture, "estratto": estratto, "interessi": 
            "note": note, "decreto": decreto}
 
 
-def documents(seeds: int) -> list[Doc]:
+def documents(seeds: int, first: int = 0) -> list[Doc]:
     out = []
-    for seed in range(seeds):
+    for seed in range(first, first + seeds):
         for i, (name, build) in enumerate(LAYOUTS.items()):
             doc = build(random.Random(seed * 1000 + i))
             doc.name = f"{name}-{seed}"
@@ -437,7 +445,7 @@ def _jpeg(image, quality: int):
 
 def degrade(image, variant: str, seed: int):
     """The page as it reaches a lawyer: scanned at 200 dpi, faxed, photographed by phone, sent small, photocopied."""
-    from PIL import Image, ImageChops, ImageFilter
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter
     rng = random.Random(seed)
     w, h = image.size
     if variant == "clean":
@@ -469,7 +477,148 @@ def degrade(image, variant: str, seed: int):
         speckle = Image.effect_noise((w, h), 90).point(lambda v: 0 if v < 12 else 255)
         gray = ImageChops.darker(gray, speckle).point(lambda v: int(25 + v * 0.85))
         return gray.convert("RGB")
+    if variant == "fax204":
+        return _fax(image, rng)
+    if variant == "faxcopy":
+        return degrade(_fax(image, rng), "copy", seed)
+    if variant == "skew":  # fed askew, the lid left open on one side
+        gray = image.convert("L").resize((w * 2 // 3, h * 2 // 3), Image.LANCZOS)
+        gray = gray.rotate(rng.choice([-1, 1]) * rng.uniform(3, 7), resample=Image.BICUBIC, expand=True, fillcolor=250)
+        gray = ImageChops.multiply(gray, _gradient(gray.size, rng).point(lambda v: min(255, 90 + v * 12)))
+        gray = gray.filter(ImageFilter.GaussianBlur(0.7)).point(lambda v: int(30 + v * 0.8))
+        gray = Image.blend(gray, Image.effect_noise(gray.size, 40), 0.1)
+        return _jpeg(gray.convert("RGB"), 45)
+    if variant == "stamp":
+        stamped = ImageChops.multiply(image, _ink(image, rng))
+        return _jpeg(stamped.resize((w * 2 // 3, h * 2 // 3), Image.LANCZOS).filter(ImageFilter.GaussianBlur(0.6)), 55)
+    if variant == "keystone":  # a phone held at a slant over the desk, its own shadow on a corner
+        t, j = rng.uniform(.12, .2), lambda: rng.uniform(-.03, .03)
+        corners = [(w * (t + j()), h * (.05 + j())), (w * (.03 + j()), h * (.97 + j() / 2)),
+                   (w * (.97 + j()), h * (.97 + j() / 2)), (w * (1 - t + j()), h * (.05 + j()))]
+        source = [(0, 0), (0, h), (w, h), (w, 0)]
+        photo = image.transform((w, h), Image.PERSPECTIVE, _perspective(corners, source), resample=Image.BICUBIC,
+                                fillcolor=(70, 62, 55))
+        shadow = Image.new("L", (w, h), 255)
+        x, y = rng.choice([(0, 0), (w, 0), (0, h), (w, h)])
+        ImageDraw.Draw(shadow).polygon([(x, y), (abs(x - w * .55), y), (abs(x - w * .3), abs(y - h * .35)),
+                                        (x, abs(y - h * .45))], fill=140)
+        shade = ImageChops.multiply(shadow.filter(ImageFilter.GaussianBlur(40)),
+                                    _gradient((w, h), rng).point(lambda v: int(150 + v * 0.41)))
+        photo = ImageChops.multiply(photo, Image.merge("RGB", [shade] * 3))
+        photo = photo.filter(ImageFilter.Kernel((5, 5), [0] * 10 + [1] * 5 + [0] * 10, 5))  # the hand moved
+        return _jpeg(photo.resize((w * 11 // 20, h * 11 // 20), Image.BILINEAR), 50)
+    if variant == "curl":  # a letter folded in three, opened on a desk and photographed: each panel at its own slope
+        bend, slopes = rng.uniform(-.012, .012) * h, [rng.uniform(-.012, .012) for _ in range(3)]
+        def warp(x: float, y: float) -> tuple[float, float]:
+            panel = min(2, int(3 * y / h))
+            return x, y + bend * math.sin(math.pi * x / w) + slopes[panel] * (x - w / 2)
+        photo = _mesh(image, warp, (225, 220, 210))
+        crease = Image.new("L", (w, h), 255)
+        draw = ImageDraw.Draw(crease)
+        for fold in (h // 3, 2 * h // 3):
+            for k in range(-24, 24):  # the shadow under the fold, a thin light edge over it
+                draw.line([(0, fold + k), (w, fold + k)], fill=255 - int((70 if k < 0 else 20) * math.exp(-(k / 9) ** 2)))
+        shade = ImageChops.multiply(crease, _gradient((w, h), rng).point(lambda v: int(170 + v * 0.33)))
+        photo = ImageChops.multiply(photo, Image.merge("RGB", [shade] * 3))
+        return _jpeg(photo.resize((w * 3 // 5, h * 3 // 5), Image.BILINEAR).filter(ImageFilter.GaussianBlur(0.6)), 60)
+    if variant == "faded":  # toner running out: every stroke thinner, lighter toward one side
+        gray = image.convert("L").filter(ImageFilter.MaxFilter(3)).resize((w * 2 // 3, h * 2 // 3), Image.LANCZOS)
+        gray = ImageChops.lighter(gray, _gradient(gray.size, rng).point(lambda v: int(v * 0.45)))
+        gray = Image.blend(gray.point(lambda v: int(120 + v * 0.45)), Image.effect_noise(gray.size, 30), 0.08)
+        return gray.convert("RGB")
     raise ValueError(variant)
+
+
+def _gradient(size: tuple[int, int], rng: random.Random):
+    """Dark (0) along one side of the page, chosen at random, to white (255) along the opposite one."""
+    from PIL import Image
+    return Image.linear_gradient("L").rotate(rng.choice([0, 90, 180, 270])).resize(size)
+
+
+def _perspective(corners: list[tuple[float, float]], source: list[tuple[float, float]]) -> tuple[float, ...]:
+    """Pillow's PERSPECTIVE coefficients that draw the `source` corners where `corners` are."""
+    import numpy as np
+    rows, rhs = [], []
+    for (X, Y), (x, y) in zip(corners, source):
+        rows += [[X, Y, 1, 0, 0, 0, -X * x, -Y * x], [0, 0, 0, X, Y, 1, -X * y, -Y * y]]
+        rhs += [x, y]
+    return tuple(np.linalg.solve(np.array(rows, float), np.array(rhs, float)))
+
+
+def _mesh(image, warp, fill, n: int = 24):
+    """The page drawn through `warp`, from a point of the picture to the point of the page it shows."""
+    from PIL import Image
+    w, h = image.size
+    cells = []
+    for i in range(n):
+        for k in range(n):
+            x0, x1, y0, y1 = w * i // n, w * (i + 1) // n, h * k // n, h * (k + 1) // n
+            cells.append(((x0, y0, x1, y1), (*warp(x0, y0), *warp(x0, y1), *warp(x1, y1), *warp(x1, y0))))
+    return image.transform((w, h), Image.MESH, cells, resample=Image.BICUBIC, fillcolor=fill)
+
+
+def _fax(image, rng: random.Random):
+    """A page faxed in standard mode, 204 by 98 dots per inch with no grey, printed back with every line twice: the
+    sender's header across the top, the streak of a speck on its sensor, a few lines the line noise lost."""
+    from PIL import Image, ImageDraw, ImageFont
+    w, h = image.size
+    fw, fh = w * 204 // 300, h * 98 // 300
+    gray = Image.blend(image.convert("L").resize((fw, fh), Image.BOX), Image.effect_noise((fw, fh), 60), 0.08)
+    bits = gray.point(lambda v: 255 if v > 165 else 0)
+    draw = ImageDraw.Draw(bits)
+    for _ in range(fh // 300):
+        y = rng.randrange(fh)
+        draw.line([(0, y), (fw, y)], fill=255)
+    x = rng.randrange(fw // 8, fw * 7 // 8)
+    draw.line([(x, 0), (x, fh)], fill=0)
+    page = bits.resize((fw, fh * 2), Image.NEAREST)
+    font = ImageFont.truetype(str(FONTS / "DejaVuSansMono.ttf"), 22)
+    ImageDraw.Draw(page).text((40, 14), "FAX  DA: STUDIO LEGALE ASSOCIATO  A: CANCELLERIA  PAGINA UNO", fill=0, font=font)
+    return page.point(lambda v: 255 if v > 127 else 0).convert("RGB")
+
+
+def _ink(page, rng: random.Random):
+    """What a hand adds to a page, as a layer to multiply over it: a round office stamp in red or blue, pressed
+    unevenly over the words; a signature across a line; a line gone over with a highlighter. All of it lands where the
+    page has words."""
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+    w, h = page.size
+    left, top, right, bottom = page.convert("L").point(lambda v: 255 if v < 128 else 0).getbbox() or (0, 0, w, h)
+    inside = lambda: (rng.randint(left, right), rng.randint(top, bottom))
+    layer = Image.new("RGB", page.size, (255, 255, 255))
+    r = w // 10  # a 42 mm stamp at 300 dpi
+    c = r + 10
+    mark = Image.new("L", (2 * c, 2 * c), 0)
+    draw = ImageDraw.Draw(mark)
+    draw.ellipse([c - r, c - r, c + r, c + r], outline=255, width=7)
+    draw.ellipse([c - r * .68, c - r * .68, c + r * .68, c + r * .68], outline=255, width=4)
+    ring, font = "STUDIO LEGALE ASSOCIATO * COPIA CONFORME ALL'ORIGINALE * ", ImageFont.truetype(
+        str(FONTS / "DejaVuSans-Bold.ttf"), r // 7)
+    for i, ch in enumerate(ring):
+        angle = 360 * i / len(ring)
+        glyph = Image.new("L", (r // 5, r // 5), 0)
+        ImageDraw.Draw(glyph).text((r // 10, r // 10), ch, fill=255, font=font, anchor="mm")
+        a = math.radians(angle - 90)
+        at = (int(c + r * .84 * math.cos(a) - r // 10), int(c + r * .84 * math.sin(a) - r // 10))
+        mark.paste(255, at, glyph.rotate(-angle, resample=Image.BICUBIC))
+    inner = ImageFont.truetype(str(FONTS / "DejaVuSans-Bold.ttf"), r // 7)
+    draw.text((c, c - r // 6), "DEPOSITATO", fill=255, font=inner, anchor="mm")
+    draw.text((c, c + r // 6), "IN CANCELLERIA", fill=255, font=inner, anchor="mm")
+    pressed = Image.effect_noise(mark.size, 120).point(lambda v: 0 if v < 30 else 255)  # where the ink did not take
+    weight = Image.linear_gradient("L").rotate(rng.uniform(0, 360)).resize(mark.size).point(lambda v: 110 + v // 2)
+    mark = ImageChops.multiply(ImageChops.multiply(mark, pressed), weight).rotate(rng.uniform(-30, 30),
+                                                                                  resample=Image.BICUBIC)
+    ink = rng.choice([(200, 35, 45), (35, 60, 170)])
+    x, y = inside()
+    layer.paste(ink, (x - c, y - c), mark)
+    draw = ImageDraw.Draw(layer)
+    y = inside()[1]
+    draw.rectangle([left, y, right, y + 48], fill=(255, 240, 120))
+    x0, y0 = inside()
+    x0 = min(x0, max(left, right - 720))
+    stroke = [(x0 + k * 9, y0 + 45 * math.sin(k / 3.1) + 25 * math.sin(k / 1.3) + rng.uniform(-6, 6)) for k in range(80)]
+    draw.line(stroke, fill=(20, 40, 140), width=6, joint="curve")
+    return layer.filter(ImageFilter.GaussianBlur(1))
 
 
 def scanner_noise(text: str, rng: random.Random, rate: float = .04) -> str:
@@ -504,51 +653,105 @@ def image_pdf(image, quality: int, text_lines: list[str] | None = None) -> bytes
     return out.getvalue()
 
 
-def make(out: Path, seeds: int) -> None:
+def make(out: Path, seeds: int, first: int = 0, hard: bool = False) -> None:
     out.mkdir(parents=True, exist_ok=True)
-    truth = {}
-    for n, doc in enumerate(documents(seeds)):
+    truth, written = {}, 0
+    for n, doc in enumerate(documents(seeds, first)):
         pdf = native_pdf(doc)
         page = render(pdf)
-        files = {"native": ("pdf", pdf)}
-        for variant, ext in IMAGE_VARIANTS.items():
+        files = {} if hard else {"native": ("pdf", pdf)}
+        for variant, ext in (HARD_VARIANTS if hard else IMAGE_VARIANTS).items():
             image = degrade(page, variant, n)
             buffer = io.BytesIO()
             image.save(buffer, "PNG" if ext == "png" else "JPEG", **({} if ext == "png" else {"quality": 92}))
             files[variant] = (ext, buffer.getvalue())
-        scanned = degrade(page, "scan", n)
-        files["scanpdf"] = ("pdf", image_pdf(scanned, 60))
-        noisy = [scanner_noise(line, random.Random(n)) for line in doc.lines()]
-        files["hybrid"] = ("pdf", image_pdf(scanned, 60, noisy))
+        if not hard:
+            scanned = degrade(page, "scan", n)
+            files["scanpdf"] = ("pdf", image_pdf(scanned, 60))
+            noisy = [scanner_noise(line, random.Random(n)) for line in doc.lines()]
+            files["hybrid"] = ("pdf", image_pdf(scanned, 60, noisy))
         for variant, (ext, data) in files.items():
             (out / f"{doc.name}__{variant}.{ext}").write_bytes(data)
+        written += len(files)
         truth[doc.name] = {"layout": doc.layout, "lines": doc.lines(), "rows": doc.table_rows(),
                            "keys": [[k.text, k.kind] for k in doc.key_tokens()]}
     (out / "truth.json").write_text(json.dumps(truth, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(len(truth), "documents,", len(truth) * len(VARIANTS), "files in", out)
+    print(len(truth), "documents,", written, "files in", out)
 
 
 # ---------------------------------------------------------------- reading, as production reads
 
 
+def engine(name: str, ocr_url: str, alias: str, layout_dir: str, upright_dir: str, work: Path):
+    """Who reads a scanned page, as a function from its PNG to the worker's `OcrResult`:
+    - minicpm: production's own engine (ocr_worker.minicpm: page_ocr, MiniCPM-OCR 1.0 on the llama-server at `ocr_url`);
+    - paddle-vl: PaddleOCR-VL 1.6's own pipeline, its layout model in this process and each region sent to the 0.9B
+      model on the llama-server at `ocr_url`;
+    - http: a service at `ocr_url` answering POST /page, the PNG as body, with {"markdown": ...}: an engine that needs
+      an environment of its own (TeleOCR on vLLM).
+    The other engines' markdown becomes text through page_ocr's own `plain_text`, so only the reading differs."""
+    import tempfile
+    from queue import Queue
+
+    from page_ocr import plain_text
+
+    from daylex_server import ocr_worker
+    from daylex_server.casefile import ocr
+
+    if name == "minicpm":
+        return ocr_worker.minicpm({"OCR_MODEL_PORT": ocr_url.rsplit(":", 1)[1].strip("/"), "OCR_MODEL_ALIAS": alias,
+                                   "OCR_LAYOUT_DIR": layout_dir, "OCR_UPRIGHT_DIR": upright_dir,
+                                   "OCR_LAYOUT_DEVICE": "cpu", "OCR_MODEL_PARALLEL": str(ocr.WORKERS),
+                                   "RUNTIME_DIRECTORY": str(work)})
+    if name == "paddle-vl":
+        from paddleocr import PaddleOCRVL
+        slots: Queue[Any] = Queue()
+        for _ in range(ocr.WORKERS):
+            slots.put(PaddleOCRVL(pipeline_version="v1.6", vl_rec_backend="llama-cpp-server",
+                                  vl_rec_server_url=f"{ocr_url}/v1", use_doc_orientation_classify=True, device="cpu",
+                                  enable_mkldnn=False))  # oneDNN fails a model read from another thread, as in page_ocr
+        def markdown(image: bytes) -> str:
+            pipeline = slots.get()
+            path = Path(tempfile.mkstemp(suffix=".png", dir=work)[1])
+            try:
+                path.write_bytes(image)
+                return "\n\n".join(page.markdown["markdown_texts"] for page in pipeline.predict(str(path)))
+            finally:
+                path.unlink()
+                slots.put(pipeline)
+    elif name == "http":
+        import httpx
+        def markdown(image: bytes) -> str:
+            answer = httpx.post(f"{ocr_url}/page", content=image, timeout=3 * ocr.PAGE_TIMEOUT_S)
+            answer.raise_for_status()
+            return answer.json()["markdown"]
+    else:
+        raise ValueError(name)
+
+    def read_page(image: bytes) -> ocr.OcrResult:
+        try:
+            text = plain_text(markdown(image))
+        except Exception as error:  # noqa: BLE001 - a page the engine did not read is a failed page, as in the worker
+            print("engine error:", type(error).__name__, str(error)[:200], flush=True)
+            return ocr.OcrResult(reason="engine_error")
+        return ocr.OcrResult(text, "read" if text.strip() else "empty", None, len(text.split()))
+    return read_page
+
+
 def read(out: Path, ocr_url: str, alias: str, layout_dir: str, upright_dir: str, only: list[str],
-         parallel: int = 2) -> None:
-    """Every file through `fascicolo.extract`, the scanned pages read by the worker's own engine (ocr_worker.minicpm)
-    where production reaches it through its socket."""
+         parallel: int = 2, engine_name: str = "minicpm", into: str = "read") -> None:
+    """Every file through `fascicolo.extract`, the scanned pages read by `engine` where production reaches the
+    worker's own engine through its socket."""
     import os
     import tempfile
 
-    from daylex_server import ocr_worker
     from daylex_server.casefile import fascicolo, ocr
 
     work = Path(tempfile.mkdtemp(prefix="fidelity-"))
-    port = ocr_url.rsplit(":", 1)[1].strip("/")
-    engine = ocr_worker.minicpm({"OCR_MODEL_PORT": port, "OCR_MODEL_ALIAS": alias, "OCR_LAYOUT_DIR": layout_dir,
-                                 "OCR_UPRIGHT_DIR": upright_dir, "OCR_LAYOUT_DEVICE": "cpu",
-                                 "OCR_MODEL_PARALLEL": str(ocr.WORKERS), "RUNTIME_DIRECTORY": str(work)})
-    ocr.read_page = engine  # the worker's answer without the socket hop: same engine, same OcrResult
+    # the worker's answer without the socket hop: same OcrResult, and fascicolo's own checks around it
+    ocr.read_page = engine(engine_name, ocr_url, alias, layout_dir, upright_dir, work)
     os.environ["OCR_WORKER_SOCKET"] = str(work / "unused.sock")
-    target = out / "read"
+    target = out / into
     target.mkdir(exist_ok=True)
     mimes = {"pdf": "application/pdf", "png": "image/png", "jpg": "image/jpeg"}
     def one(path: Path) -> None:
@@ -645,7 +848,18 @@ def page_cer(truth: str, text: str) -> float:
     return round((max(len(a), len(b)) - same) / max(1, len(a)), 4)
 
 
-def score(out: Path) -> dict[str, Any]:
+def readings(folder: Path):
+    """Each file read into `folder`: its document's name, its variant, the text and whether the page was marked (an
+    uncertain, failed or unread page, or no text at all)."""
+    for path in sorted(folder.glob("*.json")):
+        name, variant = path.stem.split("__")
+        got = json.loads(path.read_text(encoding="utf-8"))
+        text = "\n".join(got["pages"])
+        flagged = any(q.get("status") in ("uncertain", "failed", "unread") for q in got["quality"]) or not text.strip()
+        yield name, variant, text, flagged
+
+
+def score(out: Path, into: str = "read") -> dict[str, Any]:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     from daylex_server.kit.amounts import figures_in
     from daylex_server.kit.dates import dates_in
@@ -656,11 +870,8 @@ def score(out: Path) -> dict[str, Any]:
     by_layout: dict[str, Counter] = defaultdict(Counter)
     altered: list[dict[str, str]] = []
     cers: dict[str, list[float]] = defaultdict(list)
-    for path in sorted((out / "read").glob("*.json")):
-        name, variant = path.stem.split("__")
-        gt, got = truth[name], json.loads(path.read_text(encoding="utf-8"))
-        text = "\n".join(got["pages"])
-        flagged = any(q.get("status") in ("uncertain", "failed", "unread") for q in got["quality"]) or not text.strip()
+    for name, variant, text, flagged in readings(out / into):
+        gt = truth[name]
         counts = Counter()
         for token, kind in gt["keys"]:
             verdict, wrote = token_class(token, text)
@@ -668,7 +879,7 @@ def score(out: Path) -> dict[str, Any]:
             by_kind[kind][verdict] += 1
             if verdict == "altered":
                 counts["silent"] += not flagged
-                altered.append({"file": path.stem, "kind": kind, "page": token, "text": wrote})
+                altered.append({"file": f"{name}__{variant}", "kind": kind, "page": token, "text": wrote})
         counts["rows"] += len(gt["rows"])
         counts["rows_whole"] += sum(row_whole(r, text) for r in gt["rows"])
         truth_text = "\n".join(gt["lines"])  # a table's rows are among its lines, their cells parted by spaces
@@ -683,7 +894,8 @@ def score(out: Path) -> dict[str, Any]:
     report = {"variants": {v: dict(c) | {"cer": round(sum(cers[v]) / len(cers[v]), 4)} for v, c in by_variant.items()},
               "layouts": {k: dict(c) for k, c in by_layout.items()}, "kinds": {k: dict(c) for k, c in by_kind.items()},
               "altered": altered}
-    (out / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
+    name = "report.json" if into == "read" else f"report-{into}.json"
+    (out / name).write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
     _print(report)
     return report
 
@@ -707,12 +919,53 @@ def _print(report: dict[str, Any]) -> None:
         print(f"  {a['file']:28} {a['kind']:8} {a['page']!r:40} -> {a['text']!r}")
 
 
+def compare(out: Path, folders: list[str]) -> None:
+    """Engines side by side on the same pages, from each folder's readings: per variant the keys read exactly, altered
+    (silent: on a page not marked uncertain) and missing, and the whole rows; then each engine against the first, key
+    by key: how many one read exactly and the other did not, with the exact McNemar p."""
+    truth = json.loads((out / "truth.json").read_text(encoding="utf-8"))
+    exact: dict[str, dict[tuple[str, str, int], bool]] = {}
+    table: dict[str, dict[str, Counter]] = {}
+    for folder in folders:
+        exact[folder], table[folder] = {}, defaultdict(Counter)
+        for name, variant, text, flagged in readings(out / folder):
+            counts = table[folder][variant]
+            for i, (token, _) in enumerate(truth[name]["keys"]):
+                verdict = token_class(token, text)[0]
+                counts[verdict] += 1
+                counts["silent"] += verdict == "altered" and not flagged
+                exact[folder][(name, variant, i)] = verdict == "exact"
+            counts["rows"] += len(truth[name]["rows"])
+            counts["rows_whole"] += sum(row_whole(r, text) for r in truth[name]["rows"])
+    variants = sorted({v for t in table.values() for v in t})
+    print(f"{'':10}" + "".join(f"{f[:28]:>30}" for f in folders))
+    print(f"{'':10}" + f" {'exact':>8} {'alt(sil)':>9} {'miss':>4} {'rows':>5}" * len(folders))
+    for variant in [*variants, "all"]:
+        line = f"{variant:10}"
+        for folder in folders:
+            c = sum(table[folder].values(), Counter()) if variant == "all" else table[folder][variant]
+            keys = sum(c[k] for k in ("exact", "spacing", "altered", "missing")) or 1
+            line += (f" {100 * c['exact'] / keys:>8.2f} {c['altered']:>4}({c['silent']:>3}) {c['missing']:>4} "
+                     f"{100 * c['rows_whole'] / max(1, c['rows']):>4.0f}%")
+        print(line)
+    first = folders[0]
+    for other in folders[1:]:
+        shared = exact[first].keys() & exact[other].keys()
+        b = sum(exact[first][k] and not exact[other][k] for k in shared)
+        c = sum(exact[other][k] and not exact[first][k] for k in shared)
+        n = b + c
+        p = min(1.0, 2 * sum(math.comb(n, k) for k in range(min(b, c) + 1)) / 2 ** n) if n else 1.0
+        print(f"\n{first} only: {b}   {other} only: {c}   of {len(shared)} keys   McNemar p={p:.2g}")
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = p.add_subparsers(dest="command", required=True)
     m = sub.add_parser("make")
     m.add_argument("out", type=Path)
     m.add_argument("--seeds", type=int, default=2)
+    m.add_argument("--first", type=int, default=0, help="the first seed: documents no reading was tuned on")
+    m.add_argument("--hard", action="store_true", help="HARD_VARIANTS instead of the everyday ones")
     r = sub.add_parser("read")
     r.add_argument("out", type=Path)
     r.add_argument("--ocr-url", required=True)
@@ -721,15 +974,24 @@ def main() -> None:
     r.add_argument("--upright-dir", default="")
     r.add_argument("--only", nargs="*", default=[])
     r.add_argument("--parallel", type=int, default=2)
+    r.add_argument("--engine", default="minicpm", choices=("minicpm", "paddle-vl", "http"))
     s = sub.add_parser("score")
     s.add_argument("out", type=Path)
+    for command in (r, s):
+        command.add_argument("--into", default="read", help="the folder under OUT that holds one engine's readings")
+    c = sub.add_parser("compare")
+    c.add_argument("out", type=Path)
+    c.add_argument("folders", nargs="+", help="folders under OUT, one per engine; the first is the reference")
     args = p.parse_args()
     if args.command == "make":
-        make(args.out, args.seeds)
+        make(args.out, args.seeds, args.first, args.hard)
     elif args.command == "read":
-        read(args.out, args.ocr_url, args.ocr_alias, args.layout_dir, args.upright_dir, args.only, args.parallel)
+        read(args.out, args.ocr_url, args.ocr_alias, args.layout_dir, args.upright_dir, args.only, args.parallel,
+             args.engine, args.into)
+    elif args.command == "compare":
+        compare(args.out, args.folders)
     else:
-        score(args.out)
+        score(args.out, args.into)
 
 
 if __name__ == "__main__":
