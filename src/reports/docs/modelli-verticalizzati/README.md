@@ -78,5 +78,6 @@ Ogni cartella di adattatore contiene:
   - `mine.py`: le run pulite dei casi passati diventano esempi.
 - **Template.** In `templates/` i template di chat usati per addestrare.
 - **Versione di llama.cpp.** In `llama.cpp.txt`.
-- **Basi HF per riaddestrare e convertire.** Stanno in `/srv/daylex/train/hf`: `Qwen3.5-9B`, `gemma-4-12B-it-nf4`,
+- **Basi HF per riaddestrare e convertire.** Tolte dal disco il 07-12; si riscaricano, con le impronte, come dice
+  `../pulizia-disco-2026-12-07/README.md`. Stavano in `/srv/daylex/train/hf`: `Qwen3.5-9B`, `gemma-4-12B-it-nf4`,
   `Spark-X2.5-4B`.
