@@ -4,31 +4,6 @@
 
 <!-- Archived (138 lines, ~4462 tokens) to archive/session-0030.md — earlier logs live beside it (archive/session-0001.md is the oldest); archive/session-0030.md is the LATEST and the only one usually worth opening. -->
 
-<!-- sinapsi:carried 1 from archive/session-0030.md — inherited entries, oldest first: one leaves on every new patch until none is left. Sinapsi maintains this line. -->
-
-<!-- sinapsi:entry 2026-12-07T13:20 -->
-## 2026-12-07T13:20 — Revisione critica in sola lettura di moduli, harness, browser, ricerca e valutazioni contro i migliori progetti open source
-
-Obiettivo: su richiesta dell'utente, mettere in dubbio ogni strumento e braccio di Daylex (copertura dei casi non visti,
-affidabilità, generalità, pulizia) confrontandolo con i progetti open source più avanzati. Nessun codice cambiato.
-Metodo: cinque revisori in parallelo, in sola lettura e senza esecuzione:
-- doc_extract e OCR contro Docling, Marker, MinerU, Tika, MarkItDown e olmOCR;
-- agent_providers contro LiteLLM, pydantic-ai, any-llm e OpenAI Agents SDK;
-- embedded_browser contro flutter_inappwebview, Playwright e browser-use;
-- harness e tool contro OpenAI Agents SDK, LangGraph, pydantic-ai e MCP;
-- ricerca ed eval contro bm25s, BGE-M3 con reranker, inspect-ai e ALCE.
-Ho poi riletto io ogni difetto grave nel codice. Uno dei revisori ha tentato un `python3 -c`, bloccato dal classificatore: non è girato nulla.
-Confermati leggendo il codice (nulla eseguito):
-- bridge del browser senza autenticazione: `window.__embeddedBrowser` è globale, gli id `capture-N` sono prevedibili e `onMessage` si fida di ogni messaggio;
-- "art. N c.p.c" senza punto finale viene risolto come c.p. (catalog.py:47,53);
-- un tool scaduto viene dichiarato fallito senza rilettura (dispatch.py:345), con il rischio di una doppia applicazione;
-- `lean` non compare in runs, admission, intents, legal o casefile: le regex sulla richiesta restano attive (rfc/063);
-- pages.py:242-253 non ha un `except` per pagina e formats.py:505-508,520-522 rilancia le eccezioni: il README promette "never raises";
-- `ProviderError` non viene mai letto nel server, `Planner.plan` riduce tutto a `PlanningError` e `ClaudeCodeLogin` restituisce "" quando la risposta è un errore;
-- `untrusted` di web_search viene scartato da `compact_tool_result`.
-Trasversali: nessuna licenza, nessuna CI per server e moduli, nessun py.typed né type checker, extras con pin `==`, page_ocr fuori da ruff.
-Rimane aperto: tutte le correzioni attendono la scelta dell'utente. L'elenco con le priorità è nell'handoff.
-
 <!-- sinapsi:entry 2026-12-07T16:45 -->
 ## 2026-12-07T16:45 — Fedeltà dell'estrazione documenti: banco sintetico di 4060 token chiave sul percorso di produzione, esatti dal 71,67% (ibrido) al 99,0-100% per variante, 0 mancanti; doc_extract 0.4.0 e page_ocr 0.2.0 non committati né in produzione
 
@@ -87,3 +62,30 @@ Obiettivo: eseguire in ordine i passi consigliati dopo la ricerca sui sistemi OC
    - Una soglia a 0,793 segnala già il 2,9% dei token giusti e 35 regioni su 52: non è un segnale utile.
 4) Banco più difficile e confronto con TeleOCR/PaddleOCR-VL: non iniziato. Spazio libero sull'host 76 GB contro la
    soglia di ~69.
+
+<!-- sinapsi:entry 2026-12-07T17:32 -->
+## 2026-12-07T17:32 — Pulizia del disco del trainer: 76 → 231 GB liberi togliendo modelli scaricati, basi HF, ambienti di addestramento, ISO e cache; manifest con impronte in src/reports/docs/pulizia-disco-2026-12-07
+
+Obiettivo: liberare spazio di lavoro sul trainer (76 GB liberi contro una soglia di ~69). L'utente ha chiesto il piano
+aggressivo: togliere tutto ciò che si riscarica o si rigenera e tenere ciò che è costato addestramento o calcolo. Ha
+dato il consenso esplicito dopo che il classificatore dei permessi aveva bloccato la prima cancellazione.
+Prima di cancellare:
+- servizi attivi e file aperti: solo il 9B di produzione è in uso;
+- revisioni HF lette dai metadati;
+- VM: il disco Linux non ha un'immagine base, la ISO Windows serve solo con il file `install`;
+- SHA-256 di 26 file ed elenco dei pacchetti dei due ambienti di addestramento.
+Tranche 1, 76 → 97 GB: cache uv, pip, torch, HF voce, .nv, .triton e triton di train; pip e pub di daylex; avanzi
+/var/tmp/daylex-* del 24-25-11; build dell'app prima di b3201; apt clean.
+Tranche 2, 97 → 231 GB:
+- Qwen 27B IQ3, gemma-4-E2B, gemma-3-270m, candidates (Inkling Q8 e IQ3, Gemma 26B, Gemma 12B), vert2 Spark;
+- train/hf (Qwen3.5-9B, Spark, gemma-12B nf4), train/venv e train/python, vert-20261127/trainenv;
+- tts/models Qwen3-TTS, ISO delle VM;
+- rotazione del journal (478 MB).
+Tenuti: vertical, tts/runs, scratch e datasets, dischi delle VM, risultati degli esperimenti (backup paperagent e
+retrieval), llama-new, ocr/prodenv, pesi OCR, il 9B di produzione, le cache HF e i dati dell'app di daylex.
+Verifica:
+- df: 231 GB liberi, 47% usato;
+- daylex-api e daylex-llm attivi, /health ok;
+- check.py --host trainer: exit 0 (moduli 202, server 1781 + 1 saltato, tripwire 0).
+Manifest nel repo: README con fonte e revisione di ogni voce, sha256.txt, train-venv.freeze.txt, trainenv.freeze.txt.
+Il catalogo dei modelli verticalizzati ora rimanda al manifest per le basi HF.
