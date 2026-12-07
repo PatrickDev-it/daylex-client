@@ -89,3 +89,29 @@ Verifica:
 - check.py --host trainer: exit 0 (moduli 202, server 1781 + 1 saltato, tripwire 0).
 Manifest nel repo: README con fonte e revisione di ogni voce, sha256.txt, train-venv.freeze.txt, trainenv.freeze.txt.
 Il catalogo dei modelli verticalizzati ora rimanda al manifest per le basi HF.
+
+<!-- sinapsi:entry 2026-12-07T19:56 -->
+## 2026-12-07T19:56 — Passo 4: banco OCR duro (fax, storte, timbri, foto di sbieco, pieghe, sbiadite) e confronto dei motori; MiniCPM-OCR resta, nessun controllo incrociato
+
+Obiettivo: il passo 4 del piano, cioè un banco OCR più difficile e il confronto di MiniCPM-OCR con PaddleOCR-VL 1.6 e TeleOCR.
+- evals.fidelity:
+  - `make --hard --first SEED` crea 7 varianti dure: fax204, faxcopy, skew, stamp, keystone, curl, faded;
+  - `read --engine minicpm|paddle-vl|http --into CARTELLA`; `score --into`;
+  - `compare` affianca le cartelle e calcola McNemar esatto contro la prima.
+- Test: 8 nuovi in test_fidelity_bench (compare e un test per ogni variante dura).
+- Banco duro hard1: 147 pagine, 4263 token chiave, semi 10-12 mai usati per tarare.
+- Motori, sul trainer in $F/engines con fonti e impronte nel resoconto:
+  - PaddleOCR-VL 1.6 con la sua pipeline (paddlex 3.7.2, vlenv) e il GGUF ufficiale su llama-server;
+  - TeleOCR con la sua pipeline su vLLM 0.11 (teleenv, Python 3.12), servito da teleocr_page.py, in Detection e in Segmentation.
+- Risultati sul banco duro, token esatti:
+  - MiniCPM 97,98% (GPU 97,94, uguale: p=0,62);
+  - PaddleOCR-VL 94,70%;
+  - TeleOCR 92,40%, con segmentazione 94,96%;
+  - McNemar per MiniCPM: 165-25, 274-36, 165-36 (p da 1e-21 a 1e-46).
+- Banco quotidiano set4: MiniCPM 99,88%, PaddleOCR-VL 96,72%, TeleOCR 99,66%.
+- PaddleOCR-VL scarta note e intestazioni. TeleOCR in Detection non raddrizza le pagine storte né le foto.
+- crosscheck.py prova un secondo motore come controllo: sul banco duro prende 17-20 dei 42 errori silenziosi, ma segna 31-60 pagine, quasi tutte giuste. Non conviene.
+- Decisione: MiniCPM resta, nessun cambio di motore. Resoconto in src/reports/docs/ocr-motori-2026-12-07/.
+- Verifica: `python check.py --host trainer` exit 0 (moduli 202; server 1782 passati e 8 saltati: le varianti dure senza Pillow nell'ambiente di check, eseguite nel prodenv: 17/17).
+- Commit 6996901. lessons: due voci nuove e la sezione del 07-12 separata.
+- Errori residui di MiniCPM: cifre scambiate nel faxcopy, "gemaio", "Sez. III" letto "Sez. II", matricole con O fra le cifre.

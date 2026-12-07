@@ -117,6 +117,25 @@ had dropped was restored the same day after an audit. Append from here on.)
   backslash-u escape into the character itself → build an escape that must stay text with chr(92) in a script, and
   scan the touched files for code points below 32 and U+00A0, U+200B, U+FFFE before the host check.
 
-- 07-12 OCR logprobs: llama-server (build 15fcfc7) returns pre-sampling logprobs for MiniCPM-OCR image prompts, draft-dspark included (probe in $F/logprobs). They do not flag misreadings. The model gives "D.Lys." p=0.9985, "-his" 0.9922 and the misread decimal dot ≈1.0. Catching even the least sure error (p 0.79) would also flag 2.9% of right tokens and 35 of 52 regions. A known-form check (doc_extract LEGAL_REFERENCE, GROUPED_FIGURE) catches these; confidence thresholds do not.
+## Appended since 2026-12-07, any area
 
-- 07-12 production is the November server (source 5d72f152bf6e). It has no doc_extract, agent_providers or MiniCPM OCR (/opt/daylex/ocr absent). Shipping a module therefore means shipping master's server, which is the rfc/064 release, not a drop-in.
+- 2026-12-07 · OCR logprobs: llama-server (build 15fcfc7) returns pre-sampling logprobs for MiniCPM-OCR image
+  prompts, draft-dspark included (probe in $F/logprobs). They do not flag misreadings: "D.Lys." p=0.9985, "-his"
+  0.9922, the misread decimal dot ≈1.0; catching even the least sure error (p 0.79) would also flag 2.9% of right
+  tokens and 35 of 52 regions → a known-form check (doc_extract LEGAL_REFERENCE, GROUPED_FIGURE) catches these, a
+  confidence threshold does not.
+
+- 2026-12-07 · Production is the November server (source 5d72f152bf6e): no doc_extract, agent_providers or MiniCPM
+  OCR (/opt/daylex/ocr absent) → shipping a module means shipping master's server, the rfc/064 release, not a drop-in.
+
+- 2026-12-07 · Chose to keep MiniCPM-OCR over PaddleOCR-VL 1.6 and TeleOCR because, on our own pages, it reads best:
+  97.98% exact on 147 hard pages against 94.70 and 92.40 (TeleOCR segmenting 94.96; McNemar p<1e-20), 99.88% on the
+  everyday set (src/reports/docs/ocr-motori-2026-12-07) → OmniDocBench ranks do not predict Italian legal pages;
+  measure a candidate on the fidelity bench before believing its card. A second engine as a cross-check caught under
+  half of the silent errors and marked more right pages than wrong ones.
+
+- 2026-12-07 · TeleOCR's next run failed with "Free memory on device 1.76 GiB": vLLM's EngineCore, a child process,
+  lets the card go only after the service that started it has exited → in the unit's own script (not over ssh, see
+  28-11) wait for `pgrep -f VLLM::EngineCore` to come back empty before starting the next engine. The local
+  scratchpad was emptied mid-session by another Claude Code process → keep a copy on the host of every script that
+  matters.
