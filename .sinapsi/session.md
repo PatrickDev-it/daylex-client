@@ -2,116 +2,114 @@
 
 **Sinapsi writes this file — you do not.** One entry per patch, appended by the `end_task` tool. Past its line or token budget the whole log moves to `archive/` and a fresh one starts holding the most recent entries; each new patch then evicts one of them, so the window slides instead of cutting. Editing this file by hand breaks that slide.
 
-<!-- Archived (124 lines, ~4133 tokens) to archive/session-0024.md — earlier logs live beside it (archive/session-0001.md is the oldest); archive/session-0024.md is the LATEST and the only one usually worth opening. -->
+<!-- Archived (142 lines, ~4557 tokens) to archive/session-0029.md — earlier logs live beside it (archive/session-0001.md is the oldest); archive/session-0029.md is the LATEST and the only one usually worth opening. -->
 
-<!-- sinapsi:entry 2026-11-21T20:57 -->
-## 2026-11-21T20:57 — rfc/053-055 built and verified, not released: the app trusts its own roots, PaperAgent renamed (host migrated, update tested in VMs), the agent styles the PDF; style schemas freed from llama's property order
+<!-- sinapsi:entry 2026-12-04T11:51 -->
+## 2026-12-04T11:51 — doc_extract 0.2.0: PDF e foto pagina per pagina con il motore OCR del chiamante, fascicolo ne è l'adattatore; vert-20261127 = edaa952, master locale c807d22 con src/modules
 
-Goal (user, 21-11): no action from preview participants for the TLS root problem; remove PaperAgent everywhere; every part of the
-PDF customisable by the agent, with no fixed blue band.
+Obiettivo: nel tempo morto dell'addestramento LoRA, migliorare i moduli (rfc/061) e integrarli in locale e nel git principale.
+Fatto in .claude/worktrees/modules (ramo modules-20261204 su vert-20261127 f257baa):
+- doc_extract 0.2.0: nuovo `pages` (read_pdf, ocr_pdf, read_image, OcrPage, Page, Pages, Engine = bytes → OcrPage con stati read/uncertain/empty/failed),
+  un lock PDFium per processo, scadenza che lascia le pagine in Pages.left, nota per pagine scansionate senza motore.
+  Extra `pdf` (pypdfium2 5.14.0, pillow 12.3.0, i pin del lock del server), chiavi locale pdf_*/ocr_*/image_*,
+  formats.read(..., ocr=engine) per pdf e immagini, samples.pdf (PDF valido costruito in codice, anche cifrato), 16 test nuovi
+  con una ricetta inglese come secondo dominio, README con l'esempio di page_ocr come motore senza importarlo.
+- Server: fascicolo._pdf/_image/_ocr_pages passano da doc_extract.pages (alias doc_pages, perché `pages` è un nome locale
+  ovunque in fascicolo); _worker adatta ocr.read_page, _quality rifà le righe di copertura con le stesse chiavi;
+  tolti _read_scans, OCR_MAX_PAGES (morto), ocr_scale, il corpo di _clean; OcrResult.quality → outcome();
+  formats.LOCALE sovrascrive ocr_pending con OCR_PENDING + riesamina_allegato, usato anche da _write_ocr;
+  modules.txt doc_extract[ole,heic,pdf]; AREA.md di server e moduli aggiornati.
+Verifica: `python check.py --host trainer` → prima corsa rossa (chiave pdf_damaged non vista dal test del catalogo,
+zero-width space crudo da un heredoc, noqa inutili, import non ordinato), seconda exit 0: agent_providers 14,
+bounded_planner 9, page_ocr 11, doc_extract 166, server 1763 passati 1 saltato, ruff ok, gen_dart current, tripwire 0.
+Host pulito dopo (nessuna /tmp/daylex-check-*, nessun processo; train, queue26, queue27, api, ocr attivi; 81 GB).
+Integrazione: commit edaa952; vert-20261127 avanzato con CAS f257baa→edaa952 (daylex-11 avvisato; il suo worktree è
+detached). Master locale: c807d22 = 751e3fa + src/modules + practices/reusable-modules.md, da indice temporaneo, CAS,
+poi `git reset` dei percorsi; nessun push. Checkout principale: src/modules scritto da master, ma bounded_planner
+riportato alla 0.1.0 (a7837b2) perché il server lì (5ad0f90) importa bounded_planner.providers/personal.
+Negato dal classificatore: `git restore --source=edaa952 --worktree -- src/server check.py` nel checkout principale
+(prima verificato: ogni file da sovrascrivere o togliere è identico a 5ad0f90, a7837b2 o 751e3fa). Non aggirato.
+Worktree modules rimosso; il ramo modules-20261204 resta (branch -d confronta con master).
+Aperto: allineamento del checkout principale (server, check.py, patch client embedded_browser) su OK dell'utente;
+limiti di guard dal chiamante; _write_ocr indicizza solo le pagine "read" (una "uncertain" letta in sottofondo perde
+il testo, preesistente, non toccato).
 
-What changed since the 15:08 browser release:
-- rfc/053 (client 65e3f7d): the app carries ISRG Root X1 and X2 besides the system's roots.
-- rfc/054, renaming PaperAgent to Daylex:
-  - client 9eb4439, d690316 and 78e93b6: package and executables, a paper_agent launcher for old installs, a
-    one-time data move, the bundle id it.daylex.desktop;
-  - server a72eb9a and ea28113: daylex_server and deploy/rename-host.sh;
-  - host migrated at 16:50 UTC after two rehearsals; production runs 433fb3d1bd17.
-- rfc/055, the agent styles the document (client 04b38bd and 7e4db9b; server b09ddd8, 90a199e and 490b9a8): bases
-  legal and report, page, roles, per-block style, header and footer, inline emphasis, embedded fonts; three tools
-  set_style, set_header_footer and format_block, offered only to an app with documentStyle.
-- Linux VM bug: the data folder ~/.local/share/daylex already existed (it holds the installed app), so the move never
-  ran. The new data folder is ~/.local/share/it.daylex.desktop, named by one constant `appId` (client 78e93b6), with a
-  test that fails without the fix. Release notes are in 6226a32.
-- Evals: the candidate lost margins in 8/8 runs. Cause: llama-server's tool grammar writes declared properties only
-  in declared order, so «laterali» gave `left` and never `right`. Probes with one variable changed:
-  - margins: declared sides 6/20, Word's order 19/20, no declared sides 20/20;
-  - format_block: «centrato e in grassetto» 0/4, and an unasked border was added;
-  - page: «piè di pagina e orizzontale» 2/4.
-  Fix (server e323105 and f184cf9, client c9e4171 and ef24e5f): a style and the page declare no properties. Their
-  fields are named in generated prose, and gen_dart emits them for the app's contract test. A new eval scenario,
-  firma_a_destra, covers it.
+<!-- sinapsi:entry 2026-12-04T13:13 -->
+## 2026-12-04T13:13 — doc_extract 0.3.0: limiti dal chiamante (Limits per chiamata e thread) e pagina OCR letta in parte che conserva il testo in sottofondo e nel riesame; vert-20261127 = fbda2f3, master locale f1d7032
 
-Verified:
-- Server: pytest 1319 passed, 22 skipped. Client: flutter test 806 passed, analyze clean, gen_dart --check exit 0.
-- New tests fail with the old schema (mutation runs).
-- Evals with the real model:
-  - f184cf9 (b1cdfe3e0e77): firma_a_destra 6/6 (0/6 before), stile_documento 6/6 (0/6 on margins), carta_intestata
-    6/6; page probe 12/12; margins 20/20.
-  - Full suite on e323105: 27/29 perfect. Its two misses (crea_diffida «recipient», scadenze_excel «xlsx only») use no
-    style tool and also failed before the fix. Baseline 433fb3d1bd17: 50/56.
-- Update from 2901 verified in the Windows 11 and Ubuntu VMs. The Windows first start takes 27 s (Defender on unsigned
-  executables).
+Obiettivo: chiudere i due difetti aperti dalla patch precedente ("risolvi allora questi bug").
+1. Pagina OCR "uncertain" (fascicolo.py, preesistente): _write_ocr indicizzava solo le pagine "read"; una pagina
+   letta in parte in sottofondo perdeva il testo e restava fuori da _ocr_left, e il riesame la scartava.
+   Ora _OCR_TEXT = {read: 2, uncertain: 1} e _replaces(new, held): una lettura sostituisce la pagina se dà un testo
+   almeno intero quanto quello che la pagina ha; una letta per intero non è sostituita da una parziale.
+   reprocess_tool conta come riuscite read e uncertain.
+   Test nuovi in test_large_files.py (_ocr_answers): sottofondo che legge in parte (testo conservato, non ripresa,
+   copertura incompleta) e riesame in tre passi (uncertain→uncertain, →read, read resta read).
+2. Limiti di doc_extract (0.2.0 → 0.3.0): le costanti guard.MAX_* diventano Limits (dataclass immutabile, stessi
+   valori), LIMITS predefinito; read/sniff accettano limits= e lo tengono per la chiamata nel suo thread
+   (ContextVar, guard.within); guard.limits() per chi legge; Archive cattura i limiti all'apertura (Archive.xml).
+   office, mail, markup, rtf, signed, libreoffice, docx leggono guard.limits(). Test: helper con limits=, nessun
+   monkeypatch di guard.MAX_*, nuovo test che i limiti valgono per la chiamata e per nessun altro thread.
+   README: paragrafo dei limiti e nota 0.3.0 (costanti tolte, stesso nome in minuscolo). pyproject 0.3.0.
+Verifica: `python check.py --host trainer` verde (doc_extract 167, server 1765 passati, 1 saltato); con la
+correzione di fascicolo tolta falliscono esattamente i 2 test nuovi, per le ragioni attese. Host pulito, training e
+code intatti, 81 GB liberi.
+Git: commit fbda2f3 su modules-20261204; vert-20261127 edaa952 → fbda2f3 con CAS; master c807d22 → f1d7032 (solo
+src/modules/doc_extract, indice temporaneo, CAS), poi `git checkout master -- src/modules/doc_extract` nel
+checkout principale. Nessun push. Worktree modules rimosso; .claude/worktrees/vert non toccato; daylex-11 avvisato.
+rfc/061: Decision con 0.3.0 e master f1d7032, compressa sotto il target (3982 token).
+Aperti: document_review apre il PDF da sé; nomi dei provider in un solo posto; allineamento del checkout
+principale in attesa dell'utente.
 
-Cleanup done: eval units stopped, token copy shredded, VM migration files and the app process removed, subst X: removed.
+<!-- sinapsi:entry 2026-12-05T13:26 -->
+## 2026-12-05T13:26 — queue26 e queue27: sui 256 casi di test il 9B verticalizzato sul server snello fa 251 contro i 60 della produzione (+206 −3 con i run_evals); Inkling 219, Qwen 27B 236, nuovo LoRA da due insegnanti 240, tutti peggiori del 9B; sui run_evals Inkling è avanti (57 contro 48 su due corse, indizio)
 
-Open: everything awaits the user's OK (server rollout, client release, schema/prompt change).
+Obiettivo: misurare quale architettura dà il salto rispetto all'agente dell'app. Con l'OK dell'utente del 03-12, durante la manutenzione daylex-llm si ferma per le prove senza chiedere.
+Modifiche, tutte in .scratch e installate sull'host con .new e mv:
+- worker.py registra la classe dell'eccezione.
+- bench.py ha --grader (le eval di src32 contro un'API con un altro codice) e traced() tollerante.
+- queue_lib.sh ha use_source, il passaggio esplicito di LEAN_HARNESS e LLAMA_BIN e la guardia `unreported`: con 3 run reportDelivered 0 la variante va da parte e la coda si ferma.
+- queue26.sh misura produzione, Inkling, 27B e il nuovo LoRA sul dev; queue27.sh misura gli stessi sul test.
+- $V/srcprod è la copia di /opt/daylex/api/daylex_server; l'impronta 5d72f152bf6e è verificata.
+Risultati su test e dev, con McNemar esatto (teachers/compare26.txt, compare27.txt):
+- Produzione 60 e 52, run_evals 12 e 12.
+- v-9b-lean32 251 e 244, run_evals 24 e 24; contro la produzione sul test +206 −3.
+- Inkling 219 e 247, run_evals 28 e 29; peggiore sul test (+3 −35), con 27 errori su 32 in appunto_nuovo (appunto scritto in un paragrafo nuovo).
+- Qwen 27B 236 e 252, run_evals 27 e 25; peggiore sul test (+4 −19, p=0,003).
+- lora-u32 (4172 esempi da Inkling e dal 27B, 1 epoca, val_loss 0,308) 240 e 234; peggiore (p=0,02). Dati ed epoche sono cambiati insieme.
+- run_evals delle due corse sommate: Inkling 57/60 contro 48 (+12 −3, p=0,035, scenari ripetuti: solo un indizio).
+Incidente: il 04-12 alle 06:46 unattended-upgrade e needrestart hanno riavviato la coda e il training (persi 5,9 h). Con l'OK dell'utente ho aggiunto /etc/needrestart/conf.d/daylex-vert.conf (^daylex-vert- non si riavvia), verificato con perl e con needrestart -r l.
+Verifica: queue26.out e queue27.out sull'host, pairs.py, conteggio di reportDelivered (0 run perse). L'esito della produzione è controllato sulle chiamate: il documento arriva, l'editor conferma, l'agente crea documenti nuovi o manda alla scheda privata invece di modificare.
+Il dossier README (worktree vert, non committato) ha la nuova sezione «Il confronto con la produzione».
+Aperti:
+- la scelta di cosa rilasciare (decide l'utente);
+- altri scenari realistici per il 9B fuori distribuzione;
+- separare dati ed epoche del LoRA;
+- riavvio dell'host per il kernel 7.0.0-44 in attesa.
 
-<!-- sinapsi:entry 2026-11-21T22:51 -->
-## 2026-11-21T22:51 — Released with the user's OK: server f184cf9 (b1cdfe3e0e77, rfc/055 + field order) at 21:46 UTC and app v0.1.0-b3201 (client main cf25b47: rfc/053 roots, rfc/054 Daylex everywhere, rfc/055 page) at 22:45 UTC; root merged, tripwire names PaperAgent, adr/019 archived
+<!-- sinapsi:entry 2026-12-07T12:11 -->
+## 2026-12-07T12:11 — Riordino LTS: archivio dei modelli verticalizzati sul trainer, RFC 001-063 archiviate in rfc/064 unica viva, un solo ramo master (vert-20261127 unito), host ripulito
 
-Goal: the two steps the user approved — install server f184cf9 in production, then publish the client branch
-daylex-20261121 as the next app version — and the root bookkeeping after them.
-
-Server: rollout-api.sh (copied from f184cf9) on the git-archive bundle; it printed "API source installed; rollback
-directory: /opt/daylex/api-backups/daylex_server.20261121T214624Z". /health source b1cdfe3e0e77, activeRuns 0 before;
-/admin 200 locally and on admin.daylex.it (/admin/ is a 401 API route, /health is not public: 404 as before);
-maintenance still on.
-
-Client: PR #4. First CI: web failed to compile — rfc/053 moved update_source.dart onto http_transport.dart, whose
-web branch (Fetch adapter) named only the Authorization header; `HttpHeaders.cacheControlHeader` missing. Reproduced
-locally with `flutter build web --release --no-pub` (same single error), fixed in 3f4cd15 (adapter names
-cache-control; import blank line restored), build web OK, update_test 31/31. Second CI: macOS failed at
-`hdiutil verify` with EAGAIN on the fresh DMG (first time; the two earlier Mac package failures had other causes);
-one rerun of the job passed. Squash-merged as cf25b47 with --match-head-commit. Desktop and PWA publish workflows
-green; manifests serve b3201 on windows/macos/linux (published 22:45:09 UTC, 8 note lines); each archive downloaded
-and matched size and sha256 (a first MISMATCH was my check: Windows python printed CRLF into the expected hash).
-GitHub release v0.1.0-b3201 is Latest.
-
-Root (master): src/server merged from daylex-server-20261121 (tree == f184cf9, then 921d887 after a ruff I001 fix in
-tests/test_document_style.py that check.py caught); src/client == client main cf25b47 (tree diff empty). check.py:
-one case-insensitive pattern `paper_?agent` replaces the three paper_agent alternatives; it flagged README's
-`paperagent_server/` (the old pattern missed it), fixed; KNOWN is now only deploy/rename-host.sh until 28-11.
-`python check.py` exit 0 (ruff, 1319 passed, gen_dart --check, tripwire 0). adr/019 archived (archive/adr-0001).
-rfc/053-055 marked RELEASED; rfc/053 records the web compile miss; lessons: build web after touching a file behind a
-conditional export. Cleaned /tmp/daylex-rollout-f184cf9 and the scratchpad bundles.
-Open: Monday maintenance end and VM stop; launcher removal after the heartbeat; rename-host.sh after 28-11.
-
-<!-- sinapsi:entry 2026-11-21T23:25 -->
-## 2026-11-21T23:25 — Maintenance exempts named holders (server ab39302, production 6133b67ddb8e): allowlisted accounts use the agent and other sessions receive the maintenance response; the public status never names the exempt
-
-Goal (user, 22-11): put the agent/API back online so the team can use the app, while other preview sessions continue to receive the maintenance response.
-Found: maintenance was one switch — `caller` refused POST runs/review/attachments with 503 to every caller (host token
-included); the app only shows a banner from presence/status. No per-key exemption existed, so a server change.
-Change (server ab39302 on branch maintenance-exempt-20261122 from 921d887):
-- OperationsStore: `control()` is the switch as set (exempt included, used by the admin overview); `status(holder)`
-  is what a caller sees, never naming the exempt, open for an exempt holder; `maintenance(enabled, message, exempt)`
-  checks each holder has an active key (KeyError → 404 "Utente non trovato: X."), audits the list, clears it on off.
-- app.py gate: `store.status(holder)`. operations_api: Maintenance.exempt (≤ 20); presence passes the holder through
-  an internal `service()`; the public GET takes no holder. I first added `holder` to the GET's signature — that is a
-  query parameter anyone could probe; reverted before commit, and the test now asserts `?holder=` still says
-  maintenance.
-- deploy/maintenance.sh: `on MESSAGE [EXEMPT_HOLDER...]`, prints the switch as set and the public status.
-Verified: new test fails without the gate change (exempt run 503) and without the probe guard; 1320 passed, ruff
-clean. Rollout: the auto-mode classifier denied the first attempt; the user confirmed explicitly; rollout-api.sh
-installed 6133b67ddb8e at 23:23:12 UTC (preflight: live == f184cf9, 3 files differ, activeRuns 0; admin 200).
-/usr/local/sbin/daylex-maintenance replaced by the new script (750 root:root, same sha256 as the repo's). Then
-`daylex-maintenance on "<same message>" u_b885f2a9… u_a42ebdd2…` (allowlisted test accounts). Public status from outside:
-maintenance true, same message, no exempt list; `?holder=u_b885…` probe still true. LLM answered. Root: merge
-a478a8f, src/server == ab39302, `python check.py` exit 0. Host and scratchpad temp files removed.
-Open: the user has not yet confirmed a run from an allowlisted app session; Monday's timer turns maintenance off and clears the list.
-
-<!-- sinapsi:entry 2026-11-22T12:57 -->
-## 2026-11-22T12:57 — Maintenance ended early at the user's request (22-11 ~12:57 UTC): Daylex open to every user, Monday's maintenance-end timer retired
-
-Goal (user, 22-11): «rimetti tutto online disponibile, senza distinzione di utenti» — end the maintenance for everyone.
-Done on the host (production 6133b67ddb8e, no code change):
-- `sudo /usr/local/sbin/daylex-maintenance off`: the PUT reply was maintenance false, exempt [] (off clears the list).
-- daylex-maintenance-end.timer and .service (Mon 08:30 UTC one-shot PUT enabled:false) disabled with --now, unit
-  files removed, daemon-reload. Its job was done, and left armed it would have silently ended any maintenance
-  someone turns on before Monday.
-- daylex-vm-stop.timer left as is: it still stops the test VMs Mon 23-11 08:25 UTC.
-Verified: public https://api.daylex.it/v1/client/status from outside → maintenance false, empty message; local
-/health source 6133b67ddb8e, activeRuns 0; llama /health ok; admin_audit's last row is `maintenance:False`;
-list-timers shows only daylex-vm-stop.
-Open: nothing for this; apps drop the banner at their next status check (or restart).
+Obiettivo (utente 07-12): prima di mettere online il 9B verticalizzato, una zona dove conservare ogni modello verticalizzato già fatto; poi uno stato LTS pulito, senza RFC obsolete o da chiudere né branch o worktree secondari.
+Archivio dei modelli: /srv/daylex/models/vertical sul trainer (fuori dagli esperimenti; 0444 root; SHA256SUMS di 76 file, `sudo sha256sum -c --quiet SHA256SUMS` senza errori).
+- qwen3.5-9b-daylex-v1 (lora-9b, il candidato), qwen3.5-9b-daylex-u32, gemma-4-12b-daylex-v1, qwen3.8-27b-daylex-mixed (spostato da q8-20261104).
+- datasets/ con i due SFT; recipe/ con lora.sh, trainx.py, mine.py, i template e la versione di llama.cpp.
+- Il catalogo è src/reports/docs/modelli-verticalizzati/README.md (copia sull'host come README.md).
+RFC: tre agenti hanno esaminato 001-063 sul codice. Nessuna era aperta tranne 061, 062 e 063, che restano solo da rilasciare.
+- archive_doc: archive/rfc-0008 (001-024), rfc-0009 (025-047), rfc-0010 (048-063), con il verdetto e le prove di ciascuna.
+- rfc/064 (new_doc) è l'unica viva: il piano di rilascio del 9B snello con misure, prerequisiti e pulizie dopo il rilascio.
+- Le ADR non sono state toccate: archive_doc accetta solo quelle già superate.
+Git, commit sul ramo vert, unito a master:
+- 34c81bb: provenance, la versione src32 misurata.
+- 4558b71: schermata di manutenzione del client, da daylex-client 4753719.
+- 5797d72: maintenance.sh message, che cambia il testo e tiene le esenzioni; sostituisce .scratch/maint_message.sh.
+- f066d64: i report (catalogo dei modelli, dossier 02-12, diagnostica del 24-11, README di paper_agent).
+- a3ec53c: i file di radice dell'utente (README, AGENTS.md con la frase su src/modules, practice, impostazioni degli agenti).
+- 70a13ca: merge di master, senza modifiche ai file.
+Verifica: `python check.py --host trainer` su 70a13ca, exit 0. Server 1769 passati e 1 saltato; doc_extract 167; agent_providers e bounded_planner OK; ruff OK; gen_dart aggiornato; tripwire 0. Flutter non gira sull'host.
+Archivi, cancellazioni e host:
+- Tag archive/: main-checkout-20261207 (istantanea completa del checkout principale, 351 file), main-worktree-20261127 (era refs/backup), browser-20261121, daylex-20261121, security-client-20261120 (rami non uniti).
+- Cancellati gli altri 9 rami secondari, tutti già contenuti; potati i 2 worktree morti in Temp.
+- Host: .scratch in $V/scratch-20261207.tgz (sha verificato). src5, src7, src23-31 e le sonde in $V/old-sources-20261207.tgz (5088 voci) e poi rimossi.
+- Host: /dev/shm svuotato (~17 GB di ambienti OCR del 27-11, nessun processo li usava); reset-failed di 35 unità transitorie fallite.
+Ancora aperto: il rilascio (rfc/064) e l'OK dell'utente.

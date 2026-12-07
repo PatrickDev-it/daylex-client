@@ -2,45 +2,46 @@
 ```
 # ranked map, not a listing: the largest, most-connected and most-recently-touched code,
 # the 3 newest docs, and anything new. Dates are last-modified.
-practices/ … 6 files, none ranked
+practices/
+  reusable-modules.md                         2026-12-04
+  … 6 more, none ranked
 src/
   client/
     app/
       assets/fonts/
-        Arimo-OFL.txt                         2026-11-21
         Carlito-Bold.ttf                      2026-11-21
         Carlito-BoldItalic.ttf                2026-11-21
-        Carlito-OFL.txt                       2026-11-21
         Carlito-Regular.ttf                   2026-11-21
-        Cousine-OFL.txt                       2026-11-21
         EBGaramond-Bold.ttf                   2026-11-21
         EBGaramond-BoldItalic.ttf             2026-11-21
       lib/
         features/document/
           export/
-            export_model.dart                 2026-11-21
+            export_model.dart                 2026-11-24
           model/
             document.dart                     2026-11-21
-            style.dart                        2026-11-21
+            style.dart                        2026-11-23
         l10n/
-          app_localizations.dart              2026-11-21
-          app_localizations_en.dart           2026-11-21
-          app_localizations_it.dart           2026-11-21
+          app_localizations.dart              2026-11-27
+          app_localizations_en.dart           2026-11-27
+          app_localizations_it.dart           2026-11-27
     site/fonts/
       Archivo.ttf                             2026-11-19
-  server/
-    daylex_server/
-      operations/
-        operations.py                         2026-11-21
-        operations_api.py                     2026-11-21
-      app.py                                  2026-11-21
-    deploy/
-      maintenance.sh                          2026-11-21
-    tests/
-      test_document_style.py                  2026-11-21
-      test_operations_api.py                  2026-11-21
+  modules/
+    bounded_planner/
+      README.md                               2026-12-04
+    doc_extract/
+      doc_extract/
+        __init__.py                           2026-12-04
+        docx.py                               2026-12-04
+        formats.py                            2026-12-04
+        guard.py                              2026-12-04
+        libreoffice.py                        2026-12-04
+        mail.py                               2026-12-04
+      README.md                               2026-12-04
+  server/ … 328 files, none ranked
 … 5 more, none ranked
-# 21 of 790 files are on this map — the rest are unranked, not hidden.
+# 21 of 860 files are on this map — the rest are unranked, not hidden.
 ```
 <!-- sinapsi:end -->
 
@@ -50,7 +51,7 @@ src/
 - 2026-11-04T13:26 — Chiarita la sequenza post-Fase0: baseline e verificatori prima di fonti, RAG, strumenti e training
 - 2026-11-04T13:17 — Priorità API Fase0 rilasciate: 549 test, 20 regressioni corrette, cache tokenizer 25→1 RPC e rollout verificato
 - 2026-11-04T12:44 — Audit integrale backend Qwen/RAG: 100 file, nove controesempi e priorità RFC025 riviste
-- 2026-11-04T12:16 — Analisi e RFC025 per Qwen27B sui flussi documentali: RAG multivigente, fonti e dataset qualificati, SFT/DPO/RL e roadmap misurabile
+- 2026-11-04T12:16 — Analisi e RFC025 per Qwen27B legale: RAG multivigente, fonti e dataset qualificati, SFT/DPO/RL e roadmap misurabile
 - 2026-11-04T10:45 — Attivati controllo linguistico per revisione ed export PDF verificato: API 4b7971f2e76d, app b11 e ZIP Mac allineati; copertura italiana ancora parziale.
 - 2026-11-03T10:00 — Ricognizione RFC aperte: grammatica RFC018 non implementata; output 27B e Gemma senza nuovo training
 - 2026-11-02T21:20 — Fascicoli estesi: identità SHA, copertura e upload limitati in produzione b9; benchmark 102 file/2852 pagine
@@ -59,24 +60,23 @@ src/
 
 ## Where things stand
 
-Production runs server 6133b67ddb8e (ab39302: f184cf9 + maintenance exemptions) and app v0.1.0-b3201 (client main
-cf25b47: rfc/052 browser, rfc/053 roots, rfc/054 Daylex everywhere, rfc/055 styleable PDF). Maintenance ended early
-on 22-11 at the user's request: Daylex is open to every user, and the scheduled end timer is gone; the switch can
-still exempt named holders when turned on again. The test VMs stop Mon 23-11 08:25 UTC. The root mirrors both areas
-and `python check.py` is green. Open: browser audit notes, rfc/050 F1 and the admin key-rotation fix await the user.
-Development phase, dummy data.
+Daylex è in manutenzione senza data. Lo stato è LTS pulito: un solo ramo, master, con il codice del candidato misurato (9B Qwen3.5 + adattatore qwen3.5-9b-daylex-v1 sul server snello, LEAN_HARNESS); `check.py --host trainer` è verde.
+Una sola RFC viva, rfc/064: il piano di rilascio. 001-063 sono archiviate con il loro verdetto; la regola di confine di rfc/063 resta in vigore.
+Sul test mai visto il candidato fa 251/256 contro 60 della produzione, sullo sviluppo 244 contro 52, in run_evals 24+24 contro 12+12. Inkling e il Qwen 27B come scrittori sono peggiori; nessuna coppia locale ha battuto il 9B.
+Ogni modello verticalizzato, con dati e ricetta, è conservato in sola lettura in /srv/daylex/models/vertical (catalogo in src/reports/docs/modelli-verticalizzati).
+Mancano, prima di rilasciare: confronto per famiglia, scenari realistici oltre run_evals, la prova a 20 utenti, i termini del login condiviso del pianificatore e l'informativa. Il rilascio parte con l'OK dell'utente.
 
 ## Recent sessions
 
-- 2026-11-22T12:57 — Maintenance ended early at the user's request (22-11 ~12:57 UTC): Daylex open to every user, Monday's maintenance-end timer retired
-- 2026-11-21T23:25 — Maintenance exempts named holders (server ab39302, production 6133b67ddb8e): allowlisted accounts use the agent and other sessions receive the maintenance response; the public status never names the exempt
-- 2026-11-21T22:51 — Released with the user's OK: server f184cf9 (b1cdfe3e0e77, rfc/055 + field order) at 21:46 UTC and app v0.1.0-b3201 (client main cf25b47: rfc/053 roots, rfc/054 Daylex everywhere, rfc/055 page) at 22:45 UTC; root merged, tripwire names PaperAgent, adr/019 archived
-- 2026-11-21T20:57 — rfc/053-055 built and verified, not released: the app trusts its own roots, PaperAgent renamed (host migrated, update tested in VMs), the agent styles the PDF; style schemas freed from llama's property order
-- 2026-11-21T15:08 — rfc/052 browser released with the user's OK: app v0.1.0-b2901 (client main 816c721, root 7329e5c); real WebKit and WebView2 tested in CI; 2501→2901 self-update verified in the Windows VM
-- 2026-11-21T13:45 — rfc/052 browser built and driven in VMs (Windows 11 WebView2, Ubuntu): 8 UX bugs fixed with failing-first tests; local commit c95b2f2 on browser-20261121, not released; macOS not run
-- 2026-11-21T03:52 — Released with the user's OK: server 35e14f3604b3 (rfc/051) with LibreOffice on the host, app v0.1.0-b2501 on Windows/macOS/Linux, root src/client = client main a0e66f8; production still in maintenance until Mon 23-11 09:30
-- 2026-11-21T02:30 — rfc/051 implemented locally (read everything, chunked uploads to 2 GiB/50,000 pages, app writes 9 formats + PDF/A-1b) and measured with evals: 50/52 vs baseline 43/52; production in maintenance until 23-11 09:30; NOT committed
-- 2026-11-20T22:41 — rfc/051 W1: every PDF the client renders, preview included, is PDF/A-1b; veraPDF 1b passes 129/129 rules on 8 samples; local, NOT committed
-- 2026-11-20T22:03 — rfc/051 proposed (formats: read everything, write md/txt/docx/xlsx/pdf-a/odf, each through its official validator); R0a DOCX hardening and the upload cap done locally with no per-user limit, NOT committed
+- 2026-12-07T12:11 — Riordino LTS: archivio dei modelli verticalizzati sul trainer, RFC 001-063 archiviate in rfc/064 unica viva, un solo ramo master (vert-20261127 unito), host ripulito
+- 2026-12-05T13:26 — queue26 e queue27: sui 256 casi di test il 9B verticalizzato sul server snello fa 251 contro i 60 della produzione (+206 −3 con i run_evals); Inkling 219, Qwen 27B 236, nuovo LoRA da due insegnanti 240, tutti peggiori del 9B; sui run_evals Inkling è avanti (57 contro 48 su due corse, indizio)
+- 2026-12-04T13:13 — doc_extract 0.3.0: limiti dal chiamante (Limits per chiamata e thread) e pagina OCR letta in parte che conserva il testo in sottofondo e nel riesame; vert-20261127 = fbda2f3, master locale f1d7032
+- 2026-12-04T11:51 — doc_extract 0.2.0: PDF e foto pagina per pagina con il motore OCR del chiamante, fascicolo ne è l'adattatore; vert-20261127 = edaa952, master locale c807d22 con src/modules
+- 2026-12-03T18:43 — queue24 e queue25 lette: Gemma 26B-A4B 405/512 da solo e nessun aiuto come revisore del 9B (228 contro 232, p=0,50); dalle 06:56 UTC l'orchestratore cloud non compone più il resoconto e invalida il controllo 9B + 9B
+- 2026-12-02T23:56 — Inkling: cache f16 490/512 (+29 −17 su q4_0, p=0,10), precisione nativa 484 (p=0,39, 2,4× più lenta); Gemma 4 26B-A4B QAT scaricato e queue25 in attesa dietro queue24 (Gemma da solo e coppia 9B + Gemma)
+- 2026-12-02T12:52 — Inkling nativo misurato sulla GPU intera: esperti ad anello sulla GPU, op offload a ub 2048, 14,46 GB al picco, 597 tok/s di prompt e 24,6 di generazione; queue24 partita su src32
+- 2026-12-02T12:33 — Dossier dei modelli secondo la documentazione ufficiale (src/reports/docs/modelli-2026-12-02): 13 schede, note di ricerca, scarti trasversali di Daylex, ruoli dell'utente in rfc/050 e queue24 rivista
+- 2026-12-02T11:44 — Insegnanti per architettura: Inkling è un MoE ad anello misurato a 2-3 bit con cache KV q4_0 e senza ragionamento; scaricato UD-Q8_K_XL, esperti in RAM troppo lenti nel prefill senza la GPU intera; serve l'OK a fermare daylex-llm
+- 2026-12-02T06:47 — Insegnanti alla pari su src32: Inkling 478, Qwen 476 su 512 (+31 −29, p=0,90); complementari sulle famiglie, insieme coprono 507 casi; scelta e test incrociati all'utente
 
-<!-- Older entries: archive/session-0024.md (the latest archive). -->
+<!-- Older entries: archive/session-0029.md (the latest archive). -->

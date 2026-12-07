@@ -2,99 +2,82 @@
 
 <!-- Written by the `end_task` tool, replaced whole on every patch. Do not edit by hand: the next close overwrites it. Target 150 lines, hard ceiling 200. -->
 
-Scratchpad = C:\Users\Patrick\AppData\Local\Temp\claude\c--Users-Patrick-Downloads-Daylex\1c816170-7901-4afe-b0ec-5b331b6cc7e4\scratchpad
+## Stato (07-12, dopo il riordino LTS)
+- Un solo ramo: `master`. Contiene il codice misurato del 9B snello (src32 + doc_extract 0.3.0), i moduli, i
+  report, i file di radice dell'utente e la memoria Sinapsi. Nessun push: l'unico remote è `daylex-client`.
+  - Il ramo `vert-20261127` è unito e chiuso nel tag `archive/vert-20261127`; nessun worktree secondario.
+  - Tag di archivio: `archive/main-checkout-20261207` (istantanea del checkout principale prima dell'allineamento,
+    file non tracciati compresi), `archive/main-worktree-20261127` (ex refs/backup), `archive/browser-20261121`,
+    `archive/daylex-20261121`, `archive/security-client-20261120` (rami del client mai uniti; il remote ha i suoi).
+- Una sola RFC viva: **rfc/064**, il piano di rilascio. RFC 001-063 archiviate (archive/rfc-0008, 0009, 0010);
+  ogni chiave `rfc/0NN` si legge ancora con read_doc. La regola di rfc/063 resta in vigore: nessuna nuova regola
+  del server che legga la richiesta senza un RFC.
+- `python check.py --host trainer` su master (codice di 70a13ca): exit 0. Server 1769 passati e 1 saltato,
+  doc_extract 167, agent_providers e bounded_planner OK, ruff, gen_dart, tripwire 0. Flutter non gira sull'host.
+- Daylex in manutenzione senza data, con 2 esenzioni.
+  - Per cambiare il testo: `deploy/maintenance.sh message "..."` (nuovo su master; tiene le esenzioni e non le
+    stampa). La copia in /opt/daylex sulla produzione è vecchia: lì non usare `on`, che azzera le esenzioni.
+    Se serve prima del rilascio, eseguire lo script di master in un'unità con gli EnvironmentFiles dell'API.
+- Regola dell'utente (03-12): finché Daylex è in manutenzione, ogni prova può fermare daylex-llm senza chiedere.
 
-LIVE
-- Production API 6133b67ddb8e = server ab39302 (f184cf9 + maintenance exemptions), installed 21-11 23:23:12 UTC by
-  rollout-api.sh. Rollback to b1cdfe3e0e77 (f184cf9): /opt/daylex/api-backups/daylex_server.20261121T232312Z.
-- OPEN TO EVERY USER since 22-11 ~12:57 UTC: maintenance ended early at the user's request (off, no exemptions).
-- LLM Qwen3.8-27B b1-7fe450e on 127.0.0.1:8081. The API is on 8787. /health is local only (public 404, by design);
-  the admin login page is /admin (200), /admin/ is an API route (401).
-- App v0.1.0-b3201 = daylex-client main cf25b47 (PR #4), published 21-11 22:45:09 UTC on Windows, macOS, Linux and
-  the PWA; GitHub release v0.1.0-b3201 is Latest. It carries rfc/053, rfc/054, rfc/055 and 8 release-note lines.
-- Root repo (local only, branch master): src/client == client main cf25b47; src/server ==
-  maintenance-exempt-20261122 ab39302. `python check.py` exits 0 (ruff, 1320 passed, gen_dart --check, tripwire 0).
-- The host was renamed to daylex-* on 21-11 16:50 UTC. To undo: `deploy/rename-host.sh rollback`; journal
-  /var/backups/daylex-rename. Remove the journal, the script and check.py's KNOWN entry for it on or after 28-11.
+## Archivio dei modelli verticalizzati (trainer)
+- `/srv/daylex/models/vertical`: fuori dagli esperimenti, file 0444 root, `SHA256SUMS` di 76 file.
+  - Verifica: `cd /srv/daylex/models/vertical && sudo sha256sum -c --quiet SHA256SUMS`.
+- Il catalogo è `src/reports/docs/modelli-verticalizzati/README.md` (copia sull'host come README.md). Per un
+  modello nuovo: aggiungerlo qui con dati e ricetta, rigenerare SHA256SUMS (hash in /tmp, `! -name "SHA256SUMS*"`,
+  poi `install -m 0444`), aggiornare il catalogo.
+- Contenuto:
+  - `qwen3.5-9b-daylex-v1`: il candidato. Test 251, dev 244, run_evals 24+24.
+  - `qwen3.5-9b-daylex-u32`: peggiore, p=0,02.
+  - `gemma-4-12b-daylex-v1`: dev 231.
+  - `qwen3.8-27b-daylex-mixed`: respinto da rfc/031.
+  - `datasets/`: i due SFT sintetici.
+  - `recipe/`: lora.sh, trainx.py, mine.py, i template e la versione di llama.cpp.
+- Basi HF per riaddestrare: /srv/daylex/train/hf (Qwen3.5-9B, gemma-4-12B-it-nf4, Spark-X2.5-4B).
 
-MAINTENANCE SWITCH (how it works now)
-- `sudo /usr/local/sbin/daylex-maintenance on MESSAGE [EXEMPT_HOLDER...] | off | status` (installed =
-  deploy/maintenance.sh of ab39302). Exempt holders (u_<hex>, active key, else 404) run the agent and see no banner;
-  everyone else sees MESSAGE and gets 503 on runs, reviews and attachments. The public status never names the exempt
-  and ignores `?holder=`. `off` clears the list; the admin overview's `status` shows it.
-- Team holders: u_b885f2a9229844b5a2242866de33e31e «The CTO» (most likely the user),
-  u_a42ebdd2d61e418db5faa6bb47115f31 «the CEO».
-- The admin console's toggle sends {enabled, message} only: it CLEARS the exemptions (fail closed); no UI field for
-  them yet.
-- daylex-maintenance-end timer and service were removed on 22-11 (no scheduled end any more).
+## Il confronto che decide (McNemar esatto; queue26 sul dev, queue27 sul test mai visto)
+| Configurazione | dev | test | run_evals dev + test | p50 |
+|---|---|---|---|---|
+| p-9b-prod: produzione, 9B base | 52 | 60 | 12 + 12 | 30 s |
+| v-9b-lean32: 9B + v1, server snello | 244 | 251 | 24 + 24 | 24 s |
+| v-9b-u32: 9B + u32 | 234 | 240 | 24 + 22 | 21 s |
+| wi-f16-32: Inkling scrittore | 247 | 219 | 29 + 28 | 52 s |
+| wt-q8-32: Qwen 27B scrittore | 252 | 236 | 25 + 27 | 61 s |
+- Come fallisce la produzione: il documento arriva al server e l'editor conferma ogni chiamata, ma l'agente crea
+  documenti nuovi (92) o manda il risultato alla scheda privata (170).
+- Ciò che manca prima di rilasciare (rfc/064 §1):
+  - il confronto per famiglia;
+  - scenari realistici oltre i 30 di run_evals (Inkling 57/60 contro 48 del 9B: è un indizio);
+  - `relazione_sei_temi` (rfc/062);
+  - la prova a 20 utenti.
 
-STILL SCHEDULED
-- Timer daylex-vm-stop fires Mon 23-11 08:25 UTC and stops daylex-vm-win and daylex-vm-linux. Afterwards both VM
-  units should be inactive; then remove daylex-vm-stop.{timer,service} and /usr/local/sbin/daylex-vm-stop.
+## Trainer (07-12)
+- V=/srv/daylex/experiments/vert-20261127.
+  - Restano: src (sorgente usato dalle code), src32 (il candidato), srcprod (produzione 5d72f152bf6e, per
+    misurarla con use_source), le cartelle dei risultati q8-*, le code e i loro script.
+  - Archiviati: `scratch-20261207.tgz` (.scratch del worktree, sha verificato) e `old-sources-20261207.tgz`
+    (src5, src7, src23-31 e le sonde, 5088 voci).
+- /dev/shm vuoto: tolti ~17 GB di ambienti OCR del 27-11. Nessuna unità daylex-* fallita: reset-failed sulle 35
+  transitorie.
+- 80 GB liberi (soglia ~69). Nessuna coda attiva. Attivi daylex-llm, api, ocr, grammar, retrieval, planner.
+- needrestart: /etc/needrestart/conf.d/daylex-vert.conf non riavvia le unità ^daylex-vert-.
+- Kernel 7.0.0-44 in attesa di riavvio (/var/run/reboot-required): riavviare quando nessuna misura è in corso.
 
-JUST RELEASED — what to watch
-- First Windows start after the update takes about 27 s (Defender's cloud lookup of the unsigned new executables,
-  under the splash); later starts ~1 s. Authenticode signing removes it.
-- The Mac WebKit login move (rfc/054) is unverified on a real Mac; CI unit tests cover the moves.
-- macOS CI once failed `hdiutil verify` with EAGAIN on the fresh DMG (passed on rerun). If it recurs, retry the verify
-  in app/build_macos.sh rather than rerunning by hand.
-- Remove the paper_agent launcher and renamed_data.dart once the status heartbeat shows no build ≤ 2901.
+## Prossimi passi
+1. L'utente decide quando avviare rfc/064: prima le misure del §1, poi il rilascio di server e app con il suo OK.
+2. Insegnanti e LoRA: separare dati ed epoche di u32; un insegnante per famiglia (Inkling non su appunto_nuovo).
+3. Prerequisiti fuori dal codice (rfc/064 §3): termini del login condiviso del pianificatore, informativa, schema
+   dei metadati per Opus.
+4. Riavvio dell'host per il kernel.
 
-WORKTREES
-- <scratchpad>\client: branch daylex-20261121 (merged; the remote branch still exists on daylex-client).
-  app/test_shots/ is untracked VM-only scratch: never commit it.
-- <scratchpad>\server: branch maintenance-exempt-20261122 of the root repo, at ab39302.
-- Host: /tmp/daylex-style-eval holds the style eval trees and logs (no secrets), gone at reboot.
+## Non toccare
+- tts, vms, la cache HF vocale, Qwen3.8-27B-UD-IQ3_XXS, train/hf, gemma-4-E2B, il 9B di produzione, i file Inkling e
+  Gemma 26B, /srv/daylex/models/vertical (sola lettura), srcprod, src32.
 
-LLAMA TOOL GRAMMAR (rfc/055 addendum, lessons 21-11)
-- llama-server's grammar allows a schema's declared properties only in declared order. An object a lawyer fills in
-  free order declares no `properties`: fields named in the description (`_fields_text`), the app refuses unknown ones.
-- To probe: change only the schema, ask the same thing, run at production sampling (kit/llm.SAMPLING) with no thinking.
-
-TEST VMs (GPU host 45.155.175.129, ssh alias trainer; production shares it)
-- daylex-vm-win and daylex-vm-linux run until Monday 08:25 UTC. Reach them with `ssh trainer 'ssh vm-win|vm-linux …'`.
-  The input helper is ~/vms/qmp.py <sock> click|shot|keys|type.
-- Windows VM: ~/vms/win/app.sh install|start|stop|kill|log|shot|click|keys|type; click the title bar (700,55) before
-  sending keys. Linux VM (GNOME on Wayland): stop the app by PID; the rfc/052 harness is ~/build.sh, ~/app.sh, ~/client.
-- A Windows build from the scratchpad path needs `subst X: <scratchpad>\client` (MAX_PATH).
-- The host has no sqlite3 CLI: read operations.sqlite with `sudo python3 -I` and a `mode=ro` URI.
-
-USER'S PC: the installed Daylex is 0.1.0+1301 and cannot self-update. Reinstall it from the v0.1.0-b3201 setup.
-
-KNOWN, NOT DONE
-- Browser audit notes from rfc/052, awaiting the user's choice: popups at (0,0); the toast covers the download bar;
-  a page can be attached twice; WebView2's native dialogs are light; going back reloads; two sidebar items can be
-  highlighted at once; session cookies lost on restart; tab labels shrink from 5 tabs on.
-- rfc/051 follow-ups: readers in a child process with RLIMIT_AS; p7m/tsd signatures not verified, no PAdES; no emoji
-  or CJK glyphs. rfc/055 follow-ups: a style panel in the editor; paragraph numbering; footnotes.
-- Recurring eval misses: diffida_iban forgets the IBAN; parere_caparra sometimes stops early; crea_diffida «recipient
-  is Edilnord»; scadenze_excel «exported as xlsx only».
-- Audit from 20-11: MEDIUM delete is not erasure, no disk quota, the legacy ~/.daylex/server.json redirects in release
-  builds, data at rest is not 0700; LOW session_id logged unescaped, the updater uses robocopy /MIR, one release key
-  with no expiry.
-- The grammar engine exits 143 on stop: add SuccessExitStatus=143 to its unit.
-
-AWAITING THE USER'S OK
-- rfc/050 F1, the admin key-rotation fix (…\0a0125f9-…\scratchpad\repo, uncommitted), the browser audit notes.
-
-RULES
-- Sinapsi: never open .sinapsi/ by path; use read_doc/write_doc, and new_doc for RFCs and ADRs; ADRs are superseded,
-  never edited; end_task last.
-- Push, releases, production rollouts, LLM or prompt changes (tool descriptions and schemas included), external data
-  flows and TLS or security/access boundaries need the user's explicit OK (the auto-mode classifier enforces it).
-  A merge to client main publishes the app (desktop and PWA).
-- GUI tests NEVER on the user's PC: only in the VMs or CI.
-- Stop processes by PID or unit, never `pkill -f` (`-x` is fine). Detach with `setsid nohup … </dev/null &`, and pass
-  </dev/null to the local ssh.
-- Flutter is pinned at C:\Users\Patrick\AppData\Local\Daylex\toolchains\flutter-3.47.9\bin. No dart format on edited
-  files; keep each file's width. After touching a file behind a conditional export, run
-  `flutter build web --release --no-pub` locally: analyze and tests see only the dart:io branch.
-- Files are LF, except runs.py and runstate.py (CRLF). Windows python prints CRLF: `tr -d '\r'` before comparing.
-- Prove each test fails without its fix. Restore a mutated file from its cp backup, never from git.
-- A FastAPI route parameter that is not a dependency is a query parameter: never give a public route a `holder`.
-- Rollouts: bundle from `git archive <commit> daylex_server`; preflight `diff -rq --strip-trailing-cr -x __pycache__
-  -x admin_dist` live vs the base commit's archive, then rollout-api.sh; compare /health `source`.
-- Root syncs: `git merge --no-ff -X subtree=src/client daylex-client/main` and
-  `git merge --no-ff -X subtree=src/server <server branch>`; then `git diff --stat <branch> HEAD:src/<area>` must be
-  empty and `python check.py` exit 0.
-- Reply to the user in Italian.
+## Vincoli
+- Mai leggere /etc/daylex/*.env. Solo dati sintetici. Spark solo dal codice locale rivisto.
+- GPU solo con unità daylex-*. Un solo backup. Mai modificare uno script in esecuzione (solo .new + mv).
+- Nessuna notifica push non richiesta. Scrivere solo nel workspace; un worktree nuovo va in .claude/worktrees e si
+  rimuove a lavoro unito.
+- Test solo con `python check.py --host trainer` o in una cartella /tmp propria sull'host.
+- Un ramo condiviso si sposta solo con `git update-ref <ref> <nuovo> <vecchio>`.
