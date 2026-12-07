@@ -214,10 +214,15 @@ def _pdf(source: bytes | Path) -> Extracted:
 
 
 def _image(data: bytes) -> Extracted:
-    """A photo, one page read by the OCR worker; without one, an empty page and a note."""
-    found = doc_pages.read_image(data, engine=_engine(), locale=formats.LOCALE, executor=_OCR)
+    """A photo, one page read by the OCR worker; without one, an empty page and a note. A TIFF of several pages (a
+    fax archive) is read as a scanned PDF is: page by page until OCR_DOCUMENT_SECONDS, the rest left to the
+    background (`continue_ocr`)."""
+    found = doc_pages.read_image(data, engine=_engine(), locale=formats.LOCALE, executor=_OCR,
+                                 ocr_seconds=OCR_DOCUMENT_SECONDS, max_pages=MAX_PAGES, max_pixels=RENDER_MAX_PIXELS,
+                                 parallel=OCR_PARALLEL)
     return Extracted([p.text for p in found.pages], found.scanned, found.ocr, found.notes,
-                     quality=[_quality(p) for p in found.pages if p.status != "unread"])
+                     quality=[_quality(p) for p in found.pages if found.total > 1 or p.status != "unread"],
+                     total_pages=found.total)
 
 
 def _docx(data: bytes) -> Extracted:
@@ -1327,10 +1332,11 @@ class Store:
             if len(found) != 1:
                 return {"ok": False, "summary": "Indica un singolo PDF da riesaminare."}
             d = found[0]
-            pdf = _pdf_original(self._original(session, db, d))
+            pdf = _ocr_original(self._original(session, db, d))
             wanted = _pages(pages, d["pages"]) if pages else []
             if pdf is None or not wanted or len(wanted) > 10:
-                return {"ok": False, "summary": "Riesame disponibile per PDF originali, da 1 a 10 pagine indicate per chiamata."}
+                return {"ok": False, "summary": "Riesame disponibile per PDF e TIFF originali, da 1 a 10 pagine "
+                        "indicate per chiamata."}
         extracted = _ocr_pages(pdf, d["pages"], wanted)
         if not self._write_ocr(session, d["id"], d["sha"], extracted, wanted, outcomes=False):
             return {"ok": False, "summary": "Documento rimosso durante il riesame."}
@@ -1352,7 +1358,7 @@ class Store:
         with self._lock(session), self._case(session) as db:
             doc = db.execute("SELECT * FROM docs WHERE sha = ? AND NOT removed", (sha,)).fetchone() if db else None
             left = _ocr_left(_card_data(doc)) if doc is not None else []
-            pdf = _pdf_original(self._original(session, db, doc)) if left else None
+            pdf = _ocr_original(self._original(session, db, doc)) if left else None
             if pdf is None or not ocr_available():
                 return False
         batch = left[:OCR_BATCH_PAGES]
@@ -1515,12 +1521,17 @@ def _ocr_left(card: dict[str, Any]) -> list[int]:
         p["page"] for p in coverage.get("pages", []) if p.get("method") == "ocr" and p.get("status") == "unread"]
 
 
-def _ocr_pages(pdf: Path | bytes, count: int, numbers: list[int]) -> Extracted:
-    """The OCR of the pages `numbers` of a PDF of `count` pages within OCR_DOCUMENT_SECONDS; a page not reached, like
-    every other, is left empty with an empty quality."""
+def _ocr_pages(original: Path | bytes, count: int, numbers: list[int]) -> Extracted:
+    """The OCR of the pages `numbers` of a PDF, or of a TIFF of several pages (`_ocr_original`), of `count` pages
+    within OCR_DOCUMENT_SECONDS; a page not reached, like every other, is left empty with an empty quality."""
     extracted = Extracted([""] * count, quality=[{} for _ in range(count)])
-    found = doc_pages.ocr_pdf(pdf, numbers, _worker, locale=formats.LOCALE, ocr_seconds=OCR_DOCUMENT_SECONDS,
-                              dpi=OCR_DPI, max_pixels=RENDER_MAX_PIXELS, executor=_OCR, parallel=OCR_PARALLEL)
+    bounds = {"locale": formats.LOCALE, "ocr_seconds": OCR_DOCUMENT_SECONDS, "max_pixels": RENDER_MAX_PIXELS,
+              "executor": _OCR, "parallel": OCR_PARALLEL}
+    if _pdf_original(original) is not None:
+        found = doc_pages.ocr_pdf(original, numbers, _worker, dpi=OCR_DPI, **bounds)
+    else:
+        data = original.read_bytes() if isinstance(original, Path) else original
+        found = doc_pages.ocr_image(data, numbers, _worker, **bounds)
     for page in found.pages:
         if page.status != "unread":
             extracted.pages[page.number - 1], extracted.quality[page.number - 1] = page.text, _quality(page)
@@ -1546,6 +1557,14 @@ def _pdf_original(original: Path | bytes | None) -> Path | bytes | None:
     else:
         head = (original or b"")[:1024]
     return original if head.lstrip().startswith(b"%PDF-") else None
+
+
+def _ocr_original(original: Path | bytes | None) -> Path | bytes | None:
+    """`original` when the OCR can read it again page by page: a PDF, or a TIFF of several pages; else None."""
+    if original is None or _pdf_original(original) is not None:
+        return original
+    data = original.read_bytes() if isinstance(original, Path) else original
+    return original if doc_pages.image_pages(data) > 1 else None
 
 
 def _link_upload(db: sqlite3.Connection, doc_id: int, sha: str) -> None:

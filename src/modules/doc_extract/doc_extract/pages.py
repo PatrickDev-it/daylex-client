@@ -1,13 +1,16 @@
 """The pages of a PDF or a photo. A PDF gives its own text page by page; a page whose text layer is missing or
 unusable (`quality.issue`: a scan, a garbled font) is rendered and read by the caller's OCR engine, any callable that
 takes an image and returns an `OcrPage`. PDFium (`pypdfium2`, the `pdf` extra) opens a file page by page, so a PDF of
-gigabytes is never whole in memory. Without an engine nothing is started and a note says how many pages were left;
-with a time limit, the pages it did not reach are named in `Pages.left`, for `ocr_pdf` to read later."""
+gigabytes is never whole in memory. A TIFF of several pages (a fax archive, a scanner's batch) is read page by page
+the same way, each page decoded only when its turn comes. Without an engine nothing is started and a note says how
+many pages were left; with a time limit, the pages it did not reach are named in `Pages.left`, for `ocr_pdf` (or
+`ocr_image`) to read later."""
 
 from __future__ import annotations
 
 import io
 import re
+import struct
 import threading
 import time
 from collections.abc import Callable
@@ -23,9 +26,9 @@ from .marks import superscript
 from .quality import issue
 
 __all__ = ["MAX_PAGES", "MAX_PIXELS", "OCR_DPI", "OCR_PARALLEL", "PDFIUM", "STATUSES", "Engine", "OcrPage", "Page",
-           "Pages", "clean", "ocr_pdf", "read_image", "read_pdf", "render_scale"]
+           "Pages", "clean", "image_pages", "ocr_image", "ocr_pdf", "read_image", "read_pdf", "render_scale"]
 
-MAX_PAGES = 50_000  # pages one PDF gives: a court file of thousands is read whole, one past this is cut and said so
+MAX_PAGES = 50_000  # pages one PDF or TIFF gives: a court file of thousands is read whole, one past this is cut and said so
 OCR_DPI = 300  # the resolution a page is rendered at for OCR: the size engines are trained on
 MAX_PIXELS = 40_000_000  # a rendered page is scaled down to this: a poster at 300 dpi would take gigabytes
 OCR_PARALLEL = 2  # pages an engine reads at once when the caller gives no executor of its own
@@ -183,11 +186,58 @@ def _png(pdf: Any, index: int, dpi: int, max_pixels: int | None) -> bytes:
     return buffer.getvalue()
 
 
-def _scan(pdf: Any, todo: list[Page], out: Pages, engine: Engine, loc: Locale, *, seconds: float | None, dpi: int,
-          max_pixels: int | None, executor: Executor | None, parallel: int) -> int:
-    """Reads the pages `todo` with `engine`, `parallel` at a time: each page takes the engine's status, and its text
-    when the engine gave some. The pages the time limit did not reach go to `out.left`, with a note. Returns how many
-    pages the engine failed on."""
+class _Unrendered(Exception):
+    """A page that gave no image to read (a TIFF page that does not decode); its reason is the page's."""
+
+
+def _frames(data: bytes) -> int:
+    """How many pages a TIFF holds, counted on its chain of image directories without decoding any (classic and
+    BigTIFF, at most `MAX_PAGES`, a chain that loops or runs off the file ends the count); 1 for any other image."""
+    if data[:4] not in (b"II*\x00", b"MM\x00*", b"II+\x00", b"MM\x00+"):
+        return 1
+    order, big = "<" if data[:2] == b"II" else ">", data[2:4] in (b"+\x00", b"\x00+")
+    count_of, link_of, entry = ("Q", "Q", 20) if big else ("H", "I", 12)
+    seen: set[int] = set()
+    try:
+        offset = struct.unpack_from(order + link_of, data, 8 if big else 4)[0]
+        while offset and offset not in seen and len(seen) < MAX_PAGES:
+            seen.add(offset)
+            entries = struct.unpack_from(order + count_of, data, offset)[0]
+            offset = struct.unpack_from(order + link_of, data, offset + struct.calcsize(count_of) + entries * entry)[0]
+    except struct.error:
+        pass
+    return max(1, len(seen))
+
+
+def image_pages(data: bytes) -> int:
+    """How many pages an image holds: a TIFF's pages, else 1."""
+    return _frames(data)
+
+
+def _frame(image: Any, number: int, max_pixels: int | None) -> bytes:
+    """Page `number` of an open TIFF as a PNG, within `max_pixels`; `_Unrendered` when it does not decode."""
+    from PIL import Image
+
+    try:
+        image.seek(number - 1)
+        page = image.copy()
+        if page.mode not in ("1", "L", "RGB"):
+            page = page.convert("RGB")
+        scale = render_scale(page.width, page.height, 1.0, max_pixels)
+        if scale < 1:
+            page = page.resize((max(1, round(page.width * scale)), max(1, round(page.height * scale))))
+        buffer = io.BytesIO()
+        page.save(buffer, format="PNG")
+        return buffer.getvalue()
+    except (OSError, ValueError, EOFError, MemoryError, Image.DecompressionBombError) as e:  # damaged or hostile
+        raise _Unrendered("image_damaged") from e
+
+
+def _scan(todo: list[Page], out: Pages, engine: Engine, loc: Locale, image: Callable[[int], bytes], *,
+          seconds: float | None, executor: Executor | None, parallel: int) -> int:
+    """Reads the pages `todo` with `engine`, `parallel` at a time, `image` giving each page's picture by its number:
+    each page takes the engine's status, and its text when the engine gave some. The pages the time limit did not
+    reach go to `out.left`, with a note. Returns how many pages failed, at the engine or before it."""
     deadline = None if seconds is None else time.monotonic() + seconds
     pending: list[tuple[Page, Future[OcrPage]]] = []
     failed = 0
@@ -213,7 +263,13 @@ def _scan(pdf: Any, todo: list[Page], out: Pages, engine: Engine, loc: Locale, *
                 out.left = [p.number for p in todo[done:]]
                 out.notes.append(loc.say("ocr_pending", pages=len(out.left)))
                 break
-            pending.append((page, pool.submit(engine, _png(pdf, page.number - 1, dpi, max_pixels))))
+            try:
+                picture = image(page.number)
+            except _Unrendered as e:
+                page.method, page.status, page.reason = "ocr", "failed", str(e)
+                failed += 1
+                continue
+            pending.append((page, pool.submit(engine, picture)))
             if len(pending) >= parallel * 2:
                 collect(pending.pop(0))
         for item in pending:
@@ -256,14 +312,19 @@ def read_pdf(source: bytes | str | Path, *, engine: Engine | None = None, locale
         if scans and engine is None:
             out.notes.append(locale.say("ocr_missing", pages=len(scans)))
             return out
-        failed = _scan(pdf, scans, out, engine, locale, seconds=ocr_seconds, dpi=dpi, max_pixels=max_pixels,
+        failed = _scan(scans, out, engine, locale, lambda n: _png(pdf, n - 1, dpi, max_pixels), seconds=ocr_seconds,
                        executor=executor, parallel=parallel) if scans else 0
     finally:
         _close(pdf)
+    return _counted(out, failed, locale)
+
+
+def _counted(out: Pages, failed: int, loc: Locale) -> Pages:
+    """`out` with the notes on what the engine failed to read and on the pages it found without text."""
     if failed:
-        out.notes.append(locale.say("ocr_failed", pages=failed))
+        out.notes.append(loc.say("ocr_failed", pages=failed))
     if out.ocr and (blank := sum(p.status == "empty" for p in out.pages)):
-        out.notes.append(locale.say("ocr_blank", pages=blank))
+        out.notes.append(loc.say("ocr_blank", pages=blank))
     return out
 
 
@@ -277,22 +338,69 @@ def ocr_pdf(source: bytes | str | Path, numbers: list[int], engine: Engine, *, l
     try:
         with PDFIUM:
             out.total = len(pdf)
-        _scan(pdf, out.pages, out, engine, locale, seconds=ocr_seconds, dpi=dpi, max_pixels=max_pixels,
+        _scan(out.pages, out, engine, locale, lambda n: _png(pdf, n - 1, dpi, max_pixels), seconds=ocr_seconds,
               executor=executor, parallel=parallel)
     finally:
         _close(pdf)
     return out
 
 
+def _tiff(data: bytes) -> Any:
+    """An open multi-page TIFF; None without Pillow (the `pdf` extra) or when it does not open."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return None
+    try:
+        return Image.open(io.BytesIO(data))
+    except (OSError, ValueError, Image.DecompressionBombError):
+        return None
+
+
 def read_image(data: bytes, *, engine: Engine | None = None, locale: Locale = ENGLISH,
-               executor: Executor | None = None) -> Pages:
-    """A photo or a scan as one page, read by `engine` as it was given (PNG, JPEG, TIFF...); without an engine, an
-    unread page and a note."""
+               executor: Executor | None = None, ocr_seconds: float | None = None, max_pages: int | None = None,
+               max_pixels: int | None = None, parallel: int = OCR_PARALLEL) -> Pages:
+    """A photo or a scan, read by `engine`: one page as it was given (PNG, JPEG, TIFF...), or a TIFF of several pages
+    page by page, each a PNG within `max_pixels`, within `ocr_seconds` and `max_pages` as `read_pdf` reads a PDF's
+    scans (the pages left go to `Pages.left`, for `ocr_image`). Without an engine, unread pages and a note; without
+    Pillow a TIFF of several pages is read as its first page alone, and a note says how many were not."""
+    total = _frames(data)
     if engine is None:
-        return Pages([Page(1, method="ocr", status="unread")], total=1, scanned=1, notes=[locale.say("image_no_ocr")])
+        note = locale.say("image_no_ocr") if total == 1 else locale.say("ocr_missing", pages=total)
+        return Pages([Page(n, method="ocr", status="unread") for n in range(1, min(total, MAX_PAGES) + 1)],
+                     total=total, scanned=total, notes=[note])
+    image = _tiff(data) if total > 1 else None
+    if image is not None:
+        limit = MAX_PAGES if max_pages is None else max_pages
+        out = Pages([Page(n, method="ocr", status="unread") for n in range(1, min(total, limit) + 1)], total=total)
+        out.scanned = len(out.pages)
+        if total > limit:
+            out.notes.append(locale.say("pdf_pages_cut", read=limit, total=total))
+        with image:
+            failed = _scan(out.pages, out, engine, locale, lambda n: _frame(image, n, max_pixels), seconds=ocr_seconds,
+                           executor=executor, parallel=parallel)
+        return _counted(out, failed, locale)
     result = executor.submit(engine, data).result() if executor is not None else engine(data)
     if result.status not in STATUSES:
         raise ValueError(f"an OCR engine answered the status {result.status!r}")
     text = clean(result.text)
     page = Page(1, text, "ocr", result.status, len(result.text), result.reason, result.confidence)
-    return Pages([page], total=1, scanned=1, ocr=1 if text else 0, notes=[] if text else [locale.say("image_blank")])
+    notes = [] if text else [locale.say("image_blank")]
+    if total > 1:  # no Pillow to take the pages apart: the engine read what it reads of the file, the first page
+        notes.append(locale.say("image_pages_unread", pages=total - 1))
+    return Pages([page], total=total, scanned=1, ocr=1 if text else 0, notes=notes)
+
+
+def ocr_image(data: bytes, numbers: list[int], engine: Engine, *, locale: Locale = ENGLISH,
+              ocr_seconds: float | None = None, max_pixels: int | None = None, executor: Executor | None = None,
+              parallel: int = OCR_PARALLEL) -> Pages:
+    """The pages `numbers` of a TIFF read by `engine`, for the pages `read_image` left (`Pages.left`), as `ocr_pdf`
+    reads a PDF's. A file that no longer opens as a TIFF of several pages raises `Damaged`."""
+    image = _tiff(data) if (total := _frames(data)) > 1 else None
+    if image is None:
+        raise Damaged("image_damaged")
+    out = Pages(pages=[Page(n, method="ocr", status="unread") for n in numbers], total=total, scanned=len(numbers))
+    with image:
+        _scan(out.pages, out, engine, locale, lambda n: _frame(image, n, max_pixels), seconds=ocr_seconds,
+              executor=executor, parallel=parallel)
+    return out

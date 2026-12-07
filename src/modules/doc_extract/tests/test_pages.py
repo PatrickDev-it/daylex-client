@@ -159,6 +159,84 @@ def test_a_photo_is_one_page_read_by_the_engine():
     assert (blank.ocr, blank.notes) == (0, ["immagine senza testo leggibile; verificare l'originale"])
 
 
+def tiff(count: int, mode: str = "1", compression: str = "group4") -> bytes:
+    """A TIFF of `count` pages as a fax archive keeps them, page n `100 + n` pixels wide so an engine can tell it."""
+    frames = [Image.new(mode, (100 + n, 140), 1 if mode == "1" else 255) for n in range(1, count + 1)]
+    out = io.BytesIO()
+    frames[0].save(out, "TIFF", save_all=True, append_images=frames[1:], compression=compression)
+    return out.getvalue()
+
+
+class Widths(Engine):
+    """Reads each page as the width the page was given, as a stand-in reads a fax page's number."""
+
+    def __call__(self, image: bytes) -> OcrPage:
+        super().__call__(image)
+        return OcrPage(f"pagina {Image.open(io.BytesIO(image)).width - 100}", "read")
+
+
+@pytest.mark.parametrize(("mode", "compression"), [("1", "group4"), ("L", "tiff_lzw")])
+def test_a_tiff_of_several_pages_is_read_page_by_page_never_only_the_first(mode, compression):
+    data = tiff(3, mode, compression)
+    out = pages.read_image(data, engine=Widths(), locale=ITALIAN, parallel=2)
+    assert [(p.number, p.status, p.text) for p in out.pages] == [
+        (1, "read", "pagina 1"), (2, "read", "pagina 2"), (3, "read", "pagina 3")]
+    assert (out.total, out.scanned, out.ocr, out.notes) == (3, 3, 3, [])
+    read = formats.read("image", "fax.tif", data, locale=ITALIAN, ocr=Widths())
+    assert (read.units, read.complete) == (["pagina 1", "pagina 2", "pagina 3"], True)
+
+
+def test_a_tiffs_pages_the_time_limit_left_are_read_later():
+    data = tiff(3)
+    first = pages.read_image(data, engine=Widths(), locale=ITALIAN, ocr_seconds=-1)
+    assert (first.left, first.notes) == (
+        [1, 2, 3], ["OCR non concluso nel tempo: 3 pagine scansionate ancora da leggere"])
+    later = pages.ocr_image(data, [2, 3], Widths(), locale=ITALIAN)
+    assert ([(p.number, p.text) for p in later.pages], later.total) == ([(2, "pagina 2"), (3, "pagina 3")], 3)
+    with pytest.raises(pages.Damaged):
+        pages.ocr_image(fx.PNG, [1], Widths())
+
+
+def test_a_tiffs_pages_without_an_engine_or_without_pillow_are_said_unread(monkeypatch):
+    data = tiff(4)
+    none = pages.read_image(data, locale=ITALIAN)
+    assert ([p.status for p in none.pages], none.notes) == (
+        ["unread"] * 4, ["4 pagine scansionate non lette (OCR non installato)"])
+    monkeypatch.setattr(pages, "_tiff", lambda data: None)
+    alone = formats.read("image", "fax.tif", data, locale=ITALIAN, ocr=Engine(OcrPage("Prima pagina", "read")))
+    assert (alone.units, alone.complete, alone.notes) == (
+        ["Prima pagina"], False, ["altre 3 pagine dell'immagine non lette"])
+
+
+def test_a_tiff_page_that_does_not_decode_fails_alone(monkeypatch):
+    frame = pages._frame
+
+    def broken(image, number, max_pixels):
+        if number == 2:
+            raise pages._Unrendered("image_damaged")
+        return frame(image, number, max_pixels)
+
+    monkeypatch.setattr(pages, "_frame", broken)
+    out = pages.read_image(tiff(3), engine=Widths(), locale=ITALIAN)
+    assert [(p.status, p.reason) for p in out.pages] == [("read", ""), ("failed", "image_damaged"), ("read", "")]
+    assert out.notes == ["1 pagine scansionate non lette (OCR non riuscito)"]
+
+
+def test_a_tiffs_pages_are_counted_on_its_directories_without_decoding_any():
+    assert [pages.image_pages(tiff(n)) for n in (1, 2, 5)] == [1, 2, 5]
+    assert pages.image_pages(fx.PNG) == 1
+    looped = b"MM\x00*\x00\x00\x00\x08" + b"\x00\x00" + b"\x00\x00\x00\x08"  # a directory that names itself next
+    cut = b"II*\x00" + (1 << 20).to_bytes(4, "little")  # a first directory past the end of the file
+    assert (pages.image_pages(looped), pages.image_pages(cut)) == (1, 1)
+
+
+def test_a_tiff_page_larger_than_allowed_is_scaled_down_before_the_engine():
+    engine = Engine()
+    pages.read_image(tiff(2), engine=engine, max_pixels=100 * 50)
+    assert all(Image.open(io.BytesIO(image)).width * Image.open(io.BytesIO(image)).height <= 100 * 50
+               for image in engine.images)
+
+
 def test_read_gives_a_pdf_page_by_page_in_another_domain_and_language():
     complete = formats.read("pdf", "recipe.pdf", fx.pdf(RECIPE, RECIPE.upper()), locale=ENGLISH)
     assert (complete.units, complete.unit, complete.complete) == ([RECIPE, RECIPE.upper()], "page", True)

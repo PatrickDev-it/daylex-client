@@ -181,6 +181,43 @@ def test_scanned_pages_a_deadline_left_are_read_in_the_background_one_batch_at_a
     assert "foglio 3" in store.source("s", "verbale.pdf", 3)["text"]
 
 
+def _fax(pages: int) -> bytes:
+    """A fax of `pages` pages as one Group 4 TIFF, as a fax archive keeps it."""
+    import io
+
+    from PIL import Image
+
+    frames = [Image.new("1", (400 + n, 300), 1) for n in range(pages)]
+    out = io.BytesIO()
+    frames[0].save(out, "TIFF", save_all=True, append_images=frames[1:], compression="group4")
+    return out.getvalue()
+
+
+def test_every_page_of_a_fax_tiff_is_read_in_the_background_and_can_be_examined_again(tmp_path, monkeypatch):
+    # Until 07-12 a TIFF of several pages was read as its first page, and the others were gone without a note.
+    read = []
+
+    def page(image):
+        read.append(image)
+        return ocr.OcrResult(f"Fax del creditore, foglio {len(read)}.", "read", 90, 5)
+
+    monkeypatch.setattr(fascicolo, "ocr_available", lambda: True)
+    monkeypatch.setattr(ocr, "read_page", page)
+    monkeypatch.setattr(fascicolo, "OCR_DOCUMENT_SECONDS", -1)
+    store = Store(str(tmp_path))
+    card = store.add("s", "fax.tiff", "image/tiff", _fax(3))
+    assert not read and not card["coverage"]["complete"] and store.pending_ocr("s") == [card["sourceId"]]
+    monkeypatch.setattr(fascicolo, "OCR_DOCUMENT_SECONDS", 900)
+    assert not store.continue_ocr("s", card["sourceId"]) and store.pending_ocr("s") == []
+    after = store.cards("s")[0]
+    assert len(read) == 3 and after["coverage"]["complete"] and len(after["coverage"]["pages"]) == 3
+    assert "foglio 3" in store.source("s", "fax.tiff", 3)["text"]
+
+    said = store.reprocess_tool("s", "fax.tiff", "2")
+    assert said["ok"] and said["summary"].startswith("Riesaminate 1/1 pagine") and len(read) == 4
+    assert "foglio 4" in store.source("s", "fax.tiff", 2)["text"]
+
+
 def _ocr_answers(monkeypatch, text: str, reason: str = "") -> None:
     """Every page the OCR worker reads from now on gives `text`; with `ocr.UNREAD_REGIONS`, with words missing."""
     monkeypatch.setattr(fascicolo, "ocr_available", lambda: True)

@@ -33,7 +33,7 @@ def text_of(path: Path, engine=None) -> str:
 | EML, M7M, MSG | a header block, the body, and each attachment or forwarded message as a part |
 | ZIP, P7M, TSD | each file inside as a part; signatures and time stamps are not verified, and a note says so |
 | PDF | one unit per page: its own text, or the caller's OCR engine where that text is missing or unusable |
-| PNG, JPEG, TIFF and other images | one page read by the caller's OCR engine |
+| PNG, JPEG, TIFF and other images | one page read by the caller's OCR engine; a TIFF of several pages (a fax, an archive scan) one unit per page |
 | HEIC | a PNG part for the caller's OCR |
 | DOC, XLS, PPT | a PDF part made by LibreOffice, which is also the second try for any Office file that does not parse |
 | audio, video, DICOM | recognized; a note says they hold no text |
@@ -52,6 +52,9 @@ it runs under one lock, `pages.PDFIUM`, which a caller that opens PDFs itself mu
 engine's time: the pages it did not reach are in `Pages.left`, and `ocr_pdf(source, left, engine)` reads them later.
 Without an engine a scanned page is `unread` and keeps whatever text layer it had. A damaged or password-protected
 PDF is a note, never an exception. The source is bytes or a path, so a file of gigabytes is not loaded whole.
+A TIFF of several pages is read the same way by `read_image`, page by page within `max_pages`, `ocr_seconds` and
+`max_pixels`; `image_pages(data)` counts its pages from its directories without decoding any, and
+`ocr_image(data, left, engine)` reads the pages it left. A page that does not decode fails alone (`image_damaged`).
 
 An engine wraps any reader. With `page-ocr`, a separate package that doc-extract never imports:
 
@@ -90,6 +93,10 @@ the tests that need LibreOffice run when `$SOFFICE` names it or it is on the PAT
 name a profile it has started once, to save its first-start work), the HEIC ones when the `heic` extra is installed,
 the PDF ones when the `pdf` extra is installed.
 
+0.6.0 reads every page of a TIFF: before it a fax or archive scan of several pages was read as its first page,
+with no note for the rest. `read_image` takes `ocr_seconds`, `max_pages`, `max_pixels`, `executor` and `parallel` as
+`read_pdf` does, `ocr_image` and `image_pages` are new, and the locale keys `image_pages_unread` (without Pillow, the
+pages not read) and `image_damaged` are added, which a `Locale` made for 0.5.0 needs.
 0.5.0 adds `LEGAL_REFERENCE` to `ITALIAN`: in an engine's text, an act abbreviation before its number and year, an
 article suffix or a code written dotted after the article that is one character off a known one ("D.Lys. n.
 231/2002", "art. 2271-his", "art. 615 c.p.e.") makes the page `uncertain`, and is never put back. Letters are
