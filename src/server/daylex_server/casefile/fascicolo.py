@@ -170,8 +170,9 @@ def render_scale(width: float, height: float, scale: float) -> float:
 
 
 def _worker(image: bytes) -> OcrPage:
-    """One page read by the isolated worker, as `doc_extract` takes it from an OCR engine, its IBANs, codici fiscali
-    and partite IVA checked: a look-alike the shape forbids put back, a failed check an uncertain page."""
+    """One page read by the isolated worker, as `doc_extract` takes it from an OCR engine, its identifiers checked
+    (`identifiers.ITALIAN`): a look-alike the shape forbids put back; a failed check, a figure grouped wrong or a
+    legal reference one character off a known one, an uncertain page."""
     result = ocr.read_page(image)
     return identifiers.verified(OcrPage(result.text, result.outcome(), result.mean_confidence, result.reason))
 

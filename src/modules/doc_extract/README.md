@@ -90,6 +90,11 @@ the tests that need LibreOffice run when `$SOFFICE` names it or it is on the PAT
 name a profile it has started once, to save its first-start work), the HEIC ones when the `heic` extra is installed,
 the PDF ones when the `pdf` extra is installed.
 
+0.5.0 adds `LEGAL_REFERENCE` to `ITALIAN`: in an engine's text, an act abbreviation before its number and year, an
+article suffix or a code written dotted after the article that is one character off a known one ("D.Lys. n.
+231/2002", "art. 2271-his", "art. 615 c.p.e.") makes the page `uncertain`, and is never put back. Letters are
+compared, not dots ("DLgs." is D.Lgs.), and the other abbreviations acts go by ("Dir.", "D.P.G.R.") are known as
+written. On the 140-file synthetic set it named both misread references and no reference read right.
 0.4.0 reads a figure as the file shows it, to the character. A footnote mark or exponent, set raised in a PDF, Word,
 RTF or OpenDocument text, is written in superscript digits (`marks.superscript`): 42.956,56 with its note 1 reads
 42.956,56¹, never 42.956,561. A PDF page whose text is drawn invisible (a scanner's own reading under the picture)

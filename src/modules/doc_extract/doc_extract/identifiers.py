@@ -5,7 +5,9 @@ and a check character. A character the shape forbids where it stands is the engi
 read as 0, I as 1, B as 8): `verify` puts the look-alike back only when the shape demands it and the check then holds,
 and names every identifier whose check still fails, which `verified` makes an `uncertain` page. A check that fails
 with a well-formed shape is never repaired by guessing: several one-character changes could satisfy it. A figure
-grouped by thousands has a shape too (`GROUPED_FIGURE`): one that breaks it is named, never put back."""
+grouped by thousands has a shape too (`GROUPED_FIGURE`): one that breaks it is named, never put back. So is a legal
+reference whose act, code or article suffix is one character off a known one (`LEGAL_REFERENCE`: "D.Lys.", "2271-his"):
+the text cannot tell which known one was meant."""
 
 from __future__ import annotations
 
@@ -15,8 +17,8 @@ from dataclasses import dataclass, replace
 
 from .pages import OcrPage
 
-__all__ = ["CODICE_FISCALE", "GROUPED_FIGURE", "IBAN", "ITALIAN", "PARTITA_IVA", "Identifier", "Verified", "cf_check",
-           "iban_valid", "piva_check", "verified", "verify"]
+__all__ = ["CODICE_FISCALE", "GROUPED_FIGURE", "IBAN", "ITALIAN", "LEGAL_REFERENCE", "PARTITA_IVA", "Identifier",
+           "Verified", "cf_check", "iban_valid", "piva_check", "verified", "verify"]
 
 # The look-alikes an engine confuses, by what the place must hold.
 _AS_LETTER = {"0": "O", "1": "I", "2": "Z", "5": "S", "6": "G", "8": "B"}
@@ -46,6 +48,26 @@ _PIVA_TOKEN = re.compile(r"(?<![A-Za-z])(?i:partita\s+iva|p\.?\s?iva|c\.?\s?f\.?
                          r"([0-9OIlBSZ]{11})(?![A-Za-z0-9])")
 # Thousands in groups of three after a dot, then a dot and one or two digits: not a telephone number's next group.
 _GROUPED = re.compile(r"(?<![\d.,])\d{1,3}(?:\.\d{3})+\.\d{1,2}(?!\d|[.,]\d)")
+
+# Italian legal references, compared by their letters alone ("D.Lgs.", "D. Lgs." and "DLgs." are dlgs). A word one
+# character off a target is a misreading of it; the other abbreviations an act or a code goes by are known as written,
+# so that "Dir." or "D.P.G.R." is never taken for a misread "D.P.R.".
+_ACTS = ("dlgs", "dlgt", "dpr", "dpcm")
+_OTHER_ACTS = ("dl", "dm", "rd", "dd", "dr", "dlcps", "dpgr", "dpgp", "dpp", "dgr", "dcr", "dgp", "dir", "reg", "dec",
+               "del", "det", "ord", "lr", "lp", "cost")
+_CODES = ("cpc", "cpp", "cpa")
+_OTHER_CODES = ("cds", "cpi", "cad", "cga", "cpv")
+_SUFFIXES = ("bis", "ter", "quater", "quinquies", "sexies", "septies", "octies", "novies", "nonies", "decies",
+             "undecies", "duodecies", "terdecies", "quaterdecies", "quinquiesdecies", "sexiesdecies", "septiesdecies",
+             "octiesdecies")
+# An act's abbreviation is the word before its number and year ("231/2002", "n. 231/2002") or its date and number:
+# letters in groups parted by a dot and a space at most ("D. Lgs", "D.P.R."), never the "n." of the number.
+_ACT = re.compile(r"(?<![\w.])((?:(?![nN]\.)[A-Za-z]{1,5}\.\s?){0,3}(?![nN]\.)[A-Za-z]{1,6}\.?)\s*"
+                  r"(?=(?:n\.?\s*)?\d{1,5}\s*/\s*\d{2,4}\b|\d{1,2}\s+[a-z]+\s+\d{4}\s*,?\s*n\.)")
+# An article and the ones listed with it, and the code written dotted right after them ("artt. 2271-bis e 2272 c.p.c.").
+_ARTICLES = re.compile(r"(?i)\b(?:artt?\.|articol[oi])\s*\d{1,5}(?:-[a-z]+)?(?:\s*(?:,|e|ed)\s*\d{1,5}(?:-[a-z]+)?)*"
+                       r"(?:\s*,?\s*([a-z]\.\s?[a-z]\.\s?[a-z]\.))?")
+_SUFFIX = re.compile(r"\d-([A-Za-z]+)")
 
 
 @dataclass(frozen=True)
@@ -160,11 +182,42 @@ def _grouped_figures(text: str) -> Iterator[tuple[list[int], dict[int, str] | No
         yield list(range(token.start(), token.end())), None
 
 
+def _one_off(word: str, targets: Sequence[str], known: Sequence[str]) -> bool:
+    """Whether `word`, known as neither, is one character added, dropped or changed from one of `targets`."""
+    if len(word) < 3 or word in targets or word in known:
+        return False
+
+    def near(target: str) -> bool:
+        if abs(len(word) - len(target)) > 1:
+            return False
+        short, long = sorted((word, target), key=len)
+        at = next((i for i, (a, b) in enumerate(zip(short, long)) if a != b), len(short))
+        return short[at + (len(short) == len(long)):] == long[at + 1:]
+
+    return any(near(target) for target in targets)
+
+
+def _legal_references(text: str) -> Iterator[tuple[list[int], dict[int, str] | None]]:
+    """An act, a code or an article suffix one character off a known one. Either of two known ones could be meant, and
+    the letters, not the dots, are compared: so it is never put back."""
+    for token in _ACT.finditer(text):
+        if _one_off(re.sub(r"[^a-z]", "", token[1].lower()), _ACTS, _OTHER_ACTS):
+            yield list(range(token.start(1), token.end(1))), None
+    for articles in _ARTICLES.finditer(text):
+        for suffix in _SUFFIX.finditer(articles[0]):
+            if _one_off(suffix[1].lower(), _SUFFIXES, ()):
+                start = articles.start() + suffix.start(1)
+                yield list(range(start, start + len(suffix[1]))), None
+        if articles[1] and _one_off(re.sub(r"[^a-z]", "", articles[1].lower()), _CODES, _OTHER_CODES):
+            yield list(range(articles.start(1), articles.end(1))), None
+
+
 IBAN = Identifier("iban", _ibans)
 CODICE_FISCALE = Identifier("codice_fiscale", _codici_fiscali)
 PARTITA_IVA = Identifier("partita_iva", _partite_iva)
 GROUPED_FIGURE = Identifier("grouped_figure", _grouped_figures)
-ITALIAN = (IBAN, CODICE_FISCALE, PARTITA_IVA, GROUPED_FIGURE)
+LEGAL_REFERENCE = Identifier("legal_reference", _legal_references)
+ITALIAN = (IBAN, CODICE_FISCALE, PARTITA_IVA, GROUPED_FIGURE, LEGAL_REFERENCE)
 
 
 def verify(text: str, identifiers: Sequence[Identifier] = ITALIAN) -> Verified:

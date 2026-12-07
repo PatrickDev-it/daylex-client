@@ -104,14 +104,19 @@ def test_an_identifier_misread_by_a_look_alike_is_put_back_only_where_its_shape_
     ("IBAN IT95O027676723722722O728580", "IT95O027676723722722O728580"),  # an O in the account, where either fits
     ("IT60 X054 2811 1010 0000 0123 45 Banca", "IT60X054281110100000012345B"),  # a character missing
     ("codice fiscale RSSMRA85T10A562T", "RSSMRA85T10A562T"), ("codice ABCDEF12G34H567I", "ABCDEF12G34H567I"),
-    ("P.IVA 01234567891", "01234567891"), ("pari a € 8.438.20 oltre", "8.438.20")])
+    ("P.IVA 01234567891", "01234567891"), ("pari a € 8.438.20 oltre", "8.438.20"),
+    ("interessi ex D.Lys. n. 231/2002", "D.Lys."), ("ai sensi del D.P.F. 9 ottobre 2002, n. 445", "D.P.F."),
+    ("art. 2271-his c.p.c.", "his"), ("artt. 2271-bis e 2272-tcr c.p.c.", "tcr"), ("art. 615 c.p.e.", "c.p.e.")])
 def test_an_identifier_whose_check_fails_is_named_and_left_as_written(text, doubtful):
     assert identifiers.verify(text) == identifiers.Verified(text, (), (doubtful,))
 
 
 @pytest.mark.parametrize("text", [
     "IT 12 SERVICES AND MORE THINGS HERE", "IT is 12 good", "protocollo 2023000123456789 ABCDEFGHIJKLMNOP",
-    "Specifica 12345678901", "P. IVA: IT 01234567897", "€ 8.438,20 e 1.234.567 e 335.123.45.67 e 1.12.20"])
+    "Specifica 12345678901", "P. IVA: IT 01234567897", "€ 8.438,20 e 1.234.567 e 335.123.45.67 e 1.12.20",
+    "ex D.Lgs. n. 231/2002, DLgs. 231/2002, D. Lgs 231/2001, D.P.R. 445/2000, D.P.G.R. 12/2020, Dir. 2019/1023",
+    "Doc. 12/2020, sentenza n. 12/2020, L. 241/1990, D.L. 18/2020, decreto 9 ottobre 2002, n. 231",
+    "artt. 2271-bis e 2272-ter c.p.c., art. 2 cpv. 1, art. 5 per cento, 32-bit, art. 615 c.d.s., art. 1-quinquies"])
 def test_what_only_looks_like_an_identifier_is_left_alone(text):
     assert identifiers.verify(text) == identifiers.Verified(text)
 
