@@ -207,6 +207,62 @@ def test_the_lawyers_own_words_quoted_beside_an_article_are_not_a_quote_of_it(li
         ClaimStatus.UNSUPPORTED]
 
 
+def test_the_open_documents_words_quoted_by_a_sentence_citing_no_norm_are_not_a_quote_of_it(library: Library) -> None:
+    """ti-lean-train 01-12, appunti: the notes marked as asked, the reply said the reference «(art. 1218 c.c.)» stays
+    unmarked, and quoted the block as it now reads; both went back as words art. 1218 c.c. does not hold, until the
+    run stuck (58 refusals, 18 runs). A sentence that cites the norm itself still has its quote checked against it."""
+    kept = ("Il testimone colloca l'urto sul lato destro. (appunto: richiamare il perito) "
+            "Si richiama la regola generale (art. 13 D.P.R. 115/2002).")
+    sources = EvidenceSet((Evidence.of(Origin.OPEN_DOCUMENT, kept),
+                           Evidence.of(Origin.LEGAL_AUTHORITY, "art. 13 D.P.R. 115/2002: euro 98", verified=True)))
+    for reply in ("Il riferimento «(art. 13 D.P.R. 115/2002)» è un riferimento normativo: resta senza segni.",
+                  "Il secondo paragrafo ora è «Il testimone colloca l'urto sul lato destro. "
+                  "(==__appunto: richiamare il perito__==) Si richiama la regola generale (art. 13 D.P.R. 115/2002).»"):
+        assert ClaimStatus.UNSUPPORTED not in _statuses(reply, sources, library=library), reply
+    # ti-lean-train31: the note marked, and the reference named beside it is no source of the quote
+    named = ("L'appunto è ora «(==__appunto: richiamare il perito__==)», mentre il riferimento "
+             "(art. 13 D.P.R. 115/2002) resta senza segni.")
+    assert ClaimStatus.UNSUPPORTED not in _statuses(named, sources, library=library)
+    assert _statuses("L'art. 13 D.P.R. 115/2002 stabilisce «si richiama la regola generale».", sources,
+                     library=library) == [ClaimStatus.UNSUPPORTED]
+
+
+def test_a_quote_across_a_change_the_run_made_is_of_the_document_as_the_run_left_it(library: Library) -> None:
+    """ti-lean-train31 01-12, articolo: the run turned «lo storno» of art. 15 into «l'addebito», and the reply quoting
+    the article as it now reads went back twice as words no norm holds: the quote runs across the change, so neither
+    the document as opened nor the sentence the call wrote holds it. A sentence citing a norm still has its quote
+    checked against the norm."""
+    block = "L'estratto conto riporta lo storno della commissione contestata. Per il subappalto il termine è di 52 giorni."
+    plan = Plan(session_id="s", history=[], messages=[], prompt_tokens=0, trimmed=[], prompt="Correggi l'art. 15.",
+                sources="art. 13 D.P.R. 115/2002: euro 98",
+                document={"title": "Contratto", "pages": [{"title": "Clausole", "blocks": [
+                    {"type": "heading", "text": "Art. 15 – Subappalto"}, {"type": "paragraph", "text": block}]}]})
+    state = RunState(messages=[])
+    state.calls.append(Call("replace_text", {"find": "L'estratto conto riporta lo storno della commissione contestata.",
+                                             "replace": "L'estratto conto riporta l'addebito della commissione contestata."},
+                            {"ok": True}))
+    run = Run(plan, state, RunMetrics(), Session("s"))
+    phases = SimpleNamespace(store=SimpleNamespace(), library=library)
+
+    async def check(text: str) -> list[FollowUp]:
+        return [e async for e in _reply_provenance(phases, run, Completion(text=text))]
+
+    assert asyncio.run(check("L'art. 15 ora recita «L'estratto conto riporta l'addebito della commissione contestata. "
+                             "Per il subappalto il termine è di 52 giorni.».")) == []
+    assert len(asyncio.run(check("L'art. 13 D.P.R. 115/2002 stabilisce «per il subappalto il termine è di 52 giorni»."))) == 1
+
+
+def test_a_quote_that_is_only_a_reference_names_the_norm_and_quotes_none_of_its_words(library: Library) -> None:
+    """ti-lean-train31 01-12, appunti: «il secondo paragrafo cita «(art. 1218 c.c.)» a proposito di una notifica di
+    violazione dei dati — la fonte rilevante è l'art. 33 GDPR» went back as words art. 1218 c.c. does not hold. A quote
+    that is nothing but a reference names its norm; one with words of its own is still checked against it."""
+    sources = EvidenceSet((Evidence.of(Origin.LEGAL_AUTHORITY, "art. 13 D.P.R. 115/2002: euro 98", verified=True),))
+    named = "Il paragrafo cita «(art. 13 D.P.R. 115/2002)» per la notifica: la fonte rilevante è l'art. 13 D.P.R. 115/2002."
+    assert ClaimStatus.UNSUPPORTED not in _statuses(named, sources, library=library)
+    worded = "Il paragrafo cita «art. 13 D.P.R. 115/2002, euro 518» per la notifica: la fonte è l'art. 13 D.P.R. 115/2002."
+    assert _statuses(worded, sources, library=library) == [ClaimStatus.UNSUPPORTED]
+
+
 def test_the_title_of_a_document_of_the_run_quoted_in_the_reply_names_it(library: Library) -> None:
     """q8 fix9 lavoro-temporal_gap: «Documentazione creata: «Nota operativa di verifica tecnica - Art. 183 c.p.c.»
     (1 pagina).» went back twice as a quote of art. 183 c.p.c. the norm does not hold, and the 9B took back its
@@ -245,6 +301,19 @@ def test_a_document_reference_the_open_document_already_makes_is_kept_not_cited_
         ClaimStatus.UNSUPPORTED]
     [made] = validate_claims("La controparte ha rinunciato alla domanda (doc. 4).", sources)
     assert made.reason == "doc. 4 non presente tra gli allegati producibili"
+
+
+def test_a_sentence_naming_the_open_documents_references_cites_no_attachment() -> None:
+    """ti-lean-train31 01-12: "i riferimenti a norme e documenti (art. 1218 c.c., doc. 4) restano senza segni" went
+    back 90 times as a citation of an attachment doc. 4 (the Qwen teacher 19, the 9B writer on dev 9): the reply named
+    the references the note keeps unmarked. A reference the open document does not write is still refused."""
+    kept = "La controparte ha depositato la memoria (doc. 4) entro il termine. (appunto: sentire il cliente)"
+    sources = EvidenceSet((Evidence.of(Origin.OPEN_DOCUMENT, kept),))
+    for reply in ("I riferimenti a norme e documenti (art. 1218 c.c., doc. 4) restano senza segni, come richiesto.",
+                  "Il richiamo «doc. 4» del terzo paragrafo resta come scritto."):
+        assert ClaimStatus.UNSUPPORTED not in _statuses(reply, sources), reply
+    [other] = validate_claims("Il riferimento (doc. 5) resta senza segni.", sources)
+    assert other.reason == "doc. 5 non presente tra gli allegati producibili"
 
 
 def test_a_reference_that_names_no_document_says_so_and_how_a_norm_is_cited() -> None:

@@ -19,7 +19,7 @@ from ..kit.amounts import amount_spans, amounts_in, arithmetic_totals, derivable
 from ..kit.dates import DATE, dates_in, parse_date, show_date
 from ..kit.evidence import Evidence, EvidenceSet, Origin
 from ..kit.identifiers import IDENTIFIERS
-from ..kit.textmatch import quote_found, sentences
+from ..kit.textmatch import quote_found, sentences, words
 from ..legal.evidence import article_evidence
 
 if TYPE_CHECKING:
@@ -55,6 +55,9 @@ _QUOTE = re.compile(r"[«“]([^»”]{4,})[»”]")
 _QUOTE_ATTRIBUTION = re.compile(r"(?i)\b(?:reca|recita|riporta|afferma|dice|testualmente|espressione|parola)\b[^.!?]{0,45}$")
 _DEFINED_TERM = re.compile(r"(?i)\b(?:di\s+seguito|in\s+seguito|d['’]ora\s+in\s+(?:poi|avanti)|in\s+prosieguo|breviter|"
                            r"denominat\w*|per\s+brevità)\b[\s,:]*(?:anche\s+)?(?:solo\s+)?$")
+# A sentence that names references talks about them and cites none: "i riferimenti (art. 1218 c.c., doc. 4) restano
+# senza segni" (ti-lean-train31 01-12: 90 replies sent back for an attachment doc. 4, the note's own reference).
+_NAMES_REFERENCES = re.compile(r"(?i)\b(?:riferiment[oi]|richiam[oi]|rinvi[oi]?|menzion[ei])\b")
 
 
 def literal_quotes(text: str) -> list[str]:
@@ -91,6 +94,24 @@ def claim_sentences(text: str) -> list[str]:
     protected = _PAGE.sub(protect, _QUOTE.sub(protect, text))
     return [re.sub(r"REFSRC(\d+)TOKEN", lambda m: refs[int(m[1])], sentence)
             for sentence in sentences(protected)]
+
+
+def _cites_norm(text: str, library: Library | None) -> bool:
+    """Whether the text cites a norm: an article the library reads, or without the library any word of the law."""
+    if library is not None and library.available:
+        return bool(library.citations(text))
+    return _LAW_WORDS.search(text) is not None
+
+
+def _only_cites(quote: str, library: Library | None) -> bool:
+    """Whether a quote is nothing but references to norms: «(art. 1218 c.c.)» names its norm and quotes none of its
+    words."""
+    if library is None or not library.available:
+        return False
+    rest = quote
+    for citation in library.citations(quote):
+        rest = rest.replace(citation.text, " ")
+    return rest != quote and not words(rest)
 
 
 def classify_claim(claim: str, library: Library | None = None) -> Origin:
@@ -329,22 +350,26 @@ def _source_ids(claim: str, origin: Origin, sources: EvidenceSet) -> tuple[str, 
 def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...] = (),
                     library: Library | None = None,
                     aliases: dict[str, int] | None = None, as_of: str | None = None,
-                    case_file: CaseFile | None = None, own: Sequence[str] = ()) -> list[ClaimResult]:
+                    case_file: CaseFile | None = None, own: Sequence[str] = (), left: str = "") -> list[ClaimResult]:
     """Validate explicit references and exact values; return UNKNOWN for semantic claims not decidable here.
     `case_file` answers for a case value no page cited and no passage of the run holds (rfc/044). `own` is what the
     run's documents hold of the run: their titles and the text its calls wrote. A quote of it names or shows the
     document and quotes no source: «Si rimanda all'Art. 5 per quanto riguarda il collaudo.», the sentence the run had
-    added, was read as the words of art. 5 (long_chat, phase A 28-11, Gemma 4 12B with Spark-X2.5-4B)."""
+    added, was read as the words of art. 5 (long_chat, phase A 28-11, Gemma 4 12B with Spark-X2.5-4B). `left` is the
+    open document as the run left it, whose words a quote can run across a change the run made."""
     results: list[ClaimResult] = []
     case_pages = tuple(p for p in pages if p.origin == Origin.CASE_DOCUMENT)
     case_basis = _ValueIndex.of(sources.case_text)
     legal_basis = _ValueIndex.of(sources.legal_text)
     said = sources.text(Origin.REQUEST)
     kept = sources.text(Origin.OPEN_DOCUMENT)
+    kept_docs = {int(m[1]) for m in _DOC.finditer(kept)}
     owned = "\n".join(own)
     aliases_by_name = {name.casefold(): number for name, number in (aliases or {}).items()}
     for claim in claim_sentences(text):
         origin = classify_claim(claim, library)
+        names = _NAMES_REFERENCES.search(_QUOTE.sub(" ", claim)) is not None
+        quoted_at = [m.span() for m in _QUOTE.finditer(claim)]
         cited: list[Evidence] = []
         problem: str = ""
         for ref in DOCUMENT_REFERENCE.finditer(claim):
@@ -374,7 +399,9 @@ def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...]
                 doc_pages = [p for p in case_pages if p.document == number]
                 # A sentence the open document already writes is its reference, kept and not made by the run: a block
                 # rewritten to mark a note was sent back for its «(doc. 4)» until four runs failed (q8_hard appunti).
-                if not doc_pages and not quote_found(claim, kept):
+                # So is one of its references a sentence names or quotes.
+                mentioned = number in kept_docs and (names or any(s <= ref.start() < e for s, e in quoted_at))
+                if not doc_pages and not quote_found(claim, kept) and not mentioned:
                     problem = f"doc. {number} non presente tra gli allegati producibili"
                     break
                 cited.extend(doc_pages)
@@ -459,7 +486,14 @@ def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...]
             if missing:
                 problem = f"dato del caso senza riscontro: {', '.join(missing[:3])}"
         elif origin == Origin.LEGAL_AUTHORITY:
-            quoted = [q for q in quotes if not quote_found(q, said)]
+            # A sentence that cites no norm outside its quotes, or names the ones it cites as references, attributes
+            # none to its quotes: what of them the open document writes, as opened or as the run left it, is its
+            # words. «(art. 1218 c.c.)», the reference a block keeps unmarked, went back as words art. 1218 does not
+            # hold until the run stuck (ti-lean-train 01-12, appunti); so did art. 15 quoted across the word the run
+            # had changed in it (ti-lean-train31, articolo). A quote that is only a reference names its norm.
+            unattributed = names or not _cites_norm(_QUOTE.sub(" ", clean), library)
+            quoted = [q for q in quotes if not quote_found(q, said) and not _only_cites(q, library)
+                      and not (unattributed and (quote_found(q, kept) or quote_found(q, left)))]
             if quoted and any(not quote_found(q, claim_legal.text) for q in quoted):
                 problem = "citazione testuale non trovata nella norma indicata"
             else:
