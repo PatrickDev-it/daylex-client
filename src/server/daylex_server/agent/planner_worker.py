@@ -15,6 +15,9 @@ from .public_task import Action, Goal, WorkerReason
 
 # A host profile names its provider by product name; each keeps the output budget and JSON switch it shipped with.
 REMOTES = {"claude": (ANTHROPIC, 1024, False), "codex": (OPENAI, 2048, False), "gemini": (GEMINI, 2048, True)}
+# What one planner call may take, in seconds: the deadline bounded_planner gives each call, which the transports
+# carry too (rfc/080).
+CALL_SECONDS = 45
 
 
 class ProfileError(ValueError):
@@ -24,7 +27,7 @@ class ProfileError(ValueError):
 def personal_login(model: str, config_dir: str, effort: str) -> Prompted:
     """The owner's own Claude Code login: a JSON-only system prompt and requests of at most 8 KiB."""
     return Prompted(ClaudeCodeLogin(model, config_dir, effort, "Produce only the requested JSON object.",
-                                    "bounded-planner", 8192))
+                                    "bounded-planner", 8192, timeout=CALL_SECONDS))
 
 
 def owner_transport(profile_path: str, default_provider: str, personal_dir: str, holder: str,
@@ -47,7 +50,7 @@ def owner_transport(profile_path: str, default_provider: str, personal_dir: str,
         if any(not isinstance(s, str) or not s.strip() for s in (key, model)):
             raise ValueError
         provider, budget, json_mode = REMOTES[profile.get("provider", default_provider)]
-        return Prompted(Remote(provider, model, key, budget, json_mode))
+        return Prompted(Remote(provider, model, key, budget, json_mode, timeout=CALL_SECONDS))
     except (OSError, ValueError, KeyError, TypeError):
         raise ProfileError("Configura il profilo personale dell’orchestratore sul server.") from None
 

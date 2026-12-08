@@ -24,7 +24,7 @@ class Action(StrEnum):
     RESTORE = "restore"
 
 async def plan_restore(key, model):
-    transport = Prompted(Remote(ANTHROPIC, model, key))
+    transport = Prompted(Remote(ANTHROPIC, model, key, timeout=45))
     return await Planner(Goal, Action, Action.RESTORE).plan([Goal.RESTORE], transport)
 ```
 
