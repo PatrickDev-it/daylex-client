@@ -27,8 +27,8 @@ HOST_PATHS = ("check.py", "modules", "src/server", "src/client/app/lib", "src/cl
               "src/client/app/pubspec.yaml")
 # The host side: a folder of its own on /tmp (a tmpfs: the disk keeps its backup floor) holding every cache, a venv
 # installed as deploy/install.sh installs the agent API (uv as host.env pins it, the lock exported from uv.lock, then
-# modules.txt without resolving again, rfc/076) and uv on PATH, the checks at the lowest priority, and the folder
-# removed however they end.
+# the composition's modules without resolving again, rfc/076-077) and uv on PATH, the checks at the lowest priority,
+# and the folder removed however they end.
 ON_HOST = r"""set -euo pipefail
 folder=$(mktemp -d /tmp/daylex-check-XXXXXX)
 trap 'cd /; rm -rf "$folder"' EXIT
@@ -43,10 +43,10 @@ curl -fsSL -o uv.tar.gz "$(sed -n 's/^UV_URL=//p' "$deploy/host.env")"
 echo "$(sed -n 's/^UV_SHA256=//p' "$deploy/host.env")  uv.tar.gz" | sha256sum --check --quiet -
 mkdir uv && tar -xzf uv.tar.gz --strip-components=1 -C uv
 lock="$deploy/requirements.lock"
-mapfile -t modules < <(grep -v -e '^#' -e '^$' "$deploy/modules.txt" | sed "s#^#$folder/modules/#")
+modules=$(PYTHONPATH="$folder/src/server" python3 -m daylex_server.composition modules api)
 $low uv/uv venv --quiet --python "$(command -v python3)" venv
 $low uv/uv pip sync --quiet --python venv/bin/python --require-hashes "$lock"
-$low uv/uv pip install --quiet --python venv/bin/python --no-deps "${modules[@]}"
+$low uv/uv pip install --quiet --python venv/bin/python --no-deps $(sed "s#^#$folder/modules/#" <<<"$modules")
 $low uv/uv pip install --quiet --python venv/bin/python --constraint <(grep -o '^[^ ]*==[^ ]*' "$lock") \
     "pytest>=8" "ruff>=0.16,<0.17" "reportlab>=4"
 $low uv/uv pip check --quiet --python venv/bin/python

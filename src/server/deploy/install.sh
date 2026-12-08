@@ -7,6 +7,9 @@ readonly here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 readonly src="$(dirname -- "$here")"
 # The reusable modules sit outside the product, at the root beside src/ (rfc/075): the same place here and on the host.
 readonly modules_dir="$(dirname -- "$(dirname -- "$src")")/modules"
+# What runs on this host, which venv holds which module (rfc/077): one table, read with the host's python3. Assign its
+# answer before using it, so that a refusal stops this script.
+composition() { PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$src" python3 -m daylex_server.composition "$@"; }
 set -a
 . "${here}/host.env"
 . "${here}/common.env"
@@ -75,11 +78,11 @@ command -v soffice >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install 
 [[ -x "$uv" ]] || { echo "uv missing: $uv" >&2; exit 1; }
 readonly api_python="${api_root}/venv/bin/python"
 [[ -x "$api_python" ]] || "$uv" venv --quiet --python "$(command -v python3)" "${api_root}/venv"
-# One resolution (rfc/076): the venv holds exactly the lock exported from uv.lock, then the server and the modules
-# modules.txt names, from their folders and without resolving again.
+# One resolution (rfc/076): the venv holds exactly the lock exported from uv.lock, then the server and its modules,
+# from their folders and without resolving again.
 "$uv" pip sync --quiet --python "$api_python" --require-hashes "${here}/requirements.lock"
-mapfile -t modules < <(grep -v -e '^#' -e '^$' "${here}/modules.txt" | sed "s#^#${modules_dir}/#")
-"$uv" pip install --quiet --python "$api_python" --no-deps "$api_root" "${modules[@]}"
+api_modules=$(composition modules api)
+"$uv" pip install --quiet --python "$api_python" --no-deps "$api_root" $(sed "s#^#${modules_dir}/#" <<<"$api_modules")
 "$uv" pip check --quiet --python "$api_python"
 planner_cli=$("${api_root}/venv/bin/python" -c 'from importlib.resources import files; print(files("claude_agent_sdk") / "_bundled" / "claude")')
 test -x "$planner_cli"
@@ -99,7 +102,8 @@ export UV_PYTHON_INSTALL_DIR="${ocr_root}/python" UV_NO_CONFIG=1
 [[ "$("${ocr_root}/venv/bin/python" -c 'import platform; print(platform.python_version())' 2>/dev/null)" == "$OCR_PYTHON" ]] \
     || "$uv" venv --quiet --clear --managed-python --python "$OCR_PYTHON" "${ocr_root}/venv"
 "$uv" pip sync --quiet --python "${ocr_root}/venv/bin/python" --require-hashes "${here}/ocr-requirements.lock"
-"$uv" pip install --quiet --python "${ocr_root}/venv/bin/python" --no-deps "${modules_dir}/page_ocr"
+ocr_modules=$(composition modules ocr)
+"$uv" pip install --quiet --python "${ocr_root}/venv/bin/python" --no-deps $(sed "s#^#${modules_dir}/#" <<<"$ocr_modules")
 "$uv" pip check --quiet --python "${ocr_root}/venv/bin/python"
 "${ocr_root}/venv/bin/python" -c 'import sys; from pathlib import Path
 from minicpmvocr.layouts.download import ensure_layout_model, ensure_upright_models
@@ -188,7 +192,6 @@ getent group daylex-planning >/dev/null || groupadd --system daylex-planning
 id daylex-planner >/dev/null 2>&1 || useradd --system --user-group --create-home --home-dir /var/lib/daylex-planner \
     --shell /usr/sbin/nologin daylex-planner
 chmod 0700 /var/lib/daylex-planner
-install -m 0644 "${here}/daylex-planner.socket" "${here}/daylex-planner@.service" /etc/systemd/system/
 if [[ "$PLANNER_PROVIDER" != local || "$WEB_SEARCH_PROVIDER" == off ]]; then
   install -D -m 0644 "${here}/private-network.conf" /etc/systemd/system/daylex-api.service.d/private-network.conf
 else
@@ -196,8 +199,10 @@ else
 fi
 getent passwd daylex-watchdog >/dev/null ||
     useradd --system --user-group --no-create-home --shell /usr/sbin/nologin daylex-watchdog
-install -m 0644 "${here}"/daylex-{tuning,priority,llm,ocr-model,ocr,api,voice,backup,watchdog}.service /etc/systemd/system/
-install -m 0644 "${here}"/daylex-{backup,watchdog}.timer /etc/systemd/system/
+units=$(composition units install.sh)
+boot=$(composition boot install.sh)
+daylex=$(composition daylex)
+install -m 0644 $(sed "s#^#${here}/#" <<<"$units") /etc/systemd/system/
 systemctl daemon-reload
 planner_mode="$PLANNER_PROVIDER"
 if [[ -f /etc/daylex/owner-planner.env ]]; then
@@ -209,10 +214,8 @@ if [[ "$planner_mode" != local ]]; then
 else
   systemctl disable --quiet --now daylex-planner.socket
 fi
-systemctl enable --quiet daylex-tuning.service
-systemctl enable --quiet --now daylex-backup.timer
-systemctl enable --quiet --now daylex-watchdog.timer
-systemctl disable --quiet daylex-llm.service daylex-api.service
+systemctl enable --quiet --now $boot
+systemctl disable --quiet $daylex
 systemctl restart daylex-tuning.service
 systemctl stop daylex-api.service daylex-llm.service daylex-priority.service
 systemctl start daylex-llm.service

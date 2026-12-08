@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from daylex_server import watchdog
+from daylex_server.composition import UNITS, Runs, names
 from daylex_server.kit.config import read_env_file
 from daylex_server.watchdog import (
     CHANNELS,
@@ -30,7 +31,7 @@ T0 = datetime(2026, 11, 16, 3, 0, tzinfo=UTC)
 API = "http://127.0.0.1:8787/health"
 LLM = "http://127.0.0.1:8081/health"
 PUBLIC = "https://api.example.test/v1/legal/schema"
-ALL_UNITS = ("daylex-llm", "daylex-api", "daylex-priority", "daylex-ocr", "daylex-voice", "caddy",
+ALL_UNITS = ("daylex-llm", "daylex-api", "daylex-priority", "daylex-ocr", "daylex-ocr-model", "daylex-voice", "caddy",
              "daylex-grammar", "daylex-retrieval", "daylex-backup")
 
 
@@ -67,7 +68,7 @@ class FakeHost:
 
     def daylex_off(self) -> None:
         """What "daylex off" leaves: the model, the API and what stops with them down, the public address saying so."""
-        for unit in ("daylex-llm", "daylex-api", "daylex-priority", "daylex-ocr", "daylex-voice"):
+        for unit in ("daylex-llm", "daylex-api", "daylex-priority", "daylex-ocr", "daylex-ocr-model", "daylex-voice"):
             self.units[unit] = "inactive"
         self.answers |= {API: None, LLM: None, PUBLIC: Answer(503, b'{"maintenance":true}')}
 
@@ -349,9 +350,8 @@ def test_the_units_are_the_ones_the_deploy_files_define() -> None:
 
 def test_the_watchdog_is_wired_into_the_install_and_asks_for_the_state_it_writes() -> None:
     install = (DEPLOY / "install.sh").read_text(encoding="utf-8")
-    assert re.search(r"daylex-\{[^}]*\bwatchdog\b[^}]*\}\.service", install)
-    assert re.search(r"daylex-\{[^}]*\bwatchdog\b[^}]*\}\.timer", install)
-    assert "enable --quiet --now daylex-watchdog.timer" in install
+    assert {"daylex-watchdog.service", "daylex-watchdog.timer"} <= {u.name for u in UNITS if u.installer == "install.sh"}
+    assert "daylex-watchdog.timer" in names(Runs.BOOT, "install.sh")
     assert '"${here}/watchdog.env" /etc/daylex/watchdog.env' in install
     timer = (DEPLOY / "daylex-watchdog.timer").read_text(encoding="utf-8")
     assert f"OnUnitActiveSec={watchdog.INTERVAL_S}s" in timer

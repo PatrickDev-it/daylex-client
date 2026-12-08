@@ -10,6 +10,7 @@ from pathlib import Path
 HOLD = Path('/etc/daylex/production-hold.json')
 UNITS = ('daylex-api', 'daylex-llm')
 SYSTEMD = Path('/etc/systemd/system')
+DROPIN = '90-daylex-production-hold.conf'
 
 
 def held():
@@ -27,7 +28,7 @@ def install():
     for name in UNITS:
         directory = SYSTEMD / (name + '.service.d')
         directory.mkdir(exist_ok=True)
-        target = directory / '90-daylex-production-hold.conf'
+        target = directory / DROPIN
         if target.exists() and target.read_text() != dropin:
             raise RuntimeError('Foreign production hold drop-in; refusing overwrite')
         if not target.exists():

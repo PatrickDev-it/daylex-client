@@ -1,7 +1,0 @@
-# The reusable modules the agent API installs from the root's modules/ (rfc/075), one folder per line.
-# Their extras are pyproject.toml's and their dependencies are pinned in requirements.lock (rfc/076): install.sh and
-# `python check.py --host` install them --no-deps, after the lock. tests/test_layers.py holds this list to
-# pyproject.toml's sources.
-doc_extract
-agent_providers
-bounded_planner

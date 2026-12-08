@@ -29,6 +29,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, NamedTuple, Protocol
 
+from .composition import UNITS, Runs
+
 log = logging.getLogger(__name__)
 
 INTERVAL_S = 60
@@ -39,10 +41,11 @@ PUBLIC_ON, PUBLIC_OFF = 401, 503
 
 OK, FAIL, WAIT, OFF = "ok", "fail", "wait", "off"
 CHECKS = ("public", "api", "llm", "units", "disk", "memory")
-DAYLEX_UNITS = ("daylex-llm", "daylex-api")
-WITH_DAYLEX_UNITS = ("daylex-priority", "daylex-ocr", "daylex-voice")
+# Daylex's own units are the host's composition (rfc/077); caddy is the system's, and required only with a public address.
+DAYLEX_UNITS = tuple(u.name.removesuffix(".service") for u in UNITS if u.runs == Runs.DAYLEX)
+WITH_DAYLEX_UNITS = tuple(u.name.removesuffix(".service") for u in UNITS if u.runs == Runs.WITH_DAYLEX)
 ALWAYS_UNITS = ("caddy",)
-FAILURE_ONLY_UNITS = ("daylex-grammar", "daylex-retrieval", "daylex-backup")
+FAILURE_ONLY_UNITS = tuple(u.name.removesuffix(".service") for u in UNITS if u.failure_alerts)
 MODE_ON, MODE_OFF, MODE_CHANGING = "on", "off", "changing"
 
 

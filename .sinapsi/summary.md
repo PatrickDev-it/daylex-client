@@ -21,23 +21,23 @@ src/
         runs.py                               2026-12-08
       casefile/
         fascicolo.py                          2026-12-08
+      composition.py                          2026-12-08  edited this session
       docsim.py                               2026-12-07
     deploy/
-      install.sh                              2026-12-08  edited this session
-      modules.txt                             2026-12-08  edited this session
-      rebuild.ps1                             2026-12-08
+      production_hold.py                      2026-12-08  edited this session
     evals/
       fidelity.py                             2026-12-08
     scripts/
-      lock.py                                 2026-12-08  edited this session
+      release_check.py                        2026-12-08  edited this session
     tests/
+      test_backup.py                          2026-12-08  edited this session
       test_cloud_planning.py                  2026-12-08
-      test_layers.py                          2026-12-08  edited this session
+      test_composition.py                     2026-12-08  edited this session
+      test_release_check.py                   2026-12-08  edited this session
     AREA.md                                   2026-12-08  edited this session
-    pyproject.toml                            2026-12-08  edited this session
-check.py                                      2026-12-08  edited this session
+README.md                                     2026-12-08
 … 4 more, none ranked
-# 19 of 779 files are on this map — the rest are unranked, not hidden.
+# 19 of 783 files are on this map — the rest are unranked, not hidden.
 ```
 <!-- sinapsi:end -->
 

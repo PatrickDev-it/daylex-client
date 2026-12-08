@@ -13,8 +13,8 @@ deploy change, never a refactor:
   `test/fixtures/tool_cases.json` (the app's executor is the reference, docsim follows); the app's wording of a
   missing page or block, which `agent/gates.py` reads back.
 - Module paths named on the host: units `app:app`, `ocr_worker:app`, `watchdog`, `retrieval_runtime`; `backup`,
-  `access`, `language`, `legal.build`, `legal.verify`, `legal.pipeline`, `legal.jobs`, `legal.library` from
-  `deploy/*.sh`; `app.SOURCE_SHA`, `client`, `docsim`, `goals`, `protocol` from the eval tools run on the host.
+  `access`, `language`, `legal.build`, `legal.verify`, `legal.pipeline`, `legal.jobs`, `legal.library`,
+  `composition` from `deploy/*.sh` (`composition` also from the root's `check.py`); `app.SOURCE_SHA`, `client`, `docsim`, `goals`, `protocol` from the eval tools run on the host.
   `tests/test_layers.py` (`PUBLIC`) fails if one stops resolving, and so does any `daylex_server.<path>` or
   `daylex_server/<path>.py` spelled anywhere in this area.
 - The release bundle: `git archive --format=tar.gz <commit>` of the server branch (`daylex_server/` at its root),
@@ -26,7 +26,8 @@ the third-party packages, and the suite holds the code to it both ways (nothing 
 - Leaves, what more than one part shares, import only leaves: `kit/` (text compared as a reader compares it, dates
   and amounts, the word lists, the evidence model, the prompts' rules, the settings, the model server's client, the
   retrieval contract), and at the top, where a consumer outside names them: `protocol`, `tools`, `docsim`, `access`,
-  `operations_contract`, `watchdog`.
+  `operations_contract`, `watchdog`, `composition` (what runs on the host: every unit, how it runs, every venv and
+  its modules, rfc/077) and `fingerprint` (`SOURCE_SHA`).
 - Slices, one part of the work each: `legal/` (the law library and its sources), `casefile/` (a conversation's
   attachments and what is drawn from them), `agent/` (a run, from admission to the voice), `operations/` (devices
   and the administrative API), `goals`.
@@ -67,12 +68,15 @@ from `src/server`.
 
 `python check.py --host trainer` from the root runs this block, the modules' and the cross checks on the dedicated
 host, in a venv installed as `deploy/install.sh` installs this area: `requirements.lock`, then the modules
-`deploy/modules.txt` names, `--no-deps`. After `uv lock`, `python scripts/lock.py` writes the export.
+the composition gives the API venv, `--no-deps`. After `uv lock`, `python scripts/lock.py` writes the export.
 
 Not in the block, each for its reason:
 - `python scripts/gen_dart.py --app <client>/app --check` needs the client; the root's `check.py` runs it across the
   two areas.
 - `powershell -File deploy\rebuild.ps1 -PackageOnly` builds the archive a rebuild would send, and sends nothing.
+- `python scripts/release_check.py --host trainer --hold held` reads the installed host, read only, and names how it
+  differs from the commit checked out: source, venvs against their locks and modules, units against the composition,
+  the production hold (rfc/077). It needs the host and a tree equal to HEAD: run it before and after a release.
 - On this workstation the suite skips what only the host has (`fcntl`, the admin console's build); the host runs all.
 
 ## Personal cloud orchestration
@@ -91,7 +95,7 @@ A failure to classify or validate stops the plan. The existing GGUF model stays 
 ### First login on the dedicated host
 
 The full rebuild packages the root's `modules/` into `/opt/daylex/modules` (rfc/075), installs the modules
-`deploy/modules.txt` names (`agent_providers` with the SDKs and the bundled Claude Code binary among them), and
+the composition gives the API venv (`agent_providers` with the SDKs and the bundled Claude Code binary among them), and
 creates the restricted Unix account and socket. Sign in to the owner's personal account once through Anthropic's own
 login flow on this host. Run these commands in a private terminal on the host.
 

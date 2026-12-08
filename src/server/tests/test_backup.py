@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import io
 import os
-import re
 import shutil
 import sqlite3
 import tarfile
@@ -19,6 +18,7 @@ import pytest
 
 from daylex_server import backup
 from daylex_server.backup import BackupError, BackupSettings, Refused
+from daylex_server.composition import UNITS, Runs, names
 from daylex_server.kit.config import read_env_file
 from daylex_server.operations.operations import OperationsStore
 
@@ -201,8 +201,8 @@ def test_the_deploy_files_hold_every_key_the_backup_reads() -> None:
 
 def test_the_backup_is_wired_into_the_install() -> None:
     install = (DEPLOY / "install.sh").read_text(encoding="utf-8")
-    assert re.search(r"daylex-\{[^}]*\bbackup\b[^}]*\}\.service", install) and "daylex-backup.timer" in install
-    assert "enable --quiet --now daylex-backup.timer" in install
+    assert {"daylex-backup.service", "daylex-backup.timer"} <= {u.name for u in UNITS if u.installer == "install.sh"}
+    assert "daylex-backup.timer" in names(Runs.BOOT, "install.sh")
     assert '"${here}/backup.sh" /opt/daylex/bin/backup' in install
     script = (DEPLOY / "backup.sh").read_text(encoding="utf-8")
     assert "systemctl show daylex-api --property=EnvironmentFiles" in script

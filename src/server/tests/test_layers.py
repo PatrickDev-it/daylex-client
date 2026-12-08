@@ -13,6 +13,8 @@ import tomllib
 from pathlib import Path
 from typing import NamedTuple
 
+from daylex_server.composition import venv
+
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "daylex_server"
 PKG = PACKAGE.name
@@ -33,7 +35,9 @@ UNITS: dict[str, Unit] = {
     "access": Unit(LEAF),
     "docsim": Unit(LEAF, frozenset({"tools"})),
     "tools": Unit(LEAF),
-    "watchdog": Unit(LEAF),
+    "composition": Unit(LEAF),
+    "fingerprint": Unit(LEAF),
+    "watchdog": Unit(LEAF, frozenset({"composition"})),
     "protocol": Unit(LEAF, frozenset({"kit"}), frozenset({"pydantic"})),
     "operations_contract": Unit(LEAF, frozenset({"access"})),
     "kit": Unit(LEAF, frozenset({"protocol"}), frozenset({"httpx"})),
@@ -44,8 +48,8 @@ UNITS: dict[str, Unit] = {
     "goals": Unit(SLICE, frozenset({"agent"})),
     "operations": Unit(SLICE, frozenset({"access", "goals", "operations_contract", "protocol", "watchdog"}),
                        frozenset({"fastapi", "pydantic"})),
-    "app": Unit(SHELL, frozenset({"__init__", "access", "agent", "casefile", "kit", "legal", "operations",
-                                  "operations_contract", "protocol", "tools"}),
+    "app": Unit(SHELL, frozenset({"__init__", "access", "agent", "casefile", "fingerprint", "kit", "legal",
+                                  "operations", "operations_contract", "protocol", "tools"}),
                 frozenset({"fastapi", "pydantic", "starlette"})),
     "backup": Unit(SHELL, frozenset({"kit"})),
     "client": Unit(SHELL, frozenset({"kit", "protocol"}), frozenset({"httpx"})),
@@ -55,7 +59,7 @@ UNITS: dict[str, Unit] = {
 }
 PUBLIC = ("app.app", "app.SOURCE_SHA", "ocr_worker.app", "watchdog", "retrieval_runtime", "backup", "access",
           "language", "legal.build", "legal.verify", "legal.pipeline", "legal.jobs", "legal.library", "client",
-          "docsim", "goals", "protocol", "tools", "operations_contract")
+          "docsim", "goals", "protocol", "tools", "operations_contract", "composition")
 
 
 def _modules() -> dict[str, Path]:
@@ -305,7 +309,7 @@ def test_the_ocr_worker_reaches_only_what_its_venv_installs() -> None:
     """daylex-ocr runs in its own CPython 3.13 environment: deploy/ocr-requirements.lock and modules/page_ocr."""
     requirements = (ROOT / "deploy" / "ocr-requirements.lock").read_text(encoding="utf-8").splitlines()
     installed = {re.split(r"[=<>~!;\[ ]", line)[0].lower().replace("-", "_") for line in requirements
-                 if line[:1].isalnum()} | {"page_ocr"}
+                 if line[:1].isalnum()} | set(venv("ocr").modules)
 
     def missing(edges: list[tuple[str, str, int]]) -> list[str]:
         modules = reached("ocr_worker", edges)
@@ -336,13 +340,12 @@ def test_the_uv_lock_holds_each_module_at_the_version_it_declares() -> None:
 
 
 def test_the_host_installs_the_modules_the_resolution_holds() -> None:
-    """install.sh installs modules.txt's folders --no-deps over requirements.lock, which is exported from uv.lock
-    (rfc/076): a module the manifest resolves but the host does not install, or the reverse, reaches production
-    without its dependencies or without its code."""
+    """install.sh installs the API venv's modules from the composition, --no-deps over requirements.lock, which is
+    exported from uv.lock (rfc/076, rfc/077): a module the manifest resolves but the host does not install, or the
+    reverse, reaches production without its dependencies or without its code."""
     manifest = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     sources = {Path(source["path"]).name for source in manifest["tool"]["uv"]["sources"].values() if "path" in source}
-    listed = [line for line in (ROOT / "deploy" / "modules.txt").read_text(encoding="utf-8").splitlines()
-              if line.strip() and not line.startswith("#")]
+    listed = list(venv("api").modules)
     assert module_drift(listed, sources) == []
     assert module_drift([*listed, "page_ocr"], sources) == ["page_ocr: installed, not resolved"]
     assert module_drift(listed[1:], sources) == [f"{listed[0]}: resolved, not installed"]

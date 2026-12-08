@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
-import hashlib
 import json
 import logging
 import re
@@ -50,6 +49,7 @@ from .agent.voice import VOICELESS
 from .casefile.case_retrieval import CaseProvider
 from .casefile.document_review import ReviewUnavailable
 from .casefile.fascicolo import AttachmentError, Store, UploadOffset
+from .fingerprint import source_sha
 from .kit.config import Settings
 from .kit.ingestion import IngestionBusy
 from .kit.limits import UPLOAD_CHUNK_BYTES
@@ -102,16 +102,8 @@ def _log_to_journal() -> None:
 _log_to_journal()
 
 
-def _source_sha() -> str:
-    """A fingerprint of the code this server runs, in /health: an eval report says what it measured."""
-    root = Path(__file__).parent
-    digest = hashlib.sha256()
-    for path in sorted(root.rglob("*.py")):
-        digest.update(path.relative_to(root).as_posix().encode() + b"\0" + path.read_bytes())
-    return digest.hexdigest()[:12]
-
-
-SOURCE_SHA = _source_sha()
+# The code this server runs, in /health: an eval report says what it measured.
+SOURCE_SHA = source_sha(Path(__file__).parent)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
