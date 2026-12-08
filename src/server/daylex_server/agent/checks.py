@@ -152,6 +152,16 @@ def apply(document: dict[str, Any] | None, calls: list[Call]) -> dict[str, Any] 
     return sim.doc
 
 
+def without_ids(value: Any) -> Any:
+    """A document, or any part of one, without the ids of its pages and blocks: two documents that hold the same
+    content compare equal, whoever numbered them (a replay gives new ids each time)."""
+    if isinstance(value, dict):
+        return {k: without_ids(v) for k, v in value.items() if k != "id"}
+    if isinstance(value, list):
+        return [without_ids(v) for v in value]
+    return value
+
+
 _DETAILS = ("title", "subtitle", "client", "author", "status")
 
 

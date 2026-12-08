@@ -104,9 +104,10 @@ def _settings(tmp_path: Path, legal_db: Path | None = None, parallel: int = 2) -
 def _run(tmp_path: Path, prompt: str, script: list[tuple[Any, ...]], document: dict[str, Any] | None = None,
          legal_db: Path | None = None, capability: Any = None, model_type: type[ScriptedModel] | None = None,
          export_formats: tuple[str, ...] = (), features: tuple[str, ...] = (), history: tuple[dict, ...] = (),
-         **settings: Any) -> tuple[list[dict[str, Any]], dict[str, Any], ScriptedModel]:
+         app: Any = None, **settings: Any) -> tuple[list[dict[str, Any]], dict[str, Any], ScriptedModel]:
     """One run of `prompt` against a scripted model, from an app writing `export_formats` besides the PDF and
-    declaring `features`; `settings` override the test settings by field name."""
+    declaring `features`; `settings` override the test settings by field name. `app(sim, name, args)` answers each
+    call in place of the editor `sim`, and None is an answer the app never gives."""
     settings = dataclasses.replace(_settings(tmp_path, legal_db), **settings)
     model = (model_type or ScriptedModel)(script)
     manager = RunManager(settings, model, Library(settings.legal_db), Store(settings.fascicoli_dir),  # type: ignore[arg-type]
@@ -114,7 +115,8 @@ def _run(tmp_path: Path, prompt: str, script: list[tuple[Any, ...]], document: d
     manager.capability = capability
     from test_voice import speaking
     speaking(manager)
-    app = DocSim(document)
+    sim = DocSim(document)
+    answer = app or (lambda sim, name, args: sim.execute(name, args))
 
     async def go() -> list[dict[str, Any]]:
         plan = await manager.prepare({"sessionId": "s1", "prompt": prompt, "document": document, "history": list(history),
@@ -124,8 +126,9 @@ def _run(tmp_path: Path, prompt: str, script: list[tuple[Any, ...]], document: d
         async with aclosing(manager.execute(plan)) as stream:
             async for event in stream:
                 events.append(event)
-                if event["type"] == "tool_call":
-                    manager.submit_tool_result("s1", event["id"], app.execute(event["name"], event["arguments"]))
+                if event["type"] == "tool_call" and (
+                        result := answer(sim, event["name"], event["arguments"])) is not None:
+                    manager.submit_tool_result("s1", event["id"], result)
         return events
 
     events = asyncio.run(go())

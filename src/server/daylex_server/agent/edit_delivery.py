@@ -6,14 +6,13 @@ import json
 import re
 from contextlib import aclosing
 from itertools import batched
-from typing import Any
 from uuid import uuid4
 
 from .. import protocol
 from ..docsim import DocSim
 from ..kit.llm import Completion, ToolCall
 from ..tools import EDITS_OPEN, MUTATING
-from .checks import Call
+from .checks import Call, without_ids
 from .intents import ASKS_FOR_WORK
 from .public_task import Goal
 from .runstate import Phase
@@ -202,14 +201,6 @@ async def fill_examples(run, scheduler, dispatcher, max_steps):
                 return
 
 
-def _without_ids(value: Any) -> Any:
-    if isinstance(value, dict):
-        return {k: _without_ids(v) for k, v in value.items() if k != "id"}
-    if isinstance(value, list):
-        return [_without_ids(v) for v in value]
-    return value
-
-
 def _data_field(label: str) -> bool:
     return bool(_DATA_LABEL.match(label[1:-1].strip()))
 
@@ -267,7 +258,7 @@ def delivery_gap(target: str, document: dict | None, calls: list[Call]) -> str:
     if not applied:
         return unchanged
     sim = DocSim(document, attachment=lambda _: True)
-    original = _without_ids(sim.doc)
+    original = without_ids(sim.doc)
     fields = _possible_fields(sim.text()) if target == "fill_examples" else set()
     filled = {}
     for call in applied:
@@ -277,7 +268,7 @@ def delivery_gap(target: str, document: dict | None, calls: list[Call]) -> str:
             needle, value = call.args.get("find"), call.args.get("replace")
             if isinstance(needle, str) and needle in fields and isinstance(value, str) and value.strip() and not _FIELD.search(value):
                 filled[needle] = value
-    if original == _without_ids(sim.doc):
+    if original == without_ids(sim.doc):
         return unchanged
     if target in {"literal", "fill_examples"} and _current_editor_text(document, calls) != sim.text():
         return "La rilettura del documento aperto non conferma il testo previsto dopo la modifica."

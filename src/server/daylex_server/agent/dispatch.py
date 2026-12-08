@@ -55,7 +55,7 @@ from .gates import (
     whole_pages,
 )
 from .renumber import renumbered, shift_blocks
-from .retry import unread_retry
+from .retry import NOT_SENT, settled, unanswered, unread_retry, unsettled
 from .runstate import Plan, Run, RunState, Session, read_in_sources
 from .scheduler import HEARTBEAT_S
 from .series import expand
@@ -114,8 +114,15 @@ class Dispatcher:
         state.looped = state.looped + 1 if looped else 0
         state.refused_last = frozenset(f for f in final if f is not None)
         state.messages.append(_assistant_message(completion, parsed, fixes))
+        # A write the app did not answer in time (rfc/073): nothing after it in this message goes out, and the
+        # server's own readback settles it before the model moves again.
+        unanswered_at: Parsed | None = None
         for p in parsed:
-            if p.call_id in merged:
+            if unanswered_at is not None:
+                if (future := run.session.pending.pop(p.call_id, None)) is not None:
+                    future.cancel()
+                content = json.dumps({"ok": False, "summary": NOT_SENT}, ensure_ascii=False)
+            elif p.call_id in merged:
                 content = json.dumps({"ok": True, "summary": MERGED}, ensure_ascii=False)
             elif p.refusal is not None:
                 if p.args is not None:
@@ -159,6 +166,8 @@ class Dispatcher:
                     state.calls.append(Call(name, args, result))
                     if not result.get("ok"):
                         failed = str(result.get("summary") or "")
+                        if unsettled(state.calls[-1]):
+                            unanswered_at = p
                         break
                     done += 1
                 state.table_fill = p.fill.counts(done)
@@ -179,8 +188,31 @@ class Dispatcher:
                     yield beat
                 result = _annotated(result, p, fixes.get(p.call_id), state.calls, run.plan)
                 state.calls.append(Call(p.name, p.args or {}, result))
+                if unsettled(state.calls[-1]):
+                    unanswered_at = p
                 content = compact_tool_result(result, self.settings.tool_result_budget_chars, request=run.plan.request)
             state.messages.append({"role": "tool", "tool_call_id": p.call_id, "content": content})
+        if unanswered_at is not None:
+            async with aclosing(self._settle(run, unanswered_at)) as events:
+                async for event in events:
+                    yield event
+
+    async def _settle(self, run: Run, p: Parsed) -> AsyncIterator[dict[str, Any]]:
+        """The server's readback behind the write `p` the app did not answer, and the result it settles the write to
+        (retry.settled), in the run's calls and, for a call of its own, in the tool message the model reads."""
+        state = run.state
+        write = state.calls[-1]
+        async with aclosing(self.readback(run)) as events:
+            async for event in events:
+                yield event
+        if (result := settled(run.plan.document, state.calls)) is None:
+            return
+        write.result = result
+        if p.fill is None:
+            content = compact_tool_result(result, self.settings.tool_result_budget_chars, request=run.plan.request)
+            for message in state.messages:
+                if message.get("role") == "tool" and message.get("tool_call_id") == p.call_id:
+                    message["content"] = content
 
     async def _parse_calls(self, run: Run, completion: Completion
                            ) -> tuple[list[Parsed], dict[str, list[str]], set[str]]:
@@ -343,7 +375,7 @@ class Dispatcher:
             while True:
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
-                    yield {"ok": False, "summary": "L'app non ha restituito il risultato in tempo."}
+                    yield unanswered()
                     return
                 done, _ = await asyncio.wait({future}, timeout=min(HEARTBEAT_S, remaining))
                 if done:

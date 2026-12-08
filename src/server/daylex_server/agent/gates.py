@@ -58,7 +58,7 @@ from .checks import (
     unchanged_block,
 )
 from .playbooks import VOCABULARY, review
-from .retry import retry_verified, transient_failure
+from .retry import UNSETTLED_NOTE, retry_verified, transient_failure, unsettled
 from .runstate import Plan, RunState, read_in_sources
 from .scheduler import MAX_CALLS_PER_STEP
 from .series import Fill
@@ -113,6 +113,7 @@ class Kind(StrEnum):
     VERBATIM = "verbatim"
     PLACEMENT = "placement"
     REGION = "region"
+    UNSETTLED = "unsettled"
 
 
 IDLE = frozenset({Kind.UNCHANGED, Kind.DUPLICATE, Kind.EXPORTED})
@@ -314,6 +315,14 @@ async def _twice(c: GateCall) -> str | None:
 async def _too_many(c: GateCall) -> str | None:
     if len(c.parsed) >= MAX_CALLS_PER_STEP:
         return refusal(f"al massimo {MAX_CALLS_PER_STEP} chiamate per messaggio. Invia le altre dopo questi risultati.")
+    return None
+
+
+async def _unsettled(c: GateCall) -> str | None:
+    """No write after one whose effect the readback could not settle (rfc/073): a second could apply the same
+    change twice, or build on a document nobody knows."""
+    if c.name in MUTATING and any(unsettled(d) for d in c.state.calls):
+        return UNSETTLED_NOTE
     return None
 
 
@@ -595,6 +604,7 @@ CALL_GATES: list[Gate] = [
     Gate(Kind.READ_ONLY, _read_only),
     Gate(Kind.FORMAT, _format),
     Gate(Kind.SEARCH_LIMIT, _consulted),
+    Gate(Kind.UNSETTLED, _unsettled),
     Gate(Kind.DUPLICATE, _twice),
     Gate(Kind.TOO_MANY, _too_many),
     Gate(Kind.REPEAT, _failed_before),

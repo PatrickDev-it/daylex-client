@@ -73,7 +73,7 @@ from .pipeline import ANSWERED, Phases
 from .progressive import Draft
 from .receipts import findings_card, report
 from .repair import replace_candidate, shown_note
-from .retry import RETRY_NOTE, delivery_reminders, retry_verified, transient_failure
+from .retry import RETRY_NOTE, delivery_reminders, retry_verified, transient_failure, unsettled
 from .runstate import Outcome, Phase, Plan, Run, RunMetrics, RunState, Session
 from .scheduler import HEARTBEAT_S, TOOL_CALL_ERROR, Scheduler, drafting, is_flood, pinging
 from .scope import IntentGate
@@ -505,8 +505,10 @@ class RunManager:
     async def _again(self, run: Run, seen: dict[str, bool]) -> AsyncIterator[dict[str, Any]]:
         """A run the server saw fail by itself, run again from the start, once (pair retry, fallback). Only under the
         planner, where nothing the first run wrote reached the lawyer but its calls; the app's document is put back
-        as the run found it first, and only by calls that put it back exactly."""
-        restore = None if run.state.rerun else restoring(run.plan.document, run.state.calls)
+        as the run found it first, and only by calls that put it back exactly: never after a write whose effect is
+        not known (rfc/073), which no call can be sure to undo."""
+        restore = (None if run.state.rerun or any(unsettled(c) for c in run.state.calls)
+                   else restoring(run.plan.document, run.state.calls))
         counts = run.metrics.pair or {}
         if restore is None:
             run.metrics.pair = {**counts, "rerunSkipped": counts.get("rerunSkipped", 0) + 1}
@@ -736,11 +738,12 @@ class RunManager:
                 async with aclosing(self.dispatcher.run_tools(run, Completion(tool_calls=[call]))) as events:
                     async for event in events:
                         yield event
-                if attempt or len(state.calls) != 1 or not transient_failure(state.calls[0]):
+                if attempt or not state.calls or not transient_failure(state.calls[0]):
                     break
-                async with aclosing(self.dispatcher.readback(run)) as events:
-                    async for event in events:
-                        yield event
+                if len(state.calls) == 1:  # a write the app did not answer was read back when it was settled
+                    async with aclosing(self.dispatcher.readback(run)) as events:
+                        async for event in events:
+                            yield event
                 if not retry_verified(plan.document, state.calls, call.name, replacement):
                     break
             if edits(state.calls):
@@ -1044,7 +1047,8 @@ class RunManager:
                         yield shown
                 cut = completion.finish_reason == "length"
                 ending = Say(Situation.LENGTH_LIMIT) if cut else None
-                outcome = Outcome.PARTIAL if cut else Outcome.DONE
+                # A write whose effect nobody could settle (rfc/073) leaves the document for the user to check.
+                outcome = Outcome.PARTIAL if cut or any(unsettled(c) for c in state.calls) else Outcome.DONE
                 async with aclosing(self._end(run, outcome, ending, norms=True)) as events:
                     async for event in events:
                         yield event
