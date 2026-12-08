@@ -33,9 +33,16 @@ asyncio.run(local("Summarize: the bus leaves at nine and returns at five."))
 `json=True` asks for a JSON object where the wire has a switch for it (all but Anthropic's Messages, where the
 prompt must ask for it). `max_output_tokens` bounds the answer.
 
-Every failure is a `ProviderError` whose `reason` is safe to log: `credential` (401 or 403), `rate_limit` (429),
-`unavailable` (network, provider error, missing SDK) or `empty`. The provider's own message and the key never travel
-in it, and `repr` of a `Remote` hides the key. Cancellation propagates.
+Only a whole answer is returned. Every failure is a `ProviderError` whose `reason` is safe to log:
+- `credential` (401 or 403) and `rate_limit` (429, or a spent quota);
+- `unavailable` (network, provider error, missing SDK) and `empty`;
+- `truncated`: the answer stopped before its end, on the output budget, the context window or a stop reason this
+  package does not know yet;
+- `refused`: a provider filter blocked the prompt or the answer, or the model refused.
+
+Each wire's own stop reason decides between a whole answer, `truncated` and `refused`. A wire that gives none, as some
+Chat Completions servers do, counts as whole. The provider's own message and the key never travel in the error, and
+`repr` of a `Remote` hides the key. Cancellation propagates.
 
 Anything `async (str) -> str` is a `Model`, so a consumer accepts `Remote`, `ClaudeCodeLogin` or its own test double.
 
@@ -44,8 +51,15 @@ Agent SDK and the Claude Code login stored on the machine, in a child process wi
 servers, no session file and only a short allowlist of environment variables. Anthropic's terms, read 2026-11-27:
 "Unless previously approved, Anthropic does not allow third party developers to offer claude.ai login or rate
 limits for their products". Use it for the signed-in person's own work, or with that approval; serve anyone else
-with `Remote` and an API key. A prompt over `max_prompt_bytes` is refused before the child starts.
+with `Remote` and an API key. A prompt over `max_prompt_bytes` is refused before the child starts. The child reports
+what the SDK said and the parent judges it like any other answer: the login's errors, a spent quota and a cut answer
+are each a `ProviderError`, and an error's text never leaves the child.
 
 Run `python -m unittest discover -s tests` from this folder. The wire tests run only when the `anthropic`, `openai`
 and `gemini` extras are installed: they send each request through the real SDK with the network replaced by a
-recorded answer and check host, path, body, the absence of tools and, for OpenAI, `store=False`.
+recorded answer and check host, path, body, the absence of tools and, for OpenAI, `store=False`. They also check where
+each SDK puts the reason an answer stopped. The child's tests run with the `claude-code` extra.
+
+0.2.0 returns no answer that stopped before its end or was blocked: the new reasons are `truncated` and `refused`.
+`ClaudeCodeLogin` raises `ProviderError` where it returned `""` for a login error and raised `RuntimeError` for a
+failed child. A consumer that took a cut answer as text now gets the error instead.

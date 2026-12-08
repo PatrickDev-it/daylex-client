@@ -8,11 +8,28 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Protocol
 
-__all__ = ["Language", "Planner", "PlanningError", "Prompted", "PublicTask", "Request", "Schedule", "Transport"]
+__all__ = ["Cause", "Language", "Planner", "PlanningError", "Prompted", "PublicTask", "Request", "Schedule",
+           "Transport"]
+
+
+class Cause(StrEnum):
+    """Why planning failed, when the transport gave no reason of its own."""
+
+    VOCABULARY = "vocabulary"  # the caller's goals or actions are not members of its own enums
+    TIMEOUT = "timeout"  # no answer within the deadline
+    INVALID = "invalid"  # the answer is not a schedule, or a report, the vocabulary allows
+    TRANSPORT = "transport"  # the transport failed without a closed reason
 
 
 class PlanningError(Exception):
-    """Safe to report by type. Provider responses and credentials are private."""
+    """Safe to report by type and by `reason`. Provider responses and credentials are private.
+
+    `reason` is a `Cause` value, or the value of the `StrEnum` a failed transport's exception carries in its own
+    `reason`, such as an `agent_providers` `Failure`: only a closed vocabulary crosses, never a message."""
+
+    def __init__(self, message: str, reason: str = Cause.TRANSPORT) -> None:
+        super().__init__(message)
+        self.reason = reason
 
 
 class Language(StrEnum):
@@ -61,6 +78,25 @@ class Prompted:
         return await self.model(request.prompt())
 
 
+async def _ask(send: Transport, request: Request) -> str:
+    """The transport's answer to `request` within the 45-second deadline, at most 4096 characters, or a
+    `PlanningError` whose reason is safe to log. Cancellation propagates to the transport."""
+    try:
+        async with asyncio.timeout(45):
+            raw = await send(request)
+    except PlanningError:
+        raise  # a transport relaying another planning boundary, such as an isolated worker, keeps its reason
+    except TimeoutError:
+        raise PlanningError("Planner unavailable", Cause.TIMEOUT) from None
+    except Exception as error:  # noqa: BLE001 - transport exceptions can carry provider payloads.
+        reason = getattr(error, "reason", None)
+        raise PlanningError("Planner unavailable",
+                            reason.value if isinstance(reason, StrEnum) else Cause.TRANSPORT) from None
+    if not isinstance(raw, str) or len(raw) > 4096:
+        raise PlanningError("Invalid answer", Cause.INVALID)
+    return raw
+
+
 @dataclass(frozen=True)
 class Schedule[A: StrEnum]:
     cover: str
@@ -84,16 +120,13 @@ class Planner[G: StrEnum, A: StrEnum]:
                 or type(self.language) is not Language or type(self.terminal) is not self.actions
                 or any(type(item) is not self.actions for item in (*allowed, *mandatory))
                 or self.terminal not in allowed or not set(mandatory).issubset(allowed)):
-            raise PlanningError("Invalid public vocabulary")
+            raise PlanningError("Invalid public vocabulary", Cause.VOCABULARY)
         public = PublicTask(tuple(dict.fromkeys(item.value for item in selected)),
                             tuple(item.value for item in self.actions if item in allowed),
                             tuple(item.value for item in self.actions if item in mandatory),
                             self.terminal.value, self.language)
+        raw = await _ask(send, public)
         try:
-            async with asyncio.timeout(45):
-                raw = await send(public)
-            if not isinstance(raw, str) or len(raw) > 4096:
-                raise ValueError
             data = json.loads(raw)
             if not isinstance(data, dict) or set(data) != {"cover", "actions"}:
                 raise ValueError
@@ -108,5 +141,5 @@ class Planner[G: StrEnum, A: StrEnum]:
                     or not set(mandatory).issubset(actions) or not set(actions).issubset(allowed)):
                 raise ValueError
             return Schedule(cover.strip(), actions)
-        except Exception:  # noqa: BLE001 - transport exceptions can carry provider payloads.
-            raise PlanningError("Planner unavailable or invalid schedule") from None
+        except Exception:  # noqa: BLE001 - a schedule the vocabulary refuses, whatever the check that refused it.
+            raise PlanningError("Invalid schedule", Cause.INVALID) from None

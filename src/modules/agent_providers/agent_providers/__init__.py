@@ -2,7 +2,8 @@
 
 Every call opens a fresh client and closes it: no retries, no stored conversation, no tools. The caller names the
 provider, the model and the credential; nothing here reads the environment, a file or a keychain for them. A failure
-is a `ProviderError` whose reason is safe to log: provider payloads and credentials never travel in it."""
+is a `ProviderError` whose reason is safe to log: provider payloads and credentials never travel in it. An answer the
+provider stopped before its end, or blocked, is a failure too: only a whole answer is ever returned."""
 
 from __future__ import annotations
 
@@ -55,6 +56,8 @@ class Failure(StrEnum):
     RATE_LIMIT = "rate_limit"  # the provider asked to slow down or the quota is spent (429)
     UNAVAILABLE = "unavailable"  # anything else: network, provider error, missing SDK
     EMPTY = "empty"  # the provider answered without text
+    TRUNCATED = "truncated"  # the answer stopped before its end: output budget, context window, an unknown stop
+    REFUSED = "refused"  # a provider filter blocked the prompt or the answer, or the model refused
 
 
 class ProviderError(Exception):
@@ -65,13 +68,40 @@ class ProviderError(Exception):
         self.reason = reason
 
 
-def _failure(error: Exception) -> Failure:
-    status = getattr(error, "status_code", None) or getattr(error, "code", None)
+def _failure(status: object) -> Failure:
+    """What an HTTP status the provider answered says about the call."""
     if status in (401, 403):
         return Failure.CREDENTIAL
     if status == 429:
         return Failure.RATE_LIMIT
     return Failure.UNAVAILABLE
+
+
+# The stop reasons each wire gives a whole answer. A stop no wire lists is TRUNCATED unless `_STOPPED` names it, so
+# a reason a provider adds later fails visibly until it is classified here; a missing one is whole, as a Chat
+# Completions server may omit it.
+_WHOLE = {
+    Wire.ANTHROPIC_MESSAGES: frozenset({"end_turn", "stop_sequence"}),
+    Wire.OPENAI_RESPONSES: frozenset({"completed"}),
+    Wire.OPENAI_CHAT: frozenset({"stop"}),
+    Wire.GEMINI: frozenset({"STOP", "FINISH_REASON_UNSPECIFIED"}),
+}
+_STOPPED = {
+    "refusal": Failure.REFUSED,  # Anthropic
+    "content_filter": Failure.REFUSED,  # OpenAI: Responses' incomplete reason and Chat's finish reason
+    "failed": Failure.UNAVAILABLE,  # OpenAI Responses' status
+    "cancelled": Failure.UNAVAILABLE,
+    **dict.fromkeys(("SAFETY", "RECITATION", "LANGUAGE", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII", "IMAGE_SAFETY",
+                     "IMAGE_PROHIBITED_CONTENT", "IMAGE_RECITATION"), Failure.REFUSED),  # Gemini
+}
+
+
+def _stopped(wire: Wire, stop: object) -> Failure | None:
+    """None when `stop`, the wire's own stop reason, says the answer is whole; else the failure it amounts to."""
+    stop = getattr(stop, "value", stop)
+    if stop is None or stop in _WHOLE[wire]:
+        return None
+    return _STOPPED.get(stop, Failure.TRUNCATED)
 
 
 @dataclass(frozen=True)
@@ -91,36 +121,45 @@ class Remote:
 
     async def __call__(self, prompt: str) -> str:
         try:
-            text = await _SEND[self.provider.wire](self, prompt)
+            text, stop = await _SEND[self.provider.wire](self, prompt)
         except ProviderError:
             raise
         except Exception as error:  # noqa: BLE001 - an SDK exception can carry the provider's payload
-            raise ProviderError(_failure(error)) from None
+            status = getattr(error, "status_code", None) or getattr(error, "code", None)
+            raise ProviderError(_failure(status)) from None
+        if failure := _stopped(self.provider.wire, stop):
+            raise ProviderError(failure)
         if not text:
             raise ProviderError(Failure.EMPTY)
         return text
 
 
-async def _anthropic(remote: Remote, prompt: str) -> str:
+# Each sender returns the answer's text and the wire's own reason for stopping, which `Remote` alone judges.
+type _Answer = tuple[str, object]
+
+
+async def _anthropic(remote: Remote, prompt: str) -> _Answer:
     from anthropic import AsyncAnthropic
 
     async with AsyncAnthropic(api_key=remote.api_key, base_url=remote.provider.base_url, max_retries=0) as client:
         result = await client.messages.create(model=remote.model, max_tokens=remote.max_output_tokens,
                                               messages=[{"role": "user", "content": prompt}])
-        return "".join(block.text for block in result.content if block.type == "text")
+        return "".join(block.text for block in result.content if block.type == "text"), result.stop_reason
 
 
-async def _openai_responses(remote: Remote, prompt: str) -> str:
+async def _openai_responses(remote: Remote, prompt: str) -> _Answer:
     from openai import AsyncOpenAI
 
     extra = {"text": {"format": {"type": "json_object"}}} if remote.json else {}
     async with AsyncOpenAI(api_key=remote.api_key, base_url=remote.provider.base_url, max_retries=0) as client:
         result = await client.responses.create(model=remote.model, input=prompt, store=False,
                                                max_output_tokens=remote.max_output_tokens, **extra)
-        return result.output_text
+        # An incomplete response says why in its details; without them it is cut all the same.
+        details = result.incomplete_details if result.status == "incomplete" else None
+        return result.output_text, (details.reason if details and details.reason else result.status)
 
 
-async def _openai_chat(remote: Remote, prompt: str) -> str:
+async def _openai_chat(remote: Remote, prompt: str) -> _Answer:
     from openai import AsyncOpenAI
 
     extra = {"response_format": {"type": "json_object"}} if remote.json else {}
@@ -129,10 +168,12 @@ async def _openai_chat(remote: Remote, prompt: str) -> str:
                            max_retries=0) as client:
         result = await client.chat.completions.create(model=remote.model, max_tokens=remote.max_output_tokens,
                                                       messages=[{"role": "user", "content": prompt}], **extra)
-        return (result.choices[0].message.content or "") if result.choices else ""
+        if not result.choices:
+            return "", None
+        return result.choices[0].message.content or "", result.choices[0].finish_reason
 
 
-async def _gemini(remote: Remote, prompt: str) -> str:
+async def _gemini(remote: Remote, prompt: str) -> _Answer:
     from google import genai
 
     config = {"max_output_tokens": remote.max_output_tokens,
@@ -140,7 +181,10 @@ async def _gemini(remote: Remote, prompt: str) -> str:
     async with genai.Client(api_key=remote.api_key, vertexai=False,
                             http_options={"base_url": remote.provider.base_url}).aio as client:
         result = await client.models.generate_content(model=remote.model, contents=prompt, config=config)
-        return result.text or ""
+        if result.prompt_feedback and result.prompt_feedback.block_reason:
+            raise ProviderError(Failure.REFUSED)  # the prompt itself was blocked: no candidate exists
+        stop = result.candidates[0].finish_reason if result.candidates else None
+        return result.text or "", stop
 
 
 _SEND = {Wire.ANTHROPIC_MESSAGES: _anthropic, Wire.OPENAI_RESPONSES: _openai_responses, Wire.OPENAI_CHAT: _openai_chat,

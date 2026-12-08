@@ -31,6 +31,11 @@ async def plan_restore(key, model):
 Only ordered goal codes, the permitted action catalogue, required actions and a terminal code enter the request.
 Define public enums in trusted application code. Category membership itself is visible to the provider.
 An unavailable provider or invalid schedule raises `PlanningError` before the caller can execute it.
+Its `reason` is safe to log. It is a `Cause` value (`vocabulary`, `timeout`, `invalid`, `transport`), or the value of
+the `StrEnum` that a failed transport's exception carries in its own `reason`, such as `agent-providers`'
+`rate_limit` or `truncated`. Only such a closed value crosses; a message, or a reason that is free text, never does.
+A transport that relays another planning boundary, such as the isolated worker above, may raise `PlanningError`
+itself: it passes unchanged, with the reason that boundary gave.
 Each call is independent, with a 45-second deadline. Cancellation propagates to the transport.
 `Language` names the language of the cover sentence and of the report; it is a closed set, never free text.
 
@@ -43,3 +48,6 @@ The caller derives the facts from its own acknowledgements and keeps the underly
 0.2.0 moved the provider transports (`providers.SdkTransport`, `personal.PersonalClaude`) to `agent-providers`
 (`Remote`, `claude_code.ClaudeCodeLogin`); wrap them in `Prompted`. Reports default to English: pass
 `language=Language.ITALIAN` to keep the previous wording.
+
+0.3.0 gives `PlanningError` its `reason` and the `Cause` enum. Plans and reports share one deadline and one answer
+limit. The messages now tell an unavailable planner from an invalid schedule; match on `reason`, not on the text.

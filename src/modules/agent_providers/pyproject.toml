@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agent-providers"
-version = "0.1.0"
+version = "0.2.0"
 requires-python = ">=3.12"
 description = "One prompt, one answer, from any model provider, with the caller's own credential."
 readme = "README.md"

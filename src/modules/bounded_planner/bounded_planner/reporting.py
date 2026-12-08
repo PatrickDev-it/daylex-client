@@ -1,12 +1,11 @@
 """Compose a public report from a closed application vocabulary and check every returned statement."""
 
-import asyncio
 import json
 from dataclasses import dataclass
 from enum import Enum
 from random import SystemRandom
 
-from . import Language, PlanningError
+from . import Cause, Language, PlanningError, _ask
 
 
 @dataclass(frozen=True)
@@ -64,11 +63,8 @@ class ReceiptReport:
                 'object {"sentences":[...]} without markdown. ' + json.dumps(choices, ensure_ascii=False))
 
     async def compose(self, send):
+        raw = await _ask(send, self)
         try:
-            async with asyncio.timeout(45):
-                raw = await send(self)
-            if not isinstance(raw, str) or len(raw) > 4096:
-                raise ValueError
             data = json.loads(raw)
             if not isinstance(data, dict) or set(data) != {"sentences"}:
                 raise ValueError
@@ -78,5 +74,5 @@ class ReceiptReport:
             if any(line not in row for line, row in zip(lines, self.alternatives(), strict=True)):
                 raise ValueError
             return lines
-        except Exception:  # noqa: BLE001 - transport exceptions can carry provider payloads.
-            raise PlanningError("Report unavailable or unsupported by receipts") from None
+        except Exception:  # noqa: BLE001 - a report the receipts do not support, whatever the check that refused it.
+            raise PlanningError("Report unsupported by receipts", Cause.INVALID) from None

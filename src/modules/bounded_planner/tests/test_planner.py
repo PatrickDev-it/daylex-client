@@ -2,9 +2,9 @@ import asyncio
 import json
 import unittest
 from enum import Enum, StrEnum
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
-from bounded_planner import Language, Planner, PlanningError, Prompted
+from bounded_planner import Cause, Language, Planner, PlanningError, Prompted
 from bounded_planner.reporting import ReceiptReport
 
 
@@ -83,6 +83,42 @@ class BoundaryTests(unittest.IsolatedAsyncioTestCase):
             await task
         self.assertTrue(stopped.is_set())
 
+    async def test_each_failure_carries_a_reason_safe_to_log(self):
+        """rfc/072: a spent quota read for hours as an invalid schedule. A transport's own closed reason crosses;
+        its message, or a reason that is free text, never does."""
+        class Reason(StrEnum):
+            RATE_LIMIT = "rate_limit"
+
+        class Refused(Exception):
+            def __init__(self, reason):
+                super().__init__("sensitive provider diagnostic")
+                self.reason = reason
+
+        with self.assertRaises(PlanningError) as failed:
+            await self.planner.plan(["restore"], self.send)
+        self.assertEqual(failed.exception.reason, Cause.VOCABULARY)
+        for answer, reason in ((Refused(Reason.RATE_LIMIT), "rate_limit"), (Refused("sensitive free text"), "transport"),
+                               (PlanningError("relayed", "credential"), "credential"),
+                               (RuntimeError("sensitive provider diagnostic"), "transport"),
+                               ('{"cover":"Plan","actions":["notify"]}', "invalid"), ("x" * 4097, "invalid"),
+                               (None, "invalid")):
+            with self.subTest(answer=answer):
+                self.send.side_effect = answer if isinstance(answer, Exception) else None
+                self.send.return_value = answer
+                with self.assertRaises(PlanningError) as failed:
+                    await self.planner.plan([Goal.RESTORE], self.send)
+                self.assertEqual(failed.exception.reason, reason)
+                self.assertNotIn("sensitive", str(failed.exception) + failed.exception.reason)
+
+    async def test_a_transport_past_the_deadline_is_a_timeout(self):
+        async def late(public):
+            await asyncio.sleep(1)
+
+        with patch("bounded_planner.asyncio.timeout", lambda delay, short=asyncio.timeout: short(0.01)), \
+                self.assertRaises(PlanningError) as failed:
+            await self.planner.plan([Goal.RESTORE], late)
+        self.assertEqual(failed.exception.reason, Cause.TIMEOUT)
+
     async def test_any_prompt_model_is_a_transport(self):
         prompts = []
 
@@ -111,8 +147,12 @@ class ReportTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await report.compose(Prompted(AsyncMock(return_value=answer))),
                          ["I saved the photo album.", "One picture was too large to add."])
         invented = json.dumps({"sentences": ["Everything is perfect.", "One picture was too large to add."]})
-        with self.assertRaises(PlanningError):
+        with self.assertRaises(PlanningError) as failed:
             await report.compose(Prompted(AsyncMock(return_value=invented)))
+        self.assertEqual(failed.exception.reason, Cause.INVALID)
+        with self.assertRaises(PlanningError) as failed:
+            await report.compose(Prompted(AsyncMock(side_effect=RuntimeError("sensitive provider diagnostic"))))
+        self.assertEqual(failed.exception.reason, Cause.TRANSPORT)
 
     def test_a_free_string_cannot_stand_for_the_language(self):
         with self.assertRaises(ValueError):

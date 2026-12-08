@@ -4,21 +4,31 @@ tool-free child process.
 Anthropic's Agent SDK documentation (read 2026-11-27): "Unless previously approved, Anthropic does not allow third
 party developers to offer claude.ai login or rate limits for their products, including agents built on the Claude
 Agent SDK." Use this for the signed-in owner's own work, or with that approval; serve anyone else with `Remote` and
-an API key."""
+an API key.
+
+The child only reports what the SDK said, as JSON; the parent judges it like any other answer, so a login error, a
+spent quota or a cut answer is a `ProviderError` and never text. The child imports this package and the SDK from the
+interpreter's own site-packages, where the `claude-code` extra installs both."""
 
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
+from agent_providers import Failure, ProviderError, Wire, _failure, _stopped
+
 # What the child inherits: enough to start and find its login, and none of the parent's keys, proxies, model
 # overrides or hooks.
 _ENV_KEPT = frozenset({"PATH", "HOME", "USERPROFILE", "SYSTEMROOT", "WINDIR", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP",
                        "TMPDIR", "LANG", "DBUS_SESSION_BUS_ADDRESS", "XDG_RUNTIME_DIR"})
+# The SDK's own error kinds that say more than the HTTP status; any other is judged by the status.
+_LOGIN_ERRORS = {"authentication_failed": Failure.CREDENTIAL, "rate_limit": Failure.RATE_LIMIT,
+                 "billing_error": Failure.RATE_LIMIT}
 
 
 @dataclass(frozen=True)
@@ -52,11 +62,35 @@ class ClaudeCodeLogin:
                     process.kill()
                     await process.wait()
             if process.returncode:
-                raise RuntimeError("Claude Code could not complete the request")
-            return output.decode("utf-8").strip()
+                raise ProviderError(Failure.UNAVAILABLE)
+        return _answer(output, self.model)
 
 
-async def _query(model: str, effort: str, system_prompt: str, client_app: str, prompt: str) -> str:
+def _answer(output: bytes, model: str) -> str:
+    """The child's report as the answer, or the `ProviderError` it amounts to. A report that is not one is
+    UNAVAILABLE: the child stopped before the SDK answered."""
+    try:
+        report = json.loads(output)
+        result, error, answered_by = report["result"], report["error"], report["model"]
+        failed, status, stop, text = result["error"], result["status"], result["stop"], result["text"]
+        if not (isinstance(text, str) and isinstance(answered_by, str) and isinstance(error, str | None)
+                and isinstance(status, int | None) and isinstance(stop, str | None)):
+            raise TypeError
+    except (ValueError, KeyError, TypeError):
+        raise ProviderError(Failure.UNAVAILABLE) from None
+    if failed or error:
+        raise ProviderError(_LOGIN_ERRORS.get(error) or _failure(status))
+    if model.startswith("claude-") and answered_by.removesuffix("[1m]") != model:
+        raise ProviderError(Failure.UNAVAILABLE)  # the login answered with a model other than the one asked for
+    if failure := _stopped(Wire.ANTHROPIC_MESSAGES, stop):
+        raise ProviderError(failure)
+    if not text.strip():
+        raise ProviderError(Failure.EMPTY)
+    return text.strip()
+
+
+async def _query(model: str, effort: str, system_prompt: str, client_app: str, prompt: str) -> dict:
+    """What the SDK said, for the parent to judge: an error result's text never leaves the child."""
     from claude_agent_sdk import AssistantMessage, ClaudeAgentOptions, ResultMessage, TextBlock, query
 
     options = ClaudeAgentOptions(model=model, effort=effort, tools=[], permission_mode="dontAsk", setting_sources=[],
@@ -64,16 +98,16 @@ async def _query(model: str, effort: str, system_prompt: str, client_app: str, p
                                  system_prompt=system_prompt,
                                  extra_args={"safe-mode": None, "disable-slash-commands": None,
                                              "no-session-persistence": None, "no-chrome": None})
-    answer = ""
-    response_model = ""
+    report = {"model": "", "error": None, "result": None}
     async for message in query(prompt=prompt, options=options):
-        if isinstance(message, AssistantMessage) and any(isinstance(block, TextBlock) for block in message.content):
-            response_model = message.model
-        if isinstance(message, ResultMessage) and not message.is_error:
-            answer = message.result or ""
-    if model.startswith("claude-") and response_model.removesuffix("[1m]") != model:
-        raise RuntimeError("Unexpected cloud response model")
-    return answer
+        if isinstance(message, AssistantMessage):
+            if any(isinstance(block, TextBlock) for block in message.content):
+                report["model"] = message.model
+            report["error"] = message.error or report["error"]
+        if isinstance(message, ResultMessage):
+            report["result"] = {"error": message.is_error, "status": message.api_error_status,
+                                "stop": message.stop_reason, "text": "" if message.is_error else message.result or ""}
+    return report
 
 
 if __name__ == "__main__":
@@ -81,5 +115,5 @@ if __name__ == "__main__":
     payload = sys.stdin.buffer.read(int(limit) + 1)
     if len(payload) > int(limit):
         sys.exit(1)
-    answer = asyncio.run(_query(model, effort, system_prompt, client_app, payload.decode("utf-8")))
-    sys.stdout.buffer.write(answer.encode("utf-8"))
+    report = asyncio.run(_query(model, effort, system_prompt, client_app, payload.decode("utf-8")))
+    sys.stdout.buffer.write(json.dumps(report).encode("utf-8"))
