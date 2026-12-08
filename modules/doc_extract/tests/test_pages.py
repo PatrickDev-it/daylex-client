@@ -262,3 +262,96 @@ def test_read_gives_a_pdf_page_by_page_in_another_domain_and_language():
 
 def test_clean_text_joins_a_word_broken_at_a_line_end_and_tidies_the_spaces():
     assert pages.clean("con-\nvenuta\r\n\r\n\r\n\r\nil  giorno\x00 \u00a0dopo\ufffe") == "convenuta\n\nil giorno dopo"
+
+
+# rfc/109: a scan the filing system stamped has a text layer of one line, and its act is the picture under it.
+STAMP = "Depositato telematicamente il 12/03/2025 alle ore 10:42 - R.G. n. 1234/2025 - Tribunale di Milano, sez. II civile"
+
+
+def typed(chars: int) -> str:
+    """A page of text of about `chars` characters, in lines of 80 as a typed page has them."""
+    words, lines, line = ((ATTO + " ") * (chars // len(ATTO) + 1))[:chars].split(" "), [], ""
+    for word in words:
+        if len(line) + len(word) + 1 > 80:
+            lines.append(line)
+            line = word
+        else:
+            line = f"{line} {word}".strip()
+    return "\n".join([*lines, line])
+
+
+def test_a_scan_with_a_stamp_goes_to_the_engine_and_keeps_the_stamp():
+    engine = Engine(OcrPage("Atto di citazione.", "read", 91.0))
+    out = pages.read_pdf(fx.pdf(STAMP, images={0: [fx.PAGE_BOX]}), engine=engine, locale=ITALIAN)
+    page = out.pages[0]
+    assert (page.method, page.status, page.reason, page.layer) == ("ocr", "read", "", STAMP)  # the engine's reason
+    assert (page.text, page.confidence, out.scanned, out.ocr, len(engine.images)) == (
+        f"{STAMP}\n\nAtto di citazione.", 91.0, 1, 1, 1)
+
+
+def test_the_stamp_is_not_said_twice_when_the_engine_read_it_too():
+    engine = Engine(OcrPage(f"Atto di citazione.\n{STAMP.replace(' - ', '  -  ')}", "read"))
+    page = pages.read_pdf(fx.pdf(STAMP, images={0: [fx.PAGE_BOX]}), engine=engine).pages[0]
+    assert page.text.count("Depositato") == 1
+
+
+def test_without_an_engine_a_scan_with_a_stamp_is_unread_and_keeps_its_stamp():
+    out = pages.read_pdf(fx.pdf(STAMP, images={0: [fx.PAGE_BOX]}), locale=ITALIAN)
+    page = out.pages[0]
+    assert (page.status, page.reason, page.text, out.scanned) == ("unread", "image_page", STAMP, 1)
+    assert out.notes == ["1 pagine scansionate non lette (OCR non installato)"]
+
+
+def test_a_later_reading_of_a_scan_with_a_stamp_keeps_the_stamp_too():
+    source = fx.pdf(ATTO, STAMP, images={1: [fx.PAGE_BOX]})
+    first = pages.read_pdf(source, engine=Engine(), ocr_seconds=-1)
+    assert first.left == [2]
+    later = pages.ocr_pdf(source, first.left, Engine(OcrPage("Sentenza.", "read")))
+    assert (later.pages[0].layer, later.pages[0].text) == (STAMP, f"{STAMP}\n\nSentenza.")
+
+
+@pytest.mark.parametrize(("name", "box", "chars"), [
+    ("a scan with margins", (36, 36, 523, 770), len(STAMP)),
+    ("a scan with a stamp of four hundred characters", fx.PAGE_BOX, 400),
+])
+def test_a_scan_whatever_its_margins_or_stamp_goes_to_the_engine(name, box, chars):
+    engine = Engine()
+    out = pages.read_pdf(fx.pdf(typed(chars), images={0: [box]}), engine=engine)
+    assert (out.pages[0].method, out.scanned, len(engine.images)) == ("ocr", 1, 1), name
+    assert pages.read_pdf(fx.pdf(typed(chars), images={0: [box]})).pages[0].reason == "image_page"
+
+
+@pytest.mark.parametrize(("name", "boxes", "chars"), [
+    ("a letterhead's logo on a typed page", [(56, 740, 120, 60)], 2500),
+    ("a logo on a page of six hundred characters", [(56, 740, 120, 60)], 600),
+    ("a figure over a quarter of the page", [(100, 300, 400, 300)], 800),
+    ("a figure over half of it", [(0, 0, 595, 421)], 1200),
+    ("a photograph with its caption", [(0, 100, 595, 600)], 100),
+    ("a page whose every pixel is a picture, under a typed text", [fx.PAGE_BOX], 2800),
+    ("no picture at all", [], len(STAMP)),
+])
+def test_a_page_of_text_with_some_picture_is_read_by_its_own_layer(name, boxes, chars):
+    engine = Engine()
+    out = pages.read_pdf(fx.pdf(typed(chars), images={0: boxes}), engine=engine)
+    assert (out.pages[0].method, out.pages[0].layer, out.scanned, engine.images) == ("native", "", 0, []), name
+
+
+def test_a_picture_in_a_form_is_measured_where_the_page_puts_it():
+    scan = fx.pdf(STAMP, images={0: [fx.PAGE_BOX]}, framed=(1, 0, 0, 1, 0, 0))
+    assert pages.read_pdf(scan).pages[0].reason == "image_page"
+    small = fx.pdf(STAMP, images={0: [fx.PAGE_BOX]}, framed=(0.5, 0, 0, 0.5, 100, 100))  # a quarter of the page
+    assert pages.read_pdf(small).pages[0].reason == ""
+
+
+def test_a_picture_drawn_three_times_covers_the_page_once():
+    assert pages.read_pdf(fx.pdf(STAMP, images={0: [fx.PAGE_BOX] * 3})).pages[0].reason == "image_page"
+    thirds = fx.pdf(STAMP, images={0: [(0, 0, 595, 281)] * 3})  # three times a third of the page, the same third
+    assert pages.read_pdf(thirds).pages[0].reason == ""
+
+
+def test_the_thresholds_are_the_ones_measured():
+    assert (pages.IMAGE_SHARE, pages.TEXT_DENSITY) == (0.75, 1.0)
+    box = (0.0, 0.0, 100.0, 100.0)
+    assert pages._covered([(0.0, 0.0, 50.0, 100.0)], box) == 0.5
+    assert pages._covered([(0.0, 0.0, 100.0, 100.0), (20.0, 20.0, 60.0, 60.0)], box) == 1.0
+    assert pages._covered([], box) == 0.0

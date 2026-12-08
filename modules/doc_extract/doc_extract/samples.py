@@ -5,9 +5,10 @@ decimal comma and the day-first date are exercised by every one of them."""
 
 from __future__ import annotations
 
-__all__ = ["CSV", "FATTURA", "HTML", "LZFU", "LZFU_DICTIONARY", "MELA", "OID_DATA", "PDF", "PNG", "RTF", "W_NS",
-           "Storage", "build_zip", "cfb", "der", "docx", "eml", "fake_soffice", "filetime", "heic_photo", "lzfu", "msg",
-           "odf", "odp", "ods", "odt", "p7m", "patch_directory", "pdf", "pptx", "tsd", "uncompressed_rtf", "xlsx"]
+__all__ = ["CSV", "FATTURA", "HTML", "LZFU", "LZFU_DICTIONARY", "MELA", "OID_DATA", "PAGE_BOX", "PDF", "PNG", "RTF",
+           "W_NS", "Box", "Storage", "build_zip", "cfb", "der", "docx", "eml", "fake_soffice", "filetime", "heic_photo", "lzfu", "msg",
+           "odf", "odp", "ods", "odt", "p7m", "patch_directory", "pdf", "pptx", "repack", "strict", "tsd",
+           "uncompressed_rtf", "xlsx"]
 
 import base64
 import io
@@ -39,6 +40,16 @@ def build_zip(files: dict[str, str | bytes], stored: tuple[str, ...] = ()) -> by
     return out.getvalue()
 
 
+def repack(data: bytes, changes: dict[str, str | bytes | None]) -> bytes:
+    """The ZIP with these entries replaced, added (a new one goes last) or, given None, removed; the others as they
+    were, the stored ones still stored."""
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        files: dict[str, str | bytes | None] = {name: archive.read(name) for name in archive.namelist()}
+        stored = tuple(info.filename for info in archive.infolist() if info.compress_type == zipfile.ZIP_STORED)
+    files.update(changes)
+    return build_zip({name: content for name, content in files.items() if content is not None}, stored=stored)
+
+
 def patch_directory(data: bytes, name: str, *, flags: int | None = None, sizes: tuple[int, int] | None = None) -> bytes:
     """The ZIP with one entry's central-directory record changed: its flag bits, or (compressed, uncompressed) sizes.
     What a hostile archive says about itself is exactly what these let a test forge."""
@@ -62,6 +73,23 @@ def _rels(*targets: tuple[str, str, str]) -> str:
     return (f'<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="{_PKG}">' +
             "".join(f'<Relationship Id="{i}" Type="{_REL}/{kind}" Target="{target}"/>' for i, kind, target in targets) +
             "</Relationships>")
+
+
+# The Transitional namespaces and the Strict ones they become, as the standard writes them (ISO 29500 part 1).
+_STRICT = tuple((f"http://schemas.openxmlformats.org/{old}", f"http://purl.oclc.org/ooxml/{new}") for old, new in (
+    ("wordprocessingml/2006/main", "wordprocessingml/main"), ("spreadsheetml/2006/main", "spreadsheetml/main"),
+    ("presentationml/2006/main", "presentationml/main"), ("drawingml/2006/main", "drawingml/main"),
+    ("drawingml/2006/diagram", "drawingml/diagram"), ("officeDocument/2006/relationships", "officeDocument/relationships")))
+
+
+def strict(data: bytes) -> bytes:
+    """An Office Open XML package saved as Strict: every XML part and relationship names its elements in the
+    `purl.oclc.org/ooxml` namespaces, which the Transitional ones the builders write become."""
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        parts = {name: archive.read(name).decode("utf-8") for name in archive.namelist() if name.endswith((".xml", ".rels"))}
+    for old, new in _STRICT:
+        parts = {name: text.replace(old, new) for name, text in parts.items()}
+    return repack(data, dict(parts))
 
 
 def xlsx(*, first: str | None = None) -> bytes:
@@ -105,14 +133,19 @@ def docx(body: str, *extra: tuple[str, str | bytes], prolog: str = "", numbering
                       **{name: xml for name, xml in parts.items() if xml}, **dict(extra)})
 
 
-def pptx() -> bytes:
-    """Two slides listed in the opposite order to their files, the second with a speaker note."""
+def pptx(*, hidden: tuple[int, ...] = (), footer: str = "") -> bytes:
+    """Two slides listed in the opposite order to their files, the second with a speaker note. `hidden` names the slide
+    files the show skips (1: slide1.xml), `footer` is the text of a footer placeholder on each slide."""
     ns = ('xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" '
           f'xmlns:r="{_REL}"')
+    holder = (f'<p:sp><p:nvSpPr><p:cNvPr id="9" name="Footer"/><p:cNvSpPr/><p:nvPr><p:ph type="ftr"/></p:nvPr></p:nvSpPr><p:txBody>'
+              f'<a:p><a:r><a:t>{footer}</a:t></a:r></a:p></p:txBody></p:sp>') if footer else ""
 
-    def slide(*paragraphs: str) -> str:
+    def slide(number: int, *paragraphs: str) -> str:
         body = "".join(f"<a:p><a:r><a:t>{p}</a:t></a:r></a:p>" for p in paragraphs)
-        return f"<p:sld {ns}><p:cSld><p:spTree><p:sp><p:txBody>{body}</p:txBody></p:sp></p:spTree></p:cSld></p:sld>"
+        show = ' show="0"' if number in hidden else ""
+        return (f"<p:sld {ns}{show}><p:cSld><p:spTree><p:sp><p:txBody>{body}</p:txBody></p:sp>{holder}</p:spTree></p:cSld>"
+                "</p:sld>")
 
     note = (f"<p:notes {ns}><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>Ricordare la prescrizione</a:t></a:r></a:p>"
             "</p:txBody></p:sp></p:spTree></p:cSld></p:notes>")
@@ -121,8 +154,8 @@ def pptx() -> bytes:
         "ppt/presentation.xml": (f"<p:presentation {ns}><p:sldIdLst><p:sldId id=\"256\" r:id=\"rId2\"/>"
                                  "<p:sldId id=\"257\" r:id=\"rId1\"/></p:sldIdLst></p:presentation>"),
         "ppt/_rels/presentation.xml.rels": _rels(("rId1", "slide", "slides/slide1.xml"), ("rId2", "slide", "slides/slide2.xml")),
-        "ppt/slides/slide1.xml": slide("Conclusioni", "Si chiede il rigetto"),
-        "ppt/slides/slide2.xml": slide("Fatti di causa", "Notifica del 3 marzo"),
+        "ppt/slides/slide1.xml": slide(1, "Conclusioni", "Si chiede il rigetto"),
+        "ppt/slides/slide2.xml": slide(2, "Fatti di causa", "Notifica del 3 marzo"),
         "ppt/slides/_rels/slide2.xml.rels": _rels(("rId1", "notesSlide", "../notesSlides/notesSlide1.xml")),
         "ppt/notesSlides/notesSlide1.xml": note,
     })
@@ -136,17 +169,22 @@ _ODF_NS = ('xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmln
            'xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"')
 
 
-def odf(mime: str, body: str, styles: str = "") -> bytes:
+def odf(mime: str, body: str, styles: str = "", master: str = "") -> bytes:
     """An OpenDocument file: the `mimetype` entry first and stored, as the standard asks, a manifest and a content.xml
-    with these automatic styles."""
+    with these automatic styles; with `master` (master pages, the headers and footers) a styles.xml that holds it."""
     media = f"application/vnd.oasis.opendocument.{mime}"
+    layout_entry = '<manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/>' if master else ""
     manifest = ('<?xml version="1.0"?><manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" '
                 f'manifest:version="1.2"><manifest:file-entry manifest:full-path="/" manifest:media-type="{media}"/>'
-                '<manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/></manifest:manifest>')
+                f'<manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/>{layout_entry}'
+                "</manifest:manifest>")
     content = (f'<?xml version="1.0"?><office:document-content {_ODF_NS} office:version="1.2">'
                f'<office:automatic-styles>{styles}</office:automatic-styles><office:body>{body}'
                '</office:body></office:document-content>')
-    return build_zip({"mimetype": media, "META-INF/manifest.xml": manifest, "content.xml": content}, stored=("mimetype",))
+    layout = (f'<?xml version="1.0"?><office:document-styles {_ODF_NS} office:version="1.2"><office:master-styles>{master}'
+              "</office:master-styles></office:document-styles>") if master else ""
+    return build_zip({"mimetype": media, "META-INF/manifest.xml": manifest, "content.xml": content,
+                      **({"styles.xml": layout} if layout else {})}, stored=("mimetype",))
 
 
 def odt() -> bytes:
@@ -478,22 +516,49 @@ def _shown(line: str, mark: int) -> bytes:
                     for n, part in enumerate(parts) if part) + b"T* "
 
 
-def pdf(*texts: str, encrypted: bool = False, invisible: bool = False, mark: int = 7) -> bytes:
+Box = tuple[float, float, float, float]  # left, bottom, width, height of a picture, in points on an A4 page (595 x 842)
+PAGE_BOX: Box = (0, 0, 595, 842)  # a picture the size of the page: a scan's
+
+
+def pdf(*texts: str, encrypted: bool = False, invisible: bool = False, mark: int = 7,
+        images: dict[int, list[Box]] | None = None, framed: tuple[float, ...] | None = None) -> bytes:
     """A PDF with one A4 page per text, set in Helvetica (WinAnsi, so accents are kept), one line per text line; an
     empty text is a page without a text layer, as a scan's. A footnote mark is written between carets
-    ("1.250,00^1^"), set at `mark` points against the text's 11. `encrypted` declares a password a reader is asked for; `invisible` draws the text in render mode
-    3, as a scanner lays its own OCR under the picture of a page."""
+    ("1.250,00^1^"), set at `mark` points against the text's 11. `encrypted` declares a password a reader is asked
+    for; `invisible` draws the text in render mode 3, as a scanner lays its own OCR under the picture of a page.
+    `images` puts pictures on pages (page index -> boxes: `PAGE_BOX` is a scan's, a small one a logo), drawn under
+    the text as a scanner or a letterhead does; `framed` (a matrix a b c d e f) draws them inside a form that the
+    page places with that matrix, as a program that stamps a page it did not make does."""
+    drawn = {i: b"".join(b"q %g 0 0 %g %g %g cm /Im1 Do Q\n" % (width, height, left, bottom)
+                         for left, bottom, width, height in boxes)
+             for i, boxes in (images or {}).items() if boxes}
+    picture = 4 + 2 * len(texts)  # the one raster every picture is, after the pages; the forms follow it
+    forms = {i: picture + 1 + k for k, i in enumerate(sorted(drawn))} if framed else {}
     objects = [b"<</Type/Catalog/Pages 2 0 R>>",
                b"<</Type/Pages/Kids[%s]/Count %d>>" % (b" ".join(b"%d 0 R" % (4 + 2 * i) for i in range(len(texts))),
                                                         len(texts)),
                b"<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>"]
     for i, text in enumerate(texts):
         lines = text.split("\n") if text else []
-        stream = (b"BT %s/F1 11 Tf 14 TL 56 780 Td " % (b"3 Tr " if invisible else b"")
+        if i in forms:
+            under = b"q %g %g %g %g %g %g cm /Fm1 Do Q\n" % tuple(framed or ())
+            names = b"/XObject<</Fm1 %d 0 R>>" % forms[i]
+        elif i in drawn:
+            under, names = drawn[i], b"/XObject<</Im1 %d 0 R>>" % picture
+        else:
+            under, names = b"", b""
+        stream = (under + b"BT %s/F1 11 Tf 14 TL 56 780 Td " % (b"3 Tr " if invisible else b"")
                   + b"".join(_shown(line, mark) for line in lines) + b"ET")
-        objects.append(b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</Font<</F1 3 0 R>>>>"
-                       b"/Contents %d 0 R>>" % (5 + 2 * i))
+        objects.append(b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</Font<</F1 3 0 R>>%s>>"
+                       b"/Contents %d 0 R>>" % (names, 5 + 2 * i))
         objects.append(b"<</Length %d>>stream\n%s\nendstream" % (len(stream), stream))
+    if drawn:
+        raster = bytes(20 + 200 * ((x // 2 + y // 2) % 2) for y in range(8) for x in range(8))  # a checkerboard
+        objects.append(b"<</Type/XObject/Subtype/Image/Width 8/Height 8/ColorSpace/DeviceGray/BitsPerComponent 8"
+                       b"/Length %d>>stream\n%s\nendstream" % (len(raster), raster))
+        for i in forms:
+            objects.append(b"<</Type/XObject/Subtype/Form/BBox[0 0 595 842]/Resources<</XObject<</Im1 %d 0 R>>>>"
+                           b"/Length %d>>stream\n%s\nendstream" % (picture, len(drawn[i]), drawn[i]))
     extra = b""
     if encrypted:  # an owner and a user key no empty password opens: PDFium asks for the password
         objects.append(b"<</Filter/Standard/V 1/R 2/O<%s>/U<%s>/P -44>>" % (b"ab" * 32, b"cd" * 32))

@@ -298,12 +298,13 @@ type _Reader = Callable[[str, bytes, Locale], Read]
 def _units(kind: str) -> _Reader:
     def reader(name: str, data: bytes, loc: Locale) -> Read:
         if kind in ("xlsx", "pptx"):
-            units, notes, complete = (office.xlsx if kind == "xlsx" else office.pptx)(data, loc)
+            units, notes, complete, omitted = (office.xlsx if kind == "xlsx" else office.pptx)(data, loc)
         else:
-            units, notes, complete = office.odf(kind, data, loc)
+            units, notes, complete, omitted = office.odf(kind, data, loc)
         if kind == "odt":
-            return Read(text=units[0], notes=notes, complete=complete)
-        return Read(text="\n\n".join(units), units=units, unit=_UNITS[kind], notes=notes, complete=complete)
+            return Read(text=units[0], notes=notes, complete=complete, omitted=omitted)
+        return Read(text="\n\n".join(units), units=units, unit=_UNITS[kind], notes=notes, complete=complete,
+                    omitted=omitted)
     return reader
 
 
@@ -312,19 +313,26 @@ def _docx(name: str, data: bytes, loc: Locale) -> Read:
 
 
 def _rtf(name: str, data: bytes, loc: Locale) -> Read:
-    text, notes, complete = rtf.text(data, loc)
-    return Read(text=text, notes=notes, complete=complete)
+    text, notes, complete, omitted = rtf.text(data, loc)
+    return Read(text=text, notes=notes, complete=complete, omitted=omitted)
+
+
+def _web(source: str, loc: Locale, notes: list[str]) -> Read:
+    """An HTML page as a Read: what it hides is kept between the hidden marks and noted; its pictures are omitted."""
+    found = markup.html_read(source, loc)
+    return Read(text=found.text, notes=[*notes, *([loc.say("hidden_text")] if found.hidden else [])],
+                omitted=("image",) if found.images else ())
 
 
 def _html(name: str, data: bytes, loc: Locale) -> Read:
-    return Read(text=markup.html_text(guard.decode_text(data)))
+    return _web(guard.decode_text(data), loc, [])
 
 
 def _xml(name: str, data: bytes, loc: Locale) -> Read:
     try:
         root = guard.xml_tree(data)
     except ET.ParseError:
-        return Read(text=markup.html_text(guard.decode_text(data)), notes=[loc.say("xml_invalid")])
+        return _web(guard.decode_text(data), loc, [loc.say("xml_invalid")])
     if guard.local(root.tag) == "FatturaElettronica":
         text, files, notes = markup.fattura(root, loc)
         return Read(text=text, notes=notes, parts=_parts(files))

@@ -31,6 +31,7 @@ def _header(message: Message, name: str) -> str:
 
 
 def _when(raw: str, loc: Locale) -> str:
+    """A Date header as the locale writes a moment, the offset it was sent at kept; the text itself when it is no date."""
     try:
         stamp = utils.parsedate_to_datetime(raw)
     except (TypeError, ValueError, IndexError):
@@ -139,7 +140,7 @@ def eml(data: bytes, loc: Locale) -> Mail:
         else:
             files.append((name, raw))
     body = "\n\n".join(t.strip() for t in plain if t.strip()) or "\n\n".join(
-        t for t in (markup.html_text(h) for h in page) if t)
+        t for t in (markup.html_text(h, loc) for h in page) if t)
     head = _top(message, loc)
     if files:
         head.append(loc.say("mail_attachments", names="; ".join(n for n, _ in files)))
@@ -220,12 +221,13 @@ class _Msg:
 
 
 def _filetime(value: bytes, loc: Locale) -> str:
+    """An Outlook FILETIME (UTC) as the locale writes a moment, in the same form as an e-mail's Date."""
     try:
         stamp = datetime.datetime(1601, 1, 1, tzinfo=datetime.UTC) + datetime.timedelta(
             microseconds=struct.unpack("<Q", value)[0] // 10)
     except OverflowError:
         return ""
-    return f"{loc.moment(stamp)} UTC"
+    return loc.moment(stamp)
 
 
 def msg(data: bytes, loc: Locale) -> Mail:
@@ -267,7 +269,7 @@ def _msg(box: _Msg, loc: Locale) -> Mail:
             ("mail_subject", box.text(base, "0037"))) if value]
         body = box.text(base, "1000")
         if not body.strip() and (html := box.stream(f"{base}__substg1.0_10130102") or box.stream(f"{base}__substg1.0_1013001E")):
-            body = markup.html_text(guard.decode_text(html))
+            body = markup.html_text(guard.decode_text(html), loc)
         if not body.strip() and (packed := box.stream(f"{base}__substg1.0_10090102")):
             try:
                 body = rtf.text(lzfu(packed), loc)[0]

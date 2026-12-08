@@ -106,11 +106,17 @@ class Damaged(Problem):
     """A file that does not parse: another reader may still read it."""
 
 
+OMITTED = ("chart", "image", "media")  # what `Read.omitted` may name: the non-text content a reader leaves out
+
+
 @dataclass
 class Read:
     """What a reader got out of a file. `text` flows; `units` has one entry per sheet or slide when the format has
     them; `notes` tell the reader of the text what is missing or approximate; `parts` are (name, media type, bytes)
-    of the files inside, which the caller reads again, one level deeper."""
+    of the files inside, which the caller reads again, one level deeper. `complete` is about text alone: False only
+    when text may exist that was not read (an embedded document, a part the reader does not know, a cut, a parse that
+    stopped). `omitted` names the kinds of non-text content left out (`OMITTED`: a letterhead logo is an "image"), and
+    never makes the reading incomplete."""
 
     text: str = ""
     units: list[str] | None = None
@@ -118,6 +124,7 @@ class Read:
     notes: list[str] = field(default_factory=list)
     parts: list[tuple[str, str, bytes]] = field(default_factory=list)
     complete: bool = True
+    omitted: tuple[str, ...] = ()
 
 
 class Budget:

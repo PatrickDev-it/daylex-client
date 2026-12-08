@@ -1,6 +1,7 @@
 """The pages of a PDF or a photo. A PDF gives its own text page by page; a page whose text layer is missing or
-unusable (`quality.issue`: a scan, a garbled font) is rendered and read by the caller's OCR engine, any callable that
-takes an image and returns an `OcrPage`. PDFium (`pypdfium2`, the `pdf` extra) opens a file page by page, so a PDF of
+unusable (`quality.issue`: a scan, a garbled font) or is a stamp on a picture (pictures cover most of the page, its
+text is short for its area) is rendered and read by the caller's OCR engine, any callable that takes an image and
+returns an `OcrPage`; the stamp heads the engine's text. PDFium (`pypdfium2`, the `pdf` extra) opens a file page by page, so a PDF of
 gigabytes is never whole in memory. A TIFF of several pages (a fax archive, a scanner's batch) is read page by page
 the same way, each page decoded only when its turn comes. Without an engine nothing is started and a note says how
 many pages were left; with a time limit, the pages it did not reach are named in `Pages.left`, for `ocr_pdf` (or
@@ -43,6 +44,19 @@ _DIGITS = re.compile(r"[0-9]+")
 # most this many times a page, so a page of tens of thousands of characters costs as much as a short one.
 INVISIBLE_SHARE = 0.9
 _INVISIBLE_SAMPLES = 400
+# A page is a picture with a stamp on it, and goes to OCR with its text layer kept, when pictures cover this share of it
+# and its text is under this many visible characters a square centimetre of page (rfc/109). Measured on synthetic
+# pages with pdfium's image objects: a scan, margins and all, is covered .79 to 1.00 and a letterhead's logo .02, a
+# figure .24, a half-page figure .50, a photograph with its caption .71; a scan's stamp of 100 to 400 characters is
+# .2 to .7 a square centimetre of an A4 page (624), a typed page 4 to 6.
+IMAGE_SHARE = 0.75
+TEXT_DENSITY = 1.0
+IMAGE_PAGE = "image_page"  # the reason of such a page
+_CM2 = (72 / 2.54) ** 2  # square points in a square centimetre
+_PICTURE_OBJECTS, _FORM_DEPTH, _GRID = 4096, 8, 64  # page objects looked at, nested forms followed, cells a side
+Box = tuple[float, float, float, float]
+Matrix = tuple[float, float, float, float, float, float]
+_IDENTITY: Matrix = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
 # A footnote mark is set at most this high, relative to the character it follows, and raised at least this much:
 # word processors set it at 58-67% of the text, ReportLab at 9 points against 11 (82%).
 _MARK_HEIGHT, _MARK_RISE = 0.9, 0.15
@@ -67,7 +81,8 @@ class Page:
     """One page, numbered from 1. `method` "native" is the PDF's own text; "ocr" is a page the text layer could not
     give, `reason` saying why (then the engine's own reason). `status` is "read", "unread" while no engine has read the
     page, else what the engine said (`STATUSES`). `chars` counts what the page's reader gave: the cleaned text layer,
-    or the engine's text as it came. `text` keeps the text layer when the engine gave nothing better."""
+    or the engine's text as it came. `text` keeps the text layer when the engine gave nothing better. `layer` is the
+    text layer of a page that is a picture with some text over it (`reason` "image_page"): it heads the engine's text."""
 
     number: int
     text: str = ""
@@ -76,6 +91,7 @@ class Page:
     chars: int = 0
     reason: str = ""
     confidence: float | None = None
+    layer: str = ""
 
 
 @dataclass
@@ -154,6 +170,98 @@ def _layer(textpage: Any) -> tuple[str, bool]:
         if after > i + 1 and after < count and abs(_box(raw, handle, after)[1] - base) < _MARK_RISE * height:
             chars[i + 1:after] = [""] * (after - i - 1)
     return "".join(chars), bool(shown) and invisible >= INVISIBLE_SHARE * len(shown)
+
+
+def _carried(first: Matrix, then: Matrix) -> Matrix:
+    """The matrix that applies `first` and then `then` (PDF's row-vector convention)."""
+    (a1, b1, c1, d1, e1, f1), (a2, b2, c2, d2, e2, f2) = first, then
+    return (a1 * a2 + b1 * c2, a1 * b2 + b1 * d2, c1 * a2 + d1 * c2, c1 * b2 + d1 * d2,
+            e1 * a2 + f1 * c2 + e2, e1 * b2 + f1 * d2 + f2)
+
+
+def _pictures(page: Any) -> list[Box]:
+    """Where the pictures are on a page: the box (left, bottom, right, top) of each image object in page coordinates,
+    one inside a form carried to the page by the matrices of the forms around it. At most `_PICTURE_OBJECTS` page
+    objects are looked at and `_FORM_DEPTH` forms deep: a map of ten thousand tiles is read as far as that."""
+    import ctypes
+
+    from pypdfium2 import raw
+
+    boxes: list[Box] = []
+    seen = 0
+    stack: list[tuple[Any, bool, Matrix, int]] = [(page.raw, True, _IDENTITY, 0)]  # owner, is the page, its matrix, depth
+    while stack:
+        owner, is_page, matrix, depth = stack.pop()
+        count = (raw.FPDFPage_CountObjects if is_page else raw.FPDFFormObj_CountObjects)(owner)
+        for i in range(count):
+            seen += 1
+            if seen > _PICTURE_OBJECTS:
+                return boxes
+            item = (raw.FPDFPage_GetObject if is_page else raw.FPDFFormObj_GetObject)(owner, i)
+            kind = raw.FPDFPageObj_GetType(item)
+            if kind == raw.FPDF_PAGEOBJ_IMAGE:
+                edges = [ctypes.c_float() for _ in range(4)]  # left, bottom, right, top
+                if raw.FPDFPageObj_GetBounds(item, *map(ctypes.byref, edges)):
+                    left, bottom, right, top = (edge.value for edge in edges)
+                    a, b, c, d, e, f = matrix  # the four corners, each moved: a turned form has a box of its own
+                    xs = [a * x + c * y + e for x in (left, right) for y in (bottom, top)]
+                    ys = [b * x + d * y + f for x in (left, right) for y in (bottom, top)]
+                    boxes.append((min(xs), min(ys), max(xs), max(ys)))
+            elif kind == raw.FPDF_PAGEOBJ_FORM and depth < _FORM_DEPTH:
+                own = raw.FS_MATRIX()
+                if raw.FPDFPageObj_GetMatrix(item, ctypes.byref(own)):
+                    stack.append((item, False, _carried((own.a, own.b, own.c, own.d, own.e, own.f), matrix), depth + 1))
+    return boxes
+
+
+def _covered(boxes: list[Box], page: Box) -> float:
+    """The share of `page` (left, bottom, right, top) that `boxes` cover together, counted on a grid of `_GRID` cells
+    a side by the cells whose centre a box holds: a picture drawn twice counts once, and the cost of a page is the
+    grid's, whatever the number of pictures."""
+    left, bottom, right, top = page
+    width, height = right - left, top - bottom
+    if width <= 0 or height <= 0:
+        return 0.0
+    rows = [0] * _GRID
+    for x0, y0, x1, y1 in boxes:
+        first, last = (max(0, round((x0 - left) / width * _GRID)), min(_GRID, round((x1 - left) / width * _GRID)))
+        low, high = (max(0, round((y0 - bottom) / height * _GRID)), min(_GRID, round((y1 - bottom) / height * _GRID)))
+        if last > first:
+            mask = ((1 << (last - first)) - 1) << first
+            for y in range(low, high):
+                rows[y] |= mask
+    return sum(row.bit_count() for row in rows) / (_GRID * _GRID)
+
+
+def _stamped(page: Any, text: str) -> bool:
+    """Whether a page whose text layer is sound is a picture with some text over it: pictures cover `IMAGE_SHARE` of
+    it and its text is under `TEXT_DENSITY` visible characters a square centimetre. A scan the filing system
+    stamped is that: the stamp is text, the act is the picture."""
+    box = page.get_cropbox()
+    area = (box[2] - box[0]) * (box[3] - box[1]) / _CM2
+    if area <= 0 or len(re.sub(r"\s", "", text)) > TEXT_DENSITY * area:
+        return False  # a page of text: its pictures are not looked for
+    return _covered(_pictures(page), box) >= IMAGE_SHARE
+
+
+def _look(pdf: Any, index: int) -> tuple[str, str]:
+    """Page `index`'s own text and what is wrong with it, "" for nothing: "invisible_text" (a scanner's reading under
+    the picture), `quality.issue`'s, or `IMAGE_PAGE` (a picture with some text over it)."""
+    with PDFIUM:
+        page = pdf[index]
+        textpage = page.get_textpage()
+        text, invisible = _layer(textpage)
+        textpage.close()
+        reason = "invisible_text" if invisible else issue(text) or (IMAGE_PAGE if _stamped(page, text) else "")
+        page.close()
+    return text, reason
+
+
+def _headed(layer: str, text: str) -> str:
+    """The engine's text for a page, headed by the page's text layer (its stamp) unless the engine read that too."""
+    if not layer or "".join(layer.split()) in "".join(text.split()):
+        return text
+    return f"{layer}\n\n{text}"
 
 
 def _open(source: bytes | str | Path) -> Any:
@@ -250,7 +358,7 @@ def _scan(todo: list[Page], out: Pages, engine: Engine, image: Callable[[int], b
         page.method, page.status, page.chars = "ocr", result.status, len(result.text)
         page.reason, page.confidence = result.reason, result.confidence
         if result.status != "failed" and (text := clean(result.text)):
-            page.text = text
+            page.text = _headed(page.layer, text)
             out.ocr += 1
 
     with nullcontext(executor) if executor is not None else ThreadPoolExecutor(parallel) as pool:
@@ -305,17 +413,14 @@ def read_pdf(source: bytes | str | Path, *, engine: Engine | None = None, locale
             out.notes.append(locale.say("pdf_pages_cut", read=limit, total=out.total))
         scans: list[Page] = []
         for index in range(min(out.total, limit)):
-            with PDFIUM:
-                page = pdf[index]
-                textpage = page.get_textpage()
-                text, invisible = _layer(textpage)
-                textpage.close()
-                page.close()
+            text, reason = _look(pdf, index)
             shown = clean(text)
             out.pages.append(Page(index + 1, shown, chars=len(shown)))
-            if reason := "invisible_text" if invisible else issue(text):
-                out.pages[-1].method, out.pages[-1].status, out.pages[-1].reason = "ocr", "unread", reason
-                scans.append(out.pages[-1])
+            if reason:
+                page = out.pages[-1]
+                page.method, page.status, page.reason = "ocr", "unread", reason
+                page.layer = shown if reason == IMAGE_PAGE else ""
+                scans.append(page)
         out.scanned = len(scans)
         if scans and engine is None:
             out.notes.append(locale.say("ocr_missing", pages=len(scans)))
@@ -340,6 +445,9 @@ def ocr_pdf(source: bytes | str | Path, numbers: list[int], engine: Engine, *, l
     try:
         with PDFIUM:
             out.total = len(pdf)
+        for page in out.pages:  # a picture with a stamp over it keeps its stamp, as `read_pdf` keeps it
+            text, reason = _look(pdf, page.number - 1)
+            page.layer = clean(text) if reason == IMAGE_PAGE else ""
         _scan(out.pages, out, engine, lambda n: _png(pdf, n - 1, dpi, max_pixels), seconds=ocr_seconds,
               executor=executor, parallel=parallel)
     finally:

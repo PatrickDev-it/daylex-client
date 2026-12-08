@@ -2,10 +2,12 @@ import asyncio
 import hashlib
 import sys
 import threading
+from email.message import EmailMessage
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from doc_extract import samples as fx
 from fastapi.testclient import TestClient
 
 from daylex_server.casefile import fascicolo, ocr
@@ -47,6 +49,37 @@ def test_unread_and_omitted_are_not_complete(tmp_path, monkeypatch):
     assert "[2]" in store.coverage_tool("s")["summary"]
     supplied = store.coverage_tool("s", supplied={1: {1}})["summary"]
     assert "Nessun passaggio fornito in questo turno dalle unità: [2]" in supplied
+
+
+_PICTURE = ("word/media/image1.png", fx.PNG)
+_WORD = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+
+def test_a_picture_is_said_omitted_and_never_makes_the_text_incomplete(tmp_path):
+    # rfc/107: `complete` is the text's alone; what the readers left out is its own list, in the coverage.
+    data = fx.docx("<w:p><w:r><w:t>Il contratto è stato firmato.</w:t></w:r></w:p>", _PICTURE)
+    found = fascicolo.extract("atto.docx", _WORD, data)
+    assert (found.content_complete, found.omitted_objects) == (True, ("image",))
+    coverage = found.coverage()
+    assert (coverage["complete"], coverage["unextracted_content"], coverage["omitted_objects"]) == (True, False, ["image"])
+    assert coverage["omitted"] == 0  # the key of the pages the reading did not reach is not this one
+    store = fascicolo.Store(str(tmp_path))
+    store.add("s", "atto.docx", _WORD, data)
+    assert "contenuto non testuale non trascritto (immagini)" in store.coverage_tool("s")["summary"]
+    assert store.review_coverage("s", {}) == (False, 1)  # the page was not delivered yet; the picture is not counted
+
+
+def test_an_embedded_object_is_text_missing_and_a_picture_in_a_mail_attachment_is_still_a_picture():
+    embedded = fx.docx("<w:p><w:r><w:t>Vedi tabella.</w:t></w:r></w:p>", ("word/embeddings/oleObject1.bin", b"\x00"))
+    assert fascicolo.extract("atto.docx", _WORD, embedded).content_complete is False
+    mail = EmailMessage()
+    mail["Subject"] = "Atto"
+    mail.set_content("Si allega l'atto.\n")
+    mail.add_attachment(fx.docx("<w:p><w:r><w:t>Il contratto è stato firmato.</w:t></w:r></w:p>", _PICTURE),
+                        maintype="application", subtype=_WORD.split("/")[1], filename="atto.docx")
+    found = fascicolo.extract("atto.eml", "message/rfc822", mail.as_bytes())
+    assert (found.omitted_objects, found.content_complete) == (("image",), True)
+    assert found.coverage()["omitted_objects"] == ["image"]
 
 
 def test_long_page_continuation_does_not_lose_text(tmp_path, monkeypatch):
