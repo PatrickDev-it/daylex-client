@@ -111,6 +111,22 @@ the tests that need LibreOffice run when `$SOFFICE` names it or it is on the PAT
 name a profile it has started once, to save its first-start work), the HEIC ones when the `heic` extra is installed,
 the PDF ones when the `pdf` extra is installed.
 
+0.10.0 holds a hostile or broken file to the same limits whatever its format. `docx.read` and `docx.tables` open the
+archive with `guard.Archive` and parse each part with the bounded XML path, so a Word file has the entry, element and
+depth limits of every other format (a body nested past `max_xml_depth`, 128, is refused: `xml_too_deep`). A
+standalone XML file is held to `max_xml_bytes`, and `max_part_bytes` is 256 MB, not 2 GB, since a part is held whole
+and often twice. A DTD is refused as expat reports it, in any declared encoding; one inside a comment or a CDATA
+section is no longer taken for one. No exception a parser raises on a file comes out of `sniff` or `read`: it ends in
+a note (`unreadable`, or `damaged` for a foreign parser); only the caller's own engine and converter raise, and a
+seeded fuzz test over every sample holds this. `guard.clean_name` also removes format characters (the right-to-left
+override, zero-width ones, the soft hyphen, ZWNJ and ZWJ), separators and C1 controls, composes (NFC) and collapses
+spaces. `guard.clip` cuts at a line end only past half its limit, else at a space. A mail reads its HTML part when the
+plain one is a stub. A `.msg` attachment of method 6 is reported as an OLE object (`msg_ole_object`). A csv error
+that is not a long cell says `csv_malformed`. The locale keys `unreadable`, `csv_malformed` and `msg_ole_object` are
+new, which a `Locale` made for 0.9.0 needs. LibreOffice's profile is locked (no link updated or followed, macros off,
+HTTP and HTTPS to a proxy that is not there): on LibreOffice 26.2 a file's remote picture no longer makes a request.
+`LibreOffice` takes `parallel`, and its slots are the instance's own. `samples.msg(ole=)` is new.
+
 0.9.0 declares its surface: the package's `__all__` names its public names and submodules, now with `marks` and
 `samples`, and `samples` declares its own. A consumer that imported anything else was reaching into the package.
 
