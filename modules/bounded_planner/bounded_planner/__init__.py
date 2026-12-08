@@ -5,9 +5,10 @@ contract."""
 
 import asyncio
 import json
+import math
 import re
 from collections.abc import Awaitable, Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Protocol
 
@@ -40,6 +41,13 @@ class Language(StrEnum):
     ITALIAN = "Italian"
 
 
+def _deadline(seconds: object) -> float:
+    """`seconds` when it is a positive, finite number: a deadline is the caller's, never a default and never free text."""
+    if isinstance(seconds, bool) or not isinstance(seconds, int | float) or not 0 < seconds < math.inf:
+        raise ValueError("invalid deadline")
+    return seconds
+
+
 @dataclass(frozen=True)
 class PublicTask:
     goals: tuple[str, ...]
@@ -47,8 +55,13 @@ class PublicTask:
     required: tuple[str, ...]
     terminal: str
     language: Language
+    deadline: float
 
     def codes(self) -> dict:
+        """What a transport relaying the request sends: the vocabulary, the language and the seconds it has to answer."""
+        return {**self._vocabulary(), "language": self.language.value, "deadline": self.deadline}
+
+    def _vocabulary(self) -> dict:
         return {"goals": self.goals, "actions": self.actions, "required": self.required, "terminal": self.terminal}
 
     def prompt(self) -> str:
@@ -59,11 +72,12 @@ class PublicTask:
                 "own voice. Start directly with the action verb; skip introductory phrases. Describe the "
                 "first useful step in everyday language, as you would to a colleague at your desk. "
                 "Only describe planned work. Do not promise delivery or presume private details or feelings). "
-                "No names, URLs, markup or tools.\n" + json.dumps(self.codes()))
+                "No names, URLs, markup or tools.\n" + json.dumps(self._vocabulary()))
 
 
 class Request(Protocol):
-    """What a transport receives: a `PublicTask` or a `reporting.ReceiptReport`. Each rebuilds its own prompt."""
+    """What a transport receives: a `PublicTask` or a `reporting.ReceiptReport`. Each rebuilds its own prompt, and a
+    transport that relays it sends its `codes()`, from which the other side rebuilds it."""
 
     def prompt(self) -> str: ...
 
@@ -81,14 +95,16 @@ class Prompted:
         return await self.model(request.prompt())
 
 
-async def _ask(send: Transport, request: Request) -> str:
-    """The transport's answer to `request` within the 45-second deadline, at most 4096 characters, or a
-    `PlanningError` whose reason is safe to log. Cancellation propagates to the transport."""
+async def _ask(send: Transport, request: Request, deadline: float) -> str:
+    """The transport's answer to `request` within `deadline` seconds, at most 4096 characters, or a `PlanningError`
+    whose reason is safe to log. Cancellation propagates to the transport."""
     try:
-        async with asyncio.timeout(45):
+        async with asyncio.timeout(deadline):
             raw = await send(request)
-    except PlanningError:
-        raise  # a transport relaying another planning boundary, such as an isolated worker, keeps its reason
+    except PlanningError as error:
+        if isinstance(error.reason, StrEnum):
+            raise  # a transport relaying another planning boundary, such as an isolated worker, keeps its closed reason
+        raise PlanningError("Planner unavailable", Cause.TRANSPORT) from None
     except TimeoutError:
         raise PlanningError("Planner unavailable", Cause.TIMEOUT) from None
     except Exception as error:  # noqa: BLE001 - transport exceptions can carry provider payloads.
@@ -98,6 +114,15 @@ async def _ask(send: Transport, request: Request) -> str:
     if not isinstance(raw, str) or len(raw) > 4096:
         raise PlanningError("Invalid answer", Cause.INVALID)
     return raw
+
+
+# What the cover says when the model's own is not display-safe: neutral, and the same for every plan.
+_DEFAULT_COVER = {Language.ENGLISH: "I will prepare the work in the planned order.",
+                  Language.ITALIAN: "Preparo il lavoro nell’ordine previsto."}
+# Letters, digits and sentence punctuation, with the dashes, quotes, parentheses, percent, slash and euro sign a sentence
+# uses. A colon may not introduce a URI scheme payload: it needs a space after it. Markup, braces, square brackets,
+# backticks, @ and control characters are none of them in the class.
+_COVER = re.compile(r"(?:[0-9A-Za-zÀ-ÖØ-öø-ÿ ,’'.!?%/€—–«»“”\"()-]|[:;](?= )){1,200}")
 
 
 @dataclass(frozen=True)
@@ -112,6 +137,10 @@ class Planner[G: StrEnum, A: StrEnum]:
     actions: type[A]
     terminal: A
     language: Language = Language.ENGLISH
+    deadline: float = field(kw_only=True)  # seconds `plan` waits for the transport: the caller's, never a default
+
+    def __post_init__(self):
+        _deadline(self.deadline)
 
     async def plan(self, goals: Iterable[G], send: Transport, *, available: Iterable[A] | None = None,
                    required: Iterable[A] = ()) -> Schedule[A]:
@@ -127,22 +156,21 @@ class Planner[G: StrEnum, A: StrEnum]:
         public = PublicTask(tuple(dict.fromkeys(item.value for item in selected)),
                             tuple(item.value for item in self.actions if item in allowed),
                             tuple(item.value for item in self.actions if item in mandatory),
-                            self.terminal.value, self.language)
-        raw = await _ask(send, public)
+                            self.terminal.value, self.language, self.deadline)
+        raw = await _ask(send, public, self.deadline)
         try:
             data = json.loads(raw)
             if not isinstance(data, dict) or set(data) != {"cover", "actions"}:
                 raise ValueError
             cover, codes = data["cover"], data["actions"]
-            # Sentence punctuation may separate clauses. A colon may not introduce a URI scheme payload.
-            if not isinstance(cover, str) or not re.fullmatch(r"(?:[A-Za-zÀ-ÖØ-öø-ÿ ,’'.!?-]|[:;](?= )){1,200}", cover):
-                raise ValueError
             if not isinstance(codes, list) or not 1 <= len(codes) <= len(self.actions):
                 raise ValueError
             actions = tuple(self.actions(code) for code in codes)
-            if (not cover.strip() or actions[-1] is not self.terminal or len(set(actions)) != len(actions)
+            if (actions[-1] is not self.terminal or len(set(actions)) != len(actions)
                     or not set(mandatory).issubset(actions) or not set(actions).issubset(allowed)):
                 raise ValueError
-            return Schedule(cover.strip(), actions)
         except Exception:  # noqa: BLE001 - a schedule the vocabulary refuses, whatever the check that refused it.
             raise PlanningError("Invalid schedule", Cause.INVALID) from None
+        # The schedule is what runs: a cover that is not display-safe is replaced, and never decides whether it does.
+        shown = cover.strip() if isinstance(cover, str) and _COVER.fullmatch(cover) else ""
+        return Schedule(shown or _DEFAULT_COVER[self.language], actions)

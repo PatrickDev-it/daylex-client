@@ -8,7 +8,7 @@ from ..tools import EXPORT_TOOLS
 from .context import TURN_CHARS, clip_turn
 from .edit_delivery import delivery_gap
 from .orchestration import mirror
-from .public_task import Receipt
+from .public_task import PLANNER_BUDGET, Receipt
 from .runstate import Outcome
 from .scheduler import pinging
 from .situations import Situation
@@ -98,21 +98,22 @@ async def report(run, settings, failed, private_card):
     last_reply = next((t["content"] for t in reversed(run.plan.history) if t["role"] == "assistant"), "")
     public = ReceiptReport.following(facts, last_reply, language=Language.ITALIAN)
     send = partial(mirror, settings.planner_socket, run.plan.planner_holder, run.plan.planner_selection)
-    task = asyncio.create_task(public.compose(send))
+    task = asyncio.create_task(public.compose(send, deadline=PLANNER_BUDGET))
+    # The model only chooses among sentences already approved: whatever it fails at, the run keeps its outcome and its
+    # report is composed without it (rfc/088). `reportDelivered` is the model's own, and `reportFailure` says why not.
     try:
         async for beat in pinging(task):
             yield beat
-        message = " ".join(await task)
+        sentences = await task
+        run.metrics.preflight["reportDelivered"] = 1
     except PlanningError as error:
         run.metrics.preflight["reportDelivered"] = 0
         run.metrics.preflight["reportFailure"] = str(error.reason)
-        run.state.outcome = Outcome.MODEL_ERROR
-        yield protocol.error("Resoconto cloud indisponibile. Controlla lo stato del documento nell’editor.")
-        return
+        sentences = public.default()
     finally:
         task.cancel()
         await asyncio.gather(task, return_exceptions=True)
-    run.metrics.preflight["reportDelivered"] = 1
+    message = " ".join(sentences)
     if failed:
         yield protocol.error(message)
     else:

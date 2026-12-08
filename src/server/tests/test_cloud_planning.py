@@ -16,7 +16,8 @@ from daylex_server.tools import EDITS_OPEN, MUTATING
 @pytest.fixture(autouse=True)
 def reporter(monkeypatch):
     async def choose(socket, holder, selection, report):
-        return json.dumps({"sentences": [fact.value[1] for fact in report.facts]})
+        # The second wording of each row, when it has one: what the model chooses is an index, never a sentence.
+        return json.dumps({"choices": [min(1, len(row) - 1) for row in report.alternatives()]})
     send = AsyncMock(side_effect=choose)
     monkeypatch.setattr(receipts, "mirror", send)
     return send
@@ -25,6 +26,12 @@ def reporter(monkeypatch):
 def decision(goals):
     return "text", json.dumps({"purpose": "studio", "capability": "available", "self_contained": True,
                                "turns": [], "goals": goals})
+
+
+def refused(reason):
+    """What `mirror` raises when the worker's reply line is `{"error": reason}`."""
+    from bounded_planner import PlanningError
+    return PlanningError("Planner worker gave no answer", orchestration.refusal(json.dumps({"error": reason})))
 
 
 def test_private_context_is_local_through_a_complete_document_edit(tmp_path, monkeypatch):
@@ -132,7 +139,7 @@ def test_a_plan_refused_twice_runs_none_of_its_actions_and_the_work_goes_on(tmp_
 
 
 def test_a_schedule_the_planner_refuses_once_is_asked_for_again(tmp_path, monkeypatch):
-    cloud = AsyncMock(side_effect=['{"actions":["deliver"],"cover":"Compilo i dati (esempio) al punto 2."}',
+    cloud = AsyncMock(side_effect=['{"actions":["arbitrary"],"cover":"Procederò."}',
                                    '{"actions":["deliver"],"cover":"Procederò."}'])
     monkeypatch.setattr(orchestration, "mirror", cloud)
     script = [decision(["revise"]), ("tools", [("update_block", {"page": 1, "block": 3, "content": _para("Testo.")})]),
@@ -143,12 +150,27 @@ def test_a_schedule_the_planner_refuses_once_is_asked_for_again(tmp_path, monkey
     assert log["outcome"] == "done" and any(e.get("name") == "update_block" for e in events)
 
 
+@pytest.mark.parametrize(("cover", "shown"), [("Compilo i dati (esempio) al punto 2: il 15% costa 3 €.", True),
+                                              ("Compilo <b>i dati</b> al punto 2.", False)])
+def test_a_cover_the_reader_may_not_see_never_costs_the_schedule(tmp_path, monkeypatch, cover, shown):
+    """rfc/087: the digits and the punctuation of a sentence are the cover's; what it refuses is replaced by a default,
+    and the schedule it came with stands, with no second request."""
+    cloud = AsyncMock(return_value=json.dumps({"actions": ["deliver"], "cover": cover}))
+    monkeypatch.setattr(orchestration, "mirror", cloud)
+    events, log, _ = _run(tmp_path, "Riassumi il riferimento interno dell'allegato.",
+                          [decision(["summarize"]), ("text", "Il riferimento è ARDESIA-47.")],
+                          planner_provider="claude", intent_gate_mode="enforce")
+    assert cloud.await_count == 1 and "plannerRetries" not in log["preflight"]
+    assert "plannerFallback" not in log["preflight"] and log["outcome"] == "done"
+    said = next(e["text"] for e in events if e["type"] == "text")  # the cover goes first, as the run's first words
+    assert (said == cover + "\n\n") is shown and "<" not in said and said.strip()
+
+
 @pytest.mark.parametrize(("reason", "asked"), [("rate_limit", 1), ("credential", 1), ("profile", 1), ("timeout", 2),
                                                ("truncated", 2)])
 def test_a_planner_failure_is_recorded_and_asked_again_only_if_it_can_change(tmp_path, monkeypatch, reason, asked):
     """rfc/072, 03-12: the login's spent quota looked like a model error for hours, and each run asked again."""
-    from bounded_planner import PlanningError
-    cloud = AsyncMock(side_effect=PlanningError("Planner worker gave no answer", reason))
+    cloud = AsyncMock(side_effect=refused(reason))
     monkeypatch.setattr(orchestration, "mirror", cloud)
     script = [decision(["revise"]), ("tools", [("update_block", {"page": 1, "block": 3, "content": _para("Testo.")})]),
               ("text", "Fatto.")]
@@ -156,6 +178,104 @@ def test_a_planner_failure_is_recorded_and_asked_again_only_if_it_can_change(tmp
                      planner_provider="claude", intent_gate_mode="enforce")
     assert cloud.await_count == asked and log["preflight"]["plannerFailure"] == reason
     assert log["preflight"]["plannerFallback"] == 1 and log["outcome"] == "done"
+    assert "plannerCutOff" not in log["preflight"]
+
+
+def test_a_wait_the_api_cut_off_is_never_asked_again_while_the_worker_may_be_running(tmp_path, monkeypatch):
+    """rfc/086: a worker nobody heard from may still be running and spending the quota: a second one would too."""
+    async def silent(socket, holder, selection, public):
+        await asyncio.sleep(30)
+    cloud = AsyncMock(side_effect=silent)
+    monkeypatch.setattr(orchestration, "mirror", cloud)
+    monkeypatch.setattr(orchestration, "PLANNER_BUDGET", 0.05)
+    script = [decision(["revise"]), ("tools", [("update_block", {"page": 1, "block": 3, "content": _para("Testo.")})]),
+              ("text", "Fatto.")]
+    _, log, _ = _run(tmp_path, "Aggiorna il terzo blocco.", script, DOC,
+                     planner_provider="claude", intent_gate_mode="enforce")
+    assert cloud.await_count == 1 and cloud.await_args.args[-1].deadline == 0.05
+    assert log["preflight"]["plannerFailure"] == "timeout" and log["preflight"]["plannerCutOff"] == 1
+    assert log["preflight"]["plannerFallback"] == 1 and log["outcome"] == "done"
+
+
+class FakeWorker:
+    """The planner unit as the socket shows it, in a thread of its own: each connection reads its request line, and
+    the worker's own `dispatch` answers it, with a provider that takes `delay` seconds."""
+
+    def __init__(self, path, delay):
+        import threading
+
+        self.path, self.delay = str(path), delay
+        self.requests, self.spans, self.active, self.most = [], [], 0, 0
+        self.ready, self.loop, self.stop = threading.Event(), None, None
+        self.thread = threading.Thread(target=lambda: asyncio.run(self.serve()))
+
+    async def provider(self, prompt):
+        await asyncio.sleep(self.delay)
+        return '{"actions":["deliver"],"cover":"Procedo."}'
+
+    async def handle(self, reader, writer):
+        import time
+
+        from bounded_planner import PlanningError
+
+        request = json.loads(await reader.readline())
+        self.requests.append(request)
+        self.active += 1
+        self.most = max(self.most, self.active)
+        started = time.monotonic()
+        try:
+            reply = await planner_worker.dispatch(request, "profiles", "claude", "")
+        except PlanningError as error:
+            reply = json.dumps({"error": error.reason})
+        self.spans.append(time.monotonic() - started)
+        self.active -= 1
+        writer.write(reply.encode() + b"\n")
+        await writer.drain()
+        writer.close()
+
+    async def serve(self):
+        self.stop = asyncio.Event()
+        self.loop = asyncio.get_running_loop()
+        server = await asyncio.start_unix_server(self.handle, self.path)
+        self.ready.set()
+        await self.stop.wait()
+        server.close()
+
+    def __enter__(self):
+        self.thread.start()
+        self.ready.wait(5)
+        return self
+
+    def __exit__(self, *exc):
+        self.loop.call_soon_threadsafe(self.stop.set)
+        self.thread.join(5)
+
+
+@pytest.mark.skipif(not hasattr(asyncio, "start_unix_server"), reason="the planner socket is a Unix one")
+def test_a_provider_past_the_deadline_is_timed_out_by_the_worker_and_never_asked_over_a_live_one(
+        tmp_path, monkeypatch):
+    """rfc/086, with the real wire: the worker's own TIMEOUT reaches the API before the API's deadline would have, and
+    the second attempt starts only after the first worker has answered."""
+    from bounded_planner import Prompted
+
+    worker = FakeWorker(tmp_path / "planner.sock", delay=30)
+    monkeypatch.setattr(orchestration, "PLANNER_BUDGET", 1.5)
+    monkeypatch.setattr(planner_worker, "PLANNER_BUDGET", 1.5)
+    monkeypatch.setattr(planner_worker, "WORKER_MARGIN", 0.5)
+    monkeypatch.setattr(planner_worker, "PROVIDER_MARGIN", 0.2)
+    monkeypatch.setattr(planner_worker, "owner_transport", lambda *args, **kwargs: Prompted(worker.provider))
+    script = [decision(["revise"]), ("tools", [("update_block", {"page": 1, "block": 3, "content": _para("Testo.")})]),
+              ("text", "Fatto.")]
+    with worker:
+        _, log, _ = _run(tmp_path, "Aggiorna il terzo blocco.", script, DOC, planner_provider="claude",
+                         intent_gate_mode="enforce", planner_socket=str(tmp_path / "planner.sock"))
+    assert log["preflight"]["plannerFailure"] == "timeout" and log["preflight"]["plannerRetries"] == 2
+    assert "plannerCutOff" not in log["preflight"] and log["preflight"]["plannerFallback"] == 1
+    assert log["outcome"] == "done"
+    assert len(worker.requests) == 2 and worker.most == 1
+    assert all(span < 1.5 for span in worker.spans)
+    assert {request["public"]["language"] for request in worker.requests} == {"Italian"}
+    assert {request["public"]["deadline"] for request in worker.requests} == {1.5}
 
 
 def test_each_lasting_planner_failure_is_a_reason_some_layer_gives():
@@ -186,16 +306,28 @@ def test_the_worker_answers_each_failure_with_its_reason(tmp_path, monkeypatch, 
         monkeypatch.setattr("sys.stdin", io.TextIOWrapper(io.BytesIO(line)))
         monkeypatch.setenv("CREDENTIALS_DIRECTORY", credentials)
         if transport is not None:
-            monkeypatch.setattr(planner_worker, "owner_transport", lambda *args: transport)
+            monkeypatch.setattr(planner_worker, "owner_transport", lambda *args, **kwargs: transport)
         planner_worker.main()
         return json.loads(capsys.readouterr().out)
 
-    request = json.dumps({"holder": "", "public": {"goals": ["summarize"], "actions": ["deliver"], "required": [],
-                                                   "terminal": "deliver"}}).encode() + b"\n"
+    def asking(**public):
+        codes = {"goals": ["summarize"], "actions": ["deliver"], "required": [], "terminal": "deliver",
+                 "language": "Italian", "deadline": 45}
+        return json.dumps({"holder": "", "public": {**codes, **public}}).encode() + b"\n"
+
+    request = asking()
     assert reply(request) == {"error": "profile"}
     assert reply(request, credentials="") == {"error": "profile"}
     assert reply(b'{"holder": "", "public": {"goals": ["private-name"]}}\n') == {"error": "request"}
     assert reply(b"not a request\n") == {"error": "request"}
+    # The language and the seconds are part of the request, and a value the worker cannot use is no request.
+    for invalid in ({"language": "French"}, {"language": None}, {"deadline": 46}, {"deadline": 7}, {"deadline": 0},
+                    {"deadline": "45"}, {"deadline": True}):
+        assert reply(asking(**invalid)) == {"error": "request"}, invalid
+    assert reply(json.dumps({"holder": "", "public": {"goals": ["summarize"], "actions": ["deliver"], "required": [],
+                                                      "terminal": "deliver"}}).encode() + b"\n") == {"error": "request"}
+    assert reply(json.dumps({"holder": "", "public": {"receipts": ["PRIVATE"], "language": "Italian",
+                                                      "deadline": 45}}).encode() + b"\n") == {"error": "request"}
 
     async def spent(prompt):
         raise ProviderError(Failure.RATE_LIMIT)
@@ -206,15 +338,86 @@ def test_the_worker_answers_each_failure_with_its_reason(tmp_path, monkeypatch, 
     assert reply(request, Prompted(answer)) == {"actions": ["deliver"], "cover": "Riassumo i materiali."}
 
 
-def test_a_report_the_planner_cannot_give_records_its_reason(tmp_path, reporter):
-    from bounded_planner import PlanningError
-    reporter.side_effect = PlanningError("Planner worker gave no answer", "rate_limit")
+def test_the_worker_ends_before_the_api_and_the_provider_before_the_worker(monkeypatch):
+    """rfc/086: the request gives the seconds; the worker keeps back a margin, the provider call another."""
+    from bounded_planner import Prompted
+
+    seen = []
+
+    def transport(*args, timeout):
+        seen.append(timeout)
+        return Prompted(provider)
+
+    async def provider(prompt):
+        return '{"choices":[0]}' if "Choose exactly one sentence" in prompt else '{"actions":["deliver"],"cover":"Procedo."}'
+
+    monkeypatch.setattr(planner_worker, "owner_transport", transport)
+    public = {"goals": ["summarize"], "actions": ["deliver"], "required": [], "terminal": "deliver",
+              "language": "Italian", "deadline": 30}
+    asyncio.run(planner_worker.dispatch({"holder": "", "public": public}, "p", "claude", ""))
+    asyncio.run(planner_worker.dispatch({"holder": "", "public": {"receipts": ["FIELD"], "language": "Italian",
+                                                                  "deadline": 30}}, "p", "claude", ""))
+    assert seen == [30 - planner_worker.WORKER_MARGIN - planner_worker.PROVIDER_MARGIN] * 2
+    worker, provider_deadline = planner_worker.deadlines(public["deadline"])
+    assert 0 < provider_deadline < worker < public["deadline"] <= planner_worker.PLANNER_BUDGET
+    assert planner_worker.deadlines(planner_worker.PLANNER_BUDGET)[0] < planner_worker.PLANNER_BUDGET
+
+
+@pytest.mark.parametrize("seconds", [None, True, "45", 0, -1, 7, 46, float("nan"), float("inf")])
+def test_a_deadline_the_worker_cannot_split_is_no_request(seconds):
+    with pytest.raises(ValueError):
+        planner_worker.deadlines(seconds)
+
+
+def test_a_provider_past_the_workers_deadline_is_answered_with_a_timeout_before_the_api_would_cut_it(
+        monkeypatch, capsys):
+    """rfc/086: the reason that crosses is the innermost deadline's, the worker's, and quickly."""
+    import io
+    import time
+
+    from bounded_planner import Prompted
+
+    async def late(prompt):
+        await asyncio.sleep(30)
+
+    monkeypatch.setattr(planner_worker, "PLANNER_BUDGET", 0.5)
+    monkeypatch.setattr(planner_worker, "WORKER_MARGIN", 0.2)
+    monkeypatch.setattr(planner_worker, "PROVIDER_MARGIN", 0.1)
+    monkeypatch.setattr(planner_worker, "owner_transport", lambda *args, **kwargs: Prompted(late))
+    monkeypatch.setenv("CREDENTIALS_DIRECTORY", "unused")
+    for public in ({"goals": ["summarize"], "actions": ["deliver"], "required": [], "terminal": "deliver"},
+                   {"receipts": ["FIELD"]}):
+        line = json.dumps({"holder": "", "public": {**public, "language": "Italian", "deadline": 0.5}}).encode() + b"\n"
+        monkeypatch.setattr("sys.stdin", io.TextIOWrapper(io.BytesIO(line)))
+        started = time.monotonic()
+        planner_worker.main()
+        assert json.loads(capsys.readouterr().out) == {"error": "timeout"}
+        assert 0.25 < time.monotonic() - started < 0.5
+
+
+@pytest.mark.parametrize(("failure", "reason"), [
+    ("rate_limit", "rate_limit"), ("timeout", "timeout"),
+    # A sentence copied, or one copied with a character changed, is no answer: the model's answer is an index.
+    ('{"sentences":["Non ho individuato il lavoro da svolgere sul fascicolo. Quale risultato vuoi ottenere?"]}',
+     "invalid"),
+    ('{"choices":[7]}', "invalid"), ("", "invalid"),
+])
+def test_a_report_the_planner_cannot_give_leaves_the_run_as_it_was_and_records_its_reason(
+        tmp_path, reporter, failure, reason):
+    """rfc/088: the model only chooses among sentences already approved, so its failure is not the run's."""
+    if failure == reason:
+        reporter.side_effect = refused(reason)
+    else:
+        reporter.side_effect, reporter.return_value = None, failure
     intake = ("text", json.dumps({"purpose": "unrelated", "capability": "available", "self_contained": True,
                                   "turns": [], "goals": ["answer"]}))
     events, log, _ = _run(tmp_path, "Scrivi la ricetta della carbonara.", [intake], planner_provider="claude",
                           intent_gate_mode="enforce")
-    assert log["preflight"]["reportDelivered"] == 0 and log["preflight"]["reportFailure"] == "rate_limit"
-    assert any(e["type"] == "error" for e in events)
+    assert log["preflight"]["reportDelivered"] == 0 and log["preflight"]["reportFailure"] == reason
+    assert log["outcome"] == "admission"
+    # The same sentences the model would have chosen from, the first of them, and the run's own end.
+    assert events[-2:] == [{"type": "text", "text": receipts.Receipt.OUT_OF_SCOPE.value[0]}, {"type": "done"}]
+    assert all(e["type"] != "error" for e in events)
 
 
 @pytest.mark.parametrize("prompt,purpose,capability,receipt,goals", [
@@ -261,7 +464,7 @@ def test_shared_demo_profile_accepts_authenticated_accounts_across_devices():
 
 def personal_login(model, config_dir, effort):
     """The personal login exactly as production called it before agent_providers: same system prompt, client
-    name and 8 KiB prompt limit."""
+    name and 8 KiB prompt limit. The provider's deadline is not part of what it compares (rfc/080 adds it)."""
     from agent_providers.claude_code import ClaudeCodeLogin
     from bounded_planner import Prompted
     return Prompted(ClaudeCodeLogin(model, config_dir, effort, "Produce only the requested JSON object.",
@@ -274,7 +477,7 @@ def test_each_host_profile_keeps_the_request_it_shipped_with(tmp_path):
     profiles.write_text(json.dumps({name: {"provider": name, "model": "m", "api_key": "k"}
                                     for name in ("claude", "codex", "gemini", "deepseek")}))
     def owner(holder):
-        return planner_worker.owner_transport(str(profiles), "claude", "", holder).model
+        return planner_worker.owner_transport(str(profiles), "claude", "", holder, timeout=38).model
     assert owner("claude") == Remote(ANTHROPIC, "m", "k", 1024)
     assert owner("codex") == Remote(OPENAI, "m", "k", 2048)
     assert owner("gemini") == Remote(GEMINI, "m", "k", 2048, json=True)
@@ -289,7 +492,7 @@ def test_only_the_host_identity_can_use_the_personal_login(tmp_path):
     profiles.write_text(json.dumps({"": personal, "other": personal,
                                     "third": {"provider": "codex", "model": "sdk-model", "api_key": "fake"}}))
     def owner(holder):
-        return planner_worker.owner_transport(str(profiles), "claude", "durable-home", holder)
+        return planner_worker.owner_transport(str(profiles), "claude", "durable-home", holder, timeout=38)
     assert owner("") == personal_login("opus", "durable-home", "high")
     assert owner("third").model == Remote(OPENAI, "sdk-model", "fake", 2048)
     for holder in ("other", "missing"):
@@ -304,27 +507,29 @@ def test_owner_model_selection_is_closed_and_applies_to_the_native_sdk(tmp_path)
     profiles.write_text(json.dumps({"": {"auth": "personal", "model": "claude-opus-5-5"}}))
     wire = {"model": "claude-sonnet-5-5", "effort": "medium"}
     request = RunRequest(sessionId="synthetic", prompt="example", plannerSelection=wire)
-    assert planner_worker.owner_transport(str(profiles), "claude", "", "", request.plannerSelection) == (
+    assert planner_worker.owner_transport(str(profiles), "claude", "", "", request.plannerSelection, timeout=38) == (
         personal_login(wire["model"], "", "medium"))
     for invalid in (wire | {"model": "private-name"}, wire | {"effort": "private-note"}, wire | {"extra": "text"}):
         with pytest.raises(ValueError):
             PlannerSelection.model_validate(invalid)
         with pytest.raises(ValueError):
             asyncio.run(planner_worker.dispatch({"holder": "", "public": {"goals": ["compare"],
-                "actions": ["deliver"], "required": [], "terminal": "deliver"}, "selection": invalid},
-                str(profiles), "claude", ""))
+                "actions": ["deliver"], "required": [], "terminal": "deliver", "language": "Italian",
+                "deadline": planner_worker.PLANNER_BUDGET}, "selection": invalid}, str(profiles), "claude", ""))
 
 
 def test_worker_rebuilds_prompt_and_rejects_unrecognized_data_before_provider(monkeypatch):
     cloud = AsyncMock(return_value='{"actions":["deliver"],"cover":"Completerò la richiesta."}')
-    monkeypatch.setattr(planner_worker, "owner_transport", lambda *args: cloud)
-    public = {"goals": ["summarize"], "actions": ["deliver"], "required": [], "terminal": "deliver"}
+    monkeypatch.setattr(planner_worker, "owner_transport", lambda *args, **kwargs: cloud)
+    public = {"goals": ["summarize"], "actions": ["deliver"], "required": [], "terminal": "deliver",
+              "language": "Italian", "deadline": planner_worker.PLANNER_BUDGET}
     def dispatch(public):
         return asyncio.run(planner_worker.dispatch({"holder": "private-name", "public": public}, "p", "claude", ""))
     assert json.loads(dispatch(public))["actions"] == ["deliver"]
     public_task, = cloud.await_args.args
     assert "private-name" not in public_task.prompt()
-    for injection in ({"goals": ["CLIENT_MARKER"]}, {"prompt": "CLIENT_MARKER"}, {"actions": ["CLIENT_MARKER"]}):
+    for injection in ({"goals": ["CLIENT_MARKER"]}, {"prompt": "CLIENT_MARKER"}, {"actions": ["CLIENT_MARKER"]},
+                      {"language": "CLIENT_MARKER"}):
         with pytest.raises(ValueError):
             dispatch(public | injection)
     cloud.assert_awaited_once()
@@ -798,14 +1003,16 @@ def test_repeat_receipt_changes_wording_without_sending_history():
     fact = receipts.Receipt.RESULT
     previous = "PRIVATE_CLIENT " + fact.value[0]
     report = ReceiptReport.following((fact,), previous)
-    assert report.codes() == {"receipts": ["RESULT"], "previous": [0]}
-    restored = ReceiptReport.decode(["RESULT"], receipts.Receipt, [0])
+    assert report.codes() == {"receipts": ["RESULT"], "previous": [0], "language": "English"}
+    restored = ReceiptReport.decode(report.codes(), receipts.Receipt)
+    assert restored == report
     prompt = restored.prompt()
     assert fact.value[0] not in prompt and all(line in prompt for line in fact.value[1:])
     assert "PRIVATE_CLIENT" not in prompt
     assert all(line in ReceiptReport((receipts.Receipt.CREATED,)).prompt() for line in receipts.Receipt.CREATED.value)
-    with pytest.raises(ValueError):
-        ReceiptReport.decode(["RESULT"], receipts.Receipt, ["PRIVATE_CLIENT"])
+    for invalid in (report.codes() | {"previous": ["PRIVATE_CLIENT"]}, report.codes() | {"receipts": ["PRIVATE_CLIENT"]}):
+        with pytest.raises(ValueError):
+            ReceiptReport.decode(invalid, receipts.Receipt)
 
 
 def test_receipt_for_an_intermediate_result_cannot_confirm_the_requested_document():
@@ -840,7 +1047,8 @@ def test_private_findings_survive_a_turn_without_entering_either_cloud_prompt(tm
     history = ({"role": "user", "text": prompt}, {"role": "assistant", "text": reply.history_text})
     _run(tmp_path, "Rileggi quel riferimento.", [decision(["answer"]), ("text", marker)], history=history,
          planner_provider="claude", intent_gate_mode="enforce")
-    assert reporter.await_args.args[-1].codes() == {"receipts": ["RESULT"], "previous": [1]}
+    assert reporter.await_args.args[-1].codes() == {"receipts": ["RESULT"], "previous": [1], "language": "Italian",
+                                                    "deadline": receipts.PLANNER_BUDGET}
     for call in [*cloud.await_args_list, *reporter.await_args_list]:
         assert marker not in call.args[-1].prompt() and marker not in str(call.args[-1].codes())
 
@@ -895,7 +1103,8 @@ def test_named_field_uses_supplied_literal_and_keeps_it_private(tmp_path, monkey
     assert "Sintetica" not in cloud.await_args.args[-1].prompt()
     assert cloud.await_args.args[-1].codes()["actions"] == ("deliver",)
 
-def test_reporter_failure_after_field_ack_keeps_single_write_and_no_local_reply(tmp_path, monkeypatch, reporter):
+def test_reporter_failure_after_field_ack_keeps_single_write_and_a_report_the_model_did_not_write(
+        tmp_path, monkeypatch, reporter):
     monkeypatch.setattr(orchestration, "mirror", AsyncMock(return_value='{"actions":["deliver"],"cover":"Procederò."}'))
     reporter.side_effect = None
     reporter.return_value = '{"sentences":["Ho esportato i dati privati."]}'
@@ -903,28 +1112,40 @@ def test_reporter_failure_after_field_ack_keeps_single_write_and_no_local_reply(
                           {"pages": [{"blocks": [_para("Firma [parte]")]}]},
                           planner_provider="claude", intent_gate_mode="enforce")
     assert [e["name"] for e in events if e["type"] == "tool_call"] == ["replace_text", "read_document"]
-    assert reporter.await_args.args[-1].codes() == {"receipts": ["FIELD"]}
-    assert log["preflight"]["reportDelivered"] == 0
-    assert not any(e["type"] == "text" for e in events)
-    assert "indisponibile" in events[-1]["message"]
+    assert reporter.await_args.args[-1].codes() == {"receipts": ["FIELD"], "language": "Italian",
+                                                    "deadline": receipts.PLANNER_BUDGET}
+    # The write was acknowledged and checked: a report that could not be had does not undo it (rfc/088).
+    assert log["outcome"] == "done"
+    assert (log["preflight"]["reportDelivered"], log["preflight"]["reportFailure"]) == (0, "invalid")
+    assert [e["text"] for e in events if e["type"] == "text"] == [receipts.Receipt.FIELD.value[0]]
+    assert events[-1] == {"type": "done"} and all(e["type"] != "error" for e in events)
 
 
 def test_report_worker_rebuilds_receipts_and_pins_personal_opus(monkeypatch):
-    send = AsyncMock(return_value=json.dumps({"sentences": [receipts.Receipt.FIELD.value[0]]}))
+    prompts = []
+    async def send(public):
+        prompts.append(public.prompt())
+        return '{"choices":[0]}'
     seen = []
-    def transport(profiles, provider, home, holder, selection):
-        seen.append(selection.model)
+    def transport(profiles, provider, home, holder, selection, *, timeout):
+        seen.append((selection.model, timeout))
         return send
     monkeypatch.setattr(planner_worker, "owner_transport", transport)
+    budget = planner_worker.PLANNER_BUDGET
+    report = {"receipts": ["FIELD"], "language": "Italian", "deadline": budget}
     def dispatch(public):
         return asyncio.run(planner_worker.dispatch({"holder": "", "selection": {"model": "claude-sonnet-5-5",
             "effort": "high"}, "public": public}, "profile", "claude", "home"))
-    assert json.loads(dispatch({"receipts": ["FIELD"]}))["sentences"] == [receipts.Receipt.FIELD.value[0]]
-    for invalid in ({"receipts": ["client value"]}, {"receipts": ["FIELD"], "note": "client value"},
-                    {"receipts": ["FIELD", "FIELD"]}, {"receipts": []}):
+    assert json.loads(dispatch(report)) == {"choices": [0]}
+    assert "Italian" in prompts[0] and all(line in prompts[0] for line in receipts.Receipt.FIELD.value)
+    for invalid in (report | {"receipts": ["client value"]}, report | {"note": "client value"},
+                    report | {"receipts": ["FIELD", "FIELD"]}, report | {"receipts": []},
+                    report | {"language": "client value"}, report | {"deadline": 0}, report | {"deadline": budget + 1},
+                    {"receipts": ["FIELD"], "language": "Italian"}, {"receipts": ["FIELD"], "deadline": budget}):
         with pytest.raises((KeyError, ValueError)):
             dispatch(invalid)
-    assert seen == ["claude-opus-5-5"]
+    # One call reached the provider, with the personal model and the provider's own share of the budget.
+    assert seen == [("claude-opus-5-5", planner_worker.deadlines(budget)[1])]
 
 
 @pytest.mark.parametrize(("request_text", "expected"), [

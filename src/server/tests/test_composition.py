@@ -113,3 +113,18 @@ def test_the_command_line_answers_install_sh(argv: list[str], code: int, out: st
 def test_install_sh_starts_the_units_that_are_daylex() -> None:
     assert names(Runs.DAYLEX) == ["daylex-api.service", "daylex-llm.service"]
     assert "systemctl disable --quiet $daylex" in text("install.sh")
+
+
+def runtime_drift(unit: str, seconds: int) -> list[str]:
+    found = re.findall(r"^RuntimeMaxSec=(\S+)$", unit, re.MULTILINE)
+    return [] if found == [str(seconds)] else [f"RuntimeMaxSec {found}, the budget asks {seconds}"]
+
+
+def test_the_planner_unit_ends_a_grace_after_the_budget_it_serves() -> None:
+    """rfc/086: one budget bounds a request, and the unit that runs the worker is killed a grace after it."""
+    from daylex_server.agent.public_task import PLANNER_BUDGET, UNIT_GRACE
+    seconds, unit = PLANNER_BUDGET + UNIT_GRACE, text("daylex-planner@.service")
+    assert runtime_drift(unit, seconds) == []
+    assert runtime_drift(unit, seconds + 1) == [f"RuntimeMaxSec ['{seconds}'], the budget asks {seconds + 1}"]
+    assert runtime_drift(unit.replace(f"RuntimeMaxSec={seconds}", ""), seconds) == [
+        f"RuntimeMaxSec [], the budget asks {seconds}"]

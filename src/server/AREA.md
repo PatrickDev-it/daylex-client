@@ -85,10 +85,12 @@ New installations start locally. The optional personal planner uses the owner's 
 The local model resolves private references and classifies ordered goals. The planner gets public task
 categories and available or required actions. It returns a validated schedule for the executor.
 The worker on the dedicated host reads the materials, searches its library, prepares notes and executes app tools.
-After execution, the personal profile asks Opus to compose the chat report from verified outcome codes.
-The API checks each returned sentence against its receipt. Private findings are displayed in a separate app card.
+After execution, the personal profile asks Opus to choose the chat report's wording from verified outcome codes.
+It answers with indices into sentences the server already approved and never writes one; the API checks each index.
+Private findings are displayed in a separate app card.
 The editor must acknowledge a write and the server checks its effect when replacing a field.
-A failed report produces a service error and leaves acknowledged edits in place.
+A report the model cannot give is composed without it, from the same sentences: the run keeps its outcome, and the
+reason is recorded in `reportFailure` (rfc/088).
 Selecting Sonnet changes the planner. The final personal report still requires an Opus response from the SDK.
 A failure to classify or validate stops the plan. The existing GGUF model stays configurable.
 
@@ -115,6 +117,12 @@ to loopback using systemd network filtering. A separate worker rebuilds the clou
 vocabulary and has private temp storage and no access to case files, backups or API logs.
 The provider sees account and connection metadata plus the public operation sequence. Claude tools,
 project instructions, plugins and conversation persistence are disabled for the personal planning call.
+
+One budget bounds a request (rfc/086): `PLANNER_BUDGET` in `agent/public_task.py`, the seconds the API waits for the
+worker, which it sends in the request. The worker ends `WORKER_MARGIN` sooner, and the provider call `PROVIDER_MARGIN`
+sooner still, so the innermost deadline fires first and its own reason is the one that crosses. The unit's
+`RuntimeMaxSec` is the budget plus `UNIT_GRACE`, and `tests/test_composition.py` holds `daylex-planner@.service` to it.
+The API asks again only after the worker answered or closed its connection, never when its own deadline cut the wait.
 
 ### Provider selection
 

@@ -64,10 +64,10 @@ import asyncio
 from functools import partial
 from bounded_planner import Language, Planner
 from daylex_server.agent.orchestration import mirror
-from daylex_server.agent.public_task import Action, Goal
+from daylex_server.agent.public_task import PLANNER_BUDGET, Action, Goal
 
 send = partial(mirror, "/run/daylex-planner.sock", "", None)
-planner = Planner(Goal, Action, Action.DELIVER, Language.ITALIAN)
+planner = Planner(Goal, Action, Action.DELIVER, Language.ITALIAN, deadline=PLANNER_BUDGET)
 asyncio.run(planner.plan([Goal.SUMMARIZE], send, available=[Action.DELIVER]))
 PY
   )
