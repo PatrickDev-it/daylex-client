@@ -325,6 +325,16 @@ def test_the_ocr_lock_installs_the_engine_page_ocr_names() -> None:
         assert re.search(rf"^{re.escape(name)}=={re.escape(version)} ", lock, re.MULTILINE), pin
 
 
+def test_the_uv_lock_holds_each_module_at_the_version_it_declares() -> None:
+    """uv.lock records the version of a module it installs from its folder: a module raised without `uv lock` makes
+    `uv sync --locked` refuse the development environment (doc_extract 0.7.0 and 0.8.0 did, 08-12)."""
+    lock = tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))
+    for package in lock["package"]:
+        if folder := package["source"].get("editable") or package["source"].get("directory"):
+            manifest = tomllib.loads((ROOT / folder / "pyproject.toml").read_text(encoding="utf-8"))
+            assert package["version"] == manifest["project"]["version"], f"{package['name']}: run `uv lock`"
+
+
 def test_a_leaf_imports_only_leaves() -> None:
     assert leaf_breaches(EDGES) == []
     assert leaf_breaches([*EDGES, ("kit.dates", "casefile.analysis", 0)]) == ["kit.dates:0 imports casefile.analysis"]

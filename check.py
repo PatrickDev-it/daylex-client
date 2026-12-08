@@ -25,23 +25,27 @@ KNOWN = {"src/server/deploy/rename-host.sh": "it undoes the rfc/054 rename of th
 HOST_PATHS = ("check.py", "src/modules", "src/server", "src/client/app/lib", "src/client/app/test/fixtures",
               "src/client/app/pubspec.yaml")
 # The host side: a folder of its own on /tmp (a tmpfs: the disk keeps its backup floor) holding every cache, a venv
-# installed as deploy/install.sh installs the agent API (the lock, then modules.txt under its pins), the checks at the
-# lowest priority, and the folder removed however they end.
+# installed as deploy/install.sh installs the agent API (uv as host.env pins it, the lock, then modules.txt under its
+# pins), the checks at the lowest priority, and the folder removed however they end.
 ON_HOST = r"""set -euo pipefail
 folder=$(mktemp -d /tmp/daylex-check-XXXXXX)
 trap 'cd /; rm -rf "$folder"' EXIT
 export TMPDIR="$folder/tmp" XDG_CACHE_HOME="$folder/cache" PYTEST_ADDOPTS="--basetemp=$folder/pytest" \
-    PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1 RUFF_NO_CACHE=true PYTHONDONTWRITEBYTECODE=1
+    UV_NO_CONFIG=1 UV_PYTHON_DOWNLOADS=never RUFF_NO_CACHE=true PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$TMPDIR" "$XDG_CACHE_HOME"
 cd "$folder"
 tar -x
 low="nice -n 19 ionice -c 3"
-$low python3 -m venv venv
-lock=src/server/deploy/requirements.lock
-mapfile -t modules < <(grep -v -e '^#' -e '^$' src/server/deploy/modules.txt | sed 's#^#./src/modules/#')
-$low venv/bin/pip install --quiet --require-hashes --no-deps -r "$lock"
-$low venv/bin/pip install --quiet --constraint <(grep -o '^[^ ]*==[^ ]*' "$lock") "${modules[@]}" \
-    "pytest>=8" "ruff>=0.16,<0.17" "reportlab>=4"
+deploy="$folder/src/server/deploy"
+curl -fsSL -o uv.tar.gz "$(sed -n 's/^UV_URL=//p' "$deploy/host.env")"
+echo "$(sed -n 's/^UV_SHA256=//p' "$deploy/host.env")  uv.tar.gz" | sha256sum --check --quiet -
+mkdir uv && tar -xzf uv.tar.gz --strip-components=1 -C uv
+lock="$deploy/requirements.lock"
+mapfile -t modules < <(grep -v -e '^#' -e '^$' "$deploy/modules.txt" | sed "s#^#$folder/src/modules/#")
+$low uv/uv venv --quiet --python "$(command -v python3)" venv
+$low uv/uv pip install --quiet --python venv/bin/python --require-hashes --no-deps -r "$lock"
+$low uv/uv pip install --quiet --python venv/bin/python --constraint <(grep -o '^[^ ]*==[^ ]*' "$lock") \
+    "${modules[@]}" "pytest>=8" "ruff>=0.16,<0.17" "reportlab>=4"
 PATH="$folder/venv/bin:$PATH" $low python check.py --areas
 """
 
