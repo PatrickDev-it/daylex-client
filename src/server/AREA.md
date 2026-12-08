@@ -59,6 +59,9 @@ python -m ruff check .
 python -m pytest -q -p no:cacheprovider
 ```
 
+On Windows, run `uv sync --locked --extra test` and `uv run --locked --extra test python -m pytest`
+from `src/server`.
+
 `python check.py --host trainer` from the root runs this block, the modules' and the cross checks on the dedicated
 host, in a venv installed as `deploy/install.sh` installs this area: `requirements.lock`, then the modules
 `deploy/modules.txt` names with their extras.

@@ -9,11 +9,15 @@ dependencies = [
     "httpx>=0.28",
     "pypdfium2>=4.30",
     "pillow>=11",
+    "tzdata; sys_platform == 'win32'",
 ]
 
 [project.optional-dependencies]
-test = ["pytest>=8", "ruff>=0.16,<0.17", "reportlab>=4"]
+test = ["pytest>=8", "ruff>=0.16,<0.17", "reportlab>=4", "doc-extract[ole,heic,pdf]"]
 retrieval = ["onnxruntime==1.31.1", "numpy==2.5.4", "tokenizers==0.23.3"]
+
+[tool.uv.sources]
+doc-extract = { path = "../modules/doc_extract", editable = true }
 
 [build-system]
 requires = ["setuptools>=75"]

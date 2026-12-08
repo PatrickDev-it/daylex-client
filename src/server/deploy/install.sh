@@ -70,15 +70,17 @@ command -v openssl >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install 
 # LibreOffice without a display reads .doc, .xls and .ppt, and Office files the readers could not parse (rfc/051 R2).
 command -v soffice >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends \
     libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui >/dev/null
-[[ -x "${api_root}/venv/bin/python" ]] || python3 -m venv "${api_root}/venv"
-"${api_root}/venv/bin/pip" install --quiet --disable-pip-version-check --require-hashes --no-deps \
+[[ -x "$uv" ]] || { echo "uv missing: $uv" >&2; exit 1; }
+readonly api_python="${api_root}/venv/bin/python"
+[[ -x "$api_python" ]] || "$uv" venv --quiet --python "$(command -v python3)" "${api_root}/venv"
+"$uv" pip install --quiet --python "$api_python" --require-hashes --no-deps \
     -r "${here}/requirements.lock"
-"${api_root}/venv/bin/pip" install --quiet --disable-pip-version-check --no-deps "$api_root"
+"$uv" pip install --quiet --python "$api_python" --no-deps "$api_root"
 # Preserve the existing server pins while installing the reusable modules modules.txt names, with their extras.
 mapfile -t modules < <(grep -v -e '^#' -e '^$' "${here}/modules.txt" | sed "s#^#${src}/../modules/#")
-"${api_root}/venv/bin/pip" install --quiet --disable-pip-version-check \
+"$uv" pip install --quiet --python "$api_python" \
     --constraint <(sed -n 's/^\([^ ]*==[^ ]*\) .*/\1/p' "${here}/requirements.lock") "${modules[@]}"
-"${api_root}/venv/bin/pip" check --disable-pip-version-check >/dev/null
+"$uv" pip check --quiet --python "$api_python"
 planner_cli=$("${api_root}/venv/bin/python" -c 'from importlib.resources import files; print(files("claude_agent_sdk") / "_bundled" / "claude")')
 test -x "$planner_cli"
 ln -sfn "$planner_cli" /opt/daylex/bin/planner-claude
@@ -92,7 +94,6 @@ if dpkg-query -W -f '${db:Status-Status}\n' "${tesseract[@]}" 2>/dev/null | grep
 fi
 install -d -m 0755 "$ocr_root"
 install_llama "$ocr_llama_build" "${ocr_root}/bin"
-[[ -x "$uv" ]] || { echo "uv missing: $uv" >&2; exit 1; }
 export UV_PYTHON_INSTALL_DIR="${ocr_root}/python" UV_NO_CONFIG=1
 "$uv" python install --quiet "$OCR_PYTHON"
 [[ "$("${ocr_root}/venv/bin/python" -c 'import platform; print(platform.python_version())' 2>/dev/null)" == "$OCR_PYTHON" ]] \

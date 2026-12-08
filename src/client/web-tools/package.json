@@ -1,4 +1,5 @@
 {
+  "packageManager": "pnpm@10.26.2",
   "name": "daylex-web-assets",
   "private": true,
   "type": "module",
