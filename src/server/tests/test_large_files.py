@@ -230,11 +230,18 @@ def _fax(pages: int) -> bytes:
 
 def test_every_page_of_a_fax_tiff_is_read_in_the_background_and_can_be_examined_again(tmp_path, monkeypatch):
     # Until 07-12 a TIFF of several pages was read as its first page, and the others were gone without a note.
+    import io
+
+    from PIL import Image
+
     read = []
 
     def page(image):
+        # The pages are read OCR_PARALLEL at a time: the sheet is told by its width (`_fax`), never by the order the
+        # readings arrive in, which made page 3 read "foglio 2" on 08-12.
         read.append(image)
-        return ocr.OcrResult(f"Fax del creditore, foglio {len(read)}.", "read", 90, 5)
+        sheet = Image.open(io.BytesIO(image)).width - 399
+        return ocr.OcrResult(f"Fax del creditore, foglio {sheet}, lettura {len(read)}.", "read", 90, 5)
 
     monkeypatch.setattr(fascicolo, "ocr_available", lambda: True)
     monkeypatch.setattr(ocr, "read_page", page)
@@ -246,11 +253,11 @@ def test_every_page_of_a_fax_tiff_is_read_in_the_background_and_can_be_examined_
     assert not store.continue_ocr("s", card["sourceId"]) and store.pending_ocr("s") == []
     after = store.cards("s")[0]
     assert len(read) == 3 and after["coverage"]["complete"] and len(after["coverage"]["pages"]) == 3
-    assert "foglio 3" in store.source("s", "fax.tiff", 3)["text"]
+    assert all(f"foglio {n}," in store.source("s", "fax.tiff", n)["text"] for n in (1, 2, 3))
 
     said = store.reprocess_tool("s", "fax.tiff", "2")
     assert said["ok"] and said["summary"].startswith("Riesaminate 1/1 pagine") and len(read) == 4
-    assert "foglio 4" in store.source("s", "fax.tiff", 2)["text"]
+    assert "foglio 2, lettura 4" in store.source("s", "fax.tiff", 2)["text"]
 
 
 def _ocr_answers(monkeypatch, text: str, reason: str = "") -> None:
