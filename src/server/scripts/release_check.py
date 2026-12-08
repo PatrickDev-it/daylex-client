@@ -176,8 +176,8 @@ def unit_drift(units: Iterable[Unit], found: dict[str, list[str]], held: bool) -
 
 
 def hold_drift(held: bool, exists: bool, dropins: list[str]) -> list[str]:
-    wanted = {str(SYSTEMD / f"{unit}.service.d" / DROPIN) for unit in HELD} if held else set()
-    drift = [] if exists == held else [f"{HOLD}: {'missing' if held else 'still there'}"]
+    wanted = {f"{SYSTEMD.as_posix()}/{unit}.service.d/{DROPIN}" for unit in HELD} if held else set()
+    drift = [] if exists == held else [f"{HOLD.as_posix()}: {'missing' if held else 'still there'}"]
     drift += [f"{p}: missing" for p in sorted(wanted - set(dropins))]
     drift += [f"{p}: {'not the hold' if held else 'still there'}" for p in sorted(set(dropins) - wanted)]
     return drift
@@ -190,9 +190,12 @@ def git(*argv: str, binary: bool = False) -> str | bytes:
 
 def commit_source() -> str:
     """The commit's fingerprint, from its blobs: a Windows checkout's line endings are not what the host gets."""
-    listing = git("ls-tree", "-r", "HEAD:src/server/daylex_server")
-    blobs = [(path, sha) for mode, kind, sha, path in (line.split(None, 3) for line in listing.splitlines())
+    listing = git("ls-tree", "-r", "HEAD", "--", "daylex_server")
+    blobs = [(path.removeprefix("daylex_server/"), sha)
+             for mode, kind, sha, path in (line.split(None, 3) for line in listing.splitlines())
              if kind == "blob" and path.endswith(".py")]
+    if not blobs:
+        sys.exit("HEAD holds no daylex_server/*.py: run from src/server of a checkout")
     batch = subprocess.run(["git", "cat-file", "--batch"], cwd=ROOT, check=True, capture_output=True,
                            input="".join(f"{sha}\n" for _, sha in blobs).encode()).stdout
     files, offset = [], 0
@@ -205,7 +208,7 @@ def commit_source() -> str:
 
 
 def host_facts(host: str, port: str) -> dict:
-    config = {"package": PACKAGE, "venvs": [v.path for v in VENVS], "hold": str(HOLD), "systemd": str(SYSTEMD),
+    config = {"package": PACKAGE, "venvs": [v.path for v in VENVS], "hold": HOLD.as_posix(), "systemd": SYSTEMD.as_posix(),
               "dropin": DROPIN, "port": port}
     program = inspect.getsource(fingerprint) + f"\nCONFIG = {config!r}\n" + HOST
     out = subprocess.run(["ssh", host, "python3", "-"], input=program, capture_output=True, text=True, check=True,
