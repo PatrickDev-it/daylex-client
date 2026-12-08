@@ -33,7 +33,8 @@ $savedLegal = Join-Path $backup "legal.sqlite"
 $savedState = Join-Path $backup "state.tgz.dpapi"
 $stage = Join-Path $env:TEMP "daylex-rebuild"
 $remote = "/tmp/daylex-rebuild-$PID"
-# The repository root: the server is src/<name>, the reusable modules sit beside src/ in modules/ (rfc/075).
+# The repository root: the server is src/<name>, the reusable modules are linked beside src/ in modules/ (rfc/075,
+# rfc/112).
 $root = Split-Path -Parent (Split-Path -Parent $src)
 if (-not (Test-Path -LiteralPath (Join-Path $root "modules/README.md") -PathType Leaf)) {
     throw "The rebuild requires the Daylex repository, with modules/ at its root beside src/."
@@ -67,11 +68,25 @@ Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $stage | Out-Null
 Write-Host "== package $src"
 $name = Split-Path -Leaf $src
+# The modules ship as the lock pins them (rfc/112): the shelf's export from the pinned commits, never what the links
+# show of its working tree, and only once the links lead to that release and the modules keep the shelf's rules.
+$pins = @((Get-Content -Raw -LiteralPath (Join-Path $root "modules/lock.json") | ConvertFrom-Json).PSObject.Properties.Name)
+$link = Get-Item -LiteralPath (Join-Path $root "modules/$($pins[0])")
+if (-not $link.Target) { throw "modules/$($pins[0]) is not a link: run python -I <shelf>/vendorable.py link ." }
+$vendorable = Join-Path (Split-Path -Parent @($link.Target)[0]) "vendorable.py"
+& python -I $vendorable link $root
+Assert-Ok "modules link"
+& python -I $vendorable check --quick @pins
+Assert-Ok "modules check"
+$modulesTar = Join-Path $stage "modules.tar"
+# Through cmd: Windows PowerShell's redirection would rewrite the archive's bytes as text.
+& cmd /c "python -I `"$vendorable`" export `"$root`" > `"$modulesTar`""
+Assert-Ok "modules export"
 & tar.exe -czf (Join-Path $stage "src.tgz") -C $root `
     --exclude "src/$name/.git" --exclude "src/$name/.venv" --exclude "src/$name/contract" --exclude "src/$name/tests" `
     --exclude "src/$name/evals/out" --exclude "__pycache__" --exclude ".pytest_cache" `
     --exclude ".mypy_cache" --exclude ".ruff_cache" --exclude ".context-worker" --exclude "*.egg-info" `
-    --exclude "modules/*/build" "src/$name" modules
+    "src/$name" "@$modulesTar"
 Assert-Ok "tar"
 if ($PackageOnly) {
     Write-Host "packaged $(Join-Path $stage 'src.tgz'); nothing sent"

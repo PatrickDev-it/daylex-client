@@ -10,7 +10,7 @@ resolution-markers = [
 
 [[package]]
 name = "agent-providers"
-version = "0.4.0"
+version = "0.4.1"
 source = { editable = "../../modules/agent_providers" }
 
 [package.optional-dependencies]
@@ -33,8 +33,9 @@ requires-dist = [
     { name = "claude-agent-sdk", marker = "extra == 'claude-code'", specifier = "==0.2.188" },
     { name = "google-genai", marker = "extra == 'gemini'", specifier = "==3.6.1" },
     { name = "openai", marker = "extra == 'openai'", specifier = "==3.58.0" },
+    { name = "pytest", marker = "extra == 'test'", specifier = ">=8" },
 ]
-provides-extras = ["anthropic", "openai", "gemini", "claude-code"]
+provides-extras = ["anthropic", "openai", "gemini", "claude-code", "test"]
 
 [[package]]
 name = "annotated-doc"
@@ -97,8 +98,12 @@ wheels = [
 
 [[package]]
 name = "bounded-planner"
-version = "0.5.0"
+version = "0.5.1"
 source = { editable = "../../modules/bounded_planner" }
+
+[package.metadata]
+requires-dist = [{ name = "pytest", marker = "extra == 'test'", specifier = ">=8" }]
+provides-extras = ["test"]
 
 [[package]]
 name = "certifi"
@@ -493,7 +498,7 @@ wheels = [
 
 [[package]]
 name = "doc-extract"
-version = "0.11.0"
+version = "0.11.1"
 source = { editable = "../../modules/doc_extract" }
 
 [package.optional-dependencies]
@@ -514,8 +519,9 @@ requires-dist = [
     { name = "pillow", marker = "extra == 'pdf'", specifier = "==12.3.0" },
     { name = "pillow-heif", marker = "extra == 'heic'", specifier = "==1.8.1" },
     { name = "pypdfium2", marker = "extra == 'pdf'", specifier = "==5.14.0" },
+    { name = "pytest", marker = "extra == 'test'", specifier = ">=8" },
 ]
-provides-extras = ["ole", "heic", "pdf"]
+provides-extras = ["ole", "heic", "pdf", "test"]
 
 [[package]]
 name = "docstring-parser"

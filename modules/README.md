@@ -1,9 +1,23 @@
 # Reusable modules
 
-Each folder owns an independently installable package with its own manifest, README and tests (rfc/061). A module
+Each module is an independently installable package with its own manifest, README, tests and lock (rfc/061). A module
 knows nothing of the products that install it: their policy, credentials, identity, language and UI stay in the
 consumer's adapter. The server consumes the public API of each, like any other user would: that is why this folder
 sits at the root beside `src/`, outside the product, and is not an area (rfc/075, the root README).
+
+The modules live on the shelf of our modules, `D:\@modules` (`/mnt/d/@modules` on Ubuntu), a git repository of its
+own (remote `github.com/PatrickDev-it/modules`) shared with our other projects (rfc/112). This folder tracks only
+this README and `lock.json`, the release of each module Daylex ships; each `modules/<module>` is a link to the shelf,
+ignored by git. A clone makes the links once, and the server resolves through them:
+
+    python -I D:\@modules\vendorable.py link .
+
+A module is changed on the shelf, under its four rules (its README): edit, test it alone on the trainer, commit there
+and `vendorable.py release <module>`; Daylex adopts the release with `vendorable.py lock . <module>`, then `uv lock` in
+`src/server` and `python scripts/lock.py`, and commits the lock after its check. `check.py` refuses a lock that is not
+the shelf's release, and sends the host, like the rebuild its package, the sources the lock pins
+(`vendorable.py export`), never the links' working tree.
+
 A module's surface is its package's `__all__`: its public names and its public submodules, each of which declares
 its own `__all__`. Nothing else is a contract; the server's `tests/test_layers.py` refuses a name reached past it
 (rfc/078).

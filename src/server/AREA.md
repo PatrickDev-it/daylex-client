@@ -96,7 +96,8 @@ A failure to classify or validate stops the plan. The existing GGUF model stays 
 
 ### First login on the dedicated host
 
-The full rebuild packages the root's `modules/` into `/opt/daylex/modules` (rfc/075), installs the modules
+The full rebuild packages the modules the lock pins (`vendorable.py export`, rfc/112) into `/opt/daylex/modules`
+(rfc/075), installs the modules
 the composition gives the API venv (`agent_providers` with the SDKs and the bundled Claude Code binary among them), and
 creates the restricted Unix account and socket. Sign in to the owner's personal account once through Anthropic's own
 login flow on this host. Run these commands in a private terminal on the host.

@@ -83,13 +83,15 @@ Use the root README as the source for Daylex’s status and scope. In docs, comm
 Areas under `src/` (rfc/048), each opened, built and tested from its own folder; its `AREA.md` says what it
 owns, what it depends on and its `check` commands. `src/server/` is the agent API; `src/client/` mirrors daylex-client
 main and changes there; `src/reports/` holds records, never run. `modules/` sits at the root, outside the product
-(rfc/075, the README says why): write or create new one's only if reusable packages, vendorizable, or a sub-project/children of this project seeing as the parent each knowing nothing of it
+(rfc/075, the README says why), and holds links to the shelf of our modules, `D:\@modules`, pinned by
+`modules/lock.json` (rfc/112): write or create new one's only if reusable packages, vendorizable, or a sub-project/children of this project seeing as the parent each knowing nothing of it
 (rfc/061, `practices/reusable-modules.md`). `python check.py` runs every area's checks, the modules' (`modules/README.md`), the
 checks that cross areas and the tripwire for retired paths.
 
 ## Where agents write and test
 
-- Write only inside this workspace. A separate checkout is a worktree under `.claude/worktrees/` (excluded in
+- Write only inside this workspace, and on the shelf `D:\@modules` for a module (through its link, under the shelf's
+  own `AGENTS.md`: commit by path, never rewrite its history). A separate checkout is a worktree under `.claude/worktrees/` (excluded in
   `.git/info/exclude`); scratch files stay inside it, never in a sibling folder or the system temp, and the worktree
   is removed once its branch is merged or dropped. The main checkout's uncommitted files are the user's: leave them.
 - Tests and checks run on the dedicated host, never on this computer: `python check.py --host trainer` sends the
@@ -101,7 +103,8 @@ checks that cross areas and the tripwire for retired paths.
   limits and policy. A change to a module's public contract raises its version and is noted in its README.
 - **A module is not an area.** `modules/` sits outside the product on purpose (the README says why), so a change there
   answers to the module's capability, never to our case: it names nothing of ours, the product reaches it only
-  through its public API, and it reaches the product only as a new version (the README note, then `uv lock` in
-  `src/server`, which `test_layers` holds). An edit that skips the version leaves the product running code that no
+  through its public API, and it reaches the product only as a new release (the README note, the shelf's commit and
+  `vendorable.py release`, its tests alone on the trainer, then `vendorable.py lock . <module>`, `uv lock` in
+  `src/server` and `python scripts/lock.py`, which `test_layers` holds). An edit that skips the version leaves the product running code that no
   longer matches what it pins. The Dart `embedded_browser` stays in `src/client/packages/` while the mirror carries
   `src/client/` whole to daylex-client (adr/024).

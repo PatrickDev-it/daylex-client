@@ -48,3 +48,9 @@ src/reports/docs/**/*token*.txt
 .sinapsi/index*.scip
 .sinapsi/.pending-*
 .sinapsi/workspace/
+
+# Our modules: each modules/<module> is a link into the shelf that keeps them (rfc/112), made by
+# `python -I <shelf>/vendorable.py link .`; the lock pins the release each one ships.
+/modules/*
+!/modules/README.md
+!/modules/lock.json

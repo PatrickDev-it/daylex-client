@@ -1,8 +1,8 @@
 # Build reusable capabilities
 
 **Bias:** Design each self-contained capability for a consumer outside this project from its first use.
-Put it in `modules/` at the root (Python) or `src/client/packages/` (Dart) with its own public contract, package
-manifest and tests.
+Put it on the shelf of our modules, `D:\@modules`, linked into `modules/` at the root (Python), or in
+`src/client/packages/` (Dart), with its own public contract, package manifest and tests.
 Keep application policy, credentials, user identity and UI bindings in the consuming adapter.
 
 **When:** a change introduces a capability that another application could use.

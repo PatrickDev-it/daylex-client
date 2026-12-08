@@ -1,0 +1,38 @@
+{
+  "agent_providers": {
+    "module": "agent_providers",
+    "version": "0.4.1",
+    "source": {
+      "commit": "ceb60dc5747f9f8c5faa8e6675e0c627c58fd01a",
+      "fingerprint": "0efdfb6d05d55a6c7e499b00ccb2f55357032bf8f11ab5ce10720de69a4b7ba4"
+    },
+    "targets": {}
+  },
+  "bounded_planner": {
+    "module": "bounded_planner",
+    "version": "0.5.1",
+    "source": {
+      "commit": "ceb60dc5747f9f8c5faa8e6675e0c627c58fd01a",
+      "fingerprint": "ceee98b5f30cb0792704701268ee29f6bf1977eacc2961e580881fd237b412c7"
+    },
+    "targets": {}
+  },
+  "doc_extract": {
+    "module": "doc_extract",
+    "version": "0.11.1",
+    "source": {
+      "commit": "ceb60dc5747f9f8c5faa8e6675e0c627c58fd01a",
+      "fingerprint": "6da837a6f08c79c31c9bf49118226bc0085f340cb16657aec059396fcdfa4e0d"
+    },
+    "targets": {}
+  },
+  "page_ocr": {
+    "module": "page_ocr",
+    "version": "0.6.1",
+    "source": {
+      "commit": "ceb60dc5747f9f8c5faa8e6675e0c627c58fd01a",
+      "fingerprint": "1e1501fcf8d09d0ff655f53650604a9f6609dc679dcbd3ed032524da226bd640"
+    },
+    "targets": {}
+  }
+}

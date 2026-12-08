@@ -1,12 +1,15 @@
 """Every area's checks from its own folder (the `check` block of src/<area>/AREA.md) and the modules' (of
 modules/README.md), the checks that cross areas, and the tripwire: no live tracked file names a path rfc/048 or
-rfc/075 retired, or the PaperAgent name rfc/054 retired, and no file of a reusable module names the product or
-imports its code (rfc/061). Exit 1 when anything fails.
+rfc/075 retired, or the PaperAgent name rfc/054 retired, and no file of a reusable package names the product or
+imports its code (rfc/061). The modules live on the shelf their links point to (rfc/112): its `vendorable.py` proves
+the lock is the shelf's release and the modules its rules 1-3, and exports the pinned sources the host checks.
+Exit 1 when anything fails.
 usage: python check.py               every check on this computer
        python check.py --host HOST   the tripwire here, the area and cross checks on that host over ssh: the working
                                      tree as it is, untracked files included, in a /tmp folder removed when they end
        python check.py --areas       the area and cross checks only (what the host runs)"""
 import argparse
+import json
 import os
 import re
 import shlex
@@ -18,11 +21,12 @@ ROOT = Path(__file__).resolve().parent
 CROSS = [("server", f'"{sys.executable}" scripts/gen_dart.py --app "{ROOT / "src" / "client" / "app"}" --check')]
 RETIRED = re.compile(r"download_site/|docs/(adr|rfc)/|src/modules/|(?i:paper_?agent)")
 RECORDS = ("src/reports/", "src/client/", ".sinapsi/", "check.py")
-REUSABLE = ("modules/", "src/client/packages/")
+REUSABLE = ("src/client/packages/",)  # the modules are not tracked here: the shelf's rule 3 reads them
 PRODUCT = re.compile(r"(?i)daylex|paper_?agent|\bevals\.")
 KNOWN = {"src/server/deploy/rename-host.sh": "it undoes the rfc/054 rename of the host; it leaves with its journal on or "
                                              "after 28-11-2026"}
-# What the area and cross checks read: the Python areas and the app files gen_dart compares.
+# What the area and cross checks read: the Python areas and the app files gen_dart compares. The modules folder gives
+# its README and lock; the modules themselves follow, as the lock pins them (`modules_tar`).
 HOST_PATHS = ("check.py", "modules", "src/server", "src/client/app/lib", "src/client/app/test/fixtures",
               "src/client/app/pubspec.yaml")
 # The host side: a folder of its own on /tmp (a tmpfs: the disk keeps its backup floor) holding every cache, a venv
@@ -36,7 +40,7 @@ export TMPDIR="$folder/tmp" XDG_CACHE_HOME="$folder/cache" PYTEST_ADDOPTS="--bas
     UV_NO_CONFIG=1 UV_PYTHON_DOWNLOADS=never RUFF_NO_CACHE=true PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$TMPDIR" "$XDG_CACHE_HOME"
 cd "$folder"
-tar -x
+tar -x --ignore-zeros  # two archives back to back: the tree, then the modules the lock pins
 low="nice -n 19 ionice -c 3"
 deploy="$folder/src/server/deploy"
 curl -fsSL -o uv.tar.gz "$(sed -n 's/^UV_URL=//p' "$deploy/host.env")"
@@ -88,13 +92,38 @@ def snapshot() -> str:
         index.unlink(missing_ok=True)
 
 
+def vendorable(*args: str, **kwargs) -> subprocess.CompletedProcess:
+    """The shelf's `vendorable.py`, found through the links of the modules the lock pins (rfc/112)."""
+    pins = json.loads((ROOT / "modules" / "lock.json").read_text(encoding="utf-8"))
+    shelves = {(ROOT / "modules" / module).resolve().parent for module in pins}
+    script = next(iter(shelves)) / "vendorable.py"
+    if len(shelves) != 1 or not script.is_file():
+        sys.exit("modules/: the links do not lead to one shelf; run python -I <shelf>/vendorable.py link .")
+    return subprocess.run([sys.executable, "-I", str(script), *args], **kwargs)
+
+
+def module_checks() -> list[str]:
+    """Here, before anything runs elsewhere: the links lead to the release the lock pins, and the modules keep the
+    shelf's rules 1-3 (rule 4 runs on the host, with the area checks)."""
+    pins = json.loads((ROOT / "modules" / "lock.json").read_text(encoding="utf-8"))
+    print("$ vendorable.py link, check --quick", flush=True)
+    failed = [] if vendorable("link", str(ROOT)).returncode == 0 else ["modules: the lock is not the shelf's release"]
+    failed += [] if vendorable("check", "--quick", *pins).returncode == 0 else ["modules: the shelf's rules 1-3"]
+    return failed
+
+
 def host_checks(host: str) -> list[str]:
     tree = snapshot()
-    print(f"$ ssh {host}: area and cross checks of tree {tree[:12]}", flush=True)
-    archive = subprocess.Popen(["git", "archive", tree], cwd=ROOT, stdout=subprocess.PIPE)
-    done = subprocess.run(["ssh", "-o", "BatchMode=yes", host, "bash -c " + shlex.quote(ON_HOST)], stdin=archive.stdout)
-    archive.stdout.close()
-    return [] if archive.wait() == 0 and done.returncode == 0 else [f"{host}: area and cross checks"]
+    modules = vendorable("export", str(ROOT), stdout=subprocess.PIPE)
+    if modules.returncode:
+        return ["modules: the shelf holds no source the lock pins"]
+    print(f"$ ssh {host}: area and cross checks of tree {tree[:12]} and the pinned modules", flush=True)
+    with subprocess.Popen(["ssh", "-o", "BatchMode=yes", host, "bash -c " + shlex.quote(ON_HOST)],
+                          stdin=subprocess.PIPE) as done:
+        archived = subprocess.run(["git", "archive", tree], cwd=ROOT, stdout=done.stdin).returncode == 0
+        done.stdin.write(modules.stdout)
+        done.stdin.close()
+    return [] if archived and done.returncode == 0 else [f"{host}: area and cross checks"]
 
 
 def tripwire() -> list[str]:
@@ -121,7 +150,8 @@ def main() -> None:
     where.add_argument("--host", help="ssh name of the host that runs the area and cross checks")
     where.add_argument("--areas", action="store_true", help="the area and cross checks only")
     args = parser.parse_args()
-    failed = host_checks(args.host) if args.host else area_checks()
+    failed = [] if args.areas else module_checks()
+    failed += host_checks(args.host) if args.host else area_checks()
     stale = [] if args.areas else tripwire()
     for line in failed + stale:
         print("FAIL", line)
