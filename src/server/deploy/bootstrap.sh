@@ -102,8 +102,9 @@ src="$(dirname -- "$here")"
 if [[ "$src" != "$tree" ]]; then
   install -d -m 0755 "$tree"
   rsync -rlpt --delete --chown=root:root --exclude=evals/out --exclude=__pycache__ "${src}/" "${tree}/"
-  install -d -m 0755 "${tree}/../modules"
-  rsync -rlpt --delete --chown=root:root --exclude=__pycache__ "${src}/../modules/" "${tree}/../modules/"
+  # The reusable modules sit at the root beside src/, here as in the repository (rfc/075): /opt/daylex/modules.
+  install -d -m 0755 "${tree}/../../modules"
+  rsync -rlpt --delete --chown=root:root --exclude=__pycache__ "${src}/../../modules/" "${tree}/../../modules/"
 fi
 
 step "state"

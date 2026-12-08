@@ -2,7 +2,8 @@
 
 Each folder owns an independently installable package with its own manifest, README and tests (rfc/061). A module
 knows nothing of the products that install it: their policy, credentials, identity, language and UI stay in the
-consumer's adapter. The server consumes the public API of each.
+consumer's adapter. The server consumes the public API of each, like any other user would: that is why this folder
+sits at the root beside `src/`, outside the product, and is not an area (rfc/075, the root README).
 `agent_providers` sends one prompt to any model provider (Anthropic, OpenAI, Gemini, DeepSeek, any Chat Completions
 server) with the caller's credential, or to Claude through the signed-in Claude Code login.
 `bounded_planner` turns closed goal codes into a validated schedule and a checked report; the model is the caller's.

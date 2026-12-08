@@ -33,9 +33,10 @@ $savedLegal = Join-Path $backup "legal.sqlite"
 $savedState = Join-Path $backup "state.tgz.dpapi"
 $stage = Join-Path $env:TEMP "daylex-rebuild"
 $remote = "/tmp/daylex-rebuild-$PID"
-$modulesArea = Join-Path (Split-Path -Parent $src) "modules/AREA.md"
-if (-not (Test-Path -LiteralPath $modulesArea -PathType Leaf)) {
-    throw "The rebuild requires the Daylex src tree with modules beside server."
+# The repository root: the server is src/<name>, the reusable modules sit beside src/ in modules/ (rfc/075).
+$root = Split-Path -Parent (Split-Path -Parent $src)
+if (-not (Test-Path -LiteralPath (Join-Path $root "modules/README.md") -PathType Leaf)) {
+    throw "The rebuild requires the Daylex repository, with modules/ at its root beside src/."
 }
 
 function Assert-Ok([string]$what) {
@@ -66,11 +67,11 @@ Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $stage | Out-Null
 Write-Host "== package $src"
 $name = Split-Path -Leaf $src
-& tar.exe -czf (Join-Path $stage "src.tgz") -C (Split-Path -Parent $src) `
-    --exclude "$name/.git" --exclude "$name/contract" --exclude "$name/tests" `
-    --exclude "$name/evals/out" --exclude "__pycache__" --exclude ".pytest_cache" `
+& tar.exe -czf (Join-Path $stage "src.tgz") -C $root `
+    --exclude "src/$name/.git" --exclude "src/$name/.venv" --exclude "src/$name/contract" --exclude "src/$name/tests" `
+    --exclude "src/$name/evals/out" --exclude "__pycache__" --exclude ".pytest_cache" `
     --exclude ".mypy_cache" --exclude ".ruff_cache" --exclude ".context-worker" --exclude "*.egg-info" `
-    --exclude "modules/*/build" $name modules
+    --exclude "modules/*/build" "src/$name" modules
 Assert-Ok "tar"
 if ($PackageOnly) {
     Write-Host "packaged $(Join-Path $stage 'src.tgz'); nothing sent"
@@ -107,7 +108,7 @@ try {
     $vars = @()
     if ($FreshLegal) { $vars += "LEGAL_FRESH=1" }
     if ($Force) { $vars += "FORCE=1" }
-    $run = "cd $remote && tar -xzf src.tgz && sudo $($vars -join ' ') bash '$name/deploy/bootstrap.sh' $remote"
+    $run = "cd $remote && tar -xzf src.tgz && sudo $($vars -join ' ') bash 'src/$name/deploy/bootstrap.sh' $remote"
     for ($attempt = 1; ; $attempt++) {
         Write-Host "== upload to $HostName"
         Send-Tree

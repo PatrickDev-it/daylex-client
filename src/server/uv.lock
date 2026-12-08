@@ -219,7 +219,7 @@ test = [
 
 [package.metadata]
 requires-dist = [
-    { name = "doc-extract", extras = ["ole", "heic", "pdf"], marker = "extra == 'test'", editable = "../modules/doc_extract" },
+    { name = "doc-extract", extras = ["ole", "heic", "pdf"], marker = "extra == 'test'", editable = "../../modules/doc_extract" },
     { name = "fastapi", specifier = ">=0.115" },
     { name = "httpx", specifier = ">=0.28" },
     { name = "numpy", marker = "extra == 'retrieval'", specifier = "==2.5.4" },
@@ -238,7 +238,7 @@ provides-extras = ["test", "retrieval"]
 [[package]]
 name = "doc-extract"
 version = "0.8.0"
-source = { editable = "../modules/doc_extract" }
+source = { editable = "../../modules/doc_extract" }
 
 [package.optional-dependencies]
 heic = [

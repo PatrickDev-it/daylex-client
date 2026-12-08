@@ -17,7 +17,7 @@ test = ["pytest>=8", "ruff>=0.16,<0.17", "reportlab>=4", "doc-extract[ole,heic,p
 retrieval = ["onnxruntime==1.31.1", "numpy==2.5.4", "tokenizers==0.23.3"]
 
 [tool.uv.sources]
-doc-extract = { path = "../modules/doc_extract", editable = true }
+doc-extract = { path = "../../modules/doc_extract", editable = true }
 
 [build-system]
 requires = ["setuptools>=75"]
@@ -31,7 +31,7 @@ daylex_server = ["admin/*.html", "admin/*.css", "admin/*.js", "admin/*.ttf"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = [".", "../modules/agent_providers", "../modules/bounded_planner", "../modules/doc_extract"]
+pythonpath = [".", "../../modules/agent_providers", "../../modules/bounded_planner", "../../modules/doc_extract"]
 
 [tool.ruff]
 required-version = ">=0.16,<0.17"

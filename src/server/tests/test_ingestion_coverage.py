@@ -77,7 +77,7 @@ def test_reupload_retries_failed_ocr_without_changing_source_or_number(tmp_path,
 
 
 class FakePageOcr:
-    """page_ocr's surface (src/modules/page_ocr) without Paddle or a model server: `pages` are what `read` returns."""
+    """page_ocr's surface (modules/page_ocr) without Paddle or a model server: `pages` are what `read` returns."""
 
     class ReadError(RuntimeError):
         pass

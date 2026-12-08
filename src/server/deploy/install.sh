@@ -5,6 +5,8 @@ set -euo pipefail
 
 readonly here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 readonly src="$(dirname -- "$here")"
+# The reusable modules sit outside the product, at the root beside src/ (rfc/075): the same place here and on the host.
+readonly modules_dir="$(dirname -- "$(dirname -- "$src")")/modules"
 set -a
 . "${here}/host.env"
 . "${here}/common.env"
@@ -77,7 +79,7 @@ readonly api_python="${api_root}/venv/bin/python"
     -r "${here}/requirements.lock"
 "$uv" pip install --quiet --python "$api_python" --no-deps "$api_root"
 # Preserve the existing server pins while installing the reusable modules modules.txt names, with their extras.
-mapfile -t modules < <(grep -v -e '^#' -e '^$' "${here}/modules.txt" | sed "s#^#${src}/../modules/#")
+mapfile -t modules < <(grep -v -e '^#' -e '^$' "${here}/modules.txt" | sed "s#^#${modules_dir}/#")
 "$uv" pip install --quiet --python "$api_python" \
     --constraint <(sed -n 's/^\([^ ]*==[^ ]*\) .*/\1/p' "${here}/requirements.lock") "${modules[@]}"
 "$uv" pip check --quiet --python "$api_python"
@@ -99,7 +101,7 @@ export UV_PYTHON_INSTALL_DIR="${ocr_root}/python" UV_NO_CONFIG=1
 [[ "$("${ocr_root}/venv/bin/python" -c 'import platform; print(platform.python_version())' 2>/dev/null)" == "$OCR_PYTHON" ]] \
     || "$uv" venv --quiet --clear --managed-python --python "$OCR_PYTHON" "${ocr_root}/venv"
 "$uv" pip sync --quiet --python "${ocr_root}/venv/bin/python" --require-hashes "${here}/ocr-requirements.lock"
-"$uv" pip install --quiet --python "${ocr_root}/venv/bin/python" --no-deps "${src}/../modules/page_ocr"
+"$uv" pip install --quiet --python "${ocr_root}/venv/bin/python" --no-deps "${modules_dir}/page_ocr"
 "$uv" pip check --quiet --python "${ocr_root}/venv/bin/python"
 "${ocr_root}/venv/bin/python" -c 'import sys; from pathlib import Path
 from minicpmvocr.layouts.download import ensure_layout_model, ensure_upright_models

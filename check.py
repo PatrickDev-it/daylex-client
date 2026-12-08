@@ -1,6 +1,7 @@
-"""Every area's checks from its own folder (the `check` block of src/<area>/AREA.md), the checks that cross areas, and
-the tripwire: no live tracked file names a path rfc/048 retired, or the PaperAgent name rfc/054 retired, and no file
-of a reusable module names the product or imports its code (rfc/061). Exit 1 when anything fails.
+"""Every area's checks from its own folder (the `check` block of src/<area>/AREA.md) and the modules' (of
+modules/README.md), the checks that cross areas, and the tripwire: no live tracked file names a path rfc/048 or
+rfc/075 retired, or the PaperAgent name rfc/054 retired, and no file of a reusable module names the product or
+imports its code (rfc/061). Exit 1 when anything fails.
 usage: python check.py               every check on this computer
        python check.py --host HOST   the tripwire here, the area and cross checks on that host over ssh: the working
                                      tree as it is, untracked files included, in a /tmp folder removed when they end
@@ -15,14 +16,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 CROSS = [("server", f'"{sys.executable}" scripts/gen_dart.py --app "{ROOT / "src" / "client" / "app"}" --check')]
-RETIRED = re.compile(r"download_site/|docs/(adr|rfc)/|(?i:paper_?agent)")
+RETIRED = re.compile(r"download_site/|docs/(adr|rfc)/|src/modules/|(?i:paper_?agent)")
 RECORDS = ("src/reports/", "src/client/", ".sinapsi/", "check.py")
-REUSABLE = ("src/modules/", "src/client/packages/")
+REUSABLE = ("modules/", "src/client/packages/")
 PRODUCT = re.compile(r"(?i)daylex|paper_?agent|\bevals\.")
 KNOWN = {"src/server/deploy/rename-host.sh": "it undoes the rfc/054 rename of the host; it leaves with its journal on or "
                                              "after 28-11-2026"}
 # What the area and cross checks read: the Python areas and the app files gen_dart compares.
-HOST_PATHS = ("check.py", "src/modules", "src/server", "src/client/app/lib", "src/client/app/test/fixtures",
+HOST_PATHS = ("check.py", "modules", "src/server", "src/client/app/lib", "src/client/app/test/fixtures",
               "src/client/app/pubspec.yaml")
 # The host side: a folder of its own on /tmp (a tmpfs: the disk keeps its backup floor) holding every cache, a venv
 # installed as deploy/install.sh installs the agent API (uv as host.env pins it, the lock, then modules.txt under its
@@ -41,7 +42,7 @@ curl -fsSL -o uv.tar.gz "$(sed -n 's/^UV_URL=//p' "$deploy/host.env")"
 echo "$(sed -n 's/^UV_SHA256=//p' "$deploy/host.env")  uv.tar.gz" | sha256sum --check --quiet -
 mkdir uv && tar -xzf uv.tar.gz --strip-components=1 -C uv
 lock="$deploy/requirements.lock"
-mapfile -t modules < <(grep -v -e '^#' -e '^$' "$deploy/modules.txt" | sed "s#^#$folder/src/modules/#")
+mapfile -t modules < <(grep -v -e '^#' -e '^$' "$deploy/modules.txt" | sed "s#^#$folder/modules/#")
 $low uv/uv venv --quiet --python "$(command -v python3)" venv
 $low uv/uv pip install --quiet --python venv/bin/python --require-hashes --no-deps -r "$lock"
 $low uv/uv pip install --quiet --python venv/bin/python --constraint <(grep -o '^[^ ]*==[^ ]*' "$lock") \
@@ -57,7 +58,8 @@ def run(where: Path, command: str) -> bool:
 
 def area_checks() -> list[str]:
     failed = []
-    for manifest in sorted(ROOT.glob("src/*/AREA.md")):
+    # The modules are not an area (rfc/075): they sit at the root, and their README carries their checks.
+    for manifest in [*sorted(ROOT.glob("src/*/AREA.md")), ROOT / "modules" / "README.md"]:
         block = re.search(r"```check\n(.*?)```", manifest.read_text(encoding="utf-8"), re.S)
         for command in block.group(1).splitlines() if block else []:
             if command.strip() and not run(manifest.parent, command.strip()):

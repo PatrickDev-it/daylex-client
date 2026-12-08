@@ -35,7 +35,7 @@ the third-party packages, and the suite holds the code to it both ways (nothing 
 - No module imports itself back, lazily or under `TYPE_CHECKING` included; a name is imported from the module that
   defines it. A name a second slice needs moves to the leaf that owns it, at that second caller, not before.
 - The retrieval runtime reaches only what `deploy/retrieval-requirements.txt` installs: its venv has no pydantic.
-- The OCR worker reaches only what `deploy/ocr-requirements.lock` and `src/modules/page_ocr` install, in its own
+- The OCR worker reaches only what `deploy/ocr-requirements.lock` and `modules/page_ocr` install, in its own
   CPython 3.13 venv: Paddle publishes no 3.14 wheel (rfc/060 §6).
 
 **Depends on** the independently installable file reader, planner and page OCR packages and these server packages:
@@ -87,10 +87,10 @@ A failure to classify or validate stops the plan. The existing GGUF model stays 
 
 ### First login on the dedicated host
 
-The full rebuild packages `src/modules`, installs the modules `deploy/modules.txt` names (`agent_providers` with the
-SDKs and the bundled Claude Code binary among them), and creates the restricted Unix account and socket. Sign in to
-the owner's personal account once through Anthropic's own login flow on this host. Run these commands in a private
-terminal on the host.
+The full rebuild packages the root's `modules/` into `/opt/daylex/modules` (rfc/075), installs the modules
+`deploy/modules.txt` names (`agent_providers` with the SDKs and the bundled Claude Code binary among them), and
+creates the restricted Unix account and socket. Sign in to the owner's personal account once through Anthropic's own
+login flow on this host. Run these commands in a private terminal on the host.
 
 ```sh
 sudo daylex-personal-planner status

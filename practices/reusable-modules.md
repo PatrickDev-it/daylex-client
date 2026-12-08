@@ -1,13 +1,17 @@
 # Build reusable capabilities
 
 **Bias:** Design each self-contained capability for a consumer outside this project from its first use.
-Put it in `src/modules/` (Python) or `src/client/packages/` (Dart) with its own public contract, package
+Put it in `modules/` at the root (Python) or `src/client/packages/` (Dart) with its own public contract, package
 manifest and tests.
 Keep application policy, credentials, user identity and UI bindings in the consuming adapter.
 
 **When:** a change introduces a capability that another application could use.
 
 - Check existing modules before creating one. Name the package for the capability.
+- Keep it outside the product's tree. A module lives beside the product's sources, never among them: the product's
+  tree holds what exists for the product and changes with it, and a module filed there is read as one of its parts,
+  then written as one. Its place is part of its contract: the product reaches it like any other user would, through
+  its published interface.
 - Pass variable behavior through a small public interface. Import dependencies in one direction.
 - Return outcomes as stable codes; the consumer's locale turns them into words, and a module validates a locale
   when it is made.
