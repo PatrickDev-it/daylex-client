@@ -84,9 +84,27 @@ size, too many archive entries, XML entities and depth, cells, RTF and MIME nest
 `LIMITS` holds the defaults. A caller passes its own to `sniff` and `read`
 (`limits=dataclasses.replace(LIMITS, max_parts=50)`), and they hold for that call alone, in its thread, so two
 consumers in one process never change each other's. `docx` and a `guard.Archive` opened directly keep the limits in
-force, which `guard.within(limits)` sets. Nothing is ever written to disk under a name the file chose; LibreOffice
-runs with a fresh profile in a fresh directory, a deadline, and none of the caller's environment but its paths, and
-on the deadline everything it started is killed.
+force, which `guard.within(limits)` sets; `docx` opens its archive and parses its parts as every other format does, so
+it has the entry, element and depth limits too, and `max_xml_bytes` bounds a standalone XML file as it bounds an
+archive's XML part. The byte limits are ordered: a part (`max_part_bytes`, 256 MB) is held whole and often twice, as
+bytes and as text, so it stays below what a process can hold twice; an archive's contents (`max_zip_total`) and an XML
+part (`max_xml_bytes`) are smaller than it. A DTD is refused as the XML parser reports one, whatever encoding the file
+declares, never by searching its bytes: a word inside a comment or a CDATA section is not a DTD, and no encoding
+hides one. The name a file chose for itself (an attachment, an archive entry) is shown without its control, format,
+line-separator and zero-width characters, in composed form, with its spaces collapsed (`guard.clean_name`): two names
+that differed only by what was removed are one, so a caller must not use it as a key. No exception a parser raises on
+a damaged or hostile file comes out of `sniff` or `read`: it ends in a note with a closed reason (`unreadable`, or
+`damaged` for a parser of structure), and only what the caller's own OCR engine or converter raises reaches the caller.
+Nothing is ever written to disk under a name the file chose; LibreOffice runs with a fresh profile in a fresh
+directory, a deadline, and none of the caller's environment but its paths, and on the deadline everything it started
+is killed. That profile is locked (`libreoffice._SETTINGS`): links are not updated and a link whose referer is not
+trusted is not followed, macros are off at the highest level, and the program's own HTTP and HTTPS requests go to a
+proxy that is not there. On LibreOffice 26.2 this took a file's remote picture from three requests of its own choosing
+to none, in `.odt`, `.docx` and `.doc`, and the conversions still succeeded; a linked file, a DDE field and a
+spreadsheet's web functions were never followed by that version, stock or locked. What the lock does not stop is a
+program that ignores its own settings, so a deployment that must guarantee it denies the converter its network too.
+`LibreOffice(parallel=)` conversions run at once through one instance and two instances share nothing: a process that
+wants one limit over all its conversions keeps one instance.
 
 Run `python -m pytest tests` from this folder. The samples are real files built in code (`doc_extract.samples`);
 the tests that need LibreOffice run when `$SOFFICE` names it or it is on the PATH (`$SOFFICE_PROFILE_TEMPLATE` may

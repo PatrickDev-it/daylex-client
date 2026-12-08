@@ -178,10 +178,15 @@ def _close(pdf: Any) -> None:
 
 def _png(pdf: Any, index: int, dpi: int, max_pixels: int | None) -> bytes:
     """Page `index` as a grayscale PNG at `dpi`, within `max_pixels`."""
-    with PDFIUM:
-        page = pdf[index]
-        image = page.render(scale=render_scale(*page.get_size(), dpi / 72, max_pixels), grayscale=True).to_pil()
-        page.close()
+    import pypdfium2 as pdfium
+
+    try:
+        with PDFIUM:
+            page = pdf[index]
+            image = page.render(scale=render_scale(*page.get_size(), dpi / 72, max_pixels), grayscale=True).to_pil()
+            page.close()
+    except pdfium.PdfiumError as e:  # a page that does not load, or does not draw: it fails alone
+        raise _Unrendered("image_damaged") from e
     buffer = io.BytesIO()
     image.save(buffer, format="PNG")
     return buffer.getvalue()
@@ -217,8 +222,6 @@ def image_pages(data: bytes) -> int:
 
 def _frame(image: Any, number: int, max_pixels: int | None) -> bytes:
     """Page `number` of an open TIFF as a PNG, within `max_pixels`; `_Unrendered` when it does not decode."""
-    from PIL import Image
-
     try:
         image.seek(number - 1)
         page = image.copy()
@@ -230,7 +233,7 @@ def _frame(image: Any, number: int, max_pixels: int | None) -> bytes:
         buffer = io.BytesIO()
         page.save(buffer, format="PNG")
         return buffer.getvalue()
-    except (OSError, ValueError, EOFError, MemoryError, Image.DecompressionBombError) as e:  # damaged or hostile
+    except Exception as e:  # damaged or hostile: Pillow raises what the damage asks (TypeError, SyntaxError, KeyError...)
         raise _Unrendered("image_damaged") from e
 
 
@@ -297,6 +300,8 @@ def read_pdf(source: bytes | str | Path, *, engine: Engine | None = None, locale
         pdf = _open(source)
     except Problem as e:
         return Pages(notes=[locale.problem(e)])
+    import pypdfium2 as pdfium  # _open found it
+
     out = Pages()
     try:
         with PDFIUM:
@@ -305,12 +310,16 @@ def read_pdf(source: bytes | str | Path, *, engine: Engine | None = None, locale
             out.notes.append(locale.say("pdf_pages_cut", read=limit, total=out.total))
         scans: list[Page] = []
         for index in range(min(out.total, limit)):
-            with PDFIUM:
-                page = pdf[index]
-                textpage = page.get_textpage()
-                text, invisible = _layer(textpage)
-                textpage.close()
-                page.close()
+            try:
+                with PDFIUM:
+                    page = pdf[index]
+                    textpage = page.get_textpage()
+                    text, invisible = _layer(textpage)
+                    textpage.close()
+                    page.close()
+            except pdfium.PdfiumError:  # a page that does not load: the pages before it stand, and the note says the rest is lost
+                out.notes.append(locale.say("pdf_damaged"))
+                break
             shown = clean(text)
             out.pages.append(Page(index + 1, shown, chars=len(shown)))
             if reason := "invisible_text" if invisible else issue(text):

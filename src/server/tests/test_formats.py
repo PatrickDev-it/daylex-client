@@ -72,6 +72,17 @@ def test_the_converter_carries_the_daylex_deadline_and_the_profile_kept_beside_t
     assert formats.converter().profile_template == str(given)
 
 
+def test_every_file_goes_through_the_same_converter_so_its_two_slots_limit_them_all(tmp_path, monkeypatch):
+    program = tmp_path / "soffice"
+    program.write_text("")
+    monkeypatch.setenv("SOFFICE", str(program))
+    assert formats.converter() is formats.converter()  # a new one per file would give each its own two slots
+    other = tmp_path / "other"
+    other.write_text("")
+    monkeypatch.setenv("SOFFICE", str(other))
+    assert formats.converter() is not None and formats.converter().program == str(other)
+
+
 def test_without_a_converter_the_old_formats_say_so_in_italian(monkeypatch):
     monkeypatch.delenv("SOFFICE", raising=False)
     monkeypatch.delenv("LOCALAPPDATA", raising=False)

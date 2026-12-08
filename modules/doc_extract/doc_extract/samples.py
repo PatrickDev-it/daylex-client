@@ -383,8 +383,10 @@ def filetime(year: int, month: int, day: int, hour: int, minute: int) -> bytes:
     return struct.pack("<Q", (delta.days * 86400 + delta.seconds) * 10_000_000)
 
 
-def msg(*, body: str = "Buongiorno,\r\nin allegato l'atto.", inner: bool = True, body_streams: dict[str, bytes] | None = None) -> bytes:
-    """An Outlook message: sender, one To and one Cc recipient, a date, a PDF attached and a message attached."""
+def msg(*, body: str = "Buongiorno,\r\nin allegato l'atto.", inner: bool = True, body_streams: dict[str, bytes] | None = None,
+        ole: bool = False) -> bytes:
+    """An Outlook message: sender, one To and one Cc recipient, a date, a PDF attached and a message attached (kept as
+    a message, PR_ATTACH_METHOD 5); with `ole`, a spreadsheet embedded as an OLE object (method 6) as well."""
     streams: Storage = dict([
         ("__properties_version1.0", _properties(32, (0x40, 0x0039, filetime(2024, 3, 5, 9, 30)))),
         _unicode("0037", "Atto di citazione"), _unicode("0C1A", "Anna Verdi"), _unicode("5D01", "anna@studio.example"),
@@ -401,9 +403,13 @@ def msg(*, body: str = "Buongiorno,\r\nin allegato l'atto.", inner: bool = True,
         streams.update(body_streams)
     if inner:
         streams["__attach_version1.0_#00000001"] = {
-            "__properties_version1.0": _properties(8), **dict([_unicode("3707", "Inoltro.msg")]),
+            "__properties_version1.0": _properties(8, (3, 0x3705, struct.pack("<I", 5))), **dict([_unicode("3707", "Inoltro.msg")]),
             "__substg1.0_3701000D": {"__properties_version1.0": _properties(24), **dict([_unicode("0037", "Rinvio"),
                                                                                          _unicode("1000", "Rinviata al 9 maggio.")])}}
+    if ole:
+        streams["__attach_version1.0_#00000002"] = {
+            "__properties_version1.0": _properties(8, (3, 0x3705, struct.pack("<I", 6))), **dict([_unicode("3707", "Spese.xls")]),
+            "__substg1.0_3701000D": {"CONTENTS": bytes(64)}}
     return cfb(streams)
 
 

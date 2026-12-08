@@ -18,6 +18,8 @@ from .locales import Locale
 Mail = tuple[str, list[str], list[tuple[str, bytes]], bool]  # text, notes, files (name, bytes), complete
 _SIGNATURES = frozenset(["application/pkcs7-signature", "application/x-pkcs7-signature"])
 _IMAGES = (".png", ".jpg", ".jpeg", ".gif", ".bmp")
+_STUB = 3  # the plain part is a stub ("view this message in HTML") when the page says this many times more than it
+_ATTACH_OLE = 6  # PR_ATTACH_METHOD of an attachment that is an OLE object; 5 is a message, 1 a file
 _LZFU = (rb"{\rtf1\ansi\mac\deff0\deftab720{\fonttbl;}{\f0\fnil \froman \fswiss \fmodern \fscript "
          rb"\fdecor MS Sans SerifSymbolArialTimes New RomanCourier{\colortbl\red0\green0\blue0" + b"\r\n" +
          rb"\par \pard\plain\f0\fs20\b\i\u\tab\tx")
@@ -26,8 +28,9 @@ _LZFU = (rb"{\rtf1\ansi\mac\deff0\deftab720{\fonttbl;}{\f0\fnil \froman \fswiss 
 def _header(message: Message, name: str) -> str:
     try:
         return " ".join(str(message[name] or "").split())
-    except (ValueError, IndexError, TypeError, LookupError):
-        return " ".join(str(message.get(name) or "").split())
+    except Exception:  # noqa: BLE001 - an address or a date parser raises what its malformation asks: the raw header stands
+        raw = next((value for key, value in message.raw_items() if key.lower() == name.lower()), "")
+        return " ".join(str(raw).split())
 
 
 def _when(raw: str, loc: Locale) -> str:
@@ -70,7 +73,7 @@ def _decoded(part: Message) -> str:
 def _name(part: Message, number: int, loc: Locale) -> str:
     try:
         given = part.get_filename()
-    except (ValueError, IndexError, TypeError, LookupError):
+    except Exception:  # noqa: BLE001 - a malformed Content-Disposition: the attachment gets a number for a name
         given = None
     if given:
         return guard.clean_name(given, loc.say("name_numbered_attachment", number=number))
@@ -103,7 +106,7 @@ def eml(data: bytes, loc: Locale) -> Mail:
             continue
         try:
             attached = part.get_filename() or part.get_content_disposition() == "attachment"
-        except (ValueError, IndexError, TypeError, LookupError):
+        except Exception:  # noqa: BLE001 - a malformed Content-Disposition: a text part is read as the body
             attached = False
         if kind in ("text/plain", "text/html") and not attached:
             (plain if kind == "text/plain" else page).append(_decoded(part))
@@ -115,7 +118,7 @@ def eml(data: bytes, loc: Locale) -> Mail:
             inner = part.get_payload(0)
             try:
                 raw = inner.as_bytes()
-            except (ValueError, IndexError, TypeError, LookupError, AttributeError):
+            except Exception:  # noqa: BLE001 - a forwarded message the generator cannot write back out
                 notes.append(loc.say("forwarded_unextractable"))
                 complete = False
                 continue
@@ -138,8 +141,9 @@ def eml(data: bytes, loc: Locale) -> Mail:
             break
         else:
             files.append((name, raw))
-    body = "\n\n".join(t.strip() for t in plain if t.strip()) or "\n\n".join(
-        t for t in (markup.html_text(h) for h in page) if t)
+    text = "\n\n".join(t.strip() for t in plain if t.strip())
+    html = "\n\n".join(t for t in (markup.html_text(h) for h in page) if t)
+    body = html if len(text) * _STUB < len(html) else text or html
     head = _top(message, loc)
     if files:
         head.append(loc.say("mail_attachments", names="; ".join(n for n, _ in files)))
@@ -219,6 +223,12 @@ class _Msg:
         return sorted(s for s in self.storages if s.startswith(base + prefix) and "/" not in s[len(base):])
 
 
+def _method(props: dict[int, tuple[int, bytes]]) -> int:
+    """How an attachment is kept (PR_ATTACH_METHOD), 0 when its properties do not say."""
+    found = props.get(0x3705)
+    return struct.unpack("<I", found[1][:4])[0] if found and found[0] == 3 else 0
+
+
 def _filetime(value: bytes, loc: Locale) -> str:
     try:
         stamp = datetime.datetime(1601, 1, 1, tzinfo=datetime.UTC) + datetime.timedelta(
@@ -280,6 +290,10 @@ def _msg(box: _Msg, loc: Locale) -> Mail:
             name = guard.clean_name(box.text(storage + "/", "3707") or box.text(storage + "/", "3704") or box.text(storage + "/", "3001"),
                                     loc.say("name_numbered_attachment", number=len(files) + 1))
             nested = f"{storage}/__substg1.0_3701000D"
+            if _method(sprops) == _ATTACH_OLE:  # an embedded document: its storage is not a message, and holds no file
+                notes.append(loc.say("msg_ole_object", name=name))
+                complete = False
+                continue
             if nested in box.storages:
                 if depth < guard.limits().max_msg_nest:
                     work.append((nested + "/", depth + 1))
