@@ -13,7 +13,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 
-from .casefile.ocr import MAX_IMAGE_BYTES, PAGE_TIMEOUT_S, QUEUE_SIZE, UNREAD_REGIONS, WORKERS, OcrResult
+from .casefile.ocr import CUT_REGIONS, MAX_IMAGE_BYTES, PAGE_TIMEOUT_S, QUEUE_SIZE, UNREAD_REGIONS, WORKERS, OcrResult
 
 Engine = Callable[[bytes], OcrResult]
 log = logging.getLogger("daylex.ocr")
@@ -24,10 +24,12 @@ def minicpm(env: Mapping[str, str] = os.environ) -> Engine:
     from page_ocr import PageReader, ReadError, Settings
 
     upright = env.get("OCR_UPRIGHT_DIR", "")
-    reader = PageReader(Settings(
-        f"http://127.0.0.1:{env['OCR_MODEL_PORT']}", env["OCR_MODEL_ALIAS"], Path(env["OCR_LAYOUT_DIR"]),
-        Path(upright) if upright else None, env.get("OCR_LAYOUT_DEVICE", "cpu"), WORKERS,
-        int(env["OCR_MODEL_PARALLEL"]), PAGE_TIMEOUT_S, Path(env["RUNTIME_DIRECTORY"])))
+    reader = PageReader(Settings(  # by name: page_ocr 0.3.0 put a field among these and moved the rest one place
+        server_url=f"http://127.0.0.1:{env['OCR_MODEL_PORT']}", model=env["OCR_MODEL_ALIAS"],
+        layout_model_dir=Path(env["OCR_LAYOUT_DIR"]), upright_dir=Path(upright) if upright else None,
+        device=env.get("OCR_LAYOUT_DEVICE", "cpu"), pages_at_once=WORKERS,
+        regions_at_once=int(env["OCR_MODEL_PARALLEL"]), request_timeout_s=PAGE_TIMEOUT_S,
+        work_dir=Path(env["RUNTIME_DIRECTORY"])))
 
     def engine(image: bytes) -> OcrResult:
         try:
@@ -35,9 +37,10 @@ def minicpm(env: Mapping[str, str] = os.environ) -> Engine:
         except ReadError as error:
             log.warning("page not read: %s", error)  # the engine's error: never the page's words
             return OcrResult(reason="engine_error")
-        reason = UNREAD_REGIONS if page.unread else ""
+        # A region not answered at all is the larger loss, so it names the page when there are both.
+        reason = UNREAD_REGIONS if page.unread else CUT_REGIONS if page.cut else ""
         if not page.text:
-            return OcrResult(status="failed" if page.unread else "empty", reason=reason)
+            return OcrResult(status="failed" if reason else "empty", reason=reason)
         return OcrResult(page.text, "read", None, len(page.text.split()), reason)
     return engine
 

@@ -12,6 +12,7 @@ import json
 import re
 import shutil
 import tempfile
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 from queue import Queue
@@ -89,12 +90,13 @@ class Settings:
     model: str  # the name the server knows it by
     layout_model_dir: Path  # PP-DocLayoutV3_infer
     upright_dir: Path | None = None  # Paddle's three models that turn a rotated page upright; None reads it as given
-    layout_provider: str = "ppdoclayout3_paddlex"  # the SDK's reader of `layout_model_dir`: ppdoclayout4_paddlex for V4
     device: str = "cpu"  # where the layout model runs: "cpu" or "cuda:0"
     pages_at_once: int = 2  # one layout model each
     regions_at_once: int = 4  # one page's regions in flight at the server
     request_timeout_s: int = 180
     work_dir: Path | None = None  # where a page's crops wait while it is read
+    # A new field goes last: a caller may give the ones above by position.
+    layout_provider: str = "ppdoclayout3_paddlex"  # the SDK's reader of `layout_model_dir`: ppdoclayout4_paddlex for V4
 
 
 @dataclass(frozen=True)
@@ -102,6 +104,7 @@ class Page:
     text: str
     regions: int  # what the layout model found on the page
     unread: int  # regions the server did not answer: their words are missing from `text`
+    cut: int = 0  # regions whose answer the server stopped short (0.4.0): the end of their words is missing
 
 
 class ReadError(RuntimeError):
@@ -114,6 +117,29 @@ def _page_error(run: Path) -> str:
     record = run / "per_page_metrics.jsonl"
     rows = [json.loads(line) for line in record.read_text(encoding="utf-8").splitlines()] if record.exists() else []
     return "; ".join(str(row.get("error") or row.get("status")) for row in rows if row.get("status") != "ok")[:300]
+
+
+class _Counted:
+    """The shared engine as one page sees it: every answer passes through unchanged, and the ones the server stopped
+    short (`finish_reason` "length": the slot's context or the region's token budget ran out) are counted. The SDK
+    keeps such a region `ok` with the words it got, so this count is the only trace of the cut."""
+
+    def __init__(self, engine: Any) -> None:
+        self._engine = engine
+        self._lock = threading.Lock()  # one page's regions are in flight at once
+        self.cut = 0
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._engine, name)
+
+    def recognize(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
+        answer = self._engine.recognize(*args, **kwargs)
+        if answer.get("finish_reason") == "length":
+            with self._lock:
+                self.cut += 1
+        return answer
+
+    predict_crop = recognize
 
 
 class PageReader:
@@ -141,17 +167,17 @@ class PageReader:
 
         detector, upright = self._slots.get()
         folder = Path(tempfile.mkdtemp(prefix="page-", dir=self.settings.work_dir))
+        engine = _Counted(self._engine)
         try:
             (folder / "page.png").write_bytes(image)
             config = self._config(folder)
-            summary = pipelined_run(config, resources={"detectors": [detector], "engine": self._engine,
-                                                       "upright": upright})
+            summary = pipelined_run(config, resources={"detectors": [detector], "engine": engine, "upright": upright})
             counts = summary.get("counts") or {}
             written = list(Path(config["_meta"]["output_dir"]).glob("*.md"))
             if counts.get("failed") or len(written) != 1:
                 raise ReadError(_page_error(Path(config["_meta"]["run_dir"])) or f"{len(written)} pages written")
             return Page(plain_text(written[0].read_text(encoding="utf-8")), int(counts.get("blocks") or 0),
-                        int(counts.get("failed_blocks") or 0))
+                        int(counts.get("failed_blocks") or 0), engine.cut)
         finally:
             shutil.rmtree(folder, ignore_errors=True)
             self._slots.put((detector, upright))

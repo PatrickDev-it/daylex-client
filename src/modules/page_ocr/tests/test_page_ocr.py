@@ -8,6 +8,7 @@ import tempfile
 import threading
 import types
 import unittest
+from dataclasses import fields
 from pathlib import Path
 
 from page_ocr import PageReader, ReadError, Settings, plain_text
@@ -48,10 +49,12 @@ class FakeEngine:
     """The SDK's surface the reader uses, writing what `script` says one page comes back as."""
 
     def __init__(self) -> None:
-        self.script: dict = {"markdown": "Atto", "blocks": 1, "failed_blocks": 0, "failed": 0}
+        # `finishes`: the `finish_reason` of each region's answer, one call of the engine per region
+        self.script: dict = {"markdown": "Atto", "blocks": 1, "failed_blocks": 0, "failed": 0, "finishes": ["stop"]}
         self.detectors: list = []
         self.started = 0
         self.seen: list[Path] = []
+        self.names: list[str] = []
         self.module = types.ModuleType("minicpmvocr")
         self.module.__file__ = str(Path(tempfile.gettempdir()) / "minicpmvocr" / "__init__.py")
         self.module.create_backend = self.create_backend
@@ -64,8 +67,11 @@ class FakeEngine:
                         "minicpmvocr.pipeline.upright": upright}
 
     def create_backend(self, config: dict) -> object:
-        engine = types.SimpleNamespace(start=lambda: setattr(self, "started", self.started + 1))
-        return engine
+        def recognize(image: object, prompt: str, max_new_tokens: int, slice_nums: int | None = None) -> dict:
+            return {"text": "Atto", "finish_reason": image, "output_token_count": max_new_tokens}
+
+        return types.SimpleNamespace(name="llamacpp", start=lambda: setattr(self, "started", self.started + 1),
+                                     recognize=recognize)
 
     def create_layout_detector(self, layout: dict) -> object:
         detector = types.SimpleNamespace(start=lambda: None, layout=layout)
@@ -83,6 +89,10 @@ class FakeEngine:
         assert page.read_bytes() == b"png" and resources["detectors"][0] in self.detectors
         if self.script.get("raise"):
             raise self.script["raise"]
+        engine = resources["engine"]
+        self.names.append(engine.name)
+        for finish in self.script["finishes"]:  # the image stands for the answer the server gives it
+            engine.recognize(finish, prompt="Table Recognition:", max_new_tokens=8192, slice_nums=9)
         out = Path(config["_meta"]["output_dir"])
         out.mkdir(parents=True)
         if self.script["failed"]:
@@ -126,6 +136,12 @@ class Reader(unittest.TestCase):
                       layout_provider="ppdoclayout4_paddlex", work_dir=self.work)
         self.assertEqual(PageReader(v4)._config(self.work)["layout"]["provider"], "ppdoclayout4_paddlex")
 
+    def test_the_settings_keep_their_order_for_a_caller_that_gives_them_by_position(self) -> None:
+        """0.3.0 put `layout_provider` sixth: the OCR worker's "cpu" became the layout provider and it would not start."""
+        self.assertEqual([f.name for f in fields(Settings)],
+                         ["server_url", "model", "layout_model_dir", "upright_dir", "device", "pages_at_once",
+                          "regions_at_once", "request_timeout_s", "work_dir", "layout_provider"])
+
     def test_a_page_comes_back_as_text_and_its_folder_goes(self) -> None:
         self.fake.script |= {"markdown": TABLE, "blocks": 2}
         page = PageReader(self.settings).read(b"png")
@@ -136,6 +152,17 @@ class Reader(unittest.TestCase):
     def test_regions_the_server_did_not_answer_are_counted(self) -> None:
         self.fake.script |= {"blocks": 4, "failed_blocks": 1}
         self.assertEqual(PageReader(self.settings).read(b"png").unread, 1)
+
+    def test_regions_the_server_stopped_short_are_counted_page_by_page(self) -> None:
+        """A table longer than the server's slot comes back with what fitted and `finish_reason` "length", and the SDK
+        keeps the region `ok`: on 08-12 a page that was one table of 70 rows gave 29 of them whole, said read."""
+        reader = PageReader(self.settings)
+        self.fake.script |= {"blocks": 3, "finishes": ["stop", "length", "length"]}
+        self.assertEqual([reader.read(b"png").cut for _ in range(2)], [2, 2])  # each page counts its own
+        self.fake.script |= {"finishes": ["stop"] * 3}
+        page = reader.read(b"png")
+        self.assertEqual((page.regions, page.unread, page.cut), (3, 0, 0))
+        self.assertEqual(self.fake.names, ["llamacpp"] * 3)  # the rest of the engine reaches the SDK as it is
 
     def test_a_failed_page_raises_and_gives_its_layout_model_back(self) -> None:
         reader = PageReader(self.settings)

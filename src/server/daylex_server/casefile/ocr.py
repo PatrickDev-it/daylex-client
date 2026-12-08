@@ -11,7 +11,9 @@ MAX_IMAGE_BYTES = 25 * 1024 * 1024
 WORKERS = 2
 QUEUE_SIZE = 12
 LOW_CONFIDENCE = 60  # Tesseract's word score, on pages indexed before MiniCPM-OCR read them (rfc/060 §6)
-UNREAD_REGIONS = "unread_regions"
+UNREAD_REGIONS = "unread_regions"  # a region the engine did not answer
+CUT_REGIONS = "cut_regions"  # a region whose answer the model server stopped short (rfc/068)
+WORDS_MISSING = frozenset([UNREAD_REGIONS, CUT_REGIONS])
 
 
 @dataclass(frozen=True)
@@ -26,9 +28,9 @@ class OcrResult:
         return asdict(self)
 
     def outcome(self) -> str:
-        """The page's status for the case file: a page with a region the engine did not answer is read but uncertain,
-        words of it are missing."""
-        return "uncertain" if self.status == "read" and self.reason == UNREAD_REGIONS else self.status
+        """The page's status for the case file: a page with a region the engine did not answer, or answered only in
+        part, is read but uncertain, words of it are missing."""
+        return "uncertain" if self.status == "read" and self.reason in WORDS_MISSING else self.status
 
 
 def read_page(image: bytes) -> OcrResult:

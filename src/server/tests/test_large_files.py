@@ -219,23 +219,26 @@ def test_every_page_of_a_fax_tiff_is_read_in_the_background_and_can_be_examined_
 
 
 def _ocr_answers(monkeypatch, text: str, reason: str = "") -> None:
-    """Every page the OCR worker reads from now on gives `text`; with `ocr.UNREAD_REGIONS`, with words missing."""
+    """Every page the OCR worker reads from now on gives `text`; with a reason of `ocr.WORDS_MISSING`, with words
+    missing."""
     monkeypatch.setattr(fascicolo, "ocr_available", lambda: True)
     monkeypatch.setattr(ocr, "read_page", lambda image: ocr.OcrResult(text, "read", None, len(text.split()), reason))
 
 
-def test_a_page_the_background_reads_with_words_missing_keeps_its_text_and_is_not_read_again(tmp_path, monkeypatch):
+@pytest.mark.parametrize("reason", sorted(ocr.WORDS_MISSING))
+def test_a_page_the_background_reads_with_words_missing_keeps_its_text_and_is_not_read_again(tmp_path, monkeypatch,
+                                                                                            reason):
     # Until 04-12 the background indexed only a page read whole: one with a region unanswered was marked read in part,
-    # so never tried again, and kept no text at all.
-    _ocr_answers(monkeypatch, "Verbale di udienza, foglio letto in parte.", ocr.UNREAD_REGIONS)
+    # so never tried again, and kept no text at all. A region the model server cut short is the same (rfc/068).
+    _ocr_answers(monkeypatch, "Verbale di udienza, foglio letto in parte.", reason)
     monkeypatch.setattr(fascicolo, "OCR_DOCUMENT_SECONDS", -1)
     store = Store(str(tmp_path))
     card = store.add("s", "verbale.pdf", "application/pdf", _scanned_pdf(1))
     monkeypatch.setattr(fascicolo, "OCR_DOCUMENT_SECONDS", 900)
     assert not store.continue_ocr("s", card["sourceId"]) and store.pending_ocr("s") == []
     after = store.cards("s")[0]
-    assert [p["status"] for p in after["coverage"]["pages"]] == ["uncertain"] and not after["coverage"]["complete"]
-    assert "letto in parte" in store.source("s", "verbale.pdf", 1)["text"]
+    assert [(p["status"], p["reason"]) for p in after["coverage"]["pages"]] == [("uncertain", reason)]
+    assert not after["coverage"]["complete"] and "letto in parte" in store.source("s", "verbale.pdf", 1)["text"]
 
 
 def test_a_page_examined_again_takes_a_reading_as_whole_as_its_own_and_never_a_lesser_one(tmp_path, monkeypatch):

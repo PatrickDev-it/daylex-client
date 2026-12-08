@@ -83,8 +83,9 @@ class FakePageOcr:
 
     def __init__(self, *pages):
         self.pages, self.settings = list(pages), []
-        self.Page = lambda text, regions, unread: SimpleNamespace(text=text, regions=regions, unread=unread)
-        self.Settings = lambda *args: args
+        self.Page = lambda text, regions, unread, cut=0: SimpleNamespace(text=text, regions=regions, unread=unread,
+                                                                         cut=cut)
+        self.Settings = lambda **named: named  # by name only: a field given by position can land in the wrong one
 
     def PageReader(self, settings):
         self.settings.append(settings)
@@ -108,12 +109,26 @@ def test_the_worker_engine_tells_a_page_with_unread_regions_from_a_whole_one(mon
                   fake.Page("", 2, 2), fake.ReadError("minicpm request failed until timeout (30s)")]
     monkeypatch.setitem(sys.modules, "page_ocr", fake)
     read = minicpm(ENV)
-    assert fake.settings == [("http://127.0.0.1:8087", "minicpm-ocr", Path("/opt/daylex/ocr/models/layout"), None,
-                              "cpu", ocr.WORKERS, 2, ocr.PAGE_TIMEOUT_S, Path("/run/daylex-ocr"))]
+    assert fake.settings == [{"server_url": "http://127.0.0.1:8087", "model": "minicpm-ocr",
+                              "layout_model_dir": Path("/opt/daylex/ocr/models/layout"), "upright_dir": None,
+                              "device": "cpu", "pages_at_once": ocr.WORKERS, "regions_at_once": 2,
+                              "request_timeout_s": ocr.PAGE_TIMEOUT_S, "work_dir": Path("/run/daylex-ocr")}]
     whole, partial, blank, lost, failed = (read(b"png") for _ in range(5))
     assert (whole.status, whole.words, whole.mean_confidence, whole.outcome()) == ("read", 6, None, "read")
     assert (partial.status, partial.outcome(), partial.reason) == ("read", "uncertain", ocr.UNREAD_REGIONS)
     assert (blank.status, lost.status, failed.status, failed.reason) == ("empty", "failed", "failed", "engine_error")
+
+
+def test_a_page_with_a_region_the_model_server_cut_short_is_uncertain_never_read_whole(monkeypatch):
+    """rfc/068: on 08-12 a table of 70 rows stopped at the server's slot gave 29 of them whole, and the page said read."""
+    fake = FakePageOcr()
+    fake.pages = [fake.Page("| 1 | Atto |\n| 2 |", 3, 0, 1), fake.Page("| 1 | Atto |", 3, 1, 1), fake.Page("", 1, 0, 1)]
+    monkeypatch.setitem(sys.modules, "page_ocr", fake)
+    read = minicpm(ENV)
+    cut, both, nothing = (read(b"png") for _ in range(3))
+    assert (cut.status, cut.outcome(), cut.reason) == ("read", "uncertain", ocr.CUT_REGIONS)
+    assert (both.outcome(), both.reason) == ("uncertain", ocr.UNREAD_REGIONS)  # the larger loss names the page
+    assert (nothing.status, nothing.reason) == ("failed", ocr.CUT_REGIONS)
 
 
 def test_the_worker_builds_its_engine_once_and_a_failed_start_stops_it():
