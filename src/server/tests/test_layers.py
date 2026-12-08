@@ -356,6 +356,60 @@ def module_drift(listed: list[str], sources: set[str]) -> list[str]:
                   + [f"{name}: resolved, not installed" for name in sources - set(listed)])
 
 
+def declared_surface(package: str, submodule: str | None = None) -> set[str] | None:
+    """A reusable module's `__all__`, read off its source (rfc/078): the package's names its public names and its
+    public submodules, a public submodule's names what it exposes. None when the file declares none."""
+    folder = MODULE_ROOT / package / package
+    path = folder / ("__init__.py" if submodule is None else f"{submodule}.py")
+    if not path.is_file():
+        return None
+    for node in ast.parse(path.read_text(encoding="utf-8")).body:
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "__all__" for t in node.targets):
+            return set(ast.literal_eval(node.value))
+    return None
+
+
+def _module_imports(path: Path) -> list[tuple[str, int]]:
+    """Each name of a reusable module a file imports, dotted from the package, and its line."""
+    found = []
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module.split(".")[0] in REUSABLE:
+            found += [(f"{node.module}.{alias.name}", node.lineno) for alias in node.names]
+        elif isinstance(node, ast.Import):
+            found += [(alias.name, node.lineno) for alias in node.names if alias.name.split(".")[0] in REUSABLE]
+    return found
+
+
+def surface_breaches(imports: list[tuple[str, str, int]]) -> list[str]:
+    breaches = []
+    for where, dotted, line in imports:
+        package, *path = dotted.split(".")
+        public = path[0] in (declared_surface(package) or set()) if path else True
+        if public and len(path) == 2:
+            public = path[1] in (declared_surface(package, path[0]) or set())
+        if not public or len(path) > 2:
+            breaches.append(f"{where}:{line} reaches {dotted}, outside the surface {package} declares")
+    return breaches
+
+
+MODULE_ROOT = ROOT.parents[1] / "modules"
+REUSABLE = {p.parent.name for p in MODULE_ROOT.glob("*/pyproject.toml")}
+MODULE_IMPORTS = [(path.relative_to(ROOT).as_posix(), dotted, line) for path in AREA_FILES if path.suffix == ".py"
+                  for dotted, line in _module_imports(path)]
+
+
+def test_a_module_is_reached_only_through_the_surface_it_declares() -> None:
+    """A reusable module is used as any other consumer would use it: through its `__all__` and the submodules it
+    names there. A name reached past it is a detail the module may change in a patch release."""
+    assert {"doc_extract", "agent_providers", "bounded_planner", "page_ocr"} <= REUSABLE
+    assert {dotted.split(".")[0] for _, dotted, _ in MODULE_IMPORTS} == REUSABLE
+    assert surface_breaches(MODULE_IMPORTS) == []
+    planted = [("x.py", "doc_extract.formats.read", 1), ("x.py", "doc_extract.guard.Budget", 2),
+               ("x.py", "bounded_planner._ask", 3), ("x.py", "doc_extract.identifiers.cf_check.x", 4)]
+    assert surface_breaches(planted) == [f"x.py:{line} reaches {dotted}, outside the surface {dotted.split('.')[0]} "
+                                         "declares" for _, dotted, line in planted]
+
+
 def test_a_leaf_imports_only_leaves() -> None:
     assert leaf_breaches(EDGES) == []
     assert leaf_breaches([*EDGES, ("kit.dates", "casefile.analysis", 0)]) == ["kit.dates:0 imports casefile.analysis"]

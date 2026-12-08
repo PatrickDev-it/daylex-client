@@ -5,6 +5,10 @@ decimal comma and the day-first date are exercised by every one of them."""
 
 from __future__ import annotations
 
+__all__ = ["CSV", "FATTURA", "HTML", "LZFU", "LZFU_DICTIONARY", "MELA", "OID_DATA", "PDF", "PNG", "RTF", "W_NS",
+           "Storage", "build_zip", "cfb", "der", "docx", "eml", "fake_soffice", "filetime", "heic_photo", "lzfu", "msg",
+           "odf", "odp", "ods", "odt", "p7m", "patch_directory", "pdf", "pptx", "tsd", "uncompressed_rtf", "xlsx"]
+
 import base64
 import io
 import os

@@ -93,6 +93,9 @@ the tests that need LibreOffice run when `$SOFFICE` names it or it is on the PAT
 name a profile it has started once, to save its first-start work), the HEIC ones when the `heic` extra is installed,
 the PDF ones when the `pdf` extra is installed.
 
+0.9.0 declares its surface: the package's `__all__` names its public names and submodules, now with `marks` and
+`samples`, and `samples` declares its own. A consumer that imported anything else was reaching into the package.
+
 0.8.0 names more of what an engine reads wrong in a shape no document writes, so `verified` makes the page
 `uncertain`. Within an IBAN, `i` and `o` are look-alikes of 1 and 0 where a digit stands, as `l` was, and the check
 decides. An Italian IBAN's body with its country and check digits lost (a stamp over them) is named. So is a codice

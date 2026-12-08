@@ -13,6 +13,8 @@ Keep application policy, credentials, user identity and UI bindings in the consu
   then written as one. Its place is part of its contract: the product reaches it like any other user would, through
   its published interface.
 - Pass variable behavior through a small public interface. Import dependencies in one direction.
+- Declare that interface in code: the package's `__all__` names the public names and the public submodules, and each
+  public submodule declares its own. A consumer reaches nothing past it, and a test of the consumer's says so.
 - Return outcomes as stable codes; the consumer's locale turns them into words, and a module validates a locale
   when it is made.
 - Start no program the caller did not pass: a converter, an engine or a credential is a parameter, absent by default.

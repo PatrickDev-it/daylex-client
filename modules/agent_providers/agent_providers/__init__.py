@@ -3,7 +3,10 @@
 Every call opens a fresh client and closes it: no retries, no stored conversation, no tools. The caller names the
 provider, the model and the credential; nothing here reads the environment, a file or a keychain for them. A failure
 is a `ProviderError` whose reason is safe to log: provider payloads and credentials never travel in it. An answer the
-provider stopped before its end, or blocked, is a failure too: only a whole answer is ever returned."""
+provider stopped before its end, or blocked, is a failure too: only a whole answer is ever returned.
+
+`__all__` is the surface: these names and the `claude_code` submodule (the `claude-code` extra), which declares its
+own; nothing else is a contract."""
 
 from __future__ import annotations
 
@@ -13,7 +16,7 @@ from enum import StrEnum
 from types import MappingProxyType
 
 __all__ = ["ANTHROPIC", "DEEPSEEK", "GEMINI", "OPENAI", "PROVIDERS", "Failure", "Model", "Provider", "ProviderError",
-           "Remote", "Wire", "compatible"]
+           "Remote", "Wire", "claude_code", "compatible"]
 
 type Model = Callable[[str], Awaitable[str]]
 """Anything that answers one prompt: a `Remote`, a `claude_code.ClaudeCodeLogin`, or the caller's own fake."""

@@ -49,5 +49,8 @@ The caller derives the facts from its own acknowledgements and keeps the underly
 (`Remote`, `claude_code.ClaudeCodeLogin`); wrap them in `Prompted`. Reports default to English: pass
 `language=Language.ITALIAN` to keep the previous wording.
 
+0.4.0 declares its surface: the package's `__all__` names its public names and the `reporting` submodule, which
+declares `ReceiptReport`.
+
 0.3.0 gives `PlanningError` its `reason` and the `Cause` enum. Plans and reports share one deadline and one answer
 limit. The messages now tell an unavailable planner from an invalid schedule; match on `reason`, not on the text.

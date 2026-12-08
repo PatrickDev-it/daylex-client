@@ -4,6 +4,9 @@ Each folder owns an independently installable package with its own manifest, REA
 knows nothing of the products that install it: their policy, credentials, identity, language and UI stay in the
 consumer's adapter. The server consumes the public API of each, like any other user would: that is why this folder
 sits at the root beside `src/`, outside the product, and is not an area (rfc/075, the root README).
+A module's surface is its package's `__all__`: its public names and its public submodules, each of which declares
+its own `__all__`. Nothing else is a contract; the server's `tests/test_layers.py` refuses a name reached past it
+(rfc/078).
 `agent_providers` sends one prompt to any model provider (Anthropic, OpenAI, Gemini, DeepSeek, any Chat Completions
 server) with the caller's credential, or to Claude through the signed-in Claude Code login.
 `bounded_planner` turns closed goal codes into a validated schedule and a checked report; the model is the caller's.

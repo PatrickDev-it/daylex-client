@@ -1,4 +1,7 @@
-"""A stateless planning boundary. The host owns the enum definitions and all private material."""
+"""A stateless planning boundary. The host owns the enum definitions and all private material.
+
+`__all__` is the surface: these names and the `reporting` submodule, which declares its own; nothing else is a
+contract."""
 
 import asyncio
 import json
@@ -9,7 +12,7 @@ from enum import StrEnum
 from typing import Protocol
 
 __all__ = ["Cause", "Language", "Planner", "PlanningError", "Prompted", "PublicTask", "Request", "Schedule",
-           "Transport"]
+           "Transport", "reporting"]
 
 
 class Cause(StrEnum):

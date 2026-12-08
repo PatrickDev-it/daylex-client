@@ -60,6 +60,9 @@ and `gemini` extras are installed: they send each request through the real SDK w
 recorded answer and check host, path, body, the absence of tools and, for OpenAI, `store=False`. They also check where
 each SDK puts the reason an answer stopped. The child's tests run with the `claude-code` extra.
 
+0.3.0 declares its surface: the package's `__all__` names its public names and the `claude_code` submodule, which
+declares `ClaudeCodeLogin`. Importing the package still does not import `claude_code` or its SDK.
+
 0.2.0 returns no answer that stopped before its end or was blocked: the new reasons are `truncated` and `refused`.
 `ClaudeCodeLogin` raises `ProviderError` where it returned `""` for a login error and raised `RuntimeError` for a
 failed child. A consumer that took a cut answer as text now gets the error instead.

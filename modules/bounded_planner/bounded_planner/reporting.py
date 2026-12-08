@@ -1,5 +1,7 @@
 """Compose a public report from a closed application vocabulary and check every returned statement."""
 
+__all__ = ["ReceiptReport"]
+
 import json
 from dataclasses import dataclass
 from enum import Enum

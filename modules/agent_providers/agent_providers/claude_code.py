@@ -12,6 +12,8 @@ interpreter's own site-packages, where the `claude-code` extra installs both."""
 
 from __future__ import annotations
 
+__all__ = ["ClaudeCodeLogin"]
+
 import asyncio
 import json
 import os

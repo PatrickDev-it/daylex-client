@@ -2,9 +2,23 @@
 ```
 # ranked map, not a listing: the largest, most-connected and most-recently-touched code,
 # the 3 newest docs, and anything new. Dates are last-modified.
-modules/ … 41 files, none ranked
+modules/
+  agent_providers/
+    agent_providers/
+      __init__.py                             2026-12-08  edited this session
+    README.md                                 2026-12-08  edited this session
+    pyproject.toml                            2026-12-08  edited this session
+  bounded_planner/bounded_planner/
+    __init__.py                               2026-12-08  edited this session
+  doc_extract/
+    doc_extract/
+      samples.py                              2026-12-08  edited this session
+    tests/
+      test_package.py                         2026-12-08  edited this session
+  page_ocr/ … 5 files, none ranked
+  README.md                                   2026-12-08  edited this session
 practices/
-  reusable-modules.md                         2026-12-08
+  reusable-modules.md                         2026-12-08  edited this session
   … 6 more, none ranked
 src/
   client/app/lib/features/document/
@@ -21,22 +35,13 @@ src/
         runs.py                               2026-12-08
       casefile/
         fascicolo.py                          2026-12-08
-      composition.py                          2026-12-08  edited this session
       docsim.py                               2026-12-07
-    deploy/
-      production_hold.py                      2026-12-08  edited this session
     evals/
       fidelity.py                             2026-12-08
-    scripts/
-      release_check.py                        2026-12-08  edited this session
     tests/
-      test_backup.py                          2026-12-08  edited this session
       test_cloud_planning.py                  2026-12-08
-      test_composition.py                     2026-12-08  edited this session
-      test_release_check.py                   2026-12-08  edited this session
-    AREA.md                                   2026-12-08  edited this session
-README.md                                     2026-12-08
-… 4 more, none ranked
+      test_layers.py                          2026-12-08  edited this session
+… 5 more, none ranked
 # 19 of 783 files are on this map — the rest are unranked, not hidden.
 ```
 <!-- sinapsi:end -->
