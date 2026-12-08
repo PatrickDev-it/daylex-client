@@ -93,6 +93,13 @@ the tests that need LibreOffice run when `$SOFFICE` names it or it is on the PAT
 name a profile it has started once, to save its first-start work), the HEIC ones when the `heic` extra is installed,
 the PDF ones when the `pdf` extra is installed.
 
+0.8.0 names more of what an engine reads wrong in a shape no document writes, so `verified` makes the page
+`uncertain`. Within an IBAN, `i` and `o` are look-alikes of 1 and 0 where a digit stands, as `l` was, and the check
+decides. An Italian IBAN's body with its country and check digits lost (a stamp over them) is named. So is a codice
+fiscale one character short or over, compared with its shape to the letter, since no check is left to make. `DATE`,
+added to `ITALIAN`, names a date with a day or a month no calendar has or a year of three digits ("130/3/2025",
+"06/07/202"). `GROUPED_FIGURE` also names a figure grouped by commas that ends in one or two digits ("513,532,59").
+On a court-file bench, these were wrong values read silently.
 0.7.0 says the notes on scanned pages from the pages as they stand, in one place: `pages.ocr_notes(pages, locale)`
 gives those still unread, failed or found without text, and `read_pdf`, `read_image`, `ocr_pdf` and `ocr_image`
 all take their notes from it, so `ocr_pdf` and `ocr_image` now also name the pages of theirs that failed or came back

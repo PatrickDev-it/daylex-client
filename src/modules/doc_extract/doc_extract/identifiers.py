@@ -4,10 +4,11 @@ as plausibly as the right one. Each identifier has a shape (the places that hold
 and a check character. A character the shape forbids where it stands is the engine's misreading of its look-alike (O
 read as 0, I as 1, B as 8): `verify` puts the look-alike back only when the shape demands it and the check then holds,
 and names every identifier whose check still fails, which `verified` makes an `uncertain` page. A check that fails
-with a well-formed shape is never repaired by guessing: several one-character changes could satisfy it. A figure
-grouped by thousands has a shape too (`GROUPED_FIGURE`): one that breaks it is named, never put back. So is a legal
-reference whose act, code or article suffix is one character off a known one (`LEGAL_REFERENCE`: "D.Lys.", "2271-his"):
-the text cannot tell which known one was meant."""
+with a well-formed shape is never repaired by guessing: several one-character changes could satisfy it. An identifier
+with a character lost, one too many or its start covered (a stamp over an IBAN's country) is named the same way. A
+figure grouped by thousands has a shape too (`GROUPED_FIGURE`), and so has a date (`DATE`): one that breaks it is
+named, never put back. So is a legal reference whose act, code or article suffix is one character off a known one
+(`LEGAL_REFERENCE`: "D.Lys.", "2271-his"): the text cannot tell which known one was meant."""
 
 from __future__ import annotations
 
@@ -17,12 +18,14 @@ from dataclasses import dataclass, replace
 
 from .pages import OcrPage
 
-__all__ = ["CODICE_FISCALE", "GROUPED_FIGURE", "IBAN", "ITALIAN", "LEGAL_REFERENCE", "PARTITA_IVA", "Identifier",
-           "Verified", "cf_check", "iban_valid", "piva_check", "verified", "verify"]
+__all__ = ["CODICE_FISCALE", "DATE", "GROUPED_FIGURE", "IBAN", "ITALIAN", "LEGAL_REFERENCE", "PARTITA_IVA",
+           "Identifier", "Verified", "cf_check", "iban_valid", "piva_check", "verified", "verify"]
 
 # The look-alikes an engine confuses, by what the place must hold.
 _AS_LETTER = {"0": "O", "1": "I", "2": "Z", "5": "S", "6": "G", "8": "B"}
-_AS_DIGIT = {"O": "0", "D": "0", "Q": "0", "I": "1", "L": "1", "l": "1", "Z": "2", "S": "5", "G": "6", "B": "8"}
+_AS_DIGIT = {"O": "0", "D": "0", "Q": "0", "o": "0", "I": "1", "L": "1", "l": "1", "i": "1", "Z": "2", "S": "5",
+             "G": "6", "B": "8"}
+_LOWER_DIGITS = "ilo"  # the lower-case look-alikes of 1 and 0, read where an identifier holds digits
 MAX_REPAIRS = 2  # look-alikes put back in one identifier: past this it is another kind of token, not a misreading
 
 # IBAN lengths by country (ISO 13616 registry), for the countries whose accounts an Italian file names.
@@ -32,7 +35,11 @@ _IBAN_LENGTH = {"AD": 24, "AT": 20, "BE": 16, "BG": 22, "CH": 21, "CY": 28, "CZ"
                 "RO": 24, "SE": 24, "SI": 19, "SK": 24, "SM": 27, "VA": 22}
 # The shape of an Italian (and San Marino) IBAN: check digits, CIN letter, ABI and CAB digits, an account of either.
 _IBAN_IT = "LLDDL" + "D" * 10 + "A" * 12
-_IBAN_START = re.compile(r"(?<![A-Za-z0-9])(" + "|".join(_IBAN_LENGTH) + r")(?= ?[0-9OIlSB]{2})")
+_IBAN_START = re.compile(r"(?<![A-Za-z0-9])(" + "|".join(_IBAN_LENGTH) + r")(?= ?[0-9OIlSBio]{2})")
+# An Italian IBAN's body (CIN letter, ABI and CAB, the account), looked for in runs of capitals and digits parted by
+# single spaces: found where no IBAN was, a stamp or the edge took its country and check digits.
+_IBAN_RUN = re.compile(r"[A-Z0-9]+(?: [A-Z0-9]+)*")
+_BBAN_IT = re.compile(r"[A-Z][0-9]{10}[A-Z0-9]{12}")
 
 # Codice fiscale: six letters, year, month letter, day, municipality letter and three digits, check letter. A digit
 # place may hold its omocodia letter, which the Agenzia gives when two people would share a code.
@@ -43,11 +50,16 @@ _CF_ODD = dict(zip("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ",
                    [1, 0, 5, 7, 9, 13, 15, 17, 19, 21, 1, 0, 5, 7, 9, 13, 15, 17, 19, 21, 2, 4, 18, 20, 11, 3, 6, 8, 12,
                     14, 16, 10, 22, 25, 24, 23]))
 _CF_TOKEN = re.compile(r"(?<![A-Za-z0-9])[A-Z0-9]{16}(?![A-Za-z0-9])")
+_CF_NEAR = re.compile(r"(?<![A-Za-z0-9])(?:[A-Z0-9]{17}|[A-Z0-9]{15})(?![A-Za-z0-9])")  # a character lost or added
 # Partita IVA: eleven digits, the last a check; looked for only after its label, since any eleven digits are not one.
 _PIVA_TOKEN = re.compile(r"(?<![A-Za-z])(?i:partita\s+iva|p\.?\s?iva|c\.?\s?f\.?|codice\s+fiscale)[\s.:°n]{0,6}(?:IT ?)?"
                          r"([0-9OIlBSZ]{11})(?![A-Za-z0-9])")
-# Thousands in groups of three after a dot, then a dot and one or two digits: not a telephone number's next group.
-_GROUPED = re.compile(r"(?<![\d.,])\d{1,3}(?:\.\d{3})+\.\d{1,2}(?!\d|[.,]\d)")
+# Thousands in groups of three after a dot or a comma, then the same mark and one or two digits: not a telephone
+# number's next group.
+_GROUPED = re.compile(r"(?<![\d.,])\d{1,3}(?:(?:\.\d{3})+\.|(?:,\d{3})+,)\d{1,2}(?!\d|[.,]\d)")
+# A date: day, month and year parted by a slash, a dot or a dash, the day and the month in four digits at most. A
+# month of two digits at most keeps a figure grouped by thousands ("1.250.000") out.
+_DATE = re.compile(r"(?<![\w/.,-])(\d{1,3})[/.-](\d{1,2})[/.-](\d{3,4})(?![\w/]|[.,-]\d)")
 
 # Italian legal references, compared by their letters alone ("D.Lgs.", "D. Lgs." and "DLgs." are dlgs). A word one
 # character off a target is a misreading of it; the other abbreviations an act or a code goes by are known as written,
@@ -130,12 +142,13 @@ def _shaped(chars: str, shape: str, digit_letters: str = "") -> dict[int, str] |
 
 
 def _ibans(text: str) -> Iterator[tuple[list[int], dict[int, str] | None]]:
+    seen = []
     for start in _IBAN_START.finditer(text):
         country, places, at = start[1], [], start.start()
         length = _IBAN_LENGTH[country]
         while at < len(text) and len(places) < length:  # its characters, in groups parted by single spaces
             if text[at].isalnum():
-                if not (text[at].isdigit() or text[at].isupper() or text[at] == "l"):
+                if not (text[at].isdigit() or text[at].isupper() or text[at] in _LOWER_DIGITS):
                     break  # a word in lower case: the text after the account
                 places.append(at)
             elif not (text[at] == " " and places and text[at - 1] != " " and at + 1 < len(text)
@@ -147,11 +160,20 @@ def _ibans(text: str) -> Iterator[tuple[list[int], dict[int, str] | None]]:
         repairs = _shaped(chars, shape[:len(chars)])
         if len(places) < length - MAX_REPAIRS or repairs is None:  # not an IBAN: a code and digits of another kind
             continue
+        seen.append(range(places[0], places[-1] + 1))
         if len(places) < length or (at < len(text) and text[at].isalnum()):
             yield places, None  # an IBAN with characters missing or too many is read wrong
             continue
         fixed = "".join(repairs.get(i, c) for i, c in enumerate(chars)).upper()
         yield places, ({i: fixed[i] for i in range(length) if fixed[i] != chars[i]} if iban_valid(fixed) else None)
+    for run in _IBAN_RUN.finditer(text):  # an Italian body where no IBAN is: what stood before it is lost
+        places = [run.start() + i for i, c in enumerate(run[0]) if c != " "]
+        compact = "".join(text[i] for i in places)
+        for body in _BBAN_IT.finditer(compact):
+            lead = len(re.search(r"[0-9]{0,2}$", compact[:body.start()])[0])  # the check digits the stamp left
+            where = places[body.start() - lead:body.end()]
+            if not any(i in span for span in seen for i in where):
+                yield where, None
 
 
 def _codici_fiscali(text: str) -> Iterator[tuple[list[int], dict[int, str] | None]]:
@@ -163,6 +185,14 @@ def _codici_fiscali(text: str) -> Iterator[tuple[list[int], dict[int, str] | Non
         fixed = "".join(repairs.get(i, c) for i, c in enumerate(chars))
         good = fixed[8] in _MONTHS and cf_check(fixed[:15]) == fixed[15]
         yield list(range(token.start(), token.end())), repairs if good else None
+    for token in _CF_NEAR.finditer(text):  # no check can be made: only its shape, to the letter, names it
+        chars = token[0]
+        if len(chars) == 15:
+            pairs = ((chars, _CF_SHAPE[:i] + _CF_SHAPE[i + 1:]) for i in range(16))
+        else:
+            pairs = ((chars[:i] + chars[i + 1:], _CF_SHAPE) for i in range(17))
+        if sum(c.isdigit() for c in chars) >= 5 and any(_shaped(c, s, _OMOCODIA) == {} for c, s in pairs):
+            yield list(range(token.start(), token.end())), None
 
 
 def _partite_iva(text: str) -> Iterator[tuple[list[int], dict[int, str] | None]]:
@@ -176,10 +206,20 @@ def _partite_iva(text: str) -> Iterator[tuple[list[int], dict[int, str] | None]]
 
 
 def _grouped_figures(text: str) -> Iterator[tuple[list[int], dict[int, str] | None]]:
-    """A figure grouped by thousands that ends in a group of one or two digits ("8.438.20") is written in no locale: a
-    decimal comma read as a dot, or a digit lost. Which, the text cannot tell, so it is never put back."""
+    """A figure grouped by thousands that ends in a group of one or two digits ("8.438.20", "513,532,59") is written
+    in no locale: a decimal mark read as the other, or a digit lost. Which, the text cannot tell, so it is never put
+    back."""
     for token in _GROUPED.finditer(text):
         yield list(range(token.start(), token.end())), None
+
+
+def _dates(text: str) -> Iterator[tuple[list[int], dict[int, str] | None]]:
+    """A date with a day or a month no calendar has, or a year of three digits ("130/3/2025", "06/07/202"): a digit
+    moved across the mark, or lost at a cell's edge. Which, the text cannot tell, so it is never put back."""
+    for token in _DATE.finditer(text):
+        day, month, year = token.groups()
+        if len(day) + len(month) <= 4 and not (1 <= int(day) <= 31 and 1 <= int(month) <= 12 and len(year) == 4):
+            yield list(range(token.start(), token.end())), None
 
 
 def _one_off(word: str, targets: Sequence[str], known: Sequence[str]) -> bool:
@@ -216,8 +256,9 @@ IBAN = Identifier("iban", _ibans)
 CODICE_FISCALE = Identifier("codice_fiscale", _codici_fiscali)
 PARTITA_IVA = Identifier("partita_iva", _partite_iva)
 GROUPED_FIGURE = Identifier("grouped_figure", _grouped_figures)
+DATE = Identifier("date", _dates)
 LEGAL_REFERENCE = Identifier("legal_reference", _legal_references)
-ITALIAN = (IBAN, CODICE_FISCALE, PARTITA_IVA, GROUPED_FIGURE, LEGAL_REFERENCE)
+ITALIAN = (IBAN, CODICE_FISCALE, PARTITA_IVA, GROUPED_FIGURE, DATE, LEGAL_REFERENCE)
 
 
 def verify(text: str, identifiers: Sequence[Identifier] = ITALIAN) -> Verified:

@@ -98,6 +98,22 @@ def test_an_identifier_misread_by_a_look_alike_is_put_back_only_where_its_shape_
     assert (out.fixed, out.doubtful) == (("IT95O0276767237227220728580", "RSSMRA85T10A562S", "01234567897"), ())
 
 
+def test_a_lower_case_look_alike_of_a_digit_is_put_back_in_an_iban_whose_check_then_holds():
+    out = identifiers.verify("| IBAN (a gruppi) | IT6o X054 28i1 1010 0000 0123 456 |")
+    assert out == identifiers.Verified("| IBAN (a gruppi) | IT60 X054 2811 1010 0000 0123 456 |",
+                                       ("IT60X0542811101000000123456",))
+
+
+@pytest.mark.parametrize(("text", "doubtful"), [
+    ("IBAN 85 B747 1056 8803 9556 9045 698 - periodo", "85B7471056880395569045698"),  # a stamp over IT and a digit
+    ("Codice fiscale (2) BFCVP98H22A682H", "BFCVP98H22A682H"),  # a letter lost: no check is left to make
+    ("C.F. BFCVVPP98H22A682H", "BFCVVPP98H22A682H"),  # one too many
+    ("Calcolato al 130/3/2025 con", "130/3/2025"), ("| 06/07/202 | Bonifico", "06/07/202"),
+    ("| 513,532,59 | 7,15 |", "513,532,59")])
+def test_an_identifier_or_a_figure_no_document_writes_is_named_and_left_as_written(text, doubtful):
+    assert identifiers.verify(text) == identifiers.Verified(text, (), (doubtful,))
+
+
 @pytest.mark.parametrize(("text", "doubtful"), [
     ("IBAN IT60 0054 2811 1010 0000 0123 456", "IT6000542811101000000123456"),  # the CIN X read 0: O fails the check
     ("IBAN IT61X0542811101000000123456", "IT61X0542811101000000123456"),  # a check digit misread is never guessed
@@ -116,7 +132,9 @@ def test_an_identifier_whose_check_fails_is_named_and_left_as_written(text, doub
     "Specifica 12345678901", "P. IVA: IT 01234567897", "€ 8.438,20 e 1.234.567 e 335.123.45.67 e 1.12.20",
     "ex D.Lgs. n. 231/2002, DLgs. 231/2002, D. Lgs 231/2001, D.P.R. 445/2000, D.P.G.R. 12/2020, Dir. 2019/1023",
     "Doc. 12/2020, sentenza n. 12/2020, L. 241/1990, D.L. 18/2020, decreto 9 ottobre 2002, n. 231",
-    "artt. 2271-bis e 2272-ter c.p.c., art. 2 cpv. 1, art. 5 per cento, 32-bit, art. 615 c.d.s., art. 1-quinquies"])
+    "artt. 2271-bis e 2272-ter c.p.c., art. 2 cpv. 1, art. 5 per cento, 32-bit, art. 615 c.d.s., art. 1-quinquies",
+    "FR14 2004 1010 0505 0001 3M02 606 e IBAN IT60X0542811101000000123456, telaio ZFA31200000123456",
+    "dal 14/03/2026 al 27.02/2025, 1.250.000 e 1,234,567, ore 10.30.45, 2024-01-15, n. 12/345/2024, 1.12.2024"])
 def test_what_only_looks_like_an_identifier_is_left_alone(text):
     assert identifiers.verify(text) == identifiers.Verified(text)
 
