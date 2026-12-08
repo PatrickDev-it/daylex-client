@@ -43,8 +43,9 @@ the third-party packages, and the suite holds the code to it both ways (nothing 
   `heic` and `pdf` extras reads every format (rfc/051, rfc/061), PDFs and photos page by page with the OCR worker as
   its engine: `casefile/formats.py` binds it to Italian, the Word limits and this machine's LibreOffice, `fascicolo`
   to the worker, the OCR deadline and the case file's coverage; `pypdfium2` and `pillow` (not PyMuPDF, which is AGPL)
-  also render the page images of `document_review`; `olefile`, `pillow-heif`, `pypdfium2` and `pillow` stay pinned in
-  `deploy/requirements.lock`.
+  also render the page images of `document_review`. `pyproject.toml` names the modules with their extras and
+  `uv.lock` is the one resolution of all of it (rfc/076); `deploy/requirements.lock` is its export with hashes, for
+  the host, written by `python scripts/lock.py`.
 - extra `retrieval` (`onnxruntime`, `numpy`, `tokenizers`): the retrieval service only, pinned for its model;
   extra `test` (`pytest`, `ruff` 0.16 pinned, `reportlab`): checks only; `gguf`, the tokenizer-bias build's only
   (`language`), is a build tool the host pins in `deploy/host.env` (`BUILD_TOOLS`).
@@ -56,6 +57,8 @@ the third-party packages, and the suite holds the code to it both ways (nothing 
 
 ```check
 python -m ruff check .
+uv lock --check
+python scripts/lock.py --check
 python -m pytest -q -p no:cacheprovider
 ```
 
@@ -64,7 +67,7 @@ from `src/server`.
 
 `python check.py --host trainer` from the root runs this block, the modules' and the cross checks on the dedicated
 host, in a venv installed as `deploy/install.sh` installs this area: `requirements.lock`, then the modules
-`deploy/modules.txt` names with their extras.
+`deploy/modules.txt` names, `--no-deps`. After `uv lock`, `python scripts/lock.py` writes the export.
 
 Not in the block, each for its reason:
 - `python scripts/gen_dart.py --app <client>/app --check` needs the client; the root's `check.py` runs it across the

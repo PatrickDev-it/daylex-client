@@ -1,6 +1,7 @@
-# The reusable modules the agent API installs from the root's modules/ (rfc/075), with the extras it uses
-# (rfc/061), one per line.
-# Read by install.sh on the host and by `python check.py --host`, under the pins of requirements.lock.
-doc_extract[ole,heic,pdf]
-agent_providers[anthropic,openai,gemini,claude-code]
+# The reusable modules the agent API installs from the root's modules/ (rfc/075), one folder per line.
+# Their extras are pyproject.toml's and their dependencies are pinned in requirements.lock (rfc/076): install.sh and
+# `python check.py --host` install them --no-deps, after the lock. tests/test_layers.py holds this list to
+# pyproject.toml's sources.
+doc_extract
+agent_providers
 bounded_planner

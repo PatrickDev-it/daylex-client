@@ -335,6 +335,24 @@ def test_the_uv_lock_holds_each_module_at_the_version_it_declares() -> None:
             assert package["version"] == manifest["project"]["version"], f"{package['name']}: run `uv lock`"
 
 
+def test_the_host_installs_the_modules_the_resolution_holds() -> None:
+    """install.sh installs modules.txt's folders --no-deps over requirements.lock, which is exported from uv.lock
+    (rfc/076): a module the manifest resolves but the host does not install, or the reverse, reaches production
+    without its dependencies or without its code."""
+    manifest = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    sources = {Path(source["path"]).name for source in manifest["tool"]["uv"]["sources"].values() if "path" in source}
+    listed = [line for line in (ROOT / "deploy" / "modules.txt").read_text(encoding="utf-8").splitlines()
+              if line.strip() and not line.startswith("#")]
+    assert module_drift(listed, sources) == []
+    assert module_drift([*listed, "page_ocr"], sources) == ["page_ocr: installed, not resolved"]
+    assert module_drift(listed[1:], sources) == [f"{listed[0]}: resolved, not installed"]
+
+
+def module_drift(listed: list[str], sources: set[str]) -> list[str]:
+    return sorted([f"{name}: installed, not resolved" for name in set(listed) - sources]
+                  + [f"{name}: resolved, not installed" for name in sources - set(listed)])
+
+
 def test_a_leaf_imports_only_leaves() -> None:
     assert leaf_breaches(EDGES) == []
     assert leaf_breaches([*EDGES, ("kit.dates", "casefile.analysis", 0)]) == ["kit.dates:0 imports casefile.analysis"]

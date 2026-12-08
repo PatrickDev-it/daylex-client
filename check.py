@@ -26,8 +26,9 @@ KNOWN = {"src/server/deploy/rename-host.sh": "it undoes the rfc/054 rename of th
 HOST_PATHS = ("check.py", "modules", "src/server", "src/client/app/lib", "src/client/app/test/fixtures",
               "src/client/app/pubspec.yaml")
 # The host side: a folder of its own on /tmp (a tmpfs: the disk keeps its backup floor) holding every cache, a venv
-# installed as deploy/install.sh installs the agent API (uv as host.env pins it, the lock, then modules.txt under its
-# pins), the checks at the lowest priority, and the folder removed however they end.
+# installed as deploy/install.sh installs the agent API (uv as host.env pins it, the lock exported from uv.lock, then
+# modules.txt without resolving again, rfc/076) and uv on PATH, the checks at the lowest priority, and the folder
+# removed however they end.
 ON_HOST = r"""set -euo pipefail
 folder=$(mktemp -d /tmp/daylex-check-XXXXXX)
 trap 'cd /; rm -rf "$folder"' EXIT
@@ -44,10 +45,12 @@ mkdir uv && tar -xzf uv.tar.gz --strip-components=1 -C uv
 lock="$deploy/requirements.lock"
 mapfile -t modules < <(grep -v -e '^#' -e '^$' "$deploy/modules.txt" | sed "s#^#$folder/modules/#")
 $low uv/uv venv --quiet --python "$(command -v python3)" venv
-$low uv/uv pip install --quiet --python venv/bin/python --require-hashes --no-deps -r "$lock"
+$low uv/uv pip sync --quiet --python venv/bin/python --require-hashes "$lock"
+$low uv/uv pip install --quiet --python venv/bin/python --no-deps "${modules[@]}"
 $low uv/uv pip install --quiet --python venv/bin/python --constraint <(grep -o '^[^ ]*==[^ ]*' "$lock") \
-    "${modules[@]}" "pytest>=8" "ruff>=0.16,<0.17" "reportlab>=4"
-PATH="$folder/venv/bin:$PATH" $low python check.py --areas
+    "pytest>=8" "ruff>=0.16,<0.17" "reportlab>=4"
+$low uv/uv pip check --quiet --python venv/bin/python
+PATH="$folder/venv/bin:$folder/uv:$PATH" $low python check.py --areas
 """
 
 

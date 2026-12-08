@@ -75,13 +75,11 @@ command -v soffice >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install 
 [[ -x "$uv" ]] || { echo "uv missing: $uv" >&2; exit 1; }
 readonly api_python="${api_root}/venv/bin/python"
 [[ -x "$api_python" ]] || "$uv" venv --quiet --python "$(command -v python3)" "${api_root}/venv"
-"$uv" pip install --quiet --python "$api_python" --require-hashes --no-deps \
-    -r "${here}/requirements.lock"
-"$uv" pip install --quiet --python "$api_python" --no-deps "$api_root"
-# Preserve the existing server pins while installing the reusable modules modules.txt names, with their extras.
+# One resolution (rfc/076): the venv holds exactly the lock exported from uv.lock, then the server and the modules
+# modules.txt names, from their folders and without resolving again.
+"$uv" pip sync --quiet --python "$api_python" --require-hashes "${here}/requirements.lock"
 mapfile -t modules < <(grep -v -e '^#' -e '^$' "${here}/modules.txt" | sed "s#^#${modules_dir}/#")
-"$uv" pip install --quiet --python "$api_python" \
-    --constraint <(sed -n 's/^\([^ ]*==[^ ]*\) .*/\1/p' "${here}/requirements.lock") "${modules[@]}"
+"$uv" pip install --quiet --python "$api_python" --no-deps "$api_root" "${modules[@]}"
 "$uv" pip check --quiet --python "$api_python"
 planner_cli=$("${api_root}/venv/bin/python" -c 'from importlib.resources import files; print(files("claude_agent_sdk") / "_bundled" / "claude")')
 test -x "$planner_cli"

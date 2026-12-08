@@ -23,20 +23,21 @@ src/
         fascicolo.py                          2026-12-08
       docsim.py                               2026-12-07
     deploy/
-      bootstrap.sh                            2026-12-08
-      install.sh                              2026-12-08
-      modules.txt                             2026-12-08
+      install.sh                              2026-12-08  edited this session
+      modules.txt                             2026-12-08  edited this session
       rebuild.ps1                             2026-12-08
     evals/
       fidelity.py                             2026-12-08
+    scripts/
+      lock.py                                 2026-12-08  edited this session
     tests/
       test_cloud_planning.py                  2026-12-08
-      test_ingestion_coverage.py              2026-12-08
-    AREA.md                                   2026-12-08
-    pyproject.toml                            2026-12-08
-check.py                                      2026-12-08
+      test_layers.py                          2026-12-08  edited this session
+    AREA.md                                   2026-12-08  edited this session
+    pyproject.toml                            2026-12-08  edited this session
+check.py                                      2026-12-08  edited this session
 … 4 more, none ranked
-# 19 of 778 files are on this map — the rest are unranked, not hidden.
+# 19 of 779 files are on this map — the rest are unranked, not hidden.
 ```
 <!-- sinapsi:end -->
 
