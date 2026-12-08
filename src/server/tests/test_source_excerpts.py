@@ -18,7 +18,7 @@ def test_selected_span_keeps_punctuation_page_and_private_scope(tmp_path, monkey
     store.add("s1", "verbale.txt", "text/plain", body.encode())
     assert not store.analysis_pages("s1", "", 1000, expected_sources={"verbale.txt": "superseded"})
     cloud = AsyncMock(return_value='{"cover":"Controllerò il verbale.","actions":["deliver"]}')
-    reporter = AsyncMock(return_value='{"sentences":["' + receipts.Receipt.RESULT.value[0] + '"]}')
+    reporter = AsyncMock(return_value='{"choices":[0]}')
     monkeypatch.setattr(orchestration, "mirror", cloud)
     monkeypatch.setattr(receipts, "mirror", reporter)
     events, log, _ = _run(tmp_path, "Riporta in chat la frase esatta sulla firma. Citala con la pagina.",
@@ -38,8 +38,7 @@ def test_unclear_quote_asks_for_a_private_clarification_without_claiming_success
     Store(str(tmp_path / "f")).add("s1", "verbale.txt", "text/plain", b"Consegna lunedi. Rinnovo venerdi.")
     monkeypatch.setattr(orchestration, "mirror", AsyncMock(
         return_value='{"cover":"Controllo la richiesta.","actions":["deliver"]}'))
-    reporter = AsyncMock(return_value=json.dumps({"sentences": [
-        receipts.Receipt.QUESTION.value[0]]}))
+    reporter = AsyncMock(return_value='{"choices":[0]}')
     monkeypatch.setattr(receipts, "mirror", reporter)
     events, log, _ = _run(tmp_path, "Riporta in chat la frase esatta sul giorno.",
                           [decision(["clarify"]), ("text", '{"status":"unclear","indices":[2,1]}')],
@@ -54,7 +53,7 @@ def test_unclear_quote_asks_for_a_private_clarification_without_claiming_success
     public = reporter.await_args.args[-1].prompt() + str([e for e in events if e["type"] in {"text", "error"}])
     assert all(s not in public for s in ("Rinnovo", "Consegna", "verbale.txt"))
 
-    reporter.return_value = json.dumps({"sentences": [receipts.Receipt.RESULT.value[0]]})
+    reporter.return_value = '{"choices":[0]}'
     events, log, _ = _run(tmp_path, "Il secondo passaggio. Citalo con la pagina.", [decision(["answer"])],
                           planner_provider="claude", intent_gate_mode="enforce",
                           history=({"role": "user", "text": "Riporta la frase esatta sul giorno."},
@@ -274,7 +273,7 @@ def test_the_sentence_the_request_names_is_answered_without_asking_the_reader(tm
     monkeypatch.setattr(orchestration, "mirror", AsyncMock(
         return_value='{"cover":"Controllerò il verbale.","actions":["deliver"]}'))
     monkeypatch.setattr(receipts, "mirror", AsyncMock(
-        return_value='{"sentences":["' + receipts.Receipt.RESULT.value[0] + '"]}'))
+        return_value='{"choices":[0]}'))
     # No selection in the script: a request for it would end the run on an exhausted model.
     events, log, _ = _run(tmp_path, NAMED, [decision(["answer"])], planner_provider="claude", intent_gate_mode="enforce")
     assert log["outcome"] == "done"
@@ -292,7 +291,7 @@ def test_the_main_fact_is_answered_without_asking_the_reader(tmp_path, monkeypat
     monkeypatch.setattr(orchestration, "mirror", AsyncMock(
         return_value='{"cover":"Controllerò il verbale.","actions":["deliver"]}'))
     monkeypatch.setattr(receipts, "mirror", AsyncMock(
-        return_value='{"sentences":["' + receipts.Receipt.RESULT.value[0] + '"]}'))
+        return_value='{"choices":[0]}'))
     # No selection in the script: a request for it would end the run on an exhausted model.
     events, log, _ = _run(tmp_path, prompt, [decision(["answer"])], planner_provider="claude", intent_gate_mode="enforce")
     assert log["outcome"] == "done"
@@ -322,7 +321,7 @@ def test_a_note_the_request_keeps_as_it_is_is_never_written_whatever_intake_labe
     monkeypatch.setattr(orchestration, "mirror", AsyncMock(
         return_value='{"cover":"Controllerò il verbale.","actions":["deliver"]}'))
     monkeypatch.setattr(receipts, "mirror", AsyncMock(
-        return_value='{"sentences":["' + receipts.Receipt.RESULT.value[0] + '"]}'))
+        return_value='{"choices":[0]}'))
     note = {"id": "nota", "pages": [{"title": "Fatti", "blocks": [
         {"type": "paragraph", "text": "Nota in sola lettura. Conservare il riferimento PRATICA-701-35."}]}]}
     intake = ("text", json.dumps(json.loads(decision(["draft"])[1]) | {"edit_target": "new_document"}))

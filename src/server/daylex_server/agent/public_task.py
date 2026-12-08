@@ -1,6 +1,15 @@
-"""Reviewed semantic codes permitted to leave this host, and the reasons the planner worker sends back instead."""
+"""Reviewed semantic codes permitted to leave this host, the reasons the planner worker sends back instead, and the
+time it has to answer."""
 
 from enum import Enum, StrEnum
+
+# One budget, the API's (rfc/086): the worker and the provider each end sooner by a margin, so the innermost deadline
+# fires first and its own reason is the one that crosses. The planner unit's RuntimeMaxSec is the budget plus a grace:
+# tests/test_composition.py holds the unit file to it.
+PLANNER_BUDGET = 45  # seconds the API gives one request to the worker, from the request to the reply
+WORKER_MARGIN = 5  # the worker's deadline is the request's less this: its start-up, then its reply on the socket
+PROVIDER_MARGIN = 2  # the provider's is the worker's less this: the worker's check of the answer, then its reply
+UNIT_GRACE = 5  # RuntimeMaxSec is the budget plus this: a worker that outlives its deadlines is killed, not waited for
 
 
 class WorkerReason(StrEnum):

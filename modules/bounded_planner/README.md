@@ -4,6 +4,7 @@ This Python package converts a closed set of public goal codes into an ordered s
 The caller supplies reviewed enum classes, a terminal action and an async transport accepting a typed public request.
 The package never accepts a task description, files, session IDs or raw execution results.
 The cover sentence is untrusted display text. Callers execute only the returned enum members.
+A cover that is not safe to display is replaced by a default sentence in its language, and the schedule stands.
 
 Install with `python -m pip install .`; it has no dependencies. The model comes from the caller: `Prompted(model)`
 turns anything `async (str) -> str` into a transport, for example a model from the sibling `agent-providers` package.
@@ -25,7 +26,8 @@ class Action(StrEnum):
 
 async def plan_restore(key, model):
     transport = Prompted(Remote(ANTHROPIC, model, key))
-    return await Planner(Goal, Action, Action.RESTORE).plan([Goal.RESTORE], transport)
+    planner = Planner(Goal, Action, Action.RESTORE, deadline=30)
+    return await planner.plan([Goal.RESTORE], transport)
 ```
 
 Only ordered goal codes, the permitted action catalogue, required actions and a terminal code enter the request.
@@ -35,14 +37,32 @@ Its `reason` is safe to log. It is a `Cause` value (`vocabulary`, `timeout`, `in
 the `StrEnum` that a failed transport's exception carries in its own `reason`, such as `agent-providers`'
 `rate_limit` or `truncated`. Only such a closed value crosses; a message, or a reason that is free text, never does.
 A transport that relays another planning boundary, such as the isolated worker above, may raise `PlanningError`
-itself: it passes unchanged, with the reason that boundary gave.
-Each call is independent, with a 45-second deadline. Cancellation propagates to the transport.
+itself: it passes unchanged if its `reason` is a member of a `StrEnum`, with the reason that boundary gave. A bare
+string, which could be anything, becomes `transport`.
+Each call is independent. `deadline` is the seconds `plan` and `compose` wait for the transport, and the caller's:
+there is no default, and a number that is not positive and finite is a `ValueError`. A transport still running at
+the deadline is cancelled, and the reason is `timeout`.
 `Language` names the language of the cover sentence and of the report; it is a closed set, never free text.
 
-For a report after execution, define an enum whose values are tuples of approved equivalent sentences.
+The cover is accepted when it is at most 200 characters of letters, digits, spaces and the punctuation of a
+sentence: `, . ; : ! ? ' ’ " “ ” « » ( ) - – — % / €`, a colon only before a space. Markup, braces, square brackets,
+backticks, `@`, anything that begins a URL and control characters are none of them in it. A cover outside it is
+replaced by a fixed sentence in the `Language` of the planner and the schedule is returned; only a schedule the
+vocabulary refuses raises `PlanningError`.
+
+A transport that relays a request sends its `codes()`, from which the other side rebuilds it: the vocabulary, the
+`language` and the `deadline` it has. The other side ends sooner than the caller, so that its own reason crosses.
+
+For a report after execution, define an enum whose values are tuples of approved equivalent sentences: a value that
+is not a non-empty tuple of `str` is a `ValueError`, since a `StrEnum` would be read one character at a time.
 Construct a `ReceiptReport` from the proven enum members and transmit only its `codes()`.
-The isolated worker reconstructs it with `ReceiptReport.decode(codes["receipts"], YourEnum, language=...)`.
-Use `await report.compose(transport)` to validate the provider's chosen sentences in receipt order.
+The isolated worker reconstructs it with `ReceiptReport.decode(codes, YourEnum)`, which refuses with `ValueError` a
+code the enum does not have, and a language it does not know or does not find.
+The model never writes a sentence. It is shown the rows of alternatives, in the order `alternatives()` gives them, and
+answers `{"choices": [0, 2]}`, one index per row; `await report.compose(transport, deadline=...)` maps the indices to
+the sentences in receipt order, and `choose` returns the indices, for a worker that relays them. The prompt of a report
+is the same every time, and the wording rotates through `previous`, the wording shown last. Without a model, or when it
+fails, `report.default()` composes the first alternative of each row that is not the wording shown last.
 The caller derives the facts from its own acknowledgements and keeps the underlying values private.
 
 0.2.0 moved the provider transports (`providers.SdkTransport`, `personal.PersonalClaude`) to `agent-providers`

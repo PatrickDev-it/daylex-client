@@ -422,9 +422,10 @@ INSERTED = ("tools", [("insert_block", {"page": 1, "position": 4, "block": FIXED
 
 @pytest.fixture
 def planned(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The cloud planner, scripted: a plan that only delivers, and a report made of the receipts' sentences."""
+    """The cloud planner, scripted: a plan that only delivers, and a report that chooses the second wording of each
+    receipt."""
     async def report(socket: str, holder: str, selection: Any, receipts_report: Any) -> str:
-        return json.dumps({"sentences": [fact.value[1] for fact in receipts_report.facts]})
+        return json.dumps({"choices": [min(1, len(row) - 1) for row in receipts_report.alternatives()]})
 
     monkeypatch.setattr(orchestration, "mirror", AsyncMock(return_value='{"actions":["deliver"],"cover":"Procedo."}'))
     monkeypatch.setattr(receipts, "mirror", AsyncMock(side_effect=report))

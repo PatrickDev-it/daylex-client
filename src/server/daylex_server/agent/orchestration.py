@@ -4,23 +4,24 @@ from __future__ import annotations
 
 import asyncio
 import json
-import re
 import time
 from collections.abc import AsyncIterator
 from contextlib import aclosing
+from dataclasses import dataclass
+from enum import StrEnum
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from .. import protocol
 from ..kit.config import Settings
 from .critique import tool_claims, work_claims
-from .public_task import Action, Goal, WorkerReason
+from .public_task import PLANNER_BUDGET, Action, Goal, WorkerReason
 from .runstate import Phase, Run
 from .scheduler import Scheduler, StructuredOutputError, pinging
 from .workflow import verification_request
 
 if TYPE_CHECKING:
-    from bounded_planner import PublicTask
+    from bounded_planner import PublicTask, Transport
 
     from .pipeline import Phases
 
@@ -65,9 +66,13 @@ async def mirror(socket_path: str, holder: str, selection: dict[str, str] | None
     return reply
 
 
-def refusal(reply: str) -> str | None:
-    """The reason in the worker's reply line, `worker` for no reply or a malformed reason; None for an answer, which
-    `bounded_planner` judges."""
+def refusal(reply: str) -> StrEnum | None:
+    """The reason in the worker's reply line: the member of `Cause`, `Failure` or `WorkerReason` that it names, which
+    is what `bounded_planner` lets cross a relay; `worker` for no reply or a reason none of them has. None for an
+    answer, which `bounded_planner` judges."""
+    from agent_providers import Failure
+    from bounded_planner import Cause
+
     if not reply.strip():
         return WorkerReason.SILENT
     try:
@@ -76,8 +81,24 @@ def refusal(reply: str) -> str | None:
         return None
     if not isinstance(data, dict) or set(data) != {"error"}:
         return None
-    reason = data["error"]
-    return reason if isinstance(reason, str) and re.fullmatch(r"[a-z_]{1,32}", reason) else WorkerReason.SILENT
+    closed = {member.value: member for vocabulary in (WorkerReason, Failure, Cause) for member in vocabulary}
+    return closed.get(data["error"], WorkerReason.SILENT) if isinstance(data["error"], str) else WorkerReason.SILENT
+
+
+@dataclass
+class Asked:
+    """One request to the worker, and whether the wait for it was cut off (rfc/086): the caller's deadline ran out
+    before the worker answered or closed its connection, so the worker may still be running and spending quota."""
+
+    send: Transport
+    cut: bool = False
+
+    async def __call__(self, public: PublicTask) -> str:
+        try:
+            return await self.send(public)
+        except asyncio.CancelledError:
+            self.cut = True
+            raise
 
 
 async def prepare_work(run: Run, scheduler: Scheduler, settings: Settings, phases: Phases) -> AsyncIterator[dict[str, Any]]:
@@ -101,15 +122,17 @@ async def prepare_work(run: Run, scheduler: Scheduler, settings: Settings, phase
             operations[Action.MATRIX] = phases.matrix
         if run.plan.critique:
             operations[Action.CHECKLIST] = phases.checklist
-    planner = Planner(Goal, Action, Action.DELIVER, Language.ITALIAN)
+    planner = Planner(Goal, Action, Action.DELIVER, Language.ITALIAN, deadline=PLANNER_BUDGET)
     started = time.monotonic()
     schedule = None
     # Planning has no side effect: one schedule the planner's validation refuses is asked for once more, unless the
-    # failure is one a second request cannot change (LASTING). Refused or unreachable, the run goes on in reduced mode
-    # (rfc/050 §7) on the operations it requires, in their order, then the delivery: no action the planner named runs,
-    # and the work is not dropped for want of an order. The reason is recorded (rfc/072).
+    # failure is one a second request cannot change (LASTING), or the wait was cut off at the API's own deadline: the
+    # worker may still be running, and a second one would spend the quota twice (rfc/086). Refused or unreachable, the
+    # run goes on in reduced mode (rfc/050 §7) on the operations it requires, in their order, then the delivery: no
+    # action the planner named runs, and the work is not dropped for want of an order. The reason is recorded (rfc/072).
     for attempt in range(2):
-        planning = asyncio.create_task(planner.plan((Goal(code) for code in run.plan.public_goals), transport,
+        asked = Asked(transport)
+        planning = asyncio.create_task(planner.plan((Goal(code) for code in run.plan.public_goals), asked,
             available=[*available_work, *operations, Action.DELIVER], required=operations))
         try:
             async for beat in pinging(planning):
@@ -120,7 +143,9 @@ async def prepare_work(run: Run, scheduler: Scheduler, settings: Settings, phase
         except PlanningError as error:
             run.metrics.preflight["plannerRetries"] = attempt + 1
             run.metrics.preflight["plannerFailure"] = str(error.reason)
-            if error.reason in LASTING:
+            if asked.cut:
+                run.metrics.preflight["plannerCutOff"] = 1
+            if error.reason in LASTING or asked.cut:
                 break
         finally:
             run.metrics.preflight["plannerMs"] = round((time.monotonic() - started) * 1000)

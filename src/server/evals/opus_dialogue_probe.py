@@ -10,8 +10,8 @@ from dataclasses import dataclass
 
 from bounded_planner import Language, Planner, PlanningError, PublicTask
 
-from daylex_server.agent.planner_worker import personal_login
-from daylex_server.agent.public_task import Action, Goal
+from daylex_server.agent.planner_worker import deadlines, personal_login
+from daylex_server.agent.public_task import PLANNER_BUDGET, Action, Goal
 
 
 @dataclass(frozen=True)
@@ -22,6 +22,8 @@ class DialogueExample:
 
     def prompt(self) -> str:
         state = "previous attempt received no confirmation" if self.prior_unconfirmed else "first request"
+        # What the planner's own prompt sends: the vocabulary, not the language and the deadline a relay carries.
+        codes = {key: self.task.codes()[key] for key in ("goals", "actions", "required", "terminal")}
         if self.terse:
             return ("Plan the shortest sufficient workflow using only supplied actions, all required actions, no "
                     "duplicates, terminal last. Return JSON with actions and cover. Write the cover as a short, "
@@ -29,14 +31,14 @@ class DialogueExample:
                     "fifteen words. Choose the next concrete step you can take. With an unconfirmed prior attempt, "
                     "make it clear that the result still needs checking. Keep their actual goal in view. Invent "
                     "nothing, promise no outcome. Avoid workflow jargon, translated status labels and reassuring "
-                    "filler. No names, URLs or markup.\n" + json.dumps({"state": state, **self.task.codes()}))
+                    "filler. No names, URLs or markup.\n" + json.dumps({"state": state, **codes}))
         return ("Plan a short workflow for the supplied ordered goals. Choose only allowed action codes, "
                 "include all required actions, use each once and put the terminal action last. "
                 "Reply in JSON with actions and cover. The cover is one short sentence in Italian for a colleague. "
                 "Help the reader understand why your next step matters to their request. Choose your own phrasing. "
                 "If a prior attempt is unconfirmed, acknowledge this and explain what you intend to check. "
                 "No result is known yet. Use only the supplied facts. Do not infer private details, feelings or "
-                "a guarantee of success. No names, URLs or markup.\n" + json.dumps({"state": state, **self.task.codes()}))
+                "a guarantee of success. No names, URLs or markup.\n" + json.dumps({"state": state, **codes}))
 
 
 def observed_shape(raw):
@@ -55,8 +57,9 @@ def observed_shape(raw):
 
 
 async def measure(model: str, effort: str, terse: bool):
-    planner = Planner(Goal, Action, Action.DELIVER, Language.ITALIAN)
-    send = personal_login(model, os.environ.get("CLAUDE_CONFIG_DIR", ""), effort)
+    worker, provider = deadlines(PLANNER_BUDGET)
+    planner = Planner(Goal, Action, Action.DELIVER, Language.ITALIAN, deadline=worker)
+    send = personal_login(model, os.environ.get("CLAUDE_CONFIG_DIR", ""), effort, provider)
     goals = (Goal.DRAFT, Goal.COMPARE, Goal.REVISE, Goal.RESEARCH, Goal.SUMMARIZE, Goal.CALCULATE)
     required = {Goal.COMPARE: Action.COMPARE, Goal.RESEARCH: Action.SEARCH, Goal.CALCULATE: Action.CALCULATE}
     for index, goal in enumerate(goals):
