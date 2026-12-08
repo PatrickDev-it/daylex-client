@@ -1,0 +1,12 @@
+                              ref-106v4d             perf-ocr-p4-w4-c8
+              exact  alt(sil) miss  rows    exact  alt(sil) miss  rows
+curl          99.67    2(  2)    0   99%    99.67    2(  2)    0   99%
+faded         96.72   16( 15)    4   97%    96.72   16( 15)    4   97%
+fax204        98.19   11(  7)    0   97%    98.36   10(  6)    0   98%
+faxcopy       94.58   29( 14)    4   82%    94.58   29( 14)    4   82%
+keystone      99.51    3(  3)    0   97%    99.51    3(  3)    0   97%
+skew          99.51    3(  3)    0   99%    99.51    3(  3)    0   99%
+stamp         98.03    6(  6)    6   93%    98.03    6(  4)    6   93%
+all           98.03   70( 50)   14   95%    98.05   69( 47)   14   95%
+
+ref-106v4d only: 0   perf-ocr-p4-w4-c8 only: 1   of 4263 keys   McNemar p=1

@@ -3,6 +3,9 @@ from one read with its spacing changed, one altered by a character and one missi
 carry valid check characters, so a reading it calls wrong is wrong."""
 
 import random
+import sys
+from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from doc_extract import identifiers
@@ -126,3 +129,22 @@ def test_a_long_file_is_read_as_production_reads_it_its_text_layer_exact_and_eve
     # rfc/069: every scan was read in the background, none at the attachment; the card says them all the same.
     by_ocr = sum(m == "ocr" and s == "read" for m, s in zip(got["method"], got["status"], strict=True))
     assert report["notes_match_coverage"] and got["notes"][0].startswith(f"{by_ocr} pagine lette con OCR")
+
+
+def test_the_bench_reads_with_the_layout_reader_the_ocr_unit_names(tmp_path, monkeypatch):
+    from daylex_server import ocr_worker
+    from daylex_server.kit.config import read_env_file
+
+    seen = []
+    monkeypatch.setitem(sys.modules, "page_ocr", SimpleNamespace(plain_text=str))  # the OCR venv's, not the API's
+    monkeypatch.setattr(ocr_worker, "minicpm", lambda env: seen.append(env))
+    unit = read_env_file(Path(fidelity.__file__).resolve().parents[1] / "deploy" / "ocr.env")
+    for key in ("OCR_LAYOUT_PROVIDER", "OCR_LAYOUT_DEFORM"):
+        monkeypatch.delenv(key, raising=False)
+    fidelity.engine("minicpm", "http://127.0.0.1:18499", "minicpm-ocr", "layout", "", tmp_path)
+    monkeypatch.setenv("OCR_LAYOUT_PROVIDER", "")  # a reading set by hand: V3's own reader
+    monkeypatch.setenv("OCR_LAYOUT_DEFORM", "0")
+    fidelity.engine("minicpm", "http://127.0.0.1:18499", "minicpm-ocr", "layout", "", tmp_path)
+    assert (seen[0]["OCR_LAYOUT_PROVIDER"], seen[0]["OCR_LAYOUT_DEFORM"]) == (
+        unit["OCR_LAYOUT_PROVIDER"], unit["OCR_LAYOUT_DEFORM"])
+    assert (seen[1]["OCR_LAYOUT_PROVIDER"], seen[1]["OCR_LAYOUT_DEFORM"]) == ("", "0")

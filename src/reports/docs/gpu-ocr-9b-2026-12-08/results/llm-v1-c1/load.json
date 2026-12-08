@@ -1,0 +1,1 @@
+{"requests": 31, "errors": 0, "turn0": {"n": 31, "prompt_tokens_mean": 12156, "cached_mean": 0, "ttft_p50": 4.619, "ttft_p95": 4.786, "prompt_tps_p50": 2654.1, "decode_tps_p50": 57.71, "decode_tps_p05": 57.61, "total_p95": 9.981}, "answer_tokens_per_s": 30.7}

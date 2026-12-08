@@ -760,8 +760,9 @@ def make(out: Path, seeds: int, first: int = 0, hard: bool = False, extreme: boo
 def engine(name: str, ocr_url: str, alias: str, layout_dir: str, upright_dir: str, work: Path):
     """Who reads a scanned page, as a function from its PNG to the worker's `OcrResult`:
     - minicpm: production's own engine (ocr_worker.minicpm: page_ocr, MiniCPM-OCR 1.0 on the llama-server at `ocr_url`),
-      with the slot of the OCR unit (deploy/ocr.env), or the one a server started by hand has, by the unit's variables
-      OCR_MODEL_CTX_SIZE and OCR_MODEL_PARALLEL;
+      with the slot and the layout reader of the OCR unit (deploy/ocr.env), or those a reading set by hand names, by
+      the unit's own variables (OCR_MODEL_CTX_SIZE, OCR_MODEL_PARALLEL, OCR_LAYOUT_PROVIDER, OCR_LAYOUT_DEFORM): V4's
+      folder read by V3's reader measures neither;
     - paddle-vl: PaddleOCR-VL 1.6's own pipeline, its layout model in this process and each region sent to the 0.9B
       model on the llama-server at `ocr_url`;
     - http: a service at `ocr_url` answering POST /page, the PNG as body, with {"markdown": ...}: an engine that needs
@@ -779,10 +780,11 @@ def engine(name: str, ocr_url: str, alias: str, layout_dir: str, upright_dir: st
 
     if name == "minicpm":
         unit = read_env_file(Path(__file__).resolve().parents[1] / "deploy" / "ocr.env")
-        slot = {key: os.environ.get(key, unit[key]) for key in ("OCR_MODEL_CTX_SIZE", "OCR_MODEL_PARALLEL")}
+        named = ("OCR_MODEL_CTX_SIZE", "OCR_MODEL_PARALLEL", "OCR_LAYOUT_PROVIDER", "OCR_LAYOUT_DEFORM")
+        unitwide = {key: os.environ.get(key, unit.get(key, "")) for key in named}
         return ocr_worker.minicpm({"OCR_MODEL_PORT": ocr_url.rsplit(":", 1)[1].strip("/"), "OCR_MODEL_ALIAS": alias,
                                    "OCR_LAYOUT_DIR": layout_dir, "OCR_UPRIGHT_DIR": upright_dir,
-                                   "OCR_LAYOUT_DEVICE": "cpu", "RUNTIME_DIRECTORY": str(work)} | slot)
+                                   "OCR_LAYOUT_DEVICE": "cpu", "RUNTIME_DIRECTORY": str(work)} | unitwide)
     if name == "paddle-vl":
         from paddleocr import PaddleOCRVL
         slots: Queue[Any] = Queue()
@@ -832,11 +834,18 @@ def engine_here(ocr_url: str, alias: str, layout_dir: str, upright_dir: str, eng
 
 
 def read(out: Path, ocr_url: str, alias: str, layout_dir: str, upright_dir: str, only: list[str],
-         parallel: int = 2, engine_name: str = "minicpm", into: str = "read") -> None:
-    """Every file through `fascicolo.extract`, the scanned pages read by `engine` (`engine_here`)."""
+         parallel: int = 2, engine_name: str = "minicpm", into: str = "read", socket: str = "") -> None:
+    """Every file through `fascicolo.extract`, the scanned pages read by `engine` (`engine_here`), or, given the
+    `socket` of a running OCR worker (daylex-ocr), sent to it as the API sends them: its queue, its pages at once and
+    its unit's limits are then part of the reading."""
+    import os
+
     from daylex_server.casefile import fascicolo
 
-    engine_here(ocr_url, alias, layout_dir, upright_dir, engine_name)
+    if socket:
+        os.environ["OCR_WORKER_SOCKET"] = socket
+    else:
+        engine_here(ocr_url, alias, layout_dir, upright_dir, engine_name)
     target = out / into
     target.mkdir(exist_ok=True)
     mimes = {"pdf": "application/pdf", "png": "image/png", "jpg": "image/jpeg"}
@@ -1260,6 +1269,8 @@ def main() -> None:
     r.add_argument("out", type=Path)
     r.add_argument("--only", nargs="*", default=[])
     r.add_argument("--parallel", type=int, default=2)
+    r.add_argument("--socket", default="", help="a running OCR worker's socket: the pages go through it, not this "
+                                                 "process (--ocr-url and --layout-dir are then the worker's)")
     s = sub.add_parser("score")
     s.add_argument("out", type=Path)
     for command in (r, s):
@@ -1275,17 +1286,19 @@ def main() -> None:
     g.add_argument("--every", type=int, default=20, help="about one page in EVERY is a scan or an odd page")
     g.add_argument("--into", default="long-read")
     for command in (r, g):
-        command.add_argument("--ocr-url", required=command is r)
+        command.add_argument("--ocr-url", required=command is g)
         command.add_argument("--ocr-alias", default="minicpm-ocr")
-        command.add_argument("--layout-dir", required=command is r)
+        command.add_argument("--layout-dir", required=command is g)
         command.add_argument("--upright-dir", default="")
         command.add_argument("--engine", default="minicpm", choices=("minicpm", "paddle-vl", "http"))
     args = p.parse_args()
+    if args.command == "read" and not args.socket and not (args.ocr_url and args.layout_dir):
+        p.error("read needs --socket, or --ocr-url and --layout-dir")
     if args.command == "make":
         make(args.out, args.seeds, args.first, args.hard, args.extreme)
     elif args.command == "read":
         read(args.out, args.ocr_url, args.ocr_alias, args.layout_dir, args.upright_dir, args.only, args.parallel,
-             args.engine, args.into)
+             args.engine, args.into, args.socket)
     elif args.command == "compare":
         compare(args.out, args.folders)
     elif args.command == "long" and args.step == "make":
