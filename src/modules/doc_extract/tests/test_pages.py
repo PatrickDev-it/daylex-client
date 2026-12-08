@@ -111,6 +111,20 @@ def test_the_time_limit_leaves_pages_for_a_later_reading():
     assert (later.total, later.ocr, later.left) == (3, 2, [])
 
 
+def test_the_notes_of_a_later_reading_are_said_again_from_the_pages_as_they_stand():
+    # 0.7.0: a court file read on in the background kept the counts of its first minutes (07-12, rfc/069).
+    source = fx.pdf(ATTO, "", "", "")
+    first = pages.read_pdf(source, engine=Engine(), locale=ITALIAN, ocr_seconds=-1)
+    assert first.notes == ["OCR non concluso nel tempo: 3 pagine scansionate ancora da leggere"]
+    engine = Engine(OcrPage("Ricevuta di notifica.", "read"), OcrPage(status="empty"))
+    later = pages.ocr_pdf(source, first.left[:2], engine, locale=ITALIAN, parallel=1)
+    assert later.notes == ["1 pagine senza testo leggibile"]  # these two pages alone
+    held = {p.number: p for p in first.pages} | {p.number: p for p in later.pages}
+    assert pages.ocr_notes(held.values(), ITALIAN) == [
+        "OCR non concluso nel tempo: 1 pagine scansionate ancora da leggere", "1 pagine senza testo leggibile"]
+    assert all(ITALIAN.said("ocr_pending", note) for note in first.notes)  # what a keeper of the notes takes away
+
+
 def test_a_failed_and_a_blank_page_are_counted_in_the_notes():
     engine = Engine(OcrPage(status="failed", reason="worker_unavailable"), OcrPage(status="empty"),
                     OcrPage("Il resto della perizia.", "read"))

@@ -136,13 +136,14 @@ def test_ten_thousand_pages_and_more_are_read(monkeypatch):
     assert cut.notes == ["lette le prime 1 pagine su 2"] and not cut.coverage()["complete"]
 
 
-def _scanned_pdf(pages: int) -> bytes:
+def _scanned_pdf(pages: int, step: int = 0) -> bytes:
+    """`pages` blank pages, each `step` points wider than the one before, so an engine can tell which it was given."""
     import io
 
     import pypdfium2 as pdfium
     document = pdfium.PdfDocument.new()
-    for _ in range(pages):
-        document.new_page(595, 842)
+    for n in range(pages):
+        document.new_page(595 + step * n, 842)
     out = io.BytesIO()
     document.save(out)
     document.close()
@@ -179,6 +180,40 @@ def test_scanned_pages_a_deadline_left_are_read_in_the_background_one_batch_at_a
     after = store.cards("s")[0]
     assert after["coverage"]["complete"] and not any(n.startswith(fascicolo.OCR_PENDING) for n in after["notes"])
     assert "foglio 3" in store.source("s", "verbale.pdf", 3)["text"]
+
+
+def test_the_ocr_notes_count_the_whole_reading_the_backgrounds_included(tmp_path, monkeypatch):
+    # rfc/069: a court file of 10,000 pages ended with 495 pages read by OCR and 34 blank, and its card still said
+    # "120 pagine lette con OCR" and "10 pagine senza testo": the counts of the attachment's first minutes.
+    answers = [("Verbale di udienza.", "read"), ("", "empty"), ("", "failed"), ("Firma e timbro.", "read")]
+
+    def page(image):  # the page's width says which it is: they are read two at a time, in no fixed order
+        width = int.from_bytes(image[16:20], "big") * 72 / fascicolo.OCR_DPI
+        text, status = answers[round((width - 595) / 20)]
+        return ocr.OcrResult(text, status, None, len(text.split()), "engine_error" if status == "failed" else "")
+
+    monkeypatch.setattr(fascicolo, "ocr_available", lambda: True)
+    monkeypatch.setattr(ocr, "read_page", page)
+    monkeypatch.setattr(fascicolo, "OCR_DOCUMENT_SECONDS", -1)
+    monkeypatch.setattr(fascicolo, "OCR_BATCH_PAGES", 2)
+    store = Store(str(tmp_path))
+    card = store.add("s", "verbale.pdf", "application/pdf", _scanned_pdf(4, step=20))
+    pending = fascicolo.formats.LOCALE.say
+    assert card["notes"] == [pending("ocr_pending", pages=4)]
+    monkeypatch.setattr(fascicolo, "OCR_DOCUMENT_SECONDS", 900)
+    read = "{} pagine lette con OCR (cifre e nomi da verificare)"
+    assert store.continue_ocr("s", card["sourceId"])
+    assert store.cards("s")[0]["notes"] == [read.format(1), pending("ocr_pending", pages=2),
+                                            "1 pagine senza testo leggibile"]
+    assert not store.continue_ocr("s", card["sourceId"])
+    after = store.cards("s")[0]
+    assert after["notes"] == [read.format(2), "1 pagine scansionate non lette (OCR non riuscito)",
+                              "1 pagine senza testo leggibile"]
+    assert fascicolo.ocr_documents([after]) == {after["index"]}  # read wholly in the background: the model is told
+    assert "nota: 2 pagine lette con OCR" in after["line"]
+    answers[2] = ("Ricevuta di notifica.", "read")
+    assert store.reprocess_tool("s", "verbale.pdf", "3")["ok"]
+    assert store.cards("s")[0]["notes"] == [read.format(3), "1 pagine senza testo leggibile"]
 
 
 def _fax(pages: int) -> bytes:

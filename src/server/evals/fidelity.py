@@ -1187,18 +1187,24 @@ def long_read(out: Path, into: str = "long-read") -> None:
     times["max_rss_mb"] = max(times.get("max_rss_mb", 0), resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024)
     (target / "times.json").write_text(json.dumps(times))
     card = store.cards(LONG_SESSION)[0]
-    status = {q["page"]: q.get("status") for q in card["coverage"]["pages"]}
+    held = {q["page"]: q for q in card["coverage"]["pages"]}
     texts = [store.source(LONG_SESSION, "long.pdf", n)["text"] for n in range(1, card["pages"] + 1)]
     pending = store.pending_ocr(LONG_SESSION)
-    (target / "long.json").write_text(json.dumps({"pages": texts, "status": [status.get(n) for n in range(
-        1, len(texts) + 1)], "pending": bool(pending), "notes": card["notes"], "times": times}, ensure_ascii=False))
+    status = {n: q.get("status") for n, q in held.items()}
+    (target / "long.json").write_text(json.dumps({
+        "pages": texts, "status": [status.get(n) for n in range(1, len(texts) + 1)],
+        "method": [held.get(n, {}).get("method") for n in range(1, len(texts) + 1)], "pending": bool(pending),
+        "notes": card["notes"], "times": times}, ensure_ascii=False))
     print(len(texts), "pages,", Counter(status.values()).most_common(), "pending" if pending else "", times)
 
 
 def long_score(out: Path, into: str = "long-read") -> dict[str, Any]:
     """Each document of OUT/long.pdf against its truth, from the pages it spans, by kind of page (the scans by their
     variant); each scan also as its set read it alone (SET/read), to tell what the long file costs a page; blank
-    sheets that came back with text; and the times."""
+    sheets that came back with text; whether the card's notes say the counts its coverage holds (rfc/069: a reading
+    since 08-12 keeps each page's method); and the times."""
+    from daylex_server.casefile import fascicolo
+
     units = json.loads((out / "long.json").read_text(encoding="utf-8"))
     got = json.loads((out / into / "long.json").read_text(encoding="utf-8"))
     tally, alone, within = Tally(), Tally(), Tally()
@@ -1217,8 +1223,12 @@ def long_score(out: Path, into: str = "long-read") -> dict[str, Any]:
             alone_text = "\n".join(reading["pages"])
             alone.add(u, alone_text, marked([q.get("status") for q in reading["quality"]], alone_text), "scans", "")
             within.add(u, text, flagged, "scans", "")
+    coverage = [{"page": n, "method": m, "status": s}
+                for n, (m, s) in enumerate(zip(got.get("method", []), got["status"], strict=False), 1)]
     report = tally.report() | {"blank_with_text": blank_text, "blank": sum(u["kind"] == "blank" for u in units),
-                               "pending": got["pending"], "times": got["times"], "notes": got["notes"]}
+                               "pending": got["pending"], "times": got["times"], "notes": got["notes"],
+                               "notes_match_coverage": fascicolo._ocr_notes(got["notes"], coverage) == got["notes"]
+                               if coverage else None}
     (out / f"report-{into}.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
     _print(report)
     for title, t in (("read alone", alone), ("in the long file", within)):
@@ -1227,7 +1237,8 @@ def long_score(out: Path, into: str = "long-read") -> dict[str, Any]:
         print(f"scans {title:17} keys {keys:>5}  exact {100 * c['exact'] / max(1, keys):6.2f}  altered "
               f"{c['altered']:>4}  missing {c['missing']:>4}" if keys else f"scans {title:17} none read alone")
     print(f"blank sheets with text: {blank_text}/{report['blank']}   pages still pending: {got['pending']}")
-    print("times:", got["times"], "\nnotes:", got["notes"])
+    print("times:", got["times"], "\nnotes:", got["notes"], "\nnotes match the coverage:",
+          report["notes_match_coverage"])
     return report
 
 

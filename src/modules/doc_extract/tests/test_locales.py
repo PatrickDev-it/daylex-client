@@ -49,6 +49,16 @@ def test_a_problem_is_a_key_for_logs_and_a_sentence_for_a_person():
     assert ITALIAN.problem(problem) == "conversione interrotta dopo 2 secondi"
 
 
+def test_a_sentence_is_known_again_whatever_values_fill_it():
+    # 0.7.0, for a caller that replaces the counts an earlier reading said instead of piling up a note per reading.
+    note = ITALIAN.say("ocr_failed", pages=120)
+    assert ITALIAN.said("ocr_failed", note) and ITALIAN.said("ocr_failed", ITALIAN.say("ocr_failed", pages=4950))
+    assert not ITALIAN.said("ocr_blank", note) and not ENGLISH.said("ocr_failed", note)
+    assert not ITALIAN.said("ocr_failed", "fax.tiff: " + note)  # a note on a file inside another names it: not this one
+    assert ITALIAN.said("ocr_missing", ITALIAN.say("ocr_missing", pages=3))  # its brackets are text, not a pattern
+    assert ITALIAN.said("zip_listing", ITALIAN.say("zip_listing", count=2, listing="a.pdf\nb.pdf"))
+
+
 def test_numbers_dates_and_truth_values_follow_the_locale():
     data = fx.xlsx()
     english = formats.read("xlsx", "a.xlsx", data)

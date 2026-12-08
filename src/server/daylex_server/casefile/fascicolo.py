@@ -135,7 +135,6 @@ class UploadOffset(Exception):
 class Extracted:
     pages: list[str]
     scanned: int = 0
-    ocr: int = 0
     notes: list[str] = field(default_factory=list)
     sections: bool = False
     quality: list[dict[str, Any]] = field(default_factory=list)
@@ -209,7 +208,7 @@ def _pdf(source: bytes | Path) -> Extracted:
     found = doc_pages.read_pdf(source, engine=_engine(), locale=formats.LOCALE, max_pages=MAX_PAGES,
                                ocr_seconds=OCR_DOCUMENT_SECONDS, dpi=OCR_DPI, max_pixels=RENDER_MAX_PIXELS,
                                executor=_OCR, parallel=OCR_PARALLEL)
-    return Extracted([p.text for p in found.pages], found.scanned, found.ocr, found.notes,
+    return Extracted([p.text for p in found.pages], scanned=found.scanned, notes=found.notes,
                      quality=[_quality(p) for p in found.pages], total_pages=found.total)
 
 
@@ -220,7 +219,7 @@ def _image(data: bytes) -> Extracted:
     found = doc_pages.read_image(data, engine=_engine(), locale=formats.LOCALE, executor=_OCR,
                                  ocr_seconds=OCR_DOCUMENT_SECONDS, max_pages=MAX_PAGES, max_pixels=RENDER_MAX_PIXELS,
                                  parallel=OCR_PARALLEL)
-    return Extracted([p.text for p in found.pages], found.scanned, found.ocr, found.notes,
+    return Extracted([p.text for p in found.pages], scanned=found.scanned, notes=found.notes,
                      quality=[_quality(p) for p in found.pages if found.total > 1 or p.status != "unread"],
                      total_pages=found.total)
 
@@ -314,7 +313,6 @@ def _append(out: Extracted, name: str, inner: Extracted) -> None:
         out.quality += [{**p, "page": p["page"] + offset} for p in inner.coverage()["pages"]]
     out.notes += [f"{name}: {note}" for note in inner.notes]
     out.scanned += inner.scanned
-    out.ocr += inner.ocr
     out.content_complete = out.content_complete and inner.content_complete and len(inner.pages) >= inner.total_pages
 
 
@@ -376,6 +374,28 @@ def ocr_documents(cards: list[dict[str, Any]]) -> frozenset[int]:
                      if any(_OCR_NOTE_FOUND.fullmatch(note) for note in card.get("notes") or []))
 
 
+def _ocr_read(coverage: list[dict[str, Any]]) -> int:
+    """The pages of a document's coverage the OCR gave text for, whole or with words missing: the count `_OCR_NOTE`
+    says, at the attachment and after every later reading alike (rfc/069)."""
+    return sum(p.get("method") == "ocr" and p.get("status") in _OCR_TEXT for p in coverage)
+
+
+# The notes `doc_extract` counts a document's scanned pages with (`pages.ocr_notes`), said again after a later reading.
+_OCR_COUNTED = ("ocr_pending", "ocr_failed", "ocr_blank", "ocr_missing")
+
+
+def _ocr_notes(notes: list[str], coverage: list[dict[str, Any]]) -> list[str]:
+    """A document's `notes` with what its OCR read said again from its pages as they now stand (rfc/069): the pages
+    read first, the other notes as they were, then the pages still to read, failed or without text. The counts said
+    before go, so no note is there twice nor left at an earlier reading's count. Only for a file the OCR reopens (a PDF
+    or a TIFF given as it is): the notes on a file read out of another name it, and are its own."""
+    pages = [Page(p["page"], method=p.get("method", ""), status=p.get("status", "")) for p in coverage]
+    kept = [n for n in notes if not (_OCR_NOTE_FOUND.fullmatch(n) or n.startswith((OCR_PENDING, "Tempo OCR"))
+                                     or any(formats.LOCALE.said(key, n) for key in _OCR_COUNTED))]
+    read = _ocr_read(coverage)
+    return ([_OCR_NOTE.format(read)] if read else []) + kept + doc_pages.ocr_notes(pages, formats.LOCALE)
+
+
 def _card(name: str, mime: str, extracted: Extracted) -> dict[str, Any]:
     text = "\n".join(extracted.pages)
     head = text[:HEAD_CHARS]
@@ -385,8 +405,8 @@ def _card(name: str, mime: str, extracted: Extracted) -> dict[str, Any]:
     dates = sorted(dates_in(text))
     amounts = sorted(amounts_in(text), reverse=True)
     notes = list(extracted.notes)
-    if extracted.ocr:
-        notes.insert(0, _OCR_NOTE.format(extracted.ocr))
+    if read := _ocr_read(extracted.coverage()["pages"]):
+        notes.insert(0, _OCR_NOTE.format(read))
     kind = min(found)[1] if found else ""
     if not kind and _INTERNAL_NAME.search(name):
         kind = INTERNAL
@@ -1396,9 +1416,7 @@ class Store:
                 c.update(pages=[quality[n] for n in sorted(quality)], complete=len(quality) == c.get("total", -1) and
                          all(q.get("status") == "read" for q in quality.values()))
                 card["coverage"] = c
-                left = len(_ocr_left(card))
-                card["notes"] = [n for n in card.get("notes", []) if not n.startswith((OCR_PENDING, "Tempo OCR"))] + (
-                    [formats.LOCALE.say("ocr_pending", pages=left)] if left else [])
+                card["notes"] = _ocr_notes(card.get("notes", []), c["pages"])
                 db.execute("UPDATE docs SET card=?,chars=(SELECT sum(length(text)) FROM pages WHERE doc_id=?) WHERE id=?",
                            (json.dumps(card, ensure_ascii=False), doc_id, doc_id))
                 db.execute("DELETE FROM notes")

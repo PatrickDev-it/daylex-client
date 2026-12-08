@@ -9,8 +9,9 @@ OCR_FOR_THE_LAWYER = "1 pagine lette con OCR (cifre e nomi da verificare)"
 
 def _scanned(monkeypatch, tmp_path) -> dict:
     page = "Fattura n. 123 del 4 marzo 2024, importo 1.250,00 euro, Rossi Mario."
+    read = [{"page": 1, "method": "ocr", "status": "read", "chars": len(page), "confidence": None, "reason": ""}]
     monkeypatch.setattr(fascicolo, "extract_file",
-                        lambda *_: Extracted([page], scanned=1, ocr=1, notes=["pagina 2 non letta"]))
+                        lambda *_: Extracted([page], scanned=1, notes=["pagina 2 non letta"], quality=read))
     return Store(str(tmp_path)).add("s", "fattura.pdf", "application/pdf", b"%PDF scanned", added=0)
 
 

@@ -6,6 +6,8 @@ needs the sentence."""
 from __future__ import annotations
 
 import datetime
+import functools
+import re
 import string
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -277,6 +279,19 @@ def _fields(template: str) -> frozenset[str]:
     return frozenset(name for _, name, _, _ in string.Formatter().parse(template) if name is not None)
 
 
+# The fields of a sentence that hold a count or a number, written as digits (grouped by thousands, or not).
+_NUMBERS = frozenset(["chars", "count", "number", "pages", "parts", "read", "seconds", "total"])
+
+
+@functools.lru_cache(maxsize=256)
+def _shape(template: str) -> re.Pattern[str]:
+    """`template` as a pattern: a field of `_NUMBERS` stands for a number, any other for any text of one character or
+    more. So "fax.tiff: 2 pages..." is never "{pages} pages...", whose field a name cannot fill."""
+    return re.compile("".join(re.escape(literal) + ("" if name is None else r"\d+(?:[.,'\u00a0\u202f ]\d{3})*"
+                                                     if name in _NUMBERS else ".+?")
+                              for literal, name, _, _ in string.Formatter().parse(template)), re.DOTALL)
+
+
 @dataclass(frozen=True)
 class Locale:
     """A language for the readers: `messages` holds a sentence for every key in `KEYS`, each with the same `{fields}`
@@ -302,6 +317,11 @@ class Locale:
     def say(self, key: str, **values: object) -> str:
         """The sentence `key`, its fields filled."""
         return self.messages[key].format(**values)
+
+    def said(self, key: str, text: str) -> bool:
+        """Whether `text` is the sentence `key` with any values in its fields: a caller keeping the notes of an earlier
+        reading takes away the ones a later reading says again (`pages.ocr_notes`)."""
+        return _shape(self.messages[key]).fullmatch(text) is not None
 
     def problem(self, problem: Problem) -> str:
         """Why a file was not read, as a person reads it."""

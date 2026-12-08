@@ -13,7 +13,7 @@ import re
 import struct
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from concurrent.futures import Executor, Future, ThreadPoolExecutor
 from contextlib import nullcontext
 from dataclasses import dataclass, field
@@ -26,7 +26,8 @@ from .marks import superscript
 from .quality import issue
 
 __all__ = ["MAX_PAGES", "MAX_PIXELS", "OCR_DPI", "OCR_PARALLEL", "PDFIUM", "STATUSES", "Engine", "OcrPage", "Page",
-           "Pages", "clean", "image_pages", "ocr_image", "ocr_pdf", "read_image", "read_pdf", "render_scale"]
+           "Pages", "clean", "image_pages", "ocr_image", "ocr_notes", "ocr_pdf", "read_image", "read_pdf",
+           "render_scale"]
 
 MAX_PAGES = 50_000  # pages one PDF or TIFF gives: a court file of thousands is read whole, one past this is cut and said so
 OCR_DPI = 300  # the resolution a page is rendered at for OCR: the size engines are trained on
@@ -233,27 +234,22 @@ def _frame(image: Any, number: int, max_pixels: int | None) -> bytes:
         raise _Unrendered("image_damaged") from e
 
 
-def _scan(todo: list[Page], out: Pages, engine: Engine, loc: Locale, image: Callable[[int], bytes], *,
-          seconds: float | None, executor: Executor | None, parallel: int) -> int:
+def _scan(todo: list[Page], out: Pages, engine: Engine, image: Callable[[int], bytes], *, seconds: float | None,
+          executor: Executor | None, parallel: int) -> None:
     """Reads the pages `todo` with `engine`, `parallel` at a time, `image` giving each page's picture by its number:
     each page takes the engine's status, and its text when the engine gave some. The pages the time limit did not
-    reach go to `out.left`, with a note. Returns how many pages failed, at the engine or before it."""
+    reach go to `out.left`; a page that gives no picture fails alone."""
     deadline = None if seconds is None else time.monotonic() + seconds
     pending: list[tuple[Page, Future[OcrPage]]] = []
-    failed = 0
 
     def collect(item: tuple[Page, Future[OcrPage]]) -> None:
-        nonlocal failed
         page, future = item
         result = future.result()
         if result.status not in STATUSES:
             raise ValueError(f"an OCR engine answered the status {result.status!r}")
         page.method, page.status, page.chars = "ocr", result.status, len(result.text)
         page.reason, page.confidence = result.reason, result.confidence
-        if result.status == "failed":
-            failed += 1
-            return
-        if text := clean(result.text):
+        if result.status != "failed" and (text := clean(result.text)):
             page.text = text
             out.ocr += 1
 
@@ -261,20 +257,32 @@ def _scan(todo: list[Page], out: Pages, engine: Engine, loc: Locale, image: Call
         for done, page in enumerate(todo):
             if deadline is not None and time.monotonic() > deadline:
                 out.left = [p.number for p in todo[done:]]
-                out.notes.append(loc.say("ocr_pending", pages=len(out.left)))
                 break
             try:
                 picture = image(page.number)
             except _Unrendered as e:
                 page.method, page.status, page.reason = "ocr", "failed", str(e)
-                failed += 1
                 continue
             pending.append((page, pool.submit(engine, picture)))
             if len(pending) >= parallel * 2:
                 collect(pending.pop(0))
         for item in pending:
             collect(item)
-    return failed
+
+
+def ocr_notes(pages: Iterable[Page], loc: Locale) -> list[str]:
+    """The notes on a document's scanned pages as they stand: those no engine has read yet (a time limit left them for
+    a later reading), those the engine failed, and, once it gave some page text, those it found without any. A caller
+    that reads the pages left later (`ocr_pdf`, `ocr_image`) into the pages it keeps says its notes again from here,
+    the ones said before taken away with `Locale.said`, so a count is never left at an earlier reading's."""
+    scanned = [p for p in pages if p.method == "ocr"]
+    left, failed, blank = (sum(p.status == status for p in scanned) for status in ("unread", "failed", "empty"))
+    notes = [loc.say("ocr_pending", pages=left)] if left else []
+    if failed:
+        notes.append(loc.say("ocr_failed", pages=failed))
+    if blank and any(p.status in ("read", "uncertain") for p in scanned):
+        notes.append(loc.say("ocr_blank", pages=blank))
+    return notes
 
 
 def read_pdf(source: bytes | str | Path, *, engine: Engine | None = None, locale: Locale = ENGLISH,
@@ -312,19 +320,12 @@ def read_pdf(source: bytes | str | Path, *, engine: Engine | None = None, locale
         if scans and engine is None:
             out.notes.append(locale.say("ocr_missing", pages=len(scans)))
             return out
-        failed = _scan(scans, out, engine, locale, lambda n: _png(pdf, n - 1, dpi, max_pixels), seconds=ocr_seconds,
-                       executor=executor, parallel=parallel) if scans else 0
+        if scans:
+            _scan(scans, out, engine, lambda n: _png(pdf, n - 1, dpi, max_pixels), seconds=ocr_seconds,
+                  executor=executor, parallel=parallel)
     finally:
         _close(pdf)
-    return _counted(out, failed, locale)
-
-
-def _counted(out: Pages, failed: int, loc: Locale) -> Pages:
-    """`out` with the notes on what the engine failed to read and on the pages it found without text."""
-    if failed:
-        out.notes.append(loc.say("ocr_failed", pages=failed))
-    if out.ocr and (blank := sum(p.status == "empty" for p in out.pages)):
-        out.notes.append(loc.say("ocr_blank", pages=blank))
+    out.notes += ocr_notes(out.pages, locale)
     return out
 
 
@@ -332,16 +333,18 @@ def ocr_pdf(source: bytes | str | Path, numbers: list[int], engine: Engine, *, l
             ocr_seconds: float | None = None, dpi: int = OCR_DPI, max_pixels: int | None = None,
             executor: Executor | None = None, parallel: int = OCR_PARALLEL) -> Pages:
     """The pages `numbers` of a PDF read by `engine` alone, for the pages `read_pdf` left (`Pages.left`). A page the
-    time limit did not reach is still "unread". A file that no longer opens raises its `Problem`."""
+    time limit did not reach is still "unread". The notes count these pages alone (`ocr_notes`). A file that no longer
+    opens raises its `Problem`."""
     pdf = _open(source)
     out = Pages(pages=[Page(n, method="ocr", status="unread") for n in numbers], scanned=len(numbers))
     try:
         with PDFIUM:
             out.total = len(pdf)
-        _scan(out.pages, out, engine, locale, lambda n: _png(pdf, n - 1, dpi, max_pixels), seconds=ocr_seconds,
+        _scan(out.pages, out, engine, lambda n: _png(pdf, n - 1, dpi, max_pixels), seconds=ocr_seconds,
               executor=executor, parallel=parallel)
     finally:
         _close(pdf)
+    out.notes = ocr_notes(out.pages, locale)
     return out
 
 
@@ -377,9 +380,10 @@ def read_image(data: bytes, *, engine: Engine | None = None, locale: Locale = EN
         if total > limit:
             out.notes.append(locale.say("pdf_pages_cut", read=limit, total=total))
         with image:
-            failed = _scan(out.pages, out, engine, locale, lambda n: _frame(image, n, max_pixels), seconds=ocr_seconds,
-                           executor=executor, parallel=parallel)
-        return _counted(out, failed, locale)
+            _scan(out.pages, out, engine, lambda n: _frame(image, n, max_pixels), seconds=ocr_seconds,
+                  executor=executor, parallel=parallel)
+        out.notes += ocr_notes(out.pages, locale)
+        return out
     result = executor.submit(engine, data).result() if executor is not None else engine(data)
     if result.status not in STATUSES:
         raise ValueError(f"an OCR engine answered the status {result.status!r}")
@@ -401,6 +405,7 @@ def ocr_image(data: bytes, numbers: list[int], engine: Engine, *, locale: Locale
         raise Damaged("image_damaged")
     out = Pages(pages=[Page(n, method="ocr", status="unread") for n in numbers], total=total, scanned=len(numbers))
     with image:
-        _scan(out.pages, out, engine, locale, lambda n: _frame(image, n, max_pixels), seconds=ocr_seconds,
+        _scan(out.pages, out, engine, lambda n: _frame(image, n, max_pixels), seconds=ocr_seconds,
               executor=executor, parallel=parallel)
+    out.notes = ocr_notes(out.pages, locale)
     return out

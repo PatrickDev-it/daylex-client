@@ -123,3 +123,6 @@ def test_a_long_file_is_read_as_production_reads_it_its_text_layer_exact_and_eve
     native = report["variants"]["native"]
     assert native["exact"] == sum(native.get(k, 0) for k in ("exact", "spacing", "altered", "missing")) > 0
     assert report["blank_with_text"] == 0 and report["blank"] >= 1
+    # rfc/069: every scan was read in the background, none at the attachment; the card says them all the same.
+    by_ocr = sum(m == "ocr" and s == "read" for m, s in zip(got["method"], got["status"], strict=True))
+    assert report["notes_match_coverage"] and got["notes"][0].startswith(f"{by_ocr} pagine lette con OCR")

@@ -93,6 +93,13 @@ the tests that need LibreOffice run when `$SOFFICE` names it or it is on the PAT
 name a profile it has started once, to save its first-start work), the HEIC ones when the `heic` extra is installed,
 the PDF ones when the `pdf` extra is installed.
 
+0.7.0 says the notes on scanned pages from the pages as they stand, in one place: `pages.ocr_notes(pages, locale)`
+gives those still unread, failed or found without text, and `read_pdf`, `read_image`, `ocr_pdf` and `ocr_image`
+all take their notes from it, so `ocr_pdf` and `ocr_image` now also name the pages of theirs that failed or came back
+blank. A caller that reads the pages left into the pages it keeps calls it on them, and takes away the notes said
+before with `Locale.said(key, text)`, true when `text` is that sentence with any values in its fields, digits where
+the field is a count, so a note naming a file inside another ("fax.tiff: 2 pages...") is not taken for it. Before
+it, a court file read on in the background kept the counts of its first minutes.
 0.6.0 reads every page of a TIFF: before it a fax or archive scan of several pages was read as its first page,
 with no note for the rest. `read_image` takes `ocr_seconds`, `max_pages`, `max_pixels`, `executor` and `parallel` as
 `read_pdf` does, `ocr_image` and `image_pages` are new, and the locale keys `image_pages_unread` (without Pillow, the
