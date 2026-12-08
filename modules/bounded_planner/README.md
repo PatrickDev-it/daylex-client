@@ -25,7 +25,7 @@ class Action(StrEnum):
     RESTORE = "restore"
 
 async def plan_restore(key, model):
-    transport = Prompted(Remote(ANTHROPIC, model, key))
+    transport = Prompted(Remote(ANTHROPIC, model, key, timeout=25))  # the provider ends first, inside the plan's 30 s
     planner = Planner(Goal, Action, Action.RESTORE, deadline=30)
     return await planner.plan([Goal.RESTORE], transport)
 ```
@@ -68,6 +68,14 @@ The caller derives the facts from its own acknowledgements and keeps the underly
 0.2.0 moved the provider transports (`providers.SdkTransport`, `personal.PersonalClaude`) to `agent-providers`
 (`Remote`, `claude_code.ClaudeCodeLogin`); wrap them in `Prompted`. Reports default to English: pass
 `language=Language.ITALIAN` to keep the previous wording.
+
+0.5.0 breaks the calls. `Planner(deadline=)` and `ReceiptReport.compose/choose(deadline=)` are required; there is no
+built-in 45 s. `PublicTask.codes()` and `ReceiptReport.codes()` carry `language` and `deadline`, and
+`decode(codes, vocabulary)` takes the whole dict and raises only `ValueError`. A model answers a report with
+`{"choices":[...]}` (indices into `alternatives()`), `default()` composes it without a model, and the prompt is no
+longer shuffled. The cover accepts digits and a sentence's punctuation, and an invalid cover is replaced by a default
+while the schedule stands. Fact values must be non-empty tuples of `str`. A relayed `PlanningError` keeps its reason
+only if it is a `StrEnum` member, otherwise `transport`.
 
 0.4.0 declares its surface: the package's `__all__` names its public names and the `reporting` submodule, which
 declares `ReceiptReport`.

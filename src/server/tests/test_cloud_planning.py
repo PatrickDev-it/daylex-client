@@ -1,9 +1,10 @@
 import asyncio
 import json
+import re
 from unittest.mock import AsyncMock
 
 import pytest
-from test_config import deploy_env
+from test_config import DEPLOY, deploy_env
 from test_runs import DOC, _para, _run
 
 from daylex_server.agent import critique, orchestration, planner_worker, receipts
@@ -462,13 +463,13 @@ def test_shared_demo_profile_accepts_authenticated_accounts_across_devices():
     assert planner_holder("demo", "host-only", key_hash, "device-one") is None
 
 
-def personal_login(model, config_dir, effort):
+def personal_login(model, config_dir, effort, timeout=38):
     """The personal login exactly as production called it before agent_providers: same system prompt, client
-    name and 8 KiB prompt limit. The provider's deadline is not part of what it compares (rfc/080 adds it)."""
+    name and 8 KiB prompt limit, and the provider's deadline the worker derives from the request (rfc/080, rfc/086)."""
     from agent_providers.claude_code import ClaudeCodeLogin
     from bounded_planner import Prompted
     return Prompted(ClaudeCodeLogin(model, config_dir, effort, "Produce only the requested JSON object.",
-                                    "bounded-planner", 8192))
+                                    "bounded-planner", 8192, timeout=timeout))
 
 
 def test_each_host_profile_keeps_the_request_it_shipped_with(tmp_path):
@@ -478,9 +479,9 @@ def test_each_host_profile_keeps_the_request_it_shipped_with(tmp_path):
                                     for name in ("claude", "codex", "gemini", "deepseek")}))
     def owner(holder):
         return planner_worker.owner_transport(str(profiles), "claude", "", holder, timeout=38).model
-    assert owner("claude") == Remote(ANTHROPIC, "m", "k", 1024)
-    assert owner("codex") == Remote(OPENAI, "m", "k", 2048)
-    assert owner("gemini") == Remote(GEMINI, "m", "k", 2048, json=True)
+    assert owner("claude") == Remote(ANTHROPIC, "m", "k", 1024, timeout=38)
+    assert owner("codex") == Remote(OPENAI, "m", "k", 2048, timeout=38)
+    assert owner("gemini") == Remote(GEMINI, "m", "k", 2048, json=True, timeout=38)
     with pytest.raises(ValueError):
         owner("deepseek")
 
@@ -488,16 +489,29 @@ def test_each_host_profile_keeps_the_request_it_shipped_with(tmp_path):
 def test_only_the_host_identity_can_use_the_personal_login(tmp_path):
     from agent_providers import OPENAI, Remote
     profiles = tmp_path / "profiles.json"
-    personal = {"auth": "personal", "model": "opus"}
+    personal = {"auth": "personal", "model": "claude-opus-5-5"}
     profiles.write_text(json.dumps({"": personal, "other": personal,
                                     "third": {"provider": "codex", "model": "sdk-model", "api_key": "fake"}}))
     def owner(holder):
         return planner_worker.owner_transport(str(profiles), "claude", "durable-home", holder, timeout=38)
-    assert owner("") == personal_login("opus", "durable-home", "high")
-    assert owner("third").model == Remote(OPENAI, "sdk-model", "fake", 2048)
+    assert owner("") == personal_login("claude-opus-5-5", "durable-home", "high")
+    assert owner("third").model == Remote(OPENAI, "sdk-model", "fake", 2048, timeout=38)
     for holder in ("other", "missing"):
         with pytest.raises(ValueError):
             owner(holder)
+
+
+def test_the_personal_login_names_a_full_model_id_and_the_shipped_profile_does(tmp_path):
+    """rfc/084: the login refuses an alias when it is made, so a profile that names one is a profile error, not an
+    outage at every call; the profile install.sh writes names a full ID."""
+    shipped = re.search(r"""'(\{"":.*?\})' > /etc/daylex/planner-profiles\.json""",
+                        (DEPLOY / "install.sh").read_text(encoding="utf-8"))
+    profiles = tmp_path / "profiles.json"
+    profiles.write_text(shipped.group(1))
+    assert planner_worker.owner_transport(str(profiles), "claude", "", "", timeout=38).model.model.startswith("claude-")
+    profiles.write_text(json.dumps({"": {"auth": "personal", "model": "opus"}}))
+    with pytest.raises(planner_worker.ProfileError):
+        planner_worker.owner_transport(str(profiles), "claude", "", "", timeout=38)
 
 
 def test_owner_model_selection_is_closed_and_applies_to_the_native_sdk(tmp_path):

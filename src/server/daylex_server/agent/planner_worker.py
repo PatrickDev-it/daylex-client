@@ -32,15 +32,15 @@ def deadlines(seconds: object) -> tuple[float, float]:
 
 
 def personal_login(model: str, config_dir: str, effort: str, timeout: float) -> Prompted:
-    """The owner's own Claude Code login: a JSON-only system prompt and requests of at most 8 KiB."""
+    """The owner's own Claude Code login: a JSON-only system prompt, requests of at most 8 KiB, ended at `timeout`."""
     return Prompted(ClaudeCodeLogin(model, config_dir, effort, "Produce only the requested JSON object.",
-                                    "bounded-planner", 8192))
+                                    "bounded-planner", 8192, timeout=timeout))
 
 
 def owner_transport(profile_path: str, default_provider: str, personal_dir: str, holder: str,
                     selection: PlannerSelection | None = None, *, timeout: float) -> Prompted:
     # The empty key is the host token. The HTTP layer supplies the authenticated holder separately from sessionId.
-    # rfc/080: `timeout` is the provider's deadline (`deadlines`); Remote and ClaudeCodeLogin take it as `timeout=timeout`.
+    # `timeout` is the provider's deadline (`deadlines`): the transport ends the call there (rfc/080, rfc/086).
     try:
         profiles = json.loads(Path(profile_path).read_text(encoding="utf-8"))
         profile = profiles[holder]
@@ -58,7 +58,7 @@ def owner_transport(profile_path: str, default_provider: str, personal_dir: str,
         if any(not isinstance(s, str) or not s.strip() for s in (key, model)):
             raise ValueError
         provider, budget, json_mode = REMOTES[profile.get("provider", default_provider)]
-        return Prompted(Remote(provider, model, key, budget, json_mode))
+        return Prompted(Remote(provider, model, key, budget, json_mode, timeout=timeout))
     except (OSError, ValueError, KeyError, TypeError):
         raise ProfileError("Configura il profilo personale dell’orchestratore sul server.") from None
 
