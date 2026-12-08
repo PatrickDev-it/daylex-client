@@ -2,49 +2,41 @@
 ```
 # ranked map, not a listing: the largest, most-connected and most-recently-touched code,
 # the 3 newest docs, and anything new. Dates are last-modified.
-practices/ … 7 files, none ranked
+modules/ … 41 files, none ranked
+practices/
+  reusable-modules.md                         2026-12-08
+  … 6 more, none ranked
 src/
-  client/
-    app/
-      assets/fonts/
-        Carlito-Bold.ttf                      2026-11-21
-        Carlito-BoldItalic.ttf                2026-11-21
-        Carlito-Regular.ttf                   2026-11-21
-        EBGaramond-Bold.ttf                   2026-11-21
-        EBGaramond-BoldItalic.ttf             2026-11-21
-      lib/
-        features/document/
-          export/
-            export_model.dart                 2026-12-07
-          model/
-            document.dart                     2026-11-21
-            style.dart                        2026-12-07
-        l10n/
-          app_localizations.dart              2026-12-07
-          app_localizations_en.dart           2026-12-07
-          app_localizations_it.dart           2026-12-07
-    site/fonts/
-      Archivo.ttf                             2026-11-19
-  modules/
-    doc_extract/
-      doc_extract/
-        identifiers.py                        2026-12-07
-      tests/
-        test_figures.py                       2026-12-07
-      README.md                               2026-12-07
-      pyproject.toml                          2026-12-07
-    page_ocr/
-      README.md                               2026-12-07
+  client/app/lib/features/document/
+    export/
+      export_model.dart                       2026-12-07
+    model/
+      document.dart                           2026-11-21
+      style.dart                              2026-12-07
   server/
-    daylex_server/casefile/
-      fascicolo.py                            2026-12-07
+    contract/tool_cases.json                  2026-12-07
+    daylex_server/
+      agent/
+        checks.py                             2026-12-08
+        runs.py                               2026-12-08
+      casefile/
+        fascicolo.py                          2026-12-08
+      docsim.py                               2026-12-07
+    deploy/
+      bootstrap.sh                            2026-12-08
+      install.sh                              2026-12-08
+      modules.txt                             2026-12-08
+      rebuild.ps1                             2026-12-08
     evals/
-      fidelity.py                             2026-12-07  edited this session
+      fidelity.py                             2026-12-08
     tests/
-      test_fidelity_bench.py                  2026-12-07  edited this session
-README.md                                     2026-12-07
+      test_cloud_planning.py                  2026-12-08
+      test_ingestion_coverage.py              2026-12-08
+    AREA.md                                   2026-12-08
+    pyproject.toml                            2026-12-08
+check.py                                      2026-12-08
 … 4 more, none ranked
-# 21 of 894 files are on this map — the rest are unranked, not hidden.
+# 19 of 778 files are on this map — the rest are unranked, not hidden.
 ```
 <!-- sinapsi:end -->
 
@@ -63,24 +55,25 @@ README.md                                     2026-12-07
 
 ## Where things stand
 
-Daylex ha un solo ramo, master, verde sul trainer. La produzione gira ancora il server di novembre, quindi ogni rilascio
-del lavoro su master è il rilascio di rfc/064, che aspetta la scelta dell'utente. Il candidato è il 9B verticalizzato v1
-sul server snello: 251 sul test contro 60 della produzione. La lettura dei documenti è misurata su due banchi: 99-100%
-per variante su quello quotidiano, 97,98% su quello duro (fax, pagine storte, timbri, foto di sbieco). MiniCPM-OCR batte
-PaddleOCR-VL 1.6 e TeleOCR su entrambi e resta il motore. Prossimi passi: la scelta del rilascio, nuovi controlli in
-doc_extract per i residui OCR (mesi, totali delle tabelle) e i difetti della revisione critica.
+- master a 891cc1e, verde sul trainer (server 1809 passati, moduli 220). I moduli Python sono in modules/ alla
+  root, fuori dal prodotto (rfc/075); AGENTS.md aggiornato ma da committare dall'utente.
+- A6 e A3 committati. Configurazione approvata: 9B daylex-v1 sul server snello, pianificatore cloud, MiniCPM-OCR
+  con layout V4, OCR in GPU accanto al 9B (rfc/074, misure in attesa della GPU occupata dai job chatstory).
+- Produzione SOSPESA; in produzione c'è il server di novembre. Rilascio (rfc/064) solo con OK.
+- Aperti: embedded_browser fuori da src/client, uv.lock contro requirements.lock (12 pin), correzioni A1-A5 e M1-M6,
+  grafo Sinapsi vivo da rigenerare.
 
 ## Recent sessions
 
+- 2026-12-08T14:50 — Moduli fuori dal prodotto: src/modules → modules/ alla root come in chatstory_studio (rfc/075, 891cc1e), deploy e check.py con una relazione sola
+- 2026-12-08T14:39 — MCP sinapsi riaggiunto (.mcp.json da HEAD); il grafo vivo non si rigenera: build rifiutato per lo stato del grafo, non per il runtime
+- 2026-12-08T14:18 — sinapsi.json ignore: binari, lock, Xcode/Flutter generati e localizzazioni ARB fuori dal grafo (19240 → 16740 nodi, 64 → 0 binari letti)
+- 2026-12-08T14:04 — A6 e A3 corretti e committati (072624c, f49c464, d30b36b); deroga V4 approvata; rfc/074 OCR in GPU accanto al 9B proposta, misure in attesa della GPU
+- 2026-12-08T13:05 — uv e pnpm committati così come sono (11b57dc) e verificati sulla cache condivisa e sul trainer; check.py installa con uv (ce6cd61); corretto un test TIFF instabile (1302fd1)
+- 2026-12-08T12:30 — Punti 1-4 chiusi: page_ocr 0.5.0 (V4 + deform, 1083e6b), strisce respinte su tabelle reali e CPU, CPU rimisurata a 8 thread, resoconto ocr-livelli (b5c92a1); produzione sospesa fino al rilascio
+- 2026-12-08T10:22 — page_ocr 0.4.0: una regione tagliata dal server rende la pagina incerta; rfc/067-070 sui livelli OCR; slot 12288 respinto, 3 strisce leggono le tabelle dense
+- 2026-12-07T22:34 — Install the Daylex API with uv
+- 2026-12-07T22:07 — Use a frozen pnpm lock for web tooling
 - 2026-12-07T19:56 — Passo 4: banco OCR duro (fax, storte, timbri, foto di sbieco, pieghe, sbiadite) e confronto dei motori; MiniCPM-OCR resta, nessun controllo incrociato
-- 2026-12-07T17:32 — Pulizia del disco del trainer: 76 → 231 GB liberi togliendo modelli scaricati, basi HF, ambienti di addestramento, ISO e cache; manifest con impronte in src/reports/docs/pulizia-disco-2026-12-07
-- 2026-12-07T17:18 — Commit del banco di fedeltà; doc_extract 0.5.0 segnala i riferimenti normativi a un carattere da uno noto (silenziosi 3→1); i logprob dell'OCR non distinguono gli errori; deploy dei moduli bloccato: la produzione è il server di novembre
-- 2026-12-07T16:45 — Fedeltà dell'estrazione documenti: banco sintetico di 4060 token chiave sul percorso di produzione, esatti dal 71,67% (ibrido) al 99,0-100% per variante, 0 mancanti; doc_extract 0.4.0 e page_ocr 0.2.0 non committati né in produzione
-- 2026-12-07T13:20 — Revisione critica in sola lettura di moduli, harness, browser, ricerca e valutazioni contro i migliori progetti open source
-- 2026-12-07T12:11 — Riordino LTS: archivio dei modelli verticalizzati sul trainer, RFC 001-063 archiviate in rfc/064 unica viva, un solo ramo master (vert-20261127 unito), host ripulito
-- 2026-12-05T13:26 — queue26 e queue27: sui 256 casi di test il 9B verticalizzato sul server snello fa 251 contro i 60 della produzione (+206 −3 con i run_evals); Inkling 219, Qwen 27B 236, nuovo LoRA da due insegnanti 240, tutti peggiori del 9B; sui run_evals Inkling è avanti (57 contro 48 su due corse, indizio)
-- 2026-12-04T13:13 — doc_extract 0.3.0: limiti dal chiamante (Limits per chiamata e thread) e pagina OCR letta in parte che conserva il testo in sottofondo e nel riesame; vert-20261127 = fbda2f3, master locale f1d7032
-- 2026-12-04T11:51 — doc_extract 0.2.0: PDF e foto pagina per pagina con il motore OCR del chiamante, fascicolo ne è l'adattatore; vert-20261127 = edaa952, master locale c807d22 con src/modules
-- 2026-12-03T18:43 — queue24 e queue25 lette: Gemma 26B-A4B 405/512 da solo e nessun aiuto come revisore del 9B (228 contro 232, p=0,50); dalle 06:56 UTC l'orchestratore cloud non compone più il resoconto e invalida il controllo 9B + 9B
 
-<!-- Older entries: archive/session-0030.md (the latest archive). -->
+<!-- Older entries: archive/session-0032.md (the latest archive). -->

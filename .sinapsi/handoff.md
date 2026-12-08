@@ -2,113 +2,109 @@
 
 <!-- Written by the `end_task` tool, replaced whole on every patch. Do not edit by hand: the next close overwrites it. Target 150 lines, hard ceiling 200. -->
 
-## Stato (07-12 notte, dopo il passo 4)
-- **Rami e commit.** Un solo ramo: `master`.
-  - HEAD = commit della memoria, sopra 6996901 (banco OCR duro e confronto dei motori), eb19407 (pulizia del disco),
-    c59bc9d (doc_extract 0.5.0) e 4a6fc59 (banco di fedeltà).
-  - Nessun push: l'unico remote è `daylex-client`. I file di memoria .sinapsi si committano a parte.
-- **Check.** `python check.py --host trainer`: exit 0 (moduli 202, server 1782 passati e 8 saltati, ruff, tripwire 0).
-  - 7 dei saltati sono i test delle varianti dure, che richiedono Pillow: l'ambiente di check non lo ha, il prodenv sì
-    (17/17).
-- **Produzione = server di novembre** (source 5d72f152bf6e). Non ha doc_extract, agent_providers, page_ocr né il
-  servizio MiniCPM.
-  - Rilasciare i moduli vuol dire rilasciare il server di master, cioè rfc/064.
-  - **Decide l'utente**: rfc/064 completo, oppure il server di master col 9B base, misurato prima.
-- **RFC.** Una sola RFC viva: **rfc/064**. La regola di rfc/063 resta: nessuna regola del server che legga la
-  richiesta senza un RFC.
-- **Manutenzione.** Daylex è in manutenzione con 2 esenzioni; finché dura, le prove possono fermare daylex-llm.
-  - Sull'host girano solo daylex-llm (5,5 GB di GPU) e daylex-api; nessuna unità di prova attiva.
+## Stato (08-12 sera: moduli spostati in modules/ alla root; A6 e A3 committati; rfc/074 in attesa della GPU)
 
-## Motori OCR (passo 4, chiuso)
-- Resoconto: `src/reports/docs/ocr-motori-2026-12-07/README.md`.
-  - Contiene le tabelle per variante, gli script (engine_read.sh, teleocr_page.py, crosscheck.py), i freeze degli
-    ambienti e le impronte.
-- **Decisione: MiniCPM-OCR resta.**
-  - Banco duro (147 pagine, 4263 token): MiniCPM 97,98%, PaddleOCR-VL 1.6 94,70%, TeleOCR 92,40%, TeleOCR con
-    segmentazione 94,96%. McNemar p < 1e-20 su tutti i confronti.
-  - Banco quotidiano (set4): 99,88% contro 96,72% e 99,66%.
-  - MiniCPM su GPU legge come su CPU (p=0,62).
-- **Un secondo motore come controllo incrociato non conviene.** Prende meno della metà degli errori silenziosi e
-  segna soprattutto pagine giuste.
-- **Errori residui di MiniCPM**, che sono il bersaglio per doc_extract:
-  - cifre scambiate negli importi del faxcopy (0 letto 8 o 9);
-  - "gennaio" letto "gemaio";
-  - "Sez. III" letto "Sez. II";
-  - matricole con una O fra le cifre (ambigue per costruzione: non correggibili).
-- **Sul trainer**, F=/srv/daylex/experiments/vert-20261127/fidelity:
-  - hard1/: pagine, letture read*, report*.txt, compare.txt;
-  - set4/: anche read-paddle-vl, read-teleocr e compare.txt;
-  - src6/: copia del server usata;
-  - engines/ (~15 GB, riscaricabili): paddleocr-vl-1.6, teleocr-weights, teleocr-src, vlenv, teleenv. Si possono
-    togliere se serve spazio.
-- **Comandi.**
-  - Lettura MiniCPM: `[SRC=dir] [GPU=1] $F/fidelity_read.sh SET_DIR [--into CARTELLA]`.
-  - Altri motori: `$F/engines/engine_read.sh paddle-vl|teleocr|teleocr-seg SET_DIR`, in un'unità daylex-* a nice 19.
-  - TeleOCR vuole TELEOCR_GPU=0.6 con la scheda libera (cioè con daylex-llm fermo).
+### Moduli fuori dal prodotto (rfc/075, commit 891cc1e) — fatto
+- `src/modules/` → `modules/` alla root, accanto a `src/` (come chatstory_studio rfc/218). `AREA.md` → `README.md`:
+  un modulo non è un'area; il blocco `check` resta lì e `check.py` lo esegue dalla cartella `modules/`.
+- Una relazione sola dal server: `../../modules` (pyproject, uv.lock, test_layers, install.sh `modules_dir`,
+  bootstrap.sh). Sull'host i moduli andranno in `/opt/daylex/modules`; in produzione oggi non ce n'è nessuno.
+- rebuild.ps1 impacchetta dalla root `src/server` e `modules` (e ora esclude `src/server/.venv`) e lancia
+  `src/server/deploy/bootstrap.sh`. Verificato con `-PackageOnly` (307 voci, niente .venv).
+- check.py: `REUSABLE`, `HOST_PATHS`, installazione sull'host da `$folder/modules/`, `src/modules/` in `RETIRED`.
+- Documenti: README (paragrafo «Why `modules/` sits at the root»), practices/reusable-modules.md («Keep it outside
+  the product's tree»), src/server/AREA.md, deploy/modules.txt.
+- AGENTS.md aggiornato (percorso e regola «A module is not an area») ma NON committato: contiene anche la modifica
+  dell'utente. Lo committa l'utente.
+- `src/server/.venv` risincronizzato (`uv sync --locked --extra test`): doc_extract editable da `modules/`.
+- Aperto: il pacchetto Dart `embedded_browser` resta in `src/client/packages/` perché il mirror porta `src/client/`
+  intero a daylex-client (adr/024). Spostarlo è una scelta dell'utente, insieme al mirror.
+- I resoconti in `src/reports/` citano ancora `../modules/...`: sono registri, restano così.
 
-## Fedeltà dei documenti (src/server/evals/fidelity.py)
-- Comandi:
-  - `make [--hard] [--first SEED]`;
-  - `read [--engine ...] [--into ...]`;
-  - `score [--into ...]`;
-  - `compare OUT CARTELLA...`.
-- set4 con doc_extract 0.5.0: 99-100% per variante, 0 mancanti, un solo alterato silenzioso ("DLgs.").
-- LEGAL_REFERENCE (doc_extract identifiers.py): un falso positivo nuovo si corregge aggiungendo la forma a `_OTHER_*`.
-- I logprob dell'OCR non segnalano gli errori.
+### Commit (master, nessun push: l'unico remote è daylex-client)
+- 891cc1e moduli alla root (rfc/075).
+- d30b36b A3 (rfc/073); f49c464 + 072624c A6 (rfc/072).
+- 1302fd1, ce6cd61, 11b57dc: test TIFF, check.py con uv, installer uv/pnpm.
+- 1083e6b page_ocr 0.5.0 (V4 + deform); 18c1384 doc_extract 0.8.0.
+- Non si committano: .sinapsi, AGENTS.md (modifica dell'utente), sinapsi.json (snellito l'08-12, attende OK).
 
-## Disco del trainer
-- Circa 216 GB liberi su 457: erano 231 dopo la pulizia, gli engines ne hanno presi ~15. La soglia di ~69 resta.
-- Manifest della pulizia: `src/reports/docs/pulizia-disco-2026-12-07/`.
-- **Per riaddestrare:** ricreare trainenv da trainenv.freeze.txt (Python 3.14, torch 2.11.0+cu128), poi riscaricare
-  Qwen/Qwen3.5-9B alla revisione registrata e verificare le impronte.
-- deploy/q8_lab.py e q8_artifacts.py nominano percorsi tolti.
+### Check
+`python check.py --host trainer` exit 0 su 891cc1e: server 1809 passati e 19 saltati; moduli 20, 11, 18, 220
+(dalla cartella `modules/`); ruff, gen_dart, tripwire 0. Mai `python check.py` senza `--host`: esegue i test qui.
 
-## Prossimi passi (nessuno avviato)
-1. L'utente decide il rilascio (vedi sopra).
-2. Idee per doc_extract dai residui OCR (alzano la versione e vanno nel README):
-   - un nome di mese italiano a un carattere da quello noto rende la pagina incerta, come LEGAL_REFERENCE;
-   - una verifica aritmetica di totali e saldi nelle tabelle, contro le cifre scambiate dei fax.
-3. Correzioni della revisione critica: A2 (c.p.c senza punto → c.p.), A1, M1, A5 per pagina, A3, A6, licenza e
-   py.typed; poi le correzioni strutturali.
-4. Riavvio dell'host (kernel 7.0.0-44 in attesa).
+### Grafo Sinapsi
+- Il server MCP sinapsi a fine sessione era scollegato: usate le CLI `sinapsi read-doc`, `write-doc`, `new-doc`,
+  `end-task`.
+- Il grafo vivo è vecchio: `sinapsi build` su .sinapsi fallisce ("receipt input-set digest mismatch"); il build in
+  un --out nuovo funziona. .sinapsi/journal corrotto secondo `sinapsi doctor`: chiedere all'utente.
+- Il runtime sinapsi-mcp da 5,9 GB è di chatstory_studio: non toccarlo.
 
-## Revisione critica del 07-12 (aperta)
-- A1 browser: bridge globale e messaggi non verificati.
-- A2 citazioni senza punto finale.
-- A3 timeout dei tool senza rilettura.
-- A4 `lean` incompleto (rfc/063).
-- A5 PDF senza isolamento per pagina.
-- A6 errori dei provider e troncamenti trattati come successo.
-- M1-M6: untrusted, FTS senza cifre, gold di retrieval, guard zip in docx, browser Windows, durabilità delle run.
-- Trasversali: nessuna licenza, nessuna CI, nessun py.typed, extras con `==`, page_ocr fuori da ruff.
+## Configurazione approvata dall'utente (08-12)
+«9B daylex-v1 sul server snello, pianificatore cloud, MiniCPM-OCR con layout V4, OCR sulla GPU accanto al 9B».
+La deroga di rfc/070 è approvata. Il rilascio resta rfc/064 e richiede l'OK esplicito.
 
-## Il confronto che decide (McNemar esatto)
+## A6 e A3 — fatti
+- A6: agent_providers 0.2.0 (`Failure` truncated, refused; `_stopped`), bounded_planner 0.3.0
+  (`PlanningError.reason`), server (`WorkerReason`, `LASTING`, `plannerFailure`, `reportFailure`).
+- A3: `retry.unanswered/unsettled/settled`, `dispatch._settle`, gate `Kind.UNSETTLED`, esito `partial` con una
+  scrittura non risolta; `tests/test_unanswered_write.py`; `_run(..., app=...)` in test_runs.
+
+## OCR in GPU accanto al 9B (rfc/074 PROPOSED) — prossimo passo tecnico
+- Oggi ocr.env: GPU_LAYERS=0, CUDA_VISIBLE_DEVICES vuoto, PARALLEL 2, CTX 16384, 8 thread; layout V4 su CPU.
+- Build pronto: `/srv/daylex/experiments/vert-20261127/llama-new/src/build/bin/llama-server` (15fcfc7, CUDA,
+  draft-dspark).
+- Misure a GPU libera (servizi fermi, `sudo -n systemd-run --unit=daylex-… --uid=trainer --nice=19`): VRAM con
+  margine ≥ 1 GB; pagine/min su hard1 a parallel 1/2/4; contesa del 9B (p95 ≤ +15%); fedeltà set4 e hard1.
+- Bloccante: GPU occupata dai `reconstruction.exe` di chatstory dell'utente (14,4 GB su 16). Non toccarli.
+
+## PRODUZIONE SOSPESA (richiesta dell'utente, 08-12)
+- `/etc/daylex/production-hold.json` e drop-in `90-daylex-production-hold.conf` in api e llm; api e llm inactive e
+  disabled; inactive anche priority, ocr, grammar, retrieval.
+- Ripristino solo con OK: `sudo rm /etc/daylex/production-hold.json`; `sudo systemctl enable daylex-api
+  daylex-llm`; `sudo /opt/daylex/bin/daylex on`.
+- In produzione c'è ancora il server di novembre (5d72f152bf6e).
+
+## Aperto, da chiedere o decidere con l'utente
+- Commit di AGENTS.md e sinapsi.json.
+- `embedded_browser` fuori da `src/client/` (vedi sopra).
+- uv.lock diverge da requirements.lock su 12 pin dei 20: proposta di vincolarlo ai pin di produzione con un test.
+- Altre correzioni della revisione del 07-12: A1 bridge browser; A2 citazioni senza punto; A4 `lean` (rfc/063); A5
+  PDF senza isolamento per pagina; M1-M6; trasversali (licenza, CI, py.typed, extras con `==`, page_ocr fuori da
+  ruff).
+- Host (serve OK): riavvio per il kernel 7.0.0-44; daylex-grammar senza `SuccessExitStatus=143`; needrestart.
+
+## OCR a livelli (rfc/067 chiuso; resoconto src/reports/docs/ocr-livelli-2026-12-08)
+- L2 V4 + deform (rfc/070); L4 regione tagliata = pagina incerta (rfc/068); L5 IBAN, CF, date, cifre (rfc/071);
+  L7 note (rfc/069); slot 12288, Jev e strisce respinti.
+- CPU a 8 thread: pagina normale 24-40 s, tabella densa 80-100 s. GPU: 495 pagine in 59 min.
+- Trappole: OMP_THREAD_LIMIT=1 ereditato dal llama-server (`env -u OMP_THREAD_LIMIT`); un mock OCR prende la
+  pagina dal proprio input.
+- Banchi e script: `/srv/daylex/experiments/vert-20261127/fidelity`.
+
+## Il confronto che decide il 9B (McNemar esatto)
 | Configurazione | dev | test | run_evals dev + test |
 |---|---|---|---|
 | produzione, 9B base | 52 | 60 | 12 + 12 |
 | 9B + v1, server snello | 244 | 251 | 24 + 24 |
 | Inkling scrittore | 247 | 219 | 29 + 28 |
 | Qwen 27B scrittore | 252 | 236 | 25 + 27 |
-- Manca (rfc/064 §1): confronto per famiglia, scenari realistici, `relazione_sei_temi`, prova a 20 utenti.
-- Per rifare Inkling o il 27B vanno riscaricati i GGUF (manifest).
+Manca (rfc/064 §1): confronto per famiglia, scenari realistici, `relazione_sei_temi`, prova a 20 utenti.
+
+## Disco del trainer
+~207 GB liberi su 457; soglia ~69 GB.
 
 ## Non toccare
-- models/vertical (sola lettura), tts/runs, tts/scratch, tts/datasets, tts/data, i dischi delle VM, srcprod, src32,
-  il 9B di produzione, i pesi OCR, experiments/*/ (risultati e backup), /home/daylex/.cache/{Daylex,huggingface}.
+models/vertical (sola lettura), il 9B di produzione, i pesi OCR, i dischi VM, srcprod, src32, tts/{runs,scratch,
+datasets,data}, experiments/*/ (risultati), /home/daylex/.cache/{Daylex,huggingface}, /mnt/daylex-model-audit, i job
+GPU dell'utente (chatstory).
 
 ## Vincoli
-- **Dati, segreti e notifiche**
-  - Mai leggere /etc/daylex/*.env: le porte stanno in src/server/deploy/common.env (API 8787).
-  - Solo dati sintetici.
-  - Nessuna notifica push non richiesta.
-- **Host e GPU**
-  - GPU solo con unità daylex-*.
-  - Mai modificare uno script in esecuzione (.new + mv).
-  - Mai scrivere su /mnt/daylex-model-audit.
-  - Un servizio vLLM: aspettare che VLLM::EngineCore sparisca prima del motore seguente.
-- **Workspace e test**
-  - Scrivere solo nel workspace; file temporanei nello scratchpad, ma gli script che contano vanno anche sull'host.
-  - Test con `python check.py --host trainer` o in una cartella /tmp propria sull'host.
-- **Codice**
-  - Un cambio di modulo alza la versione e ha una nota nel README.
-  - Il bash di questo PC collassa `\\` anche negli heredoc quotati: le regex si scrivono con Edit o Write.
+- Mai leggere /etc/daylex/*.env (porte in src/server/deploy/common.env); solo dati sintetici; nessuna notifica push.
+- GPU solo con unità daylex-* via systemd-run, nice 19; mai modificare uno script in esecuzione (.new + mv).
+- Nessun cambio di sistema (apt, /etc) senza OK.
+- Test solo con `python check.py --host trainer` (verde prima di ogni commit); scrivere solo nel workspace o nello
+  scratchpad.
+- Un cambio di modulo alza la versione, ha la nota nel README e, se il modulo è in uv.lock, richiede `uv lock`.
+- Un campo nuovo di dataclass va in coda; regex con Edit o Write, mai heredoc.
+- Rilascio del 9B, deploy e rimozione della sospensione solo con OK esplicito.
+- All'utente in italiano, orari in ora italiana (UTC+1; l'host è in UTC).

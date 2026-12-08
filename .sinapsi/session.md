@@ -2,116 +2,73 @@
 
 **Sinapsi writes this file — you do not.** One entry per patch, appended by the `end_task` tool. Past its line or token budget the whole log moves to `archive/` and a fresh one starts holding the most recent entries; each new patch then evicts one of them, so the window slides instead of cutting. Editing this file by hand breaks that slide.
 
-<!-- Archived (138 lines, ~4462 tokens) to archive/session-0030.md — earlier logs live beside it (archive/session-0001.md is the oldest); archive/session-0030.md is the LATEST and the only one usually worth opening. -->
+<!-- Archived (186 lines, ~4324 tokens) to archive/session-0032.md — earlier logs live beside it (archive/session-0001.md is the oldest); archive/session-0032.md is the LATEST and the only one usually worth opening. -->
 
-<!-- sinapsi:entry 2026-12-07T16:45 -->
-## 2026-12-07T16:45 — Fedeltà dell'estrazione documenti: banco sintetico di 4060 token chiave sul percorso di produzione, esatti dal 71,67% (ibrido) al 99,0-100% per variante, 0 mancanti; doc_extract 0.4.0 e page_ocr 0.2.0 non committati né in produzione
+<!-- sinapsi:carried 3 from archive/session-0032.md — inherited entries, oldest first: one leaves on every new patch until none is left. Sinapsi maintains this line. -->
 
-Obiettivo, richiesta dell'utente del 07-12: prima del 9B, la massima fedeltà di ogni strumento che legge documenti
-(tabelle, cifre, articoli, un solo carattere sbagliato). Metodo: misurare, correggere, rimisurare.
-Banco: src/server/evals/fidelity.py (make/read/score), 14 documenti sintetici × 10 varianti = 140 file e 4060
-token chiave. Percorso di produzione: fascicolo.extract → doc_extract → page_ocr (PP-DocLayoutV3 + MiniCPM-OCR su
-llama-server CPU), con identifiers.verified.
-Correzioni:
-- doc_extract 0.4.0:
-  - marchi rialzati in apice in PDF, DOCX, RTF e ODT (marks.py, soglia 0.9 in pages.py);
-  - un PDF con testo invisibile va all'OCR (invisible_text);
-  - numeri di elenco Word e ODT (stili list e outline);
-  - arrotondamento Excel; decimali delle e-fatture;
-  - identifiers: IBAN, CF e P.IVA con look-alike solo se il checksum regge; GROUPED_FIGURE ("8.438.20") segnalato,
-    mai rimesso.
-- page_ocr 0.2.0:
-  - il LaTeX inline del motore ($^{1}$, n$^{\circ}$, H$_{2}$O) diventa il suo carattere Unicode; uno span senza
-    corrispondenza resta com'è;
-  - doc_gate=False, così una pagina di una sola tabella ruotata viene raddrizzata (serve sempre il voto delle righe).
-- fidelity.py: il CER calcolato solo sulle righe vere (le righe di tabella sono già tra le righe).
-Misura finale (set4, src5, 140/140 file):
-- variante: clean, hybrid, lowres, native, photo, rotated, scan e scanpdf 100%; copy 99,75%; fax 99,01%;
-- righe di tabella 90/90 ovunque; 0 mancanti; 0 cifre e date fantasma; CER ≤ 0,014;
-- baseline: hybrid 71,67% (110 silenziosi, righe 24/90), native 98,52%, note 89,5%, IBAN CIN 0 ×8.
-Restano 5 alterati:
-- 2 importi fax "8.438.20⁴" segnalati (flag 2/14);
-- 3 riferimenti silenziosi: "D.Lys." e "DLgs." su fax, "2271-his" su copy.
-Controlli: `python check.py --host trainer` exit 0 (moduli 194, server 1781 passati e 1 saltato, ruff ok, tripwire 0).
-Host ripulito: restano $F/set (baseline), set4, src5, reports/, fidelity_read.sh.
-Aperto: tolleranza D.Lgs/bis (flag o RFC), refusi di parola del modello OCR, rilascio dei due moduli in produzione.
+<!-- sinapsi:entry 2026-12-08T14:18 -->
+## 2026-12-08T14:18 — sinapsi.json ignore: binari, lock, Xcode/Flutter generati e localizzazioni ARB fuori dal grafo (19240 → 16740 nodi, 64 → 0 binari letti)
 
-<!-- sinapsi:entry 2026-12-07T17:18 -->
-## 2026-12-07T17:18 — Commit del banco di fedeltà; doc_extract 0.5.0 segnala i riferimenti normativi a un carattere da uno noto (silenziosi 3→1); i logprob dell'OCR non distinguono gli errori; deploy dei moduli bloccato: la produzione è il server di novembre
+Obiettivo: alleggerire il grafo Sinapsi e la RAM del runtime escludendo con sinapsi.json ciò che non va indicizzato.
+Misura di partenza (`sinapsi build --out <scratch>`, config precedente): 19240 nodi, 25033 archi, 896 artefatti,
+64 binari letti e ~250 file senza frontend (font, PNG, lock, Xcode, runner C++), grafo 156 MB, 19,3 s.
+I tre god node erano AppLocalizations, AppLocalizationsEn e AppLocalizationsIt, cioè i Dart generati dagli ARB.
+Modifiche a sinapsi.json (solo `ignore`, nessun altro file di codice):
+- esclusioni esplicite per `.venv/` (src/server/.venv da 108 MB, oggi coperta solo dal .gitignore di uv),
+  `node_modules/`, `.dart_tool/`, `/.claude/` (worktree), `/.codex/`, `/.gemini/`, `/.taste-skill/`,
+  `/src/client/.impeccable/`;
+- `*.lock`, `pnpm-lock.yaml`, font, immagini, ICC, PDF e TIFF;
+- `/src/client/app/assets/`, `site/fonts/`, `site/media/`, goldens e fixture del client;
+- `app_localizations*.dart` generati (la sorgente sono gli .arb), `.metadata`, registrant Flutter linux, windows
+  e macos, `*.xcodeproj/`, `*.xcworkspace/`, `*.xcassets/` e `*.xib`.
+Restano i `*.g.dart` di gen_dart.py (34 nodi, ponte del contratto tra server e client), i runner C++ e Swift scritti
+a mano, evals, script e deploy.
+Verifica con la stessa build in una cartella temporanea: 16740 nodi (−13%), 22494 archi, 778 artefatti, 0 binari,
+dart getter da 1749 a 189, god node ora json, checks, pathlib e fascicolo; grafo 150 MB, 18,6 s.
+I ~150 MB del .plasmai non dipendono dai nodi: il JSON del grafo è di 22 MB, quindi il resto sono evidenze native
+che `ignore` non governa.
+Nessun check del repo legge sinapsi.json (grep). check.py non è stato eseguito: non c'era codice da verificare.
+Aperto: `sinapsi build` sul grafo vivo è rifiutato mentre il runtime MCP lo tiene aperto ("receipt input-set
+digest mismatch"). Il grafo vivo è integro e la nuova lista entra al riavvio del runtime (nuova sessione o
+riconnessione MCP). Lezione aggiunta in `lessons`. sinapsi.json è modificato e non committato.
 
-Obiettivo: eseguire in ordine i passi consigliati dopo la ricerca sui sistemi OCR open source.
-1) Commit e deploy dei moduli separati dal 9B.
-   - Commit 4a6fc59 (banco di fedeltà, doc_extract 0.4.0, page_ocr 0.2.0, server).
-   - Deploy non fatto: la produzione gira il server di novembre (source 5d72f152bf6e, backup più recente
-     workflow-20261112), senza doc_extract, agent_providers e servizio OCR MiniCPM (/opt/daylex/ocr assente,
-     daylex-ocr-model spento). Rilasciare i moduli vuol dire rilasciare il server di master, cioè rfc/064: serve una
-     scelta dell'utente.
-2) doc_extract 0.5.0 (commit c59bc9d): LEGAL_REFERENCE entra in ITALIAN.
-   - Segnala, senza mai correggerli, una sigla d'atto prima di numero/anno, un suffisso d'articolo o un codice puntato
-     dopo l'articolo che stanno a un carattere da uno noto.
-   - Confronta solo le lettere, quindi "DLgs." è D.Lgs.; le altre sigle (Dir., D.P.G.R., D.R., cpv) sono note come
-     scritte.
-   - Test: 5 segnalati e 3 testi lasciati stare. Il docstring di fascicolo._worker è aggiornato.
-   - check.py --host trainer: exit 0 (moduli 202, server 1781 + 1 saltato, ruff, tripwire 0).
-   - Ricalcolo su set4 con le letture salvate: alterati silenziosi 3→1, 2 pagine in più `uncertain` (entrambe con
-     l'errore), nessuna pagina letta giusta segnalata.
-   - Resta "DLgs.", che Library.norms_in legge comunque come D.Lgs. 231/2002.
-3) Probe dei logprob (unità daylex-ocrprobe, CPU, flag di produzione, proxy tra page_ocr e llama-server).
-   - 52 richieste su 52 con logprob pre-campionamento, anche con draft-dspark.
-   - Errori: "ys" in D.Lys. p=0,9985, "-h" 0,9922, punto decimale ≈1,0, "L" in DLgs. 0,793.
-   - Una soglia a 0,793 segnala già il 2,9% dei token giusti e 35 regioni su 52: non è un segnale utile.
-4) Banco più difficile e confronto con TeleOCR/PaddleOCR-VL: non iniziato. Spazio libero sull'host 76 GB contro la
-   soglia di ~69.
+<!-- sinapsi:entry 2026-12-08T14:39 -->
+## 2026-12-08T14:39 — MCP sinapsi riaggiunto (.mcp.json da HEAD); il grafo vivo non si rigenera: build rifiutato per lo stato del grafo, non per il runtime
 
-<!-- sinapsi:entry 2026-12-07T17:32 -->
-## 2026-12-07T17:32 — Pulizia del disco del trainer: 76 → 231 GB liberi togliendo modelli scaricati, basi HF, ambienti di addestramento, ISO e cache; manifest con impronte in src/reports/docs/pulizia-disco-2026-12-07
+Richiesta: riaggiungere il server MCP sinapsi revocato dall'utente.
+.mcp.json era stato svuotato ({"mcpServers": {}}); ripristinato con git checkout HEAD -- .mcp.json (voce sinapsi,
+sinapsi-mcp.exe serve .sinapsi/graph.plasmai, alwaysLoad). Verifica: claude mcp list → sinapsi ✔ Connected;
+sinapsi doctor → mcp ✓, hook SessionStart ✓.
+Poi il tentativo di applicare la nuova lista ignore al grafo vivo. Fatti, uno alla volta:
+- sinapsi stats: grafo vivo ancora vecchio (19149 nodi, AppLocalizations tra i god node).
+- L'unico runtime sinapsi-mcp attivo (5,9 GB) ha --root chatstory_studio: non è di Daylex, non toccato.
+- sinapsi build . fallisce ancora (receipt input-set digest mismatch) senza runtime Daylex: la diagnosi della patch
+  precedente (runtime che tiene il grafo) era sbagliata; corretta con una riga in lessons.
+- sinapsi index . riesce (scip-python e scip-typescript; archi 24969 → 36776), il build dopo fallisce ancora.
+- Nella cartella temporanea: rebuild sullo stesso grafo ok; index poi build ok; grafo indicizzato con la lista
+  vecchia, poi build con la lista nuova ok (16740 nodi, 36078 archi). L'errore non si riproduce fuori da .sinapsi.
+- doctor: freshness stale (nessun watcher), journal corrotto (truncated record).
+Aperto: causa del rifiuto sul grafo vivo; journal da spostare (chiedere all'utente); commit di sinapsi.json
+(.mcp.json ora coincide con HEAD).
 
-Obiettivo: liberare spazio di lavoro sul trainer (76 GB liberi contro una soglia di ~69). L'utente ha chiesto il piano
-aggressivo: togliere tutto ciò che si riscarica o si rigenera e tenere ciò che è costato addestramento o calcolo. Ha
-dato il consenso esplicito dopo che il classificatore dei permessi aveva bloccato la prima cancellazione.
-Prima di cancellare:
-- servizi attivi e file aperti: solo il 9B di produzione è in uso;
-- revisioni HF lette dai metadati;
-- VM: il disco Linux non ha un'immagine base, la ISO Windows serve solo con il file `install`;
-- SHA-256 di 26 file ed elenco dei pacchetti dei due ambienti di addestramento.
-Tranche 1, 76 → 97 GB: cache uv, pip, torch, HF voce, .nv, .triton e triton di train; pip e pub di daylex; avanzi
-/var/tmp/daylex-* del 24-25-11; build dell'app prima di b3201; apt clean.
-Tranche 2, 97 → 231 GB:
-- Qwen 27B IQ3, gemma-4-E2B, gemma-3-270m, candidates (Inkling Q8 e IQ3, Gemma 26B, Gemma 12B), vert2 Spark;
-- train/hf (Qwen3.5-9B, Spark, gemma-12B nf4), train/venv e train/python, vert-20261127/trainenv;
-- tts/models Qwen3-TTS, ISO delle VM;
-- rotazione del journal (478 MB).
-Tenuti: vertical, tts/runs, scratch e datasets, dischi delle VM, risultati degli esperimenti (backup paperagent e
-retrieval), llama-new, ocr/prodenv, pesi OCR, il 9B di produzione, le cache HF e i dati dell'app di daylex.
-Verifica:
-- df: 231 GB liberi, 47% usato;
-- daylex-api e daylex-llm attivi, /health ok;
-- check.py --host trainer: exit 0 (moduli 202, server 1781 + 1 saltato, tripwire 0).
-Manifest nel repo: README con fonte e revisione di ogni voce, sha256.txt, train-venv.freeze.txt, trainenv.freeze.txt.
-Il catalogo dei modelli verticalizzati ora rimanda al manifest per le basi HF.
+<!-- sinapsi:entry 2026-12-08T14:50 -->
+## 2026-12-08T14:50 — Moduli fuori dal prodotto: src/modules → modules/ alla root come in chatstory_studio (rfc/075, 891cc1e), deploy e check.py con una relazione sola
 
-<!-- sinapsi:entry 2026-12-07T19:56 -->
-## 2026-12-07T19:56 — Passo 4: banco OCR duro (fax, storte, timbri, foto di sbieco, pieghe, sbiadite) e confronto dei motori; MiniCPM-OCR resta, nessun controllo incrociato
-
-Obiettivo: il passo 4 del piano, cioè un banco OCR più difficile e il confronto di MiniCPM-OCR con PaddleOCR-VL 1.6 e TeleOCR.
-- evals.fidelity:
-  - `make --hard --first SEED` crea 7 varianti dure: fax204, faxcopy, skew, stamp, keystone, curl, faded;
-  - `read --engine minicpm|paddle-vl|http --into CARTELLA`; `score --into`;
-  - `compare` affianca le cartelle e calcola McNemar esatto contro la prima.
-- Test: 8 nuovi in test_fidelity_bench (compare e un test per ogni variante dura).
-- Banco duro hard1: 147 pagine, 4263 token chiave, semi 10-12 mai usati per tarare.
-- Motori, sul trainer in $F/engines con fonti e impronte nel resoconto:
-  - PaddleOCR-VL 1.6 con la sua pipeline (paddlex 3.7.2, vlenv) e il GGUF ufficiale su llama-server;
-  - TeleOCR con la sua pipeline su vLLM 0.11 (teleenv, Python 3.12), servito da teleocr_page.py, in Detection e in Segmentation.
-- Risultati sul banco duro, token esatti:
-  - MiniCPM 97,98% (GPU 97,94, uguale: p=0,62);
-  - PaddleOCR-VL 94,70%;
-  - TeleOCR 92,40%, con segmentazione 94,96%;
-  - McNemar per MiniCPM: 165-25, 274-36, 165-36 (p da 1e-21 a 1e-46).
-- Banco quotidiano set4: MiniCPM 99,88%, PaddleOCR-VL 96,72%, TeleOCR 99,66%.
-- PaddleOCR-VL scarta note e intestazioni. TeleOCR in Detection non raddrizza le pagine storte né le foto.
-- crosscheck.py prova un secondo motore come controllo: sul banco duro prende 17-20 dei 42 errori silenziosi, ma segna 31-60 pagine, quasi tutte giuste. Non conviene.
-- Decisione: MiniCPM resta, nessun cambio di motore. Resoconto in src/reports/docs/ocr-motori-2026-12-07/.
-- Verifica: `python check.py --host trainer` exit 0 (moduli 202; server 1782 passati e 8 saltati: le varianti dure senza Pillow nell'ambiente di check, eseguite nel prodenv: 17/17).
-- Commit 6996901. lessons: due voci nuove e la sezione del 07-12 separata.
-- Errori residui di MiniCPM: cifre scambiate nel faxcopy, "gemaio", "Sez. III" letto "Sez. II", matricole con O fra le cifre.
+Obiettivo: prima dello sviluppo per la produzione, rifare qui la transizione di chatstory_studio (rfc/218 di quel
+progetto): i moduli escono da src/ e stanno in modules/ alla root.
+Studio di chatstory: worktree .claude/worktrees/modules-root (820 file, quasi tutti rinomine), README «Why
+`modules/` sits at the root», AGENTS «A module is not an area», practice 060 «Keep it outside the product's tree»,
+glossario «module».
+Fatto qui (rfc/075, commit 891cc1e):
+- git mv src/modules modules; AREA.md → README.md (resta il blocco check, che check.py ora esegue).
+- Una relazione sola server → ../../modules: pyproject, uv.lock (uv lock --check ok), test_layers, install.sh
+  (`modules_dir`), bootstrap.sh (/opt/daylex/modules), rebuild.ps1 (pacchetto = src/server + modules, senza .venv).
+- check.py: REUSABLE, HOST_PATHS, installazione sull'host, src/modules/ ritirato nella tripwire.
+- Documenti: README, practice reusable-modules, src/server/AREA.md, modules.txt, modules/README.md; AGENTS.md
+  aggiornato ma non committato (ha la modifica dell'utente).
+- Non spostato: embedded_browser (Dart), dentro src/client per il mirror verso daylex-client (adr/024).
+Verifica: `python check.py --host trainer` exit 0 (server 1809 passati e 19 saltati; moduli 20, 11, 18, 220 dalla
+cartella modules/; ruff, gen_dart, tripwire 0); `rebuild.ps1 -PackageOnly` con src/server e modules alla radice
+del pacchetto; .venv locale risincronizzato.
+Incidente: un `python check.py` locale è stato bloccato dal classificatore: i test si lanciano solo con --host.
+Aperto: commit di AGENTS.md e sinapsi.json; embedded_browser; rfc/074 in attesa della GPU.

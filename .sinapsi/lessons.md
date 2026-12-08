@@ -139,3 +139,54 @@ had dropped was restored the same day after an audit. Append from here on.)
   28-11) wait for `pgrep -f VLLM::EngineCore` to come back empty before starting the next engine. The local
   scratchpad was emptied mid-session by another Claude Code process → keep a copy on the host of every script that
   matters.
+
+## Appended since 2026-12-08, any area
+
+- 2026-12-08 · page_ocr 0.3.0 put `layout_provider` sixth in `Settings`; the OCR worker passed the fields by position,
+  so `device` landed in it and the worker would not start ("Unsupported layout.provider: 'cpu'") → a new dataclass
+  field goes last with a default, an adapter passes a module's settings by name, and a test fake of a constructor
+  takes keywords only (`lambda **named: named`): the server test's `lambda *args: args` had hidden the break.
+
+- 2026-12-08 · probe_d's dense tables said 512/640 and 134/800 → each table ran onto a second PDF page and only page 1
+  was rendered → a synthetic page that must be one page is checked (`len(PdfDocument) == 1`) before its keys become a
+  denominator.
+
+- 2026-12-08 · Slot 12288 "fixed" the cut tables: 60x10 went 513 → 594/600, but at 3.2 and 2.8 pt the answer finished
+  as garbage (132/700, 142/740) and the page said `read` → the cut was the only signal the page was unreadable; raising
+  a limit can remove a signal. The loss was resolution (a whole-page crop in the SDK's 9 slices): 3 strips at the
+  least-ink rows read 2597/2600 at slot 8192; 2 strips lost 210 keys on 70x8 and said `read`.
+
+- 2026-12-08 · On CPU the dense tables came out `failed` at 188 s, and rfc/067 and rfc/068 wrote it down as a
+  production limit → the queue exported OMP_THREAD_LIMIT=1 for the layout client, and the test llama-server (built with
+  libgomp) inherited it, so it ran 1 thread of 8: 95% CPU, and the limit was in /proc/PID/environ → start a server
+  with `env -u OMP_THREAD_LIMIT` (with_minicpm.sh). Before believing a CPU timing, check the server's CPU% and its
+  environ. With 8 threads the same tables take 80-100 s, read like on GPU.
+
+- 2026-12-08 · 3 strips read the synthetic cut tables (2597/2600) but on hard1's 84 real table pages lost 61 exact
+  keys and 45 silently (23 pages worse, 9 better) → a band edge through a row, or a band without the header, loses
+  data with no signal. A reread that replaces a flagged region needs a deterministic verifier (rows continuous,
+  totals); without one it turns an uncertain page into a wrong `read`, like slot 12288. Measure a fix on real layouts,
+  not only on the synthetic case that motivated it.
+
+- 2026-12-08 · `uv sync --locked` refused the development environment after doc_extract 0.7.0 and 0.8.0 → uv.lock
+  records the version of each module it installs from its folder → raising a module's version also means `uv lock` in
+  src/server; test_layers now fails on a stale lock.
+
+- 2026-12-08 · check.py failed once on the multi-page TIFF test ("foglio 3" read "foglio 2") → the test's OCR stand-in
+  numbered sheets by arrival order, while the case file reads OCR_PARALLEL pages at a time (HEAD: 1/300 failures
+  idle, 93/300 with 0-20 ms jitter) → a stand-in names the page from its input, never from the order calls arrive.
+
+- 2026-12-08 · Chose to keep out of the graph, via sinapsi.json `ignore`, what no frontend reads or what is generated:
+  binaries (fonts, images, ICC), lock files, Xcode projects, Flutter registrants, the client's goldens and fixtures,
+  and the ARB-generated `app_localizations*.dart` (≈2400 getters, the three god nodes) → 19240 → 16740 nodes, 896 →
+  778 artifacts, 64 → 0 binaries read. gen_dart.py's `*.g.dart` stay (34 nodes, the server contract on the client
+  side). `.venv/`, `node_modules/`, `.dart_tool/` and `/.claude/` (worktrees) are named explicitly, not left to
+  nested `.gitignore` files. `sinapsi build` refuses to overwrite the graph while the MCP runtime holds it ("receipt
+  input-set digest mismatch") → the new ignore list takes effect when the runtime restarts.
+
+- 2026-12-08 · Correction to the sinapsi.json line above: the runtime holding the graph is NOT why `sinapsi build`
+  fails on .sinapsi ("ingestion region-transaction: receipt input-set digest mismatch or empty set"); it fails the
+  same with no Daylex runtime running, and a changed ignore list over an indexed graph builds fine in a fresh --out
+  (repro in the scratchpad) → the live graph's own state is the cause, not yet diagnosed. `sinapsi doctor` also
+  reports .sinapsi/journal corrupt (truncated record). The 5.9 GB sinapsi-mcp runtime seen that day was
+  chatstory_studio's: check a runtime's `--root` before blaming or stopping it.
