@@ -112,7 +112,26 @@ _ENGLISH = {
     "docx_sections": "DOCX: references are to text sections, not to Word's physical pages; layout not verified",
     "docx_revisions": "Word revisions present: deleted text excluded; check the revisions in the original",
     "docx_altchunk": "Embedded altChunk content not extracted",
+    "hidden_text": "Hidden text present: kept and marked as hidden; check the original",
+    "hidden_slides": "Hidden slides present: {numbers}",
+    "hidden_cells": "Hidden rows or columns present in sheet {name}: kept and marked as hidden",
+    "formula_unstored": "Sheet {name}: formulas without a stored result are shown as written, not computed",
+    "text_unread": "Text present in the file was not read (unrecognized structure): see the original",
+    "rtf_stopped": "RTF not read to its end: the rest is missing",
+    "invoice_total_mismatch": "The amounts of the invoice add up to {computed}, the declared total is {declared}: "
+                              "check the original",
     # Words written into the text itself: headings, labels, markers.
+    "hidden": "hidden",
+    "header": "Header",
+    "footer": "Footer",
+    "diagram": "Diagram",
+    "slide_hidden": "Slide {number} (hidden)",
+    "invoice_discount": "Discount",
+    "invoice_surcharge": "Surcharge",
+    "invoice_stamp": "Stamp duty",
+    "invoice_rounding": "Rounding",
+    "invoice_delivery": "Delivery note",
+    "invoice_lines": "lines",
     "sheet": "Sheet: {name}",
     "sheet_hidden": "Sheet: {name} (hidden)",
     "sheet_empty": "(empty sheet)",
@@ -242,6 +261,25 @@ _ITALIAN = {
     "docx_sections": "DOCX: riferimenti a sezioni testuali, non a pagine fisiche Word; impaginazione non verificata",
     "docx_revisions": "Revisioni Word presenti: testo eliminato escluso; verificare le revisioni nell'originale",
     "docx_altchunk": "Contenuto incorporato altChunk non estratto",
+    "hidden_text": "Testo nascosto presente: riportato e segnalato come nascosto; verificare l'originale",
+    "hidden_slides": "Diapositive nascoste presenti: {numbers}",
+    "hidden_cells": "Righe o colonne nascoste presenti nel foglio {name}: riportate e segnalate come nascoste",
+    "formula_unstored": "Foglio {name}: le formule senza risultato memorizzato sono riportate come scritte, non calcolate",
+    "text_unread": "Testo presente nel file non letto (struttura non riconosciuta): consultare l'originale",
+    "rtf_stopped": "RTF non letto fino in fondo: manca il resto",
+    "invoice_total_mismatch": "Gli importi della fattura sommano {computed}, il totale dichiarato è {declared}: "
+                              "verificare l'originale",
+    "hidden": "nascosto",
+    "header": "Intestazione",
+    "footer": "Piè di pagina",
+    "diagram": "Diagramma",
+    "slide_hidden": "Diapositiva {number} (nascosta)",
+    "invoice_discount": "Sconto",
+    "invoice_surcharge": "Maggiorazione",
+    "invoice_stamp": "Bollo",
+    "invoice_rounding": "Arrotondamento",
+    "invoice_delivery": "DDT",
+    "invoice_lines": "linee",
     "sheet": "Foglio: {name}",
     "sheet_hidden": "Foglio: {name} (nascosto)",
     "sheet_empty": "(foglio vuoto)",
@@ -301,7 +339,8 @@ def _shape(template: str) -> re.Pattern[str]:
 @dataclass(frozen=True)
 class Locale:
     """A language for the readers: `messages` holds a sentence for every key in `KEYS`, each with the same `{fields}`
-    as the English one; `date` places "{day}", "{month}" and "{year}" (two, two and four digits)."""
+    as the English one; `date` places "{day}", "{month}" and "{year}" (two, two and four digits). `zone` is the time
+    zone a mail's date is shown in; None shows it as it was sent, with the offset it was sent at."""
 
     messages: Mapping[str, str]
     decimal: str = "."
@@ -309,6 +348,7 @@ class Locale:
     date: str = "{year}-{month}-{day}"
     true: str = "TRUE"
     false: str = "FALSE"
+    zone: datetime.tzinfo | None = None
 
     def __post_init__(self) -> None:
         messages = MappingProxyType(dict(self.messages))
@@ -345,8 +385,17 @@ class Locale:
         return self.date.format(year=year, month=month, day=day)
 
     def moment(self, when: datetime.datetime) -> str:
-        """A date and its time to the minute."""
-        return f"{self.day(f'{when:%Y}', f'{when:%m}', f'{when:%d}')} {when:%H:%M}"
+        """A date and its time to the minute, and the offset the time is told in when it has one: "05/03/2024 10:30
+        (+01:00)", "(UTC)" for zero. A time with an offset is shown as sent, or in `zone` when the locale has one."""
+        if when.utcoffset() is not None and self.zone is not None:
+            when = when.astimezone(self.zone)
+        text = f"{self.day(f'{when:%Y}', f'{when:%m}', f'{when:%d}')} {when:%H:%M}"
+        if (offset := when.utcoffset()) is None:
+            return text
+        minutes = round(offset.total_seconds() / 60)
+        hours, rest = divmod(abs(minutes), 60)
+        shown = f"{'-' if minutes < 0 else '+'}{hours:02d}:{rest:02d}" if minutes else "UTC"
+        return f"{text} ({shown})"
 
 
 ENGLISH = Locale(_ENGLISH)

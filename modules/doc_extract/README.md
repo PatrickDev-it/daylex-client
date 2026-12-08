@@ -111,6 +111,27 @@ the tests that need LibreOffice run when `$SOFFICE` names it or it is on the PAT
 name a profile it has started once, to save its first-start work), the HEIC ones when the `heic` extra is installed,
 the PDF ones when the `pdf` extra is installed.
 
+0.11.0 gives every reader one rule for what a file shows. `Read.complete` means the text is whole: text a reader
+saw and could not read (`text_unread`, an RTF stopped short: `rtf_stopped`) or an embedded object makes it false.
+`Read.omitted` (last field) names what is not text and was left out on purpose: `image`, `chart`, `media`; it is `()`
+for the older formats and for PDF. Text the file hides (Word's hidden runs, hidden rows, columns, sheets and slides)
+stands between the hidden marks, with a note. Headers and footers are `[Header]` and `[Footer]`, not
+`[word/headerN.xml]`, and one repeated for every page type is written once; a SmartArt diagram reads under
+`[Diagram]`. A Strict Open XML file is read as Transitional (`ooxml.transitional`), never as empty and complete. A
+spreadsheet formula with no stored value reads `=formula` with a note (`formula_unstored`), and fraction formats read
+as fractions. Check boxes read ☐ and ☒; RTF footnotes are read. A mail's date keeps its offset in every format
+("(+01:00)", "(UTC)"), and `Locale(zone=)` shows it in one zone instead. A PDF page whose pictures cover
+`pages.IMAGE_SHARE` (75%) of it and whose text is under `pages.TEXT_DENSITY` (1 character a square centimetre) goes to
+OCR with reason `image_page`; its own text is kept in `Page.layer` and heads the engine's. A FatturaPA shows its
+`Divisa` and every amount line (discounts, surcharges, stamp duty, rounding, delivery notes), and notes a total that
+does not add up. The locale keys `diagram`, `footer`, `formula_unstored`, `header`, `hidden`, `hidden_cells`,
+`hidden_slides`, `hidden_text`, `invoice_delivery`, `invoice_discount`, `invoice_lines`, `invoice_rounding`,
+`invoice_stamp`, `invoice_surcharge`, `invoice_total_mismatch`, `rtf_stopped`, `slide_hidden` and `text_unread` are
+new, which a `Locale` made for 0.10.0 needs. `rtf.text` and the `office` readers (`office.Doc`) give a fourth value,
+the omitted kinds; `markup.html_text(source, loc)` takes the locale and `markup.html_read` gives `Html(text, hidden,
+images)`. `samples` gains `repack` and `strict`, `PAGE_BOX`, `pdf(images=, framed=)`, `pptx(hidden=, footer=)` and
+`odf(master=)`. The round-trip tests write a file through LibreOffice and read it back.
+
 0.10.0 holds a hostile or broken file to the same limits whatever its format. `docx.read` and `docx.tables` open the
 archive with `guard.Archive` and parse each part with the bounded XML path, so a Word file has the entry, element and
 depth limits of every other format (a body nested past `max_xml_depth`, 128, is refused: `xml_too_deep`). A

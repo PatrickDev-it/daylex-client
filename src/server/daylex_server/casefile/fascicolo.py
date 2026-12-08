@@ -143,6 +143,9 @@ class Extracted:
     # Whether the background OCR can reopen the original for the pages the deadline left: only a PDF the user gave
     # as it is, never one read out of a mail, an archive or an envelope.
     resumable: bool = True
+    # The kinds of non-text content the readers left out (`doc_extract`'s `Read.omitted`: image, chart, media): said, and
+    # never counted as text missing, so `content_complete` stays the text's alone.
+    omitted_objects: tuple[str, ...] = ()
 
     def coverage(self) -> dict[str, Any]:
         pages = self.quality or [{"page": n, "method": "text", "status": "read" if text else "empty",
@@ -152,6 +155,7 @@ class Extracted:
         return {"total": total, "indexed": len(self.pages), "omitted": max(0, total-len(self.pages)),
                 "unit": "section" if self.sections else "page", "pages": pages,
                 "unextracted_content": not self.content_complete, "resumable": self.resumable,
+                "omitted_objects": list(self.omitted_objects),
                 "complete": self.content_complete and bool(total) and total == len(pages) and all(p["status"] == "read" for p in pages)}
 
 
@@ -231,6 +235,7 @@ def _docx(data: bytes) -> Extracted:
         return Extracted([], notes=["DOCX danneggiato o troppo grande"])
     result = _sections(found.text)
     result.content_complete = found.complete
+    result.omitted_objects = found.omitted
     result.notes.extend(found.notes)
     return result
 
@@ -287,7 +292,16 @@ def _read(found: formats.Read, depth: int) -> Extracted:
             _append(out, name, _part(name, mime, data, depth))
         out.resumable = not found.parts
     out.content_complete = out.content_complete and found.complete
+    out.omitted_objects = _kinds(out.omitted_objects, found.omitted)
     return out
+
+
+_OBJECTS = {"image": "immagini", "chart": "grafici", "media": "audio o video"}  # `Read.omitted`, as the case file says it
+
+
+def _kinds(*groups: tuple[str, ...]) -> tuple[str, ...]:
+    """The kinds of non-text content left out of a file and of the files inside it, each once, in a fixed order."""
+    return tuple(sorted(set().union(*groups)))
 
 
 def _part(name: str, mime: str, data: bytes, depth: int) -> Extracted:
@@ -312,6 +326,7 @@ def _append(out: Extracted, name: str, inner: Extracted) -> None:
         out.pages += [f"— allegato: {name} —\n{inner.pages[0]}".rstrip(), *inner.pages[1:]]
         out.quality += [{**p, "page": p["page"] + offset} for p in inner.coverage()["pages"]]
     out.notes += [f"{name}: {note}" for note in inner.notes]
+    out.omitted_objects = _kinds(out.omitted_objects, inner.omitted_objects)
     out.scanned += inner.scanned
     out.content_complete = out.content_complete and inner.content_complete and len(inner.pages) >= inner.total_pages
 
@@ -1333,6 +1348,9 @@ class Store:
                 lines.append(f"{d['name']}: {coverage['indexed']}/{coverage['total']} unità indicizzate "
                              f"({coverage['unit']}); omesse: {coverage['omitted']}; "
                              f"da verificare sull'originale: {issues}; OCR debole: {low}.")
+                if objects := [_OBJECTS.get(kind, kind) for kind in coverage.get("omitted_objects", [])]:
+                    lines.append(f"{d['name']}: contenuto non testuale non trascritto ({', '.join(objects)}): "
+                                 "consultare l'originale.")
                 if supplied is not None:
                     seen = supplied.get(d["number"], set())
                     missing = [n for n in range(1, d["pages"]+1) if n not in seen]

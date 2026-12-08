@@ -18,6 +18,7 @@ def _keys_in_source() -> set[str]:
         text = path.read_text(encoding="utf-8")
         found |= set(re.findall(r"""(?:say|Refused|Damaged|Problem|_said)\(\s*['"]([a-z0-9_]+)['"]""", text))
         found |= set(re.findall(r'''"(label_[a-z0-9]+|mail_[a-z]+)"''', text))
+        found |= set(re.findall(r"""heading\(\s*\w+,\s*['"]([a-z_]+)['"]""", text))  # marks.heading(loc, "header")
     return found
 
 
@@ -75,8 +76,8 @@ def test_a_mail_header_block_is_written_in_the_locale():
     italian = formats.read("eml", "mail.eml", fx.eml(), locale=ITALIAN)
     assert [line.split(":")[0] for line in english.text.splitlines()[:4]] == ["From", "To", "Cc", "Date"]
     assert [line.split(":")[0] for line in italian.text.splitlines()[:4]] == ["Da", "A", "Cc", "Data"]
-    assert re.search(r"^Date: \d{4}-\d\d-\d\d \d\d:\d\d$", english.text, re.MULTILINE)
-    assert re.search(r"^Data: \d\d/\d\d/\d{4} \d\d:\d\d$", italian.text, re.MULTILINE)
+    assert re.search(r"^Date: \d{4}-\d\d-\d\d \d\d:\d\d \([+-]\d\d:\d\d\)$", english.text, re.MULTILINE)
+    assert re.search(r"^Data: \d\d/\d\d/\d{4} \d\d:\d\d \([+-]\d\d:\d\d\)$", italian.text, re.MULTILINE)
 
 
 def test_a_word_file_is_read_by_its_own_reader_with_markers_in_the_locale():
@@ -87,7 +88,7 @@ def test_a_word_file_is_read_by_its_own_reader_with_markers_in_the_locale():
     english = formats.read("docx", "a.docx", data)
     assert english.text == "[word/document.xml]\nTesto [note 2]\n[Table]\na | b"
     assert english.notes[0].startswith("DOCX: references are to text sections")
-    assert not english.complete  # an embedded image was left out
+    assert english.complete and english.omitted == ("image",)  # an image is left out; the text is all there (rfc/107)
     italian = docx.read(data, locale=ITALIAN)
     assert italian.text == "[word/document.xml]\nTesto [nota 2]\n[Tabella]\na | b"
     assert docx.tables(data) == [[["a", "b"]]]

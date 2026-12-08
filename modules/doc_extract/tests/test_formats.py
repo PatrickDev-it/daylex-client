@@ -64,7 +64,8 @@ def test_the_result_type_and_the_depth_are_the_ones_the_caller_relies_on():
     assert formats.Read is guard.Read
     assert formats.MAX_DEPTH == 4
     empty = formats.Read()
-    assert (empty.text, empty.units, empty.unit, empty.notes, empty.parts, empty.complete) == ("", None, "page", [], [], True)
+    assert (empty.text, empty.units, empty.unit, empty.notes, empty.parts, empty.complete, empty.omitted) == (
+        "", None, "page", [], [], True, ())
     assert formats.Read().notes is not formats.Read().notes
 
 
@@ -196,7 +197,7 @@ def test_eml_gives_the_headers_the_body_and_each_attachment_and_forwarded_messag
         'Da: "Avv. Anna Verdi" <anna@studio.example>\n'
         "A: collega@studio.example, Mario Rossi <mario@cliente.example>\n"
         "Cc: segreteria@studio.example\n"
-        "Data: 05/03/2024 10:30\n"
+        "Data: 05/03/2024 10:30 (+01:00)\n"  # the moment as it was sent, at the offset it was sent at
         "Oggetto: Perizia è pronta\n"
         "Allegati: perizia.pdf; Rinvio udienza.eml\n\n"
         "Buongiorno,\nin allegato la perizia.")
@@ -251,7 +252,7 @@ def test_rtf_with_a_picture_says_it_could_not_transcribe_it():
     out = read_as("rtf", "a.rtf", rb"{\rtf1 testo{\pict\pngblip 89504e47}fine}")
     assert out.text == "testofine"
     assert out.notes == ["Immagini o oggetti incorporati non trascritti: consultare l'originale"]
-    assert not out.complete
+    assert out.complete and out.omitted == ("image",)  # a picture is not text: the text is all there
 
 
 def test_html_gives_readable_text_without_scripts_styles_or_comments():
@@ -355,7 +356,7 @@ def test_msg_gives_the_headers_the_body_the_attachment_and_the_message_inside_it
         "Da: Anna Verdi <anna@studio.example>\n"
         "A: Mario Rossi <mario@cliente.example>\n"
         "Cc: Segreteria <segreteria@studio.example>\n"
-        "Data: 05/03/2024 09:30 UTC\n"
+        "Data: 05/03/2024 09:30 (UTC)\n"
         "Oggetto: Atto di citazione\n"
         "Allegati: atto.pdf\n\n"
         "Buongiorno,\nin allegato l'atto.\n\n"
