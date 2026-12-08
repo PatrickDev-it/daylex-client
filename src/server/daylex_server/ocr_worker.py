@@ -1,5 +1,6 @@
 """Private Unix-socket OCR endpoint, with a bounded page queue and WORKERS pages read at once. The engine is
-`page_ocr` (rfc/060 §6): PP-DocLayoutV3 in this process, MiniCPM-OCR 1.0 on its own llama-server (daylex-ocr-model).
+`page_ocr` (rfc/060 §6): the layout model ocr.env names in this process (PP-DocLayoutV4 with its page deformation
+correction, rfc/070), MiniCPM-OCR 1.0 on its own llama-server (daylex-ocr-model).
 Paddle loads here, in this unit's environment, and never in the API's."""
 from __future__ import annotations
 
@@ -24,12 +25,15 @@ def minicpm(env: Mapping[str, str] = os.environ) -> Engine:
     from page_ocr import PageReader, ReadError, Settings
 
     upright = env.get("OCR_UPRIGHT_DIR", "")
+    # The layout model's reader and its page deformation correction where ocr.env names them, page_ocr's otherwise.
+    layout = ({"layout_provider": env["OCR_LAYOUT_PROVIDER"]} if env.get("OCR_LAYOUT_PROVIDER") else {}) | (
+        {"layout_deform": True} if env.get("OCR_LAYOUT_DEFORM") == "1" else {})
     reader = PageReader(Settings(  # by name: page_ocr 0.3.0 put a field among these and moved the rest one place
         server_url=f"http://127.0.0.1:{env['OCR_MODEL_PORT']}", model=env["OCR_MODEL_ALIAS"],
         layout_model_dir=Path(env["OCR_LAYOUT_DIR"]), upright_dir=Path(upright) if upright else None,
         device=env.get("OCR_LAYOUT_DEVICE", "cpu"), pages_at_once=WORKERS,
         regions_at_once=int(env["OCR_MODEL_PARALLEL"]), request_timeout_s=PAGE_TIMEOUT_S,
-        work_dir=Path(env["RUNTIME_DIRECTORY"])))
+        work_dir=Path(env["RUNTIME_DIRECTORY"]), **layout))
 
     def engine(image: bytes) -> OcrResult:
         try:

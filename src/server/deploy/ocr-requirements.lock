@@ -1,5 +1,5 @@
-# daylex-ocr's environment (rfc/060 §6): CPython 3.13, since Paddle publishes no 3.14 wheel, with the CPU Paddle wheel;
-# resolved by uv from minicpm-ocr[layout,upright]==1.0.5 paddleocr==3.7.0 paddlex==3.7.2 fastapi uvicorn httpx at the API's pins,
+# daylex-ocr's environment (rfc/060 §6, rfc/070): CPython 3.13, since Paddle publishes no 3.14 wheel, with the CPU Paddle wheel;
+# resolved by uv from minicpm-ocr[layout,upright]==1.0.6 paddleocr==3.8.0 paddlex==3.8.0 fastapi uvicorn httpx at the API's pins,
 # then one hash per pin: the Linux x86_64 CPython 3.13 file install.sh installs (--require-hashes).
 aiohappyeyeballs==2.7.1 \
     --hash=sha256:9243213661e29250eb41368e5daa826fc017156c3b8a11440826b2e3ed376472
@@ -63,8 +63,8 @@ idna==3.20 \
     --hash=sha256:ab7ae7122974553370f0bdb919e1a960b2cd1bc1ef0276416d896db81c14582c
 imagesize==2.0.1 \
     --hash=sha256:ea0c9a0384df69ed86a943a15cde37d0360b82491b3910dc2215e202e62b5b02
-minicpm-ocr==1.0.5 \
-    --hash=sha256:a2a6f04542b16ca00e0d2b1080c26d5c063618bede05a501f229ebf1330d8e82
+minicpm-ocr==1.0.6 \
+    --hash=sha256:a9577c5cf5c8734deb37ada055cddc002197b53124000de9fd2033478319e95e
 modelscope==1.40.3 \
     --hash=sha256:a2d9e239e58de7c1162da4a54472defb98f4c076900dd7ebfed3370c694e2cb8
 modelscope-hub==0.7.2 \
@@ -81,12 +81,12 @@ opt-einsum==3.3.0 \
     --hash=sha256:2455e59e3947d3c275477df7f5205b30635e266fe6dc300e3d9f9646bfcea147
 packaging==26.4 \
     --hash=sha256:81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2
-paddleocr==3.7.0 \
-    --hash=sha256:c0f0a81ad4112727f30c6fcf986ac0ef6a120d31ee0991a01fae0357ee32d338
+paddleocr==3.8.0 \
+    --hash=sha256:50d4411047876b10f082ab8e65c0401535fb9f85120b6b435587236421c58010
 paddlepaddle==3.3.1 \
     --hash=sha256:4f28038427649bb2fcfd4d52efa85ed8311df19122b4ebedc942484a0b57b032
-paddlex==3.7.2 \
-    --hash=sha256:f1678bf650bbaccfd8f0d4e49d0ae631b4685c829fdae6e802ccd90d4fcb9a7f
+paddlex==3.8.0 \
+    --hash=sha256:5320c0fa6a60eb70a2e50478ebc173162e9fa8158777858a6d6a2d79ed03e350
 pandas==3.1.1 \
     --hash=sha256:645fa00fd85cfced2d2c09dc116d3694f578501b1ce4899153fbe64788ecda98
 pillow==12.3.0 \

@@ -136,11 +136,22 @@ class Reader(unittest.TestCase):
                       layout_provider="ppdoclayout4_paddlex", work_dir=self.work)
         self.assertEqual(PageReader(v4)._config(self.work)["layout"]["provider"], "ppdoclayout4_paddlex")
 
+    def test_the_page_deformation_is_corrected_only_when_asked_so_an_sdk_without_it_still_starts(self) -> None:
+        self.assertNotIn("use_layout_deform", PageReader(self.settings)._config(self.work)["layout"])
+        v4 = Settings("http://127.0.0.1:8087", "minicpm-ocr", Path("/models/PP-DocLayoutV4_infer"),
+                      layout_provider="ppdoclayout4_paddlex", layout_deform=True, work_dir=self.work)
+        self.assertIs(PageReader(v4)._config(self.work)["layout"]["use_layout_deform"], True)
+
+    def test_a_deformation_correction_asked_of_a_reader_that_cannot_make_it_is_refused(self) -> None:
+        """V3 predicts no warp: the SDK would read the page as it is and say nothing of the correction asked."""
+        with self.assertRaisesRegex(ValueError, "ppdoclayout4_paddlex.*not ppdoclayout3_paddlex"):
+            Settings("http://127.0.0.1:8087", "minicpm-ocr", Path("/models/layout"), layout_deform=True)
+
     def test_the_settings_keep_their_order_for_a_caller_that_gives_them_by_position(self) -> None:
         """0.3.0 put `layout_provider` sixth: the OCR worker's "cpu" became the layout provider and it would not start."""
         self.assertEqual([f.name for f in fields(Settings)],
                          ["server_url", "model", "layout_model_dir", "upright_dir", "device", "pages_at_once",
-                          "regions_at_once", "request_timeout_s", "work_dir", "layout_provider"])
+                          "regions_at_once", "request_timeout_s", "work_dir", "layout_provider", "layout_deform"])
 
     def test_a_page_comes_back_as_text_and_its_folder_goes(self) -> None:
         self.fake.script |= {"markdown": TABLE, "blocks": 2}

@@ -9,6 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from daylex_server.casefile import fascicolo, ocr
+from daylex_server.kit.config import read_env_file
 from daylex_server.kit.ingestion import IngestionQueue
 from daylex_server.ocr_worker import create_app, minicpm
 
@@ -117,6 +118,20 @@ def test_the_worker_engine_tells_a_page_with_unread_regions_from_a_whole_one(mon
     assert (whole.status, whole.words, whole.mean_confidence, whole.outcome()) == ("read", 6, None, "read")
     assert (partial.status, partial.outcome(), partial.reason) == ("read", "uncertain", ocr.UNREAD_REGIONS)
     assert (blank.status, lost.status, failed.status, failed.reason) == ("empty", "failed", "failed", "engine_error")
+
+
+def test_the_layout_reader_and_its_deformation_correction_are_the_ones_ocr_env_names(monkeypatch):
+    """rfc/070: PP-DocLayoutV4 with the page deformation correction, named in ocr.env; left out, page_ocr's V3."""
+    fake = FakePageOcr()
+    monkeypatch.setitem(sys.modules, "page_ocr", fake)
+    minicpm(ENV | {"OCR_LAYOUT_PROVIDER": "ppdoclayout4_paddlex", "OCR_LAYOUT_DEFORM": "1"})
+    minicpm(ENV | {"OCR_LAYOUT_PROVIDER": "", "OCR_LAYOUT_DEFORM": "0"})
+    assert [(s.get("layout_provider"), s.get("layout_deform")) for s in fake.settings] == [
+        ("ppdoclayout4_paddlex", True), (None, None)]
+    deployed = read_env_file(Path(__file__).resolve().parents[1] / "deploy" / "ocr.env")
+    v4 = deployed.get("OCR_LAYOUT_PROVIDER") == "ppdoclayout4_paddlex"
+    assert ("V4" in Path(deployed["OCR_LAYOUT_DIR"]).name) == v4  # the reader of the weights in the folder named
+    assert deployed.get("OCR_LAYOUT_DEFORM", "0") == "0" or v4  # only V4 corrects a page's deformation
 
 
 def test_a_page_with_a_region_the_model_server_cut_short_is_uncertain_never_read_whole(monkeypatch):

@@ -28,6 +28,7 @@ TAG = re.compile(r"<[^>]+>")
 HEADING = re.compile(r"^[ \t]*#{1,6}[ \t]+", re.MULTILINE)
 UPRIGHT = {"model_dir": "PP-LCNet_x1_0_doc_ori", "det_model_dir": "PP-OCRv5_mobile_det",
            "textline_model_dir": "PP-LCNet_x1_0_textline_ori"}
+DEFORMING = ("ppdoclayout4_paddlex",)  # the SDK's layout readers that straighten a page: V4 predicts its warp
 
 # The engine writes what a page sets raised or lowered as inline LaTeX: a footnote mark "42.956,56$^{1}$", "1$^{a}$",
 # "n$^{\circ}$", "m$^{2}$", "H$_{2}$O". Only a span with a mark (^ _ \) is mathematics: "$5 e $10" are prices.
@@ -97,6 +98,12 @@ class Settings:
     work_dir: Path | None = None  # where a page's crops wait while it is read
     # A new field goes last: a caller may give the ones above by position.
     layout_provider: str = "ppdoclayout3_paddlex"  # the SDK's reader of `layout_model_dir`: ppdoclayout4_paddlex for V4
+    layout_deform: bool = False  # V4 straightens a curved or folded page's regions (SDK 1.0.6's use_layout_deform)
+
+    def __post_init__(self) -> None:
+        if self.layout_deform and self.layout_provider not in DEFORMING:  # V3 would ignore it and say nothing
+            raise ValueError(f"layout_deform needs a layout reader that straightens a page ({', '.join(DEFORMING)}), "
+                             f"not {self.layout_provider}")
 
 
 @dataclass(frozen=True)
@@ -204,7 +211,8 @@ class PageReader:
                        "max_model_len": 40960, "startup_timeout_sec": 60, "request_timeout_sec": s.request_timeout_s,
                        "request_ready_timeout_sec": 30},
             "layout": {"enabled": True, "provider": s.layout_provider, "model_dir": str(s.layout_model_dir),
-                       "device": s.device, "use_ocr_for_image_block": True},
+                       "device": s.device, "use_ocr_for_image_block": True}
+            | ({"use_layout_deform": True} if s.layout_deform else {}),  # named only when asked: 1.0.5 has no such key
             "upright": upright,
             "pipeline": {"overlap_layout": True, "max_workers": max(1, s.regions_at_once),
                          "image_document_scope": "file"},

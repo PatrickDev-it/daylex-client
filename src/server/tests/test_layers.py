@@ -9,6 +9,7 @@ from __future__ import annotations
 import ast
 import re
 import sys
+import tomllib
 from pathlib import Path
 from typing import NamedTuple
 
@@ -312,6 +313,16 @@ def test_the_ocr_worker_reaches_only_what_its_venv_installs() -> None:
 
     assert missing(EDGES) == []
     assert "doc_extract" in missing([*EDGES, ("casefile.ocr", "casefile.fascicolo", 0)])
+
+
+def test_the_ocr_lock_installs_the_engine_page_ocr_names() -> None:
+    """install.sh puts page_ocr over the lock with --no-deps: the SDK it was measured with is only there if the lock
+    pins it (rfc/070 moved both to minicpm-ocr 1.0.6, the first with PP-DocLayoutV4)."""
+    lock = (ROOT / "deploy" / "ocr-requirements.lock").read_text(encoding="utf-8")
+    manifest = tomllib.loads((ROOT.parent / "modules" / "page_ocr" / "pyproject.toml").read_text(encoding="utf-8"))
+    for pin in manifest["project"]["optional-dependencies"]["engine"]:
+        name, version = re.fullmatch(r"([\w.-]+)(?:\[[^\]]*\])?==(\S+)", pin).groups()
+        assert re.search(rf"^{re.escape(name)}=={re.escape(version)} ", lock, re.MULTILINE), pin
 
 
 def test_a_leaf_imports_only_leaves() -> None:
