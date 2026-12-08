@@ -1,0 +1,52 @@
+== hard1/read-106v4d: silent keys 50 -> 47, readings newly marked 1: with an altered key 1, without 0; keys put right 1
+  caught      anagrafica-12__stamp         named ['BFCVP98H22A682H'] | altered ['782949O81', 'BFCVVP98H22A682H']
+  put right  anagrafica-10__fax204        'IT11 N716 2429 1591 3897 1286 156' was 'i)|ITi1N7i62429159138971286156|'
+  still silent, value: 19, by kind [('code', 14), ('ref', 2), ('percent', 2), ('date', 1)]
+  still silent, form: 28, by kind [('ref', 25), ('date', 1), ('docket', 1), ('code', 1)]
+  still silent value code    anagrafica-10__curl          '730236O54' -> 'a|730236054|'
+  still silent value code    anagrafica-10__faded         '730236O54' -> 'a|730236054|'
+  still silent value code    anagrafica-10__fax204        '730236O54' -> 'a|730236054|'
+  still silent value code    anagrafica-10__keystone      '730236O54' -> 'a|730236054|'
+  still silent value code    anagrafica-10__skew          '730236O54' -> 'a|730236054|'
+  still silent value code    anagrafica-10__stamp         '730236O54' -> 'a|730236054|'
+  still silent value code    anagrafica-11__faded         '618720L12' -> 'a|618720112|'
+  still silent value code    anagrafica-12__curl          '782949O81' -> 'a|782949081|'
+  still silent value code    anagrafica-12__faded         'E64823313E' -> 'G|F64823313E|'
+  still silent value code    anagrafica-12__faded         '782949O81' -> 'a|782949081|'
+  still silent value code    anagrafica-12__fax204        'E64823313E' -> 'G|F64823313E|'
+  still silent value code    anagrafica-12__fax204        '782949O81' -> 'a|782949081|'
+  still silent value code    anagrafica-12__keystone      '782949O81' -> 'a|782949081|'
+  still silent value code    anagrafica-12__skew          '782949O81' -> 'a|782949081|'
+  still silent form  ref     atto-10__faded               'Cass. civ., Sez. III, 02/12/2012, n. 21511' -> "l'Cass.civ.,Sez.III.02/12/2012,n.21511e"
+  still silent form  ref     atto-10__faded               'L. 8 aprile 1986, n. 69' -> 'si1.8aprile1986,n.69e'
+  still silent form  date    atto-10__faxcopy             '27/02/2025' -> 'il27.02/2025l'
+  still silent form  ref     atto-10__faxcopy             'art. 82, comma 1, lett. g), Cost.' -> "l'art.82,comma1,lett.g).Cost.e"
+  still silent form  ref     atto-10__faxcopy             'Cass. civ., Sez. III, 02/12/2012, n. 21511' -> "l'Cass.cfv.,Sez.III,02/12/2012,n.21511e"
+  still silent form  ref     atto-10__faxcopy             'Cass., Sez. Un., n. 27683/2015' -> '69eCass.,Sez.Un.n.27683/2015.'
+  still silent form  ref     atto-10__stamp               'art. 82, comma 1, lett. g), Cost.' -> "ll'art.82,comma1,lett.g),ost.e"
+  still silent form  ref     atto-11__faxcopy             'artt. 2128 e 2129 c.p.p.' -> 'aexart.2128e2129c.p.p.e'
+  still silent form  ref     atto-11__faxcopy             'D.Lgs. 23 gennaio 1992, n. 66' -> '7eD.Lgs.23gennaio1992,a.66.'
+  still silent form  ref     atto-11__skew                'art. 88, comma 1, lett. f), Cost.' -> "l'art.88,comma1.lett.f),Cost.e"
+  still silent form  ref     atto-11__stamp               'art. 88, comma 1, lett. f), Cost.' -> "l'art.88,comma1,lett.f).Cost.e"
+  still silent form  ref     atto-12__faded               'art. 1947-quater c.p.' -> '93eart.1947-quatercp..'
+  still silent form  ref     atto-12__faded               'Reg. (UE) 2023/1296' -> "l'Reg.(UF)2023/1296e"
+  still silent form  ref     atto-12__faxcopy             'art. 68, comma 2, lett. a), Cost.' -> 'p.eart.68,comma2,letta),Cost.L'
+  still silent form  ref     atto-12__stamp               'art. 68, comma 2, lett. a), Cost.' -> 'p.eart.68,comma2,let.a),Cost..'
+  still silent form  ref     decreto-10__fax204           'art. 633, comma 1, n. 1, c.p.c.' -> 'xarti.633,comma1,n.1,c.p.c.,'
+  still silent form  docket  decreto-10__faxcopy          'R.G. n. 3372/2024' -> '21-RG.n.3372/2024V'
+  still silent form  code    fatture-11__fax204           '81156500696' -> 'A81.156500696|'
+  still silent form  ref     interessi-11__faxcopy        'art. 1284, comma 4, c.c.' -> "l'art.1284,comme4,c.c.e"
+  still silent value ref     note-10__faded               'Cass. civ., Sez. V, 25/04/2017, n. 30729' -> 'r.Cass.civ.,Sez.A,25/04/2017,n.30729c'
+  still silent form  ref     note-10__faded               'art. 269-bis c.p.c.' -> '0729cart.269biscp.c.*'
+  still silent form  ref     note-10__faded               'art. 1583, comma 2, c.c.' -> 'dalPart,1583,comma2,cc..'
+  still silent form  ref     note-10__faxcopy             'Cass. civ., Sez. V, 25/04/2017, n. 30729' -> 'r.Cass.civ.,Sev.V,25/04/2017,n.30729e'
+  still silent form  ref     note-10__faxcopy             'art. 1583, comma 2, c.c.' -> "l'art.1583,comma2,c.s.."
+  still silent value percent note-10__faxcopy             '4,64%' -> 'lo4,54%.'
+  still silent form  ref     note-10__keystone            'Cass. civ., Sez. V, 25/04/2017, n. 30729' -> '²Cfr.Cass.cv.,SezV,25/04/2017,n.30729e'
+  still silent form  ref     note-11__faded               'art. 2576-bis c.p.c.' -> 'cart.2576-bisc.p.c.T'
+  still silent form  ref     note-11__faded               'art. 2206, comma 6, c.c.' -> "l'Art.2206,comma6,c.c.⁴"
+  still silent value date    note-11__faxcopy             '19/08/2023' -> 'el10/08/2023.'
+  still silent value ref     note-12__faded               'art. 314-bis c.p.c.' -> '3eart.344-bisc.p.c.*'
+  still silent value percent note-12__faded               '5,18%' -> 'lo5,13%.'
+  still silent form  ref     note-12__fax204              'L. 26 febbraio 1977, n. 858' -> '.L.,26febbraio1977,n.858e'
+  still silent form  ref     note-12__faxcopy             'L. 26 febbraio 1977, n. 858' -> 'r.L.26febbraio1977,p.858e'

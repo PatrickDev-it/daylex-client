@@ -1,0 +1,61 @@
+
+== read-minicpm-gpu: 45 silent · read-105v3: 43 silent · only read-minicpm-gpu 2 · only read-105v3 0 · both 43
+  + silent in read-105v3 alone, by kind [], by variant []
+  - silent in read-minicpm-gpu alone, by kind [('date', 1), ('percent', 1)], by variant [('faxcopy', 2)]
+    note-11__faxcopy   date    '19/08/2023'                   -> 'el10/08/2023.'                    | read-105v3: altered (marked) 'el10/08/2023.'
+    note-11__faxcopy   percent '1,08%'                        -> 'lo1,00%.'                         | read-105v3: altered (marked) 'lo1,00%.'
+
+== read-minicpm-gpu: 45 silent · read-106v4d: 50 silent · only read-minicpm-gpu 23 · only read-106v4d 28 · both 22
+  + silent in read-106v4d alone, by kind [('ref', 17), ('code', 8), ('date', 1), ('docket', 1), ('percent', 1)], by variant [('faded', 10), ('faxcopy', 7), ('stamp', 5), ('fax204', 2), ('keystone', 2), ('curl', 1), ('skew', 1)]
+    anagrafica-10__faded     code    '730236O54'                    -> 'a|730236054|'                     | read-minicpm-gpu: altered (marked) 'a|730236054|'
+    anagrafica-10__fax204    code    'IT11 N716 2429 1591 3897 1286 156' -> 'i)|ITi1N7i62429159138971286156|'  | read-minicpm-gpu: exact
+    anagrafica-10__keystone  code    '730236O54'                    -> 'a|730236054|'                     | read-minicpm-gpu: altered (marked) 'a|730236054|'
+    anagrafica-10__stamp     code    '730236O54'                    -> 'a|730236054|'                     | read-minicpm-gpu: altered (marked) 'a|730236054|'
+    anagrafica-11__faded     code    '618720L12'                    -> 'a|618720112|'                     | read-minicpm-gpu: exact
+    anagrafica-12__curl      code    '782949O81'                    -> 'a|782949081|'                     | read-minicpm-gpu: exact
+    anagrafica-12__faded     code    'E64823313E'                   -> 'G|F64823313E|'                    | read-minicpm-gpu: exact
+    anagrafica-12__stamp     code    'BFCVVP98H22A682H'             -> '(2)BFCVP98H22A682H'               | read-minicpm-gpu: exact
+    atto-10__faded     ref     'Cass. civ., Sez. III, 02/12/2012, n. 21511' -> "l'Cass.civ.,Sez.III.02/12/2012,n.21511e" | read-minicpm-gpu: missing
+    atto-10__faxcopy   date    '27/02/2025'                   -> 'il27.02/2025l'                    | read-minicpm-gpu: exact
+    atto-10__faxcopy   ref     'Cass., Sez. Un., n. 27683/2015' -> '69eCass.,Sez.Un.n.27683/2015.'    | read-minicpm-gpu: exact
+    atto-10__stamp     ref     'art. 82, comma 1, lett. g), Cost.' -> "ll'art.82,comma1,lett.g),ost.e"   | read-minicpm-gpu: exact
+    atto-11__faxcopy   ref     'D.Lgs. 23 gennaio 1992, n. 66' -> '7eD.Lgs.23gennaio1992,a.66.'      | read-minicpm-gpu: exact
+    atto-11__skew      ref     'art. 88, comma 1, lett. f), Cost.' -> "l'art.88,comma1.lett.f),Cost.e"   | read-minicpm-gpu: exact
+    atto-11__stamp     ref     'art. 88, comma 1, lett. f), Cost.' -> "l'art.88,comma1,lett.f).Cost.e"   | read-minicpm-gpu: exact
+    atto-12__faded     ref     'art. 1947-quater c.p.'        -> '93eart.1947-quatercp..'           | read-minicpm-gpu: exact
+    atto-12__faded     ref     'Reg. (UE) 2023/1296'          -> "l'Reg.(UF)2023/1296e"             | read-minicpm-gpu: exact
+    atto-12__faxcopy   ref     'art. 68, comma 2, lett. a), Cost.' -> 'p.eart.68,comma2,letta),Cost.L'   | read-minicpm-gpu: altered (marked) 'p.eart.68,comma2,letta),Cost..'
+    atto-12__stamp     ref     'art. 68, comma 2, lett. a), Cost.' -> 'p.eart.68,comma2,let.a),Cost..'   | read-minicpm-gpu: exact
+    decreto-10__fax204    ref     'art. 633, comma 1, n. 1, c.p.c.' -> 'xarti.633,comma1,n.1,c.p.c.,'     | read-minicpm-gpu: exact
+    decreto-10__faxcopy   docket  'R.G. n. 3372/2024'            -> '21-RG.n.3372/2024V'               | read-minicpm-gpu: exact
+    interessi-11__faxcopy   ref     'art. 1284, comma 4, c.c.'     -> "l'art.1284,comme4,c.c.e"          | read-minicpm-gpu: exact
+    note-10__faded     ref     'Cass. civ., Sez. V, 25/04/2017, n. 30729' -> 'r.Cass.civ.,Sez.A,25/04/2017,n.30729c' | read-minicpm-gpu: missing
+    note-10__keystone  ref     'Cass. civ., Sez. V, 25/04/2017, n. 30729' -> '²Cfr.Cass.cv.,SezV,25/04/2017,n.30729e' | read-minicpm-gpu: missing
+    note-11__faded     ref     'art. 2576-bis c.p.c.'         -> 'cart.2576-bisc.p.c.T'             | read-minicpm-gpu: exact
+    note-12__faded     ref     'art. 314-bis c.p.c.'          -> '3eart.344-bisc.p.c.*'             | read-minicpm-gpu: missing
+    note-12__faded     percent '5,18%'                        -> 'lo5,13%.'                         | read-minicpm-gpu: exact
+    note-12__faxcopy   ref     'L. 26 febbraio 1977, n. 858'  -> 'r.L.26febbraio1977,p.858e'        | read-minicpm-gpu: exact (marked)
+  - silent in read-minicpm-gpu alone, by kind [('ref', 9), ('date', 9), ('code', 3), ('docket', 1), ('percent', 1)], by variant [('stamp', 10), ('faded', 7), ('keystone', 2), ('faxcopy', 2), ('fax204', 1), ('curl', 1)]
+    anagrafica-12__faded     code    'F40I36144746204'              -> 'P|F40136144746204|'               | read-106v4d: exact
+    anagrafica-12__faded     code    '28/782897/E'                  -> 'za|28/782897/F'                   | read-106v4d: exact
+    atto-10__fax204    ref     'Cass. civ., Sez. III, 02/12/2012, n. 21511' -> "ll'Cass.civ.,Sez.II,02/12/2012,n.21511e" | read-106v4d: exact
+    atto-10__keystone  ref     'art. 82, comma 1, lett. g), Cost.' -> "l'art.82,comma1,lett.g).Cost.e"   | read-106v4d: exact
+    atto-11__curl      ref     'L. 27 aprile 1964, n. 151'    -> '13eL.27aprile1964n.151.'          | read-106v4d: exact
+    atto-11__faded     ref     'L. 27 aprile 1964, n. 151'    -> '3el.27aprile1964,n.151.'          | read-106v4d: exact
+    atto-11__faxcopy   ref     'art. 58, comma 2, lett. f), Cost.' -> "l'art.58,comma2,lett.f).Cost.e"   | read-106v4d: exact
+    atto-11__stamp     ref     'D.Lgs. 23 gennaio 1992, n. 66' -> '987eD.Lgs.23gemaio1992,n.66.'     | read-106v4d: exact
+    decreto-10__faded     docket  'R.G. n. 3372/2024'            -> '1-R.G.m.3372/2024V'               | read-106v4d: exact
+    estratto-10__stamp     code    'IT85 B747 1056 8803 9556 9045 698' -> 'ERIA85B7471056880395569045698-'   | read-106v4d: exact
+    estratto-12__stamp     date    '03/04/2026'                   -> '7||03/04/202|'                    | read-106v4d: exact
+    estratto-12__stamp     date    '26/04/2026'                   -> '1||26/04/202|'                    | read-106v4d: exact
+    estratto-12__stamp     date    '08/05/2026'                   -> '1||08/05/202|'                    | read-106v4d: exact
+    estratto-12__stamp     date    '14/05/2026'                   -> '6|14/03/2026|'                    | read-106v4d: exact
+    estratto-12__stamp     date    '18/06/2026'                   -> '6|18/01/2026|'                    | read-106v4d: exact
+    estratto-12__stamp     date    '17/06/2026'                   -> '6|17/01/2026|'                    | read-106v4d: exact
+    estratto-12__stamp     date    '06/07/2026'                   -> '5||06/07/202|'                    | read-106v4d: exact
+    estratto-12__stamp     date    '28/07/2026'                   -> '6|28/02/2026|'                    | read-106v4d: exact
+    interessi-11__keystone  ref     'art. 1284, comma 4, c.c.'     -> "l'art.1264,comma4,c.c.e"          | read-106v4d: exact
+    note-10__faded     ref     'art. 1635 c.c.'               -> "ll'art.1635.c.c"                  | read-106v4d: exact
+    note-11__faxcopy   percent '1,08%'                        -> 'lo1,00%.'                         | read-106v4d: exact
+    note-12__faded     ref     'art. 1258, comma 3, c.c.'     -> "l'Art.1258,comma3,c.c.."          | read-106v4d: missing
+    note-12__faded     date    '13/03/2025'                   -> 'oal130/3/2025c'                   | read-106v4d: exact

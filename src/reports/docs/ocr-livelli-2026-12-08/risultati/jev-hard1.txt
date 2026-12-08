@@ -1,0 +1,32 @@
+all: 612 regions, greedy wrong 175, not scored 0, AUROC 0.820
+  text: 277 regions, greedy wrong 66, not scored 0, AUROC 0.903
+  table: 84 regions, greedy wrong 22, not scored 0, AUROC 0.813
+  paragraph_title: 70 regions, greedy wrong 0, not scored 0, AUROC nan
+  doc_title: 58 regions, greedy wrong 1, not scored 0, AUROC 1.000
+  header: 36 regions, greedy wrong 34, not scored 0, AUROC 0.985
+  footnote: 28 regions, greedy wrong 11, not scored 0, AUROC 0.968
+  figure_title: 21 regions, greedy wrong 3, not scored 0, AUROC 0.648
+  number: 18 regions, greedy wrong 18, not scored 0, AUROC nan
+  seal: 15 regions, greedy wrong 15, not scored 0, AUROC nan
+  image: 5 regions, greedy wrong 5, not scored 0, AUROC nan
+
+screening on greedy's score: regions sent to a person, wrong regions caught, wrong let through
+  t=0.5   sent  157 ( 25.7%)  caught 111/175  through 64
+  t=0.7   sent  198 ( 32.4%)  caught 123/175  through 52
+  t=0.8   sent  248 ( 40.5%)  caught 126/175  through 49
+  t=0.9   sent  335 ( 54.7%)  caught 136/175  through 39
+  t=0.95  sent  420 ( 68.6%)  caught 150/175  through 25
+  t=0.98  sent  524 ( 85.6%)  caught 174/175  through 1
+  t=0.99  sent  577 ( 94.3%)  caught 175/175  through 0
+
+choice among the candidates: regions wrong, edits, regions changed from greedy
+  greedy  wrong  175  edits  2258  changed    0
+  best    wrong  173  edits  2277  changed   47
+  0.98    wrong  173  edits  2277  changed   47
+  0.9     wrong  174  edits  2278  changed   46
+  0.7     wrong  174  edits  2279  changed   37
+  0.5     wrong  173  edits  2278  changed   36
+  oracle  wrong  168  (a right candidate existed for the rest)
+distinct candidates per region: {1: 509, 2: 61, 3: 30, 4: 12}
+raw candidates per region: {4: 612}
+seconds over every region (one region at a time): greedy 254, sample 441, rm 492

@@ -1,0 +1,12 @@
+{"page": "registro-12x10-3.2pt", "strips": 1, "said": ["read"], "seconds": [8.6], "keys": 120, "exact": 120, "altered": 0, "missing": 0, "rows": 12, "whole": 12}
+{"page": "registro-12x10-3.2pt", "strips": 3, "said": ["read", "empty", "empty"], "seconds": [8.2, 6.5, 6.5], "keys": 120, "exact": 120, "altered": 0, "missing": 0, "rows": 12, "whole": 12}
+{"page": "registro-20x10-3.2pt", "strips": 1, "said": ["read"], "seconds": [8.8], "keys": 200, "exact": 200, "altered": 0, "missing": 0, "rows": 20, "whole": 20}
+{"page": "registro-20x10-3.2pt", "strips": 3, "said": ["read", "empty", "empty"], "seconds": [8.6, 6.4, 6.4], "keys": 200, "exact": 200, "altered": 0, "missing": 0, "rows": 20, "whole": 20}
+{"page": "registro-12x10-2.8pt", "strips": 1, "said": ["read"], "seconds": [7.9], "keys": 120, "exact": 120, "altered": 0, "missing": 0, "rows": 12, "whole": 12}
+{"page": "registro-12x10-2.8pt", "strips": 3, "said": ["read", "empty", "empty"], "seconds": [7.7, 6.2, 6.4], "keys": 120, "exact": 120, "altered": 0, "missing": 0, "rows": 12, "whole": 12}
+{"page": "registro-20x10-2.8pt", "strips": 1, "said": ["read"], "seconds": [8.8], "keys": 200, "exact": 200, "altered": 0, "missing": 0, "rows": 20, "whole": 20}
+{"page": "registro-20x10-2.8pt", "strips": 3, "said": ["read", "empty", "empty"], "seconds": [8.7, 6.4, 6.4], "keys": 200, "exact": 200, "altered": 0, "missing": 0, "rows": 20, "whole": 20}
+{"page": "registro-12x12-2.4pt", "strips": 1, "said": ["read"], "seconds": [8.1], "keys": 144, "exact": 144, "altered": 0, "missing": 0, "rows": 12, "whole": 12}
+{"page": "registro-12x12-2.4pt", "strips": 3, "said": ["read", "empty", "empty"], "seconds": [8.0, 6.4, 6.4], "keys": 144, "exact": 142, "altered": 2, "missing": 0, "rows": 12, "whole": 10}
+{"page": "registro-20x12-2.4pt", "strips": 1, "said": ["read"], "seconds": [9.2], "keys": 240, "exact": 237, "altered": 3, "missing": 0, "rows": 20, "whole": 18}
+{"page": "registro-20x12-2.4pt", "strips": 3, "said": ["read", "empty", "empty"], "seconds": [9.1, 6.4, 6.3], "keys": 240, "exact": 237, "altered": 3, "missing": 0, "rows": 20, "whole": 17}

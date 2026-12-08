@@ -1,0 +1,63 @@
+== extreme1/read-106v4d: silent keys 80 -> 59, readings newly marked 1: with an altered key 1, without 0; keys put right 0
+  caught      estratto-70__dotmatrix       named ['31/07/202'] | altered ['01/01/2022', '31/07/2022', '40.717,94', '36.404,43', '3.392,00', '33.012,43', '1.826,59', '29.265,15', '4.102,27', '33.367,42', '40.279,94', '46.200,10', '05/05/2022', '7.009,49', '60.433,59', '1.151,00', '61.584,59', '59.986,59', '6.112,53', '7.428,01', '46.446,05']
+  still silent, value: 40, by kind [('code', 17), ('amount', 9), ('ref', 7), ('date', 4), ('percent', 2), ('docket', 1)]
+  still silent, form: 19, by kind [('ref', 12), ('amount', 3), ('date', 2), ('percent', 1), ('time', 1)]
+  still silent value code    anagrafica-70__bleed         '851383O81' -> 'a|851383081|'
+  still silent value code    anagrafica-70__carbon        '851383O81' -> 'a|851383081|'
+  still silent value code    anagrafica-70__halftone      '851383O81' -> 'a|851383081|'
+  still silent value code    anagrafica-70__jpeg10        '851383O81' -> 'a|851383081|'
+  still silent value code    anagrafica-70__upside        '851383O81' -> 'a|851383081|'
+  still silent value code    anagrafica-70__watermark     '851383O81' -> 'a|851383081|'
+  still silent value code    anagrafica-71__annotated     '983945I35' -> 'a|983945135|'
+  still silent value code    anagrafica-71__bleed         '983945I35' -> 'a|983945135|'
+  still silent value code    anagrafica-71__carbon        '983945I35' -> 'a|983945135|'
+  still silent value code    anagrafica-71__jpeg10        '983945I35' -> 'a|983945135|'
+  still silent value code    anagrafica-71__lowlight      '983945I35' -> 'a|983945135|'
+  still silent value code    anagrafica-71__tinted        '983945I35' -> 'a|983945135|'
+  still silent value code    anagrafica-71__upside        '983945I35' -> 'a|983945135|'
+  still silent value amount  atto-70__dotmatrix           '70.497,59' -> 'i€10.497,59,'
+  still silent value ref     atto-70__dotmatrix           'art. 111, comma 3, n. 2, c.p.c.' -> 'zaexart.11,comma3,n.4,c.p.c.e'
+  still silent value amount  atto-70__dotmatrix           '15.864,53' -> 'i€15.854,53.'
+  still silent form  ref     atto-70__dotmatrix           'art. 254, comma 3, n. 1, c.p.c.' -> 'ndoart.254.comma3,b.1,c.p.c.e'
+  still silent value ref     atto-70__dotmatrix           'D.Lgs. 17 marzo 2013, n. 206' -> '.c.eD.lgs.17marzo2013,n.205'
+  still silent form  date    atto-70__dotmatrix           '13/06/2021' -> 'del13.06.2021,'
+  still silent form  ref     atto-70__dotmatrix           'Reg. (UE) 2017/2773' -> 's.eReg.(UE)20172773.'
+  still silent form  percent atto-70__dotmatrix           '0,74%' -> 'lo0.74%p'
+  still silent value docket  atto-71__dotmatrix           'R.G. n. 14806/2024' -> 's-R.G.n.1480642024C'
+  still silent form  date    atto-71__dotmatrix           '02/03/2020' -> 'oil0203/2020l'
+  still silent form  ref     atto-71__dotmatrix           'art. 18, comma 2, lett. b), Cost.' -> "l'art.18,comma2,lett.b).Cost.e"
+  still silent value ref     atto-71__dotmatrix           'art. 35 del D.P.R. n. 259/1977' -> "iall'art.35delD.P.R.n.259/97e"
+  still silent value percent atto-71__dotmatrix           '8,01%' -> 'in3,01%p'
+  still silent form  time    atto-71__dotmatrix           'ore 15:15' -> 'allane15:15.'
+  still silent value ref     atto-71__halftone            'Cass. civ., Sez. I, 14/08/2012, n. 27417' -> 'esiCass.civ.,Sez.L.14/08/2012,n.27417e'
+  still silent form  ref     atto-72__annotated           'artt. 123 e 124 c.p.p.' -> 'aexart.123e124c.p.p.e'
+  still silent form  ref     atto-72__halftone            'artt. 123 e 124 c.p.p.' -> 'aexattr.123e124c.p.p.e'
+  still silent value ref     atto-72__halftone            'art. 333, comma 3, n. 1, c.p.c.' -> "ll'art.33,comma3,n.1,c.p.c.e"
+  still silent form  ref     atto-72__lowlight            'art. 333, comma 3, n. 1, c.p.c.' -> "l'art.333,comma3.n.1,c.p.c.e"
+  still silent value amount  fatture-70__dotmatrix        '27.796,00' -> 'o|27.706,00|'
+  still silent value date    fatture-70__dotmatrix        '06/02/2022' -> '||08/02/2022|'
+  still silent value amount  fatture-70__dotmatrix        '10.897,98' -> '29|10.897,99'
+  still silent value code    fatture-70__dotmatrix        'FT-2022/8223' -> '2|FT-2022/6223|'
+  still silent value date    fatture-70__dotmatrix        '16/05/2022' -> '||18/05/2022|'
+  still silent value code    fatture-70__dotmatrix        'FT-2022/6844' -> '2|FT-2022/5844|'
+  still silent value code    fatture-70__dotmatrix        'FT-2022/8390' -> '2|FT-2022/6390|'
+  still silent value code    fatture-70__dotmatrix        'FT-2022/6283' -> '2|FT-2022/6223|'
+  still silent value amount  fatture-70__dotmatrix        '10.349,49' -> '2|10.340,49|'
+  still silent value amount  fatture-70__dotmatrix        '325.922,68' -> '|||325.922,69'
+  still silent value amount  fatture-70__dotmatrix        '71.702,98' -> '69|71.702,99'
+  still silent value amount  fatture-70__dotmatrix        '397.625,66' -> '99|397.625,68'
+  still silent value ref     interessi-70__dotmatrix      'art. 1284, comma 4, c.c.' -> "l'art.128d,comma4,c.c.e"
+  still silent form  ref     interessi-70__dotmatrix      'D.Lgs. 9 ottobre 2002, n. 231' -> 'elD.Lgs.9ottobre2002.n.231,'
+  still silent form  amount  interessi-70__dotmatrix      '39,10' -> '7|39.10|'
+  still silent value date    interessi-70__dotmatrix      '28/05/2026' -> '5|26/05/2026|'
+  still silent form  ref     interessi-71__dotmatrix      'art. 1284, comma 4, c.c.' -> "l'ara.1284,comma4,c.c.e"
+  still silent form  ref     interessi-71__dotmatrix      'D.Lgs. 9 ottobre 2002, n. 231' -> 'elD.Lgs.9ottobre2002.n.231,'
+  still silent form  amount  interessi-71__dotmatrix      '34,42' -> '3|34.42|'
+  still silent value amount  interessi-71__dotmatrix      '928,23' -> '5|528,23|'
+  still silent value percent interessi-71__dotmatrix      '12,25%' -> '0|12,35%|'
+  still silent value ref     interessi-72__dotmatrix      'art. 1284, comma 4, c.c.' -> "l'art.128d,comma4,c.c.e"
+  still silent form  ref     interessi-72__dotmatrix      'D.Lgs. 9 ottobre 2002, n. 231' -> 'elD.Lgs.9ottobre2002.n.231,'
+  still silent form  amount  interessi-72__dotmatrix      '140,04' -> '1|140.04|'
+  still silent value date    interessi-72__dotmatrix      '23/06/2021' -> '0|23/05/2021|'
+  still silent form  ref     note-71__halftone            'art. 1846, comma 3, c.c.' -> 'fart.1846,comma3,c.c..'
+  still silent form  ref     note-72__halftone            'Cass. civ., Sez. V, 21/05/2014, n. 9377' -> 'r.Cass.civ.,Sez.V,21/05/2014,p.9377e'

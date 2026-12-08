@@ -1,0 +1,4 @@
+== set4/read-106v4d: silent keys 1 -> 0, readings newly marked 1: with an altered key 1, without 0; keys put right 0
+  caught      decreto-1__copy              named ['GBGBT89T13A042W'] | altered ['GBGBGT89T13A042W']
+  still silent, value: 0, by kind []
+  still silent, form: 0, by kind []

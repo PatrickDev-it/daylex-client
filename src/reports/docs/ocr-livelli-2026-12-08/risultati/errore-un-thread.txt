@@ -1,0 +1,22 @@
+# Le due prove su CPU invalidate (08-12). Le code esportavano OMP_THREAD_LIMIT=1 per il client del layout e il
+# llama-server di prova, compilato con OpenMP, lo ereditava: un thread su 8. Prove sul server: 95% di CPU invece di
+# 800%, e OMP_THREAD_LIMIT=1 in /proc/<pid>/environ. L'avviso "Cannot form a team" sotto è quello del client.
+# Fermate entrambe con systemctl stop (il SIGTERM nelle uscite originali sul trainer).
+
+# queue_e.sh, cpu8192 (probe/e/cpu8192.out)
+slot 8192
+OMP: Warning #96: Cannot form a team with 10 threads, using 1 instead.
+page not read: partial_failed
+registro-64x8-4.0pt: 64 rows, status failed outcome failed reason 'engine_error', keys exact 0/512, rows whole 0/64, 188.1 s, regions (label, prompt, answer) [('table', 0, 0)]
+page not read: partial_failed
+registro-60x10-4.0pt: 60 rows, status failed outcome failed reason 'engine_error', keys exact 0/600, rows whole 0/60, 188.1 s, regions (label, prompt, answer) [('table', 0, 0)]
+page not read: partial_failed
+registro-70x8-3.2pt: 70 rows, status failed outcome failed reason 'engine_error', keys exact 0/560, rows whole 0/70, 187.9 s, regions (label, prompt, answer) [('table', 0, 0)]
+
+# queue_g.sh, prima fase CPU (probe/g-cpu-1thread.out): le prime due strisce della 64 x 8 oltre i 180 s
+OMP: Warning #96: Cannot form a team with 10 threads, using 1 instead.
+page not read: partial_failed
+page not read: partial_failed
+
+# Rifatte a 8 thread (with_minicpm.sh avvia il server con env -u OMP_THREAD_LIMIT): intera-cpu-8thread.txt e
+# strisce-cpu.jsonl. La 64 x 8 intera: 512/512, read, 80,6 s.

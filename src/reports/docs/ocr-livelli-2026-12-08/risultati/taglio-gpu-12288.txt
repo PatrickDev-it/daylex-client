@@ -1,0 +1,10 @@
+slot 12288
+OMP: Warning #96: Cannot form a team with 10 threads, using 1 instead.
+registro-64x8-4.0pt: 64 rows, status read outcome read reason '', keys exact 512/512, rows whole 64/64, 14.0 s, regions (label, prompt, answer) [('table', 2414, 5371)]
+registro-60x10-4.0pt: 60 rows, status read outcome read reason '', keys exact 594/600, rows whole 54/60, 14.9 s, regions (label, prompt, answer) [('table', 2700, 6362)]
+registro-70x8-3.2pt: 70 rows, status read outcome read reason '', keys exact 503/560, rows whole 30/70, 14.8 s, regions (label, prompt, answer) [('table', 2414, 5874)]
+registro-70x10-3.2pt: 70 rows, status read outcome read reason '', keys exact 132/700, rows whole 0/70, 18.5 s, regions (label, prompt, answer) [('table', 2414, 7409)]
+registro-74x10-2.8pt: 74 rows, status read outcome read reason '', keys exact 142/740, rows whole 0/74, 19.0 s, regions (label, prompt, answer) [('table', 2414, 7818)]
+llama-server RSS 1618 MB
+1349258, /opt/daylex/bin/llama-server, 5580 MiB
+3923505, /srv/daylex/experiments/vert-20261127/llama-new/src/build/bin/llama-server, 3902 MiB

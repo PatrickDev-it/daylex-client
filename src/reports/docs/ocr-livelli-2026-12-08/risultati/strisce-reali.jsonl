@@ -1,0 +1,168 @@
+{"page": "anagrafica-10__curl", "strips": 1, "said": ["read"], "seconds": [7.5], "keys": 12, "exact": 11, "altered": 1, "missing": 0, "rows": 12, "whole": 11}
+{"page": "anagrafica-10__curl", "strips": 3, "said": ["read", "read", "empty"], "seconds": [7.2, 6.3, 7.9], "keys": 12, "exact": 11, "altered": 1, "missing": 0, "rows": 12, "whole": 11}
+{"page": "anagrafica-10__faded", "strips": 1, "said": ["read"], "seconds": [6.8], "keys": 12, "exact": 10, "altered": 2, "missing": 0, "rows": 12, "whole": 10}
+{"page": "anagrafica-10__faded", "strips": 3, "said": ["read", "read", "read"], "seconds": [6.7, 7.0, 8.6], "keys": 12, "exact": 11, "altered": 1, "missing": 0, "rows": 12, "whole": 11}
+{"page": "anagrafica-10__fax204", "strips": 1, "said": ["read"], "seconds": [7.2], "keys": 12, "exact": 11, "altered": 1, "missing": 0, "rows": 12, "whole": 11}
+{"page": "anagrafica-10__fax204", "strips": 3, "said": ["read", "read", "empty"], "seconds": [6.9, 6.4, 6.8], "keys": 12, "exact": 11, "altered": 1, "missing": 0, "rows": 12, "whole": 11}
+{"page": "anagrafica-10__faxcopy", "strips": 1, "said": ["read"], "seconds": [7.7], "keys": 12, "exact": 9, "altered": 3, "missing": 0, "rows": 12, "whole": 9}
+{"page": "anagrafica-10__faxcopy", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.5, 7.5, 6.8], "keys": 12, "exact": 10, "altered": 2, "missing": 0, "rows": 12, "whole": 10}
+{"page": "anagrafica-10__keystone", "strips": 1, "said": ["read"], "seconds": [6.8], "keys": 12, "exact": 10, "altered": 2, "missing": 0, "rows": 12, "whole": 10}
+{"page": "anagrafica-10__keystone", "strips": 3, "said": ["read", "empty", "read"], "seconds": [6.7, 6.9, 6.6], "keys": 12, "exact": 11, "altered": 1, "missing": 0, "rows": 12, "whole": 11}
+{"page": "anagrafica-10__skew", "strips": 1, "said": ["read"], "seconds": [7.1], "keys": 12, "exact": 11, "altered": 1, "missing": 0, "rows": 12, "whole": 11}
+{"page": "anagrafica-10__skew", "strips": 3, "said": ["read", "read", "read"], "seconds": [6.8, 6.4, 8.5], "keys": 12, "exact": 11, "altered": 1, "missing": 0, "rows": 12, "whole": 10}
+{"page": "anagrafica-10__stamp", "strips": 1, "said": ["read"], "seconds": [6.9], "keys": 12, "exact": 10, "altered": 2, "missing": 0, "rows": 12, "whole": 10}
+{"page": "anagrafica-10__stamp", "strips": 3, "said": ["read", "read", "empty"], "seconds": [6.7, 6.3, 6.3], "keys": 12, "exact": 11, "altered": 1, "missing": 0, "rows": 12, "whole": 11}
+{"page": "anagrafica-11__curl", "strips": 1, "said": ["read"], "seconds": [6.9], "keys": 12, "exact": 12, "altered": 0, "missing": 0, "rows": 12, "whole": 12}
+{"page": "anagrafica-11__curl", "strips": 3, "said": ["read", "read", "empty"], "seconds": [6.7, 6.7, 7.7], "keys": 12, "exact": 12, "altered": 0, "missing": 0, "rows": 12, "whole": 12}
+{"page": "anagrafica-11__faded", "strips": 1, "said": ["read"], "seconds": [6.9], "keys": 12, "exact": 12, "altered": 0, "missing": 0, "rows": 12, "whole": 12}
+{"page": "anagrafica-11__faded", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.3, 6.4, 8.8], "keys": 12, "exact": 9, "altered": 3, "missing": 0, "rows": 12, "whole": 9}
+{"page": "anagrafica-11__fax204", "strips": 1, "said": ["read"], "seconds": [7.2], "keys": 12, "exact": 12, "altered": 0, "missing": 0, "rows": 12, "whole": 12}
+{"page": "anagrafica-11__fax204", "strips": 3, "said": ["read", "read", "read"], "seconds": [6.8, 6.4, 8.2], "keys": 12, "exact": 12, "altered": 0, "missing": 0, "rows": 12, "whole": 12}
+{"page": "anagrafica-11__faxcopy", "strips": 1, "said": ["read"], "seconds": [7.0], "keys": 12, "exact": 12, "altered": 0, "missing": 0, "rows": 12, "whole": 12}
+{"page": "anagrafica-11__faxcopy", "strips": 3, "said": ["empty", "read", "read"], "seconds": [6.2, 7.0, 7.6], "keys": 12, "exact": 3, "altered": 0, "missing": 9, "rows": 12, "whole": 3}
+{"page": "anagrafica-11__keystone", "strips": 1, "said": ["read"], "seconds": [7.0], "keys": 12, "exact": 12, "altered": 0, "missing": 0, "rows": 12, "whole": 12}
+{"page": "anagrafica-11__keystone", "strips": 3, "said": ["read", "empty", "empty"], "seconds": [6.9, 6.3, 6.1], "keys": 12, "exact": 12, "altered": 0, "missing": 0, "rows": 12, "whole": 12}
+{"page": "anagrafica-11__skew", "strips": 1, "said": ["read"], "seconds": [7.1], "keys": 12, "exact": 12, "altered": 0, "missing": 0, "rows": 12, "whole": 12}
+{"page": "anagrafica-11__skew", "strips": 3, "said": ["read", "read", "read"], "seconds": [6.9, 6.7, 8.5], "keys": 12, "exact": 12, "altered": 0, "missing": 0, "rows": 12, "whole": 11}
+{"page": "anagrafica-11__stamp", "strips": 1, "said": ["read"], "seconds": [7.7], "keys": 12, "exact": 12, "altered": 0, "missing": 0, "rows": 12, "whole": 10}
+{"page": "anagrafica-11__stamp", "strips": 3, "said": ["read", "read", "empty"], "seconds": [7.6, 6.3, 6.2], "keys": 12, "exact": 12, "altered": 0, "missing": 0, "rows": 12, "whole": 10}
+{"page": "anagrafica-12__curl", "strips": 1, "said": ["read"], "seconds": [6.9], "keys": 12, "exact": 12, "altered": 0, "missing": 0, "rows": 12, "whole": 12}
+{"page": "anagrafica-12__curl", "strips": 3, "said": ["read", "empty", "read"], "seconds": [6.7, 6.2, 8.3], "keys": 12, "exact": 11, "altered": 0, "missing": 1, "rows": 12, "whole": 11}
+{"page": "anagrafica-12__faded", "strips": 1, "said": ["read"], "seconds": [6.9], "keys": 12, "exact": 8, "altered": 4, "missing": 0, "rows": 12, "whole": 8}
+{"page": "anagrafica-12__faded", "strips": 3, "said": ["read", "read", "read"], "seconds": [6.7, 6.4, 8.6], "keys": 12, "exact": 6, "altered": 6, "missing": 0, "rows": 12, "whole": 6}
+{"page": "anagrafica-12__fax204", "strips": 1, "said": ["read"], "seconds": [7.1], "keys": 12, "exact": 10, "altered": 2, "missing": 0, "rows": 12, "whole": 10}
+{"page": "anagrafica-12__fax204", "strips": 3, "said": ["read", "read", "empty"], "seconds": [7.6, 6.3, 6.8], "keys": 12, "exact": 9, "altered": 3, "missing": 0, "rows": 12, "whole": 8}
+{"page": "anagrafica-12__faxcopy", "strips": 1, "said": ["read"], "seconds": [7.7], "keys": 12, "exact": 12, "altered": 0, "missing": 0, "rows": 12, "whole": 12}
+{"page": "anagrafica-12__faxcopy", "strips": 3, "said": ["read", "read", "read"], "seconds": [6.7, 7.3, 6.8], "keys": 12, "exact": 2, "altered": 3, "missing": 7, "rows": 12, "whole": 2}
+{"page": "anagrafica-12__keystone", "strips": 1, "said": ["read"], "seconds": [6.7], "keys": 12, "exact": 11, "altered": 1, "missing": 0, "rows": 12, "whole": 11}
+{"page": "anagrafica-12__keystone", "strips": 3, "said": ["read", "empty", "empty"], "seconds": [6.7, 6.2, 6.2], "keys": 12, "exact": 10, "altered": 2, "missing": 0, "rows": 12, "whole": 10}
+{"page": "anagrafica-12__skew", "strips": 1, "said": ["read"], "seconds": [7.0], "keys": 12, "exact": 11, "altered": 1, "missing": 0, "rows": 12, "whole": 11}
+{"page": "anagrafica-12__skew", "strips": 3, "said": ["read", "read", "read"], "seconds": [6.9, 6.4, 8.6], "keys": 12, "exact": 10, "altered": 2, "missing": 0, "rows": 12, "whole": 10}
+{"page": "anagrafica-12__stamp", "strips": 1, "said": ["read"], "seconds": [7.8], "keys": 12, "exact": 10, "altered": 1, "missing": 1, "rows": 12, "whole": 7}
+{"page": "anagrafica-12__stamp", "strips": 3, "said": ["read", "empty", "empty"], "seconds": [8.2, 6.2, 6.3], "keys": 12, "exact": 9, "altered": 1, "missing": 2, "rows": 12, "whole": 1}
+{"page": "estratto-10__curl", "strips": 1, "said": ["read"], "seconds": [7.5], "keys": 45, "exact": 45, "altered": 0, "missing": 0, "rows": 14, "whole": 14}
+{"page": "estratto-10__curl", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.2, 6.7, 8.3], "keys": 45, "exact": 45, "altered": 0, "missing": 0, "rows": 14, "whole": 14}
+{"page": "estratto-10__faded", "strips": 1, "said": ["read"], "seconds": [7.6], "keys": 45, "exact": 45, "altered": 0, "missing": 0, "rows": 14, "whole": 14}
+{"page": "estratto-10__faded", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.1, 6.6, 8.5], "keys": 45, "exact": 45, "altered": 0, "missing": 0, "rows": 14, "whole": 14}
+{"page": "estratto-10__fax204", "strips": 1, "said": ["read"], "seconds": [7.7], "keys": 45, "exact": 45, "altered": 0, "missing": 0, "rows": 14, "whole": 14}
+{"page": "estratto-10__fax204", "strips": 3, "said": ["read", "read", "empty"], "seconds": [7.1, 6.9, 6.8], "keys": 45, "exact": 45, "altered": 0, "missing": 0, "rows": 14, "whole": 14}
+{"page": "estratto-10__faxcopy", "strips": 1, "said": ["read"], "seconds": [7.7], "keys": 45, "exact": 38, "altered": 6, "missing": 1, "rows": 14, "whole": 7}
+{"page": "estratto-10__faxcopy", "strips": 3, "said": ["read", "read", "read"], "seconds": [10.7, 7.9, 7.4], "keys": 45, "exact": 32, "altered": 7, "missing": 6, "rows": 14, "whole": 5}
+{"page": "estratto-10__keystone", "strips": 1, "said": ["read"], "seconds": [8.8], "keys": 45, "exact": 44, "altered": 1, "missing": 0, "rows": 14, "whole": 12}
+{"page": "estratto-10__keystone", "strips": 3, "said": ["read", "read", "empty"], "seconds": [7.2, 6.7, 6.2], "keys": 45, "exact": 44, "altered": 1, "missing": 0, "rows": 14, "whole": 12}
+{"page": "estratto-10__skew", "strips": 1, "said": ["read"], "seconds": [7.7], "keys": 45, "exact": 45, "altered": 0, "missing": 0, "rows": 14, "whole": 14}
+{"page": "estratto-10__skew", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.2, 6.9, 8.5], "keys": 45, "exact": 44, "altered": 0, "missing": 1, "rows": 14, "whole": 7}
+{"page": "estratto-10__stamp", "strips": 1, "said": ["read"], "seconds": [7.7], "keys": 45, "exact": 44, "altered": 1, "missing": 0, "rows": 14, "whole": 14}
+{"page": "estratto-10__stamp", "strips": 3, "said": ["read", "read", "empty"], "seconds": [7.2, 6.6, 6.2], "keys": 45, "exact": 45, "altered": 0, "missing": 0, "rows": 14, "whole": 14}
+{"page": "estratto-11__curl", "strips": 1, "said": ["read"], "seconds": [7.5], "keys": 45, "exact": 45, "altered": 0, "missing": 0, "rows": 14, "whole": 14}
+{"page": "estratto-11__curl", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.1, 6.7, 8.3], "keys": 45, "exact": 45, "altered": 0, "missing": 0, "rows": 14, "whole": 14}
+{"page": "estratto-11__faded", "strips": 1, "said": ["read"], "seconds": [7.6], "keys": 45, "exact": 45, "altered": 0, "missing": 0, "rows": 14, "whole": 14}
+{"page": "estratto-11__faded", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.1, 6.7, 8.7], "keys": 45, "exact": 45, "altered": 0, "missing": 0, "rows": 14, "whole": 14}
+{"page": "estratto-11__fax204", "strips": 1, "said": ["read"], "seconds": [7.8], "keys": 45, "exact": 45, "altered": 0, "missing": 0, "rows": 14, "whole": 14}
+{"page": "estratto-11__fax204", "strips": 3, "said": ["read", "read", "empty"], "seconds": [7.1, 6.7, 6.2], "keys": 45, "exact": 45, "altered": 0, "missing": 0, "rows": 14, "whole": 14}
+{"page": "estratto-11__faxcopy", "strips": 1, "said": ["read"], "seconds": [8.2], "keys": 45, "exact": 44, "altered": 1, "missing": 0, "rows": 14, "whole": 14}
+{"page": "estratto-11__faxcopy", "strips": 3, "said": ["read", "read", "read"], "seconds": [6.6, 7.0, 7.4], "keys": 45, "exact": 20, "altered": 8, "missing": 17, "rows": 14, "whole": 4}
+{"page": "estratto-11__keystone", "strips": 1, "said": ["read"], "seconds": [7.4], "keys": 45, "exact": 45, "altered": 0, "missing": 0, "rows": 14, "whole": 14}
+{"page": "estratto-11__keystone", "strips": 3, "said": ["read", "read", "empty"], "seconds": [7.2, 6.2, 6.2], "keys": 45, "exact": 44, "altered": 0, "missing": 1, "rows": 14, "whole": 13}
+{"page": "estratto-11__skew", "strips": 1, "said": ["read"], "seconds": [7.7], "keys": 45, "exact": 45, "altered": 0, "missing": 0, "rows": 14, "whole": 14}
+{"page": "estratto-11__skew", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.2, 7.1, 8.5], "keys": 45, "exact": 45, "altered": 0, "missing": 0, "rows": 14, "whole": 8}
+{"page": "estratto-11__stamp", "strips": 1, "said": ["read"], "seconds": [7.7], "keys": 45, "exact": 45, "altered": 0, "missing": 0, "rows": 14, "whole": 14}
+{"page": "estratto-11__stamp", "strips": 3, "said": ["read", "read", "empty"], "seconds": [7.2, 6.6, 6.3], "keys": 45, "exact": 45, "altered": 0, "missing": 0, "rows": 14, "whole": 14}
+{"page": "estratto-12__curl", "strips": 1, "said": ["read"], "seconds": [7.5], "keys": 45, "exact": 45, "altered": 0, "missing": 0, "rows": 14, "whole": 14}
+{"page": "estratto-12__curl", "strips": 3, "said": ["read", "read", "empty"], "seconds": [7.0, 6.8, 7.8], "keys": 45, "exact": 45, "altered": 0, "missing": 0, "rows": 14, "whole": 14}
+{"page": "estratto-12__faded", "strips": 1, "said": ["read"], "seconds": [7.6], "keys": 45, "exact": 45, "altered": 0, "missing": 0, "rows": 14, "whole": 14}
+{"page": "estratto-12__faded", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.1, 6.7, 8.6], "keys": 45, "exact": 45, "altered": 0, "missing": 0, "rows": 14, "whole": 14}
+{"page": "estratto-12__fax204", "strips": 1, "said": ["read"], "seconds": [7.7], "keys": 45, "exact": 45, "altered": 0, "missing": 0, "rows": 14, "whole": 14}
+{"page": "estratto-12__fax204", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.1, 6.9, 8.1], "keys": 45, "exact": 45, "altered": 0, "missing": 0, "rows": 14, "whole": 14}
+{"page": "estratto-12__faxcopy", "strips": 1, "said": ["read"], "seconds": [8.2], "keys": 45, "exact": 37, "altered": 8, "missing": 0, "rows": 14, "whole": 7}
+{"page": "estratto-12__faxcopy", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.5, 6.9, 7.4], "keys": 45, "exact": 38, "altered": 7, "missing": 0, "rows": 14, "whole": 6}
+{"page": "estratto-12__keystone", "strips": 1, "said": ["read"], "seconds": [7.4], "keys": 45, "exact": 45, "altered": 0, "missing": 0, "rows": 14, "whole": 14}
+{"page": "estratto-12__keystone", "strips": 3, "said": ["read", "read", "empty"], "seconds": [7.1, 6.7, 6.2], "keys": 45, "exact": 43, "altered": 2, "missing": 0, "rows": 14, "whole": 12}
+{"page": "estratto-12__skew", "strips": 1, "said": ["read"], "seconds": [7.8], "keys": 45, "exact": 45, "altered": 0, "missing": 0, "rows": 14, "whole": 14}
+{"page": "estratto-12__skew", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.2, 6.9, 8.6], "keys": 45, "exact": 45, "altered": 0, "missing": 0, "rows": 14, "whole": 12}
+{"page": "estratto-12__stamp", "strips": 1, "said": ["read"], "seconds": [7.8], "keys": 45, "exact": 37, "altered": 8, "missing": 0, "rows": 14, "whole": 6}
+{"page": "estratto-12__stamp", "strips": 3, "said": ["read", "read", "empty"], "seconds": [7.2, 6.7, 6.2], "keys": 45, "exact": 41, "altered": 4, "missing": 0, "rows": 14, "whole": 6}
+{"page": "fatture-10__curl", "strips": 1, "said": ["read"], "seconds": [7.3], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "fatture-10__curl", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.2, 6.4, 8.4], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "fatture-10__faded", "strips": 1, "said": ["read"], "seconds": [7.5], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "fatture-10__faded", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.1, 6.7, 8.5], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "fatture-10__fax204", "strips": 1, "said": ["read"], "seconds": [7.7], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "fatture-10__fax204", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.2, 6.7, 6.5], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "fatture-10__faxcopy", "strips": 1, "said": ["read"], "seconds": [9.1], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 9}
+{"page": "fatture-10__faxcopy", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.3, 7.1, 7.3], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 9}
+{"page": "fatture-10__keystone", "strips": 1, "said": ["read"], "seconds": [7.4], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "fatture-10__keystone", "strips": 3, "said": ["read", "read", "empty"], "seconds": [7.2, 6.7, 6.2], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 10}
+{"page": "fatture-10__skew", "strips": 1, "said": ["read"], "seconds": [7.7], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "fatture-10__skew", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.2, 6.8, 8.6], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 7}
+{"page": "fatture-10__stamp", "strips": 1, "said": ["read"], "seconds": [7.7], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "fatture-10__stamp", "strips": 3, "said": ["read", "read", "empty"], "seconds": [7.2, 6.6, 6.3], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "fatture-11__curl", "strips": 1, "said": ["read"], "seconds": [7.3], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "fatture-11__curl", "strips": 3, "said": ["read", "read", "empty"], "seconds": [7.2, 6.3, 7.8], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "fatture-11__faded", "strips": 1, "said": ["read"], "seconds": [7.4], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "fatture-11__faded", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.2, 6.7, 8.6], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "fatture-11__fax204", "strips": 1, "said": ["read"], "seconds": [7.7], "keys": 54, "exact": 53, "altered": 1, "missing": 0, "rows": 11, "whole": 11}
+{"page": "fatture-11__fax204", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.4, 6.3, 6.6], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "fatture-11__faxcopy", "strips": 1, "said": ["read"], "seconds": [8.1], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 10}
+{"page": "fatture-11__faxcopy", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.2, 7.5, 7.5], "keys": 54, "exact": 53, "altered": 1, "missing": 0, "rows": 11, "whole": 10}
+{"page": "fatture-11__keystone", "strips": 1, "said": ["read"], "seconds": [8.7], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "fatture-11__keystone", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.2, 6.5, 6.7], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "fatture-11__skew", "strips": 1, "said": ["read"], "seconds": [7.6], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "fatture-11__skew", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.3, 6.6, 8.6], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 10}
+{"page": "fatture-11__stamp", "strips": 1, "said": ["read"], "seconds": [7.7], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "fatture-11__stamp", "strips": 3, "said": ["read", "read", "empty"], "seconds": [7.4, 6.4, 6.3], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "fatture-12__curl", "strips": 1, "said": ["read"], "seconds": [7.3], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "fatture-12__curl", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.1, 6.7, 8.4], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "fatture-12__faded", "strips": 1, "said": ["read"], "seconds": [7.4], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "fatture-12__faded", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.1, 6.7, 8.6], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "fatture-12__fax204", "strips": 1, "said": ["read"], "seconds": [7.6], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "fatture-12__fax204", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.3, 6.3, 6.5], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "fatture-12__faxcopy", "strips": 1, "said": ["read"], "seconds": [8.2], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 8}
+{"page": "fatture-12__faxcopy", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.9, 7.3, 7.4], "keys": 54, "exact": 53, "altered": 0, "missing": 1, "rows": 11, "whole": 7}
+{"page": "fatture-12__keystone", "strips": 1, "said": ["read"], "seconds": [8.7], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "fatture-12__keystone", "strips": 3, "said": ["read", "read", "empty"], "seconds": [7.2, 7.3, 7.0], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "fatture-12__skew", "strips": 1, "said": ["read"], "seconds": [7.6], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "fatture-12__skew", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.3, 6.7, 8.6], "keys": 54, "exact": 52, "altered": 2, "missing": 0, "rows": 11, "whole": 9}
+{"page": "fatture-12__stamp", "strips": 1, "said": ["read"], "seconds": [7.5], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "fatture-12__stamp", "strips": 3, "said": ["read", "read", "empty"], "seconds": [7.2, 6.4, 6.3], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "interessi-10__curl", "strips": 1, "said": ["read"], "seconds": [7.0], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-10__curl", "strips": 3, "said": ["read", "empty", "empty"], "seconds": [7.0, 6.1, 7.8], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-10__faded", "strips": 1, "said": ["read"], "seconds": [7.2], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-10__faded", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.1, 8.6, 8.6], "keys": 50, "exact": 49, "altered": 1, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-10__fax204", "strips": 1, "said": ["read"], "seconds": [7.4], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-10__fax204", "strips": 3, "said": ["read", "empty", "empty"], "seconds": [7.2, 6.8, 6.8], "keys": 50, "exact": 49, "altered": 1, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-10__faxcopy", "strips": 1, "said": ["read"], "seconds": [7.9], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 7}
+{"page": "interessi-10__faxcopy", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.2, 6.7, 7.5], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 7}
+{"page": "interessi-10__keystone", "strips": 1, "said": ["read"], "seconds": [7.2], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-10__keystone", "strips": 3, "said": ["read", "read", "empty"], "seconds": [7.1, 6.7, 6.1], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-10__skew", "strips": 1, "said": ["read"], "seconds": [7.4], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-10__skew", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.1, 6.4, 8.6], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 7}
+{"page": "interessi-10__stamp", "strips": 1, "said": ["read"], "seconds": [7.3], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-10__stamp", "strips": 3, "said": ["read", "empty", "empty"], "seconds": [7.2, 6.3, 6.3], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-11__curl", "strips": 1, "said": ["read"], "seconds": [7.0], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-11__curl", "strips": 3, "said": ["read", "read", "read"], "seconds": [6.9, 8.5, 8.4], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-11__faded", "strips": 1, "said": ["read"], "seconds": [7.2], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-11__faded", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.0, 6.3, 8.5], "keys": 50, "exact": 49, "altered": 1, "missing": 0, "rows": 8, "whole": 7}
+{"page": "interessi-11__fax204", "strips": 1, "said": ["read"], "seconds": [7.4], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-11__fax204", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.2, 8.1, 8.1], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-11__faxcopy", "strips": 1, "said": ["read"], "seconds": [7.4], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-11__faxcopy", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.1, 6.9, 7.2], "keys": 50, "exact": 49, "altered": 1, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-11__keystone", "strips": 1, "said": ["read"], "seconds": [8.3], "keys": 50, "exact": 49, "altered": 1, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-11__keystone", "strips": 3, "said": ["read", "empty", "empty"], "seconds": [6.9, 7.0, 6.1], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-11__skew", "strips": 1, "said": ["read"], "seconds": [7.3], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-11__skew", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.0, 6.4, 8.5], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 7}
+{"page": "interessi-11__stamp", "strips": 1, "said": ["read"], "seconds": [7.1], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-11__stamp", "strips": 3, "said": ["read", "empty", "empty"], "seconds": [7.1, 6.2, 6.3], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-12__curl", "strips": 1, "said": ["read"], "seconds": [7.2], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-12__curl", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.0, 6.4, 8.6], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-12__faded", "strips": 1, "said": ["read"], "seconds": [7.2], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-12__faded", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.1, 8.5, 8.5], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-12__fax204", "strips": 1, "said": ["read"], "seconds": [7.4], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-12__fax204", "strips": 3, "said": ["read", "empty", "empty"], "seconds": [7.2, 6.8, 6.8], "keys": 50, "exact": 49, "altered": 1, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-12__faxcopy", "strips": 1, "said": ["read"], "seconds": [7.4], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-12__faxcopy", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.1, 6.6, 6.8], "keys": 50, "exact": 49, "altered": 1, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-12__keystone", "strips": 1, "said": ["read"], "seconds": [8.2], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-12__keystone", "strips": 3, "said": ["read", "empty", "empty"], "seconds": [7.1, 6.2, 6.1], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-12__skew", "strips": 1, "said": ["read"], "seconds": [7.3], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-12__skew", "strips": 3, "said": ["read", "read", "read"], "seconds": [7.1, 6.4, 8.6], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 7}
+{"page": "interessi-12__stamp", "strips": 1, "said": ["read"], "seconds": [7.3], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-12__stamp", "strips": 3, "said": ["read", "empty", "empty"], "seconds": [7.3, 6.3, 6.3], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 8}

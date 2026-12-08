@@ -1,0 +1,12 @@
+== g-real/real.jsonl
+1 strisce: 84 pagine, chiavi esatte 3331/3381, alterate 48, mancanti 2 (su pagine dette read 2), righe intere 887/945, s/pagina 7.5
+3 strisce: 84 pagine, chiavi esatte 3270/3381, alterate 66, mancanti 45 (su pagine dette read 45), righe intere 810/945, s/pagina 21.3
+3 strisce contro 1: pagine migliori 9, peggiori 23, uguali 52
+== g-short/short.jsonl
+1 strisce: 6 pagine, chiavi esatte 1021/1024, alterate 3, mancanti 0 (su pagine dette read 0), righe intere 94/96, s/pagina 8.6
+3 strisce: 6 pagine, chiavi esatte 1019/1024, alterate 5, mancanti 0 (su pagine dette read 0), righe intere 91/96, s/pagina 21.2
+3 strisce contro 1: pagine migliori 0, peggiori 1, uguali 5
+== g-cpu/cpu.jsonl
+1 strisce: 4 pagine, chiavi esatte 159/161, alterate 2, mancanti 0 (su pagine dette read 0), righe intere 43/45, s/pagina 32.2
+3 strisce: 6 pagine, chiavi esatte 1271/1273, alterate 2, mancanti 0 (su pagine dette read 0), righe intere 168/169, s/pagina 106.5
+3 strisce contro 1: pagine migliori 1, peggiori 1, uguali 2

@@ -1,0 +1,21 @@
+OMP: Warning #96: Cannot form a team with 10 threads, using 1 instead.
+registro-64x8-4.0pt in 1 strips: ['read'], keys exact 512/512, rows whole 64/64, 14.3 s
+registro-64x8-4.0pt in 2 strips: ['read', 'read'], keys exact 512/512, rows whole 64/64, 20.4 s
+registro-64x8-4.0pt in 3 strips: ['read', 'read', 'read'], keys exact 512/512, rows whole 64/64, 25.0 s
+registro-64x8-4.0pt in 4 strips: ['read', 'read', 'read', 'read'], keys exact 512/512, rows whole 64/64, 31.5 s
+registro-60x10-4.0pt in 1 strips: ['uncertain:cut_regions'], keys exact 513/600, rows whole 46/60, 13.8 s
+registro-60x10-4.0pt in 2 strips: ['read', 'read'], keys exact 600/600, rows whole 60/60, 20.6 s
+registro-60x10-4.0pt in 3 strips: ['read', 'read', 'read'], keys exact 600/600, rows whole 60/60, 25.7 s
+registro-60x10-4.0pt in 4 strips: ['read', 'read', 'read', 'read'], keys exact 600/600, rows whole 60/60, 32.2 s
+registro-70x8-3.2pt in 1 strips: ['uncertain:cut_regions'], keys exact 495/560, rows whole 29/70, 15.0 s
+registro-70x8-3.2pt in 2 strips: ['read', 'read'], keys exact 350/560, rows whole 35/70, 19.8 s
+registro-70x8-3.2pt in 3 strips: ['read', 'read', 'read'], keys exact 560/560, rows whole 70/70, 25.8 s
+registro-70x8-3.2pt in 4 strips: ['read', 'read', 'read', 'read'], keys exact 560/560, rows whole 70/70, 32.2 s
+registro-70x10-3.2pt in 1 strips: ['uncertain:cut_regions'], keys exact 107/700, rows whole 0/70, 17.0 s
+registro-70x10-3.2pt in 2 strips: ['read', 'read'], keys exact 697/700, rows whole 67/70, 20.7 s
+registro-70x10-3.2pt in 3 strips: ['read', 'read', 'read'], keys exact 698/700, rows whole 68/70, 26.8 s
+registro-70x10-3.2pt in 4 strips: ['read', 'read', 'read', 'read'], keys exact 699/700, rows whole 69/70, 33.2 s
+registro-74x10-2.8pt in 1 strips: ['uncertain:cut_regions'], keys exact 105/740, rows whole 0/74, 17.1 s
+registro-74x10-2.8pt in 2 strips: ['read', 'read'], keys exact 735/740, rows whole 69/74, 21.0 s
+registro-74x10-2.8pt in 3 strips: ['read', 'read', 'read'], keys exact 739/740, rows whole 73/74, 27.4 s
+registro-74x10-2.8pt in 4 strips: ['read', 'read', 'read', 'read'], keys exact 740/740, rows whole 74/74, 33.8 s

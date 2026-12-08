@@ -1,0 +1,10 @@
+{"page": "registro-64x8-4.0pt", "strips": 3, "said": ["read", "read", "read"], "seconds": [44.7, 48.3, 44.0], "keys": 512, "exact": 512, "altered": 0, "missing": 0, "rows": 64, "whole": 64}
+{"page": "registro-60x10-4.0pt", "strips": 3, "said": ["read", "read", "read"], "seconds": [47.7, 52.7, 44.8], "keys": 600, "exact": 600, "altered": 0, "missing": 0, "rows": 60, "whole": 60}
+{"page": "estratto-10__faded", "strips": 1, "said": ["read"], "seconds": [39.7], "keys": 45, "exact": 45, "altered": 0, "missing": 0, "rows": 14, "whole": 14}
+{"page": "estratto-10__faded", "strips": 3, "said": ["read", "read", "read"], "seconds": [28.5, 20.7, 39.6], "keys": 45, "exact": 45, "altered": 0, "missing": 0, "rows": 14, "whole": 14}
+{"page": "fatture-10__faded", "strips": 1, "said": ["read"], "seconds": [39.1], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "fatture-10__faded", "strips": 3, "said": ["read", "read", "read"], "seconds": [28.9, 20.7, 39.7], "keys": 54, "exact": 54, "altered": 0, "missing": 0, "rows": 11, "whole": 11}
+{"page": "interessi-10__faded", "strips": 1, "said": ["read"], "seconds": [25.8], "keys": 50, "exact": 50, "altered": 0, "missing": 0, "rows": 8, "whole": 8}
+{"page": "interessi-10__faded", "strips": 3, "said": ["read", "read", "read"], "seconds": [26.1, 39.7, 39.5], "keys": 50, "exact": 49, "altered": 1, "missing": 0, "rows": 8, "whole": 8}
+{"page": "anagrafica-10__faded", "strips": 1, "said": ["read"], "seconds": [24.4], "keys": 12, "exact": 10, "altered": 2, "missing": 0, "rows": 12, "whole": 10}
+{"page": "anagrafica-10__faded", "strips": 3, "said": ["read", "read", "read"], "seconds": [23.6, 10.6, 39.5], "keys": 12, "exact": 11, "altered": 1, "missing": 0, "rows": 12, "whole": 11}

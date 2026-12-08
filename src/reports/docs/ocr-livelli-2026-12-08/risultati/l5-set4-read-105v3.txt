@@ -1,0 +1,4 @@
+== set4/read-105v3: silent keys 1 -> 1, readings newly marked 0: with an altered key 0, without 0; keys put right 0
+  still silent, value: 0, by kind []
+  still silent, form: 1, by kind [('ref', 1)]
+  still silent form  ref     decreto-1__fax               'ex D.Lgs. n. 231/2002' -> 'ssiexDLgs.n.231/2002d'

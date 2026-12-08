@@ -1,0 +1,9 @@
+threads 1
+sdk 1.0.5 ppdoclayout3_paddlex: load 1.2 s, 20 pages, s/page median 2.74 mean 2.74 max 2.84, regions/page 5.3
+sdk 1.0.6 ppdoclayout4_paddlex: load 1.1 s, 20 pages, s/page median 1.94 mean 1.91 max 2.02, regions/page 4.8
+threads 4
+sdk 1.0.5 ppdoclayout3_paddlex: load 1.1 s, 20 pages, s/page median 2.79 mean 2.80 max 2.94, regions/page 5.3
+sdk 1.0.6 ppdoclayout4_paddlex: load 1.1 s, 20 pages, s/page median 1.81 mean 1.82 max 1.92, regions/page 4.8
+threads 8
+sdk 1.0.5 ppdoclayout3_paddlex: load 1.1 s, 20 pages, s/page median 2.82 mean 2.81 max 2.90, regions/page 5.3
+sdk 1.0.6 ppdoclayout4_paddlex: load 1.2 s, 20 pages, s/page median 1.80 mean 1.83 max 1.98, regions/page 4.8
