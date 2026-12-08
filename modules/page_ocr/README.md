@@ -84,6 +84,13 @@ Measured on synthetic legal pages, V4 with the correction against V3: 4 more key
 scans, 5 more of 4263 on hard ones, 36 more of 6090 on extreme ones (McNemar p 0.00035), and its layout takes 1.9 s
 a page on one CPU thread against 2.7. On the hard pages it also changes more punctuation and abbreviations inside
 references, with the number intact (28 keys against 16).
+0.6.0 changes the calls. `Settings.context_tokens` (keyword-only, last, required) is the slot the engine answers in,
+which the SDK budgets a region's output from; `startup_timeout_s` and `request_ready_timeout_s` are fields with the
+old values. `read(image, deadline_s=None)` gives each region what is left of the page's deadline and returns the
+regions read so far, noted in `Page.notes`. `close()` and the context manager release the layout models and the
+engine. `plain_text` removes only the HTML the engine writes, builds `colspan`/`rowspan` grids with the covered cells
+empty, and maps `<sup>`/`<sub>` as the LaTeX marks. A page with failed regions is read with `unread` instead of
+raising; a page read with no answer of the server seen raises `ReadError`. Numeric settings are validated.
 `ReadError` means no region came back at all. MiniCPM gives no recognition score, so `Page` has none.
 Nothing outlives a call. The page, its crops and the engine's records live in a temporary folder that is removed
 before `read` returns. The engine logs warnings only.
