@@ -103,8 +103,9 @@ async def report(run, settings, failed, private_card):
         async for beat in pinging(task):
             yield beat
         message = " ".join(await task)
-    except PlanningError:
+    except PlanningError as error:
         run.metrics.preflight["reportDelivered"] = 0
+        run.metrics.preflight["reportFailure"] = str(error.reason)
         run.state.outcome = Outcome.MODEL_ERROR
         yield protocol.error("Resoconto cloud indisponibile. Controlla lo stato del documento nell’editor.")
         return

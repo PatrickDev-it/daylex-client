@@ -11,10 +11,14 @@ from agent_providers.claude_code import ClaudeCodeLogin
 from bounded_planner import Language, Planner, PlanningError, Prompted
 
 from ..protocol import PlannerSelection
-from .public_task import Action, Goal
+from .public_task import Action, Goal, WorkerReason
 
 # A host profile names its provider by product name; each keeps the output budget and JSON switch it shipped with.
 REMOTES = {"claude": (ANTHROPIC, 1024, False), "codex": (OPENAI, 2048, False), "gemini": (GEMINI, 2048, True)}
+
+
+class ProfileError(ValueError):
+    """No usable planning profile for the holder on this host."""
 
 
 def personal_login(model: str, config_dir: str, effort: str) -> Prompted:
@@ -45,7 +49,7 @@ def owner_transport(profile_path: str, default_provider: str, personal_dir: str,
         provider, budget, json_mode = REMOTES[profile.get("provider", default_provider)]
         return Prompted(Remote(provider, model, key, budget, json_mode))
     except (OSError, ValueError, KeyError, TypeError):
-        raise ValueError("Configura il profilo personale dell’orchestratore sul server.") from None
+        raise ProfileError("Configura il profilo personale dell’orchestratore sul server.") from None
 
 
 async def dispatch(request: dict, profiles: str, default_provider: str, personal_dir: str) -> str:
@@ -78,15 +82,24 @@ async def dispatch(request: dict, profiles: str, default_provider: str, personal
 
 
 def main() -> None:
+    """One reply line: the answer, or `{"error": reason}` with a reason safe to log (rfc/072). The unit sends stderr
+    nowhere, so the API records the reason from this line."""
     try:
         raw = sys.stdin.buffer.readline(8193)
         if len(raw) > 8192 or not raw.endswith(b"\n"):
             raise ValueError
+        request = json.loads(raw)
+        if not os.environ.get("CREDENTIALS_DIRECTORY"):
+            raise ProfileError
         profiles = Path(os.environ["CREDENTIALS_DIRECTORY"]) / "planner-profiles.json"
-        reply = asyncio.run(dispatch(json.loads(raw), str(profiles), os.environ.get("PLANNER_PROVIDER", "claude"),
+        reply = asyncio.run(dispatch(request, str(profiles), os.environ.get("PLANNER_PROVIDER", "claude"),
                                      os.environ.get("CLAUDE_CONFIG_DIR", "")))
-    except (ValueError, TypeError, KeyError, OSError, PlanningError):
-        reply = "{}"
+    except PlanningError as error:
+        reply = json.dumps({"error": error.reason})
+    except ProfileError:
+        reply = json.dumps({"error": WorkerReason.PROFILE})
+    except (ValueError, TypeError, KeyError, OSError):
+        reply = json.dumps({"error": WorkerReason.REQUEST})
     print(reply, flush=True)
 
 

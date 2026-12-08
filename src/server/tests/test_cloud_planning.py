@@ -143,6 +143,80 @@ def test_a_schedule_the_planner_refuses_once_is_asked_for_again(tmp_path, monkey
     assert log["outcome"] == "done" and any(e.get("name") == "update_block" for e in events)
 
 
+@pytest.mark.parametrize(("reason", "asked"), [("rate_limit", 1), ("credential", 1), ("profile", 1), ("timeout", 2),
+                                               ("truncated", 2)])
+def test_a_planner_failure_is_recorded_and_asked_again_only_if_it_can_change(tmp_path, monkeypatch, reason, asked):
+    """rfc/072, 03-12: the login's spent quota looked like a model error for hours, and each run asked again."""
+    from bounded_planner import PlanningError
+    cloud = AsyncMock(side_effect=PlanningError("Planner worker gave no answer", reason))
+    monkeypatch.setattr(orchestration, "mirror", cloud)
+    script = [decision(["revise"]), ("tools", [("update_block", {"page": 1, "block": 3, "content": _para("Testo.")})]),
+              ("text", "Fatto.")]
+    _, log, _ = _run(tmp_path, "Aggiorna il terzo blocco.", script, DOC,
+                     planner_provider="claude", intent_gate_mode="enforce")
+    assert cloud.await_count == asked and log["preflight"]["plannerFailure"] == reason
+    assert log["preflight"]["plannerFallback"] == 1 and log["outcome"] == "done"
+
+
+def test_each_lasting_planner_failure_is_a_reason_some_layer_gives():
+    from agent_providers import Failure
+    from bounded_planner import Cause
+
+    from daylex_server.agent.public_task import WorkerReason
+    assert orchestration.LASTING <= {*Failure, *Cause, *WorkerReason}
+
+
+@pytest.mark.parametrize(("reply", "reason"), [("", "worker"), ('{"error":"rate_limit"}\n', "rate_limit"),
+                                               ('{"error":"Provider said: private detail"}\n', "worker"),
+                                               ('{"error":["rate_limit"]}\n', "worker"),
+                                               ('{"actions":["deliver"],"cover":"Procedo."}\n', None),
+                                               ("{}\n", None), ("not json\n", None)])
+def test_the_worker_reply_is_an_answer_or_a_reason_safe_to_log(reply, reason):
+    assert orchestration.refusal(reply) == reason
+
+
+def test_the_worker_answers_each_failure_with_its_reason(tmp_path, monkeypatch, capsys):
+    """The unit sends the worker's stderr nowhere: its reply line alone carries the reason to the API."""
+    import io
+
+    from agent_providers import Failure, ProviderError
+    from bounded_planner import Prompted
+
+    def reply(line, transport=None, credentials=str(tmp_path)):
+        monkeypatch.setattr("sys.stdin", io.TextIOWrapper(io.BytesIO(line)))
+        monkeypatch.setenv("CREDENTIALS_DIRECTORY", credentials)
+        if transport is not None:
+            monkeypatch.setattr(planner_worker, "owner_transport", lambda *args: transport)
+        planner_worker.main()
+        return json.loads(capsys.readouterr().out)
+
+    request = json.dumps({"holder": "", "public": {"goals": ["summarize"], "actions": ["deliver"], "required": [],
+                                                   "terminal": "deliver"}}).encode() + b"\n"
+    assert reply(request) == {"error": "profile"}
+    assert reply(request, credentials="") == {"error": "profile"}
+    assert reply(b'{"holder": "", "public": {"goals": ["private-name"]}}\n') == {"error": "request"}
+    assert reply(b"not a request\n") == {"error": "request"}
+
+    async def spent(prompt):
+        raise ProviderError(Failure.RATE_LIMIT)
+    assert reply(request, Prompted(spent)) == {"error": "rate_limit"}
+
+    async def answer(prompt):
+        return '{"actions":["deliver"],"cover":"Riassumo i materiali."}'
+    assert reply(request, Prompted(answer)) == {"actions": ["deliver"], "cover": "Riassumo i materiali."}
+
+
+def test_a_report_the_planner_cannot_give_records_its_reason(tmp_path, reporter):
+    from bounded_planner import PlanningError
+    reporter.side_effect = PlanningError("Planner worker gave no answer", "rate_limit")
+    intake = ("text", json.dumps({"purpose": "unrelated", "capability": "available", "self_contained": True,
+                                  "turns": [], "goals": ["answer"]}))
+    events, log, _ = _run(tmp_path, "Scrivi la ricetta della carbonara.", [intake], planner_provider="claude",
+                          intent_gate_mode="enforce")
+    assert log["preflight"]["reportDelivered"] == 0 and log["preflight"]["reportFailure"] == "rate_limit"
+    assert any(e["type"] == "error" for e in events)
+
+
 @pytest.mark.parametrize("prompt,purpose,capability,receipt,goals", [
     ("Invia una PEC a PRIVATE_CASE.", "legal", "unavailable", receipts.Receipt.MISSING_OPERATION, ["answer"]),
     ("Scrivi la ricetta della carbonara PRIVATE_CASE.", "unrelated", "available", receipts.Receipt.OUT_OF_SCOPE,

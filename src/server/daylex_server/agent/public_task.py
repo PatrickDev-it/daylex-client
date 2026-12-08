@@ -1,6 +1,15 @@
-"""Reviewed semantic codes permitted to leave this host."""
+"""Reviewed semantic codes permitted to leave this host, and the reasons the planner worker sends back instead."""
 
 from enum import Enum, StrEnum
+
+
+class WorkerReason(StrEnum):
+    """Why the planner worker answered `{"error": reason}`, when the reason is not one `bounded_planner` gave (a
+    `Cause`, or a provider's `Failure`)."""
+
+    PROFILE = "profile"  # no usable planning profile for this holder on this host
+    REQUEST = "request"  # the request line is not one the worker accepts
+    SILENT = "worker"  # no reply, or one that is neither an answer nor a reason
 
 
 class Goal(StrEnum):

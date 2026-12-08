@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import time
 from collections.abc import AsyncIterator
 from contextlib import aclosing
@@ -13,7 +14,7 @@ from typing import TYPE_CHECKING, Any
 from .. import protocol
 from ..kit.config import Settings
 from .critique import tool_claims, work_claims
-from .public_task import Action, Goal
+from .public_task import Action, Goal, WorkerReason
 from .runstate import Phase, Run
 from .scheduler import Scheduler, StructuredOutputError, pinging
 from .workflow import verification_request
@@ -34,11 +35,19 @@ NOTE_SCHEMA = {"type": "object", "properties": {"note": {"type": "string", "maxL
                "required": ["note"], "additionalProperties": False}
 
 
+# Planner failures a second request cannot change: the credential, the quota, a provider's refusal, the host's profile,
+# and a request or a vocabulary refused as such. Any other (a timeout, an invalid or cut answer) is asked for once more.
+LASTING = frozenset({"credential", "rate_limit", "refused", "vocabulary", WorkerReason.PROFILE, WorkerReason.REQUEST})
+
+
 class OrchestrationError(Exception):
     """Only locally authored messages are exposed to the app."""
 
 
 async def mirror(socket_path: str, holder: str, selection: dict[str, str] | None, public: PublicTask) -> str:
+    """The worker's answer. Its `{"error": reason}`, or no answer at all, is the `PlanningError` with that reason."""
+    from bounded_planner import PlanningError
+
     # The worker receives only the public codes, and reconstructs even the instructions independently.
     reader, writer = await asyncio.open_unix_connection(socket_path)
     try:
@@ -47,10 +56,28 @@ async def mirror(socket_path: str, holder: str, selection: dict[str, str] | None
             message["selection"] = selection
         writer.write(json.dumps(message).encode() + b"\n")
         await writer.drain()
-        return (await reader.readline()).decode()
+        reply = (await reader.readline()).decode()
     finally:
         writer.close()
         await writer.wait_closed()
+    if reason := refusal(reply):
+        raise PlanningError("Planner worker gave no answer", reason)
+    return reply
+
+
+def refusal(reply: str) -> str | None:
+    """The reason in the worker's reply line, `worker` for no reply or a malformed reason; None for an answer, which
+    `bounded_planner` judges."""
+    if not reply.strip():
+        return WorkerReason.SILENT
+    try:
+        data = json.loads(reply)
+    except ValueError:
+        return None
+    if not isinstance(data, dict) or set(data) != {"error"}:
+        return None
+    reason = data["error"]
+    return reason if isinstance(reason, str) and re.fullmatch(r"[a-z_]{1,32}", reason) else WorkerReason.SILENT
 
 
 async def prepare_work(run: Run, scheduler: Scheduler, settings: Settings, phases: Phases) -> AsyncIterator[dict[str, Any]]:
@@ -77,9 +104,10 @@ async def prepare_work(run: Run, scheduler: Scheduler, settings: Settings, phase
     planner = Planner(Goal, Action, Action.DELIVER, Language.ITALIAN)
     started = time.monotonic()
     schedule = None
-    # Planning has no side effect: one schedule the planner's validation refuses is asked for once more. Refused or
-    # unreachable twice, the run goes on in reduced mode (rfc/050 §7) on the operations it requires, in their order,
-    # then the delivery: no action the planner named runs, and the work is not dropped for want of an order.
+    # Planning has no side effect: one schedule the planner's validation refuses is asked for once more, unless the
+    # failure is one a second request cannot change (LASTING). Refused or unreachable, the run goes on in reduced mode
+    # (rfc/050 §7) on the operations it requires, in their order, then the delivery: no action the planner named runs,
+    # and the work is not dropped for want of an order. The reason is recorded (rfc/072).
     for attempt in range(2):
         planning = asyncio.create_task(planner.plan((Goal(code) for code in run.plan.public_goals), transport,
             available=[*available_work, *operations, Action.DELIVER], required=operations))
@@ -89,8 +117,11 @@ async def prepare_work(run: Run, scheduler: Scheduler, settings: Settings, phase
             schedule = await planning
             run.metrics.preflight["plannerActions"] = len(schedule.actions)
             break
-        except PlanningError:
+        except PlanningError as error:
             run.metrics.preflight["plannerRetries"] = attempt + 1
+            run.metrics.preflight["plannerFailure"] = str(error.reason)
+            if error.reason in LASTING:
+                break
         finally:
             run.metrics.preflight["plannerMs"] = round((time.monotonic() - started) * 1000)
             planning.cancel()

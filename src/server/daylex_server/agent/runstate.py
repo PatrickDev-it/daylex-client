@@ -298,7 +298,7 @@ class RunMetrics:
     legal_retrieval: dict[str, int] | None = None
     semantic_audit: dict[str, int] | None = None
     pair: dict[str, int] | None = None
-    preflight: dict[str, int | float] = field(default_factory=dict)
+    preflight: dict[str, int | float | str] = field(default_factory=dict)  # a str only for a reason safe to log
     cached_tokens: int | None = None
     prompt_ms: float | None = None
     predicted_ms: float | None = None
