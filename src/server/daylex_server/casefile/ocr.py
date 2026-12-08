@@ -14,6 +14,10 @@ LOW_CONFIDENCE = 60  # Tesseract's word score, on pages indexed before MiniCPM-O
 UNREAD_REGIONS = "unread_regions"  # a region the engine did not answer
 CUT_REGIONS = "cut_regions"  # a region whose answer the model server stopped short (rfc/068)
 WORDS_MISSING = frozenset([UNREAD_REGIONS, CUT_REGIONS])
+# The layout model found no region on the page: a blank sheet and a layout that failed look alike, so it is neither
+# read nor empty (rfc/095). `outcome` makes it uncertain.
+NO_REGIONS = "no_regions"
+STATUSES = frozenset(["read", "empty", "failed", NO_REGIONS])
 
 
 @dataclass(frozen=True)
@@ -29,8 +33,9 @@ class OcrResult:
 
     def outcome(self) -> str:
         """The page's status for the case file: a page with a region the engine did not answer, or answered only in
-        part, is read but uncertain, words of it are missing."""
-        return "uncertain" if self.status == "read" and self.reason in WORDS_MISSING else self.status
+        part, is read but uncertain, words of it are missing; so is a page the layout model found no region on."""
+        words_missing = self.status == "read" and self.reason in WORDS_MISSING
+        return "uncertain" if words_missing or self.status == NO_REGIONS else self.status
 
 
 def read_page(image: bytes) -> OcrResult:
@@ -45,7 +50,7 @@ def read_page(image: bytes) -> OcrResult:
                 return OcrResult(reason="queue_full")
             response.raise_for_status()
             result = OcrResult(**response.json())
-            if result.status not in {"read", "empty", "failed"} or not isinstance(result.text, str):
+            if result.status not in STATUSES or not isinstance(result.text, str):
                 raise ValueError("invalid worker response")
             if result.mean_confidence is not None and not 0 <= result.mean_confidence <= 100:
                 raise ValueError("invalid confidence")

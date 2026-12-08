@@ -20,5 +20,5 @@ python -m unittest discover -s agent_providers/tests -t agent_providers
 python -m unittest discover -s bounded_planner/tests -t bounded_planner
 python -m unittest discover -s page_ocr/tests -t page_ocr
 python -m pytest -q -p no:cacheprovider doc_extract/tests
-python -m ruff check agent_providers bounded_planner doc_extract
+python -m ruff check agent_providers bounded_planner doc_extract page_ocr
 ```

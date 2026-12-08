@@ -1,10 +1,12 @@
 import asyncio
 import hashlib
+import logging
 import sys
 import threading
 from pathlib import Path
 from types import SimpleNamespace
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -83,15 +85,16 @@ class FakePageOcr:
         pass
 
     def __init__(self, *pages):
-        self.pages, self.settings = list(pages), []
-        self.Page = lambda text, regions, unread, cut=0: SimpleNamespace(text=text, regions=regions, unread=unread,
-                                                                         cut=cut)
+        self.pages, self.settings, self.deadlines = list(pages), [], []
+        self.Page = lambda text, regions, unread, cut=0, notes=(): SimpleNamespace(
+            text=text, regions=regions, unread=unread, cut=cut, notes=notes)
         self.Settings = lambda **named: named  # by name only: a field given by position can land in the wrong one
 
     def PageReader(self, settings):
         self.settings.append(settings)
 
-        def read(image):
+        def read(image, *, deadline_s):  # a worker that forgets the page's time fails here
+            self.deadlines.append(deadline_s)
             page = self.pages.pop(0)
             if isinstance(page, Exception):
                 raise page
@@ -100,7 +103,7 @@ class FakePageOcr:
 
 
 ENV = {"OCR_MODEL_PORT": "8087", "OCR_MODEL_ALIAS": "minicpm-ocr", "OCR_LAYOUT_DIR": "/opt/daylex/ocr/models/layout",
-       "OCR_UPRIGHT_DIR": "", "OCR_LAYOUT_DEVICE": "cpu", "OCR_MODEL_PARALLEL": "2",
+       "OCR_UPRIGHT_DIR": "", "OCR_LAYOUT_DEVICE": "cpu", "OCR_MODEL_PARALLEL": "2", "OCR_MODEL_CTX_SIZE": "16384",
        "RUNTIME_DIRECTORY": "/run/daylex-ocr"}
 
 
@@ -113,8 +116,9 @@ def test_the_worker_engine_tells_a_page_with_unread_regions_from_a_whole_one(mon
     assert fake.settings == [{"server_url": "http://127.0.0.1:8087", "model": "minicpm-ocr",
                               "layout_model_dir": Path("/opt/daylex/ocr/models/layout"), "upright_dir": None,
                               "device": "cpu", "pages_at_once": ocr.WORKERS, "regions_at_once": 2,
-                              "request_timeout_s": ocr.PAGE_TIMEOUT_S, "work_dir": Path("/run/daylex-ocr")}]
+                              "work_dir": Path("/run/daylex-ocr"), "context_tokens": 8192}]  # 16384 over 2 slots
     whole, partial, blank, lost, failed = (read(b"png") for _ in range(5))
+    assert fake.deadlines == [ocr.PAGE_TIMEOUT_S] * 5  # the page's time is the worker's own, once, for all its regions
     assert (whole.status, whole.words, whole.mean_confidence, whole.outcome()) == ("read", 6, None, "read")
     assert (partial.status, partial.outcome(), partial.reason) == ("read", "uncertain", ocr.UNREAD_REGIONS)
     assert (blank.status, lost.status, failed.status, failed.reason) == ("empty", "failed", "failed", "engine_error")
@@ -144,6 +148,41 @@ def test_a_page_with_a_region_the_model_server_cut_short_is_uncertain_never_read
     assert (cut.status, cut.outcome(), cut.reason) == ("read", "uncertain", ocr.CUT_REGIONS)
     assert (both.outcome(), both.reason) == ("uncertain", ocr.UNREAD_REGIONS)  # the larger loss names the page
     assert (nothing.status, nothing.reason) == ("failed", ocr.CUT_REGIONS)
+
+
+def test_a_page_the_layout_model_found_no_region_on_is_uncertain_never_empty_or_read(monkeypatch):
+    """rfc/095: a blank sheet and a layout that failed give the same empty text; the case file calls neither of them
+    read. A page with regions and nothing in them stays empty."""
+    fake = FakePageOcr()
+    fake.pages = [fake.Page("", 0, 0), fake.Page("", 2, 0)]
+    monkeypatch.setitem(sys.modules, "page_ocr", fake)
+    read = minicpm(ENV)
+    none, blank = read(b"png"), read(b"png")
+    assert (none.status, none.reason, none.text, none.outcome()) == (ocr.NO_REGIONS, ocr.NO_REGIONS, "", "uncertain")
+    assert (blank.status, blank.outcome()) == ("empty", "empty")
+
+
+def test_the_api_takes_the_status_of_a_page_with_no_region_from_the_worker_and_no_other_it_does_not_know(monkeypatch):
+    monkeypatch.setenv("OCR_WORKER_SOCKET", "/run/daylex-ocr/ocr.sock")
+    answers = iter([ocr.OcrResult(status=ocr.NO_REGIONS, reason=ocr.NO_REGIONS).wire(),
+                    ocr.OcrResult(status="other").wire()])
+    monkeypatch.setattr(ocr.httpx, "HTTPTransport", lambda uds: httpx.MockTransport(
+        lambda request: httpx.Response(200, json=next(answers))))
+    none, odd = ocr.read_page(b"png"), ocr.read_page(b"png")
+    assert (none.status, none.reason, none.outcome()) == (ocr.NO_REGIONS, ocr.NO_REGIONS, "uncertain")
+    assert (odd.status, odd.reason) == ("failed", "worker_unavailable")
+
+
+def test_a_page_is_read_within_the_workers_time_and_what_befell_it_besides_its_words_is_logged_as_codes(
+        monkeypatch, caplog):
+    fake = FakePageOcr()
+    fake.pages = [fake.Page("Atto", 3, 2, 0, ("deadline",))]
+    monkeypatch.setitem(sys.modules, "page_ocr", fake)
+    with caplog.at_level(logging.WARNING, logger="daylex.ocr"):
+        late = minicpm(ENV)(b"png")
+    assert fake.deadlines == [ocr.PAGE_TIMEOUT_S]
+    assert (late.status, late.outcome(), late.reason) == ("read", "uncertain", ocr.UNREAD_REGIONS)
+    assert [r.getMessage() for r in caplog.records if r.name == "daylex.ocr"] == ["page read with notes: deadline"]
 
 
 def test_the_worker_builds_its_engine_once_and_a_failed_start_stops_it():
