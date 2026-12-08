@@ -15,6 +15,7 @@ import re
 import signal
 import struct
 import subprocess
+import unicodedata
 import zipfile
 import zlib
 from collections.abc import Callable, Iterator
@@ -22,7 +23,9 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from itertools import chain
+from typing import Self
 from xml.etree import ElementTree as ET
+from xml.parsers import expat
 
 _MB = 1024 * 1024
 ZIP_CHUNK = 64 * 1024  # the unit an entry is read in, so a lying size is caught when the bytes arrive, not after
@@ -38,7 +41,7 @@ class Limits:
 
     max_text_chars: int = 6_000_000  # the text one document may give: 2000 dense pages
     max_parts: int = 300  # embedded files one container yields: an archive or a mail of more is a dump, not a document
-    max_part_bytes: int = 2048 * _MB  # one embedded file, and one envelope's content
+    max_part_bytes: int = 256 * _MB  # one embedded file, and one envelope's content: held whole, often twice (bytes, text)
     max_name_chars: int = 200  # a name for a part: a longer one is an attack on a filesystem or a log, never a title
 
     max_zip_entries: int = 1000  # a real archive holds tens of files; a million tiny entries cost memory in the index
@@ -139,16 +142,29 @@ class Budget:
 
 
 def clip(text: str, limit: int | None = None) -> tuple[str, bool]:
-    """The text cut at a line end within the limit, and whether it was cut."""
+    """The text cut within the limit, and whether it was cut: at a line end when that keeps more than half of the
+    limit (a title line before one long paragraph keeps the paragraph), else at the last space, else at the limit."""
     limit = limits().max_text_chars if limit is None else limit
     if len(text) <= limit:
         return text, False
-    return text[:text.rfind("\n", 0, limit) + 1 or limit].rstrip(), True
+    for mark, floor in (("\n", limit // 2), (" ", 0)):
+        if (at := text.rfind(mark, 0, limit)) > floor:
+            return text[:at].rstrip(), True
+    return text[:limit].rstrip(), True
+
+
+# What a name must not carry: controls (Cc, which holds the C1 ones), format characters (Cf: the right-to-left
+# override, zero-width ones, the soft hyphen) and the line and paragraph separators (Zl, Zp). None of them shows, and
+# the override, put before "fdp.exe", makes the name read as "...exe.pdf".
+_HIDDEN = frozenset(["Cc", "Cf", "Zl", "Zp"])
 
 
 def clean_name(name: str, fallback: str) -> str:
-    """A name a file chose for itself, safe to show and to store: no directory climbing, no control characters."""
-    parts = [re.sub(r"[\x00-\x1f\x7f]", "", p).strip() for p in re.split(r"[\\/]+", name)]
+    """A name a file chose for itself, safe to show and to store: no directory climbing, none of the characters that
+    do not show (`_HIDDEN`), composed (NFC) and its spaces collapsed, the letters of every script kept. Two names that
+    differed only by what was removed are one: a caller must not use the cleaned name as a key."""
+    parts = [" ".join(unicodedata.normalize("NFC", "".join(c for c in p if unicodedata.category(c) not in _HIDDEN)).split())
+             for p in re.split(r"[\\/]+", name)]
     kept = "/".join(p for p in parts if p not in ("", ".", ".."))
     return kept[-limits().max_name_chars:] or fallback
 
@@ -189,6 +205,12 @@ class Archive:
                 raise Refused("zip_ratio")
         self._infos = {i.filename: i for i in infos}
         self.spent = 0
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *_exc: object) -> None:
+        self._zip.close()
 
     def names(self) -> list[str]:
         return [n for n, i in self._infos.items() if not i.is_dir()]
@@ -240,15 +262,31 @@ def _count_entries(data: bytes, bound: Limits) -> None:
         raise Refused("zip_too_many_entries")
 
 
-DOCTYPE = "<!DOCTYPE"
-_DTD = tuple(DOCTYPE.encode(e) for e in ("utf-8", "utf-16-le", "utf-16-be", "utf-32-le", "utf-32-be"))
+class _PastProlog(Exception):
+    """The root element has started: a DTD can no longer come."""
 
 
 def refuse_dtd(data: bytes) -> None:
     """No format read here ever writes a DTD, and entities are how an XML file of a few bytes expands to gigabytes:
-    one is refused before parsing, in every encoding an XML parser can be told to read."""
-    if any(marker in data for marker in _DTD):
+    one is refused before the document is parsed. expat itself reads the prolog, up to the root element, and reports a
+    DOCTYPE in whatever encoding the file declares: searching the bytes for the word misses one where its letters
+    have other bytes, and takes the word in a comment or a CDATA section for one."""
+    prolog = expat.ParserCreate()
+
+    def refuse(*_args: object) -> None:
         raise Refused("xml_dtd")
+
+    def root(*_args: object) -> None:
+        raise _PastProlog
+
+    prolog.StartDoctypeDeclHandler, prolog.StartElementHandler = refuse, root
+    try:
+        for start in range(0, len(data), XML_CHUNK):
+            prolog.Parse(data[start:start + XML_CHUNK], False)
+    except Refused:
+        raise
+    except (_PastProlog, expat.ExpatError, ValueError):  # no DTD, or no XML expat reads: the parser after this says so
+        pass
 
 
 def local(tag: str) -> str:
@@ -267,10 +305,13 @@ def xml_events(data: bytes, limit: int | None = None) -> Iterator[tuple[str, ET.
     stack: list[ET.Element] = []
     count = 0
     for start in chain(range(0, len(data), XML_CHUNK), [None]):
-        if start is None:
-            parser.close()
-        else:
-            parser.feed(data[start:start + XML_CHUNK])
+        try:
+            if start is None:
+                parser.close()
+            else:
+                parser.feed(data[start:start + XML_CHUNK])
+        except ValueError as e:  # a declared encoding expat cannot read (any multi-byte one, UTF-7): not XML it reads
+            raise ET.ParseError(str(e)) from e
         for event, element in parser.read_events():
             if event == "start":
                 count += 1

@@ -158,7 +158,7 @@ def _ole_kind(data: bytes, ext: str) -> str | None:
         names = {path[0] for path in olefile.OleFileIO(io.BytesIO(data)).listdir(streams=True, storages=True)}
     except ImportError:
         return _OLE_EXT.get(ext)
-    except (OSError, ValueError, struct.error, IndexError, KeyError, OverflowError):
+    except Exception:  # noqa: BLE001 - olefile raises what the damage asks (OSError, struct.error...): the hint stands
         return _OLE_EXT.get(ext)
     if "__properties_version1.0" in names or any(n.startswith("__substg1.0_") for n in names):
         return "msg"
@@ -178,7 +178,10 @@ def _zip_kind(data: bytes, ext: str) -> str:
     except Damaged:
         return {".docx": "docx", ".xlsx": "xlsx", ".pptx": "pptx", ".odt": "odt", ".ods": "ods", ".odp": "odp"}.get(ext, "zip")
     if archive.has("mimetype") and archive.size("mimetype") < 256 and not archive.encrypted("mimetype"):
-        declared = archive.read("mimetype", 256).decode("ascii", "replace").strip()
+        try:
+            declared = archive.read("mimetype", 256).decode("ascii", "replace").strip()
+        except Problem:  # an entry that does not read says nothing of what the package is: its parts decide
+            declared = ""
         if declared.startswith("application/vnd.oasis.opendocument."):
             kind = declared.rsplit(".", 1)[-1]
             return ("odt" if kind.startswith("text") else "ods" if kind.startswith("spreadsheet")
@@ -258,8 +261,12 @@ def sniff(name: str, data: bytes, *, limits: Limits | None = None) -> str | None
     past them is a "zip", whose reader says why."""
     if not data:
         return None
+    ext = _ext(name)
     with guard.within(limits):
-        kind = _binary(data, ext := _ext(name))
+        try:
+            kind = _binary(data, ext)
+        except Exception:  # noqa: BLE001 - a parser of structure meeting damage nobody named: it is nothing we know
+            kind = None
     if kind is None and _is_text(data):
         return _text_kind(data, ext)
     return kind
@@ -321,6 +328,8 @@ def _html(name: str, data: bytes, loc: Locale) -> Read:
 
 
 def _xml(name: str, data: bytes, loc: Locale) -> Read:
+    if len(data) > guard.limits().max_xml_bytes:
+        raise Refused("xml_too_large")
     try:
         root = guard.xml_tree(data)
     except ET.ParseError:
@@ -342,8 +351,9 @@ def _csv(name: str, data: bytes, loc: Locale) -> Read:
                 break
             if line.strip(";"):
                 lines.append(line)
-    except csv.Error:
-        return Read(text=text, notes=[loc.say("csv_cell_too_long")])
+    except csv.Error as e:  # the csv module says why in words only; a field past its limit is the one a hostile file reaches
+        too_long = "field limit" in str(e)
+        return Read(text=text, notes=[loc.say("csv_cell_too_long") if too_long else loc.say("csv_malformed")])
     notes = [loc.say("csv_cut")] if budget.cut else []
     return Read(text="\n".join(lines), notes=notes, complete=not budget.cut)
 
@@ -517,10 +527,9 @@ def _reading(kind: str, name: str, data: bytes, locale: Locale, converter: Libre
         return Read(notes=[locale.problem(e)], complete=False)
     except _UNREADABLE:
         out = _fallback(kind, name, data, label, locale, converter)
-    except Exception:
-        if kind not in _FOREIGN:
-            raise
-        out = Read(notes=[locale.say("damaged", label=label)], complete=False)
+    except Exception:  # noqa: BLE001 - what a hostile file asks of a parser, or a reader's own mistake: a closed reason
+        problem = Damaged("damaged", label=label) if kind in _FOREIGN else Refused("unreadable", label=label)
+        return Read(notes=[locale.problem(problem)], complete=False)
     return _capped(out, locale)
 
 

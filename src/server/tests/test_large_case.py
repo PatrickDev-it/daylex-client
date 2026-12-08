@@ -1,8 +1,10 @@
+import dataclasses
 import io
 import time
 import zipfile
 
 import pytest
+from doc_extract import LIMITS, guard
 from doc_extract.quality import issue
 
 from daylex_server.casefile import formats
@@ -136,13 +138,20 @@ def test_an_ocr_page_has_its_identifiers_checked_before_the_case_file_keeps_it(m
     assert (wrong.status, wrong.reason) == ('uncertain', 'unverified_identifier')
 
 
+# A Word file's XML is parsed within the module's limits (rfc/096), the depth one among them: these two files are deeper
+# than its default of 128, so the reader's walk (linear, no recursion) is tested with the limit raised, and the default
+# is tested to refuse them.
+DEEPER = dataclasses.replace(LIMITS, max_xml_depth=30_000)
+
+
 def test_paragraphs_nested_in_a_cell_are_read_once_in_linear_time():
     # Audit 20-11: each nested paragraph was read again with all the ones inside it, 9 s for 8000 levels in 402 bytes.
     n = 20_000
     data = _word("<w:tbl><w:tr><w:tc>" + "<w:p>" * n + "<w:r><w:t>Importo</w:t></w:r>" + "</w:p>" * n
                  + "</w:tc></w:tr></w:tbl>")
     started = time.perf_counter()
-    result = _docx(data)
+    with guard.within(DEEPER):
+        result = _docx(data)
     assert time.perf_counter() - started < 2
     assert " ".join(result.pages).count("Importo") == 1
 
@@ -150,8 +159,20 @@ def test_paragraphs_nested_in_a_cell_are_read_once_in_linear_time():
 def test_a_body_nested_deeper_than_python_recursion_is_read():
     data = _word("<w:sdt><w:sdtContent>" * 5000 + "<w:p><w:r><w:t>Atto</w:t></w:r></w:p>"
                  + "</w:sdtContent></w:sdt>" * 5000)
-    assert "Atto" in " ".join(_docx(data).pages)
-    assert formats.docx_tables(data) == []
+    with guard.within(DEEPER):
+        assert "Atto" in " ".join(_docx(data).pages)
+        assert formats.docx_tables(data) == []
+
+
+def test_a_body_nested_past_the_xml_depth_limit_is_refused_with_the_damaged_note():
+    data = _word("<w:sdt><w:sdtContent>" * 5000 + "<w:p><w:r><w:t>Atto</w:t></w:r></w:p>"
+                 + "</w:sdtContent></w:sdt>" * 5000)
+    started = time.perf_counter()
+    result = _docx(data)
+    assert time.perf_counter() - started < 2
+    assert result.pages == [] and result.notes == ["DOCX danneggiato o troppo grande"]
+    with pytest.raises(formats.Problem, match="^xml_too_deep$"):
+        formats.docx_tables(data)
 
 
 @pytest.mark.parametrize("encoding", ["utf-8", "utf-16"])

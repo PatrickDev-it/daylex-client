@@ -6,6 +6,7 @@ here imports `fascicolo`."""
 from __future__ import annotations
 
 import dataclasses
+import functools
 import os
 import shutil
 from pathlib import Path
@@ -52,11 +53,18 @@ def _profile_template(program: str) -> str | None:
     return str(found) if found else None
 
 
+@functools.cache
+def _converter(program: str, profile_template: str | None) -> LibreOffice:
+    """The one `LibreOffice` of a program and a profile: its conversion slots belong to the instance, so they limit
+    every file this process converts only if every file goes through the same one."""
+    return LibreOffice(program, profile_template, SOFFICE_TIMEOUT_S)
+
+
 def converter() -> LibreOffice | None:
     """The LibreOffice this machine has, looked for at each call; None when it has none."""
     if (program := soffice_path()) is None:
         return None
-    return LibreOffice(program, _profile_template(program), SOFFICE_TIMEOUT_S)
+    return _converter(program, _profile_template(program))
 
 
 def read(kind: str, name: str, data: bytes) -> Read:

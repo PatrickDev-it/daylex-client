@@ -4,11 +4,7 @@ Word's pages, and a note says so. `markers` finds the lines written about the fi
 
 from __future__ import annotations
 
-import io
-import lzma
 import re
-import zipfile
-import zlib
 from collections.abc import Iterator
 from typing import Any, NamedTuple
 from xml.etree import ElementTree as ET
@@ -25,8 +21,7 @@ MC = "{http://schemas.openxmlformats.org/markup-compatibility/2006}"
 BODY = "word/document.xml"
 NUMBERING, STYLES = "word/numbering.xml", "word/styles.xml"
 _PARTS = ("header", "footer", "footnotes", "endnotes", "comments")
-_BROKEN = (zipfile.BadZipFile, KeyError, RuntimeError, NotImplementedError, EOFError, OSError, ValueError, zlib.error,
-           lzma.LZMAError, ET.ParseError)
+_BROKEN = (KeyError, ValueError, ET.ParseError)  # what the archive and the XML path do not already say as a `Problem`
 
 
 def markers(locale: Locale = ENGLISH) -> re.Pattern[str]:
@@ -207,23 +202,19 @@ def _walk(root: ET.Element, loc: Locale, numbering: _Numbering) -> Iterator[tupl
             stack.extend(reversed(node))
 
 
-def _numbering(archive: zipfile.ZipFile) -> _Numbering:
+def _numbering(archive: guard.Archive, max_xml: int) -> _Numbering:
     """The file's list numbers and raised styles, from its numbering and its styles when it has them."""
-    present = set(archive.namelist())
-    return _Numbering(*(_part(archive, name) if name in present else None for name in (NUMBERING, STYLES)))
+    return _Numbering(*(_part(archive, name, max_xml) if archive.has(name) else None for name in (NUMBERING, STYLES)))
 
 
-def _part(archive: zipfile.ZipFile, name: str) -> ET.Element:
-    """A Word part as a tree, a DTD refused before parsing (`guard.refuse_dtd`)."""
-    data = archive.read(name)
-    guard.refuse_dtd(data)
-    return ET.fromstring(data)
+def _part(archive: guard.Archive, name: str, max_xml: int) -> ET.Element:
+    """A Word part as a tree within the module's limits: its entry and element counts, depth, a DTD refused (`guard`)."""
+    return guard.xml_tree(archive.read(name, max_xml))
 
 
-def _bound(archive: zipfile.ZipFile, names: list[str], max_xml: int) -> None:
+def _bound(archive: guard.Archive, names: list[str], max_xml: int) -> None:
     """Refuses the parts named past `max_xml`, counted with the numbering and the styles they are read with."""
-    present = set(archive.namelist())
-    if sum(archive.getinfo(n).file_size for n in {*names, NUMBERING, STYLES} & present) > max_xml:
+    if sum(archive.size(n) for n in {*names, NUMBERING, STYLES} if archive.has(n)) > max_xml:
         raise Refused("xml_too_large")
 
 
@@ -247,16 +238,16 @@ def _read(data: bytes, loc: Locale, max_xml: int) -> Read:
     sections = []
     notes = [loc.say("docx_sections")]
     complete = True
-    with zipfile.ZipFile(io.BytesIO(data)) as archive:
-        names = [n for n in archive.namelist() if n == BODY or
+    with guard.Archive(data) as archive:
+        names = [n for n in archive.names() if n == BODY or
                  (n.startswith("word/") and n.endswith(".xml") and n.split("/")[-1].startswith(_PARTS))]
         if BODY not in names:
             raise Damaged("no_body")
         _bound(archive, names, max_xml)
-        numbering = _numbering(archive)
+        numbering = _numbering(archive, max_xml)
         for name in sorted(names, key=lambda n: (n != BODY, n)):
             lines = []
-            root = _part(archive, name)
+            root = _part(archive, name, max_xml)
             for kind, found in _walk(root, loc, numbering):
                 if kind == "p" and found:
                     lines.append(found)
@@ -272,7 +263,7 @@ def _read(data: bytes, loc: Locale, max_xml: int) -> Read:
             if next(root.iter(W+"altChunk"), None) is not None:
                 notes.append(loc.say("docx_altchunk"))
                 complete = False
-        if any(n.startswith(("word/media/", "word/embeddings/")) for n in archive.namelist()):
+        if any(n.startswith(("word/media/", "word/embeddings/")) for n in archive.names()):
             notes.append(loc.say("images_objects"))
             complete = False
     return Read(text="\n\n".join(sections), notes=list(dict.fromkeys(notes)), complete=complete)
@@ -282,11 +273,12 @@ def tables(data: bytes, *, locale: Locale = ENGLISH, max_xml: int | None = None)
     """The tables of the body in order, each as rows of cell texts: the n-th is the n-th table marker of the body in
     `read`'s text. A table inside a cell stays in that cell's text."""
     try:
-        with zipfile.ZipFile(io.BytesIO(data)) as archive:
-            if BODY not in archive.namelist():
+        with guard.Archive(data) as archive:
+            if not archive.has(BODY):
                 raise Damaged("no_body")
-            _bound(archive, [BODY], _limit(max_xml))
-            root, numbering = _part(archive, BODY), _numbering(archive)
+            max_xml = _limit(max_xml)
+            _bound(archive, [BODY], max_xml)
+            root, numbering = _part(archive, BODY, max_xml), _numbering(archive, max_xml)
     except guard.Problem:
         raise
     except _BROKEN as e:
