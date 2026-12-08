@@ -14,3 +14,8 @@ engine = ["minicpm-ocr[layout,upright]==1.0.6"]
 
 [tool.setuptools.packages.find]
 include = ["page_ocr*"]
+
+[tool.ruff]
+required-version = ">=0.16,<0.17"
+line-length = 120
+target-version = "py312"

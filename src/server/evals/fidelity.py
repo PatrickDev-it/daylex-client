@@ -759,12 +759,15 @@ def make(out: Path, seeds: int, first: int = 0, hard: bool = False, extreme: boo
 
 def engine(name: str, ocr_url: str, alias: str, layout_dir: str, upright_dir: str, work: Path):
     """Who reads a scanned page, as a function from its PNG to the worker's `OcrResult`:
-    - minicpm: production's own engine (ocr_worker.minicpm: page_ocr, MiniCPM-OCR 1.0 on the llama-server at `ocr_url`);
+    - minicpm: production's own engine (ocr_worker.minicpm: page_ocr, MiniCPM-OCR 1.0 on the llama-server at `ocr_url`),
+      with the slot of the OCR unit (deploy/ocr.env), or the one a server started by hand has, by the unit's variables
+      OCR_MODEL_CTX_SIZE and OCR_MODEL_PARALLEL;
     - paddle-vl: PaddleOCR-VL 1.6's own pipeline, its layout model in this process and each region sent to the 0.9B
       model on the llama-server at `ocr_url`;
     - http: a service at `ocr_url` answering POST /page, the PNG as body, with {"markdown": ...}: an engine that needs
       an environment of its own (TeleOCR on vLLM).
     The other engines' markdown becomes text through page_ocr's own `plain_text`, so only the reading differs."""
+    import os
     import tempfile
     from queue import Queue
 
@@ -772,12 +775,14 @@ def engine(name: str, ocr_url: str, alias: str, layout_dir: str, upright_dir: st
 
     from daylex_server import ocr_worker
     from daylex_server.casefile import ocr
+    from daylex_server.kit.config import read_env_file
 
     if name == "minicpm":
+        unit = read_env_file(Path(__file__).resolve().parents[1] / "deploy" / "ocr.env")
+        slot = {key: os.environ.get(key, unit[key]) for key in ("OCR_MODEL_CTX_SIZE", "OCR_MODEL_PARALLEL")}
         return ocr_worker.minicpm({"OCR_MODEL_PORT": ocr_url.rsplit(":", 1)[1].strip("/"), "OCR_MODEL_ALIAS": alias,
                                    "OCR_LAYOUT_DIR": layout_dir, "OCR_UPRIGHT_DIR": upright_dir,
-                                   "OCR_LAYOUT_DEVICE": "cpu", "OCR_MODEL_PARALLEL": str(ocr.WORKERS),
-                                   "RUNTIME_DIRECTORY": str(work)})
+                                   "OCR_LAYOUT_DEVICE": "cpu", "RUNTIME_DIRECTORY": str(work)} | slot)
     if name == "paddle-vl":
         from paddleocr import PaddleOCRVL
         slots: Queue[Any] = Queue()
