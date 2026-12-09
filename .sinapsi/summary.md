@@ -7,34 +7,35 @@ practices/
   reusable-modules.md                         2026-12-08
   … 6 more, none ranked
 src/
-  client/app/lib/features/document/
-    export/
-      export_model.dart                       2026-12-07
-    model/
-      document.dart                           2026-11-21
-      style.dart                              2026-12-07
+  client/app/lib/
+    features/
+      agent/domain/
+        agent_protocol.g.dart                 2026-12-09
+      document/
+        export/
+          export_model.dart                   2026-12-07
+        model/
+          document.dart                       2026-11-21
+          style.dart                          2026-12-07
+    l10n/
+      app_en.arb                              2026-12-09
+      app_it.arb                              2026-12-09
   server/
     contract/tool_cases.json                  2026-12-07
     daylex_server/
       agent/
         checks.py                             2026-12-08
-        runs.py                               2026-12-08
+        gates.py                              2026-12-09
+        runs.py                               2026-12-09
+        workflow.py                           2026-12-09
       casefile/
         fascicolo.py                          2026-12-08
       docsim.py                               2026-12-07
-    deploy/
-      daylex-api.service.d/
-        80-admin.conf                         2026-12-09  edited this session
-        95-owner-planner.conf                 2026-12-09  edited this session
-      common.env                              2026-12-09
     evals/
       fidelity.py                             2026-12-08
-    scripts/
-      release_check.py                        2026-12-09  edited this session
     tests/
-      test_cloud_planning.py                  2026-12-08
-      test_config.py                          2026-12-09
-      test_release_check.py                   2026-12-09  edited this session
+      test_cloud_planning.py                  2026-12-09
+      test_workflow_regressions.py            2026-12-09
     AREA.md                                   2026-12-08
 README.md                                     2026-12-08
 … 4 more, none ranked
@@ -57,21 +58,23 @@ README.md                                     2026-12-08
 
 ## Where things stand
 
-- Daylex master a 379ea74, verde sul trainer.
-- PRODUZIONE RILASCIATA il 09-12 (rfc/064 ACCEPTED):
-  - 9B + LoRA a 4 × 65536, OCR sulla GPU;
-  - libreria legale e indice 41df681d (scadono l'08-01-2027);
-  - pianificatore Opus con l'abbonamento del titolare per ogni account di prova.
-- La manutenzione resta attiva con le esenzioni: aprire agli altri richiede un OK a parte.
-- Ritorno con gli snapshot novembre e dicembre-rilascio.
-- Il release check ora vede anche le unità e i drop-in che differiscono da deploy/.
-- Prossimo:
-  - le leve di rfc/064 Consequences;
-  - un solo produttore della libreria;
-  - la RFC dell'orchestratore Opus.
+- Daylex master a fc03d6b, verde sul trainer.
+- In produzione resta rfc/064 (rilasciata il 09-12, sorgente 0d26dfffee29), in manutenzione con 2 esenzioni.
+- Corretti su master, non ancora rilasciati, i guasti della prova su Mac:
+  - la risposta nascosta in una scheda chiusa;
+  - gli export con nessun documento aperto;
+  - le modifiche ripetute;
+  - le domande scritte nella memoria (ora 0/7, prima 5/7).
+- Il deploy del server e la release del client aspettano l'OK dell'utente.
+- Aperti:
+  - un ripiego di reply_provenance;
+  - l'audit visivo del client;
+  - la RFC della regola 7 (variabili renderizzate dall'app);
+  - le leve di rfc/064 Consequences.
 
 ## Recent sessions
 
+- 2026-12-09T13:25 — Prova su Mac del 09-12: cinque cause trovate e corrette (risposta nascosta, export con nulla aperto, modifiche ripetute, domande scritte nel documento, richieste di mostrare lette come modifiche); 7/7 domande ora in chat (1486c9c, ff72db8, fc03d6b)
 - 2026-12-09T12:32 — rfc/064 rilasciata: sospensione tolta, Daylex acceso con libreria e indice 41df681d, sorgente a HEAD, snapshot dicembre-rilascio; release check ora confronta unità e drop-in con deploy/ (379ea74)
 - 2026-12-09T12:07 — rfc/064 punto 3: libreria legale di dicembre 41df681d dalla pipeline, misurata pari a novembre e installata dietro la sospensione; decisioni dell'utente e regola di AGENTS.md (e202574, bb1c0bd, f0db673)
 - 2026-12-09T10:45 — rfc/064 punto 4: la configurazione 4 × 65536 installata, misurata e provata nel ritorno a novembre; sei difetti di deploy corretti; il rilascio aspetta la libreria legale (10dcd0e, cc2cd32, 19285fe)
@@ -81,6 +84,5 @@ README.md                                     2026-12-08
 - 2026-12-08T17:20 — I quattro moduli spostati sullo shelf condiviso D:\@modules (rfc/112): link e lock in Daylex, export per il trainer e il rebuild, push su GitHub
 - 2026-12-08T16:59 — I 33 RFC della revisione dei moduli implementati in parallelo, verificati due volte sul trainer, portati su master e archiviati (rfc/079-111)
 - 2026-12-08T15:42 — Revisione riga per riga dei quattro moduli: 33 RFC proposti (rfc/079-111), nessun codice cambiato
-- 2026-12-08T15:22 — Handoff ripristinato: la chiusura precedente aveva registrato il riferimento al file invece del testo
 
 <!-- Older entries: archive/session-0034.md (the latest archive). -->
