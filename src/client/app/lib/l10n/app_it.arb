@@ -936,6 +936,8 @@
       }
     }
   },
+  "cardFindingsTitle": "Risposta",
+  "cardFindingsSubtitle": "Scritta sul server dedicato, visibile solo a te",
   "legalNormsTitle": "Norme utilizzate",
   "legalArticles": "{count, plural, =1{1 articolo} other{{count} articoli}}",
   "@legalArticles": {

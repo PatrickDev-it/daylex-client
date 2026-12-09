@@ -94,6 +94,8 @@ def protocol() -> str:
     from daylex_server.protocol import (
         ACTIVITY_BY_STEP,
         DOCUMENT_REVIEW_PATH,
+        FINDINGS_SECTION,
+        FINDINGS_TITLE,
         MAX_ATTACHMENT_BYTES,
         MAX_HISTORY_TURNS,
         MAX_PAGE_WORDS,
@@ -137,6 +139,10 @@ def protocol() -> str:
         "const statusActivities = <String, String>{",
         *(f"  '{step.value}': '{activity}'," for step, activity in ACTIVITY_BY_STEP.items()),
         "};", "",
+        *_doc("The matrix a run under the planner delivers its private result in: its title, and the one section "
+              "that holds the result whole.", ""),
+        f"const findingsTitle = '{FINDINGS_TITLE}';",
+        f"const findingsSection = '{FINDINGS_SECTION}';", "",
         *_doc("Components the server sends in `ui` events, with the shape of their props.", ""),
         "abstract final class ServerComponents {",
     ]
