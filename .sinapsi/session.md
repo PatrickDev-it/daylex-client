@@ -4,36 +4,7 @@
 
 <!-- Archived (158 lines, ~4304 tokens) to archive/session-0034.md — earlier logs live beside it (archive/session-0001.md is the oldest); archive/session-0034.md is the LATEST and the only one usually worth opening. -->
 
-<!-- sinapsi:carried 2 from archive/session-0034.md — inherited entries, oldest first: one leaves on every new patch until none is left. Sinapsi maintains this line. -->
-
-<!-- sinapsi:entry 2026-12-09T12:07 -->
-## 2026-12-09T12:07 — rfc/064 punto 3: libreria legale di dicembre 41df681d dalla pipeline, misurata pari a novembre e installata dietro la sospensione; decisioni dell'utente e regola di AGENTS.md (e202574, bb1c0bd, f0db673)
-
-Obiettivo: punto 3 della lista, le decisioni dell'utente di rfc/064 §4.
-Decisioni:
-- libreria (a), una generazione nuova;
-- pianificatore con l'abbonamento personale, solo il titolare (MVP);
-- schema dei metadati sostituito dalla regola «chi vede cosa» in AGENTS.md (bb1c0bd);
-- voce Gemma spenta;
-- informativa e dossier lasciati cadere dall'utente.
-AGENTS.md ha anche «Project phase»: sviluppo iniziale, solo prestazioni e affidabilità, testi brevi.
-Libreria:
-- catena di novembre rifatta sul trainer in /tmp, su fonti del 09-12;
-- piano storico corretto con i 188 job di 90ee56df più i 23 di t03;
-- e202574: build.py richiede due volte, dopo una pausa, gli articoli che Normattiva non dà, così le lacune passano da 5-8 a 0;
-- generazione 41df681d: 127 atti, 21.423 articoli, 5.126 pronunce, 0 lacune, 210 versioni temporali;
-- bias identico all'installato, indice di 43.151 chunk.
-Confronto con novembre sul trainer, due retrieval_runtime temporanei:
-- hybrid_benchmark sui 132 casi gold: dense e rrf identici; rerank r@8 0,735 → 0,727 (stat-4 dal 7° al 9° posto), MRR 0,513 → 0,518;
-- temporal_benchmark 1200/1200 per entrambe le librerie.
-f0db673: RETRIEVAL_INDEX = 41df681d; test_config controlla la forma del percorso, non il digest. `check.py --host trainer` verde.
-Installazione dietro la sospensione, con api, llm e retrieval ferme:
-- stato in /opt/daylex/ingestion/t04-20261209 e `pipeline publish` (la libreria precedente nel suo published/);
-- lang_bias, indice e /etc/daylex/common.env installati dal repo, dopo aver verificato che l'hash del vecchio coincidesse;
-- legal.verify ok.
-release_check --hold held: venv e hold ok. Il sorgente differisce solo per build.py; grammar e retrieval sono disabilitate come prima.
-Ho tolto l'unità fallita daylex-legal-cmp e la cartella /tmp; nessun processo rimasto.
-Aperto: rilascio (§3) con l'OK dell'utente.
+<!-- sinapsi:carried 1 from archive/session-0034.md — inherited entries, oldest first: one leaves on every new patch until none is left. Sinapsi maintains this line. -->
 
 <!-- sinapsi:entry 2026-12-09T12:32 -->
 ## 2026-12-09T12:32 — rfc/064 rilasciata: sospensione tolta, Daylex acceso con libreria e indice 41df681d, sorgente a HEAD, snapshot dicembre-rilascio; release check ora confronta unità e drop-in con deploy/ (379ea74)
@@ -87,3 +58,31 @@ Aperto:
   reply_provenance, chiudendosi in errore; non ancora indagato.
 Il deploy del server e la release del client aspettano l'OK. La regola 7 (variabili renderizzate dall'app) richiede
 prima una RFC.
+
+<!-- sinapsi:entry 2026-12-09T15:03 -->
+## 2026-12-09T15:03 — Rilasciati con l'OK dell'utente: server 33108f4f9300 in produzione (domande in chat, nulla aperto, modifiche ripetute) e client v0.1.0-b3702 (risposta aperta sotto «Risposta»); CI del client riparata (pnpm, pacchetti, test web)
+
+Obiettivo: portare agli utenti le correzioni della prova su Mac, con l'OK dell'utente («ti do il mio OK per tutto»: deploy del
+server e release del client; la manutenzione resta attiva, chiuderla richiede un OK a parte).
+Server (14:36 ora italiana):
+- `git archive HEAD:src/server daylex_server` caricato in modo atomico, poi `sudo -n bash rollout-api.sh`, con 0 corse attive;
+- /health: source 33108f4f9300 (lo stesso verificato sull'API di prova), plannerProvider claude, manutenzione attiva;
+- `release_check --hold released`: source, venvs, units, files e hold ok;
+- backup in /opt/daylex/api-backups/daylex_server.20261209T133627Z;
+- rimosse /tmp/daylex-debug-20261209 e /tmp/daylex-release-20261209b; l'unità di prova era già ferma.
+Client: commit-tree di src/client sopra daylex-client main 4753719, PR 5 per la qualifica, poi fast-forward di main ad aafb69e.
+Oltre a ff72db8 la release porta tre commit di Daylex mai pubblicati: 43de051, 4e84583 e 11b57dc.
+La qualifica ha trovato tre guasti, corretti:
+- web.yml usava `npm ci` senza package-lock.json → corepack + `pnpm install --frozen-lockfile` (1814d2c);
+- web.yml faceva pub get solo in app/, mentre analyze.py ora analizza anche packages/ → pub get per ogni cartella, come
+  release.yml (ad6ce9b);
+- test web delle impostazioni: Stack Overflow nel caricatore di DDC, che collega la libreria delle icone in fondo al
+  build. Riprodotto in locale (test-web.py, Chrome, BelowNormal); con LucideIcons letto prima del build i test passano
+  6/6. Il fix è un `setUpAll` che legge le icone prima (d7c9545). La build di release (dart2js) non ha questo caricatore.
+Pubblicazione:
+- lo scenario «valid» dell'updater Windows è fallito due volte («The update window did not load») sull'immagine del
+  runner 20261207, mentre passa sulla 20261129 (PR, e terzo tentativo). Il codice dell'updater è invariato rispetto a
+  4753719;
+- al terzo tentativo publish ok: GitHub Release v0.1.0-b3702 alle 15:02 UTC (DMG e ZIP macOS, setup e ZIP Windows,
+  Linux, manifest); PWA pubblicata.
+Note della versione riscritte: 3 righe.

@@ -3,23 +3,25 @@
 # ranked map, not a listing: the largest, most-connected and most-recently-touched code,
 # the 3 newest docs, and anything new. Dates are last-modified.
 modules/ … 2 files, none ranked
-practices/
-  reusable-modules.md                         2026-12-08
-  … 6 more, none ranked
+practices/ … 7 files, none ranked
 src/
-  client/app/lib/
-    features/
-      agent/domain/
-        agent_protocol.g.dart                 2026-12-09
-      document/
-        export/
-          export_model.dart                   2026-12-07
-        model/
-          document.dart                       2026-11-21
-          style.dart                          2026-12-07
-    l10n/
-      app_en.arb                              2026-12-09
-      app_it.arb                              2026-12-09
+  client/
+    .github/workflows/
+      web.yml                                 2026-12-09
+    app/
+      lib/
+        features/document/
+          export/
+            export_model.dart                 2026-12-07
+          model/
+            document.dart                     2026-11-21
+            style.dart                        2026-12-07
+        ui/chat/components/
+          progress_cards.dart                 2026-12-09
+      test/
+        web_compatibility_test.dart           2026-12-09
+    README.md                                 2026-12-09
+    release-notes.md                          2026-12-09
   server/
     contract/tool_cases.json                  2026-12-07
     daylex_server/
@@ -36,7 +38,6 @@ src/
     tests/
       test_cloud_planning.py                  2026-12-09
       test_workflow_regressions.py            2026-12-09
-    AREA.md                                   2026-12-08
 README.md                                     2026-12-08
 … 4 more, none ranked
 # 19 of 750 files are on this map — the rest are unranked, not hidden.
@@ -58,22 +59,22 @@ README.md                                     2026-12-08
 
 ## Where things stand
 
-- Daylex master a fc03d6b, verde sul trainer.
-- In produzione resta rfc/064 (rilasciata il 09-12, sorgente 0d26dfffee29), in manutenzione con 2 esenzioni.
-- Corretti su master, non ancora rilasciati, i guasti della prova su Mac:
-  - la risposta nascosta in una scheda chiusa;
-  - gli export con nessun documento aperto;
-  - le modifiche ripetute;
-  - le domande scritte nella memoria (ora 0/7, prima 5/7).
-- Il deploy del server e la release del client aspettano l'OK dell'utente.
+- Daylex master a d7c9545, verde sul trainer.
+- In produzione:
+  - il server 33108f4f9300 con le correzioni della prova su Mac: le domande ricevono risposta in chat, nulla di aperto
+    ottiene una risposta immediata, le modifiche ripetute si chiudono;
+  - il client v0.1.0-b3702, con la risposta aperta sotto «Risposta»; src/client = daylex-client main aafb69e.
+- La manutenzione resta attiva con 2 esenzioni: aprire agli altri richiede un OK a parte.
 - Aperti:
+  - l'updater Windows in CI fallisce sulla nuova immagine runner 20261207;
   - un ripiego di reply_provenance;
   - l'audit visivo del client;
-  - la RFC della regola 7 (variabili renderizzate dall'app);
+  - la RFC della regola 7;
   - le leve di rfc/064 Consequences.
 
 ## Recent sessions
 
+- 2026-12-09T15:03 — Rilasciati con l'OK dell'utente: server 33108f4f9300 in produzione (domande in chat, nulla aperto, modifiche ripetute) e client v0.1.0-b3702 (risposta aperta sotto «Risposta»); CI del client riparata (pnpm, pacchetti, test web)
 - 2026-12-09T13:25 — Prova su Mac del 09-12: cinque cause trovate e corrette (risposta nascosta, export con nulla aperto, modifiche ripetute, domande scritte nel documento, richieste di mostrare lette come modifiche); 7/7 domande ora in chat (1486c9c, ff72db8, fc03d6b)
 - 2026-12-09T12:32 — rfc/064 rilasciata: sospensione tolta, Daylex acceso con libreria e indice 41df681d, sorgente a HEAD, snapshot dicembre-rilascio; release check ora confronta unità e drop-in con deploy/ (379ea74)
 - 2026-12-09T12:07 — rfc/064 punto 3: libreria legale di dicembre 41df681d dalla pipeline, misurata pari a novembre e installata dietro la sospensione; decisioni dell'utente e regola di AGENTS.md (e202574, bb1c0bd, f0db673)
@@ -83,6 +84,5 @@ README.md                                     2026-12-08
 - 2026-12-08T17:27 — Valutazione di prontezza per il rilascio del 9B con MiniCPM-OCR: codice pronto, mancano misure (rfc/064 §1, rfc/074) e prerequisiti non di codice
 - 2026-12-08T17:20 — I quattro moduli spostati sullo shelf condiviso D:\@modules (rfc/112): link e lock in Daylex, export per il trainer e il rebuild, push su GitHub
 - 2026-12-08T16:59 — I 33 RFC della revisione dei moduli implementati in parallelo, verificati due volte sul trainer, portati su master e archiviati (rfc/079-111)
-- 2026-12-08T15:42 — Revisione riga per riga dei quattro moduli: 33 RFC proposti (rfc/079-111), nessun codice cambiato
 
 <!-- Older entries: archive/session-0034.md (the latest archive). -->
