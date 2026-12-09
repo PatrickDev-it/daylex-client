@@ -88,3 +88,25 @@ Verifiche:
 - PR #6 (a665d16, un solo commit con albero = HEAD:src/client) tutta verde. La build Mac è passata al secondo tentativo dopo due «job not acquired» per capacità di GitHub.
 
 Aperto: il merge di #6 su main del client è una release e aspetta l'OK dell'utente.
+
+<!-- sinapsi:entry 2026-12-09T20:54 -->
+## 2026-12-09T20:54 — Rilasciato con l'OK dell'utente il client v0.1.0-b4402 (Latest): updater Windows riparato per macchine lente e immagine runner 20261207; main di daylex-client a 5fd2404 (Daylex 30a6fe4)
+
+Obiettivo: pubblicare la riparazione dell'updater Windows (7aae513) con l'OK dell'utente («ti do il mio OK»).
+Cosa è cambiato:
+- src/client/release-notes.md riscritto: una sola riga per l'utente (aggiornamenti affidabili su Windows anche sui
+  computer lenti, con la finestra «Aggiornamento in corso» visibile). Validato con scripts/release_notes.py read().
+- Daylex 30a6fe4 (note). Il commit di PR 5fd2404 su main aafb69e ha l'albero di HEAD:src/client (47d99582…, verificato).
+- PR #6 (fix-updater-window) è verde su 5fd2404: linux, windows, updater, web. La build macOS è stata rilanciata una
+  volta per «job not acquired».
+- main di daylex-client: fast-forward aafb69e → 5fd2404 (PR #6 risulta MERGED).
+  - Build and publish PWA run 51 e Build and publish desktop run 43: success al primo tentativo.
+Verifica:
+- `python check.py --host trainer` exit 0 prima del commit delle note: server 1913, moduli, tripwire 0.
+- `gh release list`: v0.1.0-b4402 Latest, 20:53 UTC. Asset: dmg, zip mac/linux/windows, Setup exe, sha256,
+  linux/macos/windows.json.
+- windows.json firmato: build 4402, note corrette.
+Nota: l'aggiornamento b3702 → b4402 usa ancora l'installer di b3702, quindi la riparazione vale dagli aggiornamenti
+successivi a b4402. Su una macchina lenta questo passaggio può ancora rinunciare alla finestra (l'app resta sulla sua
+schermata) o, nel caso peggiore, all'aggiornamento: si riprova al riavvio.
+Aperto: invariato (reply_provenance, audit visivo, RFC regola 7, rfc/064 Consequences, chiusura della manutenzione).

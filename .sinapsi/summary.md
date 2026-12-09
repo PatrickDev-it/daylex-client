@@ -18,13 +18,13 @@ src/
               document.dart                   2026-11-21
               style.dart                      2026-12-07
           update/
-            installer.dart                    2026-12-09  edited this session
+            installer.dart                    2026-12-09
         ui/chat/components/
           progress_cards.dart                 2026-12-09
       test/
         web_compatibility_test.dart           2026-12-09
     scripts/
-      test-windows-updater.ps1                2026-12-09  edited this session
+      test-windows-updater.ps1                2026-12-09
     README.md                                 2026-12-09
     release-notes.md                          2026-12-09
   server/
@@ -62,19 +62,20 @@ README.md                                     2026-12-08
 
 ## Where things stand
 
-- Daylex master a 7aae513, verde sul trainer.
+- Daylex master a 30a6fe4, verde sul trainer.
 - In produzione:
   - il server 33108f4f9300 (domande in chat, nulla di aperto, modifiche ripetute);
-  - il client v0.1.0-b3702.
-- L'updater Windows è riparato per l'immagine runner 20261207 e per le macchine lente. La finestra legge i testi
-  senza JSON (1-3 s), l'installer risponde subito e le attese sono di 30 e 10 s.
-- La PR daylex-client #6 è tutta verde: il merge è una release e aspetta l'OK dell'utente, con le note da riscrivere.
+  - il client v0.1.0-b4402 (Latest).
+- Con b4402 l'updater Windows è riparato per le macchine lente e per l'immagine runner 20261207: finestra senza JSON
+  (1-3 s), installer che risponde subito, attese di 30 e 10 s. La riparazione vale dagli aggiornamenti successivi a
+  b4402, perché il passaggio a b4402 usa ancora l'installer di b3702.
 - La manutenzione resta attiva con 2 esenzioni.
 - Aperti: un ripiego di reply_provenance, l'audit visivo del client, la RFC della regola 7, le leve di rfc/064
   Consequences.
 
 ## Recent sessions
 
+- 2026-12-09T20:54 — Rilasciato con l'OK dell'utente il client v0.1.0-b4402 (Latest): updater Windows riparato per macchine lente e immagine runner 20261207; main di daylex-client a 5fd2404 (Daylex 30a6fe4)
 - 2026-12-09T18:15 — Updater Windows riparato sull'immagine runner 20261207: finestra senza JSON (1-3 s), installer che risponde subito, attese 30/10 s; PR daylex-client #6 verde, merge = release in attesa di OK (7aae513)
 - 2026-12-09T15:03 — Rilasciati con l'OK dell'utente: server 33108f4f9300 in produzione (domande in chat, nulla aperto, modifiche ripetute) e client v0.1.0-b3702 (risposta aperta sotto «Risposta»); CI del client riparata (pnpm, pacchetti, test web)
 - 2026-12-09T13:25 — Prova su Mac del 09-12: cinque cause trovate e corrette (risposta nascosta, export con nulla aperto, modifiche ripetute, domande scritte nel documento, richieste di mostrare lette come modifiche); 7/7 domande ora in chat (1486c9c, ff72db8, fc03d6b)
@@ -84,6 +85,5 @@ README.md                                     2026-12-08
 - 2026-12-09T02:06 — rfc/064 §1: il contesto utile del 9B per un utente è 64k token; KV q4_0 gratuita fino a 64k, LoRA peggiore oltre 8k, il ragionamento giusto 44/46 quando finisce (9105f4d)
 - 2026-12-08T21:12 — rfc/074 misurato: l'OCR su GPU accanto al 9B sta in memoria e legge 53 file/min con il layout su GPU, ma il cancello di contesa non passa; decisione aperta (40b8152)
 - 2026-12-08T17:27 — Valutazione di prontezza per il rilascio del 9B con MiniCPM-OCR: codice pronto, mancano misure (rfc/064 §1, rfc/074) e prerequisiti non di codice
-- 2026-12-08T17:20 — I quattro moduli spostati sullo shelf condiviso D:\@modules (rfc/112): link e lock in Daylex, export per il trainer e il rebuild, push su GitHub
 
 <!-- Older entries: archive/session-0034.md (the latest archive). -->
