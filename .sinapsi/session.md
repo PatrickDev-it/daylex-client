@@ -105,3 +105,32 @@ Effetti collaterali da riferire:
 - l'autoremove ha tolto libnss3-tools;
 - la voce è stata riscaricata (3,1 GB).
 rfc/064 riscritta con esiti e decisioni aperte.
+
+<!-- sinapsi:entry 2026-12-09T12:07 -->
+## 2026-12-09T12:07 — rfc/064 punto 3: libreria legale di dicembre 41df681d dalla pipeline, misurata pari a novembre e installata dietro la sospensione; decisioni dell'utente e regola di AGENTS.md (e202574, bb1c0bd, f0db673)
+
+Obiettivo: punto 3 della lista, le decisioni dell'utente di rfc/064 §4.
+Decisioni:
+- libreria (a), una generazione nuova;
+- pianificatore con l'abbonamento personale, solo il titolare (MVP);
+- schema dei metadati sostituito dalla regola «chi vede cosa» in AGENTS.md (bb1c0bd);
+- voce Gemma spenta;
+- informativa e dossier lasciati cadere dall'utente.
+AGENTS.md ha anche «Project phase»: sviluppo iniziale, solo prestazioni e affidabilità, testi brevi.
+Libreria:
+- catena di novembre rifatta sul trainer in /tmp, su fonti del 09-12;
+- piano storico corretto con i 188 job di 90ee56df più i 23 di t03;
+- e202574: build.py richiede due volte, dopo una pausa, gli articoli che Normattiva non dà, così le lacune passano da 5-8 a 0;
+- generazione 41df681d: 127 atti, 21.423 articoli, 5.126 pronunce, 0 lacune, 210 versioni temporali;
+- bias identico all'installato, indice di 43.151 chunk.
+Confronto con novembre sul trainer, due retrieval_runtime temporanei:
+- hybrid_benchmark sui 132 casi gold: dense e rrf identici; rerank r@8 0,735 → 0,727 (stat-4 dal 7° al 9° posto), MRR 0,513 → 0,518;
+- temporal_benchmark 1200/1200 per entrambe le librerie.
+f0db673: RETRIEVAL_INDEX = 41df681d; test_config controlla la forma del percorso, non il digest. `check.py --host trainer` verde.
+Installazione dietro la sospensione, con api, llm e retrieval ferme:
+- stato in /opt/daylex/ingestion/t04-20261209 e `pipeline publish` (la libreria precedente nel suo published/);
+- lang_bias, indice e /etc/daylex/common.env installati dal repo, dopo aver verificato che l'hash del vecchio coincidesse;
+- legal.verify ok.
+release_check --hold held: venv e hold ok. Il sorgente differisce solo per build.py; grammar e retrieval sono disabilitate come prima.
+Ho tolto l'unità fallita daylex-legal-cmp e la cartella /tmp; nessun processo rimasto.
+Aperto: rilascio (§3) con l'OK dell'utente.
