@@ -80,7 +80,10 @@ command -v soffice >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install 
     libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui >/dev/null
 [[ -x "$uv" ]] || { echo "uv missing: $uv" >&2; exit 1; }
 readonly api_python="${api_root}/venv/bin/python"
-[[ -x "$api_python" ]] || "$uv" venv --quiet --python "$(command -v python3)" "${api_root}/venv"
+# uv makes the venv: one `python -m venv` made, as install.sh did before rfc/076, carries pip, which no lock holds and
+# `uv pip sync` keeps, so it is made again.
+grep -qs '^uv = ' "${api_root}/venv/pyvenv.cfg" \
+    || "$uv" venv --quiet --clear --python "$(command -v python3)" "${api_root}/venv"
 # One resolution (rfc/076): the venv holds exactly the lock exported from uv.lock, then the server and its modules,
 # from their folders and without resolving again.
 "$uv" pip sync --quiet --python "$api_python" --require-hashes "${here}/requirements.lock"

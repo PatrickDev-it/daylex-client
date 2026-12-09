@@ -20,6 +20,7 @@ from test_runs import ScriptedModel, _settings
 from daylex_server.agent.runs import RunManager
 from daylex_server.casefile import case_retrieval
 from daylex_server.casefile.fascicolo import Store
+from daylex_server.composition import VENVS
 from daylex_server.kit.config import RETRIEVAL_ENV, ConfigError, Settings, read_env_file
 from daylex_server.kit.llm import LlmClient, served_vocab
 from daylex_server.legal.library import Library
@@ -253,26 +254,56 @@ def test_a_snapshot_keeps_what_a_release_writes_and_leaves_the_production_hold()
 def test_install_puts_in_what_was_built_and_verifies_the_library_it_will_serve(tmp_path, built, served, verified):
     """bootstrap.sh hands install.sh its build folder whatever it rebuilt: a new model rebuilds the language bias alone
     and keeps the library, which stopped every such release; a library without the bias built from it is refused."""
-    step = re.search(r'^echo "== legal sources"\n(.*?)^echo "== ', (DEPLOY / "install.sh").read_text(encoding="utf-8"),
-                     re.MULTILINE | re.DOTALL)[1]
-    legal, build, python = tmp_path / "legal", tmp_path / "build", tmp_path / "api" / "venv" / "bin" / "python"
+    legal, build = tmp_path / "legal", tmp_path / "build"
     for folder, names in ((legal, ("legal.sqlite", "lang_bias.json")), (build, built or ())):
         folder.mkdir()
         for name in names:
             (folder / name).write_text(folder.name)
-    python.parent.mkdir(parents=True)
-    python.write_text('#!/bin/sh\necho "$3" >> "$0.verified"\n', newline="\n")
-    python.chmod(0o755)
-    script = "set -euo pipefail\nchown() { :; }\n" + step.replace("/opt/daylex/legal", str(legal))
-    env = {"PATH": os.environ["PATH"], "here": str(DEPLOY), "api_root": str(tmp_path / "api")} | (
-        {} if built is None else {"LEGAL_BUILD": str(build)})
-    done = subprocess.run(["bash", "-c", script], env=env, capture_output=True, text=True, check=False)
+    log = recorder(tmp_path / "api" / "venv" / "bin" / "python", '"$3"')
+    step = install_step('echo "== legal sources"', 'echo "== ').replace("/opt/daylex/legal", str(legal))
+    done = run_step(step, here=str(DEPLOY), api_root=str(tmp_path / "api"),
+                    **({} if built is None else {"LEGAL_BUILD": str(build)}))
     assert (done.returncode == 0) == (served is not None), done.stderr
     assert {name: (legal / name).read_text() for name in ("legal.sqlite", "lang_bias.json")} == (
         served or {"legal.sqlite": "legal", "lang_bias.json": "legal"})
-    log = python.with_name("python.verified")
     assert (log.read_text().split() if log.exists() else None) == (
         verified and [str(tmp_path / verified / "legal.sqlite")])
+
+
+@pytest.mark.parametrize(("made", "again"), [
+    ("home = /usr/bin\n", True), ("home = /usr/bin\nuv = 0.13.1\n", False), (None, True)])
+def test_install_makes_the_api_venv_again_unless_uv_made_it(tmp_path, made, again):
+    """The composition holds the API venv without pip, as uv makes it; one `python -m venv` made keeps its pip through
+    `uv pip sync`, and the release check found it on the host (09-12)."""
+    assert next(v for v in VENVS if v.component == "api").seed == ()
+    if made is not None:
+        (tmp_path / "api" / "venv").mkdir(parents=True)
+        (tmp_path / "api" / "venv" / "pyvenv.cfg").write_text(made)
+    log = recorder(tmp_path / "uv", '"$@"')
+    done = run_step(install_step("readonly api_python=", '"$uv" pip sync'), api_root=str(tmp_path / "api"),
+                    uv=str(tmp_path / "uv"))
+    assert done.returncode == 0, done.stderr
+    assert (log.read_text().split()[:3] if log.exists() else None) == (["venv", "--quiet", "--clear"] if again else None)
+
+
+def install_step(start: str, end: str) -> str:
+    """The lines of install.sh from the one that starts with `start` to the next one that starts with `end`."""
+    return re.search(rf"^({re.escape(start)}.*?)^{re.escape(end)}", (DEPLOY / "install.sh").read_text(encoding="utf-8"),
+                     re.MULTILINE | re.DOTALL)[1]
+
+
+def recorder(path: Path, words: str) -> Path:
+    """An executable at `path` that appends `words`, shell words over its arguments, to the file it returns."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f'#!/bin/sh\necho {words} >> "$0.log"\n', newline="\n")
+    path.chmod(0o755)
+    return path.with_name(path.name + ".log")
+
+
+def run_step(script: str, **env: str) -> subprocess.CompletedProcess[str]:
+    """A step of install.sh, which runs as root, here as the test's user: chown does nothing."""
+    return subprocess.run(["bash", "-c", "set -euo pipefail\nchown() { :; }\n" + script],
+                          env={"PATH": os.environ["PATH"], **env}, capture_output=True, text=True, check=False)
 
 
 def test_only_config_reads_the_retrieval_keys(monkeypatch):

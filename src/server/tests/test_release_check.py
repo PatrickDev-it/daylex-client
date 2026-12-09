@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from daylex_server import fingerprint
-from daylex_server.composition import UNITS, Runs, Venv
+from daylex_server.composition import UNITS, VENVS, Runs, Venv
 from scripts.release_check import applies, hold_drift, pins, unit_drift, venv_drift
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,11 +42,16 @@ def test_a_marker_is_evaluated_for_the_venv_or_refused() -> None:
 
 
 def test_the_locks_read_as_pins_with_their_markers() -> None:
-    lock = (ROOT / "deploy" / "requirements.lock").read_text(encoding="utf-8")
-    read = pins(lock)
-    assert len(read) == sum(line[:1].isalnum() for line in lock.splitlines())
+    """Every requirement of every venv's lock is a pin, the wheel pinned by its URL too: the check read only `==`, and
+    on 09-12 called the OCR's paddlepaddle-gpu installed, not expected."""
+    for venv in VENVS:
+        lock = (ROOT / "deploy" / venv.lock).read_text(encoding="utf-8")
+        assert len(pins(lock)) == sum(line[:1].isalnum() for line in lock.splitlines()), venv.lock
+    read = pins((ROOT / "deploy" / "requirements.lock").read_text(encoding="utf-8"))
     assert ("cffi", "2.1.1", " platform_python_implementation != 'PyPy' ") in read
     assert ("typing-extensions", "4.16.0", "") in read
+    ocr = pins((ROOT / "deploy" / "ocr-requirements.lock").read_text(encoding="utf-8"))
+    assert ("paddlepaddle-gpu", "3.3.1", "") in ocr
     assert pins("# a==1\nPyYAML==6.0.3\n") == [("pyyaml", "6.0.3", "")]
 
 

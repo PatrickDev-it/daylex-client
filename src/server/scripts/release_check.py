@@ -40,6 +40,8 @@ from daylex_server.kit.config import read_env_file
 
 PACKAGE = "/opt/daylex/api/daylex_server"
 PIN = re.compile(r"^([A-Za-z0-9][\w.-]*)(?:\[[^\]]*\])?==([^\s;\\]+)[ \t]*(?:;([^\\\n]*))?", re.MULTILINE)
+# A wheel pinned by its URL (ocr-requirements.lock's paddlepaddle-gpu): its version is the one in the file's name.
+WHEEL = re.compile(r"^([A-Za-z0-9][\w.-]*) @ \S*/[^/\s-]+-([^-/\s]+)-\S+\.whl[ \t]*(?:;([^\\\n]*))?", re.MULTILINE)
 HOST = r'''
 import json, os, subprocess, sys
 from pathlib import Path
@@ -115,7 +117,7 @@ def applies(marker: str | None, env: dict[str, str]) -> bool:
 
 
 def pins(lock: str) -> list[tuple[str, str, str | None]]:
-    return [(name(n), version, marker) for n, version, marker in PIN.findall(lock)]
+    return [(name(n), version, marker) for pattern in (PIN, WHEEL) for n, version, marker in pattern.findall(lock)]
 
 
 def declared(folder: Path) -> tuple[str, str]:
