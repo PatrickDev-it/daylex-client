@@ -141,19 +141,29 @@ chmod 0600 /etc/daylex/token.env
 echo "== legal sources"
 readonly legal=/opt/daylex/legal
 install -d -m 0755 "$legal"
+# LEGAL_BUILD holds what was built anew (bootstrap.sh, LEGAL-SOURCES.md): the language bias for a new model, a legal
+# library with the bias built from it, or neither. What it does not hold stays as installed, and the library that will
+# be served is verified before anything is replaced.
+built=()
+legal_args=("${legal}/legal.sqlite")
 if [[ -n "${LEGAL_BUILD:-}" ]]; then
-  [[ -s "${LEGAL_BUILD}/legal.sqlite" && -s "${LEGAL_BUILD}/lang_bias.json" ]] \
-      || { echo "LEGAL_BUILD needs legal.sqlite and lang_bias.json" >&2; exit 1; }
-  legal_args=("${LEGAL_BUILD}/legal.sqlite")
-  [[ ! -d "${LEGAL_BUILD}/raw" ]] || legal_args+=(--raw "${LEGAL_BUILD}/raw")
-  PYTHONPATH="$api_root" "${api_root}/venv/bin/python" -m daylex_server.legal.verify "${legal_args[@]}"
-  for f in legal.sqlite lang_bias.json; do
-    install -m 0644 "${LEGAL_BUILD}/${f}" "${legal}/${f}.new"
-    mv -f "${legal}/${f}.new" "${legal}/${f}"
-  done
-elif [[ -s "${legal}/legal.sqlite" ]]; then
-  PYTHONPATH="$api_root" "${api_root}/venv/bin/python" -m daylex_server.legal.verify "${legal}/legal.sqlite"
+  [[ -d "$LEGAL_BUILD" ]] || { echo "LEGAL_BUILD ${LEGAL_BUILD} is not a folder" >&2; exit 1; }
+  if [[ -s "${LEGAL_BUILD}/legal.sqlite" ]]; then
+    [[ -s "${LEGAL_BUILD}/lang_bias.json" ]] \
+        || { echo "LEGAL_BUILD's legal.sqlite needs the lang_bias.json built from it" >&2; exit 1; }
+    legal_args=("${LEGAL_BUILD}/legal.sqlite")
+    [[ ! -d "${LEGAL_BUILD}/raw" ]] || legal_args+=(--raw "${LEGAL_BUILD}/raw")
+    built+=(legal.sqlite)
+  fi
+  [[ ! -s "${LEGAL_BUILD}/lang_bias.json" ]] || built+=(lang_bias.json)
 fi
+if [[ -s "${legal_args[0]}" ]]; then
+  PYTHONPATH="$api_root" "${api_root}/venv/bin/python" -m daylex_server.legal.verify "${legal_args[@]}"
+fi
+for f in "${built[@]}"; do
+  install -m 0644 "${LEGAL_BUILD}/${f}" "${legal}/${f}.new"
+  mv -f "${legal}/${f}.new" "${legal}/${f}"
+done
 install -m 0644 "${here}/LEGAL-SOURCES.md" "${legal}/LEGAL-SOURCES.md"
 chown -R root:root "$legal"
 [[ -s "${legal}/legal.sqlite" ]] || echo "warning: no legal library in ${legal}; runs work without verified sources" >&2

@@ -5,7 +5,9 @@ from __future__ import annotations
 import asyncio
 import dataclasses
 import json
+import os
 import re
+import subprocess
 import sys
 from fnmatch import fnmatch
 from pathlib import Path
@@ -239,6 +241,38 @@ def test_a_snapshot_keeps_what_a_release_writes_and_leaves_the_production_hold()
             ), (name, path)
     hold = re.search(r"^readonly hold=\((.*?)\)$", script, re.MULTILINE)[1].replace("'", "").split()
     assert hold == [str(HOLD)[1:], f"etc/systemd/system/daylex-*.service.d/{DROPIN}"]
+
+
+@pytest.mark.parametrize(("built", "served", "verified"), [
+    (None, {"legal.sqlite": "legal", "lang_bias.json": "legal"}, "legal"),
+    ((), {"legal.sqlite": "legal", "lang_bias.json": "legal"}, "legal"),
+    (("lang_bias.json",), {"legal.sqlite": "legal", "lang_bias.json": "build"}, "legal"),
+    (("legal.sqlite", "lang_bias.json"), {"legal.sqlite": "build", "lang_bias.json": "build"}, "build"),
+    (("legal.sqlite",), None, None),
+])
+def test_install_puts_in_what_was_built_and_verifies_the_library_it_will_serve(tmp_path, built, served, verified):
+    """bootstrap.sh hands install.sh its build folder whatever it rebuilt: a new model rebuilds the language bias alone
+    and keeps the library, which stopped every such release; a library without the bias built from it is refused."""
+    step = re.search(r'^echo "== legal sources"\n(.*?)^echo "== ', (DEPLOY / "install.sh").read_text(encoding="utf-8"),
+                     re.MULTILINE | re.DOTALL)[1]
+    legal, build, python = tmp_path / "legal", tmp_path / "build", tmp_path / "api" / "venv" / "bin" / "python"
+    for folder, names in ((legal, ("legal.sqlite", "lang_bias.json")), (build, built or ())):
+        folder.mkdir()
+        for name in names:
+            (folder / name).write_text(folder.name)
+    python.parent.mkdir(parents=True)
+    python.write_text('#!/bin/sh\necho "$3" >> "$0.verified"\n', newline="\n")
+    python.chmod(0o755)
+    script = "set -euo pipefail\nchown() { :; }\n" + step.replace("/opt/daylex/legal", str(legal))
+    env = {"PATH": os.environ["PATH"], "here": str(DEPLOY), "api_root": str(tmp_path / "api")} | (
+        {} if built is None else {"LEGAL_BUILD": str(build)})
+    done = subprocess.run(["bash", "-c", script], env=env, capture_output=True, text=True, check=False)
+    assert (done.returncode == 0) == (served is not None), done.stderr
+    assert {name: (legal / name).read_text() for name in ("legal.sqlite", "lang_bias.json")} == (
+        served or {"legal.sqlite": "legal", "lang_bias.json": "legal"})
+    log = python.with_name("python.verified")
+    assert (log.read_text().split() if log.exists() else None) == (
+        verified and [str(tmp_path / verified / "legal.sqlite")])
 
 
 def test_only_config_reads_the_retrieval_keys(monkeypatch):
