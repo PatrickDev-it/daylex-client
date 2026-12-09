@@ -191,12 +191,20 @@ def test_the_9b_serves_the_pinned_adapter_in_slots_of_the_measured_length():
     assert llm["LLM_CACHE_TYPE"] == "q4_0"
 
 
+def test_the_release_runs_the_lean_server_its_candidate_was_measured_on():
+    """rfc/063, rfc/064: daylex-v1 was measured on the lean server, the one that leaves reading the request to the
+    model; the default stays off for the other models, so production names it (it did not, until 09-12)."""
+    assert Settings.from_env(deploy_env()).lean_harness
+
+
 def test_both_models_run_the_one_llama_build():
     """rfc/074: the 9B and the OCR model run the llama.cpp commit host.env pins, the one both were measured on,
-    installed once in /opt/daylex/bin."""
+    installed once in /opt/daylex/bin. Its CUDA backend includes nvml.h, so the toolkit comes with NVML's headers
+    (the build stopped without them, 09-12)."""
     host = read_env_file(DEPLOY / "host.env")
     assert re.fullmatch(r"[0-9a-f]{40}", host["LLAMA_COMMIT"])
     assert {k for k in host if "LLAMA" in k} == {"LLAMA_REPO", "LLAMA_COMMIT"}
+    assert f"cuda-nvml-dev-{host['CUDA_VERSION'].replace('.', '-')}" in host["CUDA_PACKAGES"].split()
     for name in ("daylex-llm.service", "daylex-ocr-model.service"):
         assert "ExecStart=/opt/daylex/bin/llama-server " in (DEPLOY / name).read_text(encoding="utf-8"), name
 
