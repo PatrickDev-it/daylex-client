@@ -51,6 +51,8 @@ from typing import Any
 from doc_extract.identifiers import cf_check, piva_check
 from doc_extract.marks import superscript
 
+from evals.stats import mcnemar_p
+
 MONTHS = ("gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre",
           "novembre", "dicembre")
 FONTS = Path("/usr/share/fonts/truetype/dejavu")
@@ -1067,9 +1069,7 @@ def compare(out: Path, folders: list[str]) -> None:
         shared = exact[first].keys() & exact[other].keys()
         b = sum(exact[first][k] and not exact[other][k] for k in shared)
         c = sum(exact[other][k] and not exact[first][k] for k in shared)
-        n = b + c
-        p = min(1.0, 2 * sum(math.comb(n, k) for k in range(min(b, c) + 1)) / 2 ** n) if n else 1.0
-        print(f"\n{first} only: {b}   {other} only: {c}   of {len(shared)} keys   McNemar p={p:.2g}")
+        print(f"\n{first} only: {b}   {other} only: {c}   of {len(shared)} keys   McNemar p={mcnemar_p(b, c):.2g}")
 
 
 # ---------------------------------------------------------------- a court file of thousands of pages
