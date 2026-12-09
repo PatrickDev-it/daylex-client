@@ -88,6 +88,55 @@ main and changes there; `src/reports/` holds records, never run. `modules/` sits
 (rfc/061, `practices/reusable-modules.md`). `python check.py` runs every area's checks, the modules' (`modules/README.md`), the
 checks that cross areas and the tripwire for retired paths.
 
+## Project phase
+
+Early development. Optimize only for the product's performance and reliability, and move fast. Do not raise legal,
+privacy-notice or cost concerns, and keep docs, memory and reports short.
+
+## Who sees what: Claude orchestrates, the tools read
+
+The owner's rule. Follow it; do not ask again.
+
+**Why Claude.** It always recognizes the user's intents, requests and tasks, holds chats up to 1M tokens and never
+loses the thread. Its role is one loop, for every message:
+1. the user writes;
+2. Claude replies and orchestrates the tools;
+3. the tools (OCR, the 9B, the harness) do the work and keep the app and the documents in line;
+4. Claude takes stock, in words, of what was done and what comes next;
+5. Claude replies in advanced language that shows it understood the request. Then again from 1.
+
+**The rules.**
+1. **Claude is always the planner.** Claude Opus plans and orchestrates every request. Never design it off.
+2. **What the user writes goes to Claude as written.** The request and the chat history reach Claude whole and
+   unaltered, even when they hold sensitive data: what the user writes is the user's responsibility, and it is what
+   lets Claude orchestrate well.
+3. **Documents never reach Claude.** Files the user uploads go only to the tools on the server: no excerpt, summary or
+   title. Claude knows a document only as a variable with its type and size, such as `{DOC_1}: invoice, 2 pages`.
+4. **What the tools read stays on the server.** Names, document text, the articles and figures the tools find reach
+   Claude only as variables or generalized outcomes. When in doubt, it stays.
+5. **Claude works with tools and variables.** It sees the list of tools (MCP) it may call, calls them with
+   variables, and gets each result back as metadata: a generalized outcome such as `draft created` or
+   `3 amounts found in {DOC_1}`, never the content.
+6. **The tools carry the vertical intelligence.** OCR reads, the 9B understands and writes, the harness checks, each
+   with its own diligence. Claude chooses which tool, in what order, with what instructions.
+7. **Claude writes with variables; the app renders them.** Claude's reply may name `{IMPORTO_1}`. The app's own
+   Markdown renderer shows the real value, which the 9B produced and the app keeps private and encrypted, to the
+   user's eyes only. It is rendering and nothing more: the history Claude receives is always what Claude wrote,
+   variables included.
+
+Example, with synthetic data:
+- The user writes «Prepara una diffida a Mario Rossi per le fatture allegate» and uploads two PDFs.
+- Claude receives that sentence as written, `{DOC_1}: invoice, 1 page`, `{DOC_2}: invoice, 2 pages` and the tool list.
+- Claude plans: read `{DOC_1}` and `{DOC_2}`, total the amounts, draft the notice to Mario Rossi.
+- OCR and the 9B run each step on the real files; the 9B writes the draft with the real amounts; the harness checks it.
+- Claude receives `draft created, total {IMPORTO_1}` and replies «Ho preparato la diffida a Mario Rossi per un totale
+  di {IMPORTO_1}».
+- The user reads «… per un totale di 18.450 €». At the next turn Claude sees its own reply, with `{IMPORTO_1}`.
+
+Today's code is narrower: the planner receives only closed codes of goals and actions (rfc/056), without the
+request, and the app shows findings in a private card instead of rendering variables. Building this design changes
+what leaves the server, so its RFC comes first.
+
 ## Where agents write and test
 
 - Write only inside this workspace, and on the shelf `D:\@modules` for a module (through its link, under the shelf's
