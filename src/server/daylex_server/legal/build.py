@@ -108,6 +108,12 @@ class Unreachable(Exception):
     """The source did not answer, past the retries: whether the article exists is not known."""
 
 
+# Normattiva's failures come in bursts that outlast one article's three tries (09-12: 5 and 8 gaps in two downloads,
+# never the same articles), so what it would not give is asked again after the pass, after a pause.
+RETRY_ROUNDS = 2
+RETRY_PAUSE = 30  # seconds
+
+
 def _fetch_article(urn: str) -> dict[str, Any] | None:
     """The article, or None when the source says there is none. Raises [Unreachable] when it could not say."""
     body = json.dumps({"urn": urn}).encode()
@@ -130,19 +136,30 @@ def _fetch_article(urn: str) -> dict[str, Any] | None:
 
 def _fetch_extra(extra: Extra, gaps: list[str]) -> Iterator[dict[str, Any]]:
     """Articles 1..last with their -bis, -ter... variants; the API answers any id, so the returned
-    heading must carry the number asked for. One the source would not give goes in `gaps`."""
-    for n in range(1, extra.last + 1):
-        for suffix in ("",) + SUFFIXES:
-            try:
-                got = _fetch_article(f"{extra.urn}~art{n}{suffix}")
-            except Unreachable:
-                gaps.append(f"{n}{suffix}")
-                break
-            time.sleep(0.15)
-            label, rubrica, body = _split_heading(got["text"]) if got else ("", "", "")
-            if not got or num_key(label) != f"{n}{suffix}":
-                break
-            yield {"num": f"{n}{suffix}", "label": label, "rubrica": rubrica, "text": body, "start": got["start"]}
+    heading must carry the number asked for. One the source would not give is asked again after the
+    pass, from where it stopped; still unanswered after the last round, it goes in `gaps`."""
+    variants = ("",) + SUFFIXES
+    found: dict[tuple[int, int], dict[str, Any]] = {}
+    missed = [(n, 0) for n in range(1, extra.last + 1)]
+    for again in range(RETRY_ROUNDS + 1):
+        if again and missed:
+            time.sleep(RETRY_PAUSE)
+        pending, missed = missed, []
+        for n, first in pending:
+            for i in range(first, len(variants)):
+                num = f"{n}{variants[i]}"
+                try:
+                    got = _fetch_article(f"{extra.urn}~art{num}")
+                except Unreachable:
+                    missed.append((n, i))
+                    break
+                time.sleep(0.15)
+                label, rubrica, body = _split_heading(got["text"]) if got else ("", "", "")
+                if not got or num_key(label) != num:
+                    break
+                found[n, i] = {"num": num, "label": label, "rubrica": rubrica, "text": body, "start": got["start"]}
+    gaps.extend(f"{n}{variants[i]}" for n, i in missed)
+    yield from (found[key] for key in sorted(found))
 
 
 def _decode(raw: bytes) -> bytes:

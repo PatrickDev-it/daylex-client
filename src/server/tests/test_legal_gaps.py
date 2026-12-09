@@ -66,6 +66,25 @@ def test_a_network_failure_is_a_gap_not_a_missing_article(monkeypatch):
     assert gaps == ["2"]
 
 
+def test_an_article_the_source_missed_is_asked_again_from_where_it_stopped(monkeypatch):
+    asked: list[str] = []
+
+    def fetch(urn: str):
+        num = urn.rsplit("~art", 1)[1]
+        asked.append(num)
+        if num == "2bis" and asked.count(num) == 1:
+            raise build.Unreachable(urn)
+        return {"text": f"Art. {num}. (Rubrica) Testo.", "start": ""} if num in ("1", "2", "2bis", "3") else None
+
+    monkeypatch.setattr(build, "_fetch_article", fetch)
+    monkeypatch.setattr(build.time, "sleep", lambda _: None)
+    gaps: list[str] = []
+    got = [a["num"] for a in build._fetch_extra(Extra("X", "X", "urn:x", "L.", "1", 2000, 3), gaps)]
+    assert got == ["1", "2", "2bis", "3"]
+    assert gaps == []
+    assert asked.count("2") == 1 and asked.count("2bis") == 2
+
+
 def test_the_audit_does_not_call_a_gap_inexistent(tmp_path):
     path = tmp_path / "legal.sqlite"
     db = sqlite3.connect(path)
