@@ -33,10 +33,11 @@ jobs:
           flutter config --no-analytics
           flutter pub get --enforce-lockfile
           cd ../web-tools
-          npm ci --ignore-scripts
+          corepack enable
+          pnpm install --frozen-lockfile --ignore-scripts
       - name: Browser storage, backup and recovery
         working-directory: web-tools
-        run: npm test
+        run: pnpm test
       - name: Analyze (fatal warnings and infos)
         run: python scripts/analyze.py
       - name: Browser compatibility, PDF and credential tests
