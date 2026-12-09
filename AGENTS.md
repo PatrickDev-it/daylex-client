@@ -93,6 +93,10 @@ checks that cross areas and the tripwire for retired paths.
 Early development. Optimize only for the product's performance and reliability, and move fast. Do not raise legal,
 privacy-notice or cost concerns, and keep docs, memory and reports short.
 
+The planner runs on the owner's subscription for every account (`PLANNER_OWNER_DEVICE=all-authenticated`). The owner
+creates test accounts, one device each, and uses them from different PCs: this emulates real production, where each
+user will have their own account and device. Never restrict it to one account or to the host.
+
 ## Who sees what: Claude orchestrates, the tools read
 
 The owner's rule. Follow it; do not ask again.

@@ -10,7 +10,7 @@ import pytest
 
 from daylex_server import fingerprint
 from daylex_server.composition import UNITS, VENVS, Runs, Venv
-from scripts.release_check import applies, hold_drift, pins, unit_drift, venv_drift
+from scripts.release_check import applies, file_drift, hold_drift, pins, unit_drift, venv_drift
 
 ROOT = Path(__file__).resolve().parents[1]
 LINUX = {"sys_platform": "linux", "os_name": "posix", "platform_python_implementation": "CPython",
@@ -85,6 +85,36 @@ def test_the_units_run_as_the_composition_says_for_the_hold() -> None:
         "daylex-retrieval.service: not installed",
         "daylex-intent-candidate.service: static, active; evaluation held wants disabled/static, inactive",
         "daylex-vm-stop.timer: on the host, not in the composition"]
+
+
+def test_a_unit_its_own_condition_keeps_off_is_switched_off_not_drift() -> None:
+    released = {n: [s[0], "active" if s[1] == "inactive" else s[1], "yes"] for n, s in HELD.items()}
+    voice = "daylex-voice.service"
+    assert unit_drift(UNITS, released | {voice: ["static", "inactive", "no"]}, held=False) == []
+    assert unit_drift(UNITS, released | {voice: ["static", "inactive", "yes"]}, held=False) == [
+        f"{voice}: static, inactive; with-daylex released wants static, active"]
+
+
+def test_the_unit_files_and_drop_ins_are_deploy_s() -> None:
+    """The 09-12 retrieval unit: installed by hand, its index named in two drop-ins deploy/ never shipped."""
+    deploy = ROOT / "deploy"
+    shipped = {p.relative_to(deploy).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in deploy.rglob("*")
+               if p.suffix in {".service", ".socket", ".timer", ".conf"}}
+    assert {"daylex-retrieval.service", "daylex-voice.service.d/availability.conf", "private-network.conf",
+            "daylex-api.service.d/95-owner-planner.conf"} <= set(shipped)
+    host = {n: d for n, d in shipped.items() if "/" not in n and n != "private-network.conf"} | {
+        "daylex-voice.service.d/availability.conf": shipped["daylex-voice.service.d/availability.conf"],
+        "daylex-api.service.d/private-network.conf": shipped["private-network.conf"],
+        "daylex-api.service.d/90-daylex-production-hold.conf": "0" * 64,
+        "daylex-intent-candidate.service": "1" * 64}
+    assert file_drift(UNITS, host, shipped) == []
+    planted = host | {"daylex-retrieval.service": "2" * 64,
+                      "daylex-retrieval.service.d/41-rfc035.conf": "3" * 64,
+                      "daylex-voice.service.d/availability.conf": "4" * 64}
+    assert file_drift(UNITS, planted, shipped) == [
+        "daylex-retrieval.service: differs from deploy/",
+        "daylex-retrieval.service.d/41-rfc035.conf: not shipped by deploy/",
+        "daylex-voice.service.d/availability.conf: differs from deploy/daylex-voice.service.d/availability.conf"]
 
 
 def test_the_hold_is_there_while_held_and_gone_once_released() -> None:

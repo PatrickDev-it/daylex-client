@@ -11,14 +11,16 @@ expectations are the commit's: a tree whose src/server or modules/ differ from H
   venvs   each venv of the composition holds its lock (markers evaluated for that venv's python), its modules and
           the server at the versions their manifests declare, and nothing else but what made it
   units   each unit of the composition is installed, enabled and active as it runs while production is held or
-          released; no daylex unit outside the composition
-  hold    the hold file and its drop-ins exist while held, and none of them once released
+          released (or kept off by its own condition); no daylex unit outside the composition
+  files   each unit file and drop-in in /etc/systemd/system is deploy/'s, byte for byte
+  hold   the hold file and its drop-ins exist while held, and none of them once released
 """
 
 from __future__ import annotations
 
 import argparse
 import ast
+import hashlib
 import inspect
 import json
 import re
@@ -43,7 +45,7 @@ PIN = re.compile(r"^([A-Za-z0-9][\w.-]*)(?:\[[^\]]*\])?==([^\s;\\]+)[ \t]*(?:;([
 # A wheel pinned by its URL (ocr-requirements.lock's paddlepaddle-gpu): its version is the one in the file's name.
 WHEEL = re.compile(r"^([A-Za-z0-9][\w.-]*) @ \S*/[^/\s-]+-([^-/\s]+)-\S+\.whl[ \t]*(?:;([^\\\n]*))?", re.MULTILINE)
 HOST = r'''
-import json, os, subprocess, sys
+import hashlib, json, os, subprocess, sys
 from pathlib import Path
 
 ENVIRONMENT = """import importlib.metadata as m, json, os, platform, sys
@@ -66,17 +68,20 @@ def venv(path):
 files = dict(line.split()[:2] for line in run("systemctl", "list-unit-files", "daylex*", "--no-legend", "--plain")
              .splitlines() if line.strip())
 active = {}
-for block in run("systemctl", "show", "-p", "Id,ActiveState", *[n for n in files if not n.endswith("@.service")]
-                 ).split("\n\n"):
+for block in run("systemctl", "show", "-p", "Id,ActiveState,ConditionResult",
+                 *[n for n in files if not n.endswith("@.service")]).split("\n\n"):
     fields = dict(line.split("=", 1) for line in block.splitlines() if "=" in line)
     if fields.get("Id"):
-        active[fields["Id"]] = fields.get("ActiveState", "")
+        active[fields["Id"]] = [fields.get("ActiveState", ""), fields.get("ConditionResult", "")]
+systemd = Path(CONFIG["systemd"])
 package = Path(CONFIG["package"])
 facts = {"source": source_sha(package) if package.is_dir() else None,
          "venvs": {path: venv(path) for path in CONFIG["venvs"]},
-         "units": {name: [state, active.get(name, "")] for name, state in files.items()},
+         "units": {name: [state, *active.get(name, ["", ""])] for name, state in files.items()},
+         "files": {p.relative_to(systemd).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+                   for pattern in ("daylex-*", "daylex-*.d/*") for p in systemd.glob(pattern) if p.is_file()},
          "hold": os.path.exists(CONFIG["hold"]),
-         "dropins": sorted(str(p) for p in Path(CONFIG["systemd"]).glob("*.d/" + CONFIG["dropin"]))}
+         "dropins": sorted(str(p) for p in systemd.glob("*.d/" + CONFIG["dropin"]))}
 if active.get("daylex-api.service") == "active":
     import urllib.request
     try:
@@ -157,6 +162,8 @@ def expected_state(unit: Unit, held: bool) -> tuple[set[str], set[str]] | None:
 
 
 def unit_drift(units: Iterable[Unit], found: dict[str, list[str]], held: bool) -> list[str]:
+    """`found` is each unit's file state, active state and ConditionResult: one its own condition keeps off (the voice
+    behind /etc/daylex/disable-gemma-voice) is off by its switch, not drift."""
     drift, table = [], set()
     for unit in units:
         table.add(unit.name)
@@ -165,15 +172,35 @@ def unit_drift(units: Iterable[Unit], found: dict[str, list[str]], held: bool) -
             if unit.runs != Runs.EVALUATION:
                 drift.append(f"{unit.name}: not installed")
             continue
-        state, active = found[unit.name]
+        state, active, *condition = found[unit.name]
         if expected is None:
             continue
         files, actives = expected
+        if condition == ["no"]:
+            actives = actives | {"inactive"}
         if state not in files or active not in actives:
             drift.append(f"{unit.name}: {state}, {active or 'not loaded'}; {unit.runs} "
                          f"{'held' if held else 'released'} wants {'/'.join(sorted(files))}, "
                          f"{'/'.join(sorted(a or 'not loaded' for a in actives))}")
     drift += [f"{n}: on the host, not in the composition" for n in sorted(set(found) - table)]
+    return drift
+
+
+def file_drift(units: Iterable[Unit], installed: dict[str, str], shipped: dict[str, str]) -> list[str]:
+    """Each unit file and drop-in in /etc/systemd/system against the commit's deploy/, both as name -> sha256. A drop-in
+    is deploy/<unit>.d/<name> or deploy/<name> (private-network.conf); the hold's are hold_drift's. On 09-12 the
+    retrieval unit, installed by hand in November, named its index in two drop-ins and never read RETRIEVAL_INDEX."""
+    drift = [f"{u.name}: differs from deploy/" for u in units
+             if u.runs != Runs.EVALUATION and u.name in installed and installed[u.name] != shipped.get(u.name)]
+    for path, digest in sorted(installed.items()):
+        folder, _, file = path.rpartition("/")
+        if not folder or file == DROPIN:
+            continue
+        source = path if path in shipped else file if file in shipped else None
+        if source is None:
+            drift.append(f"{path}: not shipped by deploy/")
+        elif shipped[source] != digest:
+            drift.append(f"{path}: differs from deploy/{source}")
     return drift
 
 
@@ -190,14 +217,15 @@ def git(*argv: str, binary: bool = False) -> str | bytes:
     return out if binary else out.decode()
 
 
-def commit_source() -> str:
-    """The commit's fingerprint, from its blobs: a Windows checkout's line endings are not what the host gets."""
-    listing = git("ls-tree", "-r", "HEAD", "--", "daylex_server")
-    blobs = [(path.removeprefix("daylex_server/"), sha)
+def commit_files(folder: str, suffixes: tuple[str, ...]) -> list[tuple[str, bytes]]:
+    """The commit's files under `folder`, relative to it, from their blobs: a Windows checkout's line endings are not
+    what the host gets."""
+    listing = git("ls-tree", "-r", "HEAD", "--", folder)
+    blobs = [(path.removeprefix(folder + "/"), sha)
              for mode, kind, sha, path in (line.split(None, 3) for line in listing.splitlines())
-             if kind == "blob" and path.endswith(".py")]
+             if kind == "blob" and path.endswith(suffixes)]
     if not blobs:
-        sys.exit("HEAD holds no daylex_server/*.py: run from src/server of a checkout")
+        sys.exit(f"HEAD holds no {folder}/*{'|'.join(suffixes)}: run from src/server of a checkout")
     batch = subprocess.run(["git", "cat-file", "--batch"], cwd=ROOT, check=True, capture_output=True,
                            input="".join(f"{sha}\n" for _, sha in blobs).encode()).stdout
     files, offset = [], 0
@@ -206,7 +234,17 @@ def commit_source() -> str:
         size = int(batch[offset:header_end].split()[2])
         files.append((path, batch[header_end + 1:header_end + 1 + size]))
         offset = header_end + 1 + size + 1
-    return fingerprint.fingerprint(files)
+    return files
+
+
+def commit_source() -> str:
+    return fingerprint.fingerprint(commit_files("daylex_server", (".py",)))
+
+
+def commit_units() -> dict[str, str]:
+    """deploy/'s unit files and drop-ins, as the host's `files` fact names them."""
+    return {path: hashlib.sha256(data).hexdigest()
+            for path, data in commit_files("deploy", (".service", ".socket", ".timer", ".conf"))}
 
 
 def host_facts(host: str, port: str) -> dict:
@@ -218,7 +256,7 @@ def host_facts(host: str, port: str) -> dict:
     return json.loads(out)
 
 
-def report(facts: dict, source: str, held: bool) -> dict[str, list[str]]:
+def report(facts: dict, source: str, units: dict[str, str], held: bool) -> dict[str, list[str]]:
     modules = ROOT.parents[1] / "modules"
     sections = {"source": [] if facts["source"] == source else [f"installed {facts['source']}, commit {source}"]}
     if "health" in facts and facts["health"] != source:
@@ -229,6 +267,7 @@ def report(facts: dict, source: str, held: bool) -> dict[str, list[str]]:
         lock = (ROOT / "deploy" / v.lock).read_text(encoding="utf-8")
         sections["venvs"] += venv_drift(v, lock, local, facts["venvs"].get(v.path))
     sections["units"] = unit_drift(UNITS, facts["units"], held)
+    sections["files"] = file_drift(UNITS, facts["files"], units)
     sections["hold"] = hold_drift(held, facts["hold"], facts["dropins"])
     return sections
 
@@ -241,7 +280,7 @@ if __name__ == "__main__":
     if dirty := git("status", "--porcelain", "--", ".", "../../modules").strip():
         sys.exit(f"the tree differs from HEAD, commit first:\n{dirty}")
     port = read_env_file(ROOT / "deploy" / "common.env")["API_PORT"]
-    sections = report(host_facts(args.host, port), commit_source(), args.hold == "held")
+    sections = report(host_facts(args.host, port), commit_source(), commit_units(), args.hold == "held")
     print(f"commit {git('rev-parse', '--short', 'HEAD').strip()}, host {args.host}, production {args.hold}")
     for section, drift in sections.items():
         print(f"{'ok  ' if not drift else 'FAIL'} {section}" + "".join(f"\n       {line}" for line in drift))
