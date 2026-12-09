@@ -18,8 +18,7 @@ set -a
 . "${here}/voice.env"
 . "${here}/ocr.env"
 set +a
-readonly llama_build="${LLAMA_BUILD:-/opt/daylex/src/llama.cpp-${LLAMA_TAG}/build/bin}"
-readonly ocr_llama_build="${OCR_LLAMA_BUILD:-/opt/daylex/src/llama.cpp-ocr-${OCR_LLAMA_COMMIT:0:12}/build/bin}"
+readonly llama_build="${LLAMA_BUILD:-/opt/daylex/src/llama.cpp-${LLAMA_COMMIT:0:12}/build/bin}"
 readonly uv="${UV_BIN:-/opt/daylex/src/uv/uv}"
 readonly model="${LLM_MODEL_PATH}"
 readonly models="$(dirname -- "$model")"
@@ -55,6 +54,10 @@ for weights in VOICE_MODEL OCR_MODEL OCR_MMPROJ OCR_DRAFT; do
   echo "${!sha}  ${!path}" | sha256sum --check --quiet -
   chmod 0644 "${!path}"
 done
+# The adapter is trained, not downloaded: it stays where its catalog keeps it, read only, with that catalog's rights
+# (src/reports/docs/modelli-verticalizzati).
+echo "${LLM_LORA_SHA256}  ${LLM_LORA_PATH}" | sha256sum --check --quiet - \
+    || { echo "the adapter ${LLM_LORA_PATH} is missing or is not the one llm.env pins" >&2; exit 1; }
 rm -f "${models}/download.log"
 
 echo "== llama-server runtime"
@@ -96,7 +99,7 @@ if dpkg-query -W -f '${db:Status-Status}\n' "${tesseract[@]}" 2>/dev/null | grep
   DEBIAN_FRONTEND=noninteractive apt-get purge -y -q --autoremove "${tesseract[@]}" >/dev/null
 fi
 install -d -m 0755 "$ocr_root"
-install_llama "$ocr_llama_build" "${ocr_root}/bin"
+rm -rf "${ocr_root}/bin"  # the OCR model's own llama.cpp, until both models ran one build (rfc/074)
 export UV_PYTHON_INSTALL_DIR="${ocr_root}/python" UV_NO_CONFIG=1
 "$uv" python install --quiet "$OCR_PYTHON"
 [[ "$("${ocr_root}/venv/bin/python" -c 'import platform; print(platform.python_version())' 2>/dev/null)" == "$OCR_PYTHON" ]] \

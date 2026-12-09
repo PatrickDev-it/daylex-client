@@ -9,8 +9,8 @@ DynamicUser=yes
 SupplementaryGroups=video render
 EnvironmentFile=/etc/daylex/common.env
 EnvironmentFile=/etc/daylex/ocr.env
-Environment=LD_LIBRARY_PATH=/opt/daylex/ocr/bin
-ExecStart=/opt/daylex/ocr/bin/llama-server \
+Environment=LD_LIBRARY_PATH=/opt/daylex/bin
+ExecStart=/opt/daylex/bin/llama-server \
     --model ${OCR_MODEL_PATH} --mmproj ${OCR_MMPROJ_PATH} --alias ${OCR_MODEL_ALIAS} \
     --model-draft ${OCR_DRAFT_PATH} --spec-type draft-dspark --spec-draft-n-max 15 \
     --host 127.0.0.1 --port ${OCR_MODEL_PORT} \

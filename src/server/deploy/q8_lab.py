@@ -21,7 +21,10 @@ else:
 
 ROOT = Path('/srv/daylex/experiments/q8-20261104')
 API = Path('/opt/daylex/api')
-BUILD = Path('/opt/daylex/src/llama.cpp-v0.5.0/build/bin')
+# The host's one llama.cpp build, as host.env pins it and bootstrap.sh builds it (llama-server only: llama-imatrix and
+# llama-quantize need that build's other targets).
+_HOST = dict(line.split('=', 1) for line in Path(__file__).with_name('host.env').read_text().splitlines() if '=' in line)
+BUILD = Path('/opt/daylex/src') / ('llama.cpp-' + _HOST['LLAMA_COMMIT'][:12]) / 'build' / 'bin'
 BASELINE = Path('/srv/daylex/models/Qwen3.8-27B-UD-IQ3_XXS.gguf')
 PYTHON = str(API / 'venv/bin/python')
 PREFIX = 'daylex-q8'

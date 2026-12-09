@@ -7,6 +7,7 @@ import dataclasses
 import json
 import re
 import sys
+from fnmatch import fnmatch
 from pathlib import Path
 
 import httpx
@@ -175,6 +176,61 @@ def test_every_model_an_env_file_pins_is_downloaded_and_checked():
     assert set(loops["bootstrap.sh"].split()) == pinned
     assert set(loops["install.sh"].split()) | {"LLM_MODEL"} == pinned
     assert "tesseract" not in read_env_file(DEPLOY / "host.env")["HOST_PACKAGES"]
+
+
+def test_the_9b_serves_the_pinned_adapter_in_slots_of_the_measured_length():
+    """rfc/064, rfc/074: the 9B runs with daylex-v1, a trained file kept where its catalog keeps it: llm.env pins its
+    path and hash, install.sh checks that hash and the unit loads it; each slot holds the 65536 tokens up to which the
+    9B was measured reading as well as with an f16 cache (src/reports/docs/contesto-9b-2026-12-08)."""
+    llm = read_env_file(DEPLOY / "llm.env")
+    assert re.fullmatch(r"[0-9a-f]{64}", llm["LLM_LORA_SHA256"])
+    install = (DEPLOY / "install.sh").read_text(encoding="utf-8")
+    assert '"${LLM_LORA_SHA256}  ${LLM_LORA_PATH}" | sha256sum --check' in install
+    assert "--lora ${LLM_LORA_PATH} " in (DEPLOY / "daylex-llm.service").read_text(encoding="utf-8")
+    assert int(llm["LLM_CTX_SIZE"]) == 65536 * int(llm["LLM_PARALLEL"])
+    assert llm["LLM_CACHE_TYPE"] == "q4_0"
+
+
+def test_both_models_run_the_one_llama_build():
+    """rfc/074: the 9B and the OCR model run the llama.cpp commit host.env pins, the one both were measured on,
+    installed once in /opt/daylex/bin."""
+    host = read_env_file(DEPLOY / "host.env")
+    assert re.fullmatch(r"[0-9a-f]{40}", host["LLAMA_COMMIT"])
+    assert {k for k in host if "LLAMA" in k} == {"LLAMA_REPO", "LLAMA_COMMIT"}
+    for name in ("daylex-llm.service", "daylex-ocr-model.service"):
+        assert "ExecStart=/opt/daylex/bin/llama-server " in (DEPLOY / name).read_text(encoding="utf-8"), name
+
+
+def test_the_layout_reads_on_the_card_only_with_paddle_s_cuda_wheel_and_the_nvidia_devices():
+    """rfc/074: OCR_LAYOUT_DEVICE=gpu needs Paddle's CUDA wheel in place of the CPU one (both install `paddle`, so
+    never both), pinned by its hash, and a worker unit that opens the NVIDIA devices and no other device."""
+    assert read_env_file(DEPLOY / "ocr.env")["OCR_LAYOUT_DEVICE"] == "gpu"
+    lock = (DEPLOY / "ocr-requirements.lock").read_text(encoding="utf-8")
+    assert re.search(r"^paddlepaddle-gpu @ https://\S+/cu130/\S+-cp313-cp313-linux_x86_64\.whl \\\n"
+                     r"    --hash=sha256:[0-9a-f]{64}$", lock, re.MULTILINE)
+    assert not re.search(r"^paddlepaddle[=\s]", lock, re.MULTILINE)
+    unit = (DEPLOY / "daylex-ocr.service").read_text(encoding="utf-8")
+    assert "PrivateDevices=" not in unit and "DevicePolicy=closed\n" in unit
+    assert set(re.findall(r"^DeviceAllow=(.+)$", unit, re.MULTILINE)) == {"char-nvidia rw", "char-nvidia-uvm rw"}
+
+
+def test_a_snapshot_keeps_what_a_release_writes_and_leaves_the_production_hold():
+    """rfc/064 §3: snapshot.sh brings a release back, so it keeps every path install.sh and bootstrap.sh write under
+    /opt/daylex, /etc and /usr/local/sbin but the build's inputs; and it never saves, removes or puts back
+    production_hold.py's file and drop-ins, since the hold has no automatic release path."""
+    from deploy.production_hold import DROPIN, HOLD
+
+    script = (DEPLOY / "snapshot.sh").read_text(encoding="utf-8")
+    release = re.search(r"^readonly release=\((.*?)\)$", script, re.MULTILINE | re.DOTALL)[1].replace("'", "").split()
+    inputs = ("opt/daylex/src/llama.cpp-", "opt/daylex/src/uv", "etc/os-release", "etc/caddy/Caddyfile.new")
+    for name in ("install.sh", "bootstrap.sh"):
+        text = (DEPLOY / name).read_text(encoding="utf-8")
+        for path in re.findall(r"/((?:opt/daylex|etc|usr/local/sbin)/[\w@./-]*[\w@-])", text):
+            assert path.startswith(inputs) or any(
+                fnmatch(path, kept) or path.startswith(kept + "/") or kept.startswith(path + "/") for kept in release
+            ), (name, path)
+    hold = re.search(r"^readonly hold=\((.*?)\)$", script, re.MULTILINE)[1].replace("'", "").split()
+    assert hold == [str(HOLD)[1:], f"etc/systemd/system/daylex-*.service.d/{DROPIN}"]
 
 
 def test_only_config_reads_the_retrieval_keys(monkeypatch):

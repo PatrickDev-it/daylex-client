@@ -13,9 +13,8 @@ set -a
 . "${here}/ocr.env"
 set +a
 readonly tree=/opt/daylex/src/server
-readonly llama_src="/opt/daylex/src/llama.cpp-${LLAMA_TAG}"
+readonly llama_src="/opt/daylex/src/llama.cpp-${LLAMA_COMMIT:0:12}"
 readonly llama_bin="${llama_src}/build/bin"
-readonly ocr_llama_src="/opt/daylex/src/llama.cpp-ocr-${OCR_LLAMA_COMMIT:0:12}"
 readonly uv_dir=/opt/daylex/src/uv
 readonly legal=/opt/daylex/legal
 readonly staging=/var/tmp/daylex-build
@@ -114,14 +113,14 @@ if [[ -n "$upload" && -s "${upload}/state.tgz" && ! -d /var/lib/private/daylex ]
 fi
 
 build_llama() {
-  local dir=$1 ref=$2 commit=$3 bin="${1}/build/bin"
+  local dir=$1 commit=$2 bin="${1}/build/bin"
   local stamp="${commit} cuda-${CUDA_VERSION} sm_${CUDA_ARCH}"
   [[ -x "${bin}/llama-server" && "$(cat "${bin}/BUILD_STAMP" 2>/dev/null)" == "$stamp" ]] && return 0
   rm -rf "$dir"
   git init --quiet "$dir"
-  git -C "$dir" fetch --quiet --depth 1 "$LLAMA_REPO" "$ref"
+  git -C "$dir" fetch --quiet --depth 1 "$LLAMA_REPO" "$commit"
   git -C "$dir" checkout --quiet FETCH_HEAD
-  [[ "$(git -C "$dir" rev-parse HEAD)" == "$commit" ]] || { echo "${ref} is not ${commit}" >&2; exit 1; }
+  [[ "$(git -C "$dir" rev-parse HEAD)" == "$commit" ]] || { echo "fetched $(git -C "$dir" rev-parse HEAD), not ${commit}" >&2; exit 1; }
   cmake -S "$dir" -B "${dir}/build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
       -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES="$CUDA_ARCH" \
       -DCMAKE_CUDA_COMPILER="/usr/local/cuda-${CUDA_VERSION}/bin/nvcc" \
@@ -131,13 +130,10 @@ build_llama() {
   echo "$stamp" > "${bin}/BUILD_STAMP"
 }
 
-step "llama.cpp ${LLAMA_TAG}"
-build_llama "$llama_src" "$LLAMA_TAG" "$LLAMA_COMMIT"
-# MiniCPM-OCR's projector is newer than LLAMA_TAG: the OCR model runs the build it was measured on (rfc/060 §6).
-step "llama.cpp ${OCR_LLAMA_COMMIT:0:12} for the OCR model"
-build_llama "$ocr_llama_src" "$OCR_LLAMA_COMMIT" "$OCR_LLAMA_COMMIT"
-find /opt/daylex/src -mindepth 1 -maxdepth 1 -name 'llama.cpp-*' ! -name "llama.cpp-${LLAMA_TAG}" \
-    ! -name "$(basename -- "$ocr_llama_src")" -exec rm -rf {} +
+# One build for the 9B and the OCR model, the one both were measured on (rfc/074).
+step "llama.cpp ${LLAMA_COMMIT:0:12}"
+build_llama "$llama_src" "$LLAMA_COMMIT"
+find /opt/daylex/src -mindepth 1 -maxdepth 1 -name 'llama.cpp-*' ! -name "$(basename -- "$llama_src")" -exec rm -rf {} +
 
 step "uv"
 if [[ "$(cat "${uv_dir}/STAMP" 2>/dev/null)" != "$UV_SHA256" ]]; then
@@ -205,7 +201,7 @@ if [[ -n "$upload" && -s "${upload}/token.env" ]]; then
 fi
 
 step "install"
-LLAMA_BUILD="$llama_bin" OCR_LLAMA_BUILD="${ocr_llama_src}/build/bin" UV_BIN="${uv_dir}/uv" LEGAL_BUILD="$staging" \
+LLAMA_BUILD="$llama_bin" UV_BIN="${uv_dir}/uv" LEGAL_BUILD="$staging" \
     bash "${tree}/deploy/install.sh"
 
 step "verify"
