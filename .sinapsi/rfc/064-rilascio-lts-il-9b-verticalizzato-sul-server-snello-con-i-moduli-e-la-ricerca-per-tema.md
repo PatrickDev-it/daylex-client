@@ -1,77 +1,112 @@
 # RFC 064 — Rilascio LTS: il 9B verticalizzato sul server snello, con i moduli e la ricerca per tema
 
 > Status: **PROPOSED** · Classification: **LTS REQUIRED**
-> Raccoglie la parte aperta di rfc/061, rfc/062 e rfc/063 (archiviate il 07-12 con il riordino LTS): è l'unica RFC
-> viva. Il rilascio parte solo con l'OK dell'utente.
+> L'unica RFC di rilascio viva: raccoglie rfc/061-063 (archiviate il 07-12) e il deploy di rfc/074 (scelta B,
+> 08-12). §1 e §2 fatti il 09-12; il rilascio (§3) aspetta la decisione sulla libreria legale (§4.1) e l'OK
+> dell'utente. La produzione resta sospesa (`production_hold.py`) e in manutenzione con le sue esenzioni.
 
 ## Release criterion
-- Runtime: llama-server con `--lora` (adattatore `qwen3.5-9b-daylex-v1`) sopra Qwen3.5-9B Q4_K_M, la build
-  llama.cpp della ricetta, KV q4_0, 4 × 32768; `LEAN_HARNESS=on`; il server installa `src/modules`
-  (`deploy/modules.txt`); l'app prende `packages/embedded_browser` per `path`. Nessun cambio di protocollo.
-- Comportamento osservabile: l'agente legge la richiesta da sé (nessun cancello o correzione che la interpreta),
-  le fonti normative si cercano per tema, i lettori dei file sono quelli del modulo `doc_extract` 0.3.0.
+- **9B**: llama-server della build `host.env` `LLAMA_COMMIT` 15fcfc7, l'unica dell'host (9B e OCR), compilata
+  con `cuda-nvml-dev-13-4`. Qwen3.5-9B Q4_K_M con `--lora` daylex-v1, percorso e sha256 in `llm.env`.
+  4 slot × 65536 token, KV q4_0, `--cache-ram 8192`, ubatch 512. `LEAN_HARNESS=on` in `api.env`.
+- **OCR** (rfc/074 B): MiniCPM-OCR e layout PP-DocLayoutV4 sulla GPU condivisa, `paddlepaddle-gpu` 3.3.1 cu130
+  per URL e hash più 18 pin CUDA nel lock dell'OCR. L'unità apre solo i device NVIDIA; CPU 200%, **4 GB**
+  (picco misurato 2,65 GB), 128 task.
+- **Libreria legale**: una generazione della pipeline (rfc/034-035) con `release_id` e il suo indice dense, entro
+  i 30 giorni che install.sh verifica (§4.1).
+- **Moduli** dallo shelf `D:\@modules` (rfc/112) come in `modules/lock.json`; `composition.py` dice quale venv
+  li installa e `scripts/release_check.py` confronta l'host con il commit.
+- **App**: `embedded_browser` per `path`; contratti cambiati: scadenze 38 s, `context_tokens` in page_ocr,
+  `Read.omitted` e date delle mail in doc_extract.
+- **LibreOffice** nel processo dell'API, chiuso alla rete finché la ricerca web è spenta.
 
 ## Context
-- **Il candidato misurato** è `master` dal 07-12: il codice di src32 (il ramo `vert-20261127`, unito e chiuso nel
-  tag `archive/vert-20261127`) con in più `doc_extract` 0.3.0. McNemar esatto: test held-out 251/256 contro 60
-  della produzione, sviluppo 244 contro 52, run_evals 24 e 24 contro 12 e 12; server completo con lo stesso
-  adattatore 248 sullo sviluppo. Catalogo dei modelli, dati e ricetta:
-  `src/reports/docs/modelli-verticalizzati/README.md`; i file sul trainer in `/srv/daylex/models/vertical`
-  (0444, `SHA256SUMS`). Il confronto con la produzione: `src/reports/docs/modelli-2026-12-02/README.md`.
-- **La regola di confine** (rfc/063 §1-2, §5, resta in vigore): il server fa una cosa solo se vale per qualunque
-  modello e si verifica senza interpretare la richiesta; ciò che richiede capire la richiesta è un'abilità del
-  modello e si ottiene addestrandolo. Nessuna nuova regola che legge la richiesta entra nel server senza un RFC che
-  spieghi perché è un vincolo del dominio.
-- **Moduli** (rfc/061, accettata 27-11; adr/024): `agent_providers` 0.1.0, `doc_extract` 0.3.0,
-  `embedded_browser` 0.1.0 su master, mai rilasciati.
-- **Ricerca per tema** (rfc/062): una richiesta che numera più temi cerca ciascun tema (`legal/query_plan.py`
-  `topics`); costruita, mai rilasciata.
+- **Candidato** (07-12, McNemar esatto): held-out 251/256 contro 60 della produzione, sviluppo 244 contro 52,
+  run_evals 24 e 24 contro 12 e 12 (`src/reports/docs/modelli-verticalizzati`).
+- **Regola di confine** (rfc/063): il server fa una cosa solo se vale per ogni modello e si verifica senza
+  interpretare la richiesta.
+- **Contesto per un utente** (09-12, `src/reports/docs/contesto-9b-2026-12-08`): dato puntuale fino a 64k,
+  collegamenti oltre 8k no; q4_0 = f16 fino a 64k; la LoRA legge peggio oltre 8k; sbaglia attribuzione più che
+  inventare. Da qui 65536 per slot.
+- **OCR sulla GPU** (rfc/074): 53 file/min con il layout su GPU; l'utente accetta un 9B più lento se l'attività
+  finisce prima con la stessa accuratezza.
 
 ## Proposal
-### 1. Prima del rilascio (misure)
-1. Confronto per famiglia (8 famiglie di q8_hard) del candidato contro il 9B base con il server completo: nessuna
-   famiglia persa oltre il rumore (criterio di rfc/063). Oggi sono registrati solo i totali.
-2. Scenari realistici oltre i 30 di run_evals: lì il candidato fa 24/30, Inkling 29/30 e 28/30. Ogni fallimento
-   diventa una famiglia del generatore di addestramento, non un `if`.
-3. `relazione_sei_temi` e la prova che le altre richieste restano identiche byte per byte (rfc/062).
-4. Carico: prova a 20 utenti (`evals/capacity_probe.py`), mai eseguita.
-5. `python check.py --host trainer` verde sul commit esatto (07-12 su master: server 1769 test, 1 saltato,
-   moduli, ruff, file Dart generati, tripwire; Flutter non gira sull'host).
+### 1. Nel repository — fatto (09-12)
+- c5a2f50: env, unità, lock dell'OCR, `deploy/snapshot.sh save|restore NOME` (copia esatta dell'installato,
+  solo root; mai la sospensione né i dati).
+- Difetti trovati dalla finestra, ciascuno con il suo test e `check.py --host trainer` verde:
+  - 74732f8: `nvml.h` per 15fcfc7; `LEAN_HARNESS` mancava (sarebbe partito il server completo, non il misurato);
+  - 10dcd0e: un bias ricostruito da solo fermava ogni rilascio a «legal sources» (difetto dall'inizio);
+  - cc2cd32: il release check non leggeva il pin per URL; il venv dell'API (21-11) si teneva pip;
+  - 19285fe: worker OCR a 4 GB.
 
-### 2. Rilascio
-- Server: `deploy/rollout-api.sh` con il commit misurato, adattatore e build llama.cpp della ricetta; pesi e
-  configurazione della produzione attuale conservati per il ritorno.
-- App: rilascio di `daylex-client` con il pacchetto `embedded_browser` e la schermata di manutenzione già
-  pubblicata (4753719).
-- Manutenzione: si chiude solo dopo la verifica in produzione, con le esenzioni intatte
-  (`deploy/maintenance.sh message|off`).
+### 2. Sull'host — fatto (09-12; sospensione tolta solo per la prova, manutenzione senza esenzioni)
+1. Unità una tantum copiate in `/srv/daylex/retired/units-20261209` e rimosse; riavvio su 7.0.0-48.
+2. `snapshot.sh save novembre` (5d72f152bf6e): 1,7 GB.
+3. `rebuild.ps1 -HostName trainer -FreshLegal`, poi senza: installazione completa, smoke 503 (manutenzione).
+4. Verifiche:
+   - VRAM 12,99 GB a riposo, 13,43 GB al massimo con due fascicoli scansionati e durante run_evals;
+   - worker OCR: 0 riavvii, picco 2,65 GB (88% dei 3 GB di prima) e 21 task;
+   - `release_check`: sorgente, venv e sospensione ok. Restano la voce spenta dal flag
+     `/etc/daylex/disable-gemma-voice` (24-11) e grammar e retrieval spente come l'08-12;
+   - run_evals sull'API isolata, libreria di novembre (quella del candidato), ricerca dense/rrf: **24 e 22**
+     contro 24 a 4 × 32768. Falliscono sempre `crea_diffida` e `relazione_anonimizza`, come nel candidato; gli
+     altri cambiano tra le corse. Nessuna perdita misurabile dal 64k;
+   - fascicolo_e2e, 2 conversazioni: 24/42. L'atto fallisce sempre: senza l'app nessun editor conferma la bozza.
+5. `save dicembre` (7,5 GB) → `restore novembre` (health 5d72f152bf6e, 1 × 32768, `release_check` lo rivede)
+   → `restore dicembre` (health identica, OCR ok).
+6. Sospensione, `daylex off`, manutenzione rimessa identica (per hash), grammar e retrieval spente, GPU libera.
+- Effetti collaterali:
+  - il riavvio ha svuotato `/tmp/daylex-neg-yCSum2` e `/tmp/daylex-qseries-code`, non nostre;
+  - il file della sospensione è stato ricreato con un'ora nuova;
+  - l'autoremove ha tolto `libnss3-tools`;
+  - la voce è stata riscaricata (3,1 GB);
+  - `daylex-tuning` ora è abilitato.
 
-### 3. Prerequisiti fuori dal codice
-- Il pianificatore cloud usa il login Claude Code del titolare per tutti gli account autenticati (rfc/059): va
-  chiarito con Anthropic, o si passa a una chiave API di un'organizzazione Console, prima di aprire oltre la
-  dimostrazione (rfc/050 addendum 20-11).
-- Dossier Architettura e informativa promettono ancora «nessun dato verso servizi di IA esterni»: vanno riscritti.
-- Schema dei metadati per Opus (rfc/050 addendum 02-12): da progettare.
+### 3. Rilascio (OK dell'utente, dopo §4.1)
+- Libreria legale della pipeline installata e indice dense allineato (`RETRIEVAL_INDEX`).
+- Sospensione tolta: il file e i drop-in `90-daylex-production-hold.conf`, poi
+  `systemctl enable daylex-api daylex-llm` e `systemctl enable --now daylex-grammar daylex-retrieval`.
+- `daylex on`, app `daylex-client` con `embedded_browser`, manutenzione chiusa con le esenzioni intatte.
+- Ritorno: `snapshot.sh restore novembre`. Riporta anche `/etc/daylex` com'era, chiavi di accesso comprese.
 
-### 4. Dopo il rilascio
-- Ritiro delle regole di rfc/063 §3 dal codice, famiglia per famiglia, quando il modello in produzione la passa
-  con il server snello quanto con quello completo.
-- Pulizia dei nomi e degli script superati: `deploy/rename-host.sh` con il suo diario sull'host (rfc/054),
-  lanciatore `paper_agent` e `renamed_data.dart` quando nessuna build ≤ b2901 si fa viva, `SuccessExitStatus=143`
-  nell'unità della grammatica, `daylex-retrieval.service` in `install.sh` (rfc/038 passo 4).
-- Moduli, ciascuno con una RFC breve allocata da `new_doc`: motore Linux di `embedded_browser` (`webview_cef`,
-  dopo prova su Linux); `document_review` che apre il PDF da sé; nomi dei provider in un solo posto; gli altri
-  candidati del catalogo di rfc/061.
-- Isolare la causa del peggioramento di `qwen3.5-9b-daylex-u32` (dati ed epoche cambiati insieme).
+### 4. Prerequisiti fuori dal codice (decisione dell'utente)
+1. **Libreria legale.** Quella di novembre ha 34 giorni e install.sh ne accetta 30. `-FreshLegal` costruisce con
+   `legal.build` una libreria più povera:
+   - 111 atti contro 127, 18.867 articoli contro 21.388;
+   - mancano GDPR, AI Act, NIS2, TUIR, TUB, TUF, D.Lgs. 81/2008, 286/1998, D.P.R. 380/2001 e altri 7;
+   - 11 lacune, nessuna versione temporale;
+   - nessun `release_id`, quindi la ricerca dense ricade sempre sulla lessicale.
+   È installata adesso, dietro la sospensione. Strade possibili:
+   - (a) nuova generazione con la pipeline di rfc/035 e il suo indice (raccomandata);
+   - (b) novembre con un'eccezione esplicita ai 30 giorni;
+   - (c) quella di bootstrap (sconsigliata).
+2. Il pianificatore cloud usa il login Claude Code del titolare per tutti gli account (rfc/059).
+3. Dossier Architettura e informativa promettono «nessun dato verso servizi di IA esterni».
+4. Schema dei metadati per Opus (rfc/050 addendum 02-12).
+5. Voce Gemma: resta spenta dal flag dell'host o si accende al rilascio.
 
 ## Alternatives
-- **Rilasciare subito con il server completo:** l'adattatore lì fa 248 contro 244, ma tiene in vita le regole che
-  leggono la richiesta e rende di nuovo i modelli non confrontabili. Si misura come ritorno, non come obiettivo.
-- **Tenere rfc/061-063 aperte separatamente:** tre documenti che dicono lo stesso passo rimasto, il rilascio.
+- **Server completo**: la LoRA lì fa 248 contro 244, ma tiene in vita le regole che leggono la richiesta.
+- **OCR sulla CPU (rfc/074 A)**: il 9B non rallenta, ma l'attività finisce dopo.
+- **Ritorno ricostruendo novembre da sorgente**: 5d72f152bf6e non è un commit; la copia è l'unico ritorno esatto.
+- **1 × 262144**: oltre 64k il 9B non legge in modo affidabile.
 
 ## Decision
-Proposta. Il rilascio parte con l'OK dell'utente dopo le misure del §1.
+Proposta. §1 e §2 fatti e misurati; §3 aspetta §4.1 e l'OK al rilascio.
 
 ## Consequences
-- Un solo ramo, `master`, e una sola RFC aperta.
-- Il ritorno è la produzione attuale: pesi, configurazione e `srcprod` conservati.
+- Un solo ramo, `master`, e una sola RFC di rilascio aperta.
+- Il ritorno è una copia esatta dell'installato di novembre, provata il 09-12 in entrambe le direzioni.
+- Dopo il rilascio, ciascuna con il suo RFC e una misura con `run_evals`:
+  1. un solo produttore della libreria legale: bootstrap e `-FreshLegal` devono passare dalla pipeline, o il
+     limite dei 30 giorni impone a ogni rebuild una libreria più povera;
+  2. ragionamento sulla risposta finale delle letture, con un tetto di 16k;
+  3. controllo di attribuzione: un valore citato sta nel documento a cui la risposta lo attribuisce;
+  4. LoRA riaddestrata fino a 64k, o spenta per richiesta nelle letture lunghe; fonderla nel GGUF vale −20% di
+     decode ma cambia l'eval;
+  5. budget del documento aperto (24000 caratteri); precedenza al 9B sulla GPU (leva C di rfc/074);
+  6. copia della LoRA fuori dall'host: oggi esiste solo in `/srv/daylex/models/vertical`;
+  7. ritiro delle regole di rfc/063 §3; pulizia dei nomi superati (`rename-host.sh`, `paper_agent`,
+     `SuccessExitStatus=143` della grammatica); `fascicolo_e2e` con un editor che conferma; prova a 20 utenti.

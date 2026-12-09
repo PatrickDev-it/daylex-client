@@ -2,109 +2,108 @@
 
 <!-- Written by the `end_task` tool, replaced whole on every patch. Do not edit by hand: the next close overwrites it. Target 150 lines, hard ceiling 200. -->
 
-## Stato (08-12 sera: moduli spostati in modules/ alla root; A6 e A3 committati; rfc/074 in attesa della GPU)
+## Stato (09-12, fine mattina)
+- Daylex master a 19285fe, verde su `python check.py --host trainer`: server 1876, doc_extract 392, tripwire 0.
+  - Nessun push di Daylex: l'unico remote è il mirror daylex-client.
+  - .sinapsi ha modifiche non committate (rfc/074 ACCEPTED B, rfc/064 riscritta, archivi rfc-0011..0015, session-0033
+    e quelle di questo end_task). Vanno in un commit `sinapsi: memory of ...` a parte, come i precedenti.
+- MODULI SULLO SHELF (rfc/112): `D:\@modules`, repo git proprio, su main a 3adde33.
+  - In Daylex `modules/` traccia solo README.md e lock.json; `modules/<m>` sono junction
+    (`python -I D:\@modules\vendorable.py link .`).
+  - Versioni: agent_providers 0.4.1, bounded_planner 0.5.1, page_ocr 0.6.1, doc_extract 0.11.1.
+  - Leggere SEMPRE gli AGENTS.md dello shelf prima di toccarlo: commit per percorso, mai riscrivere la storia.
 
-### Moduli fuori dal prodotto (rfc/075, commit 891cc1e) — fatto
-- `src/modules/` → `modules/` alla root, accanto a `src/` (come chatstory_studio rfc/218). `AREA.md` → `README.md`:
-  un modulo non è un'area; il blocco `check` resta lì e `check.py` lo esegue dalla cartella `modules/`.
-- Una relazione sola dal server: `../../modules` (pyproject, uv.lock, test_layers, install.sh `modules_dir`,
-  bootstrap.sh). Sull'host i moduli andranno in `/opt/daylex/modules`; in produzione oggi non ce n'è nessuno.
-- rebuild.ps1 impacchetta dalla root `src/server` e `modules` (e ora esclude `src/server/.venv`) e lancia
-  `src/server/deploy/bootstrap.sh`. Verificato con `-PackageOnly` (307 voci, niente .venv).
-- check.py: `REUSABLE`, `HOST_PATHS`, installazione sull'host da `$folder/modules/`, `src/modules/` in `RETIRED`.
-- Documenti: README (paragrafo «Why `modules/` sits at the root»), practices/reusable-modules.md («Keep it outside
-  the product's tree»), src/server/AREA.md, deploy/modules.txt.
-- AGENTS.md aggiornato (percorso e regola «A module is not an area») ma NON committato: contiene anche la modifica
-  dell'utente. Lo committa l'utente.
-- `src/server/.venv` risincronizzato (`uv sync --locked --extra test`): doc_extract editable da `modules/`.
-- Aperto: il pacchetto Dart `embedded_browser` resta in `src/client/packages/` perché il mirror porta `src/client/`
-  intero a daylex-client (adr/024). Spostarlo è una scelta dell'utente, insieme al mirror.
-- I resoconti in `src/reports/` citano ancora `../modules/...`: sono registri, restano così.
+## Lista data all'utente (08-12): un punto alla volta, end_task e resoconto in italiano dopo ognuno
+1. FATTO: rfc/074 (40b8152). Scelta B, OCR e layout sulla GPU condivisa. Metrica dell'utente: tempo di conclusione
+   a parità di accuratezza; meglio più lento ma più accurato.
+2. FATTO: rfc/064 §1, contesto del 9B per un utente (9105f4d). Config scelta dall'utente: 4 × 65536, KV q4_0.
+3. PROSSIMO: prerequisiti non di codice, decisione dell'utente (rfc/064 §4). Preparare fatti e bozze:
+   - libreria legale (§4.1, NUOVO e bloccante, vedi sotto);
+   - pianificatore cloud con il login Claude Code del titolare per tutti gli account (rfc/059);
+   - informativa e dossier che promettono «nessun dato verso IA esterne»;
+   - schema dei metadati per Opus (rfc/050 addendum 02-12);
+   - voce Gemma spenta dal flag `/etc/daylex/disable-gemma-voice` (24-11): resta spenta al rilascio?
+4. FATTO (09-12): rfc/064 §1-§2, deploy di B, ritorno provato, run_evals. Esiti in rfc/064 §2.
 
-### Commit (master, nessun push: l'unico remote è daylex-client)
-- 891cc1e moduli alla root (rfc/075).
-- d30b36b A3 (rfc/073); f49c464 + 072624c A6 (rfc/072).
-- 1302fd1, ce6cd61, 11b57dc: test TIFF, check.py con uv, installer uv/pnpm.
-- 1083e6b page_ocr 0.5.0 (V4 + deform); 18c1384 doc_extract 0.8.0.
-- Non si committano: .sinapsi, AGENTS.md (modifica dell'utente), sinapsi.json (snellito l'08-12, attende OK).
+## Host dopo la finestra del 09-12
+- Installato: la release di dicembre (sorgente 0b5f0c03e5ce, build 15fcfc7, 4 × 65536, OCR B a 4 GB, venv API di uv).
+- Sospensione rimessa: `/etc/daylex/production-hold.json` (ora 09-12 10:42 UTC) e drop-in su api e llm.
+- Manutenzione attiva con le sue 2 esenzioni, rimessa identica.
+- Unità ferme: api, llm, ocr, ocr-model, priority, grammar, retrieval (disabled, come dopo l'08-12).
+- Unità attive: tuning (ora enabled), planner.socket, backup.timer, watchdog.timer.
+- GPU libera.
+- Ritorno: `/srv/daylex/snapshots/{novembre,dicembre}` (solo root, 1,7 e 7,5 GB).
+  - Si usa `bash snapshot.sh restore NOME` da una copia fuori da /opt/daylex.
+  - Riporta anche /etc/daylex (token, chiavi di accesso) com'era al salvataggio.
+- Backup delle unità una tantum rimosse: `/srv/daylex/retired/units-20261209` (SHA256SUMS).
+- Disco: 180 GB liberi.
+- release_check: `--hold held` ok su sorgente, venv e sospensione; FAIL solo per grammar e retrieval disabled.
 
-### Check
-`python check.py --host trainer` exit 0 su 891cc1e: server 1809 passati e 19 saltati; moduli 20, 11, 18, 220
-(dalla cartella `modules/`); ruff, gen_dart, tripwire 0. Mai `python check.py` senza `--host`: esegue i test qui.
+## LIBRERIA LEGALE (bloccante per il rilascio, rfc/064 §4.1)
+- install.sh verifica la libreria con un massimo di 30 giorni; quella di novembre (release_id 2942c80d…, 11-05) ne ha 34.
+- `rebuild.ps1 -FreshLegal` usa `legal.build --download` e produce una libreria più povera; è quella installata ora,
+  dietro la sospensione:
+  - 111 atti contro 127, 18.867 articoli contro 21.388, 11 lacune, 0 versioni temporali;
+  - mancano 16 atti: GDPR, AI Act, NIS2, D.P.R. 917/1986, D.Lgs. 385/1993, 58/1998, 81/2008, 286/1998, 33/2013,
+    D.P.R. 309/1990, 380/2001, 600/1973, L. 203/1982, 218/1995, 24/2017, 287/1990;
+  - nessun release_id: l'indice dense (`RETRIEVAL_INDEX` = generations/2942c80d…) non combacia, quindi la ricerca
+    legale dense ricade sempre sulla lessicale.
+- La libreria di novembre viene dalla pipeline (rfc/034-035, `daylex_server.legal.pipeline`, `deploy/rollout-legal.sh`).
+  Il suo stato vive in /opt/daylex/ingestion/t0{2,3}-20261104 e /srv/daylex/experiments/{retrieval,diagnosis}-20261105.
+- Strade:
+  - (a) nuova generazione con la pipeline e il suo indice (`retrieval_runtime --build`), poi `RETRIEVAL_INDEX`; raccomandata;
+  - (b) novembre con un'eccezione esplicita ai 30 giorni;
+  - (c) la libreria di bootstrap, sconsigliata.
+- Difetto di repo da RFC (rfc/064 Consequences 1): un solo produttore della libreria legale.
 
-### Grafo Sinapsi
-- Il server MCP sinapsi a fine sessione era scollegato: usate le CLI `sinapsi read-doc`, `write-doc`, `new-doc`,
-  `end-task`.
-- Il grafo vivo è vecchio: `sinapsi build` su .sinapsi fallisce ("receipt input-set digest mismatch"); il build in
-  un --out nuovo funziona. .sinapsi/journal corrotto secondo `sinapsi doctor`: chiedere all'utente.
-- Il runtime sinapsi-mcp da 5,9 GB è di chatstory_studio: non toccarlo.
+## Misure del 09-12 (dettagli in rfc/064 §2)
+- run_evals (2 × 30, API isolata con libreria di novembre, dense/rrf, pianificatore claude): 24 e 22 contro 24 del
+  candidato a 4 × 32768 (v-9b-lean32).
+  - Sistematici: crea_diffida (231/2002, Giulia Bianchi) e relazione_anonimizza (Rossi, Edilnord restano).
+  - Gli altri cambiano tra le corse.
+- fascicolo_e2e --parallel 2: 24/42. Il turno dell'atto fallisce sempre senza l'editor dell'app; il test va aggiornato.
+- VRAM 12,99 GB a riposo, 13,43 GB massimo. OCR: 0 riavvii, picco 2,65 GB, 21 task.
+- Strumenti usati e poi rimossi (erano nella scratchpad di sessione):
+  - evalapi.py: un'API isolata senza OPERATIONS_DB, che esporta in os.environ l'env del deploy, perché
+    OCR_WORKER_SOCKET e le chiavi di retrieval si leggono da lì;
+  - measure.sh.
+  - Si eseguono con `systemd-run --uid=trainer -p SupplementaryGroups="daylex-planning daylex-workers"`.
 
-## Configurazione approvata dall'utente (08-12)
-«9B daylex-v1 sul server snello, pianificatore cloud, MiniCPM-OCR con layout V4, OCR sulla GPU accanto al 9B».
-La deroga di rfc/070 è approvata. Il rilascio resta rfc/064 e richiede l'OK esplicito.
+## Rilascio (§3 di rfc/064, solo con OK e dopo §4.1)
+1. Libreria e indice allineati.
+2. Togliere la sospensione: rm del file e dei drop-in `90-daylex-production-hold.conf`, poi
+   `systemctl enable daylex-api daylex-llm` e `systemctl enable --now daylex-grammar daylex-retrieval`.
+3. `daylex on` e app con embedded_browser.
+4. Chiudere la manutenzione con le esenzioni intatte.
+5. Ritorno: `snapshot.sh restore novembre`.
 
-## A6 e A3 — fatti
-- A6: agent_providers 0.2.0 (`Failure` truncated, refused; `_stopped`), bounded_planner 0.3.0
-  (`PlanningError.reason`), server (`WorkerReason`, `LASTING`, `plannerFailure`, `reportFailure`).
-- A3: `retry.unanswered/unsettled/settled`, `dispatch._settle`, gate `Kind.UNSETTLED`, esito `partial` con una
-  scrittura non risolta; `tests/test_unanswered_write.py`; `_run(..., app=...)` in test_runs.
-
-## OCR in GPU accanto al 9B (rfc/074 PROPOSED) — prossimo passo tecnico
-- Oggi ocr.env: GPU_LAYERS=0, CUDA_VISIBLE_DEVICES vuoto, PARALLEL 2, CTX 16384, 8 thread; layout V4 su CPU.
-- Build pronto: `/srv/daylex/experiments/vert-20261127/llama-new/src/build/bin/llama-server` (15fcfc7, CUDA,
-  draft-dspark).
-- Misure a GPU libera (servizi fermi, `sudo -n systemd-run --unit=daylex-… --uid=trainer --nice=19`): VRAM con
-  margine ≥ 1 GB; pagine/min su hard1 a parallel 1/2/4; contesa del 9B (p95 ≤ +15%); fedeltà set4 e hard1.
-- Bloccante: GPU occupata dai `reconstruction.exe` di chatstory dell'utente (14,4 GB su 16). Non toccarli.
-
-## PRODUZIONE SOSPESA (richiesta dell'utente, 08-12)
-- `/etc/daylex/production-hold.json` e drop-in `90-daylex-production-hold.conf` in api e llm; api e llm inactive e
-  disabled; inactive anche priority, ocr, grammar, retrieval.
-- Ripristino solo con OK: `sudo rm /etc/daylex/production-hold.json`; `sudo systemctl enable daylex-api
-  daylex-llm`; `sudo /opt/daylex/bin/daylex on`.
-- In produzione c'è ancora il server di novembre (5d72f152bf6e).
-
-## Aperto, da chiedere o decidere con l'utente
-- Commit di AGENTS.md e sinapsi.json.
-- `embedded_browser` fuori da `src/client/` (vedi sopra).
-- uv.lock diverge da requirements.lock su 12 pin dei 20: proposta di vincolarlo ai pin di produzione con un test.
-- Altre correzioni della revisione del 07-12: A1 bridge browser; A2 citazioni senza punto; A4 `lean` (rfc/063); A5
-  PDF senza isolamento per pagina; M1-M6; trasversali (licenza, CI, py.typed, extras con `==`, page_ocr fuori da
-  ruff).
-- Host (serve OK): riavvio per il kernel 7.0.0-44; daylex-grammar senza `SuccessExitStatus=143`; needrestart.
-
-## OCR a livelli (rfc/067 chiuso; resoconto src/reports/docs/ocr-livelli-2026-12-08)
-- L2 V4 + deform (rfc/070); L4 regione tagliata = pagina incerta (rfc/068); L5 IBAN, CF, date, cifre (rfc/071);
-  L7 note (rfc/069); slot 12288, Jev e strisce respinti.
-- CPU a 8 thread: pagina normale 24-40 s, tabella densa 80-100 s. GPU: 495 pagine in 59 min.
-- Trappole: OMP_THREAD_LIMIT=1 ereditato dal llama-server (`env -u OMP_THREAD_LIMIT`); un mock OCR prende la
-  pagina dal proprio input.
-- Banchi e script: `/srv/daylex/experiments/vert-20261127/fidelity`.
-
-## Il confronto che decide il 9B (McNemar esatto)
-| Configurazione | dev | test | run_evals dev + test |
-|---|---|---|---|
-| produzione, 9B base | 52 | 60 | 12 + 12 |
-| 9B + v1, server snello | 244 | 251 | 24 + 24 |
-| Inkling scrittore | 247 | 219 | 29 + 28 |
-| Qwen 27B scrittore | 252 | 236 | 25 + 27 |
-Manca (rfc/064 §1): confronto per famiglia, scenari realistici, `relazione_sei_temi`, prova a 20 utenti.
-
-## Disco del trainer
-~207 GB liberi su 457; soglia ~69 GB.
+## Aperto (non fatto)
+- Dopo il rilascio: le leve di rfc/064 Consequences 1-7.
+- Revisione dei moduli:
+  - pianificazione fino a 90 s; la scadenza OCR di pagina non conta la coda; rfc/084 non verificato sul CLI reale;
+  - pagine dense non misurate; soglie rfc/109 da misurare su PDF veri.
+- Fedeltà: HTML mail con testo nascosto; piè di pagina ODP; codici xlsx; `omitted` vuoto per formati vecchi; FatturaPA.
+- Pulizia documentale: rfc/065, 066, 075-078 fatti ma ancora live; 067-071 accettati.
+- install-grammar.sh lascia /tmp/daylex-languagetool-6.6.zip come cache (comportamento del deploy).
 
 ## Non toccare
-models/vertical (sola lettura), il 9B di produzione, i pesi OCR, i dischi VM, srcprod, src32, tts/{runs,scratch,
-datasets,data}, experiments/*/ (risultati), /home/daylex/.cache/{Daylex,huggingface}, /mnt/daylex-model-audit, i job
-GPU dell'utente (chatstory).
+- models/vertical, il 9B di produzione, i pesi OCR, i dischi VM, srcprod, src32, tts/*.
+- experiments/*/ (solo lettura), /home/daylex/.cache/{Daylex,huggingface}, /mnt/daylex-model-audit (~69 GB liberi).
+- I job GPU di chatstory; /tmp/daylex-neg-* e /tmp/daylex-qseries-code non sono nostri (il riavvio del 09-12 li ha svuotati).
+- Le cartelle dello shelf che non sono moduli.
 
 ## Vincoli
-- Mai leggere /etc/daylex/*.env (porte in src/server/deploy/common.env); solo dati sintetici; nessuna notifica push.
-- GPU solo con unità daylex-* via systemd-run, nice 19; mai modificare uno script in esecuzione (.new + mv).
-- Nessun cambio di sistema (apt, /etc) senza OK.
-- Test solo con `python check.py --host trainer` (verde prima di ogni commit); scrivere solo nel workspace o nello
-  scratchpad.
-- Un cambio di modulo alza la versione, ha la nota nel README e, se il modulo è in uv.lock, richiede `uv lock`.
-- Un campo nuovo di dataclass va in coda; regex con Edit o Write, mai heredoc.
-- Rilascio del 9B, deploy e rimozione della sospensione solo con OK esplicito.
-- All'utente in italiano, orari in ora italiana (UTC+1; l'host è in UTC).
+- Dati e GPU:
+  - mai leggere /etc/daylex/*.env, nemmeno i nomi delle chiavi; solo dati sintetici; nessuna notifica push;
+  - GPU solo via systemd-run daylex-*, nice 19, cartella /tmp propria rimossa alla fine;
+  - niente apt o /etc senza OK; mai modificare uno script in esecuzione.
+- ssh:
+  - l'alias `gpu` non entra più (publickey): usare `trainer`, anche per `rebuild.ps1 -HostName trainer`;
+  - mai due stdin sullo stesso ssh (pipe più heredoc).
+- Script shell: mai con Python write_text su Windows (CRLF); caricarli come file nuovo, poi mv.
+- Download di binari non pinnati sull'host: rifiutati, non riprovare.
+- Test e commit: test solo sul trainer, verdi prima del commit; commit per percorso, Co-Authored-By di Claude Opus
+  5.5 (1M context).
+- Memoria: mai aprire .sinapsi per percorso; end_task con testo.
+- Rilascio, deploy e sospensione solo con OK esplicito; aprire agli utenti richiede un OK a parte.
+- All'utente in italiano, orari in ora italiana (UTC+1).

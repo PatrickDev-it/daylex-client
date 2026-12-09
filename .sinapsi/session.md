@@ -2,73 +2,106 @@
 
 **Sinapsi writes this file — you do not.** One entry per patch, appended by the `end_task` tool. Past its line or token budget the whole log moves to `archive/` and a fresh one starts holding the most recent entries; each new patch then evicts one of them, so the window slides instead of cutting. Editing this file by hand breaks that slide.
 
-<!-- Archived (186 lines, ~4324 tokens) to archive/session-0032.md — earlier logs live beside it (archive/session-0001.md is the oldest); archive/session-0032.md is the LATEST and the only one usually worth opening. -->
+<!-- Archived (183 lines, ~4146 tokens) to archive/session-0033.md — earlier logs live beside it (archive/session-0001.md is the oldest); archive/session-0033.md is the LATEST and the only one usually worth opening. -->
 
-<!-- sinapsi:carried 3 from archive/session-0032.md — inherited entries, oldest first: one leaves on every new patch until none is left. Sinapsi maintains this line. -->
+<!-- sinapsi:entry 2026-12-08T21:12 -->
+## 2026-12-08T21:12 — rfc/074 misurato: l'OCR su GPU accanto al 9B sta in memoria e legge 53 file/min con il layout su GPU, ma il cancello di contesa non passa; decisione aperta (40b8152)
 
-<!-- sinapsi:entry 2026-12-08T14:18 -->
-## 2026-12-08T14:18 — sinapsi.json ignore: binari, lock, Xcode/Flutter generati e localizzazioni ARB fuori dal grafo (19240 → 16740 nodi, 64 → 0 binari letti)
+Punto 1 della lista data all'utente: le misure di rfc/074 e la configurazione migliore per la nuova produzione.
 
-Obiettivo: alleggerire il grafo Sinapsi e la RAM del runtime escludendo con sinapsi.json ciò che non va indicizzato.
-Misura di partenza (`sinapsi build --out <scratch>`, config precedente): 19240 nodi, 25033 archi, 896 artefatti,
-64 binari letti e ~250 file senza frontend (font, PNG, lock, Xcode, runner C++), grafo 156 MB, 19,3 s.
-I tre god node erano AppLocalizations, AppLocalizationsEn e AppLocalizationsIt, cioè i Dart generati dagli ARB.
-Modifiche a sinapsi.json (solo `ignore`, nessun altro file di codice):
-- esclusioni esplicite per `.venv/` (src/server/.venv da 108 MB, oggi coperta solo dal .gitignore di uv),
-  `node_modules/`, `.dart_tool/`, `/.claude/` (worktree), `/.codex/`, `/.gemini/`, `/.taste-skill/`,
-  `/src/client/.impeccable/`;
-- `*.lock`, `pnpm-lock.yaml`, font, immagini, ICC, PDF e TIFF;
-- `/src/client/app/assets/`, `site/fonts/`, `site/media/`, goldens e fixture del client;
-- `app_localizations*.dart` generati (la sorgente sono gli .arb), `.metadata`, registrant Flutter linux, windows
-  e macos, `*.xcodeproj/`, `*.xcworkspace/`, `*.xcassets/` e `*.xib`.
-Restano i `*.g.dart` di gen_dart.py (34 nodi, ponte del contratto tra server e client), i runner C++ e Swift scritti
-a mano, evals, script e deploy.
-Verifica con la stessa build in una cartella temporanea: 16740 nodi (−13%), 22494 archi, 778 artefatti, 0 binari,
-dart getter da 1749 a 189, god node ora json, checks, pathlib e fascicolo; grafo 150 MB, 18,6 s.
-I ~150 MB del .plasmai non dipendono dai nodi: il JSON del grafo è di 22 MB, quindi il resto sono evidenze native
-che `ignore` non governa.
-Nessun check del repo legge sinapsi.json (grep). check.py non è stato eseguito: non c'era codice da verificare.
-Aperto: `sinapsi build` sul grafo vivo è rifiutato mentre il runtime MCP lo tiene aperto ("receipt input-set
-digest mismatch"). Il grafo vivo è integro e la nuova lista entra al riavvio del runtime (nuova sessione o
-riconnessione MCP). Lezione aggiunta in `lessons`. sinapsi.json è modificato e non committato.
+Come è stato misurato
+- Sul trainer, con GPU libera e produzione sospesa.
+- Ogni servizio in un'unità transitoria daylex-perf-* (uid trainer, nice 19), con i limiti delle unità di produzione.
+- Tutto nella cartella /tmp/daylex-perf-074, poi rimossa.
+- Script e risultati in src/reports/docs/gpu-ocr-9b-2026-12-08 (README, script/, results/).
 
-<!-- sinapsi:entry 2026-12-08T14:39 -->
-## 2026-12-08T14:39 — MCP sinapsi riaggiunto (.mcp.json da HEAD); il grafo vivo non si rigenera: build rifiutato per lo stato del grafo, non per il runtime
+Risultati
+- VRAM: il picco con 9B 4×32768 + LoRA, OCR a 2 slot e layout su GPU è 11,74 GB su 16,31.
+- OCR da solo su hard1:
+  - 6,2 file/min con i limiti di oggi;
+  - 19,1 file/min con 8 CPU e PADDLE_PDX_CPU_NUM_THREADS=4;
+  - 53 file/min con il layout su GPU (paddlepaddle-gpu 3.3.1 cu130), anche con i limiti CPU di oggi.
+- Il profilo py-spy mostra che il 91% del tempo del worker è inferenza di PP-DocLayoutV4 su CPU.
+- `OMP_NUM_THREADS` non conta; i thread di Paddle li decide `PADDLE_PDX_CPU_NUM_THREADS`.
+- Contesa, primo token p95 del 9B:
+  - con 4 utenti: +24% con il layout su CPU, +50-65% con il layout su GPU, con 1 o 2 slot;
+  - con 1 utente: +53%, decode da 58 a 35 token/s.
+  - Il cancello del 15% non passa con nessuna configurazione con l'OCR sulla GPU: due processi si dividono la scheda
+    a turni.
+  - Il costo totale per il 9B è uguale con il layout su CPU o su GPU; su GPU dura meno.
+- Fedeltà invariata: hard1 McNemar p ≥ 0,69 in ogni prova; set4 su GPU 0 e 0 chiavi diverse su 4060.
+- Leve del 9B:
+  - cache-ram 8192 porta le conversazioni di 3 turni da 41 a 72 token/s;
+  - ubatch 1024 peggiora;
+  - la LoRA a runtime costa il 20% del decode.
 
-Richiesta: riaggiungere il server MCP sinapsi revocato dall'utente.
-.mcp.json era stato svuotato ({"mcpServers": {}}); ripristinato con git checkout HEAD -- .mcp.json (voce sinapsi,
-sinapsi-mcp.exe serve .sinapsi/graph.plasmai, alwaysLoad). Verifica: claude mcp list → sinapsi ✔ Connected;
-sinapsi doctor → mcp ✓, hook SessionStart ✓.
-Poi il tentativo di applicare la nuova lista ignore al grafo vivo. Fatti, uno alla volta:
-- sinapsi stats: grafo vivo ancora vecchio (19149 nodi, AppLocalizations tra i god node).
-- L'unico runtime sinapsi-mcp attivo (5,9 GB) ha --root chatstory_studio: non è di Daylex, non toccato.
-- sinapsi build . fallisce ancora (receipt input-set digest mismatch) senza runtime Daylex: la diagnosi della patch
-  precedente (runtime che tiene il grafo) era sbagliata; corretta con una riga in lessons.
-- sinapsi index . riesce (scip-python e scip-typescript; archi 24969 → 36776), il build dopo fallisce ancora.
-- Nella cartella temporanea: rebuild sullo stesso grafo ok; index poi build ok; grafo indicizzato con la lista
-  vecchia, poi build con la lista nuova ok (16740 nodi, 36078 archi). L'errore non si riproduce fuori da .sinapsi.
-- doctor: freshness stale (nessun watcher), journal corrotto (truncated record).
-Aperto: causa del rifiuto sul grafo vivo; journal da spostare (chiedere all'utente); commit di sinapsi.json
-(.mcp.json ora coincide con HEAD).
+Codice
+- evals.fidelity legge da un worker in esecuzione (--socket) con il lettore di layout che nomina ocr.env; c'è un test
+  nuovo.
+- ocr.env ora ha OCR_PYTHON=3.13.16: uv 0.13.1 non installa 3.13.18, quindi l'install sarebbe fallito.
 
-<!-- sinapsi:entry 2026-12-08T14:50 -->
-## 2026-12-08T14:50 — Moduli fuori dal prodotto: src/modules → modules/ alla root come in chatstory_studio (rfc/075, 891cc1e), deploy e check.py con una relazione sola
+Verifica e commit
+- `python check.py --host trainer`, primo giro rosso: il test nuovo importava page_ocr nella venv dell'API.
+- Corretto con lo stub in sys.modules; secondo giro verde: server 1857, moduli 392.
+- Commit 40b8152.
 
-Obiettivo: prima dello sviluppo per la produzione, rifare qui la transizione di chatstory_studio (rfc/218 di quel
-progetto): i moduli escono da src/ e stanno in modules/ alla root.
-Studio di chatstory: worktree .claude/worktrees/modules-root (820 file, quasi tutti rinomine), README «Why
-`modules/` sits at the root», AGENTS «A module is not an area», practice 060 «Keep it outside the product's tree»,
-glossario «module».
-Fatto qui (rfc/075, commit 891cc1e):
-- git mv src/modules modules; AREA.md → README.md (resta il blocco check, che check.py ora esegue).
-- Una relazione sola server → ../../modules: pyproject, uv.lock (uv lock --check ok), test_layers, install.sh
-  (`modules_dir`), bootstrap.sh (/opt/daylex/modules), rebuild.ps1 (pacchetto = src/server + modules, senza .venv).
-- check.py: REUSABLE, HOST_PATHS, installazione sull'host, src/modules/ ritirato nella tripwire.
-- Documenti: README, practice reusable-modules, src/server/AREA.md, modules.txt, modules/README.md; AGENTS.md
-  aggiornato ma non committato (ha la modifica dell'utente).
-- Non spostato: embedded_browser (Dart), dentro src/client per il mirror verso daylex-client (adr/024).
-Verifica: `python check.py --host trainer` exit 0 (server 1809 passati e 19 saltati; moduli 20, 11, 18, 220 dalla
-cartella modules/; ruff, gen_dart, tripwire 0); `rebuild.ps1 -PackageOnly` con src/server e modules alla radice
-del pacchetto; .venv locale risincronizzato.
-Incidente: un `python check.py` locale è stato bloccato dal classificatore: i test si lanciano solo con --host.
-Aperto: commit di AGENTS.md e sinapsi.json; embedded_browser; rfc/074 in attesa della GPU.
+Documenti e pulizia
+- rfc/074 riscritto: MEASURED, decisione aperta tra A (OCR su CPU), B (condivisione, raccomandata) e C (precedenza
+  al 9B, RFC da scrivere).
+- Host pulito: nessuna unità perf, GPU a 2 MiB. Rimosso il worktree vuoto rimasto.
+- Lezione: mai scrivere script shell con Python write_text su Windows (CRLF); le code c, d ed e sono fallite per
+  questo e sono state ripetute.
+
+<!-- sinapsi:entry 2026-12-09T02:06 -->
+## 2026-12-09T02:06 — rfc/064 §1: il contesto utile del 9B per un utente è 64k token; KV q4_0 gratuita fino a 64k, LoRA peggiore oltre 8k, il ragionamento giusto 44/46 quando finisce (9105f4d)
+
+Obiettivo: punto 2 della lista (rfc/064 §1), riorientato dall'utente sul contesto massimo del 9B per un solo utente; i 20 utenti messi in secondo piano.
+Decisione dell'utente su rfc/074: B (OCR e layout sulla GPU condivisa). Metrica: tempo di conclusione della richiesta a parità di accuratezza; meglio più lento ma più accurato.
+Nuovo banco evals.long_context: fascicoli sintetici da 8k a 250k token, 10 domande per file (5 importi per protocollo a 5 profondità, 2 date per tipo+parte, 2 richiami a due salti, 1 conteggio). Sottocomando origin per l'origine dei valori sbagliati. evals.stats.mcnemar_p, condiviso con evals.fidelity.
+Prove sul trainer (unità daylex-ctx-llm, 1 slot × 262144, llama 15fcfc7): v1-q4, v1-q8, v1-f16, base-q4, v1-q4 con ragionamento (2 file, tetto 4096).
+- v1-q4: importi 25/22/22/19/19/11 su 25; date, richiami e conteggi crollano oltre 8k; prefill 3 s a 8k, 28 s a 64k, 68 s a 128k, 178 s a 250k.
+- KV: q4_0 uguale a f16 domanda per domanda fino a 64k. Da 128k f16 +6/−0 (p=0,031), q8 +6/−1 (p=0,12).
+- VRAM a 262k: q4 8,94 GB, q8 10,99, f16 13,84. Con l'OCR (4,55): q4 sta (13,5), q8 sotto il margine di 1 GB.
+- LoRA: il base ne indovina 16 contro 4 (p=0,012), meglio da 32k in su, e più veloce. A 8k v1 avanti.
+- Ragionamento: giusto 44/46 quando finisce, contro 35 senza sulle stesse domande. Da 64k metà dei ragionamenti supera 4096 token e resta senza risposta. 28 s a risposta a 8k, 1,5-2,5 min oltre.
+- Origine degli errori: su ~130 valori sbagliati per prova, 2-4 inventati (tutti ≥64k). Gli altri sono valori veri di un altro documento o del primo salto. validate_claims non li ferma.
+Altri punti di §1:
+- testi mail: nessun set di valutazione con mail, niente da aggiornare;
+- per famiglia: v-9b-lean32 contro r30-9b +13/−12, p=1, nessuna famiglia persa;
+- scenari realistici registrati: 9B 24/30 in 17 min, Inkling 29/30 e 28/30 in 44-49 min;
+- uso reale: 13.400 token per passo in mediana, massimo 29.600, contro un tetto di 28.672.
+Verifica: python check.py --host trainer verde due volte (server 1861 poi 1862 con origin, doc_extract 392, ruff, tripwire 0). Commit 9105f4d per percorso. Host pulito: /tmp/daylex-ctx-064 rimosso, nessuna unità daylex-ctx, GPU 2 MiB.
+Aperto: scenari realistici con la configurazione nuova (si fanno nella prova del punto 4); memoria .sinapsi non ancora committata (rfc/074 ACCEPTED B, archivi).
+
+<!-- sinapsi:entry 2026-12-09T10:45 -->
+## 2026-12-09T10:45 — rfc/064 punto 4: la configurazione 4 × 65536 installata, misurata e provata nel ritorno a novembre; sei difetti di deploy corretti; il rilascio aspetta la libreria legale (10dcd0e, cc2cd32, 19285fe)
+
+Obiettivo: il punto 4 della lista, cioè rfc/064 sullo stato vero, il deploy di B, il riavvio, la prova del ritorno e run_evals, nella configurazione 4 × 65536 q4_0 approvata dall'utente.
+Sull'host, con la sospensione tolta solo per la finestra («nessuno passa»: manutenzione senza esenzioni):
+- pulizia delle unità una tantum e riavvio su 7.0.0-48;
+- `snapshot.sh save novembre`, poi tre rebuild.
+I rebuild hanno trovato sei difetti, ciascuno corretto con il suo test e il check verde sul trainer:
+- 74732f8: `nvml.h` e `LEAN_HARNESS=on`; senza, sarebbe partito il server completo;
+- 10dcd0e: install.sh accetta un bias ricostruito da solo; il difetto c'era dall'inizio e fermava ogni rilascio;
+- cc2cd32: il release check legge il pin per URL di Paddle; install.sh rifà con uv il venv dell'API, che si teneva pip;
+- 19285fe: worker OCR a 4 GB, dopo un picco misurato di 2,65 GB su 3.
+Misure:
+- VRAM 12,99 GB a riposo, 13,43 GB al massimo;
+- fascicolo_e2e con 2 conversazioni scansionate: 24/42; l'atto fallisce sempre perché senza app nessun editor conferma;
+- run_evals sull'API isolata, libreria di novembre, dense/rrf: 24 e 22 contro 24 del candidato a 4 × 32768. Stessi fallimenti sistematici (crea_diffida, relazione_anonimizza), nessuna perdita misurabile.
+Ritorno: `save dicembre`, poi `restore novembre` (health 5d72f152bf6e, release_check lo rivede), poi `restore dicembre` (health identica).
+Chiusura:
+- sospensione rimessa e `daylex off`;
+- riga di manutenzione rimessa identica, verificata per hash; la copia salvata è stata rimossa;
+- grammar e retrieval spente come l'08-12, GPU libera, /tmp del trainer pulita;
+- release_check held: ok tranne grammar e retrieval, spente come prima.
+Scoperta che blocca il rilascio: la libreria legale di novembre ha 34 giorni e install.sh ne accetta 30. `-FreshLegal` ne costruisce una più povera:
+- 111 atti contro 127, mancano 16 atti tra cui GDPR, AI Act, NIS2, TUIR, TUB, TUF, D.Lgs. 81/2008;
+- nessuna versione temporale e nessun release_id, quindi niente ricerca dense.
+È installata dietro la sospensione; la decisione è dell'utente (rfc/064 §4.1).
+Effetti collaterali da riferire:
+- il riavvio ha svuotato /tmp/daylex-neg-yCSum2 e /tmp/daylex-qseries-code;
+- il file della sospensione è stato ricreato con un'ora nuova;
+- l'autoremove ha tolto libnss3-tools;
+- la voce è stata riscaricata (3,1 GB).
+rfc/064 riscritta con esiti e decisioni aperte.

@@ -2,23 +2,9 @@
 ```
 # ranked map, not a listing: the largest, most-connected and most-recently-touched code,
 # the 3 newest docs, and anything new. Dates are last-modified.
-modules/
-  agent_providers/
-    agent_providers/
-      __init__.py                             2026-12-08  edited this session
-    README.md                                 2026-12-08  edited this session
-    pyproject.toml                            2026-12-08  edited this session
-  bounded_planner/bounded_planner/
-    __init__.py                               2026-12-08  edited this session
-  doc_extract/
-    doc_extract/
-      samples.py                              2026-12-08  edited this session
-    tests/
-      test_package.py                         2026-12-08  edited this session
-  page_ocr/ … 5 files, none ranked
-  README.md                                   2026-12-08  edited this session
+modules/ … 2 files, none ranked
 practices/
-  reusable-modules.md                         2026-12-08  edited this session
+  reusable-modules.md                         2026-12-08
   … 6 more, none ranked
 src/
   client/app/lib/features/document/
@@ -36,13 +22,22 @@ src/
       casefile/
         fascicolo.py                          2026-12-08
       docsim.py                               2026-12-07
+    deploy/
+      api.env                                 2026-12-09
+      daylex-ocr.service                      2026-12-09
+      install.sh                              2026-12-09
     evals/
       fidelity.py                             2026-12-08
+    scripts/
+      release_check.py                        2026-12-09
     tests/
       test_cloud_planning.py                  2026-12-08
-      test_layers.py                          2026-12-08  edited this session
-… 5 more, none ranked
-# 19 of 783 files are on this map — the rest are unranked, not hidden.
+      test_config.py                          2026-12-09
+      test_release_check.py                   2026-12-09
+    AREA.md                                   2026-12-08
+README.md                                     2026-12-08
+… 4 more, none ranked
+# 19 of 748 files are on this map — the rest are unranked, not hidden.
 ```
 <!-- sinapsi:end -->
 
@@ -61,25 +56,35 @@ src/
 
 ## Where things stand
 
-- master a 891cc1e, verde sul trainer (server 1809 passati, moduli 220). I moduli Python sono in modules/ alla
-  root, fuori dal prodotto (rfc/075); AGENTS.md aggiornato ma da committare dall'utente.
-- A6 e A3 committati. Configurazione approvata: 9B daylex-v1 sul server snello, pianificatore cloud, MiniCPM-OCR
-  con layout V4, OCR in GPU accanto al 9B (rfc/074, misure in attesa della GPU occupata dai job chatstory).
-- Produzione SOSPESA; in produzione c'è il server di novembre. Rilascio (rfc/064) solo con OK.
-- Aperti: embedded_browser fuori da src/client, uv.lock contro requirements.lock (12 pin), correzioni A1-A5 e M1-M6,
-  grafo Sinapsi vivo da rigenerare.
+- Daylex master a 19285fe, verde sul trainer (server 1876, doc_extract 392). Nessun push di Daylex.
+- Moduli sullo shelf `D:\@modules` (rfc/112): agent_providers 0.4.1, bounded_planner 0.5.1, page_ocr 0.6.1, doc_extract 0.11.1.
+- La release di dicembre è installata sul trainer dietro la sospensione:
+  - 9B + LoRA, build 15fcfc7, 4 × 65536 q4_0, server snello;
+  - OCR e layout sulla GPU (rfc/074 B), worker a 4 GB.
+- Esiti:
+  - run_evals 24 e 22 contro 24 del candidato, nessuna perdita dal 64k;
+  - VRAM massima 13,43 GB su 16,3;
+  - ritorno a novembre provato nei due sensi (`snapshot.sh`).
+- Bloccante: la libreria legale. Quella di novembre ha 34 giorni, oltre i 30 ammessi; quella che `-FreshLegal` ricostruisce ha 16 atti in meno (GDPR, AI Act, TUIR…) e niente ricerca dense. Strada raccomandata: una nuova generazione dalla pipeline di rfc/035.
+- Prossimo: punto 3, le decisioni dell'utente:
+  - libreria;
+  - credenziale del pianificatore;
+  - informativa;
+  - schema dei metadati;
+  - voce.
+- Produzione SOSPESA, manutenzione con le sue esenzioni. Rilascio solo con OK.
 
 ## Recent sessions
 
+- 2026-12-09T10:45 — rfc/064 punto 4: la configurazione 4 × 65536 installata, misurata e provata nel ritorno a novembre; sei difetti di deploy corretti; il rilascio aspetta la libreria legale (10dcd0e, cc2cd32, 19285fe)
+- 2026-12-09T02:06 — rfc/064 §1: il contesto utile del 9B per un utente è 64k token; KV q4_0 gratuita fino a 64k, LoRA peggiore oltre 8k, il ragionamento giusto 44/46 quando finisce (9105f4d)
+- 2026-12-08T21:12 — rfc/074 misurato: l'OCR su GPU accanto al 9B sta in memoria e legge 53 file/min con il layout su GPU, ma il cancello di contesa non passa; decisione aperta (40b8152)
+- 2026-12-08T17:27 — Valutazione di prontezza per il rilascio del 9B con MiniCPM-OCR: codice pronto, mancano misure (rfc/064 §1, rfc/074) e prerequisiti non di codice
+- 2026-12-08T17:20 — I quattro moduli spostati sullo shelf condiviso D:\@modules (rfc/112): link e lock in Daylex, export per il trainer e il rebuild, push su GitHub
+- 2026-12-08T16:59 — I 33 RFC della revisione dei moduli implementati in parallelo, verificati due volte sul trainer, portati su master e archiviati (rfc/079-111)
+- 2026-12-08T15:42 — Revisione riga per riga dei quattro moduli: 33 RFC proposti (rfc/079-111), nessun codice cambiato
+- 2026-12-08T15:22 — Handoff ripristinato: la chiusura precedente aveva registrato il riferimento al file invece del testo
+- 2026-12-08T15:20 — I quattro punti ispirati a Music: una risoluzione sola (rfc/076), composizione dell'host e release check (rfc/077), superficie dichiarata dei moduli (rfc/078)
 - 2026-12-08T14:50 — Moduli fuori dal prodotto: src/modules → modules/ alla root come in chatstory_studio (rfc/075, 891cc1e), deploy e check.py con una relazione sola
-- 2026-12-08T14:39 — MCP sinapsi riaggiunto (.mcp.json da HEAD); il grafo vivo non si rigenera: build rifiutato per lo stato del grafo, non per il runtime
-- 2026-12-08T14:18 — sinapsi.json ignore: binari, lock, Xcode/Flutter generati e localizzazioni ARB fuori dal grafo (19240 → 16740 nodi, 64 → 0 binari letti)
-- 2026-12-08T14:04 — A6 e A3 corretti e committati (072624c, f49c464, d30b36b); deroga V4 approvata; rfc/074 OCR in GPU accanto al 9B proposta, misure in attesa della GPU
-- 2026-12-08T13:05 — uv e pnpm committati così come sono (11b57dc) e verificati sulla cache condivisa e sul trainer; check.py installa con uv (ce6cd61); corretto un test TIFF instabile (1302fd1)
-- 2026-12-08T12:30 — Punti 1-4 chiusi: page_ocr 0.5.0 (V4 + deform, 1083e6b), strisce respinte su tabelle reali e CPU, CPU rimisurata a 8 thread, resoconto ocr-livelli (b5c92a1); produzione sospesa fino al rilascio
-- 2026-12-08T10:22 — page_ocr 0.4.0: una regione tagliata dal server rende la pagina incerta; rfc/067-070 sui livelli OCR; slot 12288 respinto, 3 strisce leggono le tabelle dense
-- 2026-12-07T22:34 — Install the Daylex API with uv
-- 2026-12-07T22:07 — Use a frozen pnpm lock for web tooling
-- 2026-12-07T19:56 — Passo 4: banco OCR duro (fax, storte, timbri, foto di sbieco, pieghe, sbiadite) e confronto dei motori; MiniCPM-OCR resta, nessun controllo incrociato
 
-<!-- Older entries: archive/session-0032.md (the latest archive). -->
+<!-- Older entries: archive/session-0033.md (the latest archive). -->
