@@ -57,7 +57,9 @@ foreach ($mode in @('valid','tampered','rollback','cancelled')) {
   if ($actual -ne $(if ($mode -eq 'valid') {'new'} else {'old'})) { throw "Wrong installed content: $mode" }
   if (!(Test-Path -LiteralPath (Join-Path $app 'unins000.dat')) -or (Get-Content -LiteralPath (Join-Path $app 'unins000.dat') -Raw).Trim() -ne 'installer-owned') { throw 'Updater removed installer metadata' }
   if ($mode -eq 'valid' -and (Test-Path -LiteralPath (Join-Path $app 'stale.dll'))) { throw 'Stale binary remained' }
-  if ($mode -eq 'valid' -and !(Test-Path -LiteralPath (Join-Path $root 'work/splash-ready'))) {
+  # Loaded before the app quit: when the app gives up waiting for its window, it says so in install.log.
+  if ($mode -eq 'valid' -and (!(Test-Path -LiteralPath (Join-Path $root 'work/splash-ready')) -or (Get-Content -LiteralPath (Join-Path $root 'install.log') -Raw).Contains('update window'))) {
+    Get-Content -LiteralPath (Join-Path $root 'install.log')
     if (Test-Path -LiteralPath (Join-Path $root 'work/splash.log')) { Get-Content -LiteralPath (Join-Path $root 'work/splash.log') }
     throw 'The update window did not load'
   }

@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 /// What the update window says while the app is closed for the update: from the moment the app quits until the new
@@ -74,8 +73,14 @@ class WindowsInstaller extends Installer {
   @override
   InstallProblem? problem() => Installer.canWrite(executable.parent) ? null : InstallProblem.notWritable;
 
-  /// How long the app waits for the update window to be ready before it quits anyway.
-  static const _splashWait = Duration(seconds: 4);
+  /// How long the app waits for the installer to answer before it gives up on the update: a cold PowerShell takes
+  /// 2-4 s to start on CI runners (10 s ran out on runner image 20261207), more on a busy machine.
+  static const _installerWait = Duration(seconds: 30);
+
+  /// How long the app waits for the update window to be ready before it quits anyway: 1-3 s on CI runners, more on a
+  /// busy machine. The app stays on its own update screen meanwhile, so a longer wait costs seconds where a missed one
+  /// leaves nothing on screen during the update (4 s ran out on runner image 20261207).
+  static const _splashWait = Duration(seconds: 10);
 
   @override
   Future<Process?> launch(
@@ -107,16 +112,25 @@ class WindowsInstaller extends Installer {
     }
     process.stdout.listen(capture);
     process.stderr.listen(capture);
-    for (var i = 0; i < 100; i++) {
-      if (ready.existsSync()) {
-        ready.deleteSync();
-        if (splash != null) await _showSplash(splash, work: work, log: log, installer: process.pid);
-        return process;
-      }
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+    if (await _appears(ready, _installerWait)) {
+      ready.deleteSync();
+      // After the installer, not beside it: started together, the two cold PowerShells slowed each other and the
+      // window took 3-14 s where it takes 1-3 s on the PowerShell the installer has warmed (CI, December 2026).
+      if (splash != null) await _showSplash(splash, work: work, log: log, installer: process.pid);
+      return process;
     }
     process.kill();
     throw const ProcessException('powershell.exe', [], 'Updater did not acknowledge startup');
+  }
+
+  /// Whether [file] appears within [timeout].
+  static Future<bool> _appears(File file, Duration timeout) async {
+    final until = DateTime.now().add(timeout);
+    while (!file.existsSync()) {
+      if (!DateTime.now().isBefore(until)) return false;
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    return true;
   }
 
   /// Starts the update window and waits, [_splashWait] at most, until it is loaded: it appears the moment this app
@@ -131,15 +145,10 @@ class WindowsInstaller extends Installer {
       final copy = File('${work.path}\\splash-logo.png');
       final hasLogo = logo.existsSync();
       if (hasLogo) logo.copySync(copy.path);
-      final config = File('${work.path}\\splash.json')
-        ..writeAsStringSync(
-          jsonEncode({
-            'title': splash.title,
-            'message': splash.message,
-            'logo': hasLogo ? copy.path : '',
-            'icon': executable.path,
-          }),
-        );
+      // One field per NUL, which no title, message or path holds: reading JSON loaded a PowerShell module that took
+      // 0.7-4 s of the window's load (CI, December 2026).
+      final config = File('${work.path}\\splash.txt')
+        ..writeAsStringSync([splash.title, splash.message, if (hasLogo) copy.path else '', executable.path].join('\u0000'));
       final script = File('${work.path}\\splash.ps1')..writeAsStringSync(_windowsSplash);
       // Started as the installer is, which outlives the app: started detached, powershell.exe never ran the script.
       // It writes nothing to its pipes (its failures go to splash.log); they are drained anyway, never left full.
@@ -153,11 +162,7 @@ class WindowsInstaller extends Installer {
       ]);
       window.stdout.listen((_) {});
       window.stderr.listen((_) {});
-      final until = DateTime.now().add(_splashWait);
-      while (!loaded.existsSync() && DateTime.now().isBefore(until)) {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-      }
-      if (!loaded.existsSync()) _note(log, 'the update window did not load in time: the update runs without it');
+      if (!await _appears(loaded, _splashWait)) _note(log, 'the update window did not load in time: the update runs without it');
     } catch (e) {
       _note(log, 'could not show the update window: $e');
     }
@@ -275,14 +280,16 @@ param([int]$AppPid, [string]$Archive, [string]$InstallDir, [string]$Exe, [string
 $ErrorActionPreference = 'Stop'
 # A parent PowerShell 7 can pass incompatible module paths to Windows PowerShell 5.
 $env:PSModulePath = Join-Path $PSHOME 'Modules'
-function Note([string]$m) { Add-Content -LiteralPath $Log -Value "$(Get-Date -Format o) installer: $m" }
+# The time from .NET: Get-Date loads a PowerShell module, up to seconds on a cold machine.
+function Note([string]$m) { Add-Content -LiteralPath $Log -Value "$([DateTime]::Now.ToString('o')) installer: $m" }
 # Inno Setup owns these files; an in-app update must preserve its uninstaller.
 $copy = @('/MIR', '/R:5', '/W:1', '/NFL', '/NDL', '/NJH', '/NJS', '/NP', '/XF', 'unins*.exe', 'unins*.dat', 'unins*.msg')
 try {
-  Note "waiting for the app ($AppPid) to quit"
   $parentProcess = $null
   try { $parentProcess = [Diagnostics.Process]::GetProcessById($AppPid) } catch [ArgumentException] {}
+  # Ready before anything else: the app gives up on an installer that has not answered in time.
   if ($ReadyFile) { [IO.File]::WriteAllText($ReadyFile, 'ready') }
+  Note "waiting for the app ($AppPid) to quit"
   if ($parentProcess) {
     try {
       if (-not $parentProcess.WaitForExit(60000)) { Note 'the app did not quit: nothing changed'; exit 1 }
@@ -326,7 +333,7 @@ try {
 ''';
 
 // The update window (ASCII: Windows PowerShell reads a script without a byte-order mark in the local code page; the
-// words come from splash.json, read as UTF-8). Loaded hidden, it appears as the app quits and closes when the
+// words come from splash.txt, read as UTF-8). Loaded hidden, it appears as the app quits and closes when the
 // installer ends; it also gives up after 10 minutes. A failure here only means no window: the update runs anyway.
 const _windowsSplash = r'''
 param([int]$AppPid, [int]$Watch, [string]$Config, [string]$ReadyFile)
@@ -336,7 +343,7 @@ $failures = Join-Path (Split-Path -Parent $ReadyFile) 'splash.log'
 try {
   $installer = $null
   try { $installer = [Diagnostics.Process]::GetProcessById($Watch) } catch [ArgumentException] { exit 0 }
-  $c = [IO.File]::ReadAllText($Config, [Text.Encoding]::UTF8) | ConvertFrom-Json
+  $title, $message, $logoFile, $iconFile = [IO.File]::ReadAllText($Config, [Text.Encoding]::UTF8).Split([char]0)
   Add-Type -AssemblyName System.Windows.Forms, System.Drawing
   try {
     Add-Type -Namespace DaylexUpdate -Name Dpi -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();'
@@ -355,16 +362,16 @@ try {
   $form.ClientSize = New-Object Drawing.Size((Px 360), (Px 300))
   $form.BackColor = [Drawing.Color]::FromArgb(12, 12, 12)
   $form.TopMost = $true
-  $form.Text = $c.title
-  try { $form.Icon = [Drawing.Icon]::ExtractAssociatedIcon($c.icon) } catch {}
+  $form.Text = $title
+  try { $form.Icon = [Drawing.Icon]::ExtractAssociatedIcon($iconFile) } catch {}
   $edge = New-Object Drawing.Pen([Drawing.Color]::FromArgb(38, 38, 38))
   $form.Add_Paint({ param($sender, $e)
     try { $e.Graphics.DrawRectangle($edge, 0, 0, $form.ClientSize.Width - 1, $form.ClientSize.Height - 1) } catch {}
   })
   # Without its logo the window still shows.
-  if ($c.logo -and (Test-Path -LiteralPath $c.logo)) {
+  if ($logoFile -and (Test-Path -LiteralPath $logoFile)) {
     try {
-      $stream = New-Object IO.MemoryStream(, [IO.File]::ReadAllBytes($c.logo))
+      $stream = New-Object IO.MemoryStream(, [IO.File]::ReadAllBytes($logoFile))
       $logo = New-Object Windows.Forms.PictureBox
       $logo.Image = [Drawing.Image]::FromStream($stream)
       $logo.SizeMode = 'Zoom'
@@ -386,8 +393,8 @@ try {
     $label.ForeColor = $color
     $form.Controls.Add($label)
   }
-  Add-Text $c.title 120 30 13 'Bold' ([Drawing.Color]::White)
-  Add-Text $c.message 156 60 9.5 'Regular' ([Drawing.Color]::FromArgb(181, 181, 181))
+  Add-Text $title 120 30 13 'Bold' ([Drawing.Color]::White)
+  Add-Text $message 156 60 9.5 'Regular' ([Drawing.Color]::FromArgb(181, 181, 181))
   $spinner = New-Object Windows.Forms.PictureBox
   $spinner.Size = New-Object Drawing.Size((Px 34), (Px 34))
   $spinner.Location = New-Object Drawing.Point((Px 163), (Px 232))
