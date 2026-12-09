@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:daylex/core/platform/http_transport_web.dart' as transport;
 import 'package:daylex/features/access/desktop_credentials.dart';
 import 'package:daylex/features/agent/agent_controller.dart';
@@ -35,6 +36,10 @@ class _StreamingClient extends http.BaseClient {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  // The browser tests run on the development compiler, which links a library the first time it is read. Linking the
+  // icon set, thousands of constants, deep inside the settings build overflowed the stack (daylex-client PR 5); the
+  // release build has no such linker.
+  setUpAll(() => LucideIcons.circleDot);
   final records = <String, String>{};
   setUp(() {
     records.clear();
