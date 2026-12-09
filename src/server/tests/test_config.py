@@ -225,6 +225,14 @@ def test_the_layout_reads_on_the_card_only_with_paddle_s_cuda_wheel_and_the_nvid
     assert set(re.findall(r"^DeviceAllow=(.+)$", unit, re.MULTILINE)) == {"char-nvidia rw", "char-nvidia-uvm rw"}
 
 
+def test_the_ocr_worker_s_memory_limit_keeps_half_again_its_peak_with_paddle_on_the_card():
+    """With the CUDA context the worker peaked at 2.65 GB with two scanned cases read at once (09-12), 88% of the 3G
+    it had: a larger page would have been killed mid-read."""
+    unit = (DEPLOY / "daylex-ocr.service").read_text(encoding="utf-8")
+    limit = int(re.search(r"^MemoryMax=(\d+)G$", unit, re.MULTILINE)[1]) * 2**30
+    assert limit >= 1.5 * 2_652_323_840
+
+
 def test_a_snapshot_keeps_what_a_release_writes_and_leaves_the_production_hold():
     """rfc/064 §3: snapshot.sh brings a release back, so it keeps every path install.sh and bootstrap.sh write under
     /opt/daylex, /etc and /usr/local/sbin but the build's inputs; and it never saves, removes or puts back

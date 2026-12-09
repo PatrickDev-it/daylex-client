@@ -23,7 +23,8 @@ RestartSec=2
 TimeoutStartSec=120
 CPUQuota=200%
 CPUAffinity=8 9 20 21
-MemoryMax=3G
+# Paddle on the card holds its CUDA context: 1.1 GB idle, 2.65 GB at peak with two scanned cases read at once (09-12).
+MemoryMax=4G
 TasksMax=128
 NoNewPrivileges=yes
 ProtectSystem=strict
