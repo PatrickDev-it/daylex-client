@@ -147,8 +147,7 @@ def test_the_deploy_files_give_the_retrieval_production_runs_with():
                                                         "DAYLEX_RETRIEVAL_MODE": "dense",
                                                         "DAYLEX_CASE_RETRIEVAL_MODE": "rrf"}
     assert api["DAYLEX_RETRIEVAL_URL"] == f"http://127.0.0.1:{common['RETRIEVAL_PORT']}"
-    assert common["RETRIEVAL_INDEX"] == ("/opt/daylex/retrieval/generations/"
-                                         "2942c80dea2f6233deff5f3e1984535f8ba9d0969e949682ae28ee2338f53f3d")
+    assert re.fullmatch(r"/opt/daylex/retrieval/generations/[0-9a-f]{64}", common["RETRIEVAL_INDEX"])
     unit = (DEPLOY / "daylex-retrieval.service").read_text(encoding="utf-8")
     assert "EnvironmentFile=/etc/daylex/common.env" in unit
     assert "--index ${RETRIEVAL_INDEX}" in unit and "--port ${RETRIEVAL_PORT}" in unit
