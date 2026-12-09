@@ -321,6 +321,37 @@ def test_what_the_request_wants_back_in_the_chat_closes_writes():
     assert not read_only("Riprendi quanto detto in chat e sistema l'art. 4 della nota.")
 
 
+@pytest.mark.parametrize("question", [
+    "La penale prevista nel contratto è manifestamente eccessiva?",
+    "Secondo te le nostre difese reggono?",
+    "Ci sono rischi di decadenza per la contestazione dei vizi?",
+    "La penale va ridotta secondo la giurisprudenza?",
+    "È applicabile l'art. 1384 c.c. alla penale della memoria?",
+    "Mi sai dire se il giudice può ridurre la penale d'ufficio?",
+    "Qual è l'ambito di applicazione dell'art. 1384 c.c.?",
+    "Chi è il firmatario della procura?",
+    "La cancellazione dell'ipoteca è già possibile?",
+])
+def test_a_question_about_the_matter_closes_writes(question):
+    """09-12, eval API: after «Prepara una memoria…» and «Aggiungi un paragrafo…» intake carried those orders to
+    the questions that followed, and five of seven went into the memoria or into a new document."""
+    from daylex_server.agent.workflow import read_only
+
+    assert read_only(question)
+
+
+@pytest.mark.parametrize("order", [
+    "Mi prepari una memoria sulla penale?", "Puoi aggiungere un paragrafo sulla penale?",
+    "La aggiorni con la data di oggi?", "Lo correggiamo insieme?", "Possiamo inserire la clausola penale?",
+    "Me lo esporti in PDF?", "La penale è eccessiva? Riducila nella memoria.", "Ok. La penale è eccessiva?",
+])
+def test_a_question_that_asks_to_act_stays_an_order(order):
+    from daylex_server.agent.workflow import matter_question, read_only
+
+    assert not matter_question(order)
+    assert not read_only("Qual è il termine? Applicalo all'art. 4 e salvalo.")
+
+
 @pytest.mark.parametrize("order", ["Correggi la data dell'art. 4; il resto del documento deve rimanere invariato.",
                                    "Sostituisci il titolo e lascia invariato il resto.",
                                    "Aggiungi la clausola penale: il documento deve restare invariato per il resto.",

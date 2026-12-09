@@ -36,6 +36,7 @@ from ..tools import (
     EXPORT_TOOLS,
     MUTATING,
     READ_TOOLS,
+    READS_OPEN,
     SERVER_TOOLS,
     TOOL_NAMES,
     WRITES_TEXT,
@@ -81,6 +82,10 @@ REDO = (" Non è stato creato nulla: chiama di nuovo create_document con il docu
         "update_block).")
 
 
+NOTHING_OPEN = ("nessun documento è aperto in questa conversazione e non ne hai creato uno: non c'è nulla da leggere né "
+                "da esportare. Rispondi in chat, senza strumenti sul documento.")
+
+
 class Kind(StrEnum):
     READ_ONLY = "read_only"
     FORMAT = "format"
@@ -94,6 +99,7 @@ class Kind(StrEnum):
     EXPORTED = "exported"
     REPLACES_DOCUMENT = "replaces_document"
     NO_DOCUMENT = "no_document"
+    NOTHING_OPEN = "nothing_open"
     PRIVATE = "private"
     PRECEDENT = "precedent"
     COPIED_BLOCK = "copied_block"
@@ -371,11 +377,24 @@ async def _replaces_document(c: GateCall) -> str | None:
     return critique.replaces_document(c.plan.prompt, c.plan.document, c.name) if c.plan.critique else None
 
 
+def _created(c: GateCall) -> bool:
+    return any(d.ok and d.name == "create_document" for d in c.state.calls)
+
+
 async def _no_document(c: GateCall) -> str | None:
-    if c.name in EDITS_OPEN and c.plan.document is None and not c.joins \
-            and not any(d.ok and d.name == "create_document" for d in c.state.calls):
+    if c.name in EDITS_OPEN and c.plan.document is None and not c.joins and not _created(c):
         return refusal("nessun documento è aperto e non ne hai ancora creato uno. Chiama create_document con il "
                        "documento completo.")
+    return None
+
+
+async def _nothing_open(c: GateCall) -> str | None:
+    """Reading or exporting with nothing open reaches an app that has nothing to give (09-12: a request about the chat
+    went out as read_document, export_pdf and nine export_file, each failing in the app, up to the step limit). A
+    document this message creates first is there by the time the app reads or exports it."""
+    if (c.name in READS_OPEN and c.plan.document is None and not _created(c)
+            and not any(p.name == "create_document" and p.refusal is None for p in c.parsed)):
+        return refusal(NOTHING_OPEN)
     return None
 
 
@@ -602,6 +621,7 @@ async def _grammar(c: GateCall) -> str | None:
 
 CALL_GATES: list[Gate] = [
     Gate(Kind.READ_ONLY, _read_only),
+    Gate(Kind.NOTHING_OPEN, _nothing_open),
     Gate(Kind.FORMAT, _format),
     Gate(Kind.SEARCH_LIMIT, _consulted),
     Gate(Kind.UNSETTLED, _unsettled),

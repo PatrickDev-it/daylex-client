@@ -1088,6 +1088,11 @@ class RunManager:
                 state.answer_now = True
                 state.messages.append({"role": "user", "content": ANSWER_NOW_NOTE})
                 continue
+            # Nothing open to read or export: no other format or retry finds one, so the model answers in chat now.
+            if state.refused[Kind.NOTHING_OPEN] and not state.answer_now:
+                state.answer_now = True
+                state.messages.append({"role": "user", "content": ANSWER_NOW_NOTE})
+                continue
             if not state.consult_closed and (state.refused[Kind.SEARCH_LIMIT] >= MAX_CONSULT_REFUSED
                                              or not state.can_consult()):
                 state.consult_closed = True
@@ -1103,7 +1108,10 @@ class RunManager:
                     async for event in events:
                         yield event
                 return
-            if state.idle >= MAX_IDLE_STEPS and writes(state.calls) and not (plan.edit_target or plan.new_document):
+            # Under the planner the report holds an edit or a new document to its delivery check, so a model that only
+            # resends what is already there is done (09-12: eight unchanged resends ran an edit into the step limit).
+            if state.idle >= MAX_IDLE_STEPS and writes(state.calls) and (
+                    hybrid or not (plan.edit_target or plan.new_document)):
                 ending = Say(Situation.EDITS_APPLIED, _applied(state))
                 async with aclosing(self._end(run, Outcome.DONE_IDLE, ending, norms=True, fresh=True)) as events:
                     async for event in events:

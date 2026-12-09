@@ -621,6 +621,33 @@ def _correction(tmp_path, monkeypatch, steps, first_write=None, prompt=CORRECTIO
                 planner_provider="claude", intent_gate_mode="enforce")
 
 
+def test_a_question_after_a_drafting_turn_is_answered_in_the_private_card(tmp_path, monkeypatch):
+    """09-12: after «Prepara una memoria…», intake labelled «La penale è manifestamente eccessiva?» an edit and the 9B
+    wrote its answer into the memoria. The question's own words close writes, whatever intake carried over."""
+    monkeypatch.setattr(orchestration, "mirror", AsyncMock(return_value='{"actions":["deliver"],"cover":"Procederò."}'))
+    mislabelled = json.loads(decision(["revise"])[1]) | {"edit_target": "edit"}
+    history = ({"role": "user", "text": "Prepara una memoria difensiva sulla penale per il ritardo."},
+               {"role": "assistant", "text": "Ho preparato la memoria nell'editor."})
+    answer = "La penale non appare manifestamente eccessiva."
+    script = [("text", json.dumps(mislabelled)),
+              ("tools", [("update_block", {"page": 1, "block": 1, "content": _para(answer)})]), ("text", answer)]
+    events, log, _ = _run(tmp_path, "La penale prevista nel contratto è manifestamente eccessiva?", script, DOC,
+                          history=history, planner_provider="claude", intent_gate_mode="enforce")
+    assert log["preflight"]["editDelivery"] == 0
+    assert not [e for e in events if e["type"] == "tool_call" and e["name"] in MUTATING]
+    assert any(answer in str(e.get("props")) for e in events if e["type"] == "ui")
+
+
+def test_an_edit_that_only_resends_what_it_wrote_ends_without_the_step_limit(tmp_path, monkeypatch):
+    """09-12: its edit made, the 9B resent unchanged blocks eight times and the run ended at the step limit. Under the
+    planner the report holds the edit to its delivery check, so the run ends as soon as it only resends."""
+    edit = ("tools", [("replace_text", {"find": WRONG, "replace": RIGHT})])
+    same = ("tools", [("update_block", {"page": 1, "block": 1, "content": _para(RIGHT + "\nConservare PRATICA-1.")})])
+    events, log, _ = _correction(tmp_path, monkeypatch, [edit, same, same, same, same])
+    assert log["outcome"] == "done_idle" and log["idle"] == 2
+    assert not any(e["type"] == "error" for e in events)
+
+
 def test_a_literal_correction_after_the_context_it_gives_edits_the_open_document_whatever_intake_says(
         tmp_path, monkeypatch):
     """q8 fix9 sport_terzosettore-patch and -recovery: after «Area: …. Settore: …. Pratica sintetica di verifica

@@ -46,8 +46,8 @@ class Action(StrEnum):
 
 
 class Receipt(Enum):
-    QUESTION = ("Per proseguire mi serve una precisazione. Trovi la domanda nella scheda privata.",
-                "Ho lasciato una domanda nella scheda privata. La tua risposta mi permetterà di proseguire.")
+    QUESTION = ("Per proseguire mi serve una precisazione: la domanda è nella scheda riservata qui sotto.",
+                "Ho lasciato una domanda nella scheda riservata qui sotto. La tua risposta mi permetterà di proseguire.")
     SOURCE_MATCHED = ("Ho ritrovato nella bozza i valori controllati sul documento di origine.",
                       "I valori confrontati con il documento di origine compaiono nella bozza.")
     SOURCE_PENDING = ("La corrispondenza dei dati richiesti con il documento di origine resta da verificare.",
@@ -62,8 +62,8 @@ class Receipt(Enum):
               "Trovi le modifiche nell’editor.")
     EXPORTED = ("L’app ha confermato l’esportazione del documento.", "L’esportazione è stata confermata dall’app.",
                 "L’esportazione è riuscita.")
-    RESULT = ("Puoi consultare il risultato nella scheda privata.", "Il risultato è disponibile nella scheda privata dell’app.",
-              "Apri la scheda privata per leggere il risultato.")
+    RESULT = ("La risposta è nella scheda riservata qui sotto.", "Trovi la risposta qui sotto, visibile solo a te.",
+              "Leggi la risposta nella scheda riservata qui sotto.")
     UNCONFIRMED = ("Nessuna operazione sul documento risulta confermata.", "Non ho ricevuto conferma di operazioni sul documento.",
                    "Manca la conferma dell’editor. Puoi controllare il documento.")
     INCOMPLETE = ("La richiesta resta incompleta.", "L’esecuzione si è interrotta prima del completamento.",
@@ -77,5 +77,5 @@ class Receipt(Enum):
     STEP_LIMIT = ("Ho raggiunto il limite di passaggi prima di finire.", "Il limite di passaggi ha interrotto il lavoro.")
     CONTEXT_FULL = ("Il materiale supera lo spazio disponibile per questo passaggio.",
                     "Non sono riuscito a far entrare tutto il materiale nel contesto di lavoro.")
-    PARTIAL_RESULT = ("Puoi leggere nella scheda privata quanto è emerso finora.",
-                      "Nella scheda privata trovi i riscontri disponibili fin qui.")
+    PARTIAL_RESULT = ("Nella scheda riservata qui sotto trovi quanto è emerso finora.",
+                      "Quanto è emerso fin qui è nella scheda riservata qui sotto.")

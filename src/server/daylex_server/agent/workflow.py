@@ -18,10 +18,36 @@ _IN_CHAT = re.compile(r"(?i)\b(?:riport|rispond|cit|dimm|elenc|indic|mostr|trasc
                       r"serv)\w*\s+(?:[\w'’]+\s+){0,3}?in (?:questa )?chat\b")
 _QUESTION = re.compile(r"^\s*(?:(?:ora|adesso|invece|quindi|ma|e)\b[,\s]+)*(?:qual[ei]?|quando|quanto|quanti|dove|chi|che cosa|cosa)\b", re.IGNORECASE)
 _FOLLOWUP = re.compile(r"^\s*e\s+(?:(?:il|la|lo|i|gli|le)\s+|l['’])[^?!.;]+\?\s*$", re.IGNORECASE)
+# A question about the matter, put to nobody: «La penale è manifestamente eccessiva?», «Secondo te le difese
+# reggono?», «È applicabile l'art. 1384 c.c.?». A question is an order when it is put to the assistant («Mi prepari…?»,
+# «Puoi aggiungere…?», «Possiamo inserire…?», unless it only asks to be told: «Mi sai dire…?») or its verb is a work
+# verb in the second person or the first plural («La aggiorni?», «Lo correggiamo?»). 09-12: after «Prepara una
+# memoria…» and «Aggiungi un paragrafo…» intake carried those orders to such questions, and five of seven were written
+# into the memoria or into a new document.
+_STATEMENT = re.compile(r"[.!;:](?:\s+[A-ZÀ-Ý«\"]|\s*$)")
+_TELL = (r"(?:sai|sapresti|dici|diresti|dire|dirmi|spieghi|spiegare|spiegarmi|chiarisci|chiarire|chiarirmi|confermi|"
+         r"confermare|confermarmi|indichi|indicare|indicarmi)")
+_ADDRESSED = re.compile(r"\b(?:puoi|potresti|potete|potreste|possiamo|potremmo|riesci|riusciresti|vuoi|vorresti|mi|"
+                        rf"me\s+l[aoie]|ce\s+l[aoie])\s+(?!{_TELL}\b)\w+", re.IGNORECASE)
+_WORK_STEMS = ("prepar", "redig", "scriv", "cre", "predispon", "stend", "elabor", "simul", "aggiorn", "aggiung",
+               "modific", "corregg", "rived", "inser", "inserisc", "togl", "elimin", "rimuov", "cancell", "sostitu",
+               "sostituisc", "riduc", "impost", "mett", "complet", "integr", "spost", "camb", "accorc", "anonimizz",
+               "evidenz", "sottoline", "esport", "salv", "compil", "sistem", "riformul", "traduc")
+_YOU_WORK = re.compile(rf"\b(?:(?:{'|'.join(_WORK_STEMS)})h?(?:i|iamo)|fai|facciamo)\b", re.IGNORECASE)
+
+
+def matter_question(request: str) -> bool:
+    """Questions alone, about the matter, that ask nobody to act on it."""
+    request = request.strip()
+    return (request.endswith("?") and not _STATEMENT.search(request) and not _ADDRESSED.search(request)
+            and not _YOU_WORK.search(request))
 _ANSWER_FORMAT = re.compile(r"[?.!]\s*scrivi\s+(?:in chat\s+)?(?:solo|soltanto)\s+"
                             r"(?:la data|la cifra|il numero|il nome|la risposta|una frase)\s*[.!]?\s*$", re.IGNORECASE)
-_EDIT_VERB = re.compile(r"\b(?:sostituisci|compila|evidenzia|sottolinea|elimina|rimuovi|esporta|"
-                        r"inserisci|applica|salva|firma|annota|cancella|formatta|sposta)\w*", re.IGNORECASE)
+# Never the words of the law the stems begin («applicabile», «applicazione», «cancellazione», «firmatario»,
+# «salvaguardia»): a question about them asks nothing to be written.
+_EDIT_VERB = re.compile(r"\b(?:sostituisci|compila|evidenzia|sottolinea|elimina|rimuovi|esporta|inserisci|"
+                        r"applica(?!bil|zion)|salva(?!guard)|firma(?!tari)|annota|cancella(?!zion)|formatta|sposta)\w*",
+                        re.IGNORECASE)
 # "non cambiare altro", "senza modificare il resto" limit an edit to its place: they do not forbid it.
 _NO_WRITE = re.compile(r"(?i)\b(?:(?:non|senza) (?:modificare|cambiare)\b(?!\s+(?:(?:nient|null)['’]\s*altro|altro|"
                        r"(?:il |tutto il )?resto|(?:le |gli |tutte le |tutti gli )?altr[eio])\b)|"
@@ -58,5 +84,6 @@ def read_only(request: str, *, document_questions: bool = True) -> bool:
     request = _ANSWER_FORMAT.sub("?", request)
     return bool((_READ.search(request) or _IN_CHAT.search(request)
                  or _INSPECT_MATERIAL.search(request) and not _OUTPUT.search(request)
-                 or document_questions and "?" in request and (_QUESTION.search(request) or _FOLLOWUP.fullmatch(request)))
+                 or document_questions and "?" in request and (_QUESTION.search(request) or _FOLLOWUP.fullmatch(request)
+                                                               or matter_question(request)))
                 and not (ASKS_FOR_WORK.search(request) or _EDIT_VERB.search(request)))

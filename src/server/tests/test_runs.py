@@ -164,6 +164,25 @@ def test_a_refused_call_that_changes_is_not_a_loop(tmp_path: Path) -> None:
     assert log["outcome"] != "stuck" and log["refused"] == {Kind.NO_DOCUMENT: 4}
 
 
+@pytest.mark.parametrize("call", [("read_document", {}), ("export_pdf", {}), ("export_file", {"format": "docx"})])
+def test_reading_or_exporting_with_nothing_open_never_reaches_the_app(tmp_path: Path, call: tuple[str, dict]) -> None:
+    """09-12: a request about the chat went out as read_document, export_pdf and nine export_file with nothing open,
+    each failing in the app, up to the step limit. Refused once, the model answers in the chat."""
+    steps = [("tools", [call]), ("text", "Abbiamo parlato della diffida a Edilnord.")]
+    events, log, model = _run(tmp_path, "Mi ricapitoli la nostra conversazione?", steps, export_formats=("docx",))
+    assert not [e for e in events if e["type"] == "tool_call"]
+    assert log["refused"] == {Kind.NOTHING_OPEN: 1} and model.choices[1] == "none"
+    assert log["outcome"] == "done" and log["steps"] == 2
+
+
+def test_a_document_created_in_the_same_message_can_be_exported(tmp_path: Path) -> None:
+    create = ("create_document", {"title": "Nota", "pages": [{"title": "Credito", "blocks": [_para("Credito: 18.450 €.")]}]})
+    steps = [("tools", [create, ("export_pdf", {})]), ("text", "Ho creato la nota e l'ho esportata.")]
+    events, log, _ = _run(tmp_path, "Prepara una nota sul credito di 18.450 €.", steps)
+    assert [e["name"] for e in events if e["type"] == "tool_call"] == ["create_document", "export_pdf"]
+    assert Kind.NOTHING_OPEN not in log.get("refused", {})
+
+
 def test_each_call_reaches_the_model_with_its_own_corrected_arguments(tmp_path: Path) -> None:
     edits = ("tools", [("insert_block", {"page": 1, "position": 2, "block": _para("Interessi moratori dovuti.")}),
                        ("update_block", {"page": 1, "block": 3, "content": _para("Credito di 18.450,00 €.")}),
