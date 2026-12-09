@@ -620,8 +620,9 @@ async def _grammar(c: GateCall) -> str | None:
 
 
 CALL_GATES: list[Gate] = [
-    Gate(Kind.READ_ONLY, _read_only),
+    # Before READ_ONLY: with nothing open no retry can succeed, and only this refusal makes the model answer now.
     Gate(Kind.NOTHING_OPEN, _nothing_open),
+    Gate(Kind.READ_ONLY, _read_only),
     Gate(Kind.FORMAT, _format),
     Gate(Kind.SEARCH_LIMIT, _consulted),
     Gate(Kind.UNSETTLED, _unsettled),

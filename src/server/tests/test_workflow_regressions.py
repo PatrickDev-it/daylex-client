@@ -331,6 +331,12 @@ def test_what_the_request_wants_back_in_the_chat_closes_writes():
     "Qual è l'ambito di applicazione dell'art. 1384 c.c.?",
     "Chi è il firmatario della procura?",
     "La cancellazione dell'ipoteca è già possibile?",
+    "Ok, mi apri nel pannello laterale la scheda privata?",
+    "ok , mi apri nel pannello laterale la scheda privata",
+    "Mostrami la clausola penale della memoria",
+    "Puoi verificare se la memoria cita la data della consegna?",
+    "Il credito è prescritto?",
+    "La cambiale è ancora esigibile?",
 ])
 def test_a_question_about_the_matter_closes_writes(question):
     """09-12, eval API: after «Prepara una memoria…» and «Aggiungi un paragrafo…» intake carried those orders to
@@ -344,11 +350,14 @@ def test_a_question_about_the_matter_closes_writes(question):
     "Mi prepari una memoria sulla penale?", "Puoi aggiungere un paragrafo sulla penale?",
     "La aggiorni con la data di oggi?", "Lo correggiamo insieme?", "Possiamo inserire la clausola penale?",
     "Me lo esporti in PDF?", "La penale è eccessiva? Riducila nella memoria.", "Ok. La penale è eccessiva?",
+    "Puoi ridurre la penale nella memoria?", "Puoi controllare e correggere la memoria?",
+    "Mi apri una nuova bozza di diffida?", "Me la fai più breve?", "Mi apri la memoria e togli il refuso?",
 ])
 def test_a_question_that_asks_to_act_stays_an_order(order):
     from daylex_server.agent.workflow import matter_question, read_only
 
     assert not matter_question(order)
+    assert not read_only(order)
     assert not read_only("Qual è il termine? Applicalo all'art. 4 e salvalo.")
 
 
