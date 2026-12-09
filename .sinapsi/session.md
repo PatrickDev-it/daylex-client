@@ -4,30 +4,6 @@
 
 <!-- Archived (158 lines, ~4304 tokens) to archive/session-0034.md — earlier logs live beside it (archive/session-0001.md is the oldest); archive/session-0034.md is the LATEST and the only one usually worth opening. -->
 
-<!-- sinapsi:carried 1 from archive/session-0034.md — inherited entries, oldest first: one leaves on every new patch until none is left. Sinapsi maintains this line. -->
-
-<!-- sinapsi:entry 2026-12-09T12:32 -->
-## 2026-12-09T12:32 — rfc/064 rilasciata: sospensione tolta, Daylex acceso con libreria e indice 41df681d, sorgente a HEAD, snapshot dicembre-rilascio; release check ora confronta unità e drop-in con deploy/ (379ea74)
-
-Obiettivo: il rilascio di rfc/064 §3, con l'OK dell'utente ai passi 1, 3, 4 e 5.
-Il passo 2 è stato corretto dall'utente: il pianificatore resta `all-authenticated`, con l'abbonamento del titolare per ogni account di prova (un dispositivo ciascuno, su più PC, per emulare la produzione). Scritto in AGENTS.md.
-Il rilascio (release.sh e release2.sh in /tmp, eseguiti come unità transitorie):
-- sospensione tolta; grammar e retrieval abilitate e accese;
-- la retrieval serviva ancora 2942c80d: l'unità messa a mano a novembre fissava l'indice in due drop-in (40-rfc034, 41-rfc035). Sostituita da quella di deploy/; le vecchie sono in /srv/daylex/retired/retrieval-unit-20261209. Ora serve 41df681d;
-- `daylex on`: priority ha messo in pausa il worker GPU della coda TTS, come prevede priority.env;
-- rollout-api.sh a HEAD: health source 0d26dfffee29, planner claude, manutenzione attiva; dense e rrf non degradate;
-- snapshot.sh save dicembre-rilascio;
-- api e llm riportati a disabled, come vuole la composizione: dopo un riavvio dell'host si lancia `daylex on`.
-379ea74, il release check legge due cose nuove:
-- `files`: le unità e i drop-in di /etc/systemd/system confrontati byte per byte con deploy/;
-- le unità tenute spente dalla loro condizione (la voce) non sono deriva.
-I due drop-in dell'API fatti a mano (80-admin, 95-owner-planner) ora sono in deploy/.
-Verifica:
-- check.py --host trainer verde: server 1879, doc_extract 392, tripwire 0;
-- release_check --hold released: source, venvs, units, files e hold tutti ok.
-/tmp ripulito, nessuna unità transitoria rimasta.
-Aperto: aprire agli altri utenti, cioè chiudere la manutenzione, solo con un OK a parte.
-
 <!-- sinapsi:entry 2026-12-09T13:25 -->
 ## 2026-12-09T13:25 — Prova su Mac del 09-12: cinque cause trovate e corrette (risposta nascosta, export con nulla aperto, modifiche ripetute, domande scritte nel documento, richieste di mostrare lette come modifiche); 7/7 domande ora in chat (1486c9c, ff72db8, fc03d6b)
 
@@ -86,3 +62,29 @@ Pubblicazione:
 - al terzo tentativo publish ok: GitHub Release v0.1.0-b3702 alle 15:02 UTC (DMG e ZIP macOS, setup e ZIP Windows,
   Linux, manifest); PWA pubblicata.
 Note della versione riscritte: 3 righe.
+
+<!-- sinapsi:entry 2026-12-09T18:15 -->
+## 2026-12-09T18:15 — Updater Windows riparato sull'immagine runner 20261207: finestra senza JSON (1-3 s), installer che risponde subito, attese 30/10 s; PR daylex-client #6 verde, merge = release in attesa di OK (7aae513)
+
+Obiettivo: «risolvi il problema del windows builder». Sull'immagine windows-2025-vs2026 20261207 il controllo updater falliva in due modi.
+- «The update window did not load»: la finestra di aggiornamento superava i 4 s di attesa dell'app.
+- Una volta «Updater did not acknowledge startup»: l'installer non rispondeva entro 10 s, e l'aggiornamento non partiva.
+
+Diagnosi: oltre 60 esecuzioni dispatch di updater-check.yml con marcatori di tempo per fase, su un ramo di debug ora cancellato.
+- Nella finestra, `ConvertFrom-Json` carica il modulo Utility di PowerShell: 0,7-1,9 s sull'immagine vecchia, ~4 s sulla nuova. WinForms costa solo 0,1-0,3 s.
+- Nell'installer, `Get-Date` dentro `Note` caricava lo stesso modulo prima del segnale di pronto. Il solo avvio a freddo di PowerShell vale 1,7-3,9 s.
+- Provato l'avvio della finestra in parallelo all'installer: i due PowerShell a freddo si rallentano a vicenda (3-14 s). Scartato, con un commento nel codice.
+
+Correzione (installer.dart, test-windows-updater.ps1):
+- la finestra legge i testi da splash.txt separato da NUL: pronta in 1-3 s, prima 1,4-9,5 s;
+- l'installer scrive `ready` prima della prima nota, e `Note` usa `[DateTime]::Now`;
+- `_installerWait` 30 s e `_splashWait` 10 s, con un solo helper `_appears`;
+- il test fallisce anche se l'app ha rinunciato alla finestra (nota in install.log) e stampa install.log.
+
+Verifiche:
+- analyze locale pulito (BelowNormal);
+- `python check.py --host trainer` exit 0: server 1913, moduli 392, tripwire 0;
+- sul commit finale: 12/12 e 8/8 controlli updater, di cui 2 sulla 20261207; le 4/4 precedenti sulla 20261207 avevano la stessa logica;
+- PR #6 (a665d16, un solo commit con albero = HEAD:src/client) tutta verde. La build Mac è passata al secondo tentativo dopo due «job not acquired» per capacità di GitHub.
+
+Aperto: il merge di #6 su main del client è una release e aspetta l'OK dell'utente.

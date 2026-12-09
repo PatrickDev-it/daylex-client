@@ -190,3 +190,12 @@ had dropped was restored the same day after an audit. Append from here on.)
   (repro in the scratchpad) → the live graph's own state is the cause, not yet diagnosed. `sinapsi doctor` also
   reports .sinapsi/journal corrupt (truncated record). The 5.9 GB sinapsi-mcp runtime seen that day was
   chatstory_studio's: check a runtime's `--root` before blaming or stopping it.
+
+## Appended since 2026-12-09, any area
+
+- 2026-12-09 · The Windows updater check failed on runner image 20261207 ("The update window did not load", then "Updater
+  did not acknowledge startup") → in Windows PowerShell 5.1 the first Utility cmdlet (`ConvertFrom-Json`, `Get-Date`,
+  `Get-FileHash`) loads a module, 0.7-4 s cold, and the scripts had one before each deadline → on a timed path use .NET
+  (`[DateTime]::Now`, NUL-separated text), and time each phase with marks before changing a wait. Starting the two
+  PowerShells together made both slower (3-14 s), not faster. In a runner log the image version is the second
+  `Version:` line; a newer image reaches `windows-latest` on a few runs in ten, so dispatch many.

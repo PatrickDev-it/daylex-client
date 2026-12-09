@@ -10,16 +10,21 @@ src/
       web.yml                                 2026-12-09
     app/
       lib/
-        features/document/
-          export/
-            export_model.dart                 2026-12-07
-          model/
-            document.dart                     2026-11-21
-            style.dart                        2026-12-07
+        features/
+          document/
+            export/
+              export_model.dart               2026-12-07
+            model/
+              document.dart                   2026-11-21
+              style.dart                      2026-12-07
+          update/
+            installer.dart                    2026-12-09  edited this session
         ui/chat/components/
           progress_cards.dart                 2026-12-09
       test/
         web_compatibility_test.dart           2026-12-09
+    scripts/
+      test-windows-updater.ps1                2026-12-09  edited this session
     README.md                                 2026-12-09
     release-notes.md                          2026-12-09
   server/
@@ -29,7 +34,6 @@ src/
         checks.py                             2026-12-08
         gates.py                              2026-12-09
         runs.py                               2026-12-09
-        workflow.py                           2026-12-09
       casefile/
         fascicolo.py                          2026-12-08
       docsim.py                               2026-12-07
@@ -37,7 +41,6 @@ src/
       fidelity.py                             2026-12-08
     tests/
       test_cloud_planning.py                  2026-12-09
-      test_workflow_regressions.py            2026-12-09
 README.md                                     2026-12-08
 … 4 more, none ranked
 # 19 of 750 files are on this map — the rest are unranked, not hidden.
@@ -59,21 +62,20 @@ README.md                                     2026-12-08
 
 ## Where things stand
 
-- Daylex master a d7c9545, verde sul trainer.
+- Daylex master a 7aae513, verde sul trainer.
 - In produzione:
-  - il server 33108f4f9300 con le correzioni della prova su Mac: le domande ricevono risposta in chat, nulla di aperto
-    ottiene una risposta immediata, le modifiche ripetute si chiudono;
-  - il client v0.1.0-b3702, con la risposta aperta sotto «Risposta»; src/client = daylex-client main aafb69e.
-- La manutenzione resta attiva con 2 esenzioni: aprire agli altri richiede un OK a parte.
-- Aperti:
-  - l'updater Windows in CI fallisce sulla nuova immagine runner 20261207;
-  - un ripiego di reply_provenance;
-  - l'audit visivo del client;
-  - la RFC della regola 7;
-  - le leve di rfc/064 Consequences.
+  - il server 33108f4f9300 (domande in chat, nulla di aperto, modifiche ripetute);
+  - il client v0.1.0-b3702.
+- L'updater Windows è riparato per l'immagine runner 20261207 e per le macchine lente. La finestra legge i testi
+  senza JSON (1-3 s), l'installer risponde subito e le attese sono di 30 e 10 s.
+- La PR daylex-client #6 è tutta verde: il merge è una release e aspetta l'OK dell'utente, con le note da riscrivere.
+- La manutenzione resta attiva con 2 esenzioni.
+- Aperti: un ripiego di reply_provenance, l'audit visivo del client, la RFC della regola 7, le leve di rfc/064
+  Consequences.
 
 ## Recent sessions
 
+- 2026-12-09T18:15 — Updater Windows riparato sull'immagine runner 20261207: finestra senza JSON (1-3 s), installer che risponde subito, attese 30/10 s; PR daylex-client #6 verde, merge = release in attesa di OK (7aae513)
 - 2026-12-09T15:03 — Rilasciati con l'OK dell'utente: server 33108f4f9300 in produzione (domande in chat, nulla aperto, modifiche ripetute) e client v0.1.0-b3702 (risposta aperta sotto «Risposta»); CI del client riparata (pnpm, pacchetti, test web)
 - 2026-12-09T13:25 — Prova su Mac del 09-12: cinque cause trovate e corrette (risposta nascosta, export con nulla aperto, modifiche ripetute, domande scritte nel documento, richieste di mostrare lette come modifiche); 7/7 domande ora in chat (1486c9c, ff72db8, fc03d6b)
 - 2026-12-09T12:32 — rfc/064 rilasciata: sospensione tolta, Daylex acceso con libreria e indice 41df681d, sorgente a HEAD, snapshot dicembre-rilascio; release check ora confronta unità e drop-in con deploy/ (379ea74)
@@ -83,6 +85,5 @@ README.md                                     2026-12-08
 - 2026-12-08T21:12 — rfc/074 misurato: l'OCR su GPU accanto al 9B sta in memoria e legge 53 file/min con il layout su GPU, ma il cancello di contesa non passa; decisione aperta (40b8152)
 - 2026-12-08T17:27 — Valutazione di prontezza per il rilascio del 9B con MiniCPM-OCR: codice pronto, mancano misure (rfc/064 §1, rfc/074) e prerequisiti non di codice
 - 2026-12-08T17:20 — I quattro moduli spostati sullo shelf condiviso D:\@modules (rfc/112): link e lock in Daylex, export per il trainer e il rebuild, push su GitHub
-- 2026-12-08T16:59 — I 33 RFC della revisione dei moduli implementati in parallelo, verificati due volte sul trainer, portati su master e archiviati (rfc/079-111)
 
 <!-- Older entries: archive/session-0034.md (the latest archive). -->
