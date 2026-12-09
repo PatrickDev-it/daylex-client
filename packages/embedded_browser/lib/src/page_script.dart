@@ -5,11 +5,11 @@ import 'browser_page.dart';
 /// The script every page of a tab runs before its own, the same on every engine:
 /// - the app's shortcuts ([appKeys]) go to the app, not to the page, and so does Ctrl with the wheel (zoom);
 ///   [outsideFieldKeys] only while no text field of the page has the keyboard (Ctrl+B is bold in a web editor);
-/// - a link the lawyer opens in a new window (a target, Ctrl or the middle button) becomes a new tab, and only
+/// - a link the user opens in a new window (a target, Ctrl or the middle button) becomes a new tab, and only
 ///   right after that click;
 /// - a link to what no page shows (mail, a phone number, another app) goes to the app, which decides as for an
 ///   address typed in the bar; WebView2 would hand it to the system itself, then call the page unreachable;
-/// - `__daylex.capture(id)` answers with the page for the chat ([BrowserPage.capture]);
+/// - `__embeddedBrowser.capture(id)` answers with the page as data ([BrowserPage.capture]);
 /// - the page's icon is reported once it is known.
 /// [post] is the engine's way out for the message `m`: WebView2 and WebKit name it differently. A frame of the
 /// same site sends through the top page; a frame of another site sends nothing.
@@ -20,11 +20,11 @@ String pageScript({
 }) =>
     '''
 (function () {
-  if (window.__daylex) return;
+  if (window.__embeddedBrowser) return;
   var top = window.top === window;
   var send = top
     ? function (m) { try { $post; } catch (e) {} }
-    : function (m) { try { window.top.__daylex.send(m); } catch (e) {} };
+    : function (m) { try { window.top.__embeddedBrowser.send(m); } catch (e) {} };
   var keys = ${jsonEncode([
       for (final k in appKeys) {...k.toJson(), 'field': true},
       for (final k in outsideFieldKeys) {...k.toJson(), 'field': false},
@@ -164,7 +164,7 @@ String pageScript({
     send({type: 'meta', icon: link && link.href ? link.href : location.origin + '/favicon.ico'});
   }
 
-  window.__daylex = {send: send, capture: capture};
+  window.__embeddedBrowser = {send: send, capture: capture};
   if (top) {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', icon); else icon();
   }

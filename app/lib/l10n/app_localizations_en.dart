@@ -1190,6 +1190,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get cardFindingsTitle => 'Answer';
+
+  @override
+  String get cardFindingsSubtitle =>
+      'Written on the dedicated server, visible to you only';
+
+  @override
   String get legalNormsTitle => 'Norms relied on';
 
   @override

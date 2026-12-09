@@ -2,21 +2,16 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:embedded_browser/testing.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:daylex/app.dart';
 import 'package:daylex/features/agent/agent_controller.dart';
 import 'package:daylex/features/browser/browser_state.dart';
 import 'package:daylex/features/browser/engine/engine.dart';
-import 'package:daylex/features/browser/engine/page_script.dart' hide KeyMessage;
-import 'package:daylex/features/browser/engine/page_script.dart' as script show KeyMessage;
-import 'package:daylex/features/browser/engine/webkit_page.dart' show webKitProblem;
-import 'package:daylex/features/browser/engine/windows_page.dart' show webView2Problem;
-import 'package:daylex/features/browser/live_pages.dart';
 import 'package:daylex/features/browser/page_file.dart';
 import 'package:daylex/features/browser/portals.dart';
 import 'package:daylex/features/browser/web_address.dart';
@@ -25,7 +20,6 @@ import 'package:daylex/ui/browser/address_bar.dart';
 import 'package:daylex/ui/browser/browser_host.dart';
 import 'package:daylex/ui/chat/composer_inputs.dart';
 import 'package:daylex/ui/shortcuts.dart';
-import 'package:webview_flutter_windows/webview_flutter_windows.dart' show WebErrorStatus;
 
 import 'test_app.dart';
 
@@ -46,66 +40,10 @@ void main() {
       expect(addressFor('   '), isNull);
     });
 
-    test('typedAddress takes only addresses: the portal dialog has no search to fall back on', () {
-      expect(typedAddress('dejure.it'), Uri.parse('https://dejure.it'));
-      expect(typedAddress('codice civile'), isNull);
-      expect(typedAddress('sentenza'), isNull);
-      expect(typedAddress(''), isNull);
-    });
-
-    test('only web pages open in a tab; mail and phone go to the system; the rest never opens', () {
-      expect(navigationFor(Uri.parse('https://a.it')), Navigation.web);
-      expect(navigationFor(Uri.parse('HTTP://a.it')), Navigation.web);
-      expect(navigationFor(Uri.parse('mailto:studio@a.it')), Navigation.system);
-      expect(navigationFor(Uri.parse('tel:+39061234')), Navigation.system);
-      for (final refused in ['javascript:alert(1)', 'file:///C:/x.pdf', 'data:text/html,x', 'ftp://a.it', 'https:']) {
-        expect(navigationFor(Uri.parse(refused)), Navigation.refused, reason: refused);
+    test('free text goes to the same Google search as before, whatever it holds', () {
+      for (final text in ['art. 2043 codice civile', 'a&b=c', 'caffè e latte', '100% #1 / ? + plus']) {
+        expect(addressFor(text), Uri.https('www.google.com', '/search', {'q': text}), reason: text);
       }
-      expect(navigationFor(addressFor('javascript:alert(1)')!), Navigation.refused);
-    });
-
-    test('the bar shows the host first and the rest dimmed', () {
-      final uri = Uri.parse('https://www.gazzettaufficiale.it/atto/serie_generale?x=1#a');
-      expect(displayHost(uri), 'gazzettaufficiale.it');
-      expect(displayRest(uri), '/atto/serie_generale?x=1#a');
-      expect(displayRest(Uri.parse('https://a.it/')), '');
-      expect(displayHost(Uri.parse('http://localhost:8080/')), 'localhost:8080');
-      expect(isSecure(uri), isTrue);
-      expect(isSecure(Uri.parse('http://a.it')), isFalse);
-    });
-
-    test("a bare domain is offered on its site's www host; any other host is not guessed", () {
-      expect(
-        wwwAlternative(Uri.parse('https://gazzettaufficiale.it/atto?x=1')),
-        Uri.parse('https://www.gazzettaufficiale.it/atto?x=1'),
-      );
-      for (final none in [
-        'https://www.normattiva.it/',
-        'https://pst.giustizia.it/',
-        'http://10.0.0.1/',
-        'http://localhost:8080/',
-      ]) {
-        expect(wwwAlternative(Uri.parse(none)), isNull, reason: none);
-      }
-    });
-
-    test('a kept page is named by its title and when it was taken, without characters files refuse', () {
-      final at = DateTime(2026, 11, 21, 14, 5);
-      final url = Uri.parse('https://www.normattiva.it/x');
-      expect(pageFileName('Art. 2043: "danno" <ingiusto>', url, at, 'html'), 'Art. 2043 danno ingiusto 2026-11-21 14.05.html');
-      expect(pageFileName('  ', url, at, 'pdf'), 'normattiva.it 2026-11-21 14.05.pdf');
-      expect(pageFileName('a' * 200, url, at, 'html'), '${'a' * 80} 2026-11-21 14.05.html');
-      // A PDF opened in a tab is titled by its file name: the extension is not written twice.
-      expect(pageFileName('Sentenza.PDF', url, at, 'pdf'), 'Sentenza 2026-11-21 14.05.pdf');
-      expect(pageFileName('note.pdf', url, at, 'html'), 'note.pdf 2026-11-21 14.05.html');
-    });
-
-    test('zoom steps as a desktop browser, held at both ends', () {
-      expect(zoomStep(1, 1), 1.1);
-      expect(zoomStep(1, -1), 0.9);
-      expect(zoomStep(1.05, 1), 1.1);
-      expect(zoomStep(3, 1), 3);
-      expect(zoomStep(0.5, -1), 0.5);
     });
   });
 
@@ -278,58 +216,9 @@ void main() {
       expect(shortcutFor(const KeyCombo('T', ctrl: true, shift: true)), AppShortcut.reopenTab);
     });
 
-    test('the page script carries each key with whether a text field keeps it', () {
-      final script = pageScript(
-        appKeys: const [KeyCombo('t', ctrl: true)],
-        outsideFieldKeys: const [KeyCombo('b', ctrl: true)],
-        post: 'post(m)',
-      );
-      final keys = jsonDecode(RegExp(r'var keys = (\[.*?\]);', dotAll: true).firstMatch(script)!.group(1)!) as List;
-      expect(keys, [
-        {...const KeyCombo('t', ctrl: true).toJson(), 'field': true},
-        {...const KeyCombo('b', ctrl: true).toJson(), 'field': false},
-      ]);
-      expect(script, contains(r'submit)$/i'), reason: 'the regular expression ends where JavaScript expects');
-      // WebView2 would open mail and other apps itself, then call the page unreachable: the app decides instead.
-      expect(script, contains("send({type: 'outside', url: a.href})"));
-      expect(script, contains('post(m)'));
-    });
-
-    test('what a page sends is read back, and anything else is dropped', () {
-      expect((readPageMessage('{"type":"key","key":"t","ctrl":true}') as script.KeyMessage).combo, const KeyCombo('t', ctrl: true));
-      expect((readPageMessage({'type': 'newTab', 'url': 'https://a.it/'}) as NewTabMessage).uri, Uri.parse('https://a.it/'));
-      expect(
-        (readPageMessage({'type': 'outside', 'url': 'mailto:pec@studio.it'}) as OutsideLinkMessage).uri,
-        Uri.parse('mailto:pec@studio.it'),
-      );
-      expect((readPageMessage({'type': 'zoom', 'step': -3}) as ZoomMessage).step, -1);
-      expect((readPageMessage({'type': 'meta', 'icon': 'https://a.it/i.png'}) as IconMessage).url, 'https://a.it/i.png');
-      final capture = readPageMessage({'type': 'capture', 'id': 'c1', 'kind': 'html', 'data': '<p>x</p>'}) as CaptureMessage;
-      expect((capture.id, capture.kind, capture.data, capture.title, capture.error), ('c1', 'html', '<p>x</p>', '', null));
-      for (final junk in [null, 'not json', '[]', {'type': 'key'}, {'type': 'newTab', 'url': 3}, {'type': 'other'}]) {
-        expect(readPageMessage(junk), isNull, reason: '$junk');
-      }
-    });
   });
 
   group('the page for the chat', () {
-    final at = DateTime(2026, 11, 21, 9, 30);
-
-    test('a web page becomes HTML that says where and when it was taken', () {
-      final file = pageFile(
-        HtmlCapture(url: Uri.parse('https://a.it/x?a=1&b=2'), title: 'Art. <2043>', body: '<p>Testo</p>'),
-        at,
-        note: 'Pagina acquisita il 21 novembre 2026 alle 09:30 da:',
-      );
-      final html = utf8.decode(file.bytes);
-      expect(file.name, 'Art. 2043 2026-11-21 09.30.html');
-      expect(html, contains('<title>Art. &lt;2043&gt;</title>'));
-      expect(html, contains('href="https://a.it/x?a=1&amp;b=2"'));
-      expect(html, contains('content="2026-11-21T09:30:00.000"'));
-      expect(html, contains('Pagina acquisita il 21 novembre 2026 alle 09:30 da:'));
-      expect(html, contains('<p>Testo</p>'));
-    });
-
     test('kept pages wait on disk for the chat, and only their own folders are swept', () async {
       final temp = await Directory.systemTemp.createTemp('pa_sweep');
       addTearDown(() => temp.delete(recursive: true));
@@ -343,72 +232,51 @@ void main() {
       expect(page.existsSync(), isFalse);
       expect(other.existsSync(), isTrue);
     });
-
-    test('a PDF stays its own bytes', () {
-      final bytes = Uint8List.fromList([0x25, 0x50, 0x44, 0x46]);
-      final file = pageFile(PdfCapture(url: Uri.parse('https://a.it/s.pdf'), title: 'Sentenza', bytes: bytes), at, note: '');
-      expect(file.name, 'Sentenza 2026-11-21 09.30.pdf');
-      expect(file.bytes, bytes);
-    });
-  });
-
-  test('WebKit: a network failure is named by its code, and a refused certificate is not a page left behind', () {
-    PageProblem? url(int code, {String? at, String? refused}) =>
-        webKitProblem(code, domain: 'NSURLErrorDomain', url: at == null ? null : Uri.parse(at), refusedHost: refused);
-    expect(url(-1003), PageProblem.unreachable, reason: 'the name of the site is unknown');
-    expect(url(-1004), PageProblem.unreachable, reason: 'the site does not answer');
-    expect(url(-1009), PageProblem.unreachable, reason: 'no network');
-    expect(url(-1001), PageProblem.timeout);
-    expect(url(-1202), PageProblem.certificate);
-    expect(url(-1201), PageProblem.certificate);
-    expect(url(-1100), PageProblem.other);
-    expect(url(-999, at: 'https://a.it/', refused: 'a.it'), PageProblem.certificate);
-    expect(url(-999, at: 'https://a.it/', refused: 'cdn.b.it'), isNull, reason: 'another site, refused alone');
-    expect(url(-999, at: 'https://a.it/'), isNull, reason: 'the lawyer went elsewhere');
-    expect(webKitProblem(102, domain: 'WebKitErrorDomain'), isNull);
-    expect(webKitProblem(204, domain: 'WebKitErrorDomain'), isNull);
-    expect(webKitProblem(2, domain: 'WKErrorDomain'), PageProblem.other, reason: 'the page process ended');
-  });
-
-  test('WebView2: a site that refused the connection is unreachable, a load left for another is no failure', () {
-    expect(webView2Problem(WebErrorStatus.unknown), PageProblem.unreachable, reason: 'WebView2 names no refused port');
-    expect(webView2Problem(WebErrorStatus.hostNameNotResolved), PageProblem.unreachable);
-    expect(webView2Problem(WebErrorStatus.timeout), PageProblem.timeout);
-    expect(webView2Problem(WebErrorStatus.certificateIsInvalid), PageProblem.certificate);
-    expect(webView2Problem(WebErrorStatus.operationCanceled), isNull);
-    expect(webView2Problem(WebErrorStatus.redirectFailed), PageProblem.other);
   });
 
   group('live pages', () {
-    test('at most [limit] pages stay, the one shown longest ago released first', () async {
-      final engine = FakeEngine();
-      final changed = <String>[];
-      final pages = LivePages(engine, const PageOptions(), onChanged: (id, _) => changed.add(id), limit: 2);
-      final a = pages.pageFor(const WebTab(id: 'a', url: 'https://a.it/'));
-      pages.pageFor(const WebTab(id: 'b', url: 'https://b.it/'));
-      pages.pageFor(const WebTab(id: 'a', url: 'https://a.it/'));
-      pages.pageFor(const WebTab(id: 'c', url: 'https://c.it/'));
-      expect(engine.pages, hasLength(3));
-      expect(engine.pages[1].disposed, isTrue, reason: 'b was shown longest ago');
-      expect(identical(pages.pageOf('a'), a), isTrue);
-      expect(engine.pages.first.loaded, [Uri.parse('https://a.it/')], reason: 'a live page is not loaded again');
-      await Future<void>.delayed(Duration.zero);
-      expect(changed, containsAll(['a', 'c']));
+    ProviderContainer containerWith(FakeEngine engine) {
+      final container = ProviderContainer(overrides: [browserEngineProvider.overrideWithValue(engine)]);
+      addTearDown(container.dispose);
+      return container;
+    }
 
-      pages.keepOnly(['c']);
-      expect(engine.pages.first.disposed, isTrue);
-      expect(pages.pageOf('a'), isNull);
-      await pages.clearData();
-      expect(engine.cleared, 1);
-      expect(engine.pages.last.reloads, 1, reason: 'an open page shows itself signed out');
-      pages.dispose();
-      expect(engine.pages.last.disposed, isTrue);
+    test('a tab starts its page on its address, with the keys of the app and no permission granted', () {
+      final engine = FakeEngine();
+      final pages = containerWith(engine).read(livePagesProvider);
+      pages.pageFor('a', address: Uri.parse('https://a.it/'));
+      final options = engine.pages.single.options;
+      expect(options.appKeys, pageKeys(always: true));
+      expect(options.outsideFieldKeys, pageKeys(always: false));
+      expect(options.dialogs, isNotNull);
+      expect(options.allowedPermissions, isEmpty, reason: 'camera, microphone, location and the rest stay refused');
+      expect(engine.pages.single.loaded, [Uri.parse('https://a.it/')]);
     });
 
-    test('a tab on its portals starts its page without loading anything', () {
+    test('at most six pages stay, the one shown longest ago released first', () {
       final engine = FakeEngine();
-      LivePages(engine, const PageOptions(), onChanged: (_, _) {}).pageFor(const WebTab(id: 'n'));
-      expect(engine.pages.single.loaded, isEmpty);
+      final pages = containerWith(engine).read(livePagesProvider);
+      for (var i = 0; i < 7; i++) {
+        pages.pageFor('tab $i');
+      }
+      expect(engine.pages.where((p) => !p.disposed), hasLength(6));
+      expect(engine.pages.first.disposed, isTrue);
+    });
+
+    test('mail and phone a page goes to by itself reach the system, as a clicked link does', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final launched = <Object?>[];
+      const launcher = MethodChannel('plugins.flutter.io/url_launcher');
+      final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(launcher, (call) async {
+        launched.add((call.arguments as Map)['url']);
+        return true;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(launcher, null));
+      final engine = FakeEngine();
+      containerWith(engine).read(livePagesProvider).pageFor('a');
+      await engine.pages.single.options.openSystem!(Uri.parse('mailto:pec@studio.it'));
+      expect(launched, ['mailto:pec@studio.it']);
     });
   });
 
@@ -548,7 +416,11 @@ void main() {
       // Read when the chat is sent, as a dropped file: the page waits on disk.
       final path = attached.single.localPath!;
       addTearDown(() => File(path).parent.deleteSync(recursive: true));
-      expect(await tester.runAsync(() => File(path).readAsString()), contains('<p>Art. 2043</p>'));
+      final html = await tester.runAsync(() => File(path).readAsString());
+      expect(html, contains('<p>Art. 2043</p>'));
+      expect(html, contains('<html lang="it">'));
+      expect(html, contains('<meta name="daylex-source" content="https://normattiva.it">'));
+      expect(html, contains('<meta name="daylex-captured" content="'));
     });
 
     testWidgets('a page still reaches the chat when its tab closes while it is taken', (tester) async {
@@ -911,115 +783,8 @@ Future<void> _settleFiles(WidgetTester tester) async {
   }
 }
 
-class FakeEngine implements BrowserEngine {
-  FakeEngine([this.supportAs = BrowserSupport.embedded]);
-
-  final BrowserSupport supportAs;
-  final pages = <FakePage>[];
-  var cleared = 0;
-
-  @override
-  Future<BrowserSupport> support() async => supportAs;
-
-  @override
-  BrowserPage create(PageOptions options) {
-    final page = FakePage();
-    pages.add(page);
-    return page;
-  }
-
-  @override
-  Future<void> clearData() async => cleared++;
-}
-
-/// A page with a history and nothing on the network: an address loads at once, titled after its host.
-class FakePage implements BrowserPage {
-  final _state = ValueNotifier(const PageState());
-  final _events = StreamController<PageEvent>.broadcast();
-  final loaded = <Uri>[];
-  final _history = <Uri>[];
-  var _at = -1;
-  var reloads = 0;
-  var focuses = 0;
-  var disposed = false;
-  var captureFails = false;
-
-  /// While set, the page is taken only once it completes.
-  Completer<void>? captureHeld;
-
-  void report(PageState state) => _state.value = state;
-
-  void emit(PageEvent event) => _events.add(event);
-
-  void _show() {
-    final uri = _history[_at];
-    _state.value = _state.value.copyWith(
-      url: uri,
-      title: 'Pagina ${uri.host}',
-      loading: false,
-      canGoBack: _at > 0,
-      canGoForward: _at < _history.length - 1,
-      problem: () => null,
-    );
-  }
-
-  @override
-  ValueListenable<PageState> get state => _state;
-
-  @override
-  Stream<PageEvent> get events => _events.stream;
-
-  @override
-  Future<void> load(Uri uri) async {
-    loaded.add(uri);
-    _history
-      ..removeRange(_at + 1, _history.length)
-      ..add(uri);
-    _at = _history.length - 1;
-    _show();
-  }
-
-  @override
-  Future<void> back() async {
-    if (_at > 0) _at--;
-    _show();
-  }
-
-  @override
-  Future<void> forward() async {
-    if (_at < _history.length - 1) _at++;
-    _show();
-  }
-
-  @override
-  Future<void> reload() async {
-    reloads++;
-    _state.value = _state.value.copyWith(problem: () => null);
-  }
-
-  @override
-  Future<void> stop() async {}
-
-  @override
-  Future<void> setZoom(double zoom) async => _state.value = _state.value.copyWith(zoom: zoom);
-
-  @override
-  Future<PageCapture> capture() async {
-    await captureHeld?.future;
-    if (captureFails) throw const CaptureFailed('the page did not answer');
-    final s = _state.value;
-    return HtmlCapture(url: s.url!, title: s.title, body: '<p>Art. 2043</p>');
-  }
-
-  @override
-  Future<void> focus() async => focuses++;
-
-  @override
-  Widget view() => const SizedBox.expand(key: ValueKey('page'));
-
-  @override
-  Future<void> dispose() async {
-    disposed = true;
-    await _events.close();
-  }
+/// The package's fake engine, with the titles and the page the app's tests read: «Pagina host», an article.
+class FakeEngine extends FakeBrowserEngine {
+  FakeEngine([BrowserSupport support = BrowserSupport.embedded])
+    : super(supportAs: support, titleOf: (uri) => 'Pagina ${uri.host}', capturedBody: '<p>Art. 2043</p>');
 }

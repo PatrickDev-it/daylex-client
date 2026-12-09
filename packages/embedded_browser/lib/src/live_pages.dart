@@ -2,13 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import 'browser_state.dart';
-import 'engine/engine.dart';
+import 'browser_page.dart';
 
-/// The web tabs that have a page in the engine. Each live page is a browser process (100-200 MB): at most [limit]
-/// stay, the one shown longest ago released first; a released tab loads its address again when shown.
+/// The pages an engine keeps for the tabs of an app, by tab id. Each live page is a browser process (100-200 MB):
+/// at most [limit] stay, the one shown longest ago released first; a released tab loads its address again when
+/// shown.
 class LivePages {
-  LivePages(this._engine, this._options, {required this.onChanged, this.limit = 6});
+  LivePages(this._engine, this._options, {required this.onChanged, this.limit = 6}) : assert(limit > 0);
 
   final BrowserEngine _engine;
   final PageOptions _options;
@@ -23,18 +23,17 @@ class LivePages {
 
   BrowserPage? pageOf(String id) => _pages[id];
 
-  /// The page of [tab], started on its address if it was not live.
-  BrowserPage pageFor(WebTab tab) {
-    final live = _pages.remove(tab.id);
-    if (live != null) return _pages[tab.id] = live;
-    final page = _pages[tab.id] = _engine.create(_options);
+  /// The page of tab [id], started on [address] if it was not live (nothing is loaded without one).
+  BrowserPage pageFor(String id, {Uri? address}) {
+    final live = _pages.remove(id);
+    if (live != null) return _pages[id] = live;
+    final page = _pages[id] = _engine.create(_options);
     void listener() => scheduleMicrotask(() {
-      if (identical(_pages[tab.id], page)) onChanged(tab.id, page.state.value);
+      if (identical(_pages[id], page)) onChanged(id, page.state.value);
     });
     page.state.addListener(listener);
-    _listeners[tab.id] = listener;
-    final url = Uri.tryParse(tab.url ?? '');
-    if (url != null && url.hasScheme) unawaited(page.load(url));
+    _listeners[id] = listener;
+    if (address != null && address.hasScheme) unawaited(page.load(address));
     while (_pages.length > limit) {
       release(_pages.keys.first);
     }

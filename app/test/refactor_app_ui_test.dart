@@ -10,6 +10,7 @@ import 'package:daylex/ui/chat/components/progress_cards.dart';
 
 import 'test_app.dart';
 
+import 'package:daylex/features/agent/domain/agent_protocol.dart';
 import 'package:daylex/ui/chat/components/card_props.dart';
 
 /// Every `.dart` file under lib/ui with its text, for the "one definition" guards.
@@ -84,6 +85,42 @@ void main() {
       );
     },
   );
+
+  testWidgets('the private result of a run is read open, never folded', (
+    tester,
+  ) async {
+    // 09-12: the whole answer sat in a collapsed «Riscontro locale (1)» row,
+    // as a small bullet, under a reply that only said to open it.
+    const answer = 'La penale non appare **manifestamente eccessiva**.';
+    await tester.pumpWidget(
+      ProviderScope(
+        child: testApp(
+          const Scaffold(
+            body: SingleChildScrollView(
+              child: MatrixCard(
+                props: {
+                  'title': findingsTitle,
+                  'pages': <int>[],
+                  'sections': [
+                    {
+                      'title': findingsSection,
+                      'items': [answer],
+                    },
+                  ],
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Risposta'), findsOneWidget);
+    expect(
+      find.textContaining('manifestamente eccessiva', findRichText: true),
+      findsWidgets,
+    );
+    expect(find.textContaining(findingsSection), findsNothing);
+  });
 
   group('a card with a malformed prop skips it instead of crashing', () {
     const malformed = <String, Map<String, dynamic>>{

@@ -311,6 +311,8 @@
   "cardMatrixTitle": "Judgment matrix",
   "cardMatrixEntries": "{count, plural, =1{1 entry checked against the text} other{{count} entries checked against the text}}",
   "cardMatrixPagesRead": "pages read: {pages}",
+  "cardFindingsTitle": "Answer",
+  "cardFindingsSubtitle": "Written on the dedicated server, visible to you only",
   "legalNormsTitle": "Norms relied on",
   "legalArticles": "{count, plural, =1{1 article} other{{count} articles}}",
   "legalOfficialTextLower": "official text",

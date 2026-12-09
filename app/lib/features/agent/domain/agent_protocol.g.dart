@@ -114,6 +114,11 @@ const statusActivities = <String, String>{
   'degraded': 'warning',
 };
 
+/// The matrix a run under the planner delivers its private result in: its
+/// title, and the one section that holds the result whole.
+const findingsTitle = 'Risultato privato sul dedicato';
+const findingsSection = 'Riscontro locale';
+
 /// Components the server sends in `ui` events, with the shape of their props.
 abstract final class ServerComponents {
   /// The verified norms a reply relies on, each expandable: what it says, how
@@ -140,7 +145,7 @@ abstract final class ServerComponents {
   /// What an attached judgment proves, decides and why, and what the parties
   /// argued, each entry with its page, built before the writing.
   ///
-  /// `{title, pages: [int], sections: [{title, items: [String]}]}`
+  /// `{title, pages: [int], sections: [{title, items: [String]}], digest?}`
   static const matrix = 'matrix';
 
   static const all = {norms, caseAnalysis, matrix};

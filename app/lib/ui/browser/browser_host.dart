@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../features/browser/browser_state.dart';
 import '../../features/browser/engine/engine.dart';
-import '../../features/browser/live_pages.dart';
 import '../../features/browser/web_address.dart';
 import '../../features/workspace/ui_state.dart';
 import '../../features/workspace/workspace_state.dart';
@@ -19,7 +19,15 @@ final livePagesProvider = Provider<LivePages>((ref) {
   final browser = ref.read(browserProvider.notifier);
   final pages = LivePages(
     ref.watch(browserEngineProvider),
-    PageOptions(appKeys: pageKeys(always: true), outsideFieldKeys: pageKeys(always: false), dialogs: _Dialogs()),
+    PageOptions(
+      appKeys: pageKeys(always: true),
+      outsideFieldKeys: pageKeys(always: false),
+      dialogs: _Dialogs(),
+      // Mail and phone a page goes to by itself are the system's, as those a link is clicked on.
+      openSystem: (uri) async {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      },
+    ),
     onChanged: (id, page) => browser.pageChanged(
       id,
       // A page between two documents is about:blank for a moment: the tab keeps the address it had.

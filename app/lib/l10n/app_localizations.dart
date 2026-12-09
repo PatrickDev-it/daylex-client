@@ -1964,6 +1964,18 @@ abstract class AppLocalizations {
   /// **'pagine lette: {pages}'**
   String cardMatrixPagesRead(String pages);
 
+  /// No description provided for @cardFindingsTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Risposta'**
+  String get cardFindingsTitle;
+
+  /// No description provided for @cardFindingsSubtitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Scritta sul server dedicato, visibile solo a te'**
+  String get cardFindingsSubtitle;
+
   /// No description provided for @legalNormsTitle.
   ///
   /// In it, this message translates to:

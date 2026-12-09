@@ -1192,6 +1192,13 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get cardFindingsTitle => 'Risposta';
+
+  @override
+  String get cardFindingsSubtitle =>
+      'Scritta sul server dedicato, visibile solo a te';
+
+  @override
   String get legalNormsTitle => 'Norme utilizzate';
 
   @override

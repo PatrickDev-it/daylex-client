@@ -5,9 +5,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:daylex/features/browser/engine/engine.dart';
-import 'package:daylex/features/browser/engine/webkit_page.dart';
-import 'package:daylex/features/browser/engine/windows_page.dart';
+import 'package:embedded_browser/embedded_browser.dart';
+import 'package:embedded_browser/webkit.dart';
+import 'package:embedded_browser/windows.dart';
 
 /// The integrated browser on this computer's own engine (rfc/052): WebView2 on Windows, WebKit on the Mac. The widget
 /// tests take every path through the panel with a fake engine; this one checks, on pages a local server serves, that
@@ -199,7 +199,7 @@ class _Site {
 <a id="tab" href="/seconda" target="_blank">Nuova scheda</a> <a id="mail" href="mailto:studio@example.it">Scrivi</a>
 <script>
 (function go() {
-  if (!window.__daylex) return setTimeout(go, 100);
+  if (!window.__embeddedBrowser) return setTimeout(go, 100);
   document.getElementById('tab').click();
   document.getElementById('mail').click();
   document.body.dispatchEvent(new KeyboardEvent('keydown', {key: 't', ctrlKey: true, bubbles: true}));

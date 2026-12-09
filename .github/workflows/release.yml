@@ -49,9 +49,8 @@ jobs:
       - name: Version and dependencies
         run: |
           python scripts/package.py --build "$((100 + GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))"
-          cd app
           flutter config --no-analytics
-          flutter pub get --enforce-lockfile
+          for folder in app packages/*/; do (cd "$folder" && flutter pub get --enforce-lockfile); done
       - name: Analyze (fatal warnings and infos)
         run: python scripts/analyze.py
       - name: Unit and widget tests

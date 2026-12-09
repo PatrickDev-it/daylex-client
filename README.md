@@ -96,7 +96,8 @@ checks browser persistence/recovery, browser compatibility and PDF rendering, th
 static asset inventory. The same restricted receiver verifies every asset and atomically switches the
 web release. The desktop release pipeline remains independent.
 
-For local web development: run `npm ci --ignore-scripts` in `web-tools/`, then from this repository
+For local web development: run `pnpm install --frozen-lockfile --ignore-scripts` in `web-tools/` (pnpm as
+`package.json` pins it, through corepack), then from this repository
 run `python scripts/build-web.py` and `python scripts/preview-web.py`. Open `http://127.0.0.1:8765/app/`.
 `--fixture` is an explicit loopback-only test API with synthetic data; it is never deployed.
 

@@ -459,7 +459,13 @@ class AppActions {
     final at = DateTime.now();
     final String path;
     try {
-      final file = pageFile(await page.capture(), at, note: l.browserCaptureNote(longDate(l, at), clockTime(at)));
+      final file = pageFile(
+        await page.capture(),
+        at,
+        note: l.browserCaptureNote(longDate(l, at), clockTime(at)),
+        language: 'it',
+        metaPrefix: 'daylex',
+      );
       path = await savePageFile(file);
     } on Object catch (e) {
       debugPrint('Daylex browser: page not attached: $e');
