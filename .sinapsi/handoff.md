@@ -2,96 +2,106 @@
 
 <!-- Written by the `end_task` tool, replaced whole on every patch. Do not edit by hand: the next close overwrites it. Target 150 lines, hard ceiling 200. -->
 
-## Stato (10-12, 04:05 ora italiana)
-- Daylex master: d16c447 console admin, dd58df9 server rfc/113 § Piano, 3ad308a client (risposte semplici),
-  4f7f1b6 note di rilascio; poi il commit di memoria. Albero pulito salvo .sinapsi.
-- PRODUZIONE: server b6a72c9c2066 (tutto master), client v0.1.0-b4801 (daylex-client main e6429f9, PR #8).
-- Ritorno del codice: /opt/daylex/api-backups/daylex_server.20261210T024042Z (prima di questo deploy, f8976557f123),
-  oppure ...20261210T012247Z, oppure snapshot `dicembre-rilascio`.
-- /opt/daylex/src/server/deploy ha admin-console.sh, rollout-api.sh e install.sh di HEAD. Restano diversi da HEAD
-  (non toccati): common.env, daylex-api.service.d/*, daylex-planner@.service, personal-planner.sh (le unità vere
-  sono in /etc/systemd).
-- Shelf `D:\@modules`: agent_providers 0.5.0, page_ocr 0.6.1, doc_extract 0.11.1; bounded_planner 0.5.1 solo sullo
-  shelf. Prima di toccarlo leggere il suo AGENTS.md.
+## Stato (10-12, ora italiana)
+- Daylex master: 0620af7 server rfc/114, 93d21b5 client rfc/114, poi il commit di memoria. Albero pulito salvo .sinapsi.
+- PRODUZIONE INVARIATA: server b6a72c9c2066, client v0.1.0-b4801 (daylex-client main e6429f9, PR #8).
+- rfc/114 è implementato ma NON rilasciato. Release del client e deploy del server aspettano l'OK esplicito dell'owner.
+- Shelf `D:\@modules`: agent_providers 0.6.0 (nuovo, release 3311d60), page_ocr 0.6.1, doc_extract 0.11.1;
+  bounded_planner 0.5.1 solo sullo shelf. Prima di toccarlo leggere il suo AGENTS.md.
+- Ritorno del codice in produzione: /opt/daylex/api-backups/daylex_server.20261210T024042Z, oppure lo snapshot `dicembre-rilascio`.
 
-## Come si presenta un turno nell'app (src/client/app)
-- `ConversationPresentation.arrange` (presentation/conversation_presentation.dart) è l'unica regola: ordina per
-  createdAt, divide ai messaggi dell'utente, mostra per turno attività → parole → risultato → fonti (TurnPart).
-  Nasconde: tool_call riusciti (restano quelli in errore o interrotti), workflowDetail (diff di pagina), la
-  document_card di un documento con change_summary. I dati e l'archivio non cambiano.
-- `TurnProgress` (turn_progress.dart): un solo messaggio progress con steps, plan e `now`. `now` arriva da
-  AgentController._update ogni volta che cambia `activity` dello stato: è la sola fonte di «cosa sto facendo».
-- `ProgressCard` (ui/chat/components/progress_timeline.dart): in corso mostra il passo del piano in corso (o `now`),
-  il dettaglio, il tempo e la lista; a turno finito si chiude in «Fatto in … · n di m passi»; si apre sul piano e
-  sulle operazioni.
-- Valori: `withValues` (copia, piano) e `markedValues` (risposta: valori ≤120 caratteri, su una riga, diventano
-  `==…==` con i caratteri Markdown escapati). Li legge `_MarkSyntax` in agent_markdown.dart; anche typed_reply
-  `_atomic` li tratta come atomi. `ChatValues` sta in chat_values.dart.
-- Norme ed evidenze: CardExpansion chiusa in CardWidth.wide.
-- Composer: nessuna barra di stato, i suggerimenti solo a riposo.
-- Test: assistant_plan_test (piano, ProgressCard, markedValues, arrange), legal_cards, progressive_work,
-  chat_presentation.
+## Deploy di rfc/114 (quando c'è l'OK)
+- Il server richiede agent_providers 0.6.0: planner_worker passa `on_text` a converse, e con 0.5.0 ogni turno di
+  Claude fallisce. Il modulo va esportato insieme (`vendorable.py export`) e installato nel venv API prima del rollout;
+  poi riavviare il planner (daylex-planner@).
+- Il client nuovo con il server vecchio funziona: niente `draft`, niente `text` intermedi. Il server nuovo con il client
+  vecchio pure: `draft` viene ignorato (`_ => null`). L'ordine consigliato è prima il server, poi il client.
+
+## Come si presenta un turno (rfc/114, src/client/app)
+- La regola è una sola, `ConversationPresentation.arrange`. Dentro un turno l'ordine è createdAt, con le parti
+  `TurnPart.flow` → `sources` → `activity`. Le fonti restano nascoste finché progress.running. La riga del turno è
+  sempre l'ultima.
+- `TurnProgress` (turn_progress.dart): una riga plan_step per ogni passo che lascia pending, aggiornata sul posto, con
+  `seconds` quando finisce. La card progress usa `rows: true`: titolo = cosa sta facendo ora; in corso mostra «Poi» con
+  i passi in attesa; a turno finito «Fatto in …».
+- `LiveDraft` (run_stream.dart):
+  - con `reset` sostituisce il testo, altrimenti lo continua;
+  - `settle(name)` porta la card a done se la chiamata corrisponde (e la nasconde: c'è la card del documento),
+    altrimenti a rejected, «Bozza non applicata», con il testo svuotato.
+  - chat_archive riporta una bozza in corso a rejected e un plan_step in corso a pending.
+- `TurnSources` (turn_sources.dart) fonde norme ed evidenze dello stesso turno nella prima card (`merged`).
+- `UiComponents.flow` = {planStep, draft}: sono fuori da `all`, quindi niente impostazioni né fromAgent; `drawn` è
+  quello che il registro disegna.
+- Durante lo streaming chat_view toglie un `{VAR` aperto (withoutOpenVariable) prima di markedValues.
+
+## Streaming lato server
+- Catena: modulo `converse(on_text=)` → planner_worker `{"text"}` → conductor `_converse` → evento `text`.
+- Il conductor registra le impronte `said` del segmento quando si chiude (alla chiamata successiva o alla fine) e
+  mette "\n\n" fra un segmento e l'altro. Il `reply` finale va solo se il testo normalizzato non è già contenuto in
+  quello mostrato.
+- Bozze: kit/llm.py `PROGRESS_CHARS` = 96. `agent/drafts.py`:
+  - `opened` è il parser JSON tollerante, `markdown` fa il rendering;
+  - `Drafts.follow` produce `protocol.draft(name, piece, reset)`, solo per WRITES_TEXT;
+  - va solo all'app, mai a Claude.
 
 ## rfc/113 come funziona (`read_doc("rfc/113")`)
 - PLANNER_PROVIDER=claude: app.py → agent/conductor.py → worker planner (Claude Agent SDK, strumenti MCP).
-- Claude riceve il messaggio come scritto, i materiali come variabili ({DOC_n}, {DOCUMENTO}) e gli strumenti di
-  agent/catalog.py (unica definizione, SYSTEM_PROMPT in italiano e in prima persona, con lo stile Markdown).
-- `piano(capito, tipo, passi)` è il primo strumento: `capito` è il primo testo; `tipo` risposta|lavoro; i passi sono
-  l'evento `plan`, aggiornato da `passo` su ogni chiamata.
-- WORK (leggi, scrivi_documento, modifica_documento): una corsa del 9B per compito. Solo leggi dà
-  {RISPOSTA_n}/{NOTA_n}; la domanda finale del 9B diventa {DOMANDA_n}; i resoconti del server diventano
-  {VERIFICA_n} con i conteggi.
-- Cronologia per Claude (`conductor.seen`): niente riga 📎; dell'assistente solo i paragrafi con impronta in `said`.
+- Claude riceve il messaggio così come è scritto, i materiali come variabili ({DOC_n}) e gli strumenti di
+  agent/catalog.py (SYSTEM_PROMPT in italiano, in prima persona).
+- `piano(capito, tipo, passi)` è il primo strumento; i passi diventano l'evento `plan`, aggiornato da `passo`.
+- WORK (leggi, scrivi_documento, modifica_documento): una corsa del 9B per compito. I risultati tornano come
+  {RISPOSTA_n}/{NOTA_n}/{DOMANDA_n}/{VERIFICA_n}.
+- La cronologia vista da Claude (`conductor.seen`) contiene, dell'assistente, solo i paragrafi con impronta in `said`.
+
+## rfc/115 (PROPOSED, non iniziato)
+- I compiti al 9B diventano istruzioni strutturate, verticali e piccole scritte da Claude: cosa fare e cosa non fare,
+  e niente dossier o to-do generici per una semplice domanda. Leggerlo prima di toccare catalog.py o i prompt del 9B.
 
 ## Console admin
-- Servita da daylex_server/admin_dist, un link a /opt/daylex/admin-assets/<build> (oggi 1db097dfe926-rvdy6388).
-  La regola è `carry_admin_console` in deploy/admin-console.sh (install.sh, rollout-api.sh); release_check ha la
-  sezione `console`.
+- Servita da daylex_server/admin_dist, un link a /opt/daylex/admin-assets/<build>. La regola è `carry_admin_console`
+  in deploy/admin-console.sh; release_check ha la sezione `console`.
 
 ## Manutenzione ed esenzioni
 - ATTIVA, 2 esenzioni: THE CEO (u_c4c88718…) e The CTO (u_70394e7b…). Chiuderla solo con OK esplicito.
-- Senza console: OperationsStore("/var/lib/daylex/operations.sqlite").maintenance(...) come root nel venv API.
 - La cancellazione di un account toglie la sua esenzione; resta aperto il caso di un account solo revocato.
 
 ## Fragile / da sapere
-- arrange ordina per createdAt: in produzione ChatClock è crescente, ma in un test un messaggio con
-  DateTime.now() costruito dopo può finire nel turno sbagliato. Usare lo stesso ChatClock.
-- L'evidenza è un TextStyle.backgroundColor: copre tutta l'altezza della riga (line-height 1.6). Va bene così, ma un
-  valore che va a capo si spezza in due blocchi.
+- arrange ordina per createdAt: nei test usare lo stesso ChatClock (un DateTime fisso finisce nel turno sbagliato).
+- Le card plan_step e draft non sono negli snapshot delle impostazioni: se finiscono in `all`, il golden settings fallisce.
+- Una bozza molto lunga resta in memoria nel messaggio finché la chiamata non arriva; poi viene svuotata.
 - Le conversazioni nate prima della nota `said` mostrano a Claude le vecchie risposte come testo non disponibile.
 - rollout-api.sh aggiorna solo il pacchetto: se cambia pyproject.toml, `uv pip install --no-deps` (lessons 10-12).
-- La ripetizione a coppia (Pair.reruns) non scatta sotto Claude: decidere se riattivarla o toglierla.
-- Valori delle variabili in chiaro nel file della chat; la risposta di Claude non arriva in streaming.
-- Flutter in locale: server_trust_test fallisce senza openssl. «Invalid SDK hash»: cancellare
-  src/client/app/.dart_tool/hooks_runner. I golden falliti finiscono in test/failures/: cancellarli.
-- Su Windows `check.py ... *> file` scrive UTF-16: leggerlo con Get-Content.
-- Il probe del conduttore (conductor.probe) si lancia come root dal venv API su /run/daylex-planner.sock.
+- La ripetizione a coppia (Pair.reruns) non scatta sotto Claude.
+- I valori delle variabili sono in chiaro nel file della chat.
+- Flutter in locale: server_trust_test fallisce senza openssl. Con «Invalid SDK hash» cancellare
+  .dart_tool/hooks_runner. I golden falliti finiscono in test/failures/: cancellarli.
+- I file toccati da strumenti Windows possono tornare CRLF: `git diff --check` prima del commit.
 
 ## Release del client (procedura)
-1. Riscrivere src/client/release-notes.md (righe «- », 1-12, ≤220 caratteri), validare con release_notes.read().
+1. src/client/release-notes.md è già riscritta per rfc/114 e validata con release_notes.read().
 2. `git commit-tree HEAD:src/client -p <main del client>`, push su un ramo, PR.
-3. Con la CI verde, il fast-forward di main È la release (Build and publish desktop + PWA). Serve l'OK.
+3. Con la CI verde il fast-forward di main È la release. Serve l'OK.
 
 ## Deploy del server (procedura)
-1. `git archive --format=tar.gz HEAD:src/server` con SHA256SUMS, in una /tmp propria sull'host; moduli cambiati da
-   `vendorable.py export`, unità cambiate con daemon-reload; script di deploy cambiati in /opt/daylex/src/server/deploy
-   (`sudo -n install -o root -g root -m 0664`).
-2. Con activeRuns 0: `sudo -n bash /opt/daylex/src/server/deploy/rollout-api.sh <tar.gz>`.
+1. `git archive --format=tar.gz HEAD:src/server` con SHA256SUMS, in una /tmp propria sull'host. I moduli cambiati
+   (adesso agent_providers 0.6.0) passano da `vendorable.py export`. Gli script di deploy cambiati vanno in
+   /opt/daylex/src/server/deploy.
+2. Con activeRuns 0: `sudo -n bash /opt/daylex/src/server/deploy/rollout-api.sh <tar.gz>`; riavviare il planner.
 3. Probe del conduttore; `python scripts/release_check.py --host trainer --hold released`.
 4. Rimuovere la cartella /tmp.
 
 ## Aperto, in ordine
-- Prova nell'app reale con b4801: saluto, domanda di sola risposta, diffida su due allegati. Controllare la riga del
-  lavoro, il piano, i valori evidenziati, le fonti chiuse e la prima persona.
-- Ripetizione a coppia; cifratura dei valori nell'app; streaming della risposta di Claude.
-- Rami remoti vecchi di daylex-client (simpler-replies, rfc-113-assistant-actions…) da potare quando serve.
+- OK dell'owner per il deploy (server + agent_providers 0.6.0) e la release del client di rfc/114.
+- Prova nell'app reale: domanda di sola risposta (il testo deve scorrere), diffida su due allegati (la bozza dal
+  vivo, i passi in basso, le fonti una sola volta alla fine).
+- rfc/115: prompt al 9B piccoli e verticali.
+- Ripetizione a coppia; cifratura dei valori nell'app.
 - Libreria da rigenerare entro l'08-01-2027. Audit visivo del client (in pausa, .claude/worktrees/client-audit).
 - ULTIMO PASSO, molto più avanti: rifare il fine-tuning del 9B con tutti gli strumenti in italiano (rfc/113).
 
 ## PRODUZIONE (trainer)
 - 9B + LoRA, 4 × 65536 q4_0, OCR B sulla GPU. Libreria e indice 41df681d.
-- Unità: api, llm, ocr, ocr-model, priority, grammar, retrieval, planner.socket. api e llm sono disabled al boot:
-  dopo un riavvio serve `daylex on`. Snapshot in /srv/daylex/snapshots/{novembre,dicembre,dicembre-rilascio}.
+- api e llm sono disabled al boot: dopo un riavvio serve `daylex on`. Snapshot in /srv/daylex/snapshots/.
 
 ## Non toccare
 - models/vertical, il 9B di produzione, i pesi OCR, i dischi VM, srcprod, src32, tts/*, experiments/* (sola

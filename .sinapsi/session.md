@@ -125,3 +125,28 @@ Deploy: tre script di deploy copiati in /opt/daylex/src/server/deploy, poi rollo
 - Backup in /opt/daylex/api-backups/daylex_server.20261210T024042Z.
 - /health dà source b6a72c9c2066; /admin risponde 200; probe del conduttore ok.
 - release_check ok su source, venvs, units, files, hold e console. La cartella /tmp è stata rimossa.
+
+<!-- sinapsi:entry 2026-12-10T11:30 -->
+## 2026-12-10T11:30 — rfc/114: il turno si legge dall'alto in basso, il testo di Claude arriva in streaming e la bozza del 9B si scrive dal vivo; agent_providers 0.6.0 (server 0620af7, client 93d21b5, non rilasciati)
+
+Obiettivo: le tre richieste dell'owner sulla b4801. Il turno deve crescere verso il basso come in un coding agent, con la riga viva in fondo. Il testo di Claude deve arrivare in streaming. Il documento del 9B deve formarsi dal vivo.
+Modulo agent_providers 0.6.0 (shelf 9fd79f7 + release 3311d60): `ClaudeCodeLogin.converse(..., on_text=)`. Il figlio chiede all'SDK i messaggi parziali e scrive `{"text"}` per ogni text_delta. Test del modulo sul trainer: 49 passati. Aggiornati lock.json e uv.lock.
+Server (0620af7):
+- planner_worker inoltra i pezzi come `{"text"}`;
+- il conductor li manda all'app come eventi `text`, registra le impronte `said` alla chiusura di ogni segmento e manda il `reply` finale solo se lo streaming non l'ha già mostrato;
+- kit/llm.py emette ToolArgs ogni 96 caratteri;
+- il nuovo agent/drafts.py legge il JSON parziale delle chiamate che scrivono testo, lo rende in Markdown e lo manda come `draft{name,text,reset}`, solo all'app.
+Test: test_drafts.py (nuovo), più casi nuovi in test_conductor.
+Client (93d21b5):
+- arrange è cronologico dentro il turno: flusso, poi fonti (nascoste mentre lavora), poi la riga del turno sempre in fondo;
+- ogni passo del piano è una riga plan_step che nasce quando parte e si spunta sul posto con il tempo;
+- ProgressCard in modalità `rows`, con «Poi» per i passi in attesa;
+- LiveDraft + DraftCard: una card che si scrive da sola, ancorata all'ultima riga; lascia il posto alla card del documento, oppure resta come «Bozza non applicata»;
+- TurnSources fonde norme ed evidenze in una sola card per turno;
+- withoutOpenVariable nasconde un `{VAR` a metà durante lo streaming;
+- l10n e note di rilascio riscritte.
+Durante la mid-session l'owner ha chiesto un RFC sui prompt al 9B: rfc/115 PROPOSED, non implementato.
+Verifica:
+- flutter analyze pulito; flutter test 828 passati, 1 fallito (il noto server_trust_test senza openssl in locale);
+- `python check.py --host trainer` exit 0: ruff ok, server pytest 1880 passati / 19 saltati, moduli 392 passati, gen_dart attuale, tripwire 0.
+Aperto: release del client e deploy del server con il modulo 0.6.0, entrambi da fare con l'OK esplicito dell'owner. Prova nell'app reale.

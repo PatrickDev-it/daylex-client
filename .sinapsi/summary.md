@@ -9,10 +9,8 @@ src/
     app/
       lib/
         features/
-          agent/
-            agent_controller.dart             2026-12-10  edited this session
-            chat_cards.dart                   2026-12-10  edited this session
-            turn_progress.dart                2026-12-10  edited this session
+          agent/presentation/
+            ui_components.dart                2026-12-10
           document/
             export/
               export_model.dart               2026-12-07
@@ -20,18 +18,21 @@ src/
               document.dart                   2026-11-21
               style.dart                      2026-12-07
         l10n/
-          app_it.arb                          2026-12-10  edited this session
-        ui/chat/components/
-          agent_markdown.dart                 2026-12-10  edited this session
-          progress_timeline.dart              2026-12-10  edited this session
+          app_it.arb                          2026-12-10
+        ui/chat/
+          components/
+            component_registry.dart           2026-12-10
+          chat_view.dart                      2026-12-10
       test/
-        legal_cards_test.dart                 2026-12-10  edited this session
-    release-notes.md                          2026-12-10  edited this session
+        assistant_plan_test.dart              2026-12-10
+        fix_app_test.dart                     2026-12-10
+    release-notes.md                          2026-12-10
   server/
     contract/tool_cases.json                  2026-12-07
     daylex_server/
       agent/
         checks.py                             2026-12-08
+        conductor.py                          2026-12-10
         runs.py                               2026-12-10
       casefile/
         fascicolo.py                          2026-12-10
@@ -41,7 +42,7 @@ src/
     AREA.md                                   2026-12-10
 README.md                                     2026-12-10
 … 4 more, none ranked
-# 19 of 755 files are on this map — the rest are unranked, not hidden.
+# 19 of 759 files are on this map — the rest are unranked, not hidden.
 ```
 <!-- sinapsi:end -->
 
@@ -60,20 +61,18 @@ README.md                                     2026-12-10
 
 ## Where things stand
 
-Daylex è in produzione con rfc/113 completo. Claude orchestra ogni richiesta: dice che cosa ha capito, distingue una risposta da un lavoro, spunta il piano e parla in prima persona. Il 9B esegue un compito alla volta e a Claude tornano solo variabili. Server b6a72c9c2066 sul trainer, con la console admin tenuta da una sola regola. App v0.1.0-b4801. Nell'app un turno si legge come una conversazione:
-- una riga di lavoro con il piano, che a fine turno si chiude in «Fatto in …»;
-- la risposta in Markdown, con importi, date e nomi evidenziati;
-- un risultato;
-- norme e fonti chiuse.
-La barra sopra la casella non c'è più. Manutenzione attiva con 2 esenzioni. Aperti:
-- la prova nell'app reale;
-- la cifratura dei valori;
-- lo streaming della risposta di Claude;
-- la ripetizione a coppia;
-- per ultimo, il fine-tuning del 9B in italiano.
+Daylex in produzione: server b6a72c9c2066 e client v0.1.0-b4801, con rfc/113. Claude orchestra con le variabili, il 9B esegue un compito alla volta, l'app mostra un turno semplice.
+Su master, non ancora rilasciato, c'è rfc/114:
+- il turno si legge dall'alto in basso, con la riga viva in fondo e i passi del piano come righe;
+- il testo di Claude arriva in streaming (agent_providers 0.6.0);
+- la bozza del 9B si forma dal vivo in una card;
+- fonti e norme compaiono una sola volta, a fine turno.
+Tutti i controlli sul trainer sono verdi. Release del client e deploy del server aspettano l'OK dell'owner.
+Prossimo: rfc/115 (compiti al 9B piccoli e verticali, scritti da Claude). La manutenzione resta attiva con 2 esenzioni.
 
 ## Recent sessions
 
+- 2026-12-10T11:30 — rfc/114: il turno si legge dall'alto in basso, il testo di Claude arriva in streaming e la bozza del 9B si scrive dal vivo; agent_providers 0.6.0 (server 0620af7, client 93d21b5, non rilasciati)
 - 2026-12-10T03:06 — Risposte più semplici nell'app: ogni turno è una riga di lavoro, la risposta con i valori evidenziati, il risultato e le fonti chiuse; barra sopra la casella tolta. In produzione: server b6a72c9c2066 e client v0.1.0-b4801, con la console admin e rfc/113 § Piano
 - 2026-12-10T02:05 — rfc/113 § Piano: Claude dice subito che cosa ha capito, distingue risposta e lavoro, spunta i passi e parla in prima persona; a Claude non arrivano più nomi di file né testi che non ha scritto lui; verde sul trainer, nulla committato
 - 2026-12-10T01:45 — Console admin di nuovo online (link admin_dist perso da install.sh il 09-12) e The CTO esente dalla manutenzione; install.sh, rollout e release_check ora condividono la regola del link, la cancellazione di un account toglie la sua esenzione
@@ -83,6 +82,5 @@ La barra sopra la casella non c'è più. Manutenzione attiva con 2 esenzioni. Ap
 - 2026-12-09T20:54 — Rilasciato con l'OK dell'utente il client v0.1.0-b4402 (Latest): updater Windows riparato per macchine lente e immagine runner 20261207; main di daylex-client a 5fd2404 (Daylex 30a6fe4)
 - 2026-12-09T18:15 — Updater Windows riparato sull'immagine runner 20261207: finestra senza JSON (1-3 s), installer che risponde subito, attese 30/10 s; PR daylex-client #6 verde, merge = release in attesa di OK (7aae513)
 - 2026-12-09T15:03 — Rilasciati con l'OK dell'utente: server 33108f4f9300 in produzione (domande in chat, nulla aperto, modifiche ripetute) e client v0.1.0-b3702 (risposta aperta sotto «Risposta»); CI del client riparata (pnpm, pacchetti, test web)
-- 2026-12-09T13:25 — Prova su Mac del 09-12: cinque cause trovate e corrette (risposta nascosta, export con nulla aperto, modifiche ripetute, domande scritte nel documento, richieste di mostrare lette come modifiche); 7/7 domande ora in chat (1486c9c, ff72db8, fc03d6b)
 
 <!-- Older entries: archive/session-0035.md (the latest archive). -->
