@@ -208,3 +208,9 @@ had dropped was restored the same day after an audit. Append from here on.)
   by install.sh → when a release changes pyproject.toml, install it there and `uv pip install --no-deps /opt/daylex/api`
   before removing a module from the venv; release_check `venvs` then passes.
 - 10-12: install.sh (`rm -rf daylex_server`) dropped the admin console's link `admin_dist` on 09-12; admin.daylex.it answered 500 for ~15 h and three rollouts plus release_check said nothing. Now deploy/admin-console.sh is the one rule both replacers source, and release_check has a `console` section. A deleted account stayed among the maintenance exemptions and blocked every save of the list: deletion now removes it.
+- 2026-12-10 · The desktop release of 43dd7ae stopped on macOS while its PR had passed: export_origin_test expected no
+  text containing "KB", and the card showed the path of a random temp folder, daylex-exportRKBT2G → a test that
+  asserts something is absent matches the thing itself (`\d KB`), never letters a random name or path can hold.
+- 2026-12-10 · A module whose new version the server calls with a new argument (agent_providers 0.6.0, `on_text`)
+  ships before the code rollout: copy its export to /opt/daylex/modules/<m> (old folder to api-backups), `uv pip
+  install --no-deps` it into /opt/daylex/api/venv, `uv pip check`, then rollout-api.sh; release_check `venvs` proves it.

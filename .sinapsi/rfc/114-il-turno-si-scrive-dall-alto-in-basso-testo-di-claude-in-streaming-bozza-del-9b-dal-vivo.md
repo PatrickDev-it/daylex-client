@@ -1,7 +1,7 @@
 # RFC 114 — Il turno si scrive dall'alto in basso: testo di Claude in streaming, bozza del 9B dal vivo
 
-> Status: **ACCEPTED** · implemented 10-12-2026 (server 0620af7, client 93d21b5, agent_providers 0.6.0); release
-> and deploy pending the owner's OK · Classification: **LTS REQUIRED**
+> Status: **ACCEPTED** · in production 10-12-2026: server ebb085f5905a with agent_providers 0.6.0 (Daylex 0620af7),
+> client v0.1.0-b5201 (Daylex 93d21b5 + 3af1ef4) · Classification: **LTS REQUIRED**
 
 ## Release criterion
 observable behaviour · public contract (an additive `draft` event; `agent_providers` 0.6.0, `converse(on_text=)`)
