@@ -36,7 +36,8 @@ void main() {
         child: testApp(Scaffold(body: ExportCard(props: {'path': pdf.path, 'pages': 2}))),
       ),
     );
-    expect(find.textContaining('KB'), findsNothing);
+    // A size, not the letters: the random temp folder's name can hold "KB" (daylex-exportRKBT2G on macOS).
+    expect(find.textContaining(RegExp(r'\d KB')), findsNothing);
     expect(actions(tester), [isNull, isNull]);
 
     container.read(exportedFilesProvider.notifier).add(pdf.path);
