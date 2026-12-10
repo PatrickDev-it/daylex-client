@@ -199,3 +199,11 @@ had dropped was restored the same day after an audit. Append from here on.)
   (`[DateTime]::Now`, NUL-separated text), and time each phase with marks before changing a wait. Starting the two
   PowerShells together made both slower (3-14 s), not faster. In a runner log the image version is the second
   `Version:` line; a newer image reaches `windows-latest` on a few runs in ten, so dispatch many.
+
+## Appended since 2026-12-10, any area
+
+- 2026-12-10 · After the rfc/113 code rollout, `uv pip check` failed on the host ("daylex-server requires
+  bounded-planner") → rollout-api.sh swaps only /opt/daylex/api/daylex_server; the server's distribution (its
+  dependencies, and a stale daylex_server copy in site-packages) comes from /opt/daylex/api/pyproject.toml, installed
+  by install.sh → when a release changes pyproject.toml, install it there and `uv pip install --no-deps /opt/daylex/api`
+  before removing a module from the venv; release_check `venvs` then passes.

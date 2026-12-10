@@ -2,84 +2,108 @@
 
 <!-- Written by the `end_task` tool, replaced whole on every patch. Do not edit by hand: the next close overwrites it. Target 150 lines, hard ceiling 200. -->
 
-## Stato (09-12, 21:55 ora italiana)
-- Daylex master a 30a6fe4 (+ il commit di memoria), verde su `python check.py --host trainer`: server 1913, moduli 392,
-  tripwire 0. Nessun push di Daylex. .sinapsi va in un commit `sinapsi: memory of ...` a parte.
-- Client in produzione: v0.1.0-b4402 (Latest, 09-12 21:53). Il main di daylex-client è 5fd2404, con lo stesso albero
-  di src/client di master. PR #6 è merged e il ramo fix-updater-window resta sul remoto.
-  - Il commit di PR viene da `git commit-tree HEAD:src/client -p <main del client>`, poi push su un ramo e PR
-    (qualifica senza pubblicare); il fast-forward di main È la release, solo con OK dell'utente.
-  - Prima di ogni release, riscrivere src/client/release-notes.md: le righe «- » (1-12, ≤220 caratteri) sono quelle
-    che l'utente vede. Validarle con scripts/release_notes.py `read()`.
-  - Il numero di build è 100 + run_number×100 + attempt (run 43, tentativo 1 → b4402).
-  - La build macOS della CI a volte non trova un runner («job not acquired»): `gh run rerun <run> --failed`. Su main
-    lo fa anche il workflow «Recover delivery after infrastructure failures».
-- Server in produzione: sorgente 33108f4f9300 (= master fc03d6b per src/server), rollout del 09-12 13:36 UTC,
-  `release_check --hold released` tutto ok. Backup precedente: /opt/daylex/api-backups/daylex_server.20261209T133627Z.
-- Moduli sullo shelf `D:\@modules` (rfc/112): agent_providers 0.4.1, bounded_planner 0.5.1, page_ocr 0.6.1,
-  doc_extract 0.11.1. Prima di toccare lo shelf leggere il suo AGENTS.md: commit per percorso, mai riscrivere la storia.
-  Togliere un worktree: prima rimuovere le junction in modules/ (Directory.Delete non ricorsivo), poi
-  `git worktree remove`.
-- AGENTS.md:
-  - «Project phase»: solo prestazioni e affidabilità, testi brevi, niente leggi o costi;
-  - il pianificatore usa l'abbonamento del titolare per OGNI account (`all-authenticated`). Mai restringerlo;
-  - «Who sees what»: Opus orchestra sempre, i documenti restano sul server. La regola 7 (variabili che l'app
-    renderizza) richiede prima una RFC (`new_doc`).
+## Stato (10-12, rfc/113 in produzione)
+- Daylex master a 783d192, più il commit di memoria. Commit di rfc/113:
+  - 5e88e7c server;
+  - 44fd1e2 client;
+  - 783d192 note di rilascio.
+- L'ultimo check completo è verde (09/10-12), con `python check.py --host trainer`:
+  - server 1848 passati, 19 saltati;
+  - moduli 392; ruff ok; gen_dart current; tripwire 0.
+- Flutter in locale, a priorità BelowNormal:
+  - analyze pulito;
+  - 687 passati; 1 fallito per ambiente (server_trust_test vuole openssl, che su questo PC manca).
+- PRODUZIONE:
+  - server f8976557f123 (rfc/113), pianificatore claude;
+  - client v0.1.0-b4601 (Latest, daylex-client main 03112ae, PR #7). La b4402 si aggiorna da sola.
+  - `release_check.py --host trainer --hold released` dà tutto ok.
+- Ritorno del codice: /opt/daylex/api-backups/daylex_server.20261210T012247Z. È il server 33108f4f9300, che
+  importava bounded_planner: ora è tolto dal venv. Per tornare indietro:
+  - reinstallare bounded_planner, oppure usare lo snapshot `dicembre-rilascio` con `bash snapshot.sh restore`;
+  - il vecchio pyproject richiede bounded-planner.
+- Moduli sullo shelf `D:\@modules` (rfc/112):
+  - agent_providers 0.5.0, rilasciato, nel lock e sull'host;
+  - page_ocr 0.6.1; doc_extract 0.11.1;
+  - bounded_planner 0.5.1 resta sullo shelf, ma è fuori da Daylex e dall'host.
+  - Prima di toccare lo shelf, leggere il suo AGENTS.md: commit per percorso.
 
-## Updater Windows (09-12, 7aae513, rilasciato in b4402)
-- Causa sull'immagine runner 20261207: in Windows PowerShell 5.1 il primo cmdlet del modulo Utility (ConvertFrom-Json,
-  Get-Date, Get-FileHash) carica il modulo, 0,7-4 s a freddo.
-  - La finestra lo pagava prima del suo `splash-ready` (attesa dell'app: 4 s).
-  - L'installer lo pagava prima del suo `ready` (attesa: 10 s).
-- Ora:
-  - splash.txt con i campi separati da NUL; `ready` scritto prima della prima nota; `Note` con `[DateTime]::Now`;
-  - attese `_installerWait` 30 s e `_splashWait` 10 s, un solo helper `_appears`.
-- L'installer che gira in un aggiornamento è quello della versione GIÀ installata. Quindi b3702 → b4402 usa ancora il
-  vecchio codice e la riparazione vale dagli aggiornamenti successivi a b4402. Se un utente su una macchina lenta
-  segnala un aggiornamento a b4402 senza finestra o non riuscito, è questa la causa: riavviando l'app si riprova.
-- La finestra parte DOPO l'installer, di proposito: insieme i due PowerShell a freddo si rallentano (3-14 s).
-- Get-FileHash ed Expand-Archive restano nell'installer: vengono dopo il segnale di pronto e allungano solo
-  l'installazione. Se servisse accorciare la pausa tra le due app, sostituirli con .NET (SHA256, ZipFile) misurando.
-- Il test (scripts/test-windows-updater.ps1) fallisce anche quando l'app ha rinunciato alla finestra
-  (install.log contiene «update window»).
-- La 20261207 arriva su `windows-latest` in qualche esecuzione su dieci. Nel log la versione dell'immagine è la
-  seconda riga `Version:`.
+## rfc/113: come funziona (`read_doc("rfc/113")`)
+- Con `PLANNER_PROVIDER=claude`, app.py manda il turno a `agent/conductor.py`:
+  - Claude (worker daylex-planner@, socket a righe) riceve il messaggio e la cronologia come scritti, senza i turni
+    `card`;
+  - i materiali gli arrivano come variabili, gli strumenti dal catalogo (`agent/catalog.py`, unica definizione);
+  - gli strumenti WORK sono leggi, scrivi_documento e modifica_documento: ognuno è una corsa del 9B con `_task` e il
+    compito scritto da Claude, mai il messaggio dell'avvocato (test_conductor.py);
+  - le azioni APP vanno all'app come `tool_call`: nuovo_documento, mostra, apri_browser, vai_a_pagina;
+    `esporta` diventa export_pdf o export_file.
+- I risultati tornano a Claude come esiti composti dal server, con i nomi `{RISPOSTA_n}`, `{NOTA_n}` e `valori`. I
+  valori vanno all'app con l'evento `variables` (protocollo 2) e si salvano nella nota del fascicolo.
+- Un compito READ è sola lettura (gate). In locale il 9B legge la richiesta e le schede unite (`context.joined_cards`).
+- Client:
+  - AgentTurn.card;
+  - SessionState.values, salvato nel file della chat;
+  - `withValues` sostituisce le variabili alla vista e nella copia;
+  - azioni in domain/assistant_actions.dart, eseguite da ThreadToolHost.
+
+## Fragile / da sapere
+- Il rollout solo-codice (rollout-api.sh) non aggiorna /opt/daylex/api/pyproject.toml. Se una release cambia le
+  dipendenze, installarlo lì e `uv pip install --no-deps /opt/daylex/api` (vedi lessons 10-12).
+- La ripetizione a coppia (`Pair.reruns`, `RunState.rerun`, `checks.restoring`) non scatta più: decidere se
+  riattivarla per i compiti o toglierla.
+- Le azioni nell'app vanno provate nell'app reale con b4601: pannello, browser, documento nuovo poi scrittura.
+- Le variabili e i loro valori:
+  - i valori sono salvati in chiaro nel file della chat, mentre la regola 7 dice «encrypted»: aperto;
+  - la risposta finale di Claude arriva intera, non in streaming.
+- Strumenti:
+  - uno script Python con `\\n` va scritto con Write, non con un heredoc Bash;
+  - Flutter dà «Invalid SDK hash»: cancellare `src/client/app/.dart_tool/hooks_runner`;
+  - test mirati sul trainer: si può riusare `check.ON_HOST` con `pytest <file> -k`, in una cartella /tmp propria.
+- Il fixture di una diffida deve contenere «Spett.le» e «1219».
+
+## Release del client (procedura)
+1. Riscrivere src/client/release-notes.md: righe «- », da 1 a 12, al massimo 220 caratteri. Validare con
+   scripts/release_notes.py `read()`.
+2. Fare il commit di PR con `git commit-tree HEAD:src/client -p <main del client>`, poi il push su un ramo e la PR.
+3. Con la CI verde, il fast-forward di main È la release: solo con OK dell'utente.
+- Il numero di build è 100 + run_number×100 + attempt.
+- Se una build resta «job not acquired»: `gh run rerun <run> --failed`.
+
+## Deploy del server (procedura usata il 10-12)
+1. In una cartella /tmp propria sull'host, con SHA256SUMS: `git archive HEAD:src/server daylex_server`; i moduli
+   cambiati presi da `vendorable.py export .` (rsync in /opt/daylex/modules, poi `uv pip install --no-deps`);
+   le unità cambiate in /etc/systemd/system, con daemon-reload.
+2. `sudo -n bash /opt/daylex/src/server/deploy/rollout-api.sh <tar.gz>`.
+3. Il probe: `cd /opt/daylex/api && venv/bin/python -c 'asyncio.run(conductor.probe("/run/daylex-planner.sock"))'`.
+4. `python scripts/release_check.py --host trainer --hold released`; poi rimuovere la cartella /tmp.
 
 ## Aperto
-- Ripiego su reply_provenance: «La penale prevista nel contratto è manifestamente eccessiva?» una volta è fallita
-  due volte in riparazione e si è chiusa in errore. Da riprodurre su un'API di prova (va ricreata: la cartella
-  /tmp/daylex-debug-20261209 è stata rimossa; l'unità richiede `-p SupplementaryGroups=daylex-planning`).
-- Audit visivo del client (in pausa), nel worktree `.claude/worktrees/client-audit`:
-  - il test della galleria non compila (`List<Override>`);
-  - allineare il tema: accento focus/link chiaro `#087E82`, primario di card e aggiornamenti `actionGreen`, niente
-    ombre.
+- La prova nell'app reale di rfc/113.
+- Decidere della ripetizione a coppia.
+- Il ripiego reply_provenance, sotto Claude, con i compiti.
+- Audit visivo del client (in pausa), worktree `.claude/worktrees/client-audit`: il test della galleria non compila,
+  il tema va allineato.
 - rfc/064 Consequences:
   - un solo produttore della libreria;
-  - unità e drop-in messi a mano, che install.sh non installa;
-  - Opus orchestratore (prima la RFC);
-  - ragionamento delle letture, controllo di attribuzione, LoRA a 64k, copia della LoRA fuori dall'host.
+  - le unità messe a mano;
+  - il ragionamento delle letture;
+  - l'attribuzione;
+  - la LoRA a 64k.
 
-## PRODUZIONE (rfc/064 ACCEPTED, rilasciata il 09-12)
-- Sul trainer:
-  - 9B + LoRA, 4 × 65536 q4_0, OCR B sulla GPU;
-  - libreria legale e indice 41df681d (scadono l'08-01-2027);
-  - pianificatore claude.
+## PRODUZIONE (trainer)
+- 9B + LoRA, 4 × 65536 q4_0, OCR B sulla GPU. Libreria e indice 41df681d, che scadono l'08-01-2027.
+- api.env del repo:
+  - LEAN_HARNESS=on, PLANNER_PROVIDER=local (sovrascritto da owner-planner.env);
+  - LEGAL_QUERY_PLANNING=on, TARGETED_REPAIR=on, SEMANTIC_AUDIT_MODE=off, TABLE_FILL=on.
 - Unità:
-  - attive: api, llm, ocr, ocr-model, priority, grammar, retrieval;
-  - api e llm disabled al boot: dopo un riavvio dell'host serve `daylex on`;
-  - la voce è spenta da `/etc/daylex/disable-gemma-voice`.
-- MANUTENZIONE ANCORA ATTIVA con 2 esenzioni. Chiuderla (`daylex-maintenance off`) solo con OK esplicito. Un nuovo
-  account di prova va aggiunto alle esenzioni (`maintenance.sh on MESSAGGIO ESENTI...`).
-- Mentre Daylex è acceso, priority mette in pausa il worker TTS sulla GPU; `daylex off` lo riprende.
-- Ritorno: snapshot `/srv/daylex/snapshots/{novembre,dicembre,dicembre-rilascio}`, ripristino con
-  `bash snapshot.sh restore NOME` da una copia fuori da /opt/daylex («dicembre-rilascio» ha la sorgente 0d26dfffee29).
-- Deploy dell'API: tarball `git archive HEAD:src/server daylex_server`, poi
-  `sudo -n bash /opt/daylex/src/server/deploy/rollout-api.sh <tar.gz>`, che ha il rollback automatico, poi
-  `python scripts/release_check.py --host trainer --hold released`.
-- Libreria: pipeline in /opt/daylex/ingestion/t04-20261209 (kept/build.sh). La prossima generazione va fatta prima
-  dell'08-01-2027. Poi:
-  - `RETRIEVAL_INDEX` in deploy/common.env e in /etc;
-  - `systemctl restart daylex-retrieval`.
+  - attive: api, llm, ocr, ocr-model, priority, grammar, retrieval, planner.socket;
+  - api e llm sono disabled al boot: dopo un riavvio serve `daylex on`;
+  - la voce è spenta (/etc/daylex/disable-gemma-voice).
+- MANUTENZIONE ANCORA ATTIVA, con 2 esenzioni. Chiuderla solo con OK esplicito. Un nuovo account di prova va aggiunto
+  alle esenzioni.
+- Snapshot in /srv/daylex/snapshots/{novembre,dicembre,dicembre-rilascio}, da ripristinare con
+  `bash snapshot.sh restore NOME` da una copia fuori da /opt/daylex.
+- Libreria: va rigenerata prima dell'08-01-2027 (pipeline /opt/daylex/ingestion/t04-20261209), poi va aggiornato
+  `RETRIEVAL_INDEX` e riavviato daylex-retrieval.
 
 ## Non toccare
 - models/vertical, il 9B di produzione, i pesi OCR, i dischi VM, srcprod, src32, tts/*.
@@ -89,12 +113,10 @@
 ## Vincoli
 - Mai leggere /etc/daylex/*.env (solo l'hash). Solo dati sintetici. Niente notifiche push.
 - Mai leggere i documenti o il contenuto delle corse dell'utente: solo metriche.
-- GPU solo via `sudo -n systemd-run --unit=daylex-… --uid=trainer --nice=19`.
-- Corse nella propria cartella /tmp, rimossa alla fine, nessun processo lasciato attivo.
+- GPU solo via `sudo -n systemd-run --unit=daylex-… --uid=trainer --nice=19`. Ogni corsa ha la sua cartella /tmp,
+  rimossa alla fine, e non lascia processi.
 - Niente apt o /etc senza OK. Mai modificare uno script in esecuzione.
-- ssh `trainer`, un solo stdin per chiamata. Script shell mai scritti con Python su Windows (CRLF).
-- Test solo sul trainer; Flutter (anche i test web con Chrome via scripts/test-web.py) solo in locale a priorità
-  BelowNormal.
-- Commit per percorso dopo il verde, con Co-Authored-By di Claude Opus 5.5 (1M context).
+- Test solo sul trainer. Flutter solo in locale, a priorità BelowNormal.
+- Commit per percorso dopo il verde, con Co-Authored-By di Claude Opus 5.5 (1M context), solo su richiesta.
 - Produzione: deploy, apertura agli utenti e modifiche ai servizi solo con OK esplicito.
-- All'utente in italiano e in breve, orari in ora italiana (UTC+1).
+- All'utente in italiano e in breve, con gli orari in ora italiana (UTC+1).

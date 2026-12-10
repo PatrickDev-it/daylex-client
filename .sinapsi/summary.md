@@ -6,44 +6,41 @@ modules/ … 2 files, none ranked
 practices/ … 7 files, none ranked
 src/
   client/
-    .github/workflows/
-      web.yml                                 2026-12-09
     app/
       lib/
         features/
+          agent/
+            agent_controller.dart             2026-12-10
+            tool_runner.dart                  2026-12-10
           document/
             export/
               export_model.dart               2026-12-07
             model/
               document.dart                   2026-11-21
               style.dart                      2026-12-07
-          update/
-            installer.dart                    2026-12-09
-        ui/chat/components/
-          progress_cards.dart                 2026-12-09
+        l10n/
+          app_it.arb                          2026-12-10
       test/
-        web_compatibility_test.dart           2026-12-09
-    scripts/
-      test-windows-updater.ps1                2026-12-09
-    README.md                                 2026-12-09
-    release-notes.md                          2026-12-09
+        assistant_actions_test.dart           2026-12-10
+        protocol_test.dart                    2026-12-10
+        refactor_app_ui_test.dart             2026-12-10
+        tool_runner_test.dart                 2026-12-10
+    release-notes.md                          2026-12-10  edited this session
   server/
     contract/tool_cases.json                  2026-12-07
     daylex_server/
       agent/
         checks.py                             2026-12-08
-        gates.py                              2026-12-09
-        runs.py                               2026-12-09
+        runs.py                               2026-12-10
       casefile/
-        fascicolo.py                          2026-12-08
+        fascicolo.py                          2026-12-10
       docsim.py                               2026-12-07
     evals/
       fidelity.py                             2026-12-08
-    tests/
-      test_cloud_planning.py                  2026-12-09
-README.md                                     2026-12-08
+    AREA.md                                   2026-12-10
+README.md                                     2026-12-10
 … 4 more, none ranked
-# 19 of 750 files are on this map — the rest are unranked, not hidden.
+# 19 of 752 files are on this map — the rest are unranked, not hidden.
 ```
 <!-- sinapsi:end -->
 
@@ -62,19 +59,26 @@ README.md                                     2026-12-08
 
 ## Where things stand
 
-- Daylex master a 30a6fe4, verde sul trainer.
-- In produzione:
-  - il server 33108f4f9300 (domande in chat, nulla di aperto, modifiche ripetute);
-  - il client v0.1.0-b4402 (Latest).
-- Con b4402 l'updater Windows è riparato per le macchine lente e per l'immagine runner 20261207: finestra senza JSON
-  (1-3 s), installer che risponde subito, attese di 30 e 10 s. La riparazione vale dagli aggiornamenti successivi a
-  b4402, perché il passaggio a b4402 usa ancora l'installer di b3702.
-- La manutenzione resta attiva con 2 esenzioni.
-- Aperti: un ripiego di reply_provenance, l'audit visivo del client, la RFC della regola 7, le leve di rfc/064
-  Consequences.
+Daylex: rfc/113 è in produzione dal 10-12.
+- Claude (Opus, abbonamento del proprietario, all-authenticated) orchestra ogni turno: legge la richiesta come scritta
+  e dà al 9B un compito alla volta con gli strumenti leggi, scrivi e modifica.
+- Il 9B non vede mai il messaggio dell'avvocato. I risultati tornano a Claude come esiti e nomi di variabili; l'app
+  mostra i valori.
+- L'app esegue le azioni dell'assistente: documento nuovo, elenco e pannello, browser, vai a pagina.
+- In produzione: server f8976557f123, client v0.1.0-b4601, agent_providers 0.5.0; bounded_planner è fuori.
+  release_check è tutto ok. La manutenzione resta attiva, con 2 esenzioni.
+- Prossimi passi:
+  - provare le azioni nell'app reale;
+  - decidere della ripetizione a coppia;
+  - cifrare i valori nell'app;
+  - portare in streaming la risposta di Claude;
+  - rigenerare la libreria prima dell'08-01-2027.
 
 ## Recent sessions
 
+- 2026-12-10T01:24 — rfc/113 in produzione: commit, release del client v0.1.0-b4601 e deploy del server f8976557f123
+- 2026-12-10T00:45 — rfc/113 costruita: Claude orchestra con strumenti e variabili, il 9B riceve solo compiti, l'app mostra i valori e esegue le azioni; verde sul trainer, nulla committato né rilasciato
+- 2026-12-09T22:52 — Audit in sola lettura della comunicazione Claude↔9B e della chiarezza degli strumenti: in ibrido si perdono gli esiti testuali del server e gli hook lavorano su una chat nascosta; leve in ordine
 - 2026-12-09T20:54 — Rilasciato con l'OK dell'utente il client v0.1.0-b4402 (Latest): updater Windows riparato per macchine lente e immagine runner 20261207; main di daylex-client a 5fd2404 (Daylex 30a6fe4)
 - 2026-12-09T18:15 — Updater Windows riparato sull'immagine runner 20261207: finestra senza JSON (1-3 s), installer che risponde subito, attese 30/10 s; PR daylex-client #6 verde, merge = release in attesa di OK (7aae513)
 - 2026-12-09T15:03 — Rilasciati con l'OK dell'utente: server 33108f4f9300 in produzione (domande in chat, nulla aperto, modifiche ripetute) e client v0.1.0-b3702 (risposta aperta sotto «Risposta»); CI del client riparata (pnpm, pacchetti, test web)
@@ -82,8 +86,5 @@ README.md                                     2026-12-08
 - 2026-12-09T12:32 — rfc/064 rilasciata: sospensione tolta, Daylex acceso con libreria e indice 41df681d, sorgente a HEAD, snapshot dicembre-rilascio; release check ora confronta unità e drop-in con deploy/ (379ea74)
 - 2026-12-09T12:07 — rfc/064 punto 3: libreria legale di dicembre 41df681d dalla pipeline, misurata pari a novembre e installata dietro la sospensione; decisioni dell'utente e regola di AGENTS.md (e202574, bb1c0bd, f0db673)
 - 2026-12-09T10:45 — rfc/064 punto 4: la configurazione 4 × 65536 installata, misurata e provata nel ritorno a novembre; sei difetti di deploy corretti; il rilascio aspetta la libreria legale (10dcd0e, cc2cd32, 19285fe)
-- 2026-12-09T02:06 — rfc/064 §1: il contesto utile del 9B per un utente è 64k token; KV q4_0 gratuita fino a 64k, LoRA peggiore oltre 8k, il ragionamento giusto 44/46 quando finisce (9105f4d)
-- 2026-12-08T21:12 — rfc/074 misurato: l'OCR su GPU accanto al 9B sta in memoria e legge 53 file/min con il layout su GPU, ma il cancello di contesa non passa; decisione aperta (40b8152)
-- 2026-12-08T17:27 — Valutazione di prontezza per il rilascio del 9B con MiniCPM-OCR: codice pronto, mancano misure (rfc/064 §1, rfc/074) e prerequisiti non di codice
 
-<!-- Older entries: archive/session-0034.md (the latest archive). -->
+<!-- Older entries: archive/session-0035.md (the latest archive). -->
