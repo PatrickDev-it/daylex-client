@@ -164,6 +164,58 @@ void main() {
     },
   );
 
+  test('a draft writes itself in the chat and gives way to the call that applies it', () async {
+    // rfc/114: the document the 9B is writing, a piece at a time, before its call.
+    final running = agent.send(first, 'Scrivi una bozza');
+    await until(() => client.streams.containsKey(first));
+    client
+      ..emit(first, const AgentDraftEvent('create_document', '# Boz', reset: true))
+      ..emit(first, const AgentDraftEvent('create_document', 'za\n\nTesto'));
+    await until(() => cards(first, UiComponents.draft).isNotEmpty &&
+        data(cards(first, UiComponents.draft).single)['text'] == '# Bozza\n\nTesto');
+    expect(data(cards(first, UiComponents.draft).single)['status'], CardStatus.running);
+    client.emit(first, const AgentDraftEvent('create_document', '# Bozza', reset: true));
+    await until(() => data(cards(first, UiComponents.draft).single)['text'] == '# Bozza');
+    client.emit(first, const AgentToolCall(id: 'c', name: 'create_document', arguments: {
+      'title': 'Bozza',
+      'pages': [{'title': 'Premessa', 'blocks': [{'type': 'paragraph', 'text': 'Testo'}]}],
+    }));
+    await until(() => client.toolResults.length == 1);
+    final applied = data(cards(first, UiComponents.draft).single);
+    expect((applied['status'], applied['text']), (CardStatus.done, ''), reason: 'the document card takes its place');
+    client.emit(first, const AgentDraftEvent('update_page', 'Premessa nuova', reset: true));
+    await until(() => cards(first, UiComponents.draft).length == 2);
+    await client.finish(first);
+    await running;
+    final dropped = cards(first, UiComponents.draft).map(data).where((d) => d['name'] == 'update_page').single;
+    expect((dropped['status'], dropped['text']), (CardStatus.rejected, ''), reason: 'no call applied it');
+    final restored = ChatArchive.messageFromJson(ChatArchive.messageToJson(
+        ChatCards.draft('d', DateTime.now(), 'create_document', '# Bozza', CardStatus.running))!);
+    expect((data(restored)['status'], data(restored)['text']), (CardStatus.rejected, ''));
+  });
+
+  test('a turn shows one card of sources however many tasks found them', () async {
+    final running = agent.send(first, 'Analizza gli allegati');
+    await until(() => client.streams.containsKey(first));
+    for (final claim in ['A', 'B']) {
+      client.emit(first, AgentEvidenceEvent({
+        'claims': [{'claim': claim, 'source_ids': ['s$claim']}],
+        'pack': {'sources': [{'source_id': 's$claim'}], 'citations': []},
+      }));
+    }
+    await client.finish(first);
+    await running;
+    final evidence = data(cards(first, UiComponents.evidence).single);
+    expect([for (final c in evidence['claims'] as List) (c as Map)['claim']], ['A', 'B']);
+    // The next turn has a card of its own.
+    final next = agent.send(first, 'E il terzo?');
+    await until(() => client.streams[first]!.isClosed == false && client.streams.length == 1);
+    client.emit(first, const AgentEvidenceEvent({'claims': [], 'pack': {}}));
+    await until(() => cards(first, UiComponents.evidence).length == 2);
+    await client.finish(first);
+    await next;
+  });
+
   test('cancel closes partial text and progress; late events cannot contaminate a new turn', () async {
     final running = agent.send(first, 'Prepara una bozza');
     await until(() => client.streams.containsKey(first));

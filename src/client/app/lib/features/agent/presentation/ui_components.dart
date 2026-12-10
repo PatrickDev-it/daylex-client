@@ -58,6 +58,15 @@ abstract final class UiComponents {
   /// seconds from the start of the turn).
   static const progress = 'progress';
 
+  /// One step of the assistant's plan in the turn's flow (rfc/114): added where it starts, ticked off in place.
+  /// `{text, state: [PlanStates], seconds}` (`seconds`: how long it took, once over).
+  static const planStep = 'plan_step';
+
+  /// The document the model is writing, as it writes it (rfc/114). `{name, text, status}`: [CardStatus.running]
+  /// while it writes, [CardStatus.done] once its call applied it (the call's own card then shows it),
+  /// [CardStatus.rejected] when no call did.
+  static const draft = 'draft';
+
   /// The API evidence audit: claims, sources and quoted passages, without legal certification.
   static const evidence = 'evidence';
 
@@ -80,6 +89,13 @@ abstract final class UiComponents {
     evidence,
     matrix,
   };
+
+  /// The pieces of a turn's flow the app draws from the run's own events (rfc/114), outside [all]: no one asks for
+  /// them as a card.
+  static const flow = {planStep, draft};
+
+  /// Every name the component registry draws.
+  static const drawn = {...all, ...flow};
 
   /// What the server's `ui` events and the ```` ```ui:<name> ```` fences of the model's text may show: every
   /// card but those only the app makes from its own work — an export card opens a file on this computer, an

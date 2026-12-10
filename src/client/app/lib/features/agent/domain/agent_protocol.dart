@@ -331,6 +331,22 @@ String markedValues(String text, Map<String, String> values) => values.isEmpty
             : '==${line.replaceAllMapped(_markdownSpecial, (c) => '\\${c[0]}')}==';
       });
 
+/// The document the model is writing, while it writes it (rfc/114): [text]
+/// goes on from the last event's, or starts the draft again when [reset].
+/// The tool call that follows, named [name], applies it.
+class AgentDraftEvent extends AgentEvent {
+  const AgentDraftEvent(this.name, this.text, {this.reset = false});
+  final String name;
+  final String text;
+  final bool reset;
+}
+
+final _openVariable = RegExp(r'\{[A-Z0-9_]{0,32}$');
+
+/// [text] still being written, without the start of a variable's name at its end (`{IMPO`): it would show as
+/// typed until its `}` comes and its value takes its place.
+String withoutOpenVariable(String text) => text.replaceFirst(_openVariable, '');
+
 /// Evidence for the reviewed reply, separate from both progress and legal qualification.
 class AgentEvidenceEvent extends AgentEvent {
   const AgentEvidenceEvent(this.audit);

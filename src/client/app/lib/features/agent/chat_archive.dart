@@ -116,6 +116,17 @@ class ChatArchive {
         ],
       };
     }
+    if (props['resultKind'] == UiComponents.planStep &&
+        data is Map &&
+        data['state'] == PlanStates.running) {
+      props['resultData'] = {...data, 'state': PlanStates.pending};
+    }
+    if (props['resultKind'] == UiComponents.draft &&
+        data is Map &&
+        data['status'] == CardStatus.running) {
+      // A draft the run left half written was never applied; its text is not kept.
+      props['resultData'] = {...data, 'text': '', 'status': CardStatus.rejected};
+    }
     if (props['resultKind'] == UiComponents.toolCall &&
         data is Map &&
         data['status'] == CardStatus.running) {

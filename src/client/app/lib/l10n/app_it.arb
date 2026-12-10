@@ -1887,5 +1887,15 @@
       }
     }
   },
-  "activityLog": "Operazioni"
+  "activityLog": "Operazioni",
+  "activityNext": "Poi",
+  "@activityNext": {
+    "description": "Above the steps of the plan not started yet, under the live line of a turn"
+  },
+  "draftWriting": "Scrivo il documento",
+  "draftEditing": "Modifico il documento",
+  "draftDropped": "Bozza non applicata",
+  "@draftDropped": {
+    "description": "A document the model wrote that no change applied"
+  }
 }

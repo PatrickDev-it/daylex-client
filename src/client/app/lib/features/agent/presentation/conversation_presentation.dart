@@ -6,29 +6,27 @@ import '../chat_cards.dart';
 import '../domain/agent_protocol.dart';
 import 'ui_components.dart';
 
-/// Where a message of the assistant's sits in its turn, top to bottom.
+/// Where a message of the assistant's sits in its turn, top to bottom (rfc/114).
 enum TurnPart {
-  /// The one line of the turn's work: its plan and steps.
-  activity,
+  /// What the assistant says and does, as it came: its words, its plan's steps, its work, its results.
+  flow,
 
-  /// What the assistant says, the questions it asks and what went wrong, as they came.
-  words,
-
-  /// What the turn produced: a document, a change, a file, an analysis.
-  result,
-
-  /// What the words rest on: norms and sources, closed until opened.
+  /// What the words rest on: norms and sources, one card of each, closed until opened.
   sources,
+
+  /// The turn's line: what is being done now while it runs, then «Fatto in …».
+  activity,
 }
 
-/// How a chat reads: each turn of the assistant as its work, its words, its result and its sources, whatever
-/// order the events came in. Messages stay as they were saved; only what is shown, and where, is decided here.
+/// How a chat reads: each turn of the assistant top to bottom, as a coding agent's does — every new piece under the
+/// last, its sources once over and its live line at the bottom. Messages stay as they were saved; only what is
+/// shown, and where, is decided here.
 abstract final class ConversationPresentation {
   static const _sources = {UiComponents.norms, UiComponents.evidence};
 
-  /// [messages] newest first, as the chat controller keeps them, to show newest first: per turn the
-  /// [TurnPart]s in order, the operations that went well and the pages behind a change left to its summary
-  /// and to Review.
+  /// [messages] newest first, as the chat controller keeps them, to show newest first: per turn the [TurnPart]s
+  /// in order, the operations that went well, the drafts a call applied and the pages behind a change left to
+  /// their own cards and to Review.
   static List<ChatMessage> arrange(List<ChatMessage> messages) {
     final ordered = [...messages]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
     final out = <ChatMessage>[];
@@ -60,14 +58,18 @@ abstract final class ConversationPresentation {
       if (!_shown(m, summarized)) continue;
       parts[partOf(m)]!.add(m);
     }
-    return [for (final p in TurnPart.values) ...parts[p]!];
+    // The sources come once the turn is over: while it runs, the newest piece is always just above its line.
+    final running = parts[TurnPart.activity]!.any((m) => _data(m)['running'] == true);
+    return [
+      for (final p in TurnPart.values)
+        if (!(running && p == TurnPart.sources)) ...parts[p]!,
+    ];
   }
 
   static TurnPart partOf(ChatMessage message) => switch (_kind(message)) {
-    null || UiComponents.toolCall || UiComponents.approval => TurnPart.words,
     UiComponents.progress => TurnPart.activity,
     final kind when _sources.contains(kind) => TurnPart.sources,
-    _ => TurnPart.result,
+    _ => TurnPart.flow,
   };
 
   static bool _shown(ChatMessage message, Set<Object?> summarized) {
@@ -78,6 +80,8 @@ abstract final class ConversationPresentation {
       UiComponents.toolCall => data['status'] == CardStatus.error || data['status'] == CardStatus.interrupted,
       // A document the turn then changed is shown by its change summary.
       UiComponents.documentCard => !summarized.contains(data['documentId']),
+      // A draft its call applied gives way to that call's card.
+      UiComponents.draft => data['status'] != CardStatus.done,
       _ => data[ChatProps.workflowDetail] != true,
     };
   }

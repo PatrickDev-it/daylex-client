@@ -9,9 +9,11 @@ import '../../common/elapsed_time.dart';
 import 'card_props.dart';
 import 'chat_values.dart';
 
-/// The work of a turn as one line above the assistant's words. While it runs: what is being done now, how long
-/// it has taken, and the assistant's plan ticked off as it goes. Once over: a single line ("Fatto in 1 min 26 s ·
-/// 3 di 3 passi") that opens onto the plan and the steps behind it. Old steps are not legal approvals.
+/// The work of a turn as one line. While it runs: what is being done now, how long it has taken, and the
+/// assistant's plan. Once over: a single line ("Fatto in 1 min 26 s · 3 di 3 passi") that opens onto the steps
+/// behind it. With `rows` (rfc/114) it is the turn's last line: the plan's steps have rows of their own in the turn
+/// ([PlanStepCard]), so it lists only those not started yet. Without it (a chat saved before) it carries the whole
+/// plan. Old steps are not legal approvals.
 class ProgressCard extends StatefulWidget {
   const ProgressCard({super.key, required this.props});
   final Map<String, dynamic> props;
@@ -38,7 +40,9 @@ class _ProgressCardState extends State<ProgressCard> {
     final l = context.l10n;
     final values = ChatValues.of(context);
     final seconds = propInt(props['seconds']);
-    final step = plan.where((i) => i['state'] == PlanStates.running).firstOrNull;
+    final rows = propBool(props['rows']);
+    // With rows, the step being done is on its own row above: this line says what is being done now.
+    final step = rows ? null : plan.where((i) => i['state'] == PlanStates.running).firstOrNull;
     final latest = steps.isEmpty ? '' : propStr(steps.last['label']);
     // What is being done this moment, else the last step seen.
     final now = propStr(props['now'], latest);
@@ -54,7 +58,8 @@ class _ProgressCardState extends State<ProgressCard> {
     };
     final done = plan.where((i) => i['state'] == PlanStates.done).length;
     final detail = running && step != null ? now : '';
-    final openable = plan.isNotEmpty || steps.length > 1;
+    final next = rows && running ? plan.where((i) => i['state'] == PlanStates.pending).toList() : const <Map>[];
+    final openable = rows ? steps.length > 1 : plan.isNotEmpty || steps.length > 1;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 4, 8, 6),
@@ -123,16 +128,37 @@ class _ProgressCardState extends State<ProgressCard> {
                 style: text.bodySmall?.copyWith(color: tokens.textMuted),
               ),
             ),
-          if (plan.isNotEmpty && (running || _open))
+          if (!rows && plan.isNotEmpty && (running || _open))
             Padding(
               padding: const EdgeInsets.only(left: 2, top: 2, bottom: 2),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (final item in plan)
-                    _PlanStep(
+                    PlanStepRow(
                       text: withValues(propStr(item['text']), values),
                       state: propStr(item['state'], PlanStates.pending),
+                    ),
+                ],
+              ),
+            ),
+          if (next.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(left: 2, top: 4, bottom: 2),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(left: 24, bottom: 2),
+                    child: Text(
+                      l.activityNext,
+                      style: text.labelSmall?.copyWith(color: tokens.textFaint),
+                    ),
+                  ),
+                  for (final item in next)
+                    PlanStepRow(
+                      text: withValues(propStr(item['text']), values),
+                      state: PlanStates.pending,
                     ),
                 ],
               ),
@@ -180,21 +206,42 @@ class _StatusMark extends StatelessWidget {
   }
 }
 
-/// One step of the assistant's plan: done, being done, not done, or to do.
-class _PlanStep extends StatelessWidget {
-  const _PlanStep({required this.text, required this.state});
+/// A step of the assistant's plan in the turn's flow (rfc/114), where it started: being done, then done with its
+/// time, failed, or not done when the turn ended first.
+class PlanStepCard extends StatelessWidget {
+  const PlanStepCard({super.key, required this.props});
+  final Map<String, dynamic> props;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(10, 2, 8, 2),
+    child: PlanStepRow(
+      text: withValues(propStr(props['text']), ChatValues.of(context)),
+      state: propStr(props['state'], PlanStates.pending),
+      seconds: props['seconds'] is num ? propInt(props['seconds']) : null,
+    ),
+  );
+}
+
+/// One step of the assistant's plan: done, being done, not done, or to do; [seconds] it took, once over.
+class PlanStepRow extends StatelessWidget {
+  const PlanStepRow({super.key, required this.text, required this.state, this.seconds});
   final String text;
   final String state;
+  final int? seconds;
 
   @override
   Widget build(BuildContext context) {
     final tokens = AppTokens.of(context);
     final primary = Theme.of(context).colorScheme.primary;
-    final (icon, color) = switch (state) {
-      PlanStates.done => (LucideIcons.circleCheck, primary),
-      PlanStates.running => (LucideIcons.circleDot, primary),
-      PlanStates.failed => (LucideIcons.circleX, tokens.danger),
-      _ => (LucideIcons.circle, tokens.textFaint),
+    final mark = switch (state) {
+      PlanStates.done => Icon(LucideIcons.circleCheck, size: 14, color: primary),
+      PlanStates.running => SizedBox.square(
+        dimension: 12,
+        child: CircularProgressIndicator(strokeWidth: 1.6, color: primary),
+      ),
+      PlanStates.failed => Icon(LucideIcons.circleX, size: 14, color: tokens.danger),
+      _ => Icon(LucideIcons.circle, size: 14, color: tokens.textFaint),
     };
     final style = Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.4);
     return Semantics(
@@ -205,8 +252,8 @@ class _PlanStep extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Icon(icon, size: 14, color: color),
+              padding: const EdgeInsets.only(top: 3),
+              child: SizedBox.square(dimension: 14, child: Center(child: mark)),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -220,6 +267,16 @@ class _PlanStep extends StatelessWidget {
                 },
               ),
             ),
+            if (seconds case final s?) ...[
+              const SizedBox(width: 8),
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  elapsedLabel(s),
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(color: tokens.textFaint),
+                ),
+              ),
+            ],
           ],
         ),
       ),
