@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../features/agent/domain/source_reference.dart';
 import '../../../l10n/l10n.dart';
+import 'card_chrome.dart';
 import 'card_expansion.dart';
 import 'card_props.dart';
 import 'source_link.dart';
@@ -28,8 +29,8 @@ class EvidenceCard extends StatelessWidget {
         propStr(citation['id']): citation,
     };
     final used = claims.expand((c) => propStrings(c['source_ids'])).toSet();
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+    return CardWidth(
+      maxWidth: CardWidth.wide,
       child: CardExpansion(
         leading: Icon(
           LucideIcons.bookOpenCheck,

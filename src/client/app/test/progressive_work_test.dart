@@ -9,7 +9,6 @@ import 'package:daylex/features/agent/chat_archive.dart';
 import 'package:daylex/features/agent/chat_cards.dart';
 import 'package:daylex/features/agent/data/mock_agent_client.dart';
 import 'package:daylex/features/agent/domain/agent_protocol.dart';
-import 'package:daylex/features/agent/presentation/conversation_presentation.dart';
 import 'package:daylex/features/agent/presentation/ui_components.dart';
 import 'package:daylex/features/workspace/workspace_state.dart';
 
@@ -154,7 +153,7 @@ void main() {
       await until(() => client.toolResults.length == 2);
       expect(client.toolResults.last['ok'], isTrue);
       final change = cards(first, UiComponents.pdfDiff).single;
-      expect(ConversationPresentation.visible(change), isTrue);
+      expect(data(change)[ChatProps.workflowDetail], isTrue, reason: 'the before and after of a page are in Review');
       expect(data(change)['before'], isNot(data(change)['after']));
       expect(
         data(cards(first, UiComponents.progress).single)['running'],

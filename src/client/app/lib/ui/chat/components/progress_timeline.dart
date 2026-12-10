@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../features/agent/domain/agent_protocol.dart';
 import '../../../features/agent/presentation/ui_components.dart';
 import '../../../l10n/l10n.dart';
 import '../../common/elapsed_time.dart';
 import 'card_props.dart';
+import 'chat_values.dart';
 
-/// Observed operations; old steps are not legal approvals.
+/// The work of a turn as one line above the assistant's words. While it runs: what is being done now, how long
+/// it has taken, and the assistant's plan ticked off as it goes. Once over: a single line ("Fatto in 1 min 26 s ·
+/// 3 di 3 passi") that opens onto the plan and the steps behind it. Old steps are not legal approvals.
 class ProgressCard extends StatefulWidget {
   const ProgressCard({super.key, required this.props});
   final Map<String, dynamic> props;
@@ -16,12 +20,14 @@ class ProgressCard extends StatefulWidget {
 }
 
 class _ProgressCardState extends State<ProgressCard> {
-  var _expanded = false;
+  var _open = false;
+
   @override
   Widget build(BuildContext context) {
     final props = widget.props;
     final steps = propMaps(props['steps']);
-    if (steps.isEmpty) return const SizedBox.shrink();
+    final plan = propMaps(props['plan']);
+    if (steps.isEmpty && plan.isEmpty) return const SizedBox.shrink();
     final running = propBool(props['running']);
     final status = propStr(
       props['status'],
@@ -30,120 +36,219 @@ class _ProgressCardState extends State<ProgressCard> {
     final tokens = AppTokens.of(context);
     final text = Theme.of(context).textTheme;
     final l = context.l10n;
+    final values = ChatValues.of(context);
+    final seconds = propInt(props['seconds']);
+    final step = plan.where((i) => i['state'] == PlanStates.running).firstOrNull;
+    final latest = steps.isEmpty ? '' : propStr(steps.last['label']);
+    // What is being done this moment, else the last step seen.
+    final now = propStr(props['now'], latest);
     final title = switch (status) {
+      CardStatus.running => step != null
+          ? withValues(propStr(step['text']), values)
+          : now.isEmpty
+          ? l.agentThinking
+          : now,
       CardStatus.error => l.progressFailed,
       CardStatus.rejected => l.progressStopped,
-      CardStatus.done => l.progressCompleted,
-      _ => l.cardProgressRunning,
+      _ => l.activityDoneIn(elapsedLabel(seconds)),
     };
-    final icon = switch (status) {
-      CardStatus.error => LucideIcons.circleAlert,
-      CardStatus.rejected => LucideIcons.square,
-      CardStatus.done => LucideIcons.check,
-      _ => LucideIcons.activity,
-    };
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: tokens.panel,
-        borderRadius: BorderRadius.circular(AppTheme.radius),
-      ),
+    final done = plan.where((i) => i['state'] == PlanStates.done).length;
+    final detail = running && step != null ? now : '';
+    final openable = plan.isNotEmpty || steps.length > 1;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 3),
-                child: Icon(
-                  icon,
-                  size: 16,
-                  color: status == CardStatus.error
-                      ? tokens.danger
-                      : Theme.of(context).colorScheme.primary,
+          Semantics(
+            button: openable,
+            expanded: openable ? _open : null,
+            liveRegion: running,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+              onTap: openable ? () => setState(() => _open = !_open) : null,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    SizedBox.square(
+                      dimension: 16,
+                      child: Center(child: _StatusMark(status: status)),
+                    ),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Text(
+                        title,
+                        style: text.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: running ? null : tokens.textMuted,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    if (running)
+                      ElapsedTime(
+                        startedAt: DateTime.tryParse(propStr(props['startedAt'])),
+                        running: true,
+                        seconds: seconds,
+                        style: text.labelMedium?.copyWith(color: tokens.textFaint),
+                      )
+                    else if (plan.isNotEmpty)
+                      Text(
+                        l.activitySteps(done, plan.length),
+                        style: text.labelMedium?.copyWith(color: tokens.textFaint),
+                      ),
+                    if (openable) ...[
+                      const SizedBox(width: 4),
+                      Icon(
+                        _open ? LucideIcons.chevronUp : LucideIcons.chevronDown,
+                        size: 14,
+                        color: tokens.textFaint,
+                      ),
+                    ],
+                  ],
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  title,
-                  style: text.labelLarge?.copyWith(fontWeight: FontWeight.w600),
-                ),
-              ),
-              const SizedBox(width: 8),
-              ElapsedTime(
-                startedAt: DateTime.tryParse(propStr(props['startedAt'])),
-                running: running,
-                seconds: propInt(props['seconds']),
-                style: text.labelMedium?.copyWith(color: tokens.textMuted),
-              ),
-            ],
+            ),
           ),
-          if (running) ...[
-            const SizedBox(height: 10),
-            Semantics(
-              liveRegion: true,
-              child: _ProgressStep(step: steps.last, current: true),
-            ),
-          ],
-          if (steps.length > 1 || !running)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                onPressed: () => setState(() => _expanded = !_expanded),
-                icon: Icon(
-                  _expanded ? LucideIcons.chevronUp : LucideIcons.chevronDown,
-                  size: 14,
-                ),
-                label: Text(
-                  _expanded
-                      ? l.progressHideSteps
-                      : l.progressShowSteps(steps.length),
-                ),
+          if (detail.isNotEmpty && detail != title)
+            Padding(
+              padding: const EdgeInsets.only(left: 26, bottom: 4),
+              child: Text(
+                detail,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: text.bodySmall?.copyWith(color: tokens.textMuted),
               ),
             ),
-          if (_expanded) ...[
-            const Divider(height: 16),
-            for (final step in (running ? steps.take(steps.length - 1) : steps))
-              _ProgressStep(step: step, current: false),
-          ],
+          if (plan.isNotEmpty && (running || _open))
+            Padding(
+              padding: const EdgeInsets.only(left: 2, top: 2, bottom: 2),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final item in plan)
+                    _PlanStep(
+                      text: withValues(propStr(item['text']), values),
+                      state: propStr(item['state'], PlanStates.pending),
+                    ),
+                ],
+              ),
+            ),
+          if (_open && steps.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(left: 26, top: 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    l.activityLog,
+                    style: text.labelSmall?.copyWith(color: tokens.textFaint),
+                  ),
+                  for (final step in steps) _ProgressStep(step: step),
+                ],
+              ),
+            ),
         ],
       ),
     );
   }
 }
 
+/// How the turn stands, drawn in the place of the line's icon.
+class _StatusMark extends StatelessWidget {
+  const _StatusMark({required this.status});
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppTokens.of(context);
+    return switch (status) {
+      CardStatus.running => SizedBox.square(
+        dimension: 12,
+        child: CircularProgressIndicator(
+          strokeWidth: 1.6,
+          color: Theme.of(context).colorScheme.primary,
+        ),
+      ),
+      CardStatus.error => Icon(LucideIcons.circleAlert, size: 15, color: tokens.danger),
+      CardStatus.rejected => Icon(LucideIcons.circleStop, size: 15, color: tokens.textMuted),
+      _ => Icon(LucideIcons.check, size: 15, color: tokens.textMuted),
+    };
+  }
+}
+
+/// One step of the assistant's plan: done, being done, not done, or to do.
+class _PlanStep extends StatelessWidget {
+  const _PlanStep({required this.text, required this.state});
+  final String text;
+  final String state;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = AppTokens.of(context);
+    final primary = Theme.of(context).colorScheme.primary;
+    final (icon, color) = switch (state) {
+      PlanStates.done => (LucideIcons.circleCheck, primary),
+      PlanStates.running => (LucideIcons.circleDot, primary),
+      PlanStates.failed => (LucideIcons.circleX, tokens.danger),
+      _ => (LucideIcons.circle, tokens.textFaint),
+    };
+    final style = Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.4);
+    return Semantics(
+      checked: state == PlanStates.done,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Icon(icon, size: 14, color: color),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                text,
+                style: switch (state) {
+                  PlanStates.running => style?.copyWith(fontWeight: FontWeight.w600),
+                  PlanStates.done => style?.copyWith(color: tokens.textMuted),
+                  PlanStates.failed => style?.copyWith(color: tokens.danger),
+                  _ => style?.copyWith(color: tokens.textFaint),
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One observed step: what it was, its detail, when in the turn.
 class _ProgressStep extends StatelessWidget {
-  const _ProgressStep({required this.step, required this.current});
+  const _ProgressStep({required this.step});
   final Map<String, dynamic> step;
-  final bool current;
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final tokens = AppTokens.of(context);
     final detail = propStr(step['detail']);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (!current) ...[
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Icon(LucideIcons.circle, size: 8, color: tokens.textMuted),
-            ),
-            const SizedBox(width: 10),
-          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(propStr(step['label']), style: text.bodyMedium),
+                Text(propStr(step['label']), style: text.bodySmall),
                 if (detail.isNotEmpty)
                   Padding(
-                    padding: const EdgeInsets.only(top: 3),
+                    padding: const EdgeInsets.only(top: 2),
                     child: Text(
                       detail,
                       style: text.bodySmall?.copyWith(
@@ -155,13 +260,11 @@ class _ProgressStep extends StatelessWidget {
               ],
             ),
           ),
-          if (!current) ...[
-            const SizedBox(width: 8),
-            Text(
-              elapsedLabel(propInt(step['at'])),
-              style: text.labelSmall?.copyWith(color: tokens.textMuted),
-            ),
-          ],
+          const SizedBox(width: 8),
+          Text(
+            elapsedLabel(propInt(step['at'])),
+            style: text.labelSmall?.copyWith(color: tokens.textFaint),
+          ),
         ],
       ),
     );

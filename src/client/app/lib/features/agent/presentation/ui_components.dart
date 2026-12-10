@@ -52,9 +52,10 @@ abstract final class UiComponents {
   /// See [ServerComponents.caseAnalysis].
   static const caseAnalysis = ServerComponents.caseAnalysis;
 
-  /// The work of a turn, step by step, as it happens: kept with the chat.
-  /// `{steps: [{label, detail, at}], running, seconds}` (`at`: seconds from
-  /// the start of the turn).
+  /// The work of a turn as one line above its words: the assistant's plan (rfc/113) ticked off as it goes, what
+  /// it is doing now, and the steps behind it. Kept with the chat.
+  /// `{steps: [{label, detail, at}], plan: [{text, state: [PlanStates]}], running, seconds, status}` (`at`:
+  /// seconds from the start of the turn).
   static const progress = 'progress';
 
   /// The API evidence audit: claims, sources and quoted passages, without legal certification.
@@ -81,7 +82,7 @@ abstract final class UiComponents {
   };
 
   /// What the server's `ui` events and the ```` ```ui:<name> ```` fences of the model's text may show: every
-  /// card but the two only the app makes from its own work — an export card opens a file on this computer, an
+  /// card but those only the app makes from its own work — an export card opens a file on this computer, an
   /// approval card answers a question the app asked.
   static final fromAgent = all.difference({exportResult, approval});
 

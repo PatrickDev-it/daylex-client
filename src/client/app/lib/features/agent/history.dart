@@ -9,7 +9,8 @@ import 'domain/agent_protocol.dart';
 /// is often several messages (text, cards, more text): its texts become one
 /// turn. Cards that carry a `digest` (norms, case analysis) add it as a card
 /// turn of its own: the 9B reads it, so a follow-up ("sviluppa la strategia
-/// S2") knows what the card showed; Claude never does (rfc/113).
+/// S2") knows what the card showed; Claude never does (rfc/113). A prompt
+/// goes back as the lawyer wrote it, without the line naming its files.
 List<AgentTurn> conversationOf(Iterable<ChatMessage> messages) {
   final ordered = [...messages]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
   final turns = <AgentTurn>[];
@@ -26,7 +27,8 @@ List<AgentTurn> conversationOf(Iterable<ChatMessage> messages) {
   for (final m in ordered) {
     if (m.hasError) continue;
     if (m.customProperties?['resultKind'] == null) {
-      add(m.user.id == lawyer.id ? 'user' : 'assistant', m.text);
+      final user = m.user.id == lawyer.id;
+      add(user ? 'user' : 'assistant', user ? AttachmentsLine.promptOf(m.text) : m.text);
     } else if ((m.customProperties?['resultData'] as Map?)?['digest'] case final String digest) {
       add('assistant', digest, card: true);
     }

@@ -23,11 +23,13 @@ class NormsCard extends StatelessWidget {
     if (norms.isEmpty) return const SizedBox.shrink();
     final discarded = propMaps(props['discarded']);
     final l = context.l10n;
+    final text = Theme.of(context).textTheme;
+    // Like the other sources of a reply: one closed row under the words, opened when wanted.
     return CardWidth(
       maxWidth: CardWidth.wide,
-      child: ComponentFrame(
-        icon: LucideIcons.scale,
-        title: propStr(props['title'], l.legalNormsTitle),
+      child: CardExpansion(
+        leading: Icon(LucideIcons.scale, size: 18, color: AppTokens.of(context).textMuted),
+        title: Text(propStr(props['title'], l.legalNormsTitle), style: text.labelLarge),
         // The text is the official one; how each norm applies is the agent's reading, and says so.
         subtitle: [
           l.legalArticles(norms.length),
@@ -42,12 +44,10 @@ class NormsCard extends StatelessWidget {
               case final open when open > 0)
             l.legalToVerify(open),
         ].join(' · '),
-        padding: EdgeInsets.zero,
-        footer: discarded.isEmpty ? null : _DiscardedNorms(items: discarded),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [for (final n in norms) NormTile(norm: n)],
-        ),
+        children: [
+          for (final n in norms) NormTile(norm: n),
+          if (discarded.isNotEmpty) _DiscardedNorms(items: discarded),
+        ],
       ),
     );
   }

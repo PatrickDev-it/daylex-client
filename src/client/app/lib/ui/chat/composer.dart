@@ -10,7 +10,6 @@ import '../../features/workspace/viewer_state.dart';
 import '../../features/workspace/workspace_state.dart';
 import '../../l10n/l10n.dart';
 import '../common/widgets.dart';
-import '../common/elapsed_time.dart';
 import '../shortcuts.dart';
 import 'composer_inputs.dart';
 import 'file_drop.dart';
@@ -108,9 +107,8 @@ class _ComposerState extends ConsumerState<Composer> {
         AnimatedSize(
           duration: AppTheme.normal,
           alignment: Alignment.bottomCenter,
-          child: session.isRunning
-              ? _Activity(session: session)
-              : widget.suggestions.isEmpty
+          // While a turn runs its work shows in the chat, above the assistant's words: nothing here.
+          child: session.isRunning || widget.suggestions.isEmpty
               ? const SizedBox(width: double.infinity)
               : SizedBox(
                   height: AppTheme.controlHeight,
@@ -379,67 +377,6 @@ class _DocumentPicker extends ConsumerWidget {
             ),
             const SizedBox(width: 2),
             Icon(LucideIcons.chevronDown, size: 12, color: tokens.textFaint),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Current operation remains visible even when the user is reading older messages.
-class _Activity extends StatelessWidget {
-  const _Activity({required this.session});
-
-  final SessionState session;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = AppTokens.of(context);
-    final text = Theme.of(context).textTheme;
-    final l = context.l10n;
-    final waiting = session.phase == AgentPhase.waiting;
-    return Semantics(
-      liveRegion: true,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(6, 0, 6, 10),
-        child: Row(
-          children: [
-            if (waiting)
-              Icon(LucideIcons.shieldAlert, size: 13, color: tokens.warning)
-            else
-              SizedBox(
-                width: 12,
-                height: 12,
-                child: CircularProgressIndicator(
-                  strokeWidth: 1.5,
-                  color: tokens.textMuted,
-                ),
-              ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    session.activity ?? l.composerWorking,
-                    style: text.labelMedium?.copyWith(color: tokens.textMuted),
-                  ),
-                  if (session.activityDetail.isNotEmpty)
-                    Text(
-                      session.activityDetail,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.bodySmall?.copyWith(color: tokens.textMuted),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            ElapsedTime(
-              startedAt: session.startedAt,
-              running: session.isRunning,
-              style: text.labelSmall?.copyWith(color: tokens.textMuted),
-            ),
           ],
         ),
       ),

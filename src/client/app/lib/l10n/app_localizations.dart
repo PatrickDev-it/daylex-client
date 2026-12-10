@@ -1670,24 +1670,6 @@ abstract class AppLocalizations {
   /// **'Nessun documento · lo crea l\'agente'**
   String get composerNoDocumentCreate;
 
-  /// Shown while the agent runs, before it names a step
-  ///
-  /// In it, this message translates to:
-  /// **'Sto lavorando'**
-  String get composerWorking;
-
-  /// No description provided for @composerElapsed.
-  ///
-  /// In it, this message translates to:
-  /// **'{seconds} s'**
-  String composerElapsed(int seconds);
-
-  /// No description provided for @composerStopHint.
-  ///
-  /// In it, this message translates to:
-  /// **'{keys} per fermare'**
-  String composerStopHint(String keys);
-
   /// No description provided for @copy.
   ///
   /// In it, this message translates to:
@@ -3092,24 +3074,6 @@ abstract class AppLocalizations {
   /// **'Richiesta interrotta'**
   String get progressStopped;
 
-  /// No description provided for @progressCompleted.
-  ///
-  /// In it, this message translates to:
-  /// **'Richiesta conclusa'**
-  String get progressCompleted;
-
-  /// No description provided for @progressHideSteps.
-  ///
-  /// In it, this message translates to:
-  /// **'Nascondi i passaggi'**
-  String get progressHideSteps;
-
-  /// No description provided for @progressShowSteps.
-  ///
-  /// In it, this message translates to:
-  /// **'Mostra i passaggi ({count})'**
-  String progressShowSteps(int count);
-
   /// No description provided for @operationApplied.
   ///
   /// In it, this message translates to:
@@ -4069,6 +4033,24 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Non sono riuscito a farti uscire da tutti i portali. Riavvia Daylex e riprova.'**
   String get settingsBrowserSignOutFailed;
+
+  /// The finished work of a turn, on one line
+  ///
+  /// In it, this message translates to:
+  /// **'Fatto in {time}'**
+  String activityDoneIn(String time);
+
+  /// No description provided for @activitySteps.
+  ///
+  /// In it, this message translates to:
+  /// **'{done} di {total} passi'**
+  String activitySteps(int done, int total);
+
+  /// No description provided for @activityLog.
+  ///
+  /// In it, this message translates to:
+  /// **'Operazioni'**
+  String get activityLog;
 }
 
 class _AppLocalizationsDelegate
