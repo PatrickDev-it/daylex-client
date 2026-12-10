@@ -207,3 +207,4 @@ had dropped was restored the same day after an audit. Append from here on.)
   dependencies, and a stale daylex_server copy in site-packages) comes from /opt/daylex/api/pyproject.toml, installed
   by install.sh → when a release changes pyproject.toml, install it there and `uv pip install --no-deps /opt/daylex/api`
   before removing a module from the venv; release_check `venvs` then passes.
+- 10-12: install.sh (`rm -rf daylex_server`) dropped the admin console's link `admin_dist` on 09-12; admin.daylex.it answered 500 for ~15 h and three rollouts plus release_check said nothing. Now deploy/admin-console.sh is the one rule both replacers source, and release_check has a `console` section. A deleted account stayed among the maintenance exemptions and blocked every save of the list: deletion now removes it.

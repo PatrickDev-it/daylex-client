@@ -4,66 +4,6 @@
 
 <!-- Archived (170 lines, ~4540 tokens) to archive/session-0035.md — earlier logs live beside it (archive/session-0001.md is the oldest); archive/session-0035.md is the LATEST and the only one usually worth opening. -->
 
-<!-- sinapsi:carried 2 from archive/session-0035.md — inherited entries, oldest first: one leaves on every new patch until none is left. Sinapsi maintains this line. -->
-
-<!-- sinapsi:entry 2026-12-09T22:52 -->
-## 2026-12-09T22:52 — Audit in sola lettura della comunicazione Claude↔9B e della chiarezza degli strumenti: in ibrido si perdono gli esiti testuali del server e gli hook lavorano su una chat nascosta; leve in ordine
-
-Obiettivo: su richiesta dell'utente, riscansione riga per riga della comunicazione tra Claude (pianificatore Opus) e il 9B
-e della chiarezza degli strumenti, con considerazioni non ordinarie. Sola lettura: nessuna modifica al codice, nessun commit.
-Letti per intero: public_task, planner_worker, orchestration, bounded_planner (__init__, reporting), agent_providers
-(claude_code, __init__), scope, intents, receipts, admission, runstate, runs, tools, context, scheduler, kit/llm, dispatch,
-gates, hooks, pipeline; deploy/api.env. Sinapsi: get_neighbors su follow_up e prepare_work, get_node su planner_holder e
-verified_source_links, query_graph (FRESHNESS unknown, quindi i file letti come autorità).
-Trovati dalla lettura (non riprodotti con un test):
-1. In ibrido `_shown` scarta ogni protocol.text: si perdono critique_report, support.report e il riepilogo dell'ispezione.
-   Receipt non ha fatti per loro. Un turno di critica con punti aperti chiude con «modifiche confermate». Nessun test di
-   critique_report sotto il pianificatore.
-2. In ibrido, nelle corse di modifica o di nuovo documento, i 12 hook e amend girano sulla chat del 9B, che è nascosta.
-   Una provenienza esaurita porta a PARTIAL/STUCK e il report dice «incompleta» anche con modifiche riuscite. Potrebbe
-   spiegare il ripiego di reply_provenance già aperto. Il SYSTEM_PROMPT chiede ancora un riepilogo di 1-3 frasi.
-3. findings_card usa state.reply grezzo e salta verified_source_links: link alle fonti non validati nella scheda privata.
-4. Tre insiemi diversi di «goal di lettura»: receipts.py:78, runs.py:709, pipeline.py:144.
-5. Latenza: il timeout del provider non è LASTING, quindi i tentativi sono 2 (circa 80 s) prima del lavoro, più fino a
-   45 s di report. Ogni chiamata avvia un processo nuovo dell'Agent SDK.
-Chiarezza degli strumenti:
-- nomi e parametri misti, oggetti di stile senza proprietà, nessuno strumento per chiedere o per chiudere, rifiuti in prosa;
-- Claude riceve codici di azione senza descrizione;
-- il LoRA è legato allo schema attuale, quindi un cambio di nomi va misurato.
-Receipt.QUESTION nasce solo da due domande scritte dal server (quote_attachment, la nota dei campi), mai dal 9B.
-Considerazione centrale: Claude sta a valle del classificatore più debole (IntentGate più le regex). Proposta invertita:
-Claude capisce la richiesta e restituisce i campi chiusi del Plan, una tabella ordina le azioni, il 9B esegue.
-Verifica: nessun comando di test (audit). Ogni affermazione ha un file:riga letto.
-Aperto: riprodurre i punti 1 e 2 su un'API di prova prima di correggerli.
-
-<!-- sinapsi:entry 2026-12-10T00:45 -->
-## 2026-12-10T00:45 — rfc/113 costruita: Claude orchestra con strumenti e variabili, il 9B riceve solo compiti, l'app mostra i valori e esegue le azioni; verde sul trainer, nulla committato né rilasciato
-
-Obiettivo: la richiesta del 10-12 («risolvi tutte queste cose di comunicazione»): il 9B non riceve mai il messaggio
-dell'avvocato, Claude lo capisce, dà compiti singoli e parla come unico assistente; RFC 113 ACCEPTED.
-Server (src/server):
-- agent/catalog.py (strumenti di Claude, SYSTEM_PROMPT, brief, Task READ/WRITE/EDIT), conductor.py (socket col
-  worker, compiti al 9B, azioni nell'app, rilettura del documento, probe), variables.py (forma in protocol.VARIABLE);
-- runs.prepare in modalità compito: niente IntentGate, il tipo decide; gate READ_ONLY rifiuta le scritture di un
-  compito «leggi»; regola idle per i compiti;
-- protocollo 2: evento `variables`, findings tolti, Turn.card (le schede vanno al 9B unite alla risposta con
-  context.joined_cards, il conduttore le scarta: Claude non le vede mai);
-- tolti orchestration.py, receipts.py, test_cloud_planning, due evals, bounded_planner dalla composizione;
-  agent_providers 0.5.0 nel lock; planner_worker ripulito (ruff); gen_dart emette anche le aree di `mostra`.
-- test nuovi: test_conductor.py (criterio di rilascio sul testo inviato al 9B, schede, variabili, rifiuti, azioni,
-  errore di servizio, worker), test_tasks.py (comportamenti dei compiti), joined_cards in test_stable_prefix.
-Client (src/client/app):
-- AgentTurn.card; evento variables → SessionState.values, salvati con la chat; `{NOME}` sostituito alla vista e
-  nella copia (withValues), il testo resta come scritto;
-- azioni nuovo_documento / mostra / apri_browser / vai_a_pagina: domain/assistant_actions.dart, host
-  ThreadToolHost, ToolRunner; etichette it/en; scheda findings tolta.
-Verifica:
-- `python check.py --host trainer`: server 1848 passati 19 saltati, moduli 392, ruff ok, gen_dart current,
-  tripwire 0;
-- Flutter locale BelowNormal: analyze pulito; suite 687 passati, 1 fallito per ambiente (server_trust_test
-  vuole openssl, assente su questo PC).
-Aperto: commit (attende la richiesta), release coordinata server+client (protocollo 2), prova nell'app reale.
-
 <!-- sinapsi:entry 2026-12-10T01:24 -->
 ## 2026-12-10T01:24 — rfc/113 in produzione: commit, release del client v0.1.0-b4601 e deploy del server f8976557f123
 
@@ -95,3 +35,93 @@ Aperto:
 - decidere della ripetizione a coppia;
 - cifrare i valori nell'app;
 - portare in streaming la risposta finale di Claude.
+
+<!-- sinapsi:entry 2026-12-10T01:45 -->
+## 2026-12-10T01:45 — Console admin di nuovo online (link admin_dist perso da install.sh il 09-12) e The CTO esente dalla manutenzione; install.sh, rollout e release_check ora condividono la regola del link, la cancellazione di un account toglie la sua esenzione
+
+Obiettivo: capire e risolvere perché admin.daylex.it era offline; poi, su richiesta, dare accesso a «The CTO».
+Diagnosi console: /admin rispondeva 500 (FileNotFoundError admin_dist/login.html). Il link
+/opt/daylex/api/daylex_server/admin_dist → /opt/daylex/admin-assets/<build> c'era fino al backup del 24-11 13:38 e mancava
+da quello del 09-12 12:27: install.sh (reinstallazione rfc/064 del 09-12 10:39) fa `rm -rf daylex_server` e ricopia
+il sorgente senza il link. rollout-api.sh controlla la console solo «se il link esiste», quindi tre rollout e
+release_check sono passati senza dire nulla. Circa 15 h di 500.
+Fix in produzione (richiesto dall'utente): ricreato il link all'ultima build 1db097dfe926, verificata intatta (13 file,
+digest ok). Il login servito è identico byte per byte; /admin pubblico 200; /health invariato (f8976557f123); nessun
+riavvio.
+The CTO: l'account u_70394e7b… è stato creato alle 01:38:35 UTC, 8 s dopo la cancellazione dell'account esente
+u_a554af21…. L'esenzione nominava ancora l'account cancellato, così The CTO restava in manutenzione e ogni
+salvataggio della lista dalla console prendeva 404 (maintenance() rifiuta un holder senza chiave attiva).
+Fix in produzione: OperationsStore.maintenance() come root, nel venv API, con esenzioni = THE CEO + The CTO. Stesso
+messaggio, audit scritto, DB ancora nobody:nogroup 0600 (journal delete). status(The CTO) = aperto; gli altri restano
+in manutenzione.
+Codice (non committato):
+- deploy/admin-console.sh: unica regola `carry_admin_console`, nome `admin_console`, sorgente per install.sh
+  (staging + swap) e rollout-api.sh;
+- release_check: nuova sezione `console` (il nome letto dallo stesso file);
+- operations.account_action('delete') toglie l'holder dalle esenzioni (`_unexempt`).
+Test nuovi:
+- test_operations: account cancellato → lista salvabile;
+- test_config: install con e senza link;
+- test_operations_api: entrambi gli script usano l'helper;
+- test_release_check: CONSOLE == STATIC.
+Verifica: senza il fix (operations.py e install.sh a HEAD sulla copia host) 3 test falliscono; con il fix passano.
+Suite server completa sul trainer, con i file agent/* dell'altra sessione riportati a HEAD: 1852 passati, 19 saltati;
+ruff ok; bash -n ok. check.py completo (moduli, gen_dart, tripwire) non rieseguito.
+Aperto:
+- commit e deploy del codice;
+- la copia host /opt/daylex/src/server/deploy non ha ancora admin-console.sh: va spedita con il prossimo deploy, senza
+  il nuovo rollout-api.sh fallisce subito.
+
+<!-- sinapsi:entry 2026-12-10T02:05 -->
+## 2026-12-10T02:05 — rfc/113 § Piano: Claude dice subito che cosa ha capito, distingue risposta e lavoro, spunta i passi e parla in prima persona; a Claude non arrivano più nomi di file né testi che non ha scritto lui; verde sul trainer, nulla committato
+
+Obiettivo: chiudere i punti 1 e 4 e la domanda del 9B rimasti a metà; ricontrollare la sicurezza (dati sensibili dal 9B a Claude); più accuratezza su intento, contesto e lista dei passi; Claude in prima persona.
+Audit di sicurezza:
+- il contenuto delle note del 9B non arrivava a Claude, solo il loro nome;
+- le fughe reali erano due: i nomi dei file nella riga 📎 dei turni dell'utente in cronologia, e i testi dell'assistente non scritti da Claude (vecchie risposte del 9B, note dell'app);
+- chiuse tutte e due nel server con `conductor.seen` (impronte sha256 dei paragrafi nella nota `said`), e anche nell'app.
+Esiti:
+- un compito di scrittura o modifica non consegna più parole del 9B;
+- la domanda finale del 9B diventa {DOMANDA_n} (un'offerta si scarta);
+- i resoconti di critica e precedenti diventano {VERIFICA_n} con i soli conteggi; CHAT_ONLY non gira per WRITE/EDIT.
+Punto 4: `Plan.writable` è l'unica definizione di ciò che una corsa può cambiare.
+Piano:
+- strumento `piano(capito, tipo, passi)`, primo di ogni richiesta;
+- `capito` è il primo testo del turno;
+- `tipo` risposta/lavoro: sotto risposta, scrivi, modifica, nuovo documento ed esporta sono rifiutati;
+- `passo` su ogni chiamata; evento additivo `plan`; nell'app la scheda «Cosa faccio» da spuntare.
+Il prompt di sistema è riscritto in prima persona, con intento, saluto e continuazione; 24 turni.
+rfc/113: § Piano è una sezione a parte, Proposal 1433/1600. Il TODO del fine-tuning in italiano è registrato come ultimo passo.
+Verifica:
+- `python check.py --host trainer` verde: server 1858 passati e 19 saltati, ruff ok, moduli 47+48+392, gen_dart current, tripwire 0;
+- Flutter in locale: plan, protocol e desktop_readiness 26/26, goldens delle impostazioni aggiornati (15 componenti).
+Aperto: commit, release del client e deploy del server, solo con OK.
+
+<!-- sinapsi:entry 2026-12-10T03:06 -->
+## 2026-12-10T03:06 — Risposte più semplici nell'app: ogni turno è una riga di lavoro, la risposta con i valori evidenziati, il risultato e le fonti chiuse; barra sopra la casella tolta. In produzione: server b6a72c9c2066 e client v0.1.0-b4801, con la console admin e rfc/113 § Piano
+
+Obiettivo (richiesta dell'utente, piena autonomia): semplificare la grafica delle risposte di Claude nell'app, più conversazionale e testuale, con i campi importanti evidenziati e un Markdown migliore, senza la barra di stato sopra la casella. Poi commit, release e deploy (OK esplicito).
+Ispirazione cercata online: una sola riga di attività per turno, piano spuntato dal vivo, operazioni chiuse, risultato separato dal processo, fonti chiuse. Le fonti sono elencate nel resoconto all'utente.
+Cosa è cambiato nel client (src/client/app):
+- ConversationPresentation.arrange: un turno si legge come lavoro, parole, risultato, fonti. Le operazioni riuscite, i diff di pagina (workflowDetail) e la scheda di un documento già nel riepilogo restano in Rivedi.
+- Il piano sta in TurnProgress, che tiene anche `now`, cioè ciò che si fa in quel momento (da AgentController._update).
+- ProgressCard: mentre lavora mostra il passo, il dettaglio, il tempo e la lista spuntata; a fine turno si chiude in «Fatto in … · n di m passi», che si riapre.
+- Tolti PlanCard, TurnPlan e la barra _Activity del composer.
+- markedValues mette `==valore==` sui valori brevi; _MarkSyntax e _MarkBuilder li mostrano su menta. Citazioni come blocco tinto, titoli con aria sopra, h3 grande come il testo, checkbox lucide.
+- Norme e fonti: una riga chiusa ciascuna.
+Server: il prompt di sistema chiede Markdown sobrio e niente grassetto sulle variabili. rfc/113 aggiornato (riga del lavoro, valori evidenziati).
+Verifica:
+- dart analyze: nessun problema;
+- flutter test in locale: tutto verde tranne server_trust_test, perché su questo PC manca openssl;
+- resa controllata su schermate scure, chiare e strette;
+- `python check.py --host trainer` verde: server 1858 passati e 19 saltati, ruff ok, moduli, gen_dart current, tripwire 0.
+Commit:
+- d16c447 console admin;
+- dd58df9 server § Piano;
+- 3ad308a client;
+- 4f7f1b6 note.
+Release: commit-tree → e6429f9, PR #8 con CI verde, poi fast-forward del main: v0.1.0-b4801 Latest, 03:05 UTC.
+Deploy: tre script di deploy copiati in /opt/daylex/src/server/deploy, poi rollout-api.sh.
+- Backup in /opt/daylex/api-backups/daylex_server.20261210T024042Z.
+- /health dà source b6a72c9c2066; /admin risponde 200; probe del conduttore ok.
+- release_check ok su source, venvs, units, files, hold e console. La cartella /tmp è stata rimossa.

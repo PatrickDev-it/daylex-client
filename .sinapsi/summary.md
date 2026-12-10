@@ -10,8 +10,9 @@ src/
       lib/
         features/
           agent/
-            agent_controller.dart             2026-12-10
-            tool_runner.dart                  2026-12-10
+            agent_controller.dart             2026-12-10  edited this session
+            chat_cards.dart                   2026-12-10  edited this session
+            turn_progress.dart                2026-12-10  edited this session
           document/
             export/
               export_model.dart               2026-12-07
@@ -19,12 +20,12 @@ src/
               document.dart                   2026-11-21
               style.dart                      2026-12-07
         l10n/
-          app_it.arb                          2026-12-10
+          app_it.arb                          2026-12-10  edited this session
+        ui/chat/components/
+          agent_markdown.dart                 2026-12-10  edited this session
+          progress_timeline.dart              2026-12-10  edited this session
       test/
-        assistant_actions_test.dart           2026-12-10
-        protocol_test.dart                    2026-12-10
-        refactor_app_ui_test.dart             2026-12-10
-        tool_runner_test.dart                 2026-12-10
+        legal_cards_test.dart                 2026-12-10  edited this session
     release-notes.md                          2026-12-10  edited this session
   server/
     contract/tool_cases.json                  2026-12-07
@@ -40,7 +41,7 @@ src/
     AREA.md                                   2026-12-10
 README.md                                     2026-12-10
 … 4 more, none ranked
-# 19 of 752 files are on this map — the rest are unranked, not hidden.
+# 19 of 755 files are on this map — the rest are unranked, not hidden.
 ```
 <!-- sinapsi:end -->
 
@@ -59,23 +60,23 @@ README.md                                     2026-12-10
 
 ## Where things stand
 
-Daylex: rfc/113 è in produzione dal 10-12.
-- Claude (Opus, abbonamento del proprietario, all-authenticated) orchestra ogni turno: legge la richiesta come scritta
-  e dà al 9B un compito alla volta con gli strumenti leggi, scrivi e modifica.
-- Il 9B non vede mai il messaggio dell'avvocato. I risultati tornano a Claude come esiti e nomi di variabili; l'app
-  mostra i valori.
-- L'app esegue le azioni dell'assistente: documento nuovo, elenco e pannello, browser, vai a pagina.
-- In produzione: server f8976557f123, client v0.1.0-b4601, agent_providers 0.5.0; bounded_planner è fuori.
-  release_check è tutto ok. La manutenzione resta attiva, con 2 esenzioni.
-- Prossimi passi:
-  - provare le azioni nell'app reale;
-  - decidere della ripetizione a coppia;
-  - cifrare i valori nell'app;
-  - portare in streaming la risposta di Claude;
-  - rigenerare la libreria prima dell'08-01-2027.
+Daylex è in produzione con rfc/113 completo. Claude orchestra ogni richiesta: dice che cosa ha capito, distingue una risposta da un lavoro, spunta il piano e parla in prima persona. Il 9B esegue un compito alla volta e a Claude tornano solo variabili. Server b6a72c9c2066 sul trainer, con la console admin tenuta da una sola regola. App v0.1.0-b4801. Nell'app un turno si legge come una conversazione:
+- una riga di lavoro con il piano, che a fine turno si chiude in «Fatto in …»;
+- la risposta in Markdown, con importi, date e nomi evidenziati;
+- un risultato;
+- norme e fonti chiuse.
+La barra sopra la casella non c'è più. Manutenzione attiva con 2 esenzioni. Aperti:
+- la prova nell'app reale;
+- la cifratura dei valori;
+- lo streaming della risposta di Claude;
+- la ripetizione a coppia;
+- per ultimo, il fine-tuning del 9B in italiano.
 
 ## Recent sessions
 
+- 2026-12-10T03:06 — Risposte più semplici nell'app: ogni turno è una riga di lavoro, la risposta con i valori evidenziati, il risultato e le fonti chiuse; barra sopra la casella tolta. In produzione: server b6a72c9c2066 e client v0.1.0-b4801, con la console admin e rfc/113 § Piano
+- 2026-12-10T02:05 — rfc/113 § Piano: Claude dice subito che cosa ha capito, distingue risposta e lavoro, spunta i passi e parla in prima persona; a Claude non arrivano più nomi di file né testi che non ha scritto lui; verde sul trainer, nulla committato
+- 2026-12-10T01:45 — Console admin di nuovo online (link admin_dist perso da install.sh il 09-12) e The CTO esente dalla manutenzione; install.sh, rollout e release_check ora condividono la regola del link, la cancellazione di un account toglie la sua esenzione
 - 2026-12-10T01:24 — rfc/113 in produzione: commit, release del client v0.1.0-b4601 e deploy del server f8976557f123
 - 2026-12-10T00:45 — rfc/113 costruita: Claude orchestra con strumenti e variabili, il 9B riceve solo compiti, l'app mostra i valori e esegue le azioni; verde sul trainer, nulla committato né rilasciato
 - 2026-12-09T22:52 — Audit in sola lettura della comunicazione Claude↔9B e della chiarezza degli strumenti: in ibrido si perdono gli esiti testuali del server e gli hook lavorano su una chat nascosta; leve in ordine
@@ -83,8 +84,5 @@ Daylex: rfc/113 è in produzione dal 10-12.
 - 2026-12-09T18:15 — Updater Windows riparato sull'immagine runner 20261207: finestra senza JSON (1-3 s), installer che risponde subito, attese 30/10 s; PR daylex-client #6 verde, merge = release in attesa di OK (7aae513)
 - 2026-12-09T15:03 — Rilasciati con l'OK dell'utente: server 33108f4f9300 in produzione (domande in chat, nulla aperto, modifiche ripetute) e client v0.1.0-b3702 (risposta aperta sotto «Risposta»); CI del client riparata (pnpm, pacchetti, test web)
 - 2026-12-09T13:25 — Prova su Mac del 09-12: cinque cause trovate e corrette (risposta nascosta, export con nulla aperto, modifiche ripetute, domande scritte nel documento, richieste di mostrare lette come modifiche); 7/7 domande ora in chat (1486c9c, ff72db8, fc03d6b)
-- 2026-12-09T12:32 — rfc/064 rilasciata: sospensione tolta, Daylex acceso con libreria e indice 41df681d, sorgente a HEAD, snapshot dicembre-rilascio; release check ora confronta unità e drop-in con deploy/ (379ea74)
-- 2026-12-09T12:07 — rfc/064 punto 3: libreria legale di dicembre 41df681d dalla pipeline, misurata pari a novembre e installata dietro la sospensione; decisioni dell'utente e regola di AGENTS.md (e202574, bb1c0bd, f0db673)
-- 2026-12-09T10:45 — rfc/064 punto 4: la configurazione 4 × 65536 installata, misurata e provata nel ritorno a novembre; sei difetti di deploy corretti; il rilascio aspetta la libreria legale (10dcd0e, cc2cd32, 19285fe)
 
 <!-- Older entries: archive/session-0035.md (the latest archive). -->

@@ -2,121 +2,104 @@
 
 <!-- Written by the `end_task` tool, replaced whole on every patch. Do not edit by hand: the next close overwrites it. Target 150 lines, hard ceiling 200. -->
 
-## Stato (10-12, rfc/113 in produzione)
-- Daylex master a 783d192, più il commit di memoria. Commit di rfc/113:
-  - 5e88e7c server;
-  - 44fd1e2 client;
-  - 783d192 note di rilascio.
-- L'ultimo check completo è verde (09/10-12), con `python check.py --host trainer`:
-  - server 1848 passati, 19 saltati;
-  - moduli 392; ruff ok; gen_dart current; tripwire 0.
-- Flutter in locale, a priorità BelowNormal:
-  - analyze pulito;
-  - 687 passati; 1 fallito per ambiente (server_trust_test vuole openssl, che su questo PC manca).
-- PRODUZIONE:
-  - server f8976557f123 (rfc/113), pianificatore claude;
-  - client v0.1.0-b4601 (Latest, daylex-client main 03112ae, PR #7). La b4402 si aggiorna da sola.
-  - `release_check.py --host trainer --hold released` dà tutto ok.
-- Ritorno del codice: /opt/daylex/api-backups/daylex_server.20261210T012247Z. È il server 33108f4f9300, che
-  importava bounded_planner: ora è tolto dal venv. Per tornare indietro:
-  - reinstallare bounded_planner, oppure usare lo snapshot `dicembre-rilascio` con `bash snapshot.sh restore`;
-  - il vecchio pyproject richiede bounded-planner.
-- Moduli sullo shelf `D:\@modules` (rfc/112):
-  - agent_providers 0.5.0, rilasciato, nel lock e sull'host;
-  - page_ocr 0.6.1; doc_extract 0.11.1;
-  - bounded_planner 0.5.1 resta sullo shelf, ma è fuori da Daylex e dall'host.
-  - Prima di toccare lo shelf, leggere il suo AGENTS.md: commit per percorso.
+## Stato (10-12, 04:05 ora italiana)
+- Daylex master: d16c447 console admin, dd58df9 server rfc/113 § Piano, 3ad308a client (risposte semplici),
+  4f7f1b6 note di rilascio; poi il commit di memoria. Albero pulito salvo .sinapsi.
+- PRODUZIONE: server b6a72c9c2066 (tutto master), client v0.1.0-b4801 (daylex-client main e6429f9, PR #8).
+- Ritorno del codice: /opt/daylex/api-backups/daylex_server.20261210T024042Z (prima di questo deploy, f8976557f123),
+  oppure ...20261210T012247Z, oppure snapshot `dicembre-rilascio`.
+- /opt/daylex/src/server/deploy ha admin-console.sh, rollout-api.sh e install.sh di HEAD. Restano diversi da HEAD
+  (non toccati): common.env, daylex-api.service.d/*, daylex-planner@.service, personal-planner.sh (le unità vere
+  sono in /etc/systemd).
+- Shelf `D:\@modules`: agent_providers 0.5.0, page_ocr 0.6.1, doc_extract 0.11.1; bounded_planner 0.5.1 solo sullo
+  shelf. Prima di toccarlo leggere il suo AGENTS.md.
 
-## rfc/113: come funziona (`read_doc("rfc/113")`)
-- Con `PLANNER_PROVIDER=claude`, app.py manda il turno a `agent/conductor.py`:
-  - Claude (worker daylex-planner@, socket a righe) riceve il messaggio e la cronologia come scritti, senza i turni
-    `card`;
-  - i materiali gli arrivano come variabili, gli strumenti dal catalogo (`agent/catalog.py`, unica definizione);
-  - gli strumenti WORK sono leggi, scrivi_documento e modifica_documento: ognuno è una corsa del 9B con `_task` e il
-    compito scritto da Claude, mai il messaggio dell'avvocato (test_conductor.py);
-  - le azioni APP vanno all'app come `tool_call`: nuovo_documento, mostra, apri_browser, vai_a_pagina;
-    `esporta` diventa export_pdf o export_file.
-- I risultati tornano a Claude come esiti composti dal server, con i nomi `{RISPOSTA_n}`, `{NOTA_n}` e `valori`. I
-  valori vanno all'app con l'evento `variables` (protocollo 2) e si salvano nella nota del fascicolo.
-- Un compito READ è sola lettura (gate). In locale il 9B legge la richiesta e le schede unite (`context.joined_cards`).
-- Client:
-  - AgentTurn.card;
-  - SessionState.values, salvato nel file della chat;
-  - `withValues` sostituisce le variabili alla vista e nella copia;
-  - azioni in domain/assistant_actions.dart, eseguite da ThreadToolHost.
+## Come si presenta un turno nell'app (src/client/app)
+- `ConversationPresentation.arrange` (presentation/conversation_presentation.dart) è l'unica regola: ordina per
+  createdAt, divide ai messaggi dell'utente, mostra per turno attività → parole → risultato → fonti (TurnPart).
+  Nasconde: tool_call riusciti (restano quelli in errore o interrotti), workflowDetail (diff di pagina), la
+  document_card di un documento con change_summary. I dati e l'archivio non cambiano.
+- `TurnProgress` (turn_progress.dart): un solo messaggio progress con steps, plan e `now`. `now` arriva da
+  AgentController._update ogni volta che cambia `activity` dello stato: è la sola fonte di «cosa sto facendo».
+- `ProgressCard` (ui/chat/components/progress_timeline.dart): in corso mostra il passo del piano in corso (o `now`),
+  il dettaglio, il tempo e la lista; a turno finito si chiude in «Fatto in … · n di m passi»; si apre sul piano e
+  sulle operazioni.
+- Valori: `withValues` (copia, piano) e `markedValues` (risposta: valori ≤120 caratteri, su una riga, diventano
+  `==…==` con i caratteri Markdown escapati). Li legge `_MarkSyntax` in agent_markdown.dart; anche typed_reply
+  `_atomic` li tratta come atomi. `ChatValues` sta in chat_values.dart.
+- Norme ed evidenze: CardExpansion chiusa in CardWidth.wide.
+- Composer: nessuna barra di stato, i suggerimenti solo a riposo.
+- Test: assistant_plan_test (piano, ProgressCard, markedValues, arrange), legal_cards, progressive_work,
+  chat_presentation.
+
+## rfc/113 come funziona (`read_doc("rfc/113")`)
+- PLANNER_PROVIDER=claude: app.py → agent/conductor.py → worker planner (Claude Agent SDK, strumenti MCP).
+- Claude riceve il messaggio come scritto, i materiali come variabili ({DOC_n}, {DOCUMENTO}) e gli strumenti di
+  agent/catalog.py (unica definizione, SYSTEM_PROMPT in italiano e in prima persona, con lo stile Markdown).
+- `piano(capito, tipo, passi)` è il primo strumento: `capito` è il primo testo; `tipo` risposta|lavoro; i passi sono
+  l'evento `plan`, aggiornato da `passo` su ogni chiamata.
+- WORK (leggi, scrivi_documento, modifica_documento): una corsa del 9B per compito. Solo leggi dà
+  {RISPOSTA_n}/{NOTA_n}; la domanda finale del 9B diventa {DOMANDA_n}; i resoconti del server diventano
+  {VERIFICA_n} con i conteggi.
+- Cronologia per Claude (`conductor.seen`): niente riga 📎; dell'assistente solo i paragrafi con impronta in `said`.
+
+## Console admin
+- Servita da daylex_server/admin_dist, un link a /opt/daylex/admin-assets/<build> (oggi 1db097dfe926-rvdy6388).
+  La regola è `carry_admin_console` in deploy/admin-console.sh (install.sh, rollout-api.sh); release_check ha la
+  sezione `console`.
+
+## Manutenzione ed esenzioni
+- ATTIVA, 2 esenzioni: THE CEO (u_c4c88718…) e The CTO (u_70394e7b…). Chiuderla solo con OK esplicito.
+- Senza console: OperationsStore("/var/lib/daylex/operations.sqlite").maintenance(...) come root nel venv API.
+- La cancellazione di un account toglie la sua esenzione; resta aperto il caso di un account solo revocato.
 
 ## Fragile / da sapere
-- Il rollout solo-codice (rollout-api.sh) non aggiorna /opt/daylex/api/pyproject.toml. Se una release cambia le
-  dipendenze, installarlo lì e `uv pip install --no-deps /opt/daylex/api` (vedi lessons 10-12).
-- La ripetizione a coppia (`Pair.reruns`, `RunState.rerun`, `checks.restoring`) non scatta più: decidere se
-  riattivarla per i compiti o toglierla.
-- Le azioni nell'app vanno provate nell'app reale con b4601: pannello, browser, documento nuovo poi scrittura.
-- Le variabili e i loro valori:
-  - i valori sono salvati in chiaro nel file della chat, mentre la regola 7 dice «encrypted»: aperto;
-  - la risposta finale di Claude arriva intera, non in streaming.
-- Strumenti:
-  - uno script Python con `\\n` va scritto con Write, non con un heredoc Bash;
-  - Flutter dà «Invalid SDK hash»: cancellare `src/client/app/.dart_tool/hooks_runner`;
-  - test mirati sul trainer: si può riusare `check.ON_HOST` con `pytest <file> -k`, in una cartella /tmp propria.
-- Il fixture di una diffida deve contenere «Spett.le» e «1219».
+- arrange ordina per createdAt: in produzione ChatClock è crescente, ma in un test un messaggio con
+  DateTime.now() costruito dopo può finire nel turno sbagliato. Usare lo stesso ChatClock.
+- L'evidenza è un TextStyle.backgroundColor: copre tutta l'altezza della riga (line-height 1.6). Va bene così, ma un
+  valore che va a capo si spezza in due blocchi.
+- Le conversazioni nate prima della nota `said` mostrano a Claude le vecchie risposte come testo non disponibile.
+- rollout-api.sh aggiorna solo il pacchetto: se cambia pyproject.toml, `uv pip install --no-deps` (lessons 10-12).
+- La ripetizione a coppia (Pair.reruns) non scatta sotto Claude: decidere se riattivarla o toglierla.
+- Valori delle variabili in chiaro nel file della chat; la risposta di Claude non arriva in streaming.
+- Flutter in locale: server_trust_test fallisce senza openssl. «Invalid SDK hash»: cancellare
+  src/client/app/.dart_tool/hooks_runner. I golden falliti finiscono in test/failures/: cancellarli.
+- Su Windows `check.py ... *> file` scrive UTF-16: leggerlo con Get-Content.
+- Il probe del conduttore (conductor.probe) si lancia come root dal venv API su /run/daylex-planner.sock.
 
 ## Release del client (procedura)
-1. Riscrivere src/client/release-notes.md: righe «- », da 1 a 12, al massimo 220 caratteri. Validare con
-   scripts/release_notes.py `read()`.
-2. Fare il commit di PR con `git commit-tree HEAD:src/client -p <main del client>`, poi il push su un ramo e la PR.
-3. Con la CI verde, il fast-forward di main È la release: solo con OK dell'utente.
-- Il numero di build è 100 + run_number×100 + attempt.
-- Se una build resta «job not acquired»: `gh run rerun <run> --failed`.
+1. Riscrivere src/client/release-notes.md (righe «- », 1-12, ≤220 caratteri), validare con release_notes.read().
+2. `git commit-tree HEAD:src/client -p <main del client>`, push su un ramo, PR.
+3. Con la CI verde, il fast-forward di main È la release (Build and publish desktop + PWA). Serve l'OK.
 
-## Deploy del server (procedura usata il 10-12)
-1. In una cartella /tmp propria sull'host, con SHA256SUMS: `git archive HEAD:src/server daylex_server`; i moduli
-   cambiati presi da `vendorable.py export .` (rsync in /opt/daylex/modules, poi `uv pip install --no-deps`);
-   le unità cambiate in /etc/systemd/system, con daemon-reload.
-2. `sudo -n bash /opt/daylex/src/server/deploy/rollout-api.sh <tar.gz>`.
-3. Il probe: `cd /opt/daylex/api && venv/bin/python -c 'asyncio.run(conductor.probe("/run/daylex-planner.sock"))'`.
-4. `python scripts/release_check.py --host trainer --hold released`; poi rimuovere la cartella /tmp.
+## Deploy del server (procedura)
+1. `git archive --format=tar.gz HEAD:src/server` con SHA256SUMS, in una /tmp propria sull'host; moduli cambiati da
+   `vendorable.py export`, unità cambiate con daemon-reload; script di deploy cambiati in /opt/daylex/src/server/deploy
+   (`sudo -n install -o root -g root -m 0664`).
+2. Con activeRuns 0: `sudo -n bash /opt/daylex/src/server/deploy/rollout-api.sh <tar.gz>`.
+3. Probe del conduttore; `python scripts/release_check.py --host trainer --hold released`.
+4. Rimuovere la cartella /tmp.
 
-## Aperto
-- La prova nell'app reale di rfc/113.
-- Decidere della ripetizione a coppia.
-- Il ripiego reply_provenance, sotto Claude, con i compiti.
-- Audit visivo del client (in pausa), worktree `.claude/worktrees/client-audit`: il test della galleria non compila,
-  il tema va allineato.
-- rfc/064 Consequences:
-  - un solo produttore della libreria;
-  - le unità messe a mano;
-  - il ragionamento delle letture;
-  - l'attribuzione;
-  - la LoRA a 64k.
+## Aperto, in ordine
+- Prova nell'app reale con b4801: saluto, domanda di sola risposta, diffida su due allegati. Controllare la riga del
+  lavoro, il piano, i valori evidenziati, le fonti chiuse e la prima persona.
+- Ripetizione a coppia; cifratura dei valori nell'app; streaming della risposta di Claude.
+- Rami remoti vecchi di daylex-client (simpler-replies, rfc-113-assistant-actions…) da potare quando serve.
+- Libreria da rigenerare entro l'08-01-2027. Audit visivo del client (in pausa, .claude/worktrees/client-audit).
+- ULTIMO PASSO, molto più avanti: rifare il fine-tuning del 9B con tutti gli strumenti in italiano (rfc/113).
 
 ## PRODUZIONE (trainer)
-- 9B + LoRA, 4 × 65536 q4_0, OCR B sulla GPU. Libreria e indice 41df681d, che scadono l'08-01-2027.
-- api.env del repo:
-  - LEAN_HARNESS=on, PLANNER_PROVIDER=local (sovrascritto da owner-planner.env);
-  - LEGAL_QUERY_PLANNING=on, TARGETED_REPAIR=on, SEMANTIC_AUDIT_MODE=off, TABLE_FILL=on.
-- Unità:
-  - attive: api, llm, ocr, ocr-model, priority, grammar, retrieval, planner.socket;
-  - api e llm sono disabled al boot: dopo un riavvio serve `daylex on`;
-  - la voce è spenta (/etc/daylex/disable-gemma-voice).
-- MANUTENZIONE ANCORA ATTIVA, con 2 esenzioni. Chiuderla solo con OK esplicito. Un nuovo account di prova va aggiunto
-  alle esenzioni.
-- Snapshot in /srv/daylex/snapshots/{novembre,dicembre,dicembre-rilascio}, da ripristinare con
-  `bash snapshot.sh restore NOME` da una copia fuori da /opt/daylex.
-- Libreria: va rigenerata prima dell'08-01-2027 (pipeline /opt/daylex/ingestion/t04-20261209), poi va aggiornato
-  `RETRIEVAL_INDEX` e riavviato daylex-retrieval.
+- 9B + LoRA, 4 × 65536 q4_0, OCR B sulla GPU. Libreria e indice 41df681d.
+- Unità: api, llm, ocr, ocr-model, priority, grammar, retrieval, planner.socket. api e llm sono disabled al boot:
+  dopo un riavvio serve `daylex on`. Snapshot in /srv/daylex/snapshots/{novembre,dicembre,dicembre-rilascio}.
 
 ## Non toccare
-- models/vertical, il 9B di produzione, i pesi OCR, i dischi VM, srcprod, src32, tts/*.
-- experiments/*/ (solo lettura), /home/daylex/.cache/{Daylex,huggingface}, /mnt/daylex-model-audit.
-- I job GPU di chatstory; /tmp/daylex-neg-* e /tmp/daylex-qseries-code non sono nostri.
+- models/vertical, il 9B di produzione, i pesi OCR, i dischi VM, srcprod, src32, tts/*, experiments/* (sola
+  lettura), /home/daylex/.cache/{Daylex,huggingface}, /mnt/daylex-model-audit, i job GPU di chatstory.
 
 ## Vincoli
-- Mai leggere /etc/daylex/*.env (solo l'hash). Solo dati sintetici. Niente notifiche push.
-- Mai leggere i documenti o il contenuto delle corse dell'utente: solo metriche.
-- GPU solo via `sudo -n systemd-run --unit=daylex-… --uid=trainer --nice=19`. Ogni corsa ha la sua cartella /tmp,
-  rimossa alla fine, e non lascia processi.
-- Niente apt o /etc senza OK. Mai modificare uno script in esecuzione.
-- Test solo sul trainer. Flutter solo in locale, a priorità BelowNormal.
-- Commit per percorso dopo il verde, con Co-Authored-By di Claude Opus 5.5 (1M context), solo su richiesta.
-- Produzione: deploy, apertura agli utenti e modifiche ai servizi solo con OK esplicito.
-- All'utente in italiano e in breve, con gli orari in ora italiana (UTC+1).
+- Mai leggere /etc/daylex/*.env. Solo dati sintetici. Niente notifiche push.
+- Mai leggere documenti o contenuto delle corse: solo metriche.
+- GPU solo via systemd-run --nice=19, ogni corsa in una sua /tmp. Niente apt o /etc senza OK.
+- Test solo sul trainer; Flutter in locale a BelowNormal. Commit per percorso; deploy e servizi solo con OK.
+- All'utente in italiano, in breve, con gli orari in ora italiana (UTC+1).
