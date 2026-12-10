@@ -139,6 +139,19 @@ void main() {
     ]);
   });
 
+  test('a draft arrives a piece at a time, a reset starting it again', () async {
+    // rfc/114: the document the 9B is writing, before its call.
+    final events = await runAgainst(
+      '${jsonEncode({'type': 'draft', 'name': 'create_document', 'text': '# Diffida', 'reset': true})}\n'
+      '${jsonEncode({'type': 'draft', 'name': 'create_document', 'text': '\n\nSpett.le'})}\n{"type":"done"}\n',
+    );
+    final drafts = events.whereType<AgentDraftEvent>().toList();
+    expect([for (final d in drafts) (d.name, d.text, d.reset)], [
+      ('create_document', '# Diffida', true),
+      ('create_document', '\n\nSpett.le', false),
+    ]);
+  });
+
   test('a run that ends with done is a success', () async {
     final events = await runAgainst(
       '{"type":"text","text":"ok"}\n{"type":"done"}\n',

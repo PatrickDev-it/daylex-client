@@ -4,7 +4,7 @@ L'app mostra all'avvocato, una volta installato l'aggiornamento, le righe di que
 trattino: da 1 a 12, al massimo 220 caratteri ciascuna, in parole semplici. Vanno riscritte a ogni rilascio
 (scripts/sign-release.py le firma con la release); un elenco già mostrato su un computer non viene mostrato di nuovo.
 
-- Le risposte dell'assistente sono più semplici da leggere: prima una riga con il lavoro fatto, poi la risposta, poi il documento preparato e, chiuse, le norme e le fonti.
-- Mentre lavora, l'assistente dice nella chat che cosa sta facendo e spunta i passi del suo piano uno alla volta; la barra sopra la casella di scrittura non c'è più.
-- Importi, date e nomi trovati nei tuoi documenti sono messi in evidenza dentro la risposta.
-- Prima di lavorare l'assistente ti dice che cosa ha capito della richiesta.
+- La risposta dell'assistente si scrive sotto i tuoi occhi, parola per parola, invece di arrivare tutta insieme alla fine.
+- Il turno si legge dall'alto in basso: ogni passo del piano compare dove comincia e si spunta quando è fatto; la riga con il lavoro in corso resta sempre in fondo.
+- Quando l'assistente scrive un documento lo vedi formarsi in tempo reale in una scheda, che lascia il posto al documento appena è pronto.
+- Norme e fonti arrivano una volta sola, alla fine del turno, in una scheda ciascuna.

@@ -36,6 +36,7 @@ import 'thread_tool_host.dart';
 import 'tool_runner.dart';
 import 'turn_tracker.dart';
 import 'turn_progress.dart';
+import 'turn_sources.dart';
 
 export 'attachment_files.dart' show LeftOut;
 export 'session_state.dart';
@@ -89,6 +90,8 @@ class _Session {
   RunningTurn? turn;
   TurnProgress? progress;
   StreamedReply? reply;
+  LiveDraft? draft;
+  TurnSources? sources;
 
   /// The chat is written this long after its last change (a streamed reply changes it many times).
   Timer? save;
@@ -422,6 +425,8 @@ class AgentController extends Notifier<AgentState> {
 
     final turn = session.turn = RunningTurn(_clock.id('turn'), prompt);
     session.progress = TurnProgress(chat, _clock, _l.progressStarting);
+    session.draft = LiveDraft(chat, _clock);
+    session.sources = TurnSources(chat);
     _update(
       threadId,
       (s) => s.copyWith(
@@ -473,6 +478,7 @@ class AgentController extends Notifier<AgentState> {
       return; // another turn or explicit cancellation owns the state
     }
     reply.close();
+    session.draft?.settle(null);
     session.progress?.finish(
       _state(threadId).phase == AgentPhase.error
           ? CardStatus.error
@@ -480,6 +486,8 @@ class AgentController extends Notifier<AgentState> {
     );
     session.progress = null;
     session.reply = null;
+    session.draft = null;
+    session.sources = null;
     session.turn = null;
     session.run = null;
     session.runAttachments = const [];
@@ -538,8 +546,12 @@ class AgentController extends Notifier<AgentState> {
         }
       case AgentTextDelta(:final text):
         reply.add(text);
+      case AgentDraftEvent():
+        reply.close();
+        _session(threadId).draft?.add(event);
       case AgentToolCall():
         reply.close();
+        _session(threadId).draft?.settle(event.name);
         _session(threadId).progress?.add(
           'operation:${event.id}',
           describeToolCall(_l, event.name, event.arguments),
@@ -574,6 +586,7 @@ class AgentController extends Notifier<AgentState> {
         _session(threadId).progress?.plan(items);
       case AgentDone():
         reply.close();
+        _session(threadId).draft?.settle(null);
         _log(threadId, LogKind.done, _l.logRunFinished);
       case AgentEvidenceEvent(:final audit):
         reply.close();
@@ -583,6 +596,7 @@ class AgentController extends Notifier<AgentState> {
         _scheduleSave(threadId);
       case AgentFailure(:final message):
         reply.close();
+        _session(threadId).draft?.settle(null);
         _fail(threadId, message);
     }
   }
@@ -614,6 +628,9 @@ class AgentController extends Notifier<AgentState> {
     run.stop();
     session.reply?.close();
     session.reply = null;
+    session.draft?.settle(null);
+    session.draft = null;
+    session.sources = null;
     session.progress?.finish(CardStatus.rejected);
     session.progress = null;
     if (session.turn case final turn?) _finishTurn(threadId, turn);
@@ -707,7 +724,14 @@ class AgentController extends Notifier<AgentState> {
         };
       }
     }
-    _session(threadId).chat.addMessage(_cards.component(kind, data));
+    final session = _session(threadId);
+    final message = _cards.component(kind, data);
+    // A turn's norms and sources are one card of each, however many tasks found them (rfc/114).
+    if (session.sources case final sources?) {
+      sources.show(kind, message);
+    } else {
+      session.chat.addMessage(message);
+    }
     _log(threadId, LogKind.ui, _l.componentLabel(kind), props);
   }
 

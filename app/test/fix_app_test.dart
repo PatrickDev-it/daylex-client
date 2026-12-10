@@ -47,7 +47,7 @@ void main() {
         testWidgets('$kind renders with every scalar prop as ${w.key}', (tester) async {
           // Lists the card also reads stay lists of wrong things: keys above are scalars only.
           final props = {for (final k in keys) k: w.value};
-          if (!UiComponents.all.contains(kind)) fail('unknown $kind');
+          if (!UiComponents.drawn.contains(kind)) fail('unknown $kind');
           await tester.pumpWidget(
             ProviderScope(
               child: testApp(

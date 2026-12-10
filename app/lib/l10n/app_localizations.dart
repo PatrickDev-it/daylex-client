@@ -4051,6 +4051,30 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Operazioni'**
   String get activityLog;
+
+  /// Above the steps of the plan not started yet, under the live line of a turn
+  ///
+  /// In it, this message translates to:
+  /// **'Poi'**
+  String get activityNext;
+
+  /// No description provided for @draftWriting.
+  ///
+  /// In it, this message translates to:
+  /// **'Scrivo il documento'**
+  String get draftWriting;
+
+  /// No description provided for @draftEditing.
+  ///
+  /// In it, this message translates to:
+  /// **'Modifico il documento'**
+  String get draftEditing;
+
+  /// A document the model wrote that no change applied
+  ///
+  /// In it, this message translates to:
+  /// **'Bozza non applicata'**
+  String get draftDropped;
 }
 
 class _AppLocalizationsDelegate

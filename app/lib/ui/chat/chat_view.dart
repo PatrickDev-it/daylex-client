@@ -170,7 +170,15 @@ class _Transcript extends ConsumerWidget {
                 message.text.trim().isNotEmpty,
             child: isUser
                 ? _UserMessage(message)
-                : _AgentMessage(message, markedValues(message.text, values)),
+                : _AgentMessage(
+                    message,
+                    markedValues(
+                      message.customProperties?[ChatProps.streaming] == true
+                          ? withoutOpenVariable(message.text)
+                          : message.text,
+                      values,
+                    ),
+                  ),
           ),
         ),
         ),

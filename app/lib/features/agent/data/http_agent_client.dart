@@ -681,6 +681,11 @@ class HttpAgentClient implements AgentClient, DocumentReviewer {
       ),
       'ui' => AgentUiEvent(json['component'] as String, map(json['props'])),
       'evidence' => AgentEvidenceEvent(map(json['audit'])),
+      'draft' => AgentDraftEvent(
+        json['name'] as String? ?? '',
+        json['text'] as String? ?? '',
+        reset: json['reset'] as bool? ?? false,
+      ),
       'variables' => AgentVariablesEvent({
         for (final e in map(json['values']).entries)
           if (e.value is String) e.key: e.value as String,

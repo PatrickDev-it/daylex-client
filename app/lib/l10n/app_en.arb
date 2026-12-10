@@ -781,5 +781,9 @@
   "settingsBrowserSignOutFailed": "Could not sign you out of every portal. Restart Daylex and try again.",
   "activityDoneIn": "Done in {time}",
   "activitySteps": "{done} of {total} steps",
-  "activityLog": "Operations"
+  "activityLog": "Operations",
+  "activityNext": "Next",
+  "draftWriting": "Writing the document",
+  "draftEditing": "Editing the document",
+  "draftDropped": "Draft not applied"
 }

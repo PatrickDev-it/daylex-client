@@ -143,7 +143,8 @@ class ChatCards {
     data: data,
   );
 
-  /// The work of a turn — its steps and the assistant's plan — updated in place while it runs.
+  /// The work of a turn — its steps and the assistant's plan — updated in place while it runs. With [rows] the
+  /// plan's steps also have rows of their own in the turn ([planStep]), and this is the turn's closing line.
   static ChatMessage progress(
     String id,
     DateTime at,
@@ -154,6 +155,7 @@ class ChatCards {
     required int seconds,
     String? status,
     bool operational = true,
+    bool rows = false,
   }) => rich(
     UiComponents.progress,
     id,
@@ -168,7 +170,38 @@ class ChatCards {
       'status': status ?? (running ? CardStatus.running : CardStatus.done),
       'startedAt': at.toIso8601String(),
       'operational': operational,
+      if (rows) 'rows': true,
     },
+  );
+
+  /// One step of the assistant's plan, in the turn where it started; [seconds] once it is over.
+  static ChatMessage planStep(
+    String id,
+    DateTime at,
+    String text,
+    String state, {
+    int? seconds,
+  }) => rich(
+    UiComponents.planStep,
+    id,
+    at,
+    text: text,
+    data: {'text': text, 'state': state, 'seconds': ?seconds},
+  );
+
+  /// The document the model is writing: [text] as far as it goes, [status] one of [UiComponents.draft]'s.
+  static ChatMessage draft(
+    String id,
+    DateTime at,
+    String name,
+    String text,
+    String status,
+  ) => rich(
+    UiComponents.draft,
+    id,
+    at,
+    text: UiComponents.draft,
+    data: {'name': name, 'text': text, 'status': status},
   );
 
   static ChatMessage rich(

@@ -2490,4 +2490,16 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get activityLog => 'Operazioni';
+
+  @override
+  String get activityNext => 'Poi';
+
+  @override
+  String get draftWriting => 'Scrivo il documento';
+
+  @override
+  String get draftEditing => 'Modifico il documento';
+
+  @override
+  String get draftDropped => 'Bozza non applicata';
 }
