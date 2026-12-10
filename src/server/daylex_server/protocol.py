@@ -356,6 +356,17 @@ class ErrorEvent(BaseModel):
     message: str
 
 
+class DraftEvent(BaseModel):
+    """The document the model is writing, while it writes it (rfc/114): `text` goes on from what the app shows of the
+    draft, or replaces it with `reset`. The call that follows, or the turn's end, closes it. An app that does not know
+    it skips it."""
+
+    type: Literal["draft"] = "draft"
+    name: str
+    text: str
+    reset: bool = False
+
+
 # The line the app appends to a prompt it sends with attachments, naming their files (AttachmentsLine): the app's text,
 # not the lawyer's, and the files' names are what the tools read (rules 3 and 4 of AGENTS.md).
 ATTACHMENTS_MARKER = "\n\n📎 "
@@ -404,7 +415,7 @@ class PingEvent(BaseModel):
 
 
 Event = Annotated[StatusEvent | TextEvent | ToolCallEvent | UiEvent | DoneEvent | EvidenceEvent | ErrorEvent
-                  | VariablesEvent | PlanEvent | PingEvent, Field(discriminator="type")]
+                  | VariablesEvent | PlanEvent | DraftEvent | PingEvent, Field(discriminator="type")]
 EVENT = TypeAdapter(Event)
 
 
@@ -453,6 +464,10 @@ def variables(values: dict[str, str]) -> dict[str, Any]:
 
 def plan(items: list[dict[str, str]]) -> dict[str, Any]:
     return {"type": "plan", "items": [{"text": item["text"], "state": str(item["state"])} for item in items]}
+
+
+def draft(name: str, text: str, reset: bool) -> dict[str, Any]:
+    return {"type": "draft", "name": name, "text": text, "reset": reset}
 
 
 def error(message: str) -> dict[str, Any]:

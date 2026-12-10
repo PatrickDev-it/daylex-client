@@ -55,7 +55,7 @@ CREATED = ("tools", [("create_document", {"title": "Diffida", "pages": [
 
 class Claude:
     """The planner worker as the socket shows it: it reads the turn, makes `calls` one after the other, as Claude
-    would, and replies `reply`; or ends the turn with `error`."""
+    would, and replies `reply`; or ends the turn with `error`. A call named "text" is a piece of Claude's text."""
 
     def __init__(self, calls=(), reply="Ho finito.", error=None):
         self.calls, self.reply, self.error = list(calls), reply, error
@@ -64,6 +64,9 @@ class Claude:
     async def __call__(self, reader, writer):
         self.turns.append(json.loads(await reader.readline()))
         for name, arguments in self.calls:
+            if name == "text":
+                writer.write(json.dumps({"text": arguments}).encode() + b"\n")
+                continue
             writer.write(json.dumps({"call": {"name": name, "input": arguments}}).encode() + b"\n")
             await writer.drain()
             self.results.append(json.loads(await reader.readline())["result"])
@@ -266,6 +269,20 @@ def test_claude_reads_back_only_its_own_words_and_never_the_names_of_the_files(t
     assert all(private not in said for private in ("PRIVATE_9B_MARKER", "PRIVATE_FILE_MARKER", "Interrotto"))
 
 
+@UNIX
+def test_claudes_words_reach_the_app_as_claude_writes_them_and_are_said_once(tmp_path, monkeypatch):
+    """rfc/114: each piece as Claude writes it, a call between two runs of them keeps them apart, the reply already
+    shown is not said again, and what streamed is Claude's in the history of the next turn."""
+    claude = Claude([("text", "Scrivo "), ("text", "la diffida."), PLAN, ("scrivi_documento", {"compito": WRITE,
+                     "passo": 1}), ("text", "Ho preparato "), ("text", "la diffida.")], reply="Ho preparato la diffida.")
+    events, _, _ = _turn(tmp_path, monkeypatch, claude, [CREATED, ("text", "Fatto.")])
+    texts = [e["text"] for e in events if e["type"] == "text"]
+    assert texts == ["Scrivo ", "la diffida.", "\n\n", UNDERSTOOD + "\n\n", "Ho preparato ", "la diffida."]
+    assert events[-1] == {"type": "done"}
+    assert {fingerprint("Scrivo la diffida."), fingerprint("Ho preparato la diffida.")} <= set(
+        store_note(tmp_path, SAID_KEY))
+
+
 def store_note(tmp_path, key):
     return Store(_settings(tmp_path).fascicoli_dir).note("s1", key)
 
@@ -332,6 +349,8 @@ def test_the_brief_names_the_material_and_never_shows_it():
 @pytest.mark.parametrize(("line", "parsed"), [
     (b'{"call":{"name":"leggi","input":{"compito":"x"}}}\n', ("call", {"name": "leggi", "input": {"compito": "x"}})),
     (b'{"reply":"Fatto."}\n', ("reply", "Fatto.")),
+    (b'{"text":"Leggo "}\n', ("text", "Leggo ")),
+    (b'{"text":1}\n', ("error", "unreadable")),
     (b'{"error":"rate_limit"}\n', ("error", "rate_limit")),
     (b'{"call":{"name":"leggi"}}\n', ("error", "unreadable")),
     (b'{"reply":"a","error":"b"}\n', ("error", "unreadable")),
@@ -382,17 +401,21 @@ LOGIN = planner_worker.login
 
 
 class FakeLogin:
-    """Claude as the worker's login shows it: each of `calls` through the worker's relay, then `answer`."""
+    """Claude as the worker's login shows it: each of `calls` through the worker's relay, a "text" one as a piece of
+    its text, then `answer`."""
 
     def __init__(self, calls=(), answer="Ho finito.", failure=None):
         self.calls, self.answer, self.failure = calls, answer, failure
         self.seen = []
 
-    async def converse(self, prompt, tools, call, *, max_turns):
+    async def converse(self, prompt, tools, call, *, max_turns, on_text=None):
         self.seen.append((prompt, [t.name for t in tools], max_turns))
         if self.failure:
             raise self.failure
         for name, arguments in self.calls:
+            if name == "text":
+                on_text(arguments)
+                continue
             self.seen.append(await call(name, arguments))
         return self.answer
 
@@ -409,12 +432,14 @@ def _worker(monkeypatch, capsys, stdin, login=None, credentials="creds"):
 def test_the_worker_relays_each_call_and_ends_with_the_reply(monkeypatch, capsys):
     from agent_providers.claude_code import ToolResult
 
-    login = FakeLogin([("leggi", {"compito": "Riassumi {DOC_1}."})], answer="Ecco il riassunto: {RISPOSTA_1}")
+    login = FakeLogin([("text", "Leggo. "), ("leggi", {"compito": "Riassumi {DOC_1}."}), ("text", "Ecco il riassunto: "),
+                       ("text", "{RISPOSTA_1}")], answer="Ecco il riassunto: {RISPOSTA_1}")
     request = json.dumps({"holder": "", "prompt": "MESSAGGIO DELL'AVVOCATO\nRiassumi."}).encode() + b"\n"
     result = json.dumps({"result": {"text": "Fatto. Risposta: {RISPOSTA_1}.", "error": False}}).encode() + b"\n"
+    # Claude's text goes to the API as Claude writes it (rfc/114), each piece in its place among the calls.
     assert _worker(monkeypatch, capsys, request + result, login) == [
-        {"call": {"name": "leggi", "input": {"compito": "Riassumi {DOC_1}."}}},
-        {"reply": "Ecco il riassunto: {RISPOSTA_1}"}]
+        {"text": "Leggo. "}, {"call": {"name": "leggi", "input": {"compito": "Riassumi {DOC_1}."}}},
+        {"text": "Ecco il riassunto: "}, {"text": "{RISPOSTA_1}"}, {"reply": "Ecco il riassunto: {RISPOSTA_1}"}]
     assert login.seen == [("MESSAGGIO DELL'AVVOCATO\nRiassumi.", [t.name for t in TOOLS], planner_worker.MAX_TURNS),
                           ToolResult("Fatto. Risposta: {RISPOSTA_1}.", False)]
 

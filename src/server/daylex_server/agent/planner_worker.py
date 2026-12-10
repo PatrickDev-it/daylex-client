@@ -2,9 +2,10 @@
 
 The API sends one line, `{"holder", "prompt", "selection"?}`: the turn as Claude reads it (catalog.brief). Claude
 answers with the owner's own Claude Code login and the tools of the catalog; each call it makes goes back to the API
-as `{"call": {"name", "input"}}`, and the API's `{"result": {"text", "error"}}` is what Claude reads of it. The last
-line is `{"reply": text}`, or `{"error": reason}` with a reason safe to log (rfc/072). Without Claude there is no
-answer: the 9B never stands in for it.
+as `{"call": {"name", "input"}}`, and the API's `{"result": {"text", "error"}}` is what Claude reads of it. Claude's
+text goes to the API as it writes it, a `{"text": piece}` line at a time (rfc/114). The last line is `{"reply": text}`,
+or `{"error": reason}` with a reason safe to log (rfc/072). Without Claude there is no answer: the 9B never stands in
+for it.
 """
 
 import asyncio
@@ -50,6 +51,11 @@ def _line(message: dict) -> None:
     sys.stdout.buffer.flush()
 
 
+def said(piece: str) -> None:
+    """A piece of Claude's text, to the API as Claude writes it."""
+    _line({"text": piece})
+
+
 async def relay(name: str, arguments: dict) -> ToolResult:
     """One call, to the API and back: what Claude reads of it."""
     try:
@@ -71,7 +77,7 @@ async def converse(request: dict, profiles: str, personal_dir: str) -> str:
     selection = PlannerSelection.model_validate(request["selection"]) if "selection" in request else None
     claude = login(profiles, personal_dir, holder, selection)
     tools = [Tool(t.name, t.description, t.input_schema) for t in TOOLS]
-    return await claude.converse(prompt, tools, relay, max_turns=MAX_TURNS)
+    return await claude.converse(prompt, tools, relay, max_turns=MAX_TURNS, on_text=said)
 
 
 def main() -> None:

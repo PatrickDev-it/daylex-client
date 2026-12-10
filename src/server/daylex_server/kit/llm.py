@@ -46,7 +46,9 @@ PROPS_WAIT_S = 600.0
 PROPS_POLL_S = 2
 PROPS_TIMEOUT_S = 5.0
 
-PROGRESS_CHARS = 600
+# A tool call's arguments are handed on about every PROGRESS_CHARS as they stream: the document a call writes is shown
+# while it is written (rfc/114), a few words at a time.
+PROGRESS_CHARS = 96
 # A generation caught in a loop writes one short unit over and over to max_tokens: "\n" thousands of times inside a
 # tool call's text (the 9B, fix13 run_evals crea_incarico: four calls of 4096 tokens, nine minutes of a slot),
 # "false," or "1," (Gemma 4 12B), backticks (Spark-X2.5-4B). On every completion of the three models' q8 runs (7,400),

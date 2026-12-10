@@ -31,6 +31,7 @@ from ..kit.llm import (
 )
 from ..protocol import Step
 from ..tools import offered
+from .drafts import Drafts
 from .runstate import Phase, RunMetrics, RunState
 
 HEARTBEAT_S = 15.0
@@ -261,6 +262,7 @@ class Scheduler:
             stream = self.llm.stream(messages, tools, max_tokens or self.settings.max_output_tokens, sampling,
                                      schema=schema, tool_choice=choice, slot=placed)
             started = 0
+            drafts = Drafts()
             heartbeat = clock = time.monotonic()
             try:
                 async for item in stream:
@@ -278,6 +280,8 @@ class Scheduler:
                     elif isinstance(item, ToolArgs):
                         if (shown := writing(item, state)) is not None:
                             yield shown
+                        if (drafted := drafts.follow(item.name, item.arguments)) is not None:
+                            yield drafted
                     elif schema is None:
                         yield protocol.text(item)
                     elif time.monotonic() - heartbeat >= HEARTBEAT_S:

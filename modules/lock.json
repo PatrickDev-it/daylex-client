@@ -1,10 +1,10 @@
 {
   "agent_providers": {
     "module": "agent_providers",
-    "version": "0.5.0",
+    "version": "0.6.0",
     "source": {
-      "commit": "dca4a58ece4284c30130deb511a350a9c99dc487",
-      "fingerprint": "9193aecd5c79b0f40e75f49d842af4f80a25e2e6811aeca2207b7c6b9f7d5992"
+      "commit": "9fd79f791e9f03d9263460805169bca5bae11f77",
+      "fingerprint": "ac2a7ad70cf87745278debad641043b0367d0efe91a59c65b1a47e8c008786b2"
     },
     "targets": {}
   },

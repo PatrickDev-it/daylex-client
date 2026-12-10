@@ -5,8 +5,8 @@ Claude's plan comes first: what it understood is its first words to the lawyer, 
 ticks off as the calls go. A WORK tool is one task for the 9B: the local pipeline runs on Claude's instruction alone,
 with its variables replaced by their values and no history, so the 9B never reads the lawyer's message (§1). Its
 writes reach the app as they happen; its words become variables; Claude reads only an outcome composed from the facts
-of the run (§4). An APP action is sent to the app as it is. Claude's last answer is the turn's reply, its variables
-shown by the app.
+of the run (§4). An APP action is sent to the app as it is. Claude's words reach the app as Claude writes them
+(rfc/114), its variables shown by the app.
 
 Nothing the tools read reaches Claude the other way either: the history it reads keeps the lawyer's words without the
 line of file names the app appends, and of the assistant's only the paragraphs Claude itself wrote (SAID_KEY).
@@ -303,6 +303,7 @@ class Conductor:
                 message["selection"] = selection
             writer.write(_line(message))
             await writer.drain()
+            shown, writing = "", ""  # Claude's text of the turn the app has, and of it what Claude is still writing
             while True:
                 waiting = asyncio.create_task(reader.readline())
                 try:
@@ -312,6 +313,21 @@ class Conductor:
                 finally:
                     waiting.cancel()
                 kind, body = _message(line)
+                if kind == "text":
+                    if not writing and (fresh := dict(turn.variables.fresh)):
+                        turn.variables.fresh.clear()
+                        yield protocol.variables(fresh)
+                    writing += body
+                    yield protocol.text(body)
+                    continue
+                if writing:
+                    # A call or the end closes what Claude was writing: recorded as Claude's, and apart from what
+                    # comes next even where the app's message runs on.
+                    await self._record(turn, writing)
+                    shown, writing = shown + writing, ""
+                    if kind != "reply" and not shown.endswith("\n\n"):
+                        shown += "\n\n"
+                        yield protocol.text("\n\n")
                 if kind == "call":
                     answer = Answer("")
                     async for event in self.call(turn, body["name"], body["input"], answer):
@@ -325,7 +341,11 @@ class Conductor:
                     if fresh := dict(turn.variables.fresh):
                         turn.variables.fresh.clear()
                         yield protocol.variables(fresh)
-                    yield await self._say(turn, body)
+                    # Streamed already, the reply is not said twice; a worker that does not stream says it here.
+                    if " ".join(body.split()) not in " ".join(shown.split()):
+                        if shown and not shown.endswith("\n\n"):
+                            yield protocol.text("\n\n")
+                        yield await self._say(turn, body)
                     yield protocol.DONE
                     return
                 log.warning("planner worker ended the turn: %s", body)
@@ -336,12 +356,17 @@ class Conductor:
             await asyncio.gather(writer.wait_closed(), return_exceptions=True)
 
     async def _say(self, turn: Turn, text: str) -> dict[str, Any]:
-        """`text` of Claude's for the app, recorded first as Claude's: the history of the next turns keeps it."""
+        """`text` of Claude's for the app, recorded first as Claude's."""
+        await self._record(turn, text)
+        return protocol.text(text)
+
+    async def _record(self, turn: Turn, text: str) -> None:
+        """`text` recorded as Claude's: the history of the next turns keeps it. Text streamed to the app is recorded
+        once its piece of the turn is over; one recorded too late is only UNSEEN in the history."""
         if new := [f for p in paragraphs(text) if (f := fingerprint(p)) not in turn.said]:
             turn.said = [*turn.said, *new][-SAID_LIMIT:]
             if self.runs.store.available:
                 await asyncio.to_thread(self.runs.store.save_note, turn.session_id, SAID_KEY, turn.said, create=True)
-        return protocol.text(text)
 
     async def call(self, turn: Turn, name: str, args: dict[str, Any], answer: Answer) -> AsyncIterator[dict[str, Any]]:
         """One tool Claude called, carried out: its events for the app; what Claude reads of it into `answer`."""
@@ -514,9 +539,10 @@ async def probe(socket: str) -> None:
         writer.write(_line({"holder": "", "prompt": PROBE}))
         await writer.drain()
         async with asyncio.timeout(TURN_BUDGET):
-            while (said := _message(await reader.readline()))[0] == "call":
-                writer.write(_line({"result": {"text": "Non disponibile in questa prova.", "error": True}}))
-                await writer.drain()
+            while (said := _message(await reader.readline()))[0] in ("call", "text"):
+                if said[0] == "call":
+                    writer.write(_line({"result": {"text": "Non disponibile in questa prova.", "error": True}}))
+                    await writer.drain()
     finally:
         writer.close()
     if said[0] != "reply":
@@ -528,7 +554,7 @@ def _line(message: dict[str, Any]) -> bytes:
 
 
 def _message(line: bytes) -> tuple[str, Any]:
-    """One line from the worker: ("call", {name, input}), ("reply", text) or ("error", reason)."""
+    """One line from the worker: ("call", {name, input}), ("text", piece), ("reply", text) or ("error", reason)."""
     try:
         data = json.loads(line)
     except ValueError:
@@ -539,6 +565,6 @@ def _message(line: bytes) -> tuple[str, Any]:
     if kind == "call" and isinstance(body, dict) and isinstance(body.get("name"), str) and isinstance(
             body.get("input"), dict):
         return "call", body
-    if kind == "reply" and isinstance(body, str):
-        return "reply", body
+    if kind in ("text", "reply") and isinstance(body, str):
+        return kind, body
     return "error", body if kind == "error" and isinstance(body, str) else "unreadable"
