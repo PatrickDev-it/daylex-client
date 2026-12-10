@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 export 'progress_timeline.dart';
-import '../../../features/agent/domain/agent_protocol.dart';
 import '../../../l10n/l10n.dart';
-import 'agent_markdown.dart';
 import 'card_expansion.dart';
 import 'card_props.dart';
 import 'card_chrome.dart';
@@ -21,7 +19,6 @@ class MatrixCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final sections = propMaps(props['sections']);
     if (sections.isEmpty) return const SizedBox.shrink();
-    if (props['title'] == findingsTitle) return _FindingsCard(sections: sections);
     final pages = propStrings(props['pages']);
     final entries = sections.fold<int>(
       0,
@@ -42,32 +39,6 @@ class MatrixCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [for (final s in sections) _MatrixSection(section: s)],
         ),
-      ),
-    );
-  }
-}
-
-/// The private result of a run under the planner: the reply above names it,
-/// so it is read here as the reply itself, open and at the chat's size,
-/// never folded into a list of entries.
-class _FindingsCard extends StatelessWidget {
-  const _FindingsCard({required this.sections});
-
-  final List<Map<String, dynamic>> sections;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final result = [
-      for (final s in sections) ...propStrings(s['items']),
-    ].join('\n\n');
-    return CardWidth(
-      maxWidth: CardWidth.wide,
-      child: ComponentFrame(
-        icon: LucideIcons.lock,
-        title: l.cardFindingsTitle,
-        subtitle: l.cardFindingsSubtitle,
-        child: AgentMarkdown(result),
       ),
     );
   }

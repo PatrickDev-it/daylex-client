@@ -8,6 +8,7 @@ import '../../core/theme/app_theme.dart';
 import '../../features/agent/agent_controller.dart';
 import '../../features/agent/chat_cards.dart';
 import '../../features/agent/presentation/conversation_presentation.dart';
+import '../../features/agent/domain/agent_protocol.dart';
 import '../../features/agent/domain/source_reference.dart';
 import '../../features/workspace/chat_thread.dart';
 import '../../features/workspace/workspace_state.dart';
@@ -130,6 +131,8 @@ class _Transcript extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+    // A reply names what the tools found as `{NAME}`: the lawyer reads the value, the message keeps the name.
+    final values = ref.watch(sessionProvider(threadId).select((s) => s.values));
     return SourceCitationScope(
       onOpen: (source) => AppActions(ref).showSource(threadId, source),
       child: AiChatWidget(
@@ -156,7 +159,7 @@ class _Transcript extends ConsumerWidget {
             text: isUser
                 ? AttachmentsLine.promptOf(message.text)
                 : SourceReference.readable(
-                    message.text,
+                    withValues(message.text, values),
                     (s) => sourceLabel(context.l10n, s),
                   ),
             time: message.createdAt,
@@ -164,7 +167,9 @@ class _Transcript extends ConsumerWidget {
             enabled:
                 message.customProperties?[ChatProps.streaming] != true &&
                 message.text.trim().isNotEmpty,
-            child: isUser ? _UserMessage(message) : _AgentMessage(message),
+            child: isUser
+                ? _UserMessage(message)
+                : _AgentMessage(message, withValues(message.text, values)),
           ),
         ),
       ),
@@ -210,9 +215,12 @@ class _UserMessage extends StatelessWidget {
 
 /// Agent text: no bubble, full column width, markdown with fences.
 class _AgentMessage extends StatelessWidget {
-  const _AgentMessage(this.message);
+  const _AgentMessage(this.message, this.text);
 
   final ChatMessage message;
+
+  /// The message as the lawyer reads it, the values of its variables in place.
+  final String text;
 
   @override
   Widget build(BuildContext context) {
@@ -234,7 +242,7 @@ class _AgentMessage extends StatelessWidget {
             children: [
               Icon(LucideIcons.triangleAlert, size: 15, color: tokens.danger),
               const SizedBox(width: 10),
-              Expanded(child: AgentMarkdown(message.text)),
+              Expanded(child: AgentMarkdown(text)),
             ],
           ),
         ),
@@ -243,7 +251,7 @@ class _AgentMessage extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
       child: TypedReply(
-        message.text,
+        text,
         streaming: message.customProperties?[ChatProps.streaming] == true,
       ),
     );

@@ -1190,13 +1190,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get cardFindingsTitle => 'Answer';
-
-  @override
-  String get cardFindingsSubtitle =>
-      'Written on the dedicated server, visible to you only';
-
-  @override
   String get legalNormsTitle => 'Norms relied on';
 
   @override
@@ -1635,6 +1628,29 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String toolExportFile(String format) {
     return 'Exporting to $format';
+  }
+
+  @override
+  String get toolNewDocument => 'Opening a new document';
+
+  @override
+  String get toolShowList => 'Showing the conversations';
+
+  @override
+  String get toolHideList => 'Hiding the conversations';
+
+  @override
+  String get toolShowPanel => 'Showing the panel';
+
+  @override
+  String get toolHidePanel => 'Hiding the panel';
+
+  @override
+  String get toolOpenBrowser => 'Opening the browser';
+
+  @override
+  String toolGoToPage(String page) {
+    return 'Going to page $page';
   }
 
   @override

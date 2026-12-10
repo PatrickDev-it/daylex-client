@@ -176,13 +176,17 @@ class AttachmentCard {
 }
 
 class AgentTurn {
-  const AgentTurn({required this.role, required this.text});
+  const AgentTurn({required this.role, required this.text, this.card = false});
 
   /// `user` or `assistant`.
   final String role;
   final String text;
 
-  Map<String, dynamic> toJson() => {'role': role, 'text': text};
+  /// The digest of a card (norms, case analysis): what the tools read. The
+  /// server gives it to the 9B for a follow-up, never to Claude (rfc/113).
+  final bool card;
+
+  Map<String, dynamic> toJson() => {'role': role, 'text': text, if (card) 'card': true};
 }
 
 class AgentRequest {
@@ -284,6 +288,22 @@ class AgentUiEvent extends AgentEvent {
 class AgentDone extends AgentEvent {
   const AgentDone();
 }
+
+/// The values of variables the tools found (rfc/113): `{IMPORTO_1}` → the
+/// amount. Claude's reply names them; the app shows each value in its place
+/// and keeps it in the chat, never in the history sent back.
+class AgentVariablesEvent extends AgentEvent {
+  const AgentVariablesEvent(this.values);
+  final Map<String, String> values;
+}
+
+final _variable = RegExp(variablePattern);
+
+/// [text] as the lawyer reads it: each `{NAME}` the chat holds a value for in
+/// its place, any other as written.
+String withValues(String text, Map<String, String> values) => values.isEmpty
+    ? text
+    : text.replaceAllMapped(_variable, (m) => values[m[1]] ?? m[0]!);
 
 /// Evidence for the reviewed reply, separate from both progress and legal qualification.
 class AgentEvidenceEvent extends AgentEvent {

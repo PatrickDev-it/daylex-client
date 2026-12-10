@@ -9,6 +9,7 @@ import 'approvals.dart';
 import 'action_receipts.dart';
 import 'chat_cards.dart';
 import 'domain/agent_protocol.dart';
+import 'domain/assistant_actions.dart';
 import 'domain/document_tools.dart';
 import 'presentation/ui_components.dart';
 import 'session_state.dart';
@@ -49,6 +50,7 @@ class ToolRunner {
     this._turn,
     this._approvals,
     this._snapshots,
+    this._actions,
   ) : _executor = DocumentToolExecutor(_host),
        _expectedDocument = jsonEncode(_host.activeDocument?.toJson());
 
@@ -58,6 +60,9 @@ class ToolRunner {
   final RunningTurn _turn;
   final Approvals _approvals;
   final SnapshotStore _snapshots;
+
+  /// Where the assistant's actions in the app run (rfc/113).
+  final AppActionHost _actions;
   final DocumentToolExecutor _executor;
   final _receipts = ActionReceipts();
   String _expectedDocument;
@@ -136,9 +141,12 @@ class ToolRunner {
             'Il documento è cambiato dopo la richiesta. Nessuna modifica applicata: '
             'chiedi di avviare una nuova richiesta sul documento aggiornato.',
           )
+        : AssistantActions.all.contains(call.name)
+        ? runAssistantAction(_actions, call)
         : await _executor.execute(call);
     final after = _host.activeDocument;
-    if (result.ok && (spec?.mutates ?? false)) {
+    // A new document the assistant opened is the one the next calls of the turn change.
+    if (result.ok && ((spec?.mutates ?? false) || call.name == AssistantActions.nuovoDocumento)) {
       _expectedDocument = jsonEncode(after?.toJson());
     }
     chat.updateMessage(

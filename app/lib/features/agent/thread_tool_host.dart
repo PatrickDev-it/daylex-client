@@ -1,19 +1,24 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
+import '../browser/browser_state.dart';
+import '../document/data/doc_templates.dart';
 import '../document/export/document_export.dart';
 import '../document/model/document.dart';
 import '../document/model/operations.dart';
 import '../document/render/page_fit.dart';
 import '../workspace/pdf_export.dart';
 import '../workspace/studio_style.dart';
+import '../workspace/ui_state.dart';
 import '../workspace/workspace_state.dart';
 import 'domain/agent_protocol.dart';
+import 'domain/assistant_actions.dart';
 import 'domain/document_tools.dart';
 
 /// Tool host bound to one chat: tools act on that chat's document, even
-/// while the user looks at another chat.
-class ThreadToolHost implements ToolHost {
+/// while the user looks at another chat, and the assistant's actions in the
+/// app open what belongs to that chat.
+class ThreadToolHost implements ToolHost, AppActionHost {
   ThreadToolHost(this._ref, this.threadId, this._attachments);
 
   final Ref _ref;
@@ -63,4 +68,44 @@ class ThreadToolHost implements ToolHost {
   @override
   void saveDefaultTheme(DocTheme theme) =>
       _ref.read(studioStyleProvider.notifier).save(theme);
+
+  @override
+  void newDocument() {
+    final ws = _ref.read(workspaceProvider);
+    final blank = docTemplates.firstWhere((t) => t.id == 'blank');
+    openNewDocument(
+      blank.build(
+        ws.threads[threadId]?.projectId ?? ws.projects.first.id,
+        defaultTheme,
+      ),
+    );
+  }
+
+  @override
+  bool get onScreen => _ref.read(workspaceProvider).activeThreadId == threadId;
+
+  @override
+  void showArea(String area, bool visible) {
+    final ui = _ref.read(uiProvider);
+    final notifier = _ref.read(uiProvider.notifier);
+    if (area == AssistantActions.areaConversazioni) {
+      if (ui.sidebarOpen != visible) notifier.toggleSidebar();
+    } else if (visible) {
+      notifier.showPanel();
+    } else if (ui.panelShown) {
+      notifier.togglePanel();
+    }
+  }
+
+  @override
+  void openBrowser(Uri? address) {
+    _ref.read(browserProvider.notifier).open(url: address?.toString());
+    if (!onScreen) return;
+    _ref.read(uiProvider.notifier)
+      ..show(AppSection.chat)
+      ..showPanel();
+  }
+
+  @override
+  int get pages => activeDocument?.pages.length ?? 0;
 }

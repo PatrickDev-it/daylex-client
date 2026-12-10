@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_gen_ai_chat_ui/flutter_gen_ai_chat_ui.dart'
     hide AgentRequest;
@@ -5,10 +7,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:daylex/features/agent/approvals.dart';
 import 'package:daylex/features/agent/chat_cards.dart';
 import 'package:daylex/features/agent/domain/agent_protocol.dart';
+import 'package:daylex/features/agent/domain/assistant_actions.dart';
 import 'package:daylex/features/agent/domain/document_tools.dart';
 import 'package:daylex/features/agent/session_state.dart';
 import 'package:daylex/features/agent/tool_runner.dart';
 import 'package:daylex/features/agent/turn_tracker.dart';
+import 'package:daylex/features/document/model/document.dart';
 import 'package:daylex/features/document/render/page_images.dart';
 import 'package:daylex/l10n/l10n.dart';
 
@@ -37,21 +41,53 @@ class Surface implements ToolSurface {
   }
 }
 
+/// The chat's host as the controller gives it: documents and the assistant's actions in the app.
+class ActionHost extends FakeHost implements AppActionHost {
+  ActionHost(super.activeDocument);
+
+  @override
+  bool onScreen = true;
+
+  @override
+  int get pages => activeDocument?.pages.length ?? 0;
+
+  @override
+  void newDocument() => openNewDocument(
+    PaperDocument.fromJson({
+      'metadata': {'title': 'Documento senza titolo'},
+      'pages': [
+        {'title': 'Pagina 1', 'blocks': <Object>[]},
+      ],
+    }),
+  );
+
+  @override
+  void showArea(String area, bool visible) {}
+
+  @override
+  void openBrowser(Uri? address) {}
+}
+
+ToolRunner _runner(Surface surface, ActionHost host) {
+  final clock = ChatClock();
+  return ToolRunner(
+    surface,
+    clock,
+    host,
+    RunningTurn('t', 'modifica'),
+    Approvals('s', surface.chat, clock, (_, _) {}),
+    SnapshotStore(),
+    host,
+  );
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test('manual edits after admission stop an obsolete mutation', () async {
     final surface = Surface();
     addTearDown(surface.chat.dispose);
-    final host = FakeHost(buildQ3Proposal());
-    final clock = ChatClock();
-    final runner = ToolRunner(
-      surface,
-      clock,
-      host,
-      RunningTurn('t', 'modifica'),
-      Approvals('s', surface.chat, clock, (_, _) {}),
-      SnapshotStore(),
-    );
+    final host = ActionHost(buildQ3Proposal());
+    final runner = _runner(surface, host);
     host.activeDocument = host.activeDocument!.copyWith(
       metadata: host.activeDocument!.metadata.copyWith(
         title: 'Titolo modificato manualmente',
@@ -74,5 +110,27 @@ void main() {
       host.activeDocument!.metadata.title,
       'Titolo modificato manualmente',
     );
+  });
+
+  test('a document the assistant opened is the one the turn goes on to change', () async {
+    // rfc/113: «apri un documento nuovo e scrivi…» is nuovo_documento, then the 9B's writing on it.
+    final surface = Surface();
+    addTearDown(surface.chat.dispose);
+    final host = ActionHost(buildQ3Proposal());
+    final runner = _runner(surface, host);
+    await runner.run(const AgentToolCall(id: 'a', name: AssistantActions.nuovoDocumento, arguments: {}));
+    await runner.run(
+      const AgentToolCall(
+        id: 'b',
+        name: 'insert_block',
+        arguments: {
+          'page': 1,
+          'block': {'type': 'paragraph', 'text': 'Primo paragrafo'},
+        },
+      ),
+    );
+    expect(surface.results.map((r) => r.ok), [true, true]);
+    expect(surface.results.first.focusPage, 1);
+    expect(jsonEncode(host.activeDocument!.toJson()), contains('Primo paragrafo'));
   });
 }

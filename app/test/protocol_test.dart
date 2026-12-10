@@ -106,6 +106,21 @@ void main() {
     expect(events.last, isA<AgentDone>());
   });
 
+  test('the values of a reply\'s variables are shown in their place, the text kept as written', () async {
+    // rfc/113: Claude writes {IMPORTO_1}; the tools' value reaches only the app.
+    final events = await runAgainst(
+      '${jsonEncode({
+        'type': 'variables',
+        'values': {'IMPORTO_1': '18.450 €', 'BAD': 3},
+      })}\n{"type":"text","text":"Totale {IMPORTO_1}, {ALTRO_1}."}\n{"type":"done"}\n',
+    );
+    final values = (events.first as AgentVariablesEvent).values;
+    expect(values, {'IMPORTO_1': '18.450 €'});
+    final text = (events[1] as AgentTextDelta).text;
+    expect(withValues(text, values), 'Totale 18.450 €, {ALTRO_1}.');
+    expect(withValues(text, const {}), text);
+  });
+
   test('a run that ends with done is a success', () async {
     final events = await runAgainst(
       '{"type":"text","text":"ok"}\n{"type":"done"}\n',
