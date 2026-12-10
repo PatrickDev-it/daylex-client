@@ -1964,18 +1964,6 @@ abstract class AppLocalizations {
   /// **'pagine lette: {pages}'**
   String cardMatrixPagesRead(String pages);
 
-  /// No description provided for @cardFindingsTitle.
-  ///
-  /// In it, this message translates to:
-  /// **'Risposta'**
-  String get cardFindingsTitle;
-
-  /// No description provided for @cardFindingsSubtitle.
-  ///
-  /// In it, this message translates to:
-  /// **'Scritta sul server dedicato, visibile solo a te'**
-  String get cardFindingsSubtitle;
-
   /// No description provided for @legalNormsTitle.
   ///
   /// In it, this message translates to:
@@ -2641,6 +2629,48 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Esporto in {format}'**
   String toolExportFile(String format);
+
+  /// No description provided for @toolNewDocument.
+  ///
+  /// In it, this message translates to:
+  /// **'Apro un documento nuovo'**
+  String get toolNewDocument;
+
+  /// No description provided for @toolShowList.
+  ///
+  /// In it, this message translates to:
+  /// **'Mostro le conversazioni'**
+  String get toolShowList;
+
+  /// No description provided for @toolHideList.
+  ///
+  /// In it, this message translates to:
+  /// **'Nascondo le conversazioni'**
+  String get toolHideList;
+
+  /// No description provided for @toolShowPanel.
+  ///
+  /// In it, this message translates to:
+  /// **'Mostro il pannello'**
+  String get toolShowPanel;
+
+  /// No description provided for @toolHidePanel.
+  ///
+  /// In it, this message translates to:
+  /// **'Nascondo il pannello'**
+  String get toolHidePanel;
+
+  /// No description provided for @toolOpenBrowser.
+  ///
+  /// In it, this message translates to:
+  /// **'Apro il browser'**
+  String get toolOpenBrowser;
+
+  /// No description provided for @toolGoToPage.
+  ///
+  /// In it, this message translates to:
+  /// **'Vado a pagina {page}'**
+  String toolGoToPage(String page);
 
   /// No description provided for @storeNoticeNewer.
   ///

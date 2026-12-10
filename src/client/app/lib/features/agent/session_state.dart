@@ -96,6 +96,7 @@ class SessionState {
     this.startedAt,
     this.log = const [],
     this.turns = const [],
+    this.values = const {},
   });
 
   final AgentPhase phase;
@@ -108,6 +109,10 @@ class SessionState {
   final DateTime? startedAt;
   final List<AgentLogEntry> log;
   final List<TurnRecord> turns;
+
+  /// What the variables of this chat's replies stand for (rfc/113): shown in
+  /// their place, kept with the chat, never sent back to the server.
+  final Map<String, String> values;
 
   bool get isRunning =>
       phase == AgentPhase.thinking ||
@@ -123,6 +128,7 @@ class SessionState {
     DateTime? Function()? startedAt,
     List<AgentLogEntry>? log,
     List<TurnRecord>? turns,
+    Map<String, String>? values,
   }) => SessionState(
     phase: phase ?? this.phase,
     activity: activity != null ? activity() : this.activity,
@@ -132,6 +138,7 @@ class SessionState {
     startedAt: startedAt != null ? startedAt() : this.startedAt,
     log: log ?? this.log,
     turns: turns ?? this.turns,
+    values: values ?? this.values,
   );
 }
 

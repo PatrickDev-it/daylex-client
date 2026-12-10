@@ -1192,13 +1192,6 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
-  String get cardFindingsTitle => 'Risposta';
-
-  @override
-  String get cardFindingsSubtitle =>
-      'Scritta sul server dedicato, visibile solo a te';
-
-  @override
   String get legalNormsTitle => 'Norme utilizzate';
 
   @override
@@ -1639,6 +1632,29 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String toolExportFile(String format) {
     return 'Esporto in $format';
+  }
+
+  @override
+  String get toolNewDocument => 'Apro un documento nuovo';
+
+  @override
+  String get toolShowList => 'Mostro le conversazioni';
+
+  @override
+  String get toolHideList => 'Nascondo le conversazioni';
+
+  @override
+  String get toolShowPanel => 'Mostro il pannello';
+
+  @override
+  String get toolHidePanel => 'Nascondo il pannello';
+
+  @override
+  String get toolOpenBrowser => 'Apro il browser';
+
+  @override
+  String toolGoToPage(String page) {
+    return 'Vado a pagina $page';
   }
 
   @override

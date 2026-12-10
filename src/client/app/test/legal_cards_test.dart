@@ -181,7 +181,7 @@ void main() {
     },
   );
 
-  test('the history goes to the server oldest first, one turn per reply, with the card digests', () {
+  test('the history goes to the server oldest first, one turn per reply, each card digest a card turn', () {
     final t = DateTime(2026, 10, 5, 10);
     ChatMessage msg(
       String text,
@@ -205,11 +205,13 @@ void main() {
       msg('Analizza il fascicolo', AgentController.user, 0),
     ];
     final turns = AgentController.historyOf(messages);
-    expect(turns.map((t) => t.role), ['user', 'user', 'assistant']);
+    expect(turns.map((t) => t.role), ['user', 'user', 'assistant', 'assistant']);
     expect(turns.first.text, 'Analizza il fascicolo');
-    expect(
-      turns.last.text,
-      'Sì, la denuncia è tardiva.\n\n[Norme spiegate: art. 1495 c.c.]',
-    );
+    expect(turns[2].toJson(), {'role': 'assistant', 'text': 'Sì, la denuncia è tardiva.'});
+    expect(turns.last.toJson(), {
+      'role': 'assistant',
+      'text': '[Norme spiegate: art. 1495 c.c.]',
+      'card': true,
+    });
   });
 }

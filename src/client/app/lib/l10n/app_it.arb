@@ -936,8 +936,6 @@
       }
     }
   },
-  "cardFindingsTitle": "Risposta",
-  "cardFindingsSubtitle": "Scritta sul server dedicato, visibile solo a te",
   "legalNormsTitle": "Norme utilizzate",
   "legalArticles": "{count, plural, =1{1 articolo} other{{count} articoli}}",
   "@legalArticles": {
@@ -1402,6 +1400,20 @@
   "@toolExportFile": {
     "placeholders": {
       "format": {
+        "type": "String"
+      }
+    }
+  },
+  "toolNewDocument": "Apro un documento nuovo",
+  "toolShowList": "Mostro le conversazioni",
+  "toolHideList": "Nascondo le conversazioni",
+  "toolShowPanel": "Mostro il pannello",
+  "toolHidePanel": "Nascondo il pannello",
+  "toolOpenBrowser": "Apro il browser",
+  "toolGoToPage": "Vado a pagina {page}",
+  "@toolGoToPage": {
+    "placeholders": {
+      "page": {
         "type": "String"
       }
     }

@@ -6,7 +6,7 @@ part of 'agent_protocol.dart';
 /// Version of the client/server protocol this app speaks, sent in
 /// [protocolHeader] with every request: a server that speaks another one
 /// refuses the request instead of misreading it.
-const protocolVersion = 1;
+const protocolVersion = 2;
 const documentReviewPath = '/v1/documents/review';
 const protocolHeader = 'X-Protocol-Version';
 
@@ -114,10 +114,23 @@ const statusActivities = <String, String>{
   'degraded': 'warning',
 };
 
-/// The matrix a run under the planner delivers its private result in: its
-/// title, and the one section that holds the result whole.
-const findingsTitle = 'Risultato privato sul dedicato';
-const findingsSection = 'Riscontro locale';
+/// The actions the assistant takes in the app (rfc/113), as the `tool_call`s
+/// that carry them name them, and the areas `mostra` shows or hides.
+abstract final class AssistantActions {
+  static const apriBrowser = 'apri_browser';
+  static const mostra = 'mostra';
+  static const nuovoDocumento = 'nuovo_documento';
+  static const vaiAPagina = 'vai_a_pagina';
+  static const all = {apriBrowser, mostra, nuovoDocumento, vaiAPagina};
+  static const areaConversazioni = 'conversazioni';
+  static const areaPannello = 'pannello';
+  static const areas = {areaConversazioni, areaPannello};
+}
+
+/// A variable as the text of a turn writes it, `{NAME}`: the app shows the
+/// value the `variables` event gave it in its place, and sends the text back as
+/// written.
+const variablePattern = r'\{([A-Z][A-Z0-9_]{1,31})\}';
 
 /// Components the server sends in `ui` events, with the shape of their props.
 abstract final class ServerComponents {

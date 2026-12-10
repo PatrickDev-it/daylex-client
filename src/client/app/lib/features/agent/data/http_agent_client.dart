@@ -681,6 +681,10 @@ class HttpAgentClient implements AgentClient, DocumentReviewer {
       ),
       'ui' => AgentUiEvent(json['component'] as String, map(json['props'])),
       'evidence' => AgentEvidenceEvent(map(json['audit'])),
+      'variables' => AgentVariablesEvent({
+        for (final e in map(json['values']).entries)
+          if (e.value is String) e.key: e.value as String,
+      }),
       'done' => const AgentDone(),
       'error' => AgentFailure(
         json['message'] as String? ?? l10n().serverUnknownError,

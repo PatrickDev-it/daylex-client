@@ -195,6 +195,15 @@ String describeToolCall(
     ToolNames.exportFile => l.toolExportFile(
       exportFileFormats[args['format']]?.label ?? '${args['format']}',
     ),
+    AssistantActions.nuovoDocumento => l.toolNewDocument,
+    AssistantActions.mostra => switch ((args['area'], args['visibile'] == true)) {
+      (AssistantActions.areaConversazioni, true) => l.toolShowList,
+      (AssistantActions.areaConversazioni, false) => l.toolHideList,
+      (_, true) => l.toolShowPanel,
+      (_, false) => l.toolHidePanel,
+    },
+    AssistantActions.apriBrowser => l.toolOpenBrowser,
+    AssistantActions.vaiAPagina => l.toolGoToPage('${args['pagina']}'),
     _ => l.operationRunning,
   };
 }

@@ -171,14 +171,16 @@ class AgentController extends Notifier<AgentState> {
     for (final id in threads) {
       final saved = archive.read(id);
       if (saved == null) continue;
-      final (messages, turns) = saved;
+      final (messages, turns, values) = saved;
       final session = _newSession(id);
       session.chat.setMessages(messages);
       _sessions[id] = _watch(id, session);
       for (final m in messages) {
         _clock.saw(m.createdAt);
       }
-      if (turns.isNotEmpty) states[id] = SessionState(turns: turns);
+      if (turns.isNotEmpty || values.isNotEmpty) {
+        states[id] = SessionState(turns: turns, values: values);
+      }
     }
     return states;
   }
@@ -200,7 +202,7 @@ class AgentController extends Notifier<AgentState> {
         !ref.read(workspaceProvider).threads.containsKey(id)) {
       return;
     }
-    archive.write(id, session.chat.messages, _state(id).turns);
+    archive.write(id, session.chat.messages, _state(id).turns, _state(id).values);
   }
 
   /// Writes every chat with a save still pending: the window is closing.
@@ -445,6 +447,7 @@ class AgentController extends Notifier<AgentState> {
       turn,
       session.approvals,
       ref.read(snapshotStoreProvider),
+      host,
     );
     final reply = session.reply = StreamedReply(
       chat,
@@ -568,6 +571,9 @@ class AgentController extends Notifier<AgentState> {
       case AgentEvidenceEvent(:final audit):
         reply.close();
         _addComponent(threadId, UiComponents.evidence, audit);
+      case AgentVariablesEvent(:final values):
+        _update(threadId, (s) => s.copyWith(values: {...s.values, ...values}));
+        _scheduleSave(threadId);
       case AgentFailure(:final message):
         reply.close();
         _fail(threadId, message);

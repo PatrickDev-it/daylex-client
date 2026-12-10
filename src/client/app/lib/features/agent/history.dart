@@ -6,18 +6,20 @@ import 'domain/agent_protocol.dart';
 /// The conversation so far, oldest first, as the server reads it.
 ///
 /// The chat controller keeps its messages newest first. One agent reply
-/// is often several messages (text, cards, more text): they become one
-/// turn. Cards that carry a `digest` (norms, case analysis) add it, so a
-/// follow-up ("sviluppa la strategia S2") knows what the card showed.
+/// is often several messages (text, cards, more text): its texts become one
+/// turn. Cards that carry a `digest` (norms, case analysis) add it as a card
+/// turn of its own: the 9B reads it, so a follow-up ("sviluppa la strategia
+/// S2") knows what the card showed; Claude never does (rfc/113).
 List<AgentTurn> conversationOf(Iterable<ChatMessage> messages) {
   final ordered = [...messages]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
   final turns = <AgentTurn>[];
-  void add(String role, String text) {
+  void add(String role, String text, {bool card = false}) {
     if (text.trim().isEmpty) return;
-    if (turns.isNotEmpty && turns.last.role == role && role == 'assistant') {
-      turns.last = AgentTurn(role: role, text: '${turns.last.text}\n\n$text');
+    final last = turns.isEmpty ? null : turns.last;
+    if (last != null && last.role == role && role == 'assistant' && last.card == card) {
+      turns.last = AgentTurn(role: role, text: '${last.text}\n\n$text', card: card);
     } else {
-      turns.add(AgentTurn(role: role, text: text));
+      turns.add(AgentTurn(role: role, text: text, card: card));
     }
   }
 
@@ -26,7 +28,7 @@ List<AgentTurn> conversationOf(Iterable<ChatMessage> messages) {
     if (m.customProperties?['resultKind'] == null) {
       add(m.user.id == lawyer.id ? 'user' : 'assistant', m.text);
     } else if ((m.customProperties?['resultData'] as Map?)?['digest'] case final String digest) {
-      add('assistant', digest);
+      add('assistant', digest, card: true);
     }
   }
   return turns;
