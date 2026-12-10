@@ -8,6 +8,7 @@ from test_runs import DOC, _para, _run
 
 from daylex_server.agent import critique
 from daylex_server.agent.catalog import Task
+from daylex_server.agent.hooks import CHAT_ONLY, POST_REPLY_HOOKS
 from daylex_server.docsim import DocSim
 from daylex_server.tools import EDITS_OPEN, EXPORT_TOOLS, MUTATING
 
@@ -46,6 +47,20 @@ def test_a_task_to_read_never_writes_the_open_document(tmp_path):
                           "eccessiva e scrivi la valutazione nel documento.", script, DOC, task=Task.READ)
     assert log["preflight"]["editDelivery"] == 0
     assert not [e for e in events if e["type"] == "tool_call" and e["name"] in MUTATING]
+
+
+def test_a_task_that_writes_is_judged_on_the_document_not_on_its_words(tmp_path):
+    """Under Claude a task that writes hands no words on (conductor.py): the passes that judge only the chat text have
+    nothing to judge, and never send good work back for an amount or an article only the words name."""
+    assert CHAT_ONLY <= {hook.name for hook in POST_REPLY_HOOKS}
+    pages = [{"title": "Diffida", "blocks": [_para("Spett.le Beta S.r.l., con la presente si diffida al pagamento "
+                                                   "entro quindici giorni, a costituzione in mora ai sensi dell'art. "
+                                                   "1219 c.c.")]}]
+    script = [("tools", [("create_document", {"title": "Diffida", "pages": pages})]),
+              ("text", "Ho scritto la diffida per 99.999,00 € ai sensi dell'art. 9999 c.c.")]
+    _, log, _ = _run(tmp_path, "Scrivi una diffida di una pagina per il pagamento di una fattura scaduta, con un "
+                     "termine di quindici giorni.", script, task=Task.WRITE)
+    assert log["outcome"] == "done" and not set(log.get("repairAttempts") or {}) & CHAT_ONLY
 
 
 def test_a_task_never_exports(tmp_path):

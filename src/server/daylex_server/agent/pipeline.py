@@ -434,22 +434,27 @@ class Phases:
 
     async def critique_report(self, run: Run) -> AsyncIterator[dict[str, Any]]:
         """The server's table of the critique's points, after the reply, checked again if the document changed;
-        then what the document attributes to a precedent, checked on its pages."""
+        then what the document attributes to a precedent, checked on its pages. They close the reply, or under Claude
+        stay in `state.reports` for the outcome to name (conductor.py)."""
         plan, state = run.plan, run.state
+        reports = []
         if state.checklist:
             if state.critique_calls != len(state.calls):
                 async with aclosing(self.verify_critique(run)) as events:
                     async for event in events:
                         yield event
-            yield protocol.text(critique.report(state.checklist))
+            reports.append(critique.report(state.checklist))
         if plan.precedents and writes(state.calls):
             if state.support_calls != len(state.calls):
                 async with aclosing(self.check_support(run)) as events:
                     async for event in events:
                         yield event
-            for label, found, clashes, loose in state.support:
-                if text := support.report(found, clashes, loose, label):
-                    yield protocol.text(text)
+            reports.extend(text for label, found, clashes, loose in state.support
+                           if (text := support.report(found, clashes, loose, label)))
+        state.reports.extend(reports)
+        if plan.task is None:
+            for text in reports:
+                yield protocol.text(text)
 
     async def explain(self, run: Run, reply: str, calls: list[Call]) -> AsyncIterator[dict[str, Any]]:
         """The norms card: the verified articles this run cited, explained on the facts. Never fails the run."""

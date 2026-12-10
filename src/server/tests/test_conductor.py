@@ -18,20 +18,36 @@ from test_voice import speaking
 
 from daylex_server.agent import planner_worker
 from daylex_server.agent.catalog import BY_NAME, SYSTEM_PROMPT, TOOLS, brief
-from daylex_server.agent.conductor import SERVICE_ERROR, Conductor, _message, copied
+from daylex_server.agent.conductor import (
+    SAID_KEY,
+    SERVICE_ERROR,
+    UNSEEN,
+    Conductor,
+    _message,
+    asks,
+    checked,
+    copied,
+    fingerprint,
+    seen,
+)
 from daylex_server.agent.public_task import PROMPT_BYTES, TURN_BUDGET, WORKER_MARGIN
 from daylex_server.agent.runs import RunManager
+from daylex_server.agent.runstate import RunState
 from daylex_server.agent.variables import NOTE_KEY, Variables, claimable, resolved, unknown
 from daylex_server.casefile.fascicolo import Store
 from daylex_server.client import Reply
 from daylex_server.docsim import DocSim
 from daylex_server.legal.library import Library
-from daylex_server.protocol import PlannerSelection
+from daylex_server.protocol import ATTACHMENTS_MARKER, PlannerSelection
 
 UNIX = pytest.mark.skipif(not hasattr(asyncio, "start_unix_server"), reason="the planner socket is a Unix one")
 PROMPT = "Prepara la diffida per il ritardo PRIVATE_PROMPT_MARKER, come d'accordo ieri con il collega dello studio."
 HISTORY = ({"role": "user", "text": "Il cliente è PRIVATE_HISTORY_MARKER."}, {"role": "assistant", "text": "Ricevuto."})
 WRITE = "Scrivi una diffida di una pagina per il pagamento di una fattura scaduta, con un termine di quindici giorni."
+UNDERSTOOD = "Vuoi una diffida per il ritardo nel pagamento: la scrivo nell'editor, di una pagina."
+PLAN = ("piano", {"capito": UNDERSTOOD, "tipo": "lavoro", "passi": ["Scrivo la diffida"]})
+ANSWER_PLAN = ("piano", {"capito": "Vuoi sapere l'importo del credito: lo cerco e te lo dico qui.", "tipo": "risposta",
+                         "passi": ["Leggo il documento"]})
 CREATED = ("tools", [("create_document", {"title": "Diffida", "pages": [
     {"title": "Diffida", "blocks": [_para("Spett.le Beta S.r.l., con la presente si diffida al pagamento entro "
                                           "quindici giorni, a costituzione in mora ai sensi dell'art. 1219 c.c.")]}]})])
@@ -93,7 +109,7 @@ def _turn(tmp_path, monkeypatch, claude, script=(), document=None, prompt=PROMPT
 
 @UNIX
 def test_the_9b_never_reads_the_lawyers_message(tmp_path, monkeypatch):
-    claude = Claude([("scrivi_documento", {"compito": WRITE})], reply="Ho preparato la diffida.")
+    claude = Claude([PLAN, ("scrivi_documento", {"compito": WRITE, "passo": 1})], reply="Ho preparato la diffida.")
     events, model, store = _turn(tmp_path, monkeypatch, claude, [CREATED, ("text", "Ho scritto la diffida.")],
                                  history=HISTORY)
     # Claude reads the message and the history as written (rule 2 of AGENTS.md)...
@@ -105,13 +121,16 @@ def test_the_9b_never_reads_the_lawyers_message(tmp_path, monkeypatch):
     # The app sees the 9B write as it happens, then the conductor reads the document back for the next task.
     calls = [e["name"] for e in events if e["type"] == "tool_call"]
     assert calls[0] == "create_document" and calls[-1] == "read_document"
-    # Claude reads the outcome and the names of the 9B's words, never the words.
-    result, = claude.results
-    assert not result["error"] and result["text"].startswith("Fatto.")
-    assert "Documento creato e aperto nell'editor: 1 pagina." in result["text"] and "{NOTA_1}" in result["text"]
-    assert "Ho scritto" not in result["text"]
-    assert store.note("s1", NOTE_KEY) == {"NOTA_1": "Ho scritto la diffida."}
-    assert events[-2:] == [{"type": "text", "text": "Ho preparato la diffida."}, {"type": "done"}]
+    # Claude reads the outcome of the facts; a task that writes hands none of the 9B's words on, not even by name.
+    result = claude.results[1]
+    assert result == {"text": "Fatto. Documento creato e aperto nell'editor: 1 pagina.", "error": False}
+    assert store.note("s1", NOTE_KEY) is None
+    # The lawyer reads first what Claude understood, then its plan ticked off as the work goes, then its reply.
+    shown = [e for e in events if e["type"] in ("text", "plan")]
+    step = [{"text": "Scrivo la diffida", "state": state} for state in ("pending", "running", "done")]
+    assert shown == [{"type": "text", "text": UNDERSTOOD + "\n\n"}, *({"type": "plan", "items": [s]} for s in step),
+                     {"type": "text", "text": "Ho preparato la diffida."}]
+    assert events[-1] == {"type": "done"}
 
 
 @UNIX
@@ -139,39 +158,43 @@ def test_claude_knows_the_open_document_only_as_a_variable(tmp_path, monkeypatch
 @UNIX
 def test_values_claude_asks_for_are_found_kept_and_numbered_across_turns(tmp_path, monkeypatch):
     ask = {"compito": "Indica l'importo del credito che {DOCUMENTO} richiede.", "valori": {"IMPORTO": "l'importo"}}
-    claude = Claude([("leggi", ask)], reply="Il credito è di {IMPORTO}.")
-    script = [("text", "Il credito ammonta a 18.450,00 €."), ("text", json.dumps({"IMPORTO": "18.450,00 €"}))]
+    claude = Claude([ANSWER_PLAN, ("leggi", ask)], reply="Il credito è di {IMPORTO}.")
+    script = [("text", "Il credito ammonta a 18.450,00 €.\n\nVuoi che prepari anche una diffida?"),
+              ("text", json.dumps({"IMPORTO": "18.450,00 €"}))]
     events, model, store = _turn(tmp_path, monkeypatch, claude, script, DOC)
     assert "il documento aperto" in json.dumps(model.requests[0], ensure_ascii=False)
-    result, = claude.results
+    result = claude.results[1]
     assert "{RISPOSTA_1}" in result["text"] and "{IMPORTO}: trovato." in result["text"]
     assert "18.450" not in result["text"]
     kept = {"RISPOSTA_1": "Il credito ammonta a 18.450,00 €.", "IMPORTO": "18.450,00 €"}
     assert store.note("s1", NOTE_KEY) == kept
     values = {k: v for e in events if e["type"] == "variables" for k, v in e["values"].items()}
-    reply = Reply(text="".join(e["text"] for e in events if e["type"] == "text"), variables=values)
+    reply = Reply(text=[e["text"] for e in events if e["type"] == "text"][-1], variables=values)
     assert reply.answer == "Il credito è di 18.450,00 €." and reply.history_text == "Il credito è di {IMPORTO}."
     # The next turn: Claude reads the names it has, and a new answer takes the next number.
-    claude = Claude([("leggi", {"compito": "Indica la data della diffida aperta in {DOCUMENTO}."})])
+    claude = Claude([ANSWER_PLAN, ("leggi", {"compito": "Indica la data della diffida aperta in {DOCUMENTO}."})])
     _turn(tmp_path, monkeypatch, claude, [("text", "La diffida non è datata.")], DOC)
     assert "VARIABILI GIÀ AVUTE\n{RISPOSTA_1}, {IMPORTO}" in claude.turns[0]["prompt"]
-    assert "{RISPOSTA_2}" in claude.results[0]["text"]
+    assert "{RISPOSTA_2}" in claude.results[1]["text"]
     assert store.note("s1", NOTE_KEY) == kept | {"RISPOSTA_2": "La diffida non è datata."}
 
 
 @UNIX
 def test_a_task_that_copies_the_lawyer_or_names_what_is_not_there_never_reaches_the_9b(tmp_path, monkeypatch):
-    claude = Claude([("leggi", {"compito": PROMPT}), ("leggi", {"compito": "Riassumi {DOC_3}."}),
+    claude = Claude([("leggi", {"compito": "Riassumi il documento aperto."}), PLAN,
+                     ("leggi", {"compito": PROMPT}), ("leggi", {"compito": "Riassumi {DOC_3}."}),
                      ("scrivi_documento", {"compito": WRITE, "valori": {"TOTALE": "il totale"}}),
-                     ("leggi", {"compito": "Riassumi il documento.", "valori": {"RISPOSTA_9": "x"}}),
+                     ("leggi", {"compito": "Riassumi il documento.", "valori": {"DOMANDA_9": "x"}}),
                      ("modifica_documento", {"compito": "Aggiungi la firma in fondo."}),
                      ("cancella_tutto", {})])
     events, model, _ = _turn(tmp_path, monkeypatch, claude)
-    assert [r["error"] for r in claude.results] == [True] * 6
-    texts = [r["text"] for r in claude.results]
-    assert "ripete le parole dell'avvocato" in texts[0] and "{DOC_3}" in texts[1] and "solo con leggi" in texts[2]
-    assert "RISPOSTA_9" in texts[3] and "Non c'è un documento aperto" in texts[4]
-    assert texts[5] == "Strumento sconosciuto: cancella_tutto."
+    results = [claude.results[0], *claude.results[2:]]
+    assert [r["error"] for r in results] == [True] * 7
+    texts = [r["text"] for r in results]
+    assert texts[0].startswith("Prima chiama piano")
+    assert "ripete le parole dell'avvocato" in texts[1] and "{DOC_3}" in texts[2] and "solo con leggi" in texts[3]
+    assert "DOMANDA_9" in texts[4] and "Non c'è un documento aperto" in texts[5]
+    assert texts[6] == "Strumento sconosciuto: cancella_tutto."
     assert not model.requests and not [e for e in events if e["type"] == "tool_call"]
 
 
@@ -184,17 +207,18 @@ def test_app_actions_reach_the_app_as_they_are_and_a_new_document_is_read_back(t
             return {"ok": True}
         return {"ok": True} if name in BY_NAME else sim.execute(name, args)
 
-    claude = Claude([("mostra", {"area": "conversazioni", "visibile": False}), ("nuovo_documento", {}),
+    claude = Claude([("mostra", {"area": "conversazioni", "visibile": False, "passo": 1}), ("nuovo_documento", {}), PLAN,
                      ("modifica_documento", {"compito": "Aggiungi in fondo il paragrafo «Distinti saluti.»."}),
                      ("esporta", {"formato": "docx"}), ("esporta", {"formato": "xlsx"}), ("esporta", {"formato": "pdf"})])
     insert = ("tools", [("insert_block", {"page": 1, "position": 2, "block": _para("Distinti saluti.")})])
     events, _, _ = _turn(tmp_path, monkeypatch, claude, [insert, ("text", "Fatto.")], export_formats=("docx",), app=app)
     calls = [(e["name"], e["arguments"]) for e in events if e["type"] == "tool_call"]
+    # An action in the app needs no plan, and reaches the app without the step it works on.
     assert calls[:3] == [("mostra", {"area": "conversazioni", "visibile": False}), ("nuovo_documento", {}),
                          ("read_document", {})]
     assert ("export_file", {"format": "docx"}) in calls and ("export_pdf", {}) in calls
     assert not any(name == "export_file" and args == {"format": "xlsx"} for name, args in calls)
-    results = claude.results
+    results = claude.results[:2] + claude.results[3:]
     assert results[0] == {"text": "Fatto.", "error": False} and results[1] == {"text": "Fatto.", "error": False}
     assert not results[2]["text"].startswith("Non c'è un documento aperto")
     assert results[4] == {"text": "Questa versione dell'app non salva in formato xlsx.", "error": True}
@@ -205,6 +229,72 @@ def test_app_actions_reach_the_app_as_they_are_and_a_new_document_is_read_back(t
 def test_without_claude_the_turn_is_a_service_error_and_the_9b_never_stands_in(tmp_path, monkeypatch, claude):
     events, model, _ = _turn(tmp_path, monkeypatch, claude)
     assert events == [{"type": "error", "message": SERVICE_ERROR}] and not model.requests
+
+
+@UNIX
+def test_a_plan_that_only_answers_changes_nothing_and_the_9bs_question_reaches_the_lawyer(tmp_path, monkeypatch):
+    replanned = ("piano", {**PLAN[1], "passi": ["Leggo il documento", "Scrivo la diffida"]})
+    claude = Claude([ANSWER_PLAN, ("scrivi_documento", {"compito": WRITE}), ("nuovo_documento", {}), replanned,
+                     ("scrivi_documento", {"compito": WRITE, "passo": 2})])
+    script = [CREATED, ("text", "Ho scritto la diffida.\n\nQual è la data di scadenza della fattura?")]
+    events, _, store = _turn(tmp_path, monkeypatch, claude, script)
+    assert all(r["error"] and "Il tuo piano è una risposta" in r["text"] for r in claude.results[1:3])
+    assert claude.results[3] == {"text": "Passi aggiornati. Indica `passo` in ogni chiamata.", "error": False}
+    result = claude.results[4]["text"]
+    assert "{DOMANDA_1}" in result and "Qual è" not in result and "NOTA" not in result
+    assert store.note("s1", NOTE_KEY) == {"DOMANDA_1": "Qual è la data di scadenza della fattura?"}
+    # What Claude understood is said once; a plan made again keeps the steps already done.
+    texts = [e["text"] for e in events if e["type"] == "text"]
+    assert len(texts) == 2 and texts[0].startswith("Vuoi sapere l'importo")
+    assert [e["items"] for e in events if e["type"] == "plan"][-1] == [
+        {"text": "Leggo il documento", "state": "pending"}, {"text": "Scrivo la diffida", "state": "done"}]
+
+
+@UNIX
+def test_claude_reads_back_only_its_own_words_and_never_the_names_of_the_files(tmp_path, monkeypatch):
+    claude = Claude([PLAN, ("scrivi_documento", {"compito": WRITE, "passo": 1})], reply="Ho preparato la diffida.")
+    _turn(tmp_path, monkeypatch, claude, [CREATED, ("text", "Fatto.")])
+    assert all(re.fullmatch("[0-9a-f]{24}", f) for f in store_note(tmp_path, SAID_KEY))  # fingerprints, no text
+    # The app sends the turn back as it shows it: the prompt with its files' line, Claude's words with others'.
+    words = f"{UNDERSTOOD}\n\nHo preparato la diffida.\n\nIl cliente PRIVATE_9B_MARKER deve 18.450 €.\n\n_Interrotto._"
+    history = ({"role": "user", "text": f"Prepara la diffida.{ATTACHMENTS_MARKER}`PRIVATE_FILE_MARKER.pdf`"},
+               {"role": "assistant", "text": words})
+    claude = Claude()
+    _turn(tmp_path, monkeypatch, claude, prompt="Grazie.", history=history)
+    said = claude.turns[0]["prompt"]
+    assert f"Avvocato: Prepara la diffida.\n\nTu: {UNDERSTOOD}\n\nHo preparato la diffida.\n\n{UNSEEN}\n\n" in said
+    assert all(private not in said for private in ("PRIVATE_9B_MARKER", "PRIVATE_FILE_MARKER", "Interrotto"))
+
+
+def store_note(tmp_path, key):
+    return Store(_settings(tmp_path).fascicoli_dir).note("s1", key)
+
+
+def test_the_history_keeps_of_the_assistant_only_what_claude_wrote():
+    said = {fingerprint("Ho letto le fatture.")}
+    history = [{"role": "user", "text": f"Riassumi.{ATTACHMENTS_MARKER}`fattura_rossi.pdf`"},
+               {"role": "assistant", "text": "Il debitore è Mario Rossi.\n\nAltro.\n\n  Ho letto   le fatture.\n"},
+               {"role": "assistant", "text": "Mario Rossi deve 18.450 €."}]
+    assert seen(history, said) == [{"role": "user", "text": "Riassumi."},
+                                   {"role": "assistant", "text": f"{UNSEEN}\n\nHo letto   le fatture."},
+                                   {"role": "assistant", "text": UNSEEN}]
+
+
+def test_the_9bs_closing_question_is_set_apart_and_an_offer_dropped():
+    assert asks("Il credito è di 18 €.\n\nQual è la data della notifica?") == ("Il credito è di 18 €.",
+                                                                              "Qual è la data della notifica?")
+    assert asks("Il credito è di 18 €.\n\nVuoi che prepari una diffida?") == ("Il credito è di 18 €.", "")
+    assert asks("Se vuoi, posso aggiungere gli interessi?") == ("", "")
+    assert asks("È scaduto? Sì, il 3 marzo.") == ("È scaduto? Sì, il 3 marzo.", "")
+    assert asks("") == ("", "")
+
+
+def test_claude_reads_how_many_points_of_the_check_are_open_never_which():
+    state = RunState(messages=[], checklist=[{"status": "fixed"}, {"status": "open"}, {"status": "unknown"}],
+                     support=[("Cass. 1/2020", [{"verdict": "contraddetto", "sentence": "x"}], [{}], [])])
+    assert checked(state, "VERIFICA_1") == ("Controllo del lavoro: {VERIFICA_1} (punti della critica ancora aperti: "
+                                            "2 su 3; attribuzioni ai precedenti da rivedere: 2).")
+    assert checked(RunState(messages=[]), "VERIFICA_2") == "Controllo del lavoro: {VERIFICA_2}."
 
 
 def test_a_task_copies_the_lawyer_only_with_ten_words_in_a_row_outside_quotes():
@@ -224,8 +314,8 @@ def test_variables_keep_their_names_and_the_server_numbers_its_own():
     assert variables.numbered("RISPOSTA", "d") == "RISPOSTA_4" and variables.numbered("NOTA", "e") == "NOTA_3"
     variables.put("DOCUMENTO", "Diffida")
     assert variables.kept() == {"RISPOSTA_1": "a", "RISPOSTA_3": "b", "NOTA_2": "c", "RISPOSTA_4": "d", "NOTA_3": "e"}
-    assert [claimable(n) for n in ("TOTALE", "DATA_UDIENZA", "DOC_1", "DOCUMENTO", "RISPOSTA_2", "NOTA_1", "totale",
-                                   "T")] == [True, True, False, False, False, False, False, False]
+    assert [claimable(n) for n in ("TOTALE", "DATA_UDIENZA", "DOC_1", "DOCUMENTO", "RISPOSTA_2", "NOTA_1", "DOMANDA_1",
+                                   "VERIFICA_1", "totale", "T")] == [True, True] + [False] * 8
     assert unknown("{A1} e {B2} e {A1}, {x}", {"B2": "v"}) == ["A1"]
     assert resolved("Totale {B2}, {A1}.", {"B2": "18 €"}) == "Totale 18 €, {A1}."
 

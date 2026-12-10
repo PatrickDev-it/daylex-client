@@ -23,6 +23,7 @@ from .catalog import Task
 from .checks import Call, text_of
 from .context import REQUEST_MARKER
 from .playbooks import ATTO, Playbook
+from .workflow import read_only
 
 if TYPE_CHECKING:
     from .situations import Say
@@ -145,6 +146,14 @@ class Plan:
     def is_atto(self) -> bool:
         return uses(self.playbooks, ATTO)
 
+    @property
+    def writable(self) -> bool:
+        """Whether the run may change a document, the one definition: a task's kind under Claude, whatever its words
+        (catalog.Task); else the request, unless it reads as a question, an explanation or a ban on changes."""
+        if self.task is not None:
+            return self.task is not Task.READ
+        return not self.reading and not read_only(self.request)
+
 
 def uses(playbooks: list[Playbook], playbook: Playbook) -> bool:
     return any(p.key == playbook.key for p in playbooks)
@@ -164,6 +173,9 @@ class RunState:
     matrices: dict[int, dict[str, Any]] = field(default_factory=dict)
     matrix_note: str = ""
     support: list[Support] = field(default_factory=list)
+    # The server's own accounts of the work (the critique's points, what the document attributes to a precedent):
+    # the close of the reply, or under Claude a variable the outcome names (conductor.py).
+    reports: list[str] = field(default_factory=list)
     resampled: int = 0
     split: bool = False
     salvaged: int = 0

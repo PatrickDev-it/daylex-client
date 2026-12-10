@@ -65,7 +65,6 @@ from .scheduler import MAX_CALLS_PER_STEP
 from .series import Fill
 from .source_review import review_claims
 from .source_transfer import READ_PENDING, transfer_gap
-from .workflow import read_only
 
 MAX_REVIEWS = 3
 REVIEWS = "reviews"
@@ -256,15 +255,12 @@ async def first_refusal(call: GateCall) -> Refusal | None:
 
 
 async def _read_only(c: GateCall) -> str | None:
-    if c.name in READ_TOOLS:
+    if c.name in READ_TOOLS or c.plan.writable:
         return None
-    # A task Claude gave to read is read only, whatever its words (catalog.Task): its answer goes back to Claude.
-    if c.plan.task == "read":
+    if c.plan.task is not None:  # a task Claude gave to read: its answer goes back to Claude
         return refusal("il compito è soltanto da leggere: rispondi con quello che trovi, senza modificare il documento.")
-    if read_only(c.plan.request):
-        return refusal("la richiesta corrente chiede una spiegazione o vieta modifiche. "
-                       "Rispondi in chat usando le fonti disponibili; non modificare il documento.")
-    return None
+    return refusal("la richiesta corrente chiede una spiegazione o vieta modifiche. "
+                   "Rispondi in chat usando le fonti disponibili; non modificare il documento.")
 
 
 async def _format(c: GateCall) -> str | None:

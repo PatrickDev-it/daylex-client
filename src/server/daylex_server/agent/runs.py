@@ -88,7 +88,7 @@ from .source_transfer import (
 )
 from .voice import Voice
 from .web_search import unsupported_web_report, web_requested
-from .workflow import read_only, verification_request
+from .workflow import verification_request
 
 WARM_UP_TIMEOUT_S = 300.0
 WARM_UP_POLL_S = 2
@@ -255,7 +255,7 @@ class RunManager:
         preflight["admissionMs"] = round((time.monotonic() - started) * 1000)
         go_ahead = proceeds(str(request.get("prompt") or ""), list(request.get("history") or []))
         preflight["proceedRule"] = int(go_ahead)
-        writable = task is not Task.READ if task is not None else not plan.reading and not read_only(plan.request)
+        writable = replace(plan, task=task).writable
         replacement = literal_field_replacement(plan.request, plan.document) if writable and editing else None
         in_place = writable and editing and corrects_open_document(plan.request, plan.document)
         editor_order = writable and editing and explicit_document_destination(plan.request)
@@ -290,7 +290,7 @@ class RunManager:
                 public_goals = tuple(dict.fromkeys(["revise", *(g for g in public_goals if g not in {"draft", "answer", "clarify"})]))
         else:
             edit_target = ""
-        if public_goals and read_only(plan.request):
+        if public_goals and not writable:
             passive = tuple(g for g in public_goals if g not in {"draft", "revise", "organize", "export"})
             public_goals = (tuple(dict.fromkeys(("compare", *passive))) if verification_request(plan.request)
                             else passive or ("answer",))
@@ -575,7 +575,7 @@ class RunManager:
                 async for event in events:
                     yield event
             return
-        if not plan.reading and not read_only(plan.request) and not plan.new_document:
+        if plan.writable and not plan.new_document:
             problem = inline_notes.scope_problem(plan.request, plan.app, plan.secondary_open)
             if problem:
                 state.outcome = Outcome.STUCK

@@ -2,8 +2,10 @@
 and named to Claude, which writes the names and never reads the values. The app shows each value in place of its name.
 
 `{DOC_n}` is attachment n and `{DOCUMENTO}` the open document; `{RISPOSTA_n}` and `{NOTA_n}` are the 9B's words, an
-answer and a note on its work; any other name is a value Claude asked for (`leggi(valori=...)`). Numbers never start
-again within a conversation, so a name in an old reply keeps meaning what it meant.
+answer and a note on its work; `{DOMANDA_n}` a question the 9B asks the lawyer, and `{VERIFICA_n}` the server's own
+check of the work (the critique's points, the precedents); any other name is a value Claude asked for
+(`leggi(valori=...)`). Numbers never start again within a conversation, so a name in an old reply keeps meaning what
+it meant.
 """
 
 from __future__ import annotations
@@ -15,13 +17,14 @@ from typing import Any
 from ..protocol import VARIABLE, VARIABLE_NAME
 
 _BARE = re.compile(VARIABLE_NAME + r"\Z")
-ATTACHMENT, DOCUMENT, ANSWER, NOTE = "DOC", "DOCUMENTO", "RISPOSTA", "NOTA"
+ATTACHMENT, DOCUMENT, ANSWER, NOTE, QUESTION, CHECK = "DOC", "DOCUMENTO", "RISPOSTA", "NOTA", "DOMANDA", "VERIFICA"
+NUMBERED = (ANSWER, NOTE, QUESTION, CHECK)  # the names the server numbers, never Claude's
 NOTE_KEY = "variables"  # the case file's note that keeps them (Store.note)
 
 
 def claimable(name: str) -> bool:
     """A name Claude may give a value of its own: the form of every name, none the server numbers."""
-    return bool(_BARE.match(name)) and not name.startswith((f"{ATTACHMENT}_", f"{ANSWER}_", f"{NOTE}_", DOCUMENT))
+    return bool(_BARE.match(name)) and not name.startswith((f"{ATTACHMENT}_", DOCUMENT, *(f"{p}_" for p in NUMBERED)))
 
 
 @dataclass
@@ -42,7 +45,7 @@ class Variables:
         return name
 
     def numbered(self, prefix: str, value: str) -> str:
-        """`value` under the next number of `prefix` (RISPOSTA, NOTA): one past the highest ever given."""
+        """`value` under the next number of `prefix` (one of NUMBERED): one past the highest ever given."""
         taken = (int(m[1]) for name in self.values if (m := re.fullmatch(prefix + r"_(\d+)", name)))
         return self.put(f"{prefix}_{max(taken, default=0) + 1}", value)
 

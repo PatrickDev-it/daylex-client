@@ -26,6 +26,7 @@ from ..legal.library import Library
 from ..protocol import Step
 from . import articles, critique, inline_notes, pair, support
 from .anchors import unfinished_atto
+from .catalog import Task
 from .checks import DROPS_NORMS, Call, apply, edits, finish_note, text_of, writes, written_text
 from .intents import asks_in_writing
 from .pipeline import MAPPED_PRECEDENTS, Phases
@@ -279,6 +280,9 @@ POST_REPLY_HOOKS: list[Hook] = [
 
 
 INVARIANTS = frozenset({"reply_money", "reply_provenance"})
+# The passes that judge only the chat text. Under Claude a task that writes or edits hands no text on (conductor.py:
+# its outcome is the document's facts), so they judge what nobody reads and would end good work as incomplete.
+CHAT_ONLY = frozenset({"relanguage", "reply_money", "reply_articles", "reply_provenance", "claims"})
 # The passes whose note asks for the document to change: a reply after one of them that says the document was changed
 # is held to the edits made since (runs.py), never to those of the first pass. The pair's review asks for it only on
 # a requirement the document does not meet, and says so on its own FollowUp (pair.revises).
@@ -312,6 +316,8 @@ async def _passes(phases: Phases, run: Run, completion: Completion,
                   probing: bool = False) -> AsyncIterator[dict[str, Any] | Found]:
     for hook in POST_REPLY_HOOKS:
         if hook.name in run.state.followed_up and hook.name not in INVARIANTS and not _again(run, hook.name):
+            continue
+        if hook.name in CHAT_ONLY and run.plan.task in (Task.WRITE, Task.EDIT):
             continue
         if probing and (hook.name in _ASK_A_MODEL or hook.name in _FINISHED):
             continue

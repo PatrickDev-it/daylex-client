@@ -356,6 +356,10 @@ class ErrorEvent(BaseModel):
     message: str
 
 
+# The line the app appends to a prompt it sends with attachments, naming their files (AttachmentsLine): the app's text,
+# not the lawyer's, and the files' names are what the tools read (rules 3 and 4 of AGENTS.md).
+ATTACHMENTS_MARKER = "\n\n📎 "
+
 # A variable as the text of a turn writes it, {NAME}: the app shows its value in its place (rfc/113 §3).
 VARIABLE_NAME = r"[A-Z][A-Z0-9_]{1,31}"
 VARIABLE = re.compile(rf"\{{({VARIABLE_NAME})\}}")
@@ -370,6 +374,29 @@ class VariablesEvent(BaseModel):
     values: dict[str, str]
 
 
+class PlanState(StrEnum):
+    """Where one step of Claude's plan stands (rfc/113): the app ticks it off as the work goes."""
+
+    PENDING = "pending"
+    RUNNING = "running"
+    DONE = "done"
+    FAILED = "failed"
+
+
+class PlanItem(BaseModel):
+    text: str
+    state: PlanState
+
+
+class PlanEvent(BaseModel):
+    """Claude's plan of the turn as a to-do list (rfc/113): the steps it said it would take, each where it stands.
+    Sent whole at every change, the newest replacing the last; the app keeps it with the chat and never sends it
+    back. Its text may name variables, shown with their values like the reply's."""
+
+    type: Literal["plan"] = "plan"
+    items: list[PlanItem]
+
+
 class PingEvent(BaseModel):
     """Keeps the connection alive; clients ignore it."""
 
@@ -377,7 +404,7 @@ class PingEvent(BaseModel):
 
 
 Event = Annotated[StatusEvent | TextEvent | ToolCallEvent | UiEvent | DoneEvent | EvidenceEvent | ErrorEvent
-                  | VariablesEvent | PingEvent, Field(discriminator="type")]
+                  | VariablesEvent | PlanEvent | PingEvent, Field(discriminator="type")]
 EVENT = TypeAdapter(Event)
 
 
@@ -422,6 +449,10 @@ def ui(component: Component, props: dict[str, Any]) -> dict[str, Any]:
 
 def variables(values: dict[str, str]) -> dict[str, Any]:
     return {"type": "variables", "values": values}
+
+
+def plan(items: list[dict[str, str]]) -> dict[str, Any]:
+    return {"type": "plan", "items": [{"text": item["text"], "state": str(item["state"])} for item in items]}
 
 
 def error(message: str) -> dict[str, Any]:

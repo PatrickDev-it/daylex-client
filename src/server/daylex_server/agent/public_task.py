@@ -9,7 +9,7 @@ from enum import StrEnum
 TURN_BUDGET = 1200  # seconds the API gives one turn with Claude, the 9B's tasks and the app's actions included
 WORKER_MARGIN = 5  # the worker's deadline is the turn's less this: its start-up, then its reply on the socket
 UNIT_GRACE = 5  # RuntimeMaxSec is the budget plus this: a worker that outlives its deadline is killed, not waited for
-MAX_TURNS = 16  # Claude's own turns in one: each tool call it makes and reads the result of is one
+MAX_TURNS = 24  # Claude's own turns in one: each tool call it makes and reads the result of is one, the plan too
 PROMPT_BYTES = 1 << 20  # the turn as Claude reads it (catalog.brief); the oldest history goes first past it
 LINE_BYTES = PROMPT_BYTES + (64 << 10)  # one line on the worker's socket, the largest being the request
 

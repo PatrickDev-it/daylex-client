@@ -94,6 +94,7 @@ def protocol() -> str:
     from daylex_server.kit.limits import MAX_DOCS, MAX_FILE_BYTES, MAX_INLINE_FILE_BYTES, UPLOAD_CHUNK_BYTES
     from daylex_server.protocol import (
         ACTIVITY_BY_STEP,
+        ATTACHMENTS_MARKER,
         DOCUMENT_REVIEW_PATH,
         MAX_ATTACHMENT_BYTES,
         MAX_HISTORY_TURNS,
@@ -105,6 +106,7 @@ def protocol() -> str:
         TOOL_RESULT_TIMEOUT_S,
         VARIABLE,
         Component,
+        PlanState,
     )
 
     lines = [
@@ -150,6 +152,14 @@ def protocol() -> str:
         *_doc("A variable as the text of a turn writes it, `{NAME}`: the app shows the value the `variables` event "
               "gave it in its place, and sends the text back as written.", ""),
         f"const variablePattern = r'{VARIABLE.pattern}';", "",
+        *_doc("The line the app appends to a prompt it sends with attachments, naming their files: the app's text, "
+              "which the server takes off before Claude reads the history.", ""),
+        f"const attachmentsMarker = {json.dumps(ATTACHMENTS_MARKER, ensure_ascii=False)};", "",
+        *_doc("Where one step of the assistant's plan stands, as the `plan` event says it.", ""),
+        "abstract final class PlanStates {",
+        *(f"  static const {state.name.lower()} = '{state.value}';" for state in PlanState),
+        f"  static const all = {{{', '.join(state.name.lower() for state in PlanState)}}};",
+        "}", "",
         *_doc("Components the server sends in `ui` events, with the shape of their props.", ""),
         "abstract final class ServerComponents {",
     ]
