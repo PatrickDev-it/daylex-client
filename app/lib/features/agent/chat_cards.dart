@@ -21,7 +21,7 @@ abstract final class ChatProps {
 
 /// The line of file names the app appends to a prompt it sends with attachments: the app's, not the lawyer's text.
 abstract final class AttachmentsLine {
-  static const marker = '\n\n📎 ';
+  static const marker = attachmentsMarker;
 
   /// [prompt] followed by the line naming [names].
   static String add(String prompt, String names) =>
@@ -143,11 +143,13 @@ class ChatCards {
     data: data,
   );
 
-  /// The steps of a turn, updated in place while it runs.
+  /// The work of a turn — its steps and the assistant's plan — updated in place while it runs.
   static ChatMessage progress(
     String id,
     DateTime at,
     List<Map<String, dynamic>> steps, {
+    List<Map<String, String>> plan = const [],
+    String now = '',
     required bool running,
     required int seconds,
     String? status,
@@ -159,6 +161,8 @@ class ChatCards {
     text: UiComponents.progress,
     data: {
       'steps': [...steps],
+      'plan': [...plan],
+      'now': now,
       'running': running,
       'seconds': seconds,
       'status': status ?? (running ? CardStatus.running : CardStatus.done),

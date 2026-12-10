@@ -237,8 +237,12 @@ class AgentController extends Notifier<AgentState> {
 
   SessionState _state(String id) => state.of(id);
 
-  void _update(String id, SessionState Function(SessionState) f) =>
-      state = AgentState({...state.sessions, id: f(_state(id))});
+  void _update(String id, SessionState Function(SessionState) f) {
+    final next = f(_state(id));
+    state = AgentState({...state.sessions, id: next});
+    // What the assistant is doing now is said once, on the line of the turn's work in the chat.
+    if (next.activity case final activity?) _sessions[id]?.progress?.now(activity);
+  }
 
   /// The newest entries of a chat's log that are kept.
   static const _logLimit = 500;
@@ -565,6 +569,9 @@ class AgentController extends Notifier<AgentState> {
           fallback: host.activeDocument,
           allowed: UiComponents.fromAgent,
         );
+      case AgentPlanEvent(:final items):
+        reply.close(); // what the assistant understood is a message of its own, before its reply
+        _session(threadId).progress?.plan(items);
       case AgentDone():
         reply.close();
         _log(threadId, LogKind.done, _l.logRunFinished);

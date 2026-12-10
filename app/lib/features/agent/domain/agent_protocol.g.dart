@@ -132,6 +132,20 @@ abstract final class AssistantActions {
 /// written.
 const variablePattern = r'\{([A-Z][A-Z0-9_]{1,31})\}';
 
+/// The line the app appends to a prompt it sends with attachments, naming their
+/// files: the app's text, which the server takes off before Claude reads the
+/// history.
+const attachmentsMarker = "\n\n📎 ";
+
+/// Where one step of the assistant's plan stands, as the `plan` event says it.
+abstract final class PlanStates {
+  static const pending = 'pending';
+  static const running = 'running';
+  static const done = 'done';
+  static const failed = 'failed';
+  static const all = {pending, running, done, failed};
+}
+
 /// Components the server sends in `ui` events, with the shape of their props.
 abstract final class ServerComponents {
   /// The verified norms a reply relies on, each expandable: what it says, how

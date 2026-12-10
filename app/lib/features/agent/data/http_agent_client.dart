@@ -685,6 +685,14 @@ class HttpAgentClient implements AgentClient, DocumentReviewer {
         for (final e in map(json['values']).entries)
           if (e.value is String) e.key: e.value as String,
       }),
+      'plan' => AgentPlanEvent([
+        for (final item in (json['items'] as List? ?? const []).whereType<Map>())
+          if (item['text'] case final String text)
+            (
+              text: text,
+              state: PlanStates.all.contains(item['state']) ? item['state'] as String : PlanStates.pending,
+            ),
+      ]),
       'done' => const AgentDone(),
       'error' => AgentFailure(
         json['message'] as String? ?? l10n().serverUnknownError,

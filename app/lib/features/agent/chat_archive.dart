@@ -8,6 +8,7 @@ import 'package:flutter_gen_ai_chat_ui/flutter_gen_ai_chat_ui.dart'
 import '../storage/local_store.dart';
 import '../workspace/legacy_demo.dart';
 import 'chat_cards.dart';
+import 'domain/agent_protocol.dart';
 import 'presentation/ui_components.dart';
 import 'session_state.dart';
 
@@ -103,11 +104,16 @@ class ChatArchive {
     if (props['resultKind'] == UiComponents.progress &&
         data is Map &&
         data['running'] == true) {
-      // An interrupted process cannot resume from a visual spinner after a restart.
+      // An interrupted process cannot resume from a visual spinner after a restart; a step of its plan that was
+      // running did not finish.
       props['resultData'] = {
         ...data,
         'running': false,
         'status': CardStatus.rejected,
+        'plan': [
+          for (final item in (data['plan'] as List? ?? const []).whereType<Map>())
+            item['state'] == PlanStates.running ? {...item, 'state': PlanStates.pending} : item,
+        ],
       };
     }
     if (props['resultKind'] == UiComponents.toolCall &&

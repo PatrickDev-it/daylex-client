@@ -44,6 +44,9 @@ void main() {
           ),
         ),
       );
+      expect(find.text('art. 1495 c.c.'), findsNothing, reason: 'the sources of a reply open when wanted');
+      await tester.tap(find.text('Norme utilizzate'));
+      await tester.pumpAndSettle();
       expect(find.text('art. 1495 c.c.'), findsOneWidget);
       expect(find.text('Pertinente'), findsOneWidget);
       expect(find.text('Come si collega al caso'), findsNothing);

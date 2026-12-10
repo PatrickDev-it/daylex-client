@@ -289,6 +289,14 @@ class AgentDone extends AgentEvent {
   const AgentDone();
 }
 
+/// The assistant's plan of the turn as a to-do list (rfc/113): each step's
+/// text and where it stands, one of [PlanStates]. Every event carries the
+/// whole list, the newest replacing the last.
+class AgentPlanEvent extends AgentEvent {
+  const AgentPlanEvent(this.items);
+  final List<({String text, String state})> items;
+}
+
 /// The values of variables the tools found (rfc/113): `{IMPORTO_1}` → the
 /// amount. Claude's reply names them; the app shows each value in its place
 /// and keeps it in the chat, never in the history sent back.
@@ -304,6 +312,24 @@ final _variable = RegExp(variablePattern);
 String withValues(String text, Map<String, String> values) => values.isEmpty
     ? text
     : text.replaceAllMapped(_variable, (m) => values[m[1]] ?? m[0]!);
+
+/// The longest value [markedValues] highlights; a longer one, or one of several lines, is a passage of text.
+const markedValueChars = 120;
+
+final _markdownSpecial = RegExp(r'[\\`*_\[\]<>#|~=$]');
+
+/// [withValues] for the chat's markdown: a short value (an amount, a date, a name) is set apart as
+/// `==value==`, which the chat shows highlighted; a passage is put in as written, its markdown kept.
+String markedValues(String text, Map<String, String> values) => values.isEmpty
+    ? text
+    : text.replaceAllMapped(_variable, (m) {
+        final value = values[m[1]];
+        if (value == null) return m[0]!;
+        final line = value.trim();
+        return line.isEmpty || line.length > markedValueChars || line.contains('\n')
+            ? value
+            : '==${line.replaceAllMapped(_markdownSpecial, (c) => '\\${c[0]}')}==';
+      });
 
 /// Evidence for the reviewed reply, separate from both progress and legal qualification.
 class AgentEvidenceEvent extends AgentEvent {

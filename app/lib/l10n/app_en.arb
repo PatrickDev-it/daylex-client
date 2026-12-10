@@ -262,9 +262,6 @@
   "composerDocumentOnPage": "{title} · p. {page}",
   "composerPickDocument": "Document the agent edits",
   "composerNoDocumentCreate": "No document · let the agent create one",
-  "composerWorking": "Working",
-  "composerElapsed": "{seconds}s",
-  "composerStopHint": "{keys} to stop",
   "copy": "Copy",
   "copied": "Copied",
   "cardCodePlainText": "text",
@@ -560,9 +557,6 @@
   "progressStarting": "Avvio della richiesta",
   "progressFailed": "Richiesta non completata",
   "progressStopped": "Richiesta interrotta",
-  "progressCompleted": "Richiesta conclusa",
-  "progressHideSteps": "Nascondi i passaggi",
-  "progressShowSteps": "Mostra i passaggi ({count})",
   "operationApplied": "Operazione completata",
   "operationFailed": "Operazione non riuscita",
   "operationNotApplied": "Operazione non eseguita",
@@ -606,13 +600,6 @@
   "logDetailsCopied": "Dettagli copiati",
   "logDetailsHint": "Dettagli disponibili per l’assistenza.",
   "requestData": "dati della richiesta",
-  "@progressShowSteps": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "@evidenceSummary": {
     "placeholders": {
       "claims": {
@@ -791,5 +778,8 @@
   "settingsBrowserSignedOut": "Signed out of all portals",
   "browserPortalAdd": "Add",
   "browserDialogOk": "OK",
-  "settingsBrowserSignOutFailed": "Could not sign you out of every portal. Restart Daylex and try again."
+  "settingsBrowserSignOutFailed": "Could not sign you out of every portal. Restart Daylex and try again.",
+  "activityDoneIn": "Done in {time}",
+  "activitySteps": "{done} of {total} steps",
+  "activityLog": "Operations"
 }

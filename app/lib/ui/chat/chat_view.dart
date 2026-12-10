@@ -17,6 +17,7 @@ import '../shortcuts.dart';
 import '../app_actions.dart';
 import 'components/agent_markdown.dart';
 import 'components/component_registry.dart';
+import 'components/chat_values.dart';
 import 'components/source_link.dart';
 import 'components/typed_reply.dart';
 import 'chat_header.dart';
@@ -135,13 +136,13 @@ class _Transcript extends ConsumerWidget {
     final values = ref.watch(sessionProvider(threadId).select((s) => s.values));
     return SourceCitationScope(
       onOpen: (source) => AppActions(ref).showSource(threadId, source),
-      child: AiChatWidget(
+      child: ChatValues(
+        values: values,
+        child: AiChatWidget(
         currentUser: AgentController.user,
         aiUser: AgentController.agent,
         controller: chat,
-        messages: chat.messages
-            .where(ConversationPresentation.visible)
-            .toList(),
+        messages: ConversationPresentation.arrange(chat.messages),
         onSendMessage: (_) {},
         readOnly: true,
         maxWidth: column,
@@ -169,8 +170,9 @@ class _Transcript extends ConsumerWidget {
                 message.text.trim().isNotEmpty,
             child: isUser
                 ? _UserMessage(message)
-                : _AgentMessage(message, withValues(message.text, values)),
+                : _AgentMessage(message, markedValues(message.text, values)),
           ),
+        ),
         ),
       ),
     );
@@ -219,7 +221,7 @@ class _AgentMessage extends StatelessWidget {
 
   final ChatMessage message;
 
-  /// The message as the lawyer reads it, the values of its variables in place.
+  /// The message as the lawyer reads it, the values of its variables in place and the short ones highlighted.
   final String text;
 
   @override

@@ -34,7 +34,7 @@ import 'source_link.dart';
 const _caretBlink = Duration(milliseconds: 530);
 
 /// Renders agent markdown: GitHub-flavoured text and tables, highlighted
-/// code, `$inline$` and `$$block$$` LaTeX, and component fences:
+/// code, `$inline$` and `$$block$$` LaTeX, `==marked==` values, and component fences:
 ///
 /// ````
 /// ```ui:pdf_page
@@ -74,12 +74,23 @@ class AgentMarkdown extends StatelessWidget {
                 styleSheet: sheet,
                 selectable: !streaming,
                 extensionSet: md.ExtensionSet.gitHubFlavored,
-                inlineSyntaxes: [_SourceSyntax(), _InlineMathSyntax()],
+                inlineSyntaxes: [_MarkSyntax(), _SourceSyntax(), _InlineMathSyntax()],
                 builders: {
                   'a': _WebLinkBuilder(),
                   'source': _SourceBuilder(),
                   'math': _InlineMathBuilder(),
+                  'mark': _MarkBuilder(),
                 },
+                checkboxBuilder: (checked) => Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Icon(
+                    checked ? LucideIcons.squareCheck : LucideIcons.square,
+                    size: 15,
+                    color: checked
+                        ? Theme.of(context).colorScheme.primary
+                        : AppTokens.of(context).textFaint,
+                  ),
+                ),
               ),
               MathSegment(:final tex) => _BlockMath(tex),
               FenceSegment(:final info, :final body, :final closed) =>
@@ -113,6 +124,41 @@ class _WebLinkBuilder extends MarkdownElementBuilder {
         label: label,
         tooltip: '$label — ${uri.host}',
         onOpen: () => openWebLink(context, uri),
+      ),
+    );
+  }
+}
+
+/// `==value==`: a value of the reply set apart, as [markedValues] writes it; its markdown characters come escaped.
+class _MarkSyntax extends md.InlineSyntax {
+  _MarkSyntax() : super(r'==((?:\\.|[^=\\\n])+)==');
+  @override
+  bool onMatch(md.InlineParser parser, Match match) {
+    final value = match[1]!.replaceAllMapped(RegExp(r'\\(.)'), (m) => m[1]!);
+    if (value.trim().isEmpty) return false;
+    parser.addNode(md.Element.text('mark', value));
+    return true;
+  }
+}
+
+/// A marked value inside the sentence it belongs to: stronger, on the revision mint (DESIGN.md).
+class _MarkBuilder extends MarkdownElementBuilder {
+  @override
+  Widget? visitElementAfterWithContext(
+    BuildContext context,
+    md.Element element,
+    TextStyle? preferredStyle,
+    TextStyle? parentStyle,
+  ) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Text.rich(
+      TextSpan(
+        text: element.textContent,
+        style: (parentStyle ?? preferredStyle)?.copyWith(
+          fontWeight: FontWeight.w600,
+          color: dark ? AppTheme.mint : const Color(0xFF0C0C0C),
+          backgroundColor: dark ? AppTheme.mint.withValues(alpha: 0.14) : AppTheme.mint,
+        ),
       ),
     );
   }
@@ -274,13 +320,20 @@ MarkdownStyleSheet markdownStyle(BuildContext context) {
     p: body,
     pPadding: EdgeInsets.zero,
     blockSpacing: 10,
+    // A heading opens what follows it: more room above than below.
     h1: text.titleLarge?.copyWith(fontWeight: FontWeight.w700, height: 1.3),
     h2: text.titleMedium?.copyWith(fontWeight: FontWeight.w700, height: 1.3),
-    h3: text.titleSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.4),
-    h1Padding: const EdgeInsets.only(top: 6),
-    h2Padding: const EdgeInsets.only(top: 6),
-    h3Padding: const EdgeInsets.only(top: 4),
-    strong: const TextStyle(fontWeight: FontWeight.w600),
+    h3: body.copyWith(fontWeight: FontWeight.w700, height: 1.4),
+    h4: body.copyWith(fontWeight: FontWeight.w600),
+    h5: body.copyWith(fontWeight: FontWeight.w600),
+    h6: body.copyWith(fontWeight: FontWeight.w600, color: tokens.textMuted),
+    h1Padding: const EdgeInsets.only(top: 14),
+    h2Padding: const EdgeInsets.only(top: 12),
+    h3Padding: const EdgeInsets.only(top: 8),
+    h4Padding: const EdgeInsets.only(top: 6),
+    h5Padding: const EdgeInsets.only(top: 4),
+    h6Padding: const EdgeInsets.only(top: 4),
+    strong: const TextStyle(fontWeight: FontWeight.w700),
     em: const TextStyle(fontStyle: FontStyle.italic),
     a: TextStyle(color: theme.colorScheme.primary),
     listBullet: body,
@@ -291,11 +344,13 @@ MarkdownStyleSheet markdownStyle(BuildContext context) {
         alpha: dark ? AppTheme.tintFaint : 0.05,
       ),
     ),
-    blockquote: body.copyWith(color: tokens.textMuted),
+    // A quoted passage or a note: a quiet tinted block, set apart without a rule beside it.
+    blockquote: body,
     blockquoteDecoration: BoxDecoration(
-      border: Border(left: BorderSide(color: tokens.borderStrong, width: 3)),
+      color: (dark ? Colors.white : Colors.black).withValues(alpha: dark ? AppTheme.tintFaint : 0.04),
+      borderRadius: BorderRadius.circular(AppTheme.radiusSm),
     ),
-    blockquotePadding: const EdgeInsets.only(left: 12),
+    blockquotePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
     tableHead: table.copyWith(fontWeight: FontWeight.w600),
     tableBody: table,
     tableBorder: TableBorder.all(color: tokens.border, width: 1),

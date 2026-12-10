@@ -121,6 +121,24 @@ void main() {
     expect(withValues(text, const {}), text);
   });
 
+  test('the assistant\'s plan arrives whole, a state the app does not know read as not done', () async {
+    final events = await runAgainst(
+      '${jsonEncode({
+        'type': 'plan',
+        'items': [
+          {'text': 'Leggo {DOC_1}', 'state': 'done'},
+          {'text': 'Scrivo la diffida', 'state': 'later'},
+          {'state': 'done'},
+        ],
+      })}\n{"type":"done"}\n',
+    );
+    final plan = events.first as AgentPlanEvent;
+    expect(plan.items, [
+      (text: 'Leggo {DOC_1}', state: PlanStates.done),
+      (text: 'Scrivo la diffida', state: PlanStates.pending),
+    ]);
+  });
+
   test('a run that ends with done is a success', () async {
     final events = await runAgainst(
       '{"type":"text","text":"ok"}\n{"type":"done"}\n',

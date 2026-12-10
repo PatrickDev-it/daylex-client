@@ -180,7 +180,8 @@ class ToolRunner {
     )) {
       _surface.show(c.kind, {
         ...c.props,
-        if (c.kind == UiComponents.pdfDiff) ChatProps.workflowDetail: true,
+        // A page's before and after are in Review; the turn's own result is its change summary.
+        if (c.kind == UiComponents.pdfDiff || c.kind == UiComponents.pdfPage) ChatProps.workflowDetail: true,
       });
     }
 

@@ -979,19 +979,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get composerNoDocumentCreate => 'Nessun documento · lo crea l\'agente';
 
   @override
-  String get composerWorking => 'Sto lavorando';
-
-  @override
-  String composerElapsed(int seconds) {
-    return '$seconds s';
-  }
-
-  @override
-  String composerStopHint(String keys) {
-    return '$keys per fermare';
-  }
-
-  @override
   String get copy => 'Copia';
 
   @override
@@ -1948,17 +1935,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get progressStopped => 'Richiesta interrotta';
 
   @override
-  String get progressCompleted => 'Richiesta conclusa';
-
-  @override
-  String get progressHideSteps => 'Nascondi i passaggi';
-
-  @override
-  String progressShowSteps(int count) {
-    return 'Mostra i passaggi ($count)';
-  }
-
-  @override
   String get operationApplied => 'Operazione eseguita';
 
   @override
@@ -2501,4 +2477,17 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get settingsBrowserSignOutFailed =>
       'Non sono riuscito a farti uscire da tutti i portali. Riavvia Daylex e riprova.';
+
+  @override
+  String activityDoneIn(String time) {
+    return 'Fatto in $time';
+  }
+
+  @override
+  String activitySteps(int done, int total) {
+    return '$done di $total passi';
+  }
+
+  @override
+  String get activityLog => 'Operazioni';
 }

@@ -763,26 +763,6 @@
   },
   "composerPickDocument": "Documento su cui lavora l'agente",
   "composerNoDocumentCreate": "Nessun documento · lo crea l'agente",
-  "composerWorking": "Sto lavorando",
-  "@composerWorking": {
-    "description": "Shown while the agent runs, before it names a step"
-  },
-  "composerElapsed": "{seconds} s",
-  "@composerElapsed": {
-    "placeholders": {
-      "seconds": {
-        "type": "int"
-      }
-    }
-  },
-  "composerStopHint": "{keys} per fermare",
-  "@composerStopHint": {
-    "placeholders": {
-      "keys": {
-        "type": "String"
-      }
-    }
-  },
   "copy": "Copia",
   "copied": "Copiato",
   "cardCodePlainText": "testo",
@@ -1665,9 +1645,6 @@
   "progressStarting": "Avvio della richiesta",
   "progressFailed": "Richiesta non completata",
   "progressStopped": "Richiesta interrotta",
-  "progressCompleted": "Richiesta conclusa",
-  "progressHideSteps": "Nascondi i passaggi",
-  "progressShowSteps": "Mostra i passaggi ({count})",
   "operationApplied": "Operazione eseguita",
   "operationFailed": "Operazione non riuscita",
   "operationNotApplied": "Operazione non eseguita",
@@ -1711,13 +1688,6 @@
   "logDetailsCopied": "Dettagli copiati",
   "logDetailsHint": "Dettagli disponibili per l’assistenza.",
   "requestData": "dati della richiesta",
-  "@progressShowSteps": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "@evidenceSummary": {
     "placeholders": {
       "claims": {
@@ -1896,5 +1866,26 @@
   "settingsBrowserSignedOut": "Sei uscito da tutti i portali",
   "browserPortalAdd": "Aggiungi",
   "browserDialogOk": "OK",
-  "settingsBrowserSignOutFailed": "Non sono riuscito a farti uscire da tutti i portali. Riavvia Daylex e riprova."
+  "settingsBrowserSignOutFailed": "Non sono riuscito a farti uscire da tutti i portali. Riavvia Daylex e riprova.",
+  "activityDoneIn": "Fatto in {time}",
+  "@activityDoneIn": {
+    "description": "The finished work of a turn, on one line",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "activitySteps": "{done} di {total} passi",
+  "@activitySteps": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "activityLog": "Operazioni"
 }

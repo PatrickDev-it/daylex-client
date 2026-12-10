@@ -93,9 +93,9 @@ class _TypedReplyState extends State<TypedReply>
 }
 
 /// Spans shown whole or not at all, so a half-revealed one never flashes as raw markup: a source reference
-/// `[atto, p. 3]` or a link `[testo](url)`, bold, inline code, inline math.
+/// `[atto, p. 3]` or a link `[testo](url)`, bold, inline code, inline math, a marked value `==18.450 €==`.
 final _atomic = RegExp(
-  r'\[[^\[\]\n]*\](?:\([^()\n]*\))?|\*\*[^*\n]+\*\*|`[^`\n]+`|\$[^$\n]+\$',
+  r'\[[^\[\]\n]*\](?:\([^()\n]*\))?|\*\*[^*\n]+\*\*|`[^`\n]+`|\$[^$\n]+\$|==(?:\\.|[^=\\\n])+==',
 );
 
 /// Where to cut [text] to reveal about [count] characters: at the end of the word reached, and past any
