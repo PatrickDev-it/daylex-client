@@ -71,18 +71,11 @@ def test_live_grading_does_not_accept_a_substring(text):
     assert score_reply(text) is None
 
 
-def test_grade_only_the_identifiable_private_answer_or_the_legacy_chat():
-    from daylex_server import protocol
+def test_grade_the_answer_as_the_app_shows_it():
     from daylex_server.client import Reply
 
-    answer = protocol.ui(protocol.Component.MATRIX, {"title": protocol.FINDINGS_TITLE, "pages": [],
-        "sections": [{"title": protocol.FINDINGS_SECTION, "items": ["B"]}]})
-    other = {**answer, "props": {**answer["props"], "title": "Allegato A"}}
-    assert score_reply(Reply(text="C", ui=[other]).answer) == "C"
-    assert score_reply(Reply(text="C", ui=[other, answer]).answer) == "B"
-    assert score_reply(Reply(text="C", ui=[answer, answer]).answer) is None
-    answer["props"]["sections"][0]["items"].append("C")
-    assert score_reply(Reply(text="C", ui=[answer]).answer) is None
+    assert score_reply(Reply(text="C").answer) == "C"
+    assert score_reply(Reply(text="{RISPOSTA_1}", variables={"RISPOSTA_1": "B"}).answer) == "B"
 
 
 def test_failed_requests_stay_in_live_latency_and_quality_denominators():

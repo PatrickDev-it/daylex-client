@@ -23,9 +23,8 @@ from .protocol import (
     PROTOCOL_VERSION,
     RUNS_PATH,
     TOOL_RESULTS_PATH,
-    Component,
+    VARIABLE,
     Step,
-    findings_from_cards,
 )
 
 Execute = Callable[[str, dict[str, Any]], dict[str, Any]]
@@ -97,6 +96,7 @@ class Reply:
     statuses: list[dict[str, Any]] = field(default_factory=list)
     ui: list[dict[str, Any]] = field(default_factory=list)
     evidence: list[dict[str, Any]] = field(default_factory=list)
+    variables: dict[str, str] = field(default_factory=dict)
     tools: list[ToolRun] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
     timeline: list[tuple[float, dict[str, Any]]] = field(default_factory=list)
@@ -119,15 +119,13 @@ class Reply:
 
     @property
     def answer(self) -> str:
-        """The substantive answer seen in the app, including the private card on a hybrid run."""
-        findings = findings_from_cards(self.cards(Component.MATRIX))
-        return self.text if findings is None else findings
+        """The answer as the app shows it: each {NAME} the turn gave a value replaced by it (rfc/113 §3)."""
+        return VARIABLE.sub(lambda m: self.variables.get(m[1], m[0]), self.text)
 
     @property
     def history_text(self) -> str:
-        """Keep the card digests alongside visible prose, as the app's conversationOf does."""
-        digests = [event["props"]["digest"] for event in self.ui if event["props"].get("digest")]
-        return "\n\n".join(part for part in [*digests, self.text] if part)
+        """The answer as the app sends it back in the history: as written, names and not values."""
+        return self.text
 
 
 def line(status: dict[str, Any]) -> str:
@@ -185,6 +183,8 @@ async def _run_once(client: httpx.AsyncClient, request: dict[str, Any], execute:
                 reply.ui.append(event)
             elif kind == 'evidence':
                 reply.evidence.append(event['audit'])
+            elif kind == "variables":
+                reply.variables.update(event["values"])
             elif kind == "tool_call":
                 result = execute(event["name"], event["arguments"])
                 reply.tools.append(ToolRun(event["name"], event["arguments"], result))

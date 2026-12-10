@@ -358,6 +358,18 @@ STABLE_BLOCK_TURNS = 3
 LAST_REPLY_MARKER = "LA TUA ULTIMA RISPOSTA, PIÙ ESTESA (è anche nella cronologia, abbreviata):\n"
 
 
+def joined_cards(history: list[dict[str, Any]]) -> list[dict[str, str]]:
+    """The history as the 9B reads it: a card's digest (protocol.Turn.card) joined to the reply before it, so a
+    follow-up knows what the card showed. Claude never reads one (conductor.py)."""
+    turns: list[dict[str, str]] = []
+    for turn in history:
+        if turn.get("card") and turns and turns[-1]["role"] == "assistant":
+            turns[-1] = {"role": "assistant", "text": f"{turns[-1]['text']}\n\n{turn['text']}"}
+        else:
+            turns.append({"role": turn["role"], "text": turn["text"]})
+    return turns
+
+
 def trim_history(history: list[dict[str, str]], budget: int, stable: bool = False) -> list[dict[str, str]]:
     """Newest turns first, until the budget is spent; always starts on a user turn. The last reply gets the most
     room, and a turn that does not fit whole is clipped to what is left. `stable`: see stable_history."""

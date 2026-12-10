@@ -13,7 +13,7 @@ One versioned root groups the project areas (rfc/048):
 Beside `src/`, at the root:
 
 - `modules/` — our own technology, independently installable capabilities, each with its own contract, version and
-  tests: `agent_providers`, `bounded_planner`, `doc_extract`, `page_ocr`. They live on the shelf our projects share,
+  tests: `agent_providers`, `doc_extract`, `page_ocr`. They live on the shelf our projects share,
   `D:\@modules`; this folder holds links to it and `lock.json`, the release Daylex ships (rfc/112).
 - `practices/`, `AGENTS.md`, `.sinapsi/` — how agents work here; decisions and history live in Sinapsi.
 

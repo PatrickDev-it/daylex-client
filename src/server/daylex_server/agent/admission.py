@@ -119,7 +119,10 @@ def _lacks(degraded: list[str] | None, key: str) -> None:
 
 
 def reading_lane(settings: Settings, request: dict[str, Any], *, stored_material: bool = False) -> bool:
-    """A turn that only reads and explains: its own system prompt and tools."""
+    """A turn that only reads and explains: its own system prompt and tools. A task Claude gave the 9B is one when
+    its kind is to read (catalog.Task), whatever its words."""
+    if (task := request.get("_task")) is not None:
+        return task == "read"
     material = stored_material or request.get("document") is not None or bool(request.get("attachments"))
     return settings.reading_workflow and read_only(request["prompt"], document_questions=material)
 

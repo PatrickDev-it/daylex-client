@@ -256,7 +256,12 @@ async def first_refusal(call: GateCall) -> Refusal | None:
 
 
 async def _read_only(c: GateCall) -> str | None:
-    if c.name not in READ_TOOLS and read_only(c.plan.request):
+    if c.name in READ_TOOLS:
+        return None
+    # A task Claude gave to read is read only, whatever its words (catalog.Task): its answer goes back to Claude.
+    if c.plan.task == "read":
+        return refusal("il compito è soltanto da leggere: rispondi con quello che trovi, senza modificare il documento.")
+    if read_only(c.plan.request):
         return refusal("la richiesta corrente chiede una spiegazione o vieta modifiche. "
                        "Rispondi in chat usando le fonti disponibili; non modificare il documento.")
     return None

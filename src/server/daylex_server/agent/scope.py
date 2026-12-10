@@ -191,27 +191,11 @@ def intent_message(request: dict[str, Any], pages: list[tuple] = (), total_pages
 class IntentGate:
     """One bounded purpose/capability decision; never executes actions or reveals model rationale."""
 
-    def __init__(self, scheduler: Any, catalog: str, *, full_web: bool = False, plan_cloud: bool = False) -> None:
+    def __init__(self, scheduler: Any, catalog: str, *, full_web: bool = False) -> None:
         self.scheduler = scheduler
         self.system = intent_system(catalog)
         self.full_web = full_web
-        self.plan_cloud = plan_cloud
         self.schema = INTENT_SCHEMA
-        if plan_cloud:
-            labels = [goal.value for goal in Goal]
-            self.system += ("\nClassifica tutti gli obiettivi espliciti, risolvendo i riferimenti ai turni precedenti. "
-                            "Inserisci in goals le categorie applicabili nell'ordine richiesto: " + ", ".join(labels) + ". "
-                            "edit_target indica dove deve trovarsi la modifica alla fine del turno. Se editor_open è vero "
-                            "e chiede di correggere, sostituire o rivedere il testo presente, scegli edit: l’originale "
-                            "deve contenere la correzione. Una copia con le stesse parole non soddisfa la richiesta. "
-                            "Se invece chiede un elaborato distinto, scegli new_document anche se usi quello aperto "
-                            "come fonte. La consegna resta richiesta se solo la ricerca è parzialmente disponibile. Usa fill_examples quando "
-                            "chiede di compilare i campi liberi con dati manichino/fittizi; se indica solo alcuni campi usa edit. Usa none per sole "
-                            "spiegazioni, verifiche, esempi in chat, modifiche vietate o documenti richiesti solo in chat.")
-            self.schema = {**INTENT_SCHEMA, "properties": {**INTENT_SCHEMA["properties"],
-                "edit_target": {"type": "string", "enum": ["none", "edit", "fill_examples", "new_document"]}, "goals": {
-                "type": "array", "minItems": 1, "maxItems": len(labels), "items": {"type": "string", "enum": labels}}},
-                "required": [*INTENT_SCHEMA["required"], "goals", "edit_target"]}
 
     def messages(self, request: dict[str, Any], pages: list[tuple] = (), total_pages: int | None = None,
                  shared: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
@@ -246,9 +230,9 @@ class IntentGate:
             async with asyncio.timeout(180):
                 async with aclosing(self.scheduler.structured(
                     self.messages(request, pages, total_pages, shared[0] if shared else None),
-                    self.schema, 256 if self.plan_cloud else INTENT_MAX_TOKENS, metrics,
+                    self.schema, INTENT_MAX_TOKENS, metrics,
                     sampling={"temperature": 0, "top_p": 1}, phase=Phase.INTAKE, key=key, intake=True,
-                    tools=shared[1] if shared else None, generation_timeout_s=75 if self.plan_cloud else 25,
+                    tools=shared[1] if shared else None, generation_timeout_s=25,
                 )) as events:
                     async for event in events:
                         if event.get("type") != "json":

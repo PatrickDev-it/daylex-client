@@ -41,6 +41,7 @@ from .access import read as read_access_keys
 from .agent.admission import PreflightError
 from .agent.capability import CapabilityGate
 from .agent.capacity import Capacity
+from .agent.conductor import SERVICE_ERROR, Conductor
 from .agent.runs import RunManager
 from .agent.scheduler import Scheduler, pinging
 from .agent.scope import is_clearly_unrelated
@@ -551,14 +552,15 @@ async def start_run(body: RunRequest, request: Request, holder: str = Depends(ca
         holder, getattr(getattr(request.app.state, "settings", None), "planner_owner_device", ""),
         getattr(getattr(request, "state", None), "key_hash", ""), request.headers.get(DEVICE_HEADER, ""),
     )
+    # Under Claude (rfc/113) every message is Claude's to answer: no filter of the local model stands before it.
     cloud_chat = getattr(getattr(request.app.state, "settings", None), "planner_provider", "local") != "local"
-    service_error = "Servizio temporaneamente indisponibile. Controlla lo stato della richiesta nell’app."
+    service_error = SERVICE_ERROR
     if cloud_chat and run["_planner_holder"] is None:
         raise HTTPException(status_code=403, detail="Il profilo cloud richiede il dispositivo associato.")
     if request.headers.get("X-Source-Links-Version") == "1":
         run["sourceLinksVersion"] = 1
     contextual = getattr(getattr(request.app.state, "settings", None), "intent_gate_mode", "off") == "enforce"
-    if not contextual and is_clearly_unrelated(run):
+    if not cloud_chat and not contextual and is_clearly_unrelated(run):
         async def refused() -> AsyncIterator[bytes]:
             async with aclosing(runs.voice.answer(Say(Situation.OUT_OF_SCOPE), body.prompt)) as events:
                 async for event in events:
@@ -573,7 +575,7 @@ async def start_run(body: RunRequest, request: Request, holder: str = Depends(ca
         raise HTTPException(status_code=429, detail=service_error if cloud_chat else await runs.voice.write(Say(Situation.BUSY), body.prompt)
                             or VOICELESS, headers={"Retry-After": "5"})
     try:
-        if to_read or contextual:
+        if to_read or contextual or cloud_chat:
             await runs.ready()
             plan = None
         else:
@@ -593,6 +595,11 @@ async def start_run(body: RunRequest, request: Request, holder: str = Depends(ca
             async with aclosing(runs.ingest(session, to_read)) as progress:
                 async for event in progress:
                     yield event
+            if cloud_chat:
+                async with aclosing(Conductor(runs).turn(run, run["_planner_holder"])) as turn:
+                    async for event in turn:
+                        yield event
+                return
             try:
                 preparing = asyncio.create_task(runs.prepare(run))
                 try:

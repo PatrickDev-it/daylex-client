@@ -9,7 +9,6 @@ import json
 from contextlib import aclosing
 from pathlib import Path
 from typing import Any
-from unittest.mock import AsyncMock
 
 import pytest
 from fastapi.testclient import TestClient
@@ -18,7 +17,7 @@ from test_runs import DOC, ScriptedModel, _para, _run, _settings
 from test_voice import speaking
 
 from daylex_server import app as api
-from daylex_server.agent import orchestration, pair, receipts
+from daylex_server.agent import pair
 from daylex_server.agent.checks import Call, restoring, text_of
 from daylex_server.agent.critique import located, located_kinds, numbered
 from daylex_server.agent.runs import RunManager
@@ -413,22 +412,8 @@ def test_the_app_sizes_the_partner_from_its_own_server(tmp_path: Path, monkeypat
 
 
 IDS = DocSim(DOC).doc  # the document as the app sends it: every page and block with its id
-HYBRID = {"planner_provider": "claude", "intent_gate_mode": "enforce"}
-DECIDED = ("text", json.dumps({"purpose": "studio", "capability": "available", "self_contained": True, "turns": [],
-                               "goals": ["revise"]}))
 ASTRAY = ("tools", [("update_block", {"page": 1, "block": 9, "content": WRONG})])
 INSERTED = ("tools", [("insert_block", {"page": 1, "position": 4, "block": FIXED})])
-
-
-@pytest.fixture
-def planned(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The cloud planner, scripted: a plan that only delivers, and a report that chooses the second wording of each
-    receipt."""
-    async def report(socket: str, holder: str, selection: Any, receipts_report: Any) -> str:
-        return json.dumps({"choices": [min(1, len(row) - 1) for row in receipts_report.alternatives()]})
-
-    monkeypatch.setattr(orchestration, "mirror", AsyncMock(return_value='{"actions":["deliver"],"cover":"Procedo."}'))
-    monkeypatch.setattr(receipts, "mirror", AsyncMock(side_effect=report))
 
 
 def test_the_document_is_put_back_only_by_calls_that_put_it_back_exactly() -> None:
@@ -451,31 +436,8 @@ def test_the_document_is_put_back_only_by_calls_that_put_it_back_exactly() -> No
     assert restoring(DOC, [edit]) is None  # no ids to put back
 
 
-def test_a_run_the_server_sees_fail_is_run_again_from_the_document_it_found(tmp_path: Path, planned: None) -> None:
-    """Phase A 28-11 (q8-train-hard): Gemma 4 12B with Spark-X2.5-4B closed 143 runs and 142 were right; 23 of its 24
-    failures were runs the server itself saw end unfinished. One of them, run again, would most often be right."""
-    s = _session(tmp_path, [DECIDED, INSERT, *[ASTRAY] * 4, INSERTED, SAID], None, "retry", document=IDS, **HYBRID)
-    assert s.log["outcome"] == "done" and s.log["pair"]["rerun"] == 1
-    sent = [e["name"] for e in s.events if e["type"] == "tool_call"]
-    assert sent == ["insert_block", "update_block", "update_page", "insert_block"]  # the app refused update_block
-    blocks = s.app.doc["pages"][0]["blocks"]
-    assert blocks[:3] == IDS["pages"][0]["blocks"] and [b["text"] for b in blocks[3:]] == [FIXED["text"]]
-    assert any(e["type"] == "status" and e["label"] == "Rifaccio il lavoro da capo" for e in s.events)
-    assert [e["type"] for e in s.events if e["type"] in {"done", "error"}] == ["done"]
-
-
-def test_a_run_the_partner_makes_again_is_written_by_it(tmp_path: Path, planned: None) -> None:
-    s = _session(tmp_path, [DECIDED, INSERT, *[ASTRAY] * 4], [INSERTED, SAID], "fallback", document=IDS, **HYBRID)
-    assert s.log["outcome"] == "done" and s.log["pair"]["rerun"] == 1
-    assert s.partner is not None and len(s.partner.requests) == 2
-    assert [b["text"] for b in s.app.doc["pages"][0]["blocks"][3:]] == [FIXED["text"]]
-
-
-@pytest.mark.parametrize(("roles", "settings"), [("repair", HYBRID), ("retry", {})])
-def test_without_the_role_or_the_planner_the_failed_run_stands(tmp_path: Path, planned: None, roles: str,
-                                                               settings: dict[str, str]) -> None:
-    """Without the planner the first run's text has reached the lawyer: it is not written again."""
-    s = _session(tmp_path, [*([DECIDED] if settings else []), INSERT, *[ASTRAY] * 4, INSERTED, SAID], None, roles,
-                 document=IDS, **settings)
+def test_a_failed_run_stands(tmp_path: Path) -> None:
+    """The run's text has reached the lawyer: it is not written again."""
+    s = _session(tmp_path, [INSERT, *[ASTRAY] * 4, INSERTED, SAID], None, "retry", document=IDS)
     assert s.log["outcome"] in {"partial", "stuck", "step_limit"} and "rerun" not in (s.log.get("pair") or {})
     assert "update_page" not in [e.get("name") for e in s.events if e["type"] == "tool_call"]

@@ -115,7 +115,7 @@ async def main():
         from daylex_server.agent.scheduler import Scheduler
         from daylex_server.agent.scope import IntentGate
         llm = LlmClient(settings)
-        gate = IntentGate(Scheduler(settings, llm), catalog, full_web=full_web, plan_cloud=settings.planner_provider != "local")
+        gate = IntentGate(Scheduler(settings, llm), catalog, full_web=full_web)
     async with httpx.AsyncClient(base_url=settings.llm_url, timeout=90) as http:
         async def one(case, repeat):
             key, prompt, purpose, capability, history, document = case

@@ -41,8 +41,9 @@ from ..tools import APP_FEATURES, EDITS_OPEN, EXPORT_TOOLS, MUTATING, capability
 from . import inline_notes
 from .admission import CHARS_PER_TOKEN, DEGRADED, WRITE_ROOM_TOKENS, Admission, PreflightError, opening
 from .capability import CapabilityGate
-from .checks import edits, restoring, verbatim_note, writes, written_text
-from .context import READ_SYSTEM_PROMPT, SYSTEM_PROMPT
+from .catalog import Task
+from .checks import edits, verbatim_note, writes, written_text
+from .context import READ_SYSTEM_PROMPT, SYSTEM_PROMPT, joined_cards
 from .critique import edit_claims, receipt
 from .dispatch import Dispatcher, Superseded
 from .edit_delivery import (
@@ -67,11 +68,9 @@ from .intents import (
     requested_export,
     requested_new_document,
 )
-from .orchestration import OrchestrationError, prepare_work
 from .pair import Pair
 from .pipeline import ANSWERED, Phases
 from .progressive import Draft
-from .receipts import findings_card, report
 from .repair import replace_candidate, shown_note
 from .retry import RETRY_NOTE, delivery_reminders, retry_verified, transient_failure, unsettled
 from .runstate import Outcome, Phase, Plan, Run, RunMetrics, RunState, Session
@@ -98,9 +97,6 @@ MAX_RESAMPLES = 3
 MAX_CONSULT_REFUSED = 2
 # Refusals that send back no write: a search past its limit, a tool the app lacks, a write in a run that only reads.
 NO_WRITE = frozenset({Kind.SEARCH_LIMIT, Kind.UNKNOWN_TOOL, Kind.READ_ONLY})
-# The ends the server gives the work by its own checks, which the pair's retry or fallback runs again: never the model
-# or the context failing, which a second run on the same request meets again.
-RERUN = frozenset({Outcome.PARTIAL, Outcome.STUCK, Outcome.STEP_LIMIT})
 CONSULT_CLOSED_NOTE = system_note("le consultazioni sono chiuse per questa richiesta: non chiamare più gli strumenti che "
                                   "cercano nelle fonti o negli allegati, verrebbero rifiutati. Svolgi ora la richiesta "
                                   "con i fatti, i passi e le fonti che hai già qui sopra.")
@@ -157,7 +153,6 @@ class RunManager:
         self.capability: CapabilityGate | None = None
         self.intent = IntentGate(intent_scheduler or self.scheduler,
                                  capability_catalog(settings) + "\n" + self.dispatcher.web.description,
-                                 plan_cloud=settings.planner_provider != "local",
                                  full_web=self.dispatcher.web.mode == "brave" and bool(settings.brave_search_api_key))
 
     def status(self) -> dict[str, int]:
@@ -203,16 +198,19 @@ class RunManager:
         await self.admission.ready()
 
     async def prepare(self, request: dict[str, Any]) -> Plan:
+        """The plan of a run: the lawyer's request (local planner), or one task Claude wrote for the 9B (`_task`,
+        conductor.py), whose kind decides what the run may change and which no classifier second-guesses."""
+        task = request.get("_task")
+        request = {**request, "history": joined_cards(request.get("history") or [])}
         preflight: dict[str, int | float] = {}
         calls: tuple[dict[str, Any], ...] = ()
         resolution = None
         public_goals = ()
         edit_target = ""
-        holder = request.get("_planner_holder", request.get("_holder", ""))
-        selection = request.get("plannerSelection")
         prompt = str(request.get("prompt") or "")
         table_args = None
-        if (self.settings.table_fill and request.get("document") and self.store.available
+        editing = task is None or task is Task.EDIT
+        if (editing and self.settings.table_fill and request.get("document") and self.store.available
                 and (order := labelled_order(prompt))):
             try:
                 name, tables = await asyncio.to_thread(self.store.tables, request["sessionId"], order["file"])
@@ -220,10 +218,12 @@ class RunManager:
                     table_args = labelled_arguments(order, request["document"], tables)
             except LookupError:
                 pass
-        fill_open = bool(request.get("document") and only_examples(prompt))
+        fill_open = bool(editing and request.get("document") and only_examples(prompt))
         known_edit = request.get("document") and (fill_open or table_args or inline_notes.whole_command(prompt)
                     or literal_field_replacement(prompt, request["document"]) is not None)
-        if known_edit and self.settings.intent_gate_mode != "off":
+        if task is not None:
+            edit_target = "edit" if task is Task.EDIT else ""
+        elif known_edit and self.settings.intent_gate_mode != "off":
             public_goals, edit_target = ("revise",), "edit"
         elif self.settings.intent_gate_mode != "off":
             pages, total = await asyncio.to_thread(self.store.page_samples, request["sessionId"]) \
@@ -243,7 +243,7 @@ class RunManager:
             calls = tuple(intent_metrics.calls)
             if decision.say is not None and self.settings.intent_gate_mode == "enforce":
                 return Plan(session_id=request["sessionId"], history=[], messages=[], prompt_tokens=0,
-                            trimmed=[], admission=decision.say, planner_holder=holder, planner_selection=selection, request=str(request.get("prompt") or ""),
+                            trimmed=[], admission=decision.say, request=str(request.get("prompt") or ""),
                             preflight_metrics=preflight, preflight_calls=calls)
             resolution = decision.resolution
             public_goals = decision.public_goals
@@ -255,19 +255,19 @@ class RunManager:
         preflight["admissionMs"] = round((time.monotonic() - started) * 1000)
         go_ahead = proceeds(str(request.get("prompt") or ""), list(request.get("history") or []))
         preflight["proceedRule"] = int(go_ahead)
-        writable = not plan.reading and not read_only(plan.request)
-        replacement = literal_field_replacement(plan.request, plan.document) if writable else None
-        in_place = writable and corrects_open_document(plan.request, plan.document)
-        editor_order = writable and explicit_document_destination(plan.request)
+        writable = task is not Task.READ if task is not None else not plan.reading and not read_only(plan.request)
+        replacement = literal_field_replacement(plan.request, plan.document) if writable and editing else None
+        in_place = writable and editing and corrects_open_document(plan.request, plan.document)
+        editor_order = writable and editing and explicit_document_destination(plan.request)
         # An export the request orders, in a format the app writes, is the server's to carry out: at once for an order
-        # only to export the open document, after the work for one that orders work first.
-        export_format = requested_export(plan.request)
+        # only to export the open document, after the work for one that orders work first. Under Claude an export is
+        # an action of its own in the app (catalog.py), never part of a task.
+        export_format = requested_export(plan.request) if task is None else None
         export_format = export_format if export_format == "pdf" or export_format in plan.export_formats else None
         export = export_format if plan.document is not None and export_only(plan.request) else None
-        new_document = writable and not fill_open and not in_place and replacement is None and table_args is None and (
-            plan.document is None if editor_order else requested_new_document(
-                plan.request, public_goals, edit_target, plan.document is not None,
-                cloud_planning=self.settings.planner_provider != "local"))
+        new_document = task is Task.WRITE or task is None and writable and not fill_open and not in_place and (
+            replacement is None and table_args is None and (plan.document is None if editor_order else
+            requested_new_document(plan.request, public_goals, edit_target, plan.document is not None)))
         if export:
             new_document, edit_target, public_goals = False, "", ("export",)
         elif fill_open and writable:
@@ -283,7 +283,9 @@ class RunManager:
             if public_goals:
                 public_goals = tuple(dict.fromkeys(["draft", *(g for g in public_goals if g not in {"answer", "clarify"})]))
         elif plan.document is not None and writable:
-            edit_target = "edit" if editor_order else requested_target(plan.request, edit_target, public_goals)
+            # A task's kind is Claude's to decide: no reading of its words turns an edit into something else.
+            edit_target = ("edit" if editor_order or task is not None
+                           else requested_target(plan.request, edit_target, public_goals))
             if editor_order and public_goals:
                 public_goals = tuple(dict.fromkeys(["revise", *(g for g in public_goals if g not in {"draft", "answer", "clarify"})]))
         else:
@@ -297,9 +299,8 @@ class RunManager:
             public_goals = tuple(g for g in public_goals if g != "export")
         preflight["editDelivery"] = int(bool(edit_target))
         fields = requested_fields(plan.request, plan.document) if new_document else ()
-        return replace(plan, preflight_metrics=preflight, preflight_calls=calls, proceeds=go_ahead,
-                       planner_holder=holder, public_goals=public_goals,
-                       planner_selection=selection, secondary_open=request.get("secondaryEditor") is True,
+        return replace(plan, preflight_metrics=preflight, preflight_calls=calls, proceeds=go_ahead, task=task,
+                       public_goals=public_goals, secondary_open=request.get("secondaryEditor") is True,
                        edit_target=edit_target, new_document=new_document, field_replacement=replacement,
                        source_fields=fields, fields_only_note=fields_only_note(plan.request, fields),
                        table_arguments=table_args if writable else None, export_format=export_format or "",
@@ -427,12 +428,36 @@ class RunManager:
         future.set_result(result)
         return True
 
-    async def execute(self, plan: Plan) -> AsyncIterator[dict[str, Any]]:
-        previous = self._sessions.get(plan.session_id)
+    def open_session(self, session_id: str) -> Session:
+        """The thread's new current run, which supersedes the one before: its waits for the app end."""
+        previous = self._sessions.get(session_id)
         if previous is not None:
             previous.release()
-        session = Session(uuid.uuid4().hex[:12])
-        self._sessions[plan.session_id] = session
+        session = self._sessions[session_id] = Session(uuid.uuid4().hex[:12])
+        return session
+
+    def close_session(self, session_id: str, session: Session) -> None:
+        session.release()
+        if self._sessions.get(session_id) is session:
+            del self._sessions[session_id]
+
+    def superseded(self, session_id: str, session: Session) -> bool:
+        return self._sessions.get(session_id) is not session
+
+    async def execute(self, plan: Plan) -> AsyncIterator[dict[str, Any]]:
+        """A run of the lawyer's request under the local planner: its events, in a session of its own."""
+        session = self.open_session(plan.session_id)
+        try:
+            async with aclosing(self.perform(plan, session)) as events:
+                async for event in events:
+                    if not isinstance(event, Run):
+                        yield event
+        finally:
+            self.close_session(plan.session_id, session)
+
+    async def perform(self, plan: Plan, session: Session) -> AsyncIterator[dict[str, Any] | Run]:
+        """A run in `session`, which the caller opened and closes (a turn of Claude's runs one per task): its events,
+        then the run itself, for its facts."""
         metrics = RunMetrics(trimmed=list(plan.trimmed), degraded=list(plan.degraded),
                              source_conflicts=plan.source_conflicts, preflight=dict(plan.preflight_metrics),
                              calls=list(plan.preflight_calls))
@@ -443,11 +468,10 @@ class RunManager:
         if plan.doc_names and self.settings.case_prewarm:
             self._prewarm(plan.session_id)
         self.scheduler.run_started()
-        hybrid = self.settings.planner_provider != "local" and plan.planner_holder is not None
         try:
-            async with aclosing(self._events(run, hybrid)) as events:
+            async with aclosing(self._work(run)) as events:
                 async for event in events:
-                    if self._sessions.get(plan.session_id) is not session:
+                    if self.superseded(plan.session_id, session):
                         raise Superseded()
                     if event.get("type") == "text" and run.metrics.first_text_s is None:
                         run.metrics.first_text_s = round(time.monotonic() - started, 2)
@@ -458,89 +482,15 @@ class RunManager:
             if run.state.norms_job is not None:
                 run.state.norms_job.cancel()
             self.scheduler.run_ended()
-            session.release()
-            if self._sessions.get(plan.session_id) is session:
-                del self._sessions[plan.session_id]
             self._log(run, started)
+        yield run
 
-    async def _events(self, run: Run, hybrid: bool) -> AsyncIterator[dict[str, Any]]:
-        seen = {"error": False, "card": False}
-        async with aclosing(self._shown(run, hybrid, seen)) as events:
-            async for event in events:
-                yield event
-        if hybrid and self.pair is not None and self.pair.reruns and run.state.outcome in RERUN:
-            async with aclosing(self._again(run, seen)) as events:
-                async for event in events:
-                    yield event
-        if hybrid:
-            card = findings_card(run)
-            if card:
-                seen["card"] = True
-                yield card
-            # A request turned away is answered with its reason, as the voice answers it without the planner.
-            failed = seen["error"] or run.state.outcome not in {Outcome.DONE, Outcome.ANALYSIS, Outcome.DONE_IDLE,
-                                                                 Outcome.ADMISSION}
-            async with aclosing(report(run, self.settings, failed, seen["card"])) as events:
-                async for event in events:
-                    yield event
-
-    async def _shown(self, run: Run, hybrid: bool, seen: dict[str, bool]) -> AsyncIterator[dict[str, Any]]:
-        """The work's events as the app gets them. Under the planner the local model's text is held back and the
-        work's own end left to the report: `seen` notes an error end, and a card only the lawyer sees."""
-        async with aclosing(self._work(run, hybrid)) as events:
-            async for event in events:
-                kind = event["type"]
-                if hybrid and kind == "planner_cover":
-                    if not run.state.rerun:
-                        yield protocol.text(event["text"] + "\n\n")
-                    continue
-                if hybrid and kind in {"done", "error"}:
-                    seen["error"] = kind == "error"
-                    break
-                if hybrid and kind == "text":
-                    continue
-                seen["card"] |= kind == "ui"
-                yield event
-
-    async def _again(self, run: Run, seen: dict[str, bool]) -> AsyncIterator[dict[str, Any]]:
-        """A run the server saw fail by itself, run again from the start, once (pair retry, fallback). Only under the
-        planner, where nothing the first run wrote reached the lawyer but its calls; the app's document is put back
-        as the run found it first, and only by calls that put it back exactly: never after a write whose effect is
-        not known (rfc/073), which no call can be sure to undo."""
-        restore = (None if run.state.rerun or any(unsettled(c) for c in run.state.calls)
-                   else restoring(run.plan.document, run.state.calls))
-        counts = run.metrics.pair or {}
-        if restore is None:
-            run.metrics.pair = {**counts, "rerunSkipped": counts.get("rerunSkipped", 0) + 1}
-            return
-        yield protocol.status(Step.RETRY, "Rifaccio il lavoro da capo",
-                              "Il primo tentativo non è riuscito: riporto il documento com'era e riprovo.")
-        for name, args in restore:
-            result: dict[str, Any] = {}
-            async with aclosing(self.dispatcher.send(run.session, name, args, result)) as events:
-                async for event in events:
-                    yield event
-            if not result.get("ok"):
-                logging.getLogger(__name__).warning("rerun: %s did not put the document back", name)
-                run.metrics.pair = {**counts, "rerunSkipped": counts.get("rerunSkipped", 0) + 1}
-                return
-        if run.state.norms_job is not None:
-            run.state.norms_job.cancel()
-        run.state = RunState.start(run.plan)
-        run.state.rerun = True
-        if run.plan.doc_names:
-            run.state.case_file = CaseFile(self.store.pages, run.plan.session_id, run.plan.precedents)
-        run.metrics.pair = {**counts, "rerun": counts.get("rerun", 0) + 1}
-        seen["error"] = False
-        async with aclosing(self._shown(run, True, seen)) as events:
-            async for event in events:
-                yield event
-
-    async def _work(self, run: Run, hybrid: bool) -> AsyncIterator[dict[str, Any]]:
+    async def _work(self, run: Run) -> AsyncIterator[dict[str, Any]]:
+        """The run's events. Under Claude (a task) the voice is silent: the run's facts tell Claude how it went."""
         plan = run.plan
         if plan.admission:
             run.state.outcome = Outcome.ADMISSION
-            if not hybrid:
+            if plan.task is None:
                 async with aclosing(self.voice.answer(plan.admission, plan.request)) as events:
                     async for event in events:
                         yield event
@@ -549,12 +499,9 @@ class RunManager:
             async with aclosing(self._run(run)) as events:
                 async for event in events:
                     yield event
-        except OrchestrationError as e:
-            run.state.outcome = Outcome.MODEL_ERROR
-            yield protocol.error(str(e))
         except PreflightError as e:
             run.state.outcome = Outcome.MODEL_ERROR if e.status == 503 else Outcome.CONTEXT_FULL
-            if hybrid:
+            if plan.task is not None:
                 return
             async with aclosing(self.voice.speak(preflight(e.status), plan.request, "error",
                                                  metrics=run.metrics)) as events:
@@ -564,7 +511,7 @@ class RunManager:
             run.state.outcome = Outcome.MODEL_ERROR
             logging.getLogger(__name__).warning("agent generation failed (%s)", type(e).__name__)
             say = Say(Situation.MODEL_ERROR, _applied(run.state))
-            if hybrid:
+            if plan.task is not None:
                 return
             async with aclosing(self.voice.speak(say, plan.request, "error", metrics=run.metrics)) as events:
                 async for event in events:
@@ -572,7 +519,6 @@ class RunManager:
 
     async def _run(self, run: Run) -> AsyncIterator[dict[str, Any]]:
         plan, state, phases = run.plan, run.state, self.phases
-        hybrid = self.settings.planner_provider != "local" and plan.planner_holder is not None
         inspection = (inspection_summary(plan.document) if plan.document is not None
                       and verification_request(plan.request) else "")
         if inspection:
@@ -583,19 +529,6 @@ class RunManager:
         sample_check = sample_inspection(plan.document, plan.history) if inspection else ""
         if inspection:
             yield protocol.text(inspection + "\n\n")
-        if hybrid:
-            try:
-                async with aclosing(prepare_work(run, self._writer(run), self.settings, phases)) as events:
-                    async for event in events:
-                        yield event
-            except OrchestrationError:
-                if not sample_check:
-                    raise
-                run.state.outcome = Outcome.PARTIAL
-                state.reply.append(sample_check)
-                yield protocol.text(sample_check + " Il piano cloud non è disponibile per ulteriori verifiche.")
-                yield protocol.DONE
-                return
         if sample_check:
             state.reply.append(sample_check)
             yield protocol.text(sample_check)
@@ -688,7 +621,7 @@ class RunManager:
                                   "; ".join(DEGRADED[key] for key in plan.degraded))
         if plan.trimmed:
             yield protocol.status(Step.CONTEXT_TRIMMED, "Ho ridotto il contesto più vecchio per farlo entrare")
-        if not hybrid and self.settings.legal_query_planning:
+        if self.settings.legal_query_planning:
             async with aclosing(phases.retrieve_law(run)) as events:
                 async for event in events:
                     yield event
@@ -705,11 +638,9 @@ class RunManager:
                                 yield item
                         return
                     yield event
-        if plan.analysis and not (plan.edit_target or plan.new_document) and (
-            not hybrid or set(plan.public_goals) <= {"summarize", "compare", "answer", "research"}
-        ):
+        if plan.analysis and not (plan.edit_target or plan.new_document):
             answered = False
-            async with aclosing(phases.analyse(run, narrate=not hybrid)) as events:
+            async with aclosing(phases.analyse(run)) as events:
                 async for event in events:
                     if event is ANSWERED:
                         answered = True
@@ -719,11 +650,11 @@ class RunManager:
                 state.outcome = Outcome.ANALYSIS
                 yield protocol.DONE
                 return
-        if not hybrid and plan.precedents:
+        if plan.precedents:
             async with aclosing(phases.matrix(run)) as events:
                 async for event in events:
                     yield event
-        if not hybrid and plan.critique:
+        if plan.critique:
             async with aclosing(phases.checklist(run)) as events:
                 async for event in events:
                     yield event
@@ -827,7 +758,7 @@ class RunManager:
                 break
             run.metrics.steps = step
             output = self.settings.max_output_tokens
-            if step > 1 or hybrid:
+            if step > 1:
                 try:
                     output = await self.admission.fit(state.messages, plan.sources, plan.passages, state.matrix_note,
                                                       plan.history, app=state.app)
@@ -982,7 +913,7 @@ class RunManager:
                                     yield event
                             return
                         state.outcome = Outcome.STUCK
-                        if hybrid:
+                        if plan.task is not None:
                             return
                         async with aclosing(self.voice.speak(Say(Situation.UNVERIFIED_REFERENCES), plan.request,
                                                              "error", metrics=run.metrics)) as events:
@@ -1038,10 +969,6 @@ class RunManager:
                     state.outcome = Outcome.WEB_UNVERIFIED
                     yield protocol.error("Manca un riscontro verificabile della consultazione web richiesta.")
                     return
-                if (hybrid and plan.new_document and set(plan.public_goals) == {"draft"}
-                        and completion.finish_reason != "length" and all(c.ok for c in state.calls)
-                        and not state.split):
-                    completion.text = "L’app ha confermato la creazione del documento."
                 if completion.text:
                     for shown in self._show(run, draft, completion.text):
                         yield shown
@@ -1108,10 +1035,11 @@ class RunManager:
                     async for event in events:
                         yield event
                 return
-            # Under the planner the report holds an edit or a new document to its delivery check, so a model that only
-            # resends what is already there is done (09-12: eight unchanged resends ran an edit into the step limit).
+            # Claude's task ends as soon as the 9B only resends what it wrote: what was applied is what Claude reads
+            # (09-12: eight unchanged resends ran an edit into the step limit). The lawyer's own edit waits for its
+            # delivery check instead.
             if state.idle >= MAX_IDLE_STEPS and writes(state.calls) and (
-                    hybrid or not (plan.edit_target or plan.new_document)):
+                    plan.task is not None or not (plan.edit_target or plan.new_document)):
                 ending = Say(Situation.EDITS_APPLIED, _applied(state))
                 async with aclosing(self._end(run, Outcome.DONE_IDLE, ending, norms=True, fresh=True)) as events:
                     async for event in events:
@@ -1195,7 +1123,7 @@ class RunManager:
             async with aclosing(self._export(run)) as events:
                 async for event in events:
                     yield event
-        if say is not None and self.settings.planner_provider == "local":
+        if say is not None and run.plan.task is None:
             said = bool(run.state.reply or writes(run.state.calls))
             async with aclosing(self.voice.speak(say, run.plan.request, "note" if said else "reply",
                                                  required=not said, metrics=run.metrics)) as events:

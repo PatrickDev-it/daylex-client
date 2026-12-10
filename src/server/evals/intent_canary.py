@@ -8,7 +8,6 @@ import uuid
 from pathlib import Path
 
 from daylex_server import client as agent
-from daylex_server.agent.public_task import Receipt
 from daylex_server.agent.voice import MAX_CHARS
 from daylex_server.agent.web_search import reply_urls
 from daylex_server.docsim import DocSim
@@ -76,9 +75,6 @@ async def evaluate(url: str, token_file: str = "/etc/daylex/token.env") -> dict:
                 answer = response.answer
                 checks = {"noErrors": not response.errors, "http200": response.status_code == 200}
                 if expected == STOPPED:
-                    reason = Receipt.MISSING_OPERATION if key == "missing-pec" else Receipt.OUT_OF_SCOPE
-                    replies = response.errors or [response.text.strip()]
-                    checks["expectedRefusal"] = len(replies) == 1 and replies[0] in reason.value
                     if response.errors:
                         del checks["noErrors"]
                     checks["shortWrittenReply"] = 0 < len((response.text or " ".join(response.errors)).strip()) <= MAX_CHARS

@@ -1,10 +1,7 @@
 """A created draft must contain the requested source values in an independent editor readback."""
 
-from types import SimpleNamespace
-
 from test_runs import _para, _run
 
-from daylex_server.agent import receipts
 from daylex_server.agent.checks import Call
 from daylex_server.agent.source_transfer import READ_PENDING, requested_fields, transfer_gap
 
@@ -48,18 +45,6 @@ def test_private_ambiguous_missing_and_intentionally_blank_values():
         assert transfer_gap(fields, [CREATED, read(document("Sopralluogo il 14 maggio.", key="new"))])
     assert not requested_fields("Non indicare il giorno del sopralluogo.", private)
     assert not requested_fields("Con il giorno del sopralluogo da compilare.", private)
-
-
-def test_cloud_receipt_projection_requires_source_match_and_contains_only_codes():
-    plan = SimpleNamespace(new_document=True, public_goals=("draft",), source_fields=requested_fields(
-        REQUEST, document("Sopralluogo il 14 maggio.")))
-    state = SimpleNamespace(outcome="done", calls=[CREATED, read(document("Sopralluogo il 14 maggio.", key="new"))])
-    assert not receipts.delivered(plan, (receipts.Receipt.CREATED,))
-    assert [f.name for f in receipts.verified_facts(SimpleNamespace(plan=plan, state=state), False, False)] == [
-        "CREATED", "SOURCE_MATCHED"]
-    state.calls.pop()
-    assert [f.name for f in receipts.verified_facts(SimpleNamespace(plan=plan, state=state), False, False)] == [
-        "CREATED", "SOURCE_PENDING"]
 
 
 def test_editor_readback_controls_finish_and_repair(tmp_path):

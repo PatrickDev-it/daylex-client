@@ -3,7 +3,6 @@ import json
 from copy import deepcopy
 
 from daylex_server.docsim import DocSim
-from daylex_server.protocol import FINDINGS_SECTION, FINDINGS_TITLE
 from evals.q8_compare import compare, regrade
 from evals.q8_quality import (
     citation_integrity,
@@ -82,21 +81,6 @@ def test_recovery_requires_a_confirmed_edit_after_rejection():
     assert not tool_effect_checks(case, [reject, edit], injected=False)['recovered_after_real_error']
     assert not tool_effect_checks({'read_only': True}, calls)['no_confirmed_mutations']
     assert tool_effect_checks({'read_only': True}, [reject, ('read_document', ok)])['no_confirmed_mutations']
-
-
-def test_archived_hybrid_runs_grade_the_private_answer(tmp_path):
-    cases = {'a': {'flow': 'grounding', 'read_only': True, 'expected': ['Fatto A'], 'forbidden': []}}
-    (tmp_path / 'variant').mkdir()
-    result = tmp_path / 'variant' / 'results.jsonl'
-    card = {'component': 'matrix', 'props': {'title': FINDINGS_TITLE, 'pages': [],
-            'sections': [{'title': FINDINGS_SECTION, 'items': ['Fatto A']}], 'digest': 'Fatto A'}}
-    row = {'id': 'a', 'document': None, 'checks': {'http': True},
-           'reply': {'text': 'Apri la scheda privata.', 'ui': [card]}}
-    result.write_text(json.dumps(row))
-    assert regrade(tmp_path, 'variant', cases)['a']['passed']
-    row['reply']['ui'] = []
-    result.write_text(json.dumps(row))
-    assert not regrade(tmp_path, 'variant', cases)['a']['passed']
 
 
 def test_italian_money_format_preserves_value_but_different_amount_fails():

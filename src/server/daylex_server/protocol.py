@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import base64
 import logging
+import re
 from enum import StrEnum
 from typing import Annotated, Any, Literal
 
@@ -16,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
 from .kit.limits import MAX_DOCS, MAX_FILE_BYTES, MAX_INLINE_FILE_BYTES
 
-PROTOCOL_VERSION = 1
+PROTOCOL_VERSION = 2
 PROTOCOL_HEADER = "X-Protocol-Version"
 HEALTH_PATH = "/health"
 SCHEMA_PATH = "/v1/schema"
@@ -42,6 +43,9 @@ MAX_PAGE_WORDS = 500
 class Turn(BaseModel):
     role: Literal["user", "assistant"]
     text: str
+    # The digest of a card the app shows (norms, case analysis): what the tools read, for the 9B's follow-ups under
+    # the local planner, never for Claude (rfc/113, rule 4 of AGENTS.md).
+    card: bool = False
 
 
 class Attachment(BaseModel):
@@ -303,27 +307,6 @@ class MatrixProps(_Props):
     digest: str | None = None
 
 
-FINDINGS_TITLE = "Risultato privato sul dedicato"
-FINDINGS_SECTION = "Riscontro locale"
-
-
-def findings_from_cards(cards: list[dict[str, Any]]) -> str | None:
-    """Read the sole local answer from the app's findings card, keeping unrelated evidence separate."""
-    findings = [card for card in cards if card.get("title") == FINDINGS_TITLE]
-    if not findings:
-        return None
-    if len(findings) == 1:
-        try:
-            card = MatrixProps.model_validate(findings[0])
-        except ValidationError:
-            return ""
-        if not card.pages and len(card.sections) == 1:
-            section = card.sections[0]
-            if section.title == FINDINGS_SECTION and len(section.items) == 1:
-                return section.items[0]
-    return ""
-
-
 PROPS: dict[Component, type[_Props]] = {
     Component.NORMS: NormsProps,
     Component.CASE_ANALYSIS: CaseAnalysisProps,
@@ -373,14 +356,28 @@ class ErrorEvent(BaseModel):
     message: str
 
 
+# A variable as the text of a turn writes it, {NAME}: the app shows its value in its place (rfc/113 §3).
+VARIABLE_NAME = r"[A-Z][A-Z0-9_]{1,31}"
+VARIABLE = re.compile(rf"\{{({VARIABLE_NAME})\}}")
+
+
+class VariablesEvent(BaseModel):
+    """Values the app shows in place of their names, {NAME} in the text of the turn (rfc/113 §3): sent before the
+    text that uses them, kept by the app with the conversation. The history the app sends back is the text as
+    written, names and not values."""
+
+    type: Literal["variables"] = "variables"
+    values: dict[str, str]
+
+
 class PingEvent(BaseModel):
     """Keeps the connection alive; clients ignore it."""
 
     type: Literal["ping"] = "ping"
 
 
-Event = Annotated[StatusEvent | TextEvent | ToolCallEvent | UiEvent | DoneEvent | EvidenceEvent | ErrorEvent | PingEvent,
-                  Field(discriminator="type")]
+Event = Annotated[StatusEvent | TextEvent | ToolCallEvent | UiEvent | DoneEvent | EvidenceEvent | ErrorEvent
+                  | VariablesEvent | PingEvent, Field(discriminator="type")]
 EVENT = TypeAdapter(Event)
 
 
@@ -421,6 +418,10 @@ def ui(component: Component, props: dict[str, Any]) -> dict[str, Any]:
     except ValidationError:
         logging.getLogger(__name__).exception("%s props do not match the protocol", component.value)
     return {"type": "ui", "component": component.value, "props": props}
+
+
+def variables(values: dict[str, str]) -> dict[str, Any]:
+    return {"type": "variables", "values": values}
 
 
 def error(message: str) -> dict[str, Any]:

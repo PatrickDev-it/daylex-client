@@ -12,7 +12,6 @@ dependencies = [
     "tzdata; sys_platform == 'win32'",
     "doc-extract[ole,heic,pdf]",
     "agent-providers[anthropic,openai,gemini,claude-code]",
-    "bounded-planner",
 ]
 
 [project.optional-dependencies]
@@ -22,7 +21,6 @@ retrieval = ["onnxruntime==1.31.1", "numpy==2.5.4", "tokenizers==0.23.3"]
 [tool.uv.sources]
 doc-extract = { path = "../../modules/doc_extract", editable = true }
 agent-providers = { path = "../../modules/agent_providers", editable = true }
-bounded-planner = { path = "../../modules/bounded_planner", editable = true }
 
 [build-system]
 requires = ["setuptools>=75"]
@@ -36,7 +34,7 @@ daylex_server = ["admin/*.html", "admin/*.css", "admin/*.js", "admin/*.ttf"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = [".", "../../modules/agent_providers", "../../modules/bounded_planner", "../../modules/doc_extract"]
+pythonpath = [".", "../../modules/agent_providers", "../../modules/doc_extract"]
 
 [tool.ruff]
 required-version = ">=0.16,<0.17"

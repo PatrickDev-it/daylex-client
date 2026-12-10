@@ -58,17 +58,12 @@ finish() {
 trap finish EXIT
 if [[ "$target" == claude ]]; then
   systemctl start "$socket"
-  # Exercise the actual worker using only closed vocabulary before changing the API's active mode.
+  # Exercise the actual worker with a synthetic turn before changing the API's active mode.
   (cd /opt/daylex/api && "$runtime" - <<'PY'
 import asyncio
-from functools import partial
-from bounded_planner import Language, Planner
-from daylex_server.agent.orchestration import mirror
-from daylex_server.agent.public_task import PLANNER_BUDGET, Action, Goal
+from daylex_server.agent.conductor import probe
 
-send = partial(mirror, "/run/daylex-planner.sock", "", None)
-planner = Planner(Goal, Action, Action.DELIVER, Language.ITALIAN, deadline=PLANNER_BUDGET)
-asyncio.run(planner.plan([Goal.SUMMARIZE], send, available=[Action.DELIVER]))
+asyncio.run(probe("/run/daylex-planner.sock"))
 PY
   )
 fi

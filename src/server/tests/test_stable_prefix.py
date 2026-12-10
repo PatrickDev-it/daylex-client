@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 from test_runs import DOC, ScriptedModel, _settings
 
-from daylex_server.agent.context import LAST_REPLY_MARKER, TURN_CHARS, stable_history, trim_history
+from daylex_server.agent.context import LAST_REPLY_MARKER, TURN_CHARS, joined_cards, stable_history, trim_history
 from daylex_server.agent.runs import RunManager
 from daylex_server.casefile.fascicolo import Store
 from daylex_server.kit.config import RFC046_FLAGS, Settings
@@ -161,3 +161,14 @@ def test_every_rfc046_switch_is_in_the_deploy_file_on_or_off() -> None:
             env[key] = value
     assert {key: env.get(key) in ("on", "off") for key in RFC046_FLAGS} == dict.fromkeys(RFC046_FLAGS, True)
     assert all(hasattr(Settings, field) for field in RFC046_FLAGS.values())
+
+
+def test_a_cards_digest_joins_the_reply_it_closes_for_the_9b() -> None:
+    """The app sends a card's digest as a turn of its own, for the conductor to leave out; the 9B reads the history
+    it always read, the digest after the reply (protocol.Turn.card)."""
+    history = [{"role": "user", "text": "La denuncia è tardiva?"}, {"role": "assistant", "text": "Sì."},
+               {"role": "assistant", "text": "[Norme spiegate: art. 1495 c.c.]", "card": True},
+               {"role": "user", "text": "Sviluppa."}]
+    assert joined_cards(history) == [{"role": "user", "text": "La denuncia è tardiva?"},
+                                     {"role": "assistant", "text": "Sì.\n\n[Norme spiegate: art. 1495 c.c.]"},
+                                     {"role": "user", "text": "Sviluppa."}]

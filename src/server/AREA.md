@@ -39,7 +39,7 @@ the third-party packages, and the suite holds the code to it both ways (nothing 
 - The OCR worker reaches only what `deploy/ocr-requirements.lock` and `modules/page_ocr` install, in its own
   CPython 3.13 venv: Paddle publishes no 3.14 wheel (rfc/060 §6).
 
-**Depends on** the independently installable file reader, planner and page OCR packages and these server packages:
+**Depends on** the independently installable file reader, model provider and page OCR packages and these server packages:
 - `fastapi`, `uvicorn`: the API; `httpx`: its calls to the model and the services; `doc_extract` with its `ole`,
   `heic` and `pdf` extras reads every format (rfc/051, rfc/061), PDFs and photos page by page with the OCR worker as
   its engine: `casefile/formats.py` binds it to Italian, the Word limits and this machine's LibreOffice, `fascicolo`
@@ -79,20 +79,26 @@ Not in the block, each for its reason:
   the production hold (rfc/077). It needs the host and a tree equal to HEAD: run it before and after a release.
 - On this workstation the suite skips what only the host has (`fcntl`, the admin console's build); the host runs all.
 
-## Personal cloud orchestration
+## Claude orchestrates (rfc/113)
 
-New installations start locally. The optional personal planner uses the owner's Claude subscription through the Claude Agent SDK.
-The local model resolves private references and classifies ordered goals. The planner gets public task
-categories and available or required actions. It returns a validated schedule for the executor.
-The worker on the dedicated host reads the materials, searches its library, prepares notes and executes app tools.
-After execution, the personal profile asks Opus to choose the chat report's wording from verified outcome codes.
-It answers with indices into sentences the server already approved and never writes one; the API checks each index.
-Private findings are displayed in a separate app card.
-The editor must acknowledge a write and the server checks its effect when replacing a field.
-A report the model cannot give is composed without it, from the same sentences: the run keeps its outcome, and the
-reason is recorded in `reportFailure` (rfc/088).
-Selecting Sonnet changes the planner. The final personal report still requires an Opus response from the SDK.
-A failure to classify or validate stops the plan. The existing GGUF model stays configurable.
+New installations start locally (`PLANNER_PROVIDER=local`): the 9B answers the lawyer itself. With the personal
+planner on (`claude`) every message is Claude's to answer, with the owner's Claude subscription through the Claude
+Agent SDK, and the 9B works only on the tasks Claude gives it:
+- Claude reads the turn as `agent/catalog.py`'s `brief` writes it: the conversation and the message as written, the
+  material only as variables with type and pages (`{DOC_1}: fattura, 2 pagine`, `{DOCUMENTO}`), the names of the
+  values already found. No document text, title or file name.
+- A WORK tool (`leggi`, `scrivi_documento`, `modifica_documento`) is one task for the 9B (`agent/conductor.py`): the
+  local pipeline runs on Claude's instruction alone, variables replaced by their values and with no history, so the
+  9B never reads the lawyer's message; the task's kind decides what it may change, and its writes reach the app as
+  they happen. A task that repeats ten words in a row of the lawyer's message, outside quotes, is refused.
+- An APP tool (`nuovo_documento`, `mostra`, `apri_browser`, `vai_a_pagina`, `esporta`) goes to the app as it is;
+  `esporta` is `export_pdf` or `export_file`. After a task that wrote, or a new document, the conductor reads the
+  document back for the next task.
+- Claude reads only an outcome composed from the run's facts (`conductor.outcome`) and the names of what the 9B
+  wrote (`{RISPOSTA_n}`, `{NOTA_n}`) or found (`leggi(valori=…)`). The values are kept with the case file
+  (`agent/variables.py`), sent in the `variables` event, and shown by the app in place of their names; the history
+  the app sends back keeps the names.
+- Without Claude the turn is a service error: the 9B never stands in.
 
 ### First login on the dedicated host
 
@@ -108,22 +114,19 @@ sudo daylex-personal-planner enable
 sudo daylex-personal-planner disable
 ```
 
-The enable command signs in when necessary and checks a synthetic schedule on the restricted socket before switching the API. Disable returns the API to local execution and closes the socket. Claude Code owns credential storage and refresh in the
+The enable command signs in when necessary and runs a synthetic turn through the worker (`conductor.probe`) before switching the API. Disable returns the API to local execution and closes the socket. Claude Code owns credential storage and refresh in the
 persistent home `/var/lib/daylex-planner`. The app and API never receive Claude OAuth tokens. The home
 survives API and planner restarts. Revocation, expiry requiring interaction or replacement of the host
 may require a new login. Run the enable command in an interactive terminal to reauthorize.
 
-The API contacts the planner through a Unix socket. The hybrid installation limits the API's IP traffic
-to loopback using systemd network filtering. A separate worker rebuilds the cloud prompt from a fixed
-vocabulary and has private temp storage and no access to case files, backups or API logs.
-The provider sees account and connection metadata plus the public operation sequence. Claude tools,
-project instructions, plugins and conversation persistence are disabled for the personal planning call.
+The API contacts the planner through a Unix socket, one connection per turn, and limits its own IP traffic to
+loopback using systemd network filtering. A separate worker holds the conversation with Claude and relays each tool
+call to the API (`agent/planner_worker.py`); it has private temp storage and no access to case files, backups or API
+logs. Claude Code's own tools, project instructions, plugins and conversation persistence are disabled.
 
-One budget bounds a request (rfc/086): `PLANNER_BUDGET` in `agent/public_task.py`, the seconds the API waits for the
-worker, which it sends in the request. The worker ends `WORKER_MARGIN` sooner, and the provider call `PROVIDER_MARGIN`
-sooner still, so the innermost deadline fires first and its own reason is the one that crosses. The unit's
-`RuntimeMaxSec` is the budget plus `UNIT_GRACE`, and `tests/test_composition.py` holds `daylex-planner@.service` to it.
-The API asks again only after the worker answered or closed its connection, never when its own deadline cut the wait.
+One budget bounds a turn: `TURN_BUDGET` in `agent/public_task.py`. The worker's login ends `WORKER_MARGIN` sooner, so
+its own reason is the one that crosses; the unit's `RuntimeMaxSec` is the budget plus `UNIT_GRACE`, and
+`tests/test_composition.py` holds `daylex-planner@.service` to it.
 
 ### Provider selection
 
@@ -134,13 +137,9 @@ The empty key selects the personal planner. Set `PLANNER_OWNER_DEVICE=all-authen
 {"":{"provider":"claude","auth":"personal","model":"claude-opus-5-5","effort":"high"}}
 ```
 
-For a key-backed experiment replace the owner's profile with a provider, model ID and personal API key.
-Supported adapters are `claude` (Messages), `codex` (Responses) and `gemini` (Gemini API).
-Only the explicitly provisioned holder can use a profile. Each request receives a fresh systemd credential
-snapshot. The SDK adapters use the credential's API quota. Claude also offers linked plan credits.
-[Anthropic plan credits](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers)
+Only this personal login plans, with a full model ID. Each turn receives a fresh systemd credential snapshot.
 
-The code-only rollout requires prior installation of the planner package, the socket, the service account
+The code-only rollout requires prior installation of the Claude Agent SDK, the socket, the service account
 and the units from the matching deploy tree. For local-only rollback set `PLANNER_PROVIDER=local` and
 restart the API. The loopback filter continues protecting the private API. Previous installs without
 `PLANNER_PROVIDER` retain their local workflow. Worker sizing and intent quality need a host benchmark.

@@ -331,3 +331,17 @@ def test_health_says_which_retrieval_the_searches_use(tmp_path, monkeypatch):
     manager = RunManager(settings, ScriptedModel([]), Library(settings.legal_db), Store(settings.fascicoli_dir))  # type: ignore[arg-type]
     health = asyncio.run(manager.health())
     assert (health["retrievalMode"], health["caseRetrievalMode"]) == ("dense", "rrf")
+
+
+def test_personal_cloud_profile_ignores_configured_spare_voice():
+    settings = Settings.from_env(deploy_env(PLANNER_PROVIDER="claude", WEB_SEARCH_PROVIDER="off",
+                                            VOICE_PORT="8085", VOICE_MODEL="test-spare"))
+    assert settings.voice_llm_url == ""
+
+
+@pytest.mark.parametrize("override", [{"GRAMMAR_URL": "https://third-party.example"},
+                                      {"CAPABILITY_LLM_URL": "http://other.example"}, {"WEB_SEARCH_PROVIDER": "auto"},
+                                      {"PLANNER_PROVIDER": "codex"}])
+def test_private_planning_profile_requires_local_readers(override):
+    with pytest.raises(ConfigError):
+        Settings.from_env(deploy_env(**{"PLANNER_PROVIDER": "claude", **override}))

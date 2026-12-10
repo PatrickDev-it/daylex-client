@@ -1188,8 +1188,9 @@ class Store:
             row = db.execute("SELECT data FROM notes WHERE key = ?", (key,)).fetchone()
             return json.loads(row[0]) if row else None
 
-    def save_note(self, session: str, key: str, data: Any) -> None:
-        with self._lock(session), self._case(session) as db:
+    def save_note(self, session: str, key: str, data: Any, *, create: bool = False) -> None:
+        """Keeps `data` under `key`; in a conversation with no case file yet only when `create`."""
+        with self._lock(session), self._case(session, create) as db:
             if db is None:
                 return
             with db:

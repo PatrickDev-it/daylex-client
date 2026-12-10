@@ -1,19 +1,10 @@
 {
   "agent_providers": {
     "module": "agent_providers",
-    "version": "0.4.1",
+    "version": "0.5.0",
     "source": {
-      "commit": "ceb60dc5747f9f8c5faa8e6675e0c627c58fd01a",
-      "fingerprint": "0efdfb6d05d55a6c7e499b00ccb2f55357032bf8f11ab5ce10720de69a4b7ba4"
-    },
-    "targets": {}
-  },
-  "bounded_planner": {
-    "module": "bounded_planner",
-    "version": "0.5.1",
-    "source": {
-      "commit": "ceb60dc5747f9f8c5faa8e6675e0c627c58fd01a",
-      "fingerprint": "ceee98b5f30cb0792704701268ee29f6bf1977eacc2961e580881fd237b412c7"
+      "commit": "dca4a58ece4284c30130deb511a350a9c99dc487",
+      "fingerprint": "9193aecd5c79b0f40e75f49d842af4f80a25e2e6811aeca2207b7c6b9f7d5992"
     },
     "targets": {}
   },

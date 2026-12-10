@@ -265,13 +265,11 @@ class Settings:
         if env.get("INTENT_GATE_MODE", "off") not in ("off", "shadow", "enforce"):
             raise ConfigError("INTENT_GATE_MODE deve essere off, shadow o enforce")
         planner = env.get("PLANNER_PROVIDER", "local")
-        if planner not in {"claude", "codex", "gemini", "local"}:
-            raise ConfigError("PLANNER_PROVIDER deve essere claude, codex, gemini o local")
+        if planner not in {"claude", "local"}:
+            raise ConfigError("PLANNER_PROVIDER deve essere claude o local")
         if planner != "local":
             if env.get("WEB_SEARCH_PROVIDER", "off") != "off":
                 raise ConfigError("La pianificazione privata richiede WEB_SEARCH_PROVIDER=off")
-            if env.get("INTENT_GATE_MODE") != "enforce":
-                raise ConfigError("La pianificazione cloud richiede INTENT_GATE_MODE=enforce")
             for name in ("CAPABILITY_LLM_URL", "GRAMMAR_URL"):
                 try:
                     LocalBackend(env.get(name, ""))

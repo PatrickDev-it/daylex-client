@@ -76,3 +76,24 @@ def test_each_holder_reaches_only_their_own_sessions(
     refused = call("dlx_" + "x" * 43)
     assert refused.status_code == 401 and "chiave di accesso" in refused.json()["detail"]
     assert call("").status_code == 401
+
+
+def test_personal_profile_is_bound_to_both_the_approved_key_and_device():
+    from daylex_server.access import digest, planner_holder
+
+    key_hash = digest("synthetic-key")
+    binding = digest(key_hash + ":device-one")
+    assert planner_holder("named", binding, key_hash, "device-one") == ""
+    assert planner_holder("named", binding, key_hash, "device-two") is None
+    assert planner_holder("named", binding, digest("other-key"), "device-one") is None
+    assert planner_holder("named", binding, "", "device-one") is None
+    assert planner_holder("named", "", key_hash, "device-one") == "named"
+
+
+def test_shared_demo_profile_accepts_authenticated_accounts_across_devices():
+    from daylex_server.access import digest, planner_holder
+
+    key_hash = digest("synthetic-key")
+    assert planner_holder("demo", "all-authenticated", key_hash, "device-one") == ""
+    assert planner_holder("demo-other", "all-authenticated", digest("other-key"), "device-two") == ""
+    assert planner_holder("demo", "host-only", key_hash, "device-one") is None

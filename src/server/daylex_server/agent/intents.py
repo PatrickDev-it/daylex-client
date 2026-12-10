@@ -127,18 +127,15 @@ def edits_open_document(request: str) -> bool:
                 and not _NEW_DELIVERABLE.search(request))
 
 
-def requested_new_document(request: str, goals: tuple[str, ...], target: str, document_open: bool, *,
-                           cloud_planning: bool = True) -> bool:
+def requested_new_document(request: str, goals: tuple[str, ...], target: str, document_open: bool) -> bool:
     """Whether the request's deliverable is a new document. Intake's new_document label stands with no document open,
-    and with one open where the request makes something and orders no edit of it. A file ordered made with nothing
-    open ("prepara un file Excel con le scadenze") is one too: its export needs a document to export."""
+    and with one open where the request makes something and orders no edit of it."""
     if _CHAT_DELIVERY.search(request):
         return False
     makes = not document_open or bool(_MAKES.search(request)) and not edits_open_document(request)
     return ((target == "new_document" and makes)
             or separate_draft(request) or derived_draft(request) or explicit_contract_draft(request)
-            or not document_open and ("draft" in goals or cloud_planning and bool(
-                _DOCUMENT_ORDER.search(request.strip()) or _FILE_ORDER.search(request))))
+            or not document_open and "draft" in goals)
 
 
 # The names a request gives an export format, as export_file names it; "pdf" is export_pdf's.
@@ -151,7 +148,6 @@ _EXPORT_ONLY = re.compile(rf"(?:per favore[, ]+)?{_EXPORT_ORDER}(?P<rest>[^.;!?]
 # A file of an export format ordered made: "prepara un file Excel con le scadenze".
 _FILE_MADE = (rf"\b(?:{'|'.join(DRAFT_VERBS)}|genera|fa|fammi)(?:mi)?\s+(?:un|il)\s+(?:file|foglio)\s+(?:di\s+)?"
               rf"{_FORMAT.replace('format', 'made')}")
-_FILE_ORDER = re.compile(_FILE_MADE, re.IGNORECASE)
 # An export ordered anywhere in the request: "esportala in Word", or a file of that format ordered made.
 _EXPORT_ANYWHERE = re.compile(rf"\b{_EXPORT_ORDER}|{_FILE_MADE}", re.IGNORECASE)
 

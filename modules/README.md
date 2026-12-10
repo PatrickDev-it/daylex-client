@@ -23,7 +23,6 @@ its own `__all__`. Nothing else is a contract; the server's `tests/test_layers.p
 (rfc/078).
 `agent_providers` sends one prompt to any model provider (Anthropic, OpenAI, Gemini, DeepSeek, any Chat Completions
 server) with the caller's credential, or to Claude through the signed-in Claude Code login.
-`bounded_planner` turns closed goal codes into a validated schedule and a checked report; the model is the caller's.
 `page_ocr` reads one page image into plain text with MiniCPM-OCR 1.0 and PP-DocLayoutV3; its tests need neither.
 `doc_extract` names a file by its content and reads the text of every office, mail, archive, signed, markup and
 PDF format in the caller's language, within hostile-file limits; the caller's LibreOffice converts the rest and
@@ -31,8 +30,7 @@ the caller's OCR engine reads scanned pages and photos.
 
 ```check
 python -m unittest discover -s agent_providers/tests -t agent_providers
-python -m unittest discover -s bounded_planner/tests -t bounded_planner
 python -m unittest discover -s page_ocr/tests -t page_ocr
 python -m pytest -q -p no:cacheprovider doc_extract/tests
-python -m ruff check agent_providers bounded_planner doc_extract page_ocr
+python -m ruff check agent_providers doc_extract page_ocr
 ```

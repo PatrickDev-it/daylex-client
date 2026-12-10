@@ -141,8 +141,7 @@ DIGEST = "845da6a7787d3bae927a80de5fb1350fe17680ae019a62d9981b126626fc00e3"
 def test_what_the_request_gives_as_it_is_is_named_before_the_first_draft(tmp_path: Path, prompt, given) -> None:
     """q8 fix7 immobili-obligation_known: told only at the close, the 9B kept «Scadenza: 2026-02-11» as the table
     row "Scadenza | 2026-02-11". The draft hears it before it is written, in the words the closing check uses."""
-    from test_cloud_planning import decision
-    from test_runs import _run
+    from test_runs import _run, decision
     created = ("tools", [("create_document", {"title": "Nota", "pages": [{"title": "Nota", "blocks": [
         _para(value) for value in given]}]})])
     _, log, model = _run(tmp_path, prompt, [decision(["draft"]), created, ("text", "Ho creato la nota.")],

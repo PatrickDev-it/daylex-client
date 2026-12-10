@@ -1,0 +1,61 @@
+"""The variables of a conversation (rfc/113 §3): what the 9B found or wrote, kept on the server with the case file
+and named to Claude, which writes the names and never reads the values. The app shows each value in place of its name.
+
+`{DOC_n}` is attachment n and `{DOCUMENTO}` the open document; `{RISPOSTA_n}` and `{NOTA_n}` are the 9B's words, an
+answer and a note on its work; any other name is a value Claude asked for (`leggi(valori=...)`). Numbers never start
+again within a conversation, so a name in an old reply keeps meaning what it meant.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from typing import Any
+
+from ..protocol import VARIABLE, VARIABLE_NAME
+
+_BARE = re.compile(VARIABLE_NAME + r"\Z")
+ATTACHMENT, DOCUMENT, ANSWER, NOTE = "DOC", "DOCUMENTO", "RISPOSTA", "NOTA"
+NOTE_KEY = "variables"  # the case file's note that keeps them (Store.note)
+
+
+def claimable(name: str) -> bool:
+    """A name Claude may give a value of its own: the form of every name, none the server numbers."""
+    return bool(_BARE.match(name)) and not name.startswith((f"{ATTACHMENT}_", f"{ANSWER}_", f"{NOTE}_", DOCUMENT))
+
+
+@dataclass
+class Variables:
+    """One conversation's values, as loaded at the start of a turn; `fresh` the ones the app does not have yet."""
+
+    values: dict[str, str] = field(default_factory=dict)
+    fresh: dict[str, str] = field(default_factory=dict)
+
+    @classmethod
+    def loaded(cls, kept: Any) -> Variables:
+        """From the case file's note: only string values under a valid name, whatever else it holds."""
+        values = kept if isinstance(kept, dict) else {}
+        return cls({k: v for k, v in values.items() if isinstance(k, str) and _BARE.match(k) and isinstance(v, str)})
+
+    def put(self, name: str, value: str) -> str:
+        self.values[name] = self.fresh[name] = value
+        return name
+
+    def numbered(self, prefix: str, value: str) -> str:
+        """`value` under the next number of `prefix` (RISPOSTA, NOTA): one past the highest ever given."""
+        taken = (int(m[1]) for name in self.values if (m := re.fullmatch(prefix + r"_(\d+)", name)))
+        return self.put(f"{prefix}_{max(taken, default=0) + 1}", value)
+
+    def kept(self) -> dict[str, str]:
+        """What the case file keeps: the 9B's and Claude's values, never the per-turn names of the material."""
+        return {k: v for k, v in self.values.items() if not re.fullmatch(rf"{ATTACHMENT}_\d+|{DOCUMENT}", k)}
+
+
+def unknown(text: str, values: dict[str, str]) -> list[str]:
+    """The names `text` writes that hold no value, in order, once each."""
+    return list(dict.fromkeys(name for name in VARIABLE.findall(text) if name not in values))
+
+
+def resolved(text: str, values: dict[str, str]) -> str:
+    """`text` with each name that holds a value replaced by it, for the 9B that reads the task (rfc/113 §3)."""
+    return VARIABLE.sub(lambda m: values.get(m[1], m[0]), text)

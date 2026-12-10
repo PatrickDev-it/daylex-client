@@ -44,7 +44,7 @@ UNITS: dict[str, Unit] = {
     "legal": Unit(SLICE, frozenset({"kit"}), frozenset({"pydantic"})),
     "casefile": Unit(SLICE, frozenset({"docsim", "kit", "legal"}), frozenset({"doc_extract", "httpx", "pypdfium2"})),
     "agent": Unit(SLICE, frozenset({"casefile", "docsim", "kit", "legal", "protocol", "tools"}),
-                  frozenset({"agent_providers", "bounded_planner", "httpx"})),
+                  frozenset({"agent_providers", "httpx"})),
     "goals": Unit(SLICE, frozenset({"agent"})),
     "operations": Unit(SLICE, frozenset({"access", "goals", "operations_contract", "protocol", "watchdog"}),
                        frozenset({"fastapi", "pydantic"})),
@@ -401,11 +401,11 @@ MODULE_IMPORTS = [(path.relative_to(ROOT).as_posix(), dotted, line) for path in 
 def test_a_module_is_reached_only_through_the_surface_it_declares() -> None:
     """A reusable module is used as any other consumer would use it: through its `__all__` and the submodules it
     names there. A name reached past it is a detail the module may change in a patch release."""
-    assert {"doc_extract", "agent_providers", "bounded_planner", "page_ocr"} <= REUSABLE
+    assert {"doc_extract", "agent_providers", "page_ocr"} <= REUSABLE
     assert {dotted.split(".")[0] for _, dotted, _ in MODULE_IMPORTS} == REUSABLE
     assert surface_breaches(MODULE_IMPORTS) == []
     planted = [("x.py", "doc_extract.formats.read", 1), ("x.py", "doc_extract.guard.Budget", 2),
-               ("x.py", "bounded_planner._ask", 3), ("x.py", "doc_extract.identifiers.cf_check.x", 4)]
+               ("x.py", "agent_providers._ask", 3), ("x.py", "doc_extract.identifiers.cf_check.x", 4)]
     assert surface_breaches(planted) == [f"x.py:{line} reaches {dotted}, outside the surface {dotted.split('.')[0]} "
                                          "declares" for _, dotted, line in planted]
 

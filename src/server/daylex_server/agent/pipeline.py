@@ -185,7 +185,7 @@ class Phases:
             yield protocol.clarification("Passaggio da individuare", excerpts.CLARIFICATION, options)
             yield protocol.error(excerpts.CLARIFICATION)
 
-    async def analyse(self, run: Run, *, narrate: bool = True) -> AsyncIterator[dict[str, Any]]:
+    async def analyse(self, run: Run) -> AsyncIterator[dict[str, Any]]:
         """The case analysis card, with its summary as the reply, then ANSWERED. On failure nothing is shown and the
         run goes on as a normal answer."""
         plan = run.plan
@@ -233,7 +233,7 @@ class Phases:
         if not props["links"]:
             yield protocol.status(Step.ANALYSIS_SKIPPED, "Proseguo la verifica sui materiali disponibili")
             return
-        if narrate and self.voice is not None:
+        if self.voice is not None:
             async with aclosing(self.voice.speak(Say(Situation.ANALYSIS, facts), plan.request, metrics=run.metrics,
                                                  required=False)) as events:
                 async for event in events:

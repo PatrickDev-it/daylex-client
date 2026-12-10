@@ -121,9 +121,9 @@ def runtime_drift(unit: str, seconds: int) -> list[str]:
 
 
 def test_the_planner_unit_ends_a_grace_after_the_budget_it_serves() -> None:
-    """rfc/086: one budget bounds a request, and the unit that runs the worker is killed a grace after it."""
-    from daylex_server.agent.public_task import PLANNER_BUDGET, UNIT_GRACE
-    seconds, unit = PLANNER_BUDGET + UNIT_GRACE, text("daylex-planner@.service")
+    """rfc/086, rfc/113: one budget bounds a turn, and the unit that runs the worker is killed a grace after it."""
+    from daylex_server.agent.public_task import TURN_BUDGET, UNIT_GRACE
+    seconds, unit = TURN_BUDGET + UNIT_GRACE, text("daylex-planner@.service")
     assert runtime_drift(unit, seconds) == []
     assert runtime_drift(unit, seconds + 1) == [f"RuntimeMaxSec ['{seconds}'], the budget asks {seconds + 1}"]
     assert runtime_drift(unit.replace(f"RuntimeMaxSec={seconds}", ""), seconds) == [

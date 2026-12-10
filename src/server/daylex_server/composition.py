@@ -62,7 +62,7 @@ UNITS = (
     Unit("daylex-intent-candidate.service", "intent", Runs.EVALUATION, ""),
 )
 VENVS = (
-    Venv("api", "/opt/daylex/api/venv", "requirements.lock", ("doc_extract", "agent_providers", "bounded_planner"),
+    Venv("api", "/opt/daylex/api/venv", "requirements.lock", ("doc_extract", "agent_providers"),
          server=True),
     Venv("ocr", "/opt/daylex/ocr/venv", "ocr-requirements.lock", ("page_ocr",)),
     Venv("retrieval", "/opt/daylex/retrieval/venv", "retrieval-requirements.txt", seed=("pip",)),

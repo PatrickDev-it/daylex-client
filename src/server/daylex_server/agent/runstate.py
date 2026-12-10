@@ -19,6 +19,7 @@ from ..casefile.provenance import CaseFile, page_evidence
 from ..kit.evidence import Evidence, EvidenceSet, Origin
 from ..kit.italian import english_draft_requested
 from ..kit.llm import Completion
+from .catalog import Task
 from .checks import Call, text_of
 from .context import REQUEST_MARKER
 from .playbooks import ATTO, Playbook
@@ -36,6 +37,7 @@ class Phase(StrEnum):
 
     INTAKE = "intake"
     PREPARATION = "preparation"
+    VALUES = "values"
     LAW_QUERY = "law_query"
     ANALYSIS = "analysis"
     MATRIX = "matrix"
@@ -92,8 +94,8 @@ class Plan:
     export_format: str = ""
     export_only: bool = False
     public_goals: tuple[str, ...] = ()
-    planner_holder: str | None = ""
-    planner_selection: dict[str, str] | None = None
+    # The kind of task Claude gave the 9B (rfc/113), None for a request of the lawyer's under the local planner.
+    task: Task | None = None
     admission: Say | None = None
     preflight_metrics: dict[str, int | float] = field(default_factory=dict)
     preflight_calls: tuple[dict[str, Any], ...] = ()

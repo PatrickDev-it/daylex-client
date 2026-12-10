@@ -1,4 +1,11 @@
-"""One systemd socket connection. Rebuild the cloud prompt exclusively from reviewed enum members."""
+"""One systemd socket connection: one turn of the conversation with Claude (rfc/113 §5).
+
+The API sends one line, `{"holder", "prompt", "selection"?}`: the turn as Claude reads it (catalog.brief). Claude
+answers with the owner's own Claude Code login and the tools of the catalog; each call it makes goes back to the API
+as `{"call": {"name", "input"}}`, and the API's `{"result": {"text", "error"}}` is what Claude reads of it. The last
+line is `{"reply": text}`, or `{"error": reason}` with a reason safe to log (rfc/072). Without Claude there is no
+answer: the 9B never stands in for it.
+"""
 
 import asyncio
 import json
@@ -6,116 +13,88 @@ import os
 import sys
 from pathlib import Path
 
-from agent_providers import ANTHROPIC, GEMINI, OPENAI, Remote
-from agent_providers.claude_code import ClaudeCodeLogin
-from bounded_planner import Language, Planner, PlanningError, Prompted
+from agent_providers import ProviderError
+from agent_providers.claude_code import ClaudeCodeLogin, Tool, ToolResult
 
 from ..protocol import PlannerSelection
-from .public_task import PLANNER_BUDGET, PROVIDER_MARGIN, WORKER_MARGIN, Action, Goal, WorkerReason
-
-# A host profile names its provider by product name; each keeps the output budget and JSON switch it shipped with.
-REMOTES = {"claude": (ANTHROPIC, 1024, False), "codex": (OPENAI, 2048, False), "gemini": (GEMINI, 2048, True)}
+from .catalog import SYSTEM_PROMPT, TOOLS
+from .public_task import LINE_BYTES, MAX_TURNS, PROMPT_BYTES, TURN_BUDGET, WORKER_MARGIN, WorkerReason
 
 
 class ProfileError(ValueError):
     """No usable planning profile for the holder on this host."""
 
 
-def deadlines(seconds: object) -> tuple[float, float]:
-    """The worker's own deadline and, inside it, the provider's, for a request that gives it `seconds` (rfc/086). Each
-    ends before the one waiting for it, so the reason that crosses is the innermost's. More than the unit can host, or
-    too little to be left anything, is no request."""
-    if isinstance(seconds, bool) or not isinstance(seconds, int | float) or not (
-            WORKER_MARGIN + PROVIDER_MARGIN < seconds <= PLANNER_BUDGET):
-        raise ValueError("invalid deadline")
-    return seconds - WORKER_MARGIN, seconds - WORKER_MARGIN - PROVIDER_MARGIN
+class Broken(Exception):
+    """The API's side of the socket is gone, or answered a call with a line the worker does not accept."""
 
 
-def personal_login(model: str, config_dir: str, effort: str, timeout: float) -> Prompted:
-    """The owner's own Claude Code login: a JSON-only system prompt, requests of at most 8 KiB, ended at `timeout`."""
-    return Prompted(ClaudeCodeLogin(model, config_dir, effort, "Produce only the requested JSON object.",
-                                    "bounded-planner", 8192, timeout=timeout))
-
-
-def owner_transport(profile_path: str, default_provider: str, personal_dir: str, holder: str,
-                    selection: PlannerSelection | None = None, *, timeout: float) -> Prompted:
-    # The empty key is the host token. The HTTP layer supplies the authenticated holder separately from sessionId.
-    # `timeout` is the provider's deadline (`deadlines`): the transport ends the call there (rfc/080, rfc/086).
+def login(profile_path: str, personal_dir: str, holder: str, selection: PlannerSelection | None) -> ClaudeCodeLogin:
+    """The owner's own Claude Code login, for the host's holder (the empty one, access.planner_holder): the profile's
+    model and effort, or those the app picked."""
     try:
-        profiles = json.loads(Path(profile_path).read_text(encoding="utf-8"))
-        profile = profiles[holder]
-        if not isinstance(profile, dict):
-            raise TypeError
-        if profile.get("auth") == "personal" and not holder and profile.get("provider", "claude") == "claude":
-            model = profile["model"]
-            if not isinstance(model, str) or not model.strip():
-                raise ValueError
-            return personal_login(selection.model if selection else model, personal_dir,
-                                  selection.effort if selection else profile.get("effort", "high"), timeout)
-        if profile.get("auth", "api_key") != "api_key":
+        profile = json.loads(Path(profile_path).read_text(encoding="utf-8"))[holder]
+        if (holder or not isinstance(profile, dict) or profile.get("auth") != "personal"
+                or profile.get("provider", "claude") != "claude"):
             raise ValueError
-        key, model = profile["api_key"], profile["model"]
-        if any(not isinstance(s, str) or not s.strip() for s in (key, model)):
-            raise ValueError
-        provider, budget, json_mode = REMOTES[profile.get("provider", default_provider)]
-        return Prompted(Remote(provider, model, key, budget, json_mode, timeout=timeout))
+        model, effort = (selection.model, selection.effort) if selection else (profile["model"],
+                                                                                profile.get("effort", "high"))
+        return ClaudeCodeLogin(model, personal_dir, effort, SYSTEM_PROMPT, "daylex-planner", PROMPT_BYTES,
+                               timeout=TURN_BUDGET - WORKER_MARGIN)
     except (OSError, ValueError, KeyError, TypeError):
         raise ProfileError("Configura il profilo personale dell’orchestratore sul server.") from None
 
 
-async def dispatch(request: dict, profiles: str, default_provider: str, personal_dir: str) -> str:
-    holder, public = request["holder"], request["public"]
-    if (not isinstance(holder, str) or set(request) not in ({"holder", "public"}, {"holder", "public", "selection"})
-            or not isinstance(public, dict)):
+def _line(message: dict) -> None:
+    sys.stdout.buffer.write(json.dumps(message, ensure_ascii=False).encode("utf-8") + b"\n")
+    sys.stdout.buffer.flush()
+
+
+async def relay(name: str, arguments: dict) -> ToolResult:
+    """One call, to the API and back: what Claude reads of it."""
+    try:
+        _line({"call": {"name": name, "input": arguments}})
+        raw = await asyncio.get_running_loop().run_in_executor(None, sys.stdin.buffer.readline, LINE_BYTES + 1)
+        result = json.loads(raw)["result"] if raw.endswith(b"\n") and len(raw) <= LINE_BYTES else None
+    except (OSError, ValueError, KeyError, TypeError):
+        raise Broken from None
+    if not isinstance(result, dict) or not isinstance(result.get("text"), str) or not isinstance(result.get("error"), bool):
+        raise Broken
+    return ToolResult(result["text"], result["error"])
+
+
+async def converse(request: dict, profiles: str, personal_dir: str) -> str:
+    holder, prompt = request.get("holder"), request.get("prompt")
+    if not isinstance(holder, str) or not isinstance(prompt, str) or not prompt.strip() or (
+            set(request) - {"holder", "prompt", "selection"}):
         raise ValueError("invalid request")
     selection = PlannerSelection.model_validate(request["selection"]) if "selection" in request else None
-    if "receipts" in public:
-        from bounded_planner.reporting import ReceiptReport
-
-        from .public_task import Receipt
-
-        report = ReceiptReport.decode(public, Receipt)
-        worker, provider = deadlines(report.deadline)
-        if default_provider == "claude" and holder == "":
-            selection = PlannerSelection(model="claude-opus-5-5", effort=selection.effort if selection else "high")
-        send = owner_transport(profiles, default_provider, personal_dir, holder, selection, timeout=provider)
-        # The reply is the model's own shape, which the API checks again: the indices, never a sentence.
-        return json.dumps({"choices": await report.choose(send, deadline=worker)})
-    if (set(public) != {"goals", "actions", "required", "terminal", "language", "deadline"}
-            or public["terminal"] != Action.DELIVER.value):
-        raise ValueError("invalid request")
-    for key, vocabulary in (("goals", Goal), ("actions", Action), ("required", Action)):
-        if not isinstance(public[key], list) or len(public[key]) > len(vocabulary):
-            raise ValueError("invalid codes")
-    goals = tuple(map(Goal, public["goals"]))
-    allowed, required = tuple(map(Action, public["actions"])), tuple(map(Action, public["required"]))
-    language, (worker, provider) = Language(public["language"]), deadlines(public["deadline"])
-    transport = owner_transport(profiles, default_provider, personal_dir, holder, selection, timeout=provider)
-    plan = await Planner(Goal, Action, Action.DELIVER, language, deadline=worker).plan(
-        goals, transport, available=allowed, required=required)
-    return json.dumps({"actions": plan.actions, "cover": plan.cover})
+    claude = login(profiles, personal_dir, holder, selection)
+    tools = [Tool(t.name, t.description, t.input_schema) for t in TOOLS]
+    return await claude.converse(prompt, tools, relay, max_turns=MAX_TURNS)
 
 
 def main() -> None:
-    """One reply line: the answer, or `{"error": reason}` with a reason safe to log (rfc/072). The unit sends stderr
-    nowhere, so the API records the reason from this line."""
     try:
-        raw = sys.stdin.buffer.readline(8193)
-        if len(raw) > 8192 or not raw.endswith(b"\n"):
+        raw = sys.stdin.buffer.readline(LINE_BYTES + 1)
+        if len(raw) > LINE_BYTES or not raw.endswith(b"\n"):
             raise ValueError
         request = json.loads(raw)
+        if not isinstance(request, dict):
+            raise TypeError
         if not os.environ.get("CREDENTIALS_DIRECTORY"):
             raise ProfileError
         profiles = Path(os.environ["CREDENTIALS_DIRECTORY"]) / "planner-profiles.json"
-        reply = asyncio.run(dispatch(request, str(profiles), os.environ.get("PLANNER_PROVIDER", "claude"),
-                                     os.environ.get("CLAUDE_CONFIG_DIR", "")))
-    except PlanningError as error:
-        reply = json.dumps({"error": error.reason})
+        reply = {"reply": asyncio.run(converse(request, str(profiles), os.environ.get("CLAUDE_CONFIG_DIR", "")))}
+    except ProviderError as error:
+        reply = {"error": error.reason}
     except ProfileError:
-        reply = json.dumps({"error": WorkerReason.PROFILE})
+        reply = {"error": WorkerReason.PROFILE}
+    except Broken:
+        return
     except (ValueError, TypeError, KeyError, OSError):
-        reply = json.dumps({"error": WorkerReason.REQUEST})
-    print(reply, flush=True)
+        reply = {"error": WorkerReason.REQUEST}
+    _line(reply)
 
 
 if __name__ == "__main__":

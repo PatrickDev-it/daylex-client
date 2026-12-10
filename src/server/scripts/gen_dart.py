@@ -89,13 +89,12 @@ def _camel(name: str) -> str:
 
 
 def protocol() -> str:
+    from daylex_server.agent.catalog import APP_ACTIONS, AREAS
     from daylex_server.casefile.formats import ATTACHABLE
     from daylex_server.kit.limits import MAX_DOCS, MAX_FILE_BYTES, MAX_INLINE_FILE_BYTES, UPLOAD_CHUNK_BYTES
     from daylex_server.protocol import (
         ACTIVITY_BY_STEP,
         DOCUMENT_REVIEW_PATH,
-        FINDINGS_SECTION,
-        FINDINGS_TITLE,
         MAX_ATTACHMENT_BYTES,
         MAX_HISTORY_TURNS,
         MAX_PAGE_WORDS,
@@ -104,6 +103,7 @@ def protocol() -> str:
         PROTOCOL_HEADER,
         PROTOCOL_VERSION,
         TOOL_RESULT_TIMEOUT_S,
+        VARIABLE,
         Component,
     )
 
@@ -139,10 +139,17 @@ def protocol() -> str:
         "const statusActivities = <String, String>{",
         *(f"  '{step.value}': '{activity}'," for step, activity in ACTIVITY_BY_STEP.items()),
         "};", "",
-        *_doc("The matrix a run under the planner delivers its private result in: its title, and the one section "
-              "that holds the result whole.", ""),
-        f"const findingsTitle = '{FINDINGS_TITLE}';",
-        f"const findingsSection = '{FINDINGS_SECTION}';", "",
+        *_doc("The actions the assistant takes in the app (rfc/113), as the `tool_call`s that carry them name them, "
+              "and the areas `mostra` shows or hides.", ""),
+        "abstract final class AssistantActions {",
+        *(f"  static const {_camel(name)} = '{name}';" for name in sorted(APP_ACTIONS)),
+        f"  static const all = {{{', '.join(_camel(name) for name in sorted(APP_ACTIONS))}}};",
+        *(f"  static const {_camel('area_' + area)} = '{area}';" for area in AREAS),
+        f"  static const areas = {{{', '.join(_camel('area_' + area) for area in AREAS)}}};",
+        "}", "",
+        *_doc("A variable as the text of a turn writes it, `{NAME}`: the app shows the value the `variables` event "
+              "gave it in its place, and sends the text back as written.", ""),
+        f"const variablePattern = r'{VARIABLE.pattern}';", "",
         *_doc("Components the server sends in `ui` events, with the shape of their props.", ""),
         "abstract final class ServerComponents {",
     ]

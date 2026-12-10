@@ -1,5 +1,5 @@
 [Unit]
-Description=Daylex personal planning request
+Description=Daylex turn with Claude (rfc/113)
 
 [Service]
 User=daylex-planner
@@ -12,7 +12,7 @@ ExecStart=/opt/daylex/api/venv/bin/python -m daylex_server.agent.planner_worker
 StandardInput=socket
 StandardOutput=inherit
 StandardError=null
-RuntimeMaxSec=50
+RuntimeMaxSec=1205
 KillMode=control-group
 UMask=0077
 PrivateTmp=yes
