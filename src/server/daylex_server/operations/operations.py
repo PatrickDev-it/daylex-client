@@ -184,6 +184,7 @@ class OperationsStore:
                 db.execute("UPDATE users SET revoked=1,device_hash=NULL WHERE holder=?", (ident,))
                 db.execute("DELETE FROM requests WHERE holder=?", (ident,))
                 db.execute("UPDATE accounts SET deleted=1,first_name='',last_name='',email='',organization='' WHERE id=?", (ident,))
+                self._unexempt(db, ident)
                 result = {'accepted': True}
             elif action == 'rotate':
                 key = PREFIX + secrets.token_urlsafe(KEY_BYTES)
@@ -243,6 +244,16 @@ class OperationsStore:
             db.execute("INSERT INTO admin_audit VALUES(?,?,NULL)",
                        (self.clock(), f"maintenance:{enabled}" + (f" exempt:{','.join(holders)}" if holders else "")))
         return {"schema": 1, **value}
+
+    def _unexempt(self, db: sqlite3.Connection, holder: str) -> None:
+        """A deleted account leaves the exemptions: left in, every later save of the list names a holder without an
+        active key and is refused (10-12, the account deleted and the one replacing it kept in maintenance)."""
+        row = db.execute("SELECT value FROM control WHERE name='maintenance'").fetchone()
+        value = json.loads(row[0]) if row else {}
+        if holder in value.get("exempt", []):
+            value["exempt"].remove(holder)
+            value["updatedAt"] = self.clock()
+            db.execute("UPDATE control SET value=? WHERE name='maintenance'", (json.dumps(value),))
 
     def workflow(self) -> dict:
         """The product explainer as the administrators last saved it; `workflow` None means the shipped one."""

@@ -293,6 +293,27 @@ def test_install_makes_the_api_venv_again_unless_uv_made_it(tmp_path, made, agai
     assert (log.read_text().split()[:3] if log.exists() else None) == (["venv", "--quiet", "--clear"] if again else None)
 
 
+@pytest.mark.parametrize("linked", [True, False])
+def test_install_puts_the_package_back_with_the_admin_console_linked_in(tmp_path, linked):
+    """09-12: install.sh removed the package and copied it again without the console's link, and admin.daylex.it
+    answered 500 until 10-12; a host the receiver never published to gets no link."""
+    src, api, build = tmp_path / "src", tmp_path / "api", tmp_path / "admin-assets" / "1db097dfe926"
+    for package, text in ((src / "daylex_server", "new"), (api / "daylex_server", "old")):
+        package.mkdir(parents=True)
+        (package / "app.py").write_text(text)
+    (src / "pyproject.toml").write_text("")
+    build.mkdir(parents=True)
+    if linked:
+        (api / "daylex_server" / "admin_dist").symlink_to(build)
+    step = install_step('echo "== agent API"', 'find "$api_root"')
+    done = run_step(f'. "{DEPLOY / "admin-console.sh"}"\n' + step, src=str(src), api_root=str(api))
+    assert done.returncode == 0, done.stderr
+    assert (api / "daylex_server" / "app.py").read_text() == "new"
+    assert sorted(p.name for p in api.iterdir()) == ["daylex_server", "pyproject.toml"]
+    console = api / "daylex_server" / "admin_dist"
+    assert (console.readlink() == build) if linked else not console.exists(follow_symlinks=False)
+
+
 def install_step(start: str, end: str) -> str:
     """The lines of install.sh from the one that starts with `start` to the next one that starts with `end`."""
     return re.search(rf"^({re.escape(start)}.*?)^{re.escape(end)}", (DEPLOY / "install.sh").read_text(encoding="utf-8"),

@@ -10,7 +10,8 @@ import pytest
 
 from daylex_server import fingerprint
 from daylex_server.composition import UNITS, VENVS, Runs, Venv
-from scripts.release_check import applies, file_drift, hold_drift, pins, unit_drift, venv_drift
+from daylex_server.operations.operations_api import STATIC
+from scripts.release_check import CONSOLE, PACKAGE, applies, file_drift, hold_drift, pins, unit_drift, venv_drift
 
 ROOT = Path(__file__).resolve().parents[1]
 LINUX = {"sys_platform": "linux", "os_name": "posix", "platform_python_implementation": "CPython",
@@ -28,6 +29,11 @@ def test_the_fingerprint_is_the_one_health_reported_before_it_moved() -> None:
     for path in sorted(package.rglob("*.py")):
         digest.update(path.relative_to(package).as_posix().encode() + b"\0" + path.read_bytes())
     assert fingerprint.source_sha(package) == digest.hexdigest()[:12]
+
+
+def test_the_console_it_looks_for_is_the_one_the_api_serves() -> None:
+    """From 09-12 to 10-12 the host had no console linked and the check said every section was ok."""
+    assert CONSOLE == f"{PACKAGE}/{STATIC.name}"
 
 
 def test_a_marker_is_evaluated_for_the_venv_or_refused() -> None:

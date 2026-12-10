@@ -10,6 +10,7 @@ readonly modules_dir="$(dirname -- "$(dirname -- "$src")")/modules"
 # What runs on this host, which venv holds which module (rfc/077): one table, read with the host's python3. Assign its
 # answer before using it, so that a refusal stops this script.
 composition() { PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$src" python3 -m daylex_server.composition "$@"; }
+. "${here}/admin-console.sh"
 set -a
 . "${here}/host.env"
 . "${here}/common.env"
@@ -71,8 +72,14 @@ chown -R root:root /opt/daylex/bin
 
 echo "== agent API"
 install -d -m 0755 "$api_root"
+# The new package is made beside the one it replaces, which hands it the admin console's link.
+stage=$(mktemp -d "${api_root}/daylex_server.stage.XXXXXX")
+cp -r "${src}/daylex_server" "$stage/"
+carry_admin_console "$api_root" "$stage"
 rm -rf "${api_root}/daylex_server"
-cp -r "${src}/daylex_server" "${src}/pyproject.toml" "$api_root/"
+mv "$stage/daylex_server" "$api_root/"
+rmdir "$stage"
+cp "${src}/pyproject.toml" "$api_root/"
 find "$api_root" -name __pycache__ -prune -exec rm -rf {} +
 command -v openssl >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -y -q openssl >/dev/null
 # LibreOffice without a display reads .doc, .xls and .ppt, and Office files the readers could not parse (rfc/051 R2).

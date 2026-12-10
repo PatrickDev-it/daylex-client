@@ -50,10 +50,15 @@ def test_admin_separation_device_binding_revocation_and_no_cache(client):
     assert client.get("/v1/tools", headers=headers()).status_code == 401
 
 
-def test_the_console_is_served_from_the_link_the_rollout_carries():
-    area = Path(__file__).resolve().parents[1]
-    link = re.search(r'admin_link="\$root/([^"]+)"', (area / "deploy" / "rollout-api.sh").read_text(encoding="utf-8"))
-    assert link and operations_api.STATIC.resolve() == (area / link[1]).resolve()
+def test_the_console_is_served_from_the_link_the_package_s_replacers_carry():
+    deploy = Path(__file__).resolve().parents[1] / "deploy"
+    link = re.search(r"^readonly admin_console=(\S+)$", (deploy / "admin-console.sh").read_text(encoding="utf-8"),
+                     re.MULTILINE)
+    assert link and operations_api.STATIC.resolve() == (deploy.parent / link[1]).resolve()
+    for script in ("install.sh", "rollout-api.sh"):
+        text = (deploy / script).read_text(encoding="utf-8")
+        assert re.search(r'^\. "\$\{?here\}?/admin-console\.sh"$', text, re.MULTILINE), script
+        assert re.search(r'^carry_admin_console "\$\{?(api_)?root\}?" "\$stage"$', text, re.MULTILINE), script
 
 
 @pytest.mark.skipif(not (operations_api.STATIC / "login.html").is_file(),

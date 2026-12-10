@@ -2,6 +2,8 @@
 set -euo pipefail
 
 bundle=${1:?usage: rollout-api.sh /path/to/source.tar.gz}
+here=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+. "$here/admin-console.sh"
 root=/opt/daylex/api
 backup_root=/opt/daylex/api-backups
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
@@ -22,11 +24,7 @@ from daylex_server.app import SOURCE_SHA
 print(SOURCE_SHA)
 PY
 )
-admin_link="$root/daylex_server/admin_dist"
-if test -L "$admin_link"; then
-    rm -rf "$stage/daylex_server/admin_dist"
-    cp -P "$admin_link" "$stage/daylex_server/admin_dist"
-fi
+carry_admin_console "$root" "$stage"
 
 rollback() {
     systemctl stop daylex-api || true
@@ -48,7 +46,7 @@ if ! systemctl start daylex-api; then
 fi
 healthy=false
 for _ in $(seq 1 30); do
-    if "$root/venv/bin/python" - "$expected_source" "$API_PORT" "$admin_link" <<'PY'
+    if "$root/venv/bin/python" - "$expected_source" "$API_PORT" "$root/$admin_console" <<'PY'
 import json, os, sys, urllib.request
 try:
     health = json.load(urllib.request.urlopen(f'http://127.0.0.1:{sys.argv[2]}/health', timeout=2))

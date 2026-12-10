@@ -65,3 +65,18 @@ def test_maintenance_is_persistent(tmp_path):
     store = OperationsStore(path)
     store.maintenance(True, "Aggiornamento programmato")
     assert OperationsStore(path).status()["maintenance"] is True
+
+
+def test_a_deleted_account_leaves_the_exemptions_and_the_list_can_be_saved_again(tmp_path):
+    """10-12: an exempt account deleted and a new one created in its place; the deleted holder stayed exempt, so every
+    save of the list that added the new one was refused and the new account stayed in maintenance."""
+    store = OperationsStore(tmp_path / "ops.sqlite")
+    old, kept, new = (store.create_account(name, "Prova", "", "")["id"] for name in ("Vecchio", "Resta", "Nuovo"))
+    store.maintenance(True, "Rientro alle 18", [old, kept])
+    store.account_action(old, "delete")
+    control = store.control()
+    assert control["exempt"] == [kept] and control["maintenance"] is True and control["message"] == "Rientro alle 18"
+    store.maintenance(True, "Rientro alle 18", [*control["exempt"], new])
+    assert store.status(new)["maintenance"] is False and store.status(old)["maintenance"] is True
+    with pytest.raises(KeyError):
+        store.maintenance(True, "", [old])

@@ -14,6 +14,7 @@ expectations are the commit's: a tree whose src/server or modules/ differ from H
           released (or kept off by its own condition); no daylex unit outside the composition
   files   each unit file and drop-in in /etc/systemd/system is deploy/'s, byte for byte
   hold   the hold file and its drop-ins exist while held, and none of them once released
+  console the admin console's build is linked into the package (deploy/admin-console.sh): /admin serves its login page
 """
 
 from __future__ import annotations
@@ -41,6 +42,8 @@ from daylex_server.composition import UNITS, VENVS, Runs, Unit, Venv
 from daylex_server.kit.config import read_env_file
 
 PACKAGE = "/opt/daylex/api/daylex_server"
+CONSOLE = PACKAGE.rpartition("/")[0] + "/" + re.search(
+    r"^readonly admin_console=(\S+)$", (ROOT / "deploy" / "admin-console.sh").read_text(encoding="utf-8"), re.MULTILINE)[1]
 PIN = re.compile(r"^([A-Za-z0-9][\w.-]*)(?:\[[^\]]*\])?==([^\s;\\]+)[ \t]*(?:;([^\\\n]*))?", re.MULTILINE)
 # A wheel pinned by its URL (ocr-requirements.lock's paddlepaddle-gpu): its version is the one in the file's name.
 WHEEL = re.compile(r"^([A-Za-z0-9][\w.-]*) @ \S*/[^/\s-]+-([^-/\s]+)-\S+\.whl[ \t]*(?:;([^\\\n]*))?", re.MULTILINE)
@@ -81,6 +84,7 @@ facts = {"source": source_sha(package) if package.is_dir() else None,
          "files": {p.relative_to(systemd).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
                    for pattern in ("daylex-*", "daylex-*.d/*") for p in systemd.glob(pattern) if p.is_file()},
          "hold": os.path.exists(CONFIG["hold"]),
+         "console": os.path.isfile(os.path.join(CONFIG["console"], "login.html")),
          "dropins": sorted(str(p) for p in systemd.glob("*.d/" + CONFIG["dropin"]))}
 if active.get("daylex-api.service") == "active":
     import urllib.request
@@ -248,7 +252,7 @@ def commit_units() -> dict[str, str]:
 
 
 def host_facts(host: str, port: str) -> dict:
-    config = {"package": PACKAGE, "venvs": [v.path for v in VENVS], "hold": HOLD.as_posix(), "systemd": SYSTEMD.as_posix(),
+    config = {"package": PACKAGE, "console": CONSOLE, "venvs": [v.path for v in VENVS], "hold": HOLD.as_posix(), "systemd": SYSTEMD.as_posix(),
               "dropin": DROPIN, "port": port}
     program = inspect.getsource(fingerprint) + f"\nCONFIG = {config!r}\n" + HOST
     out = subprocess.run(["ssh", host, "python3", "-"], input=program, capture_output=True, text=True, check=True,
@@ -269,6 +273,7 @@ def report(facts: dict, source: str, units: dict[str, str], held: bool) -> dict[
     sections["units"] = unit_drift(UNITS, facts["units"], held)
     sections["files"] = file_drift(UNITS, facts["files"], units)
     sections["hold"] = hold_drift(held, facts["hold"], facts["dropins"])
+    sections["console"] = [] if facts["console"] else [f"{CONSOLE}: no admin console, /admin answers 500"]
     return sections
 
 
