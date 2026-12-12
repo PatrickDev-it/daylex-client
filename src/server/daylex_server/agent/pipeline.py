@@ -89,10 +89,15 @@ class Phases:
                     yield event
 
     def needs_law(self, run: Run) -> bool:
+        """Whether the run plans a search of the law: a task when its recipe or Claude asks for it (rfc/115), a
+        request when its words do."""
         plan = run.plan
+        if not (self.library and self.library.available):
+            return False
+        if plan.brief is not None:
+            return plan.brief.norms
         request = plan.request or plan.prompt
-        return bool(self.library and self.library.available and not router.document_only(request)
-                    and ("research" in plan.public_goals or router.legal_intent(request)))
+        return not router.document_only(request) and ("research" in plan.public_goals or router.legal_intent(request))
 
     async def retrieve_law(self, run: Run) -> AsyncIterator[dict[str, Any]]:
         """One optional query plan; failed expansion preserves admitted sources and cannot inject generated law."""

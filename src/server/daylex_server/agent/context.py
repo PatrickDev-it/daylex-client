@@ -17,7 +17,13 @@ import re
 from collections.abc import Sequence
 from typing import Any
 
-from ..casefile.references import CHAT_CITATION, DOCUMENT_CITATION, LEGAL_CITATION, evidence_notation
+from ..casefile.references import (
+    CHAT_CITATION,
+    DOCUMENT_CITATION,
+    LEGAL_CITATION,
+    WHOLE_CASE_FILE,
+    evidence_notation,
+)
 from ..kit.italian import english_draft_requested
 from ..kit.rules import PROTOTYPE_ROLE, PURPOSE_POLICY
 from ..legal.citations import UNVERIFIED
@@ -187,6 +193,8 @@ CASE_FILE_REMINDER = ("(Il FASCICOLO contiene schede e passaggi selezionati degl
                       "il loro testo completo. Rispondi sul contenuto pertinente; per un dato mancante cerca con "
                       "cerca_negli_allegati o leggi_allegato. L'assenza da un estratto non prova l'assenza dal documento. "
                       "Se non puoi completare la lettura, delimita la conclusione ai passaggi disponibili.)")
+WHOLE_CASE_FILE_REMINDER = ("(Il FASCICOLO riporta il testo completo degli allegati: rispondi da quel testo, senza "
+                            "rileggerlo con leggi_allegato o cerca_negli_allegati.)")
 
 _DROP_KEYS = frozenset({"id", "createdAt", "updatedAt", "author"})
 _CLIPPED = "…[troncato]"
@@ -460,6 +468,6 @@ def user_message(
     if resolved:
         parts.append(resolved)
     if fascicolo:
-        parts.append(CASE_FILE_REMINDER)
+        parts.append(WHOLE_CASE_FILE_REMINDER if f"\n{WHOLE_CASE_FILE}:\n" in fascicolo else CASE_FILE_REMINDER)
     parts.append(ENGLISH_DRAFT_REMINDER if english_draft_requested(prompt) else LANGUAGE_REMINDER)
     return "\n\n".join(parts)

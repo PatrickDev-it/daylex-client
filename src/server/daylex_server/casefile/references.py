@@ -13,6 +13,9 @@ DOCUMENT_CITATION = ("Negli atti e negli altri documenti richiama l'allegato pro
 LEGAL_CITATION = ("Per diritto e giurisprudenza cita l'articolo o la sentenza primaria, "
                   "mai RAG, Library, database o FONTI VERIFICATE come se fossero una fonte.")
 CASE_FILE_REMINDER = "Nelle risposte indica la fonte come [nome file, p. N]"
+# The case file's heading when it gives every attachment whole and complete: a request that holds it needs no
+# reminder to search the attachments (agent/context.user_message).
+WHOLE_CASE_FILE = "TESTO COMPLETO DEGLI ALLEGATI"
 
 _META_SOURCE = re.compile(
     r"(?i)(?:\b(?:font[ei]|riferimenti?)\s*:\s*[^\n)\]]{0,100}"

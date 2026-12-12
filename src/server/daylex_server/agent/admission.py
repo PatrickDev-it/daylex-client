@@ -39,8 +39,9 @@ from .context import (
     trim_history,
     user_message,
 )
-from .playbooks import PARERE, PRECEDENT, PRECEDENT_WRITING, Playbook, request_text
+from .playbooks import PARERE, PRECEDENT, PRECEDENT_WRITING, Playbook, named, request_text
 from .playbooks import select as select_playbooks
+from .recipes import Brief
 from .runstate import Plan, uses
 from .scope import Resolution
 from .web_search import search_description
@@ -60,6 +61,9 @@ CASE_FLOOR_FIRST = 3000
 DOCUMENT_FLOOR = 2000
 CASE_FLOOR_LAST = 1200
 PRECEDENT_BONUS_CHARS = 1500
+# The case file of a task Claude gave (rfc/115): the documents it names whole up to this, so the 9B reads them in its
+# request instead of a page at a time; a slot of 64k tokens still has room for the work (_give_way halves it if not).
+BRIEF_CASE_BUDGET = 48000
 LONG_REQUEST_CHARS = 600
 CAPACITY_NOTE = "La richiesta è troppo ampia. Indica il punto prioritario e seleziona i documenti necessari."
 NEWEST_RESULT_MIN_CHARS = 1000
@@ -108,6 +112,7 @@ class _Draft:
     conflicts: tuple[SourceConflict, ...] = ()
     topic: str = ""
     resolution: Resolution | None = None
+    brief: Brief | None = None
     trimmed: list[str] = field(default_factory=list)
     degraded: list[str] = field(default_factory=list)
 
@@ -120,7 +125,7 @@ def _lacks(degraded: list[str] | None, key: str) -> None:
 
 def reading_lane(settings: Settings, request: dict[str, Any], *, stored_material: bool = False) -> bool:
     """A turn that only reads and explains: its own system prompt and tools. A task Claude gave the 9B is one when
-    its kind is to read (catalog.Task), whatever its words."""
+    its kind is to read (recipes.Task), whatever its words."""
     if (task := request.get("_task")) is not None:
         return task == "read"
     material = stored_material or request.get("document") is not None or bool(request.get("attachments"))
@@ -209,16 +214,27 @@ class Admission:
         document = doc if isinstance(doc, dict) else None
         prompt = request["prompt"]
         session_id = request["sessionId"]
+        # A task Claude gave (rfc/115) is read by its recipe and Claude's own words, never by the skeleton around them.
+        work: Brief | None = request.get("_brief")
+        words = str(request.get("_topic") or prompt) if work is not None else prompt
         said = [str(t.get("text", "")) for t in request.get("history", []) if t.get("role") == "user"]
-        conversation = "\n".join([*said, prompt])
-        topic = "\n".join([prompt, *(text for _, text in resolution.recalled)]) if resolution else prompt
+        conversation = "\n".join([*said, words])
+        topic = "\n".join([words, *(text for _, text in resolution.recalled)]) if resolution else words
         degraded: list[str] = []
         cited = await asyncio.to_thread(self._precedents, session_id, conversation, degraded)
         title = str((doc.get("metadata") or {}).get("title", "")) if document is not None else ""
-        playbooks = [] if router.document_only(prompt) else select_playbooks(topic, title)
+        if work is not None:
+            playbooks = named(work.recipe.playbooks, topic)
+        else:
+            playbooks = [] if router.document_only(prompt) else select_playbooks(topic, title)
         if cited and not uses(playbooks, PRECEDENT):
             playbooks.append(PRECEDENT)
-        critique_text = critique.critique_of(prompt, said) if document is not None else ""
+        if document is None:
+            critique_text = ""
+        elif work is not None:
+            critique_text = topic if work.recipe.critique else ""
+        else:
+            critique_text = critique.critique_of(prompt, said)
         guides = [p.guide for p in playbooks]
         if INLINE_HIGHLIGHT in app_features(request):
             # Only for a conversation that asks for marks: shown to every request, its ==__(appunto)__== was copied
@@ -243,10 +259,11 @@ class Admission:
             history=kept_history(self.settings, request),
             previous_reply=last_reply(request.get("history", [])) if self.settings.stable_history else "",
             doc_budget=self.settings.document_budget_chars,
-            case_budget=CONTEXT_BUDGET + (PRECEDENT_BONUS_CHARS if cited else 0), degraded=degraded,
-            topic=topic, resolution=resolution)
+            case_budget=(BRIEF_CASE_BUDGET if work is not None else CONTEXT_BUDGET)
+            + (PRECEDENT_BONUS_CHARS if cited else 0), degraded=degraded,
+            topic=topic, resolution=resolution, brief=work)
         draft.fascicolo, draft.passages, draft.evidence, draft.notices = await asyncio.to_thread(
-            self._case_file, session_id, topic, draft.new, draft.case_budget, cited, draft.degraded)
+            self._case_file, session_id, topic, draft.new, draft.case_budget, cited, draft.degraded, work)
         draft.reading = reading_lane(self.settings, request, stored_material=bool(draft.fascicolo))
         if draft.passages:
             draft.cards = await asyncio.to_thread(self.store.cards, session_id)
@@ -264,15 +281,18 @@ class Admission:
                 draft.guides.append(label + ": " + " | ".join(
                     conflict.note() for conflict in draft.conflicts) +
                     ". Attribuisci le due versioni ai rispettivi documenti; non scegliere senza un criterio probatorio.")
-        draft.sources = await self._sources(prompt, doc, playbooks, draft.passages, draft.notices, conversation,
-                                            draft.degraded, draft.today)
+        if work is None or work.norms:
+            draft.sources = await self._sources(words, doc, playbooks, draft.passages, draft.notices, conversation,
+                                                draft.degraded, draft.today, law=work is not None)
+        else:
+            draft.sources = router.calculations(words, draft.notices, draft.passages, conversation, draft.today)
         return draft
 
     async def _assemble(self, draft: _Draft) -> tuple[list[dict[str, Any]], int]:
         """The run's first request as the draft stands, and what it costs in tokens."""
         # Resolve an implicit follow-up only from turns the intake actually linked, and only when the request names
         # no article of its own, by number or by the subject of its heading.
-        focus = draft.prompt
+        focus = draft.topic if draft.brief is not None else draft.prompt
         if (draft.resolution and draft.resolution.recalled and not articles.ARTICLE.search(focus)
                 and not articles.designated(focus, articles.headings(draft.document))):
             focus = max(draft.resolution.recalled, key=lambda turn: turn[0])[1]
@@ -307,11 +327,14 @@ class Admission:
     async def _halve_case_file(self, draft: _Draft) -> None:
         draft.case_budget //= 2
         draft.fascicolo, draft.passages, *_ = await asyncio.to_thread(
-            self._case_file, draft.session_id, draft.topic, draft.new, draft.case_budget, draft.cited, draft.degraded)
+            self._case_file, draft.session_id, draft.topic, draft.new, draft.case_budget, draft.cited, draft.degraded,
+            draft.brief)
         draft.trimmed.append("attachments")
 
     async def _plan(self, draft: _Draft, messages: list[dict[str, Any]], tokens: int, request: dict[str, Any]) -> Plan:
-        prompt, conversation, notices = draft.prompt, draft.conversation, draft.notices
+        work = draft.brief
+        prompt = draft.topic if work is not None else draft.prompt
+        conversation, notices = draft.conversation, draft.notices
         facts = "\n".join(p for p in (prompt, terms.computed(prompt, notices, draft.today)) if p)
         asked = request_text(prompt)
         cards = draft.cards or (await asyncio.to_thread(self.store.cards, draft.session_id) if draft.fascicolo else [])
@@ -337,20 +360,21 @@ class Admission:
             ocr_docs=ocr_documents(cards),
             source_conflicts=len(draft.conflicts),
             aliases=await asyncio.to_thread(self.store.aliases, draft.session_id) if draft.fascicolo else {},
-            precedents=draft.cited, conversation=conversation, critique=draft.critique,
-            analysis=(not draft.playbooks and not draft.critique and analysis.wants_analysis(prompt)
+            precedents=draft.cited, conversation=conversation, critique=draft.critique, brief=work,
+            analysis=(work.recipe.analysis and bool(draft.fascicolo) if work is not None else
+                      not draft.playbooks and not draft.critique and analysis.wants_analysis(prompt)
                       and bool(draft.fascicolo or len(prompt) > LONG_REQUEST_CHARS)))
 
     async def _sources(self, prompt: str, doc: Any, playbooks: list[Playbook], passages: str = "",
                        notices: str = "", conversation: str = "", degraded: list[str] | None = None,
-                       today: str = "") -> str:
+                       today: str = "", law: bool = False) -> str:
         """The router: verified sources for this request, chosen without spending a model call."""
         try:
             document_text = text_of(doc) if isinstance(doc, dict) else ""
             return await asyncio.to_thread(
                 router.sources_for, self.library, prompt, f"{document_text}\n{passages}".strip(),
                 [a for p in playbooks for a in p.anchors], parere=uses(playbooks, PARERE),
-                notices=notices, attachments=passages, conversation=conversation, today=today)
+                notices=notices, attachments=passages, conversation=conversation, today=today, law=law)
         except Exception:
             logging.getLogger(__name__).exception("verified sources unavailable for this request")
             _lacks(degraded, "sources")
@@ -373,12 +397,15 @@ class Admission:
             return {}
 
     def _case_file(self, session_id: str, prompt: str, new: set[str], budget: int,
-                   cited: dict[int, str] | None = None,
-                   degraded: list[str] | None = None) -> tuple[str, str, str, str]:
+                   cited: dict[int, str] | None = None, degraded: list[str] | None = None,
+                   work: Brief | None = None) -> tuple[str, str, str, str]:
         """The FASCICOLO block, the passages it quotes, the full text for the checks and the text of the attached
-        decrees and relate (where the notification date is), each "" when there is none."""
+        decrees and relate (where the notification date is), each "" when there is none. A task's documents come
+        whole as far as the budget goes."""
         try:
-            block, passages = self.store.context(session_id, prompt, new, budget, cited)
+            block, passages = (self.store.context(session_id, prompt, new, budget, cited, whole=budget,
+                                                  only=work.documents()) if work is not None
+                               else self.store.context(session_id, prompt, new, budget, cited))
             if not block:
                 return "", "", "", ""
             return (block, passages, passages,

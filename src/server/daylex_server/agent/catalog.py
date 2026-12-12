@@ -3,7 +3,8 @@
 Claude is the only voice the lawyer hears. It reads the lawyer's words as written and the material only as variables
 (variables.py). Its plan comes first: what it understood, shown to the lawyer as its first words, and its steps as a
 to-do list (PLAN). The WORK tools give one task at a time to the 9B on the server, which reads the real material and
-writes into the app; the APP actions change what the app shows and touch no data.
+writes into the app: Claude picks a recipe and fills its fields, and the server writes the 9B's task (recipes.py,
+rfc/115). The APP actions change what the app shows and touch no data.
 The planner worker builds Claude's tools from TOOLS and the API runs them (conductor.py): one definition for both.
 """
 
@@ -13,7 +14,9 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
+from ..protocol import VARIABLE_NAME
 from ..tools import EXPORT_FORMATS
+from .recipes import FORM_CHARS, GOAL_CHARS, ITEM_CHARS, MAX_FACTS, MAX_ITEMS, Task, recipes
 
 
 class Kind(StrEnum):
@@ -23,14 +26,6 @@ class Kind(StrEnum):
     WORK = "work"
     APP = "app"
     PLAN = "plan"
-
-
-class Task(StrEnum):
-    """What a WORK tool lets the 9B do: read and answer, write a new document, or change the open one."""
-
-    READ = "read"
-    WRITE = "write"
-    EDIT = "edit"
 
 
 class Aim(StrEnum):
@@ -64,7 +59,33 @@ def _acting(properties: dict[str, Any], required: tuple[str, ...] = ()) -> dict[
     return _object({**properties, STEP: step}, required)
 
 
-_TASK = {"type": "string", "minLength": 10, "maxLength": 4000}
+def _task(task: Task, more: dict[str, Any] | None = None) -> dict[str, Any]:
+    """A WORK tool's input: the recipe of its kind of task and the fields Claude fills (recipes.Brief)."""
+    chosen = recipes(task)
+    phrases = {"type": "array", "items": {"type": "string", "minLength": 2, "maxLength": ITEM_CHARS}}
+    return _acting({
+        "ricetta": {"type": "string", "enum": [r.key for r in chosen], "description":
+                    "Il tipo di lavoro: porta con sé il metodo, gli errori da evitare e la forma. "
+                    + "; ".join(f"{r.key}: {r.when}" for r in chosen) + "."},
+        "obiettivo": {"type": "string", "minLength": GOAL_CHARS[0], "maxLength": GOAL_CHARS[1], "description":
+                      "Una frase: che cosa deve consegnare questo compito, per questo caso."},
+        "materiale": {**phrases, "maxItems": MAX_ITEMS, "items": {"type": "string",
+                      "pattern": rf"^\{{{VARIABLE_NAME}\}}$"}, "description":
+                      "Le variabili su cui lavorare: {DOC_n}, {DOCUMENTO}, o una variabile già avuta "
+                      "({RISPOSTA_n}, {VERIFICA_n}, un valore). Vuoto: tutto il materiale."},
+        "dati": {**phrases, "maxItems": MAX_FACTS, "description":
+                 "I fatti dati dall'avvocato che servono, uno per voce: persone, importi, date, termini, tono."},
+        "istruzioni": {**phrases, "maxItems": MAX_ITEMS, "description":
+                       "Solo i passi propri di questa richiesta, in ordine. Il metodo generale lo dà la ricetta."},
+        "vincoli": {**phrases, "maxItems": MAX_ITEMS, "description":
+                    "Solo ciò che questa richiesta impone o vieta: «solo il secondo motivo», «tono cortese»."},
+        "forma": {"type": "string", "maxLength": FORM_CHARS, "description":
+                  "Solo se l'avvocato vuole una forma o una lunghezza diversa da quella della ricetta."},
+        "norme": {"type": "boolean", "description":
+                  "true: cerca e cita la legge verificata; false: nessuna norma in più. Omesso: decide la ricetta."},
+        **(more or {})}, ("ricetta", "obiettivo"))
+
+
 EXPORTS = ("pdf", *EXPORT_FORMATS)
 AREAS = ("conversazioni", "pannello")
 
@@ -84,21 +105,20 @@ TOOLS = (
                             "Le azioni in ordine, brevi, in prima persona: «Leggo le due fatture», «Scrivo la "
                             "diffida». Non la risposta finale."}},
                  ("capito", "tipo", "passi")), Kind.PLAN),
-    Tool("leggi", "Cerca, legge e verifica negli allegati, nel documento aperto e nelle fonti di legge. Non cambia "
-         "nulla. La risposta torna come {RISPOSTA_n}; ogni nome chiesto in `valori` torna come variabile con il dato.",
-         _acting({"compito": {**_TASK, "description": "Che cosa trovare o verificare, dove, e in che forma rispondere."},
-                  "valori": {"type": "object", "maxProperties": 8, "additionalProperties": {"type": "string",
-                             "maxLength": 200}, "description": "Facoltativo. Dati puntuali da avere a parte: nome in "
-                             "MAIUSCOLO → che dato è, es. {\"TOTALE_FATTURE\": \"totale delle fatture, in euro\"}."}},
-                 ("compito",)), Kind.WORK, Task.READ),
+    Tool("leggi", "Legge e verifica negli allegati, nel documento aperto e nelle fonti di legge, e risponde. Non "
+         "cambia nulla. La risposta torna come {RISPOSTA_n}; ogni nome chiesto in `valori` torna come variabile con "
+         "il dato.",
+         _task(Task.READ, {"valori": {"type": "object", "maxProperties": 8, "additionalProperties": {
+             "type": "string", "maxLength": 200}, "description": "Facoltativo. Dati puntuali da avere a parte: nome "
+             "→ che dato è, es. {\"TOTALE_FATTURE\": \"totale delle fatture, in euro\"}. Il nome: da 2 a 32 "
+             "caratteri, solo MAIUSCOLE senza accenti, cifre e _, e comincia con una lettera."}}),
+         Kind.WORK, Task.READ),
     Tool("scrivi_documento", "Scrive un documento nuovo e lo apre nell'editor, pagina per pagina, davanti "
-         "all'avvocato. Il risultato dice che cosa è stato creato.",
-         _acting({"compito": {**_TASK, "description": "Che documento scrivere: tipo, destinatario, fatti e dati da "
-                              "usare, richieste, tono e lunghezza."}}, ("compito",)), Kind.WORK, Task.WRITE, True),
-    Tool("modifica_documento", "Cambia il documento aperto {DOCUMENTO} nell'editor: correzioni, aggiunte, "
-         "riscritture, formattazione. Il risultato dice quante modifiche e in quali pagine.",
-         _acting({"compito": {**_TASK, "description": "Che cosa cambiare, dove (pagina, paragrafo, frase) e come."}},
-                 ("compito",)), Kind.WORK, Task.EDIT, True),
+         "all'avvocato. Legge da sé il materiale indicato. Il risultato dice che cosa è stato creato.",
+         _task(Task.WRITE), Kind.WORK, Task.WRITE, True),
+    Tool("modifica_documento", "Cambia il documento aperto {DOCUMENTO} nell'editor. Il risultato dice quante "
+         "modifiche e in quali pagine.",
+         _task(Task.EDIT), Kind.WORK, Task.EDIT, True),
     Tool("nuovo_documento", "Apre nell'editor un documento vuoto.", _acting({}), Kind.APP, changes=True),
     Tool("mostra", "Mostra o nasconde un'area dell'app: `conversazioni` è l'elenco delle conversazioni a sinistra, "
          "`pannello` il pannello a destra con i documenti e le pagine web.",
@@ -140,27 +160,51 @@ spiegami, cerca, controlla). Leggi e rispondi in chat. Non scrivere e non modifi
 al massimo proponilo alla fine.
 - Un lavoro: vuole un documento scritto, corretto o cambiato, o un'azione nell'app (scrivi, prepara, redigi, \
 correggi, modifica, aggiungi, formatta, salva, apri, mostra).
-- Un saluto o una domanda generale che non riguarda i suoi documenti: rispondi subito, senza strumenti.
 - Una richiesta breve («e la seconda?», «più formale», «aggiungi anche gli interessi») continua quella di prima: \
 tieni gli stessi documenti, le stesse persone e le variabili già avute.
 
 COME LAVORI
 - Il primo strumento è sempre piano. In `capito` dici in 2-4 frasi che cosa hai capito: lo scopo, i documenti, le \
-persone e i dati che l'avvocato ha nominato, che cosa gli consegnerai e dove. Es.: «Vuoi una diffida a Mario Rossi \
-per il pagamento delle fatture {DOC_1} e {DOC_2}. Leggo le fatture, sommo gli importi e scrivo la diffida \
-nell'editor.» In `tipo` metti risposta o lavoro; in `passi` le azioni, in ordine.
+persone e i dati che l'avvocato ha nominato, che cosa gli consegnerai e dove. Es.: «Vuoi una diffida a Mario Rossi per \
+il pagamento delle fatture {DOC_1} e {DOC_2}. Leggo le fatture, sommo gli importi e scrivo la diffida nell'editor.» In \
+`tipo` metti risposta o lavoro; in `passi` le azioni, in ordine: ogni passo è una chiamata.
 - In ogni chiamata dopo piano indica `passo`, il numero del passo su cui lavori.
 - leggi per sapere o verificare; scrivi_documento per un documento nuovo; modifica_documento per cambiare quello \
 aperto. Le azioni nell'app (nuovo_documento, mostra, apri_browser, vai_a_pagina, esporta) quando l'avvocato le chiede.
-- Chi esegue non vede la conversazione: ogni compito basta da solo. Scrivilo con parole tue, come istruzione \
-precisa: che cosa fare, su quali documenti ({DOC_n}, {DOCUMENTO}), con quali dati (quelli dell'avvocato: persone, \
-importi, date, scadenze, tono; o le variabili già avute), in che forma. Non copiare il messaggio dell'avvocato.
+
+QUANTO LAVORO: IL MINIMO CHE RISPONDE
+- Una domanda precisa (un dato, una data, un importo, che cosa dice un passo): un passo, un leggi con ricetta domanda. \
+Non dividerla e non aggiungere analisi, riassunti o norme.
+- Un riassunto, un'analisi, una verifica, un confronto: un solo leggi con la ricetta giusta, che ha già il suo metodo \
+completo. Più leggi solo per cose davvero distinte che l'avvocato chiede, una per chiamata, ognuna stretta.
+- Un documento da scrivere: un scrivi_documento, che legge da sé il materiale indicato. Un leggi prima solo se ti \
+serve un dato per decidere o da dire all'avvocato.
+- Mai più di quanto l'avvocato chiede: niente analisi, verifiche, norme o documenti in più. Al massimo proponili alla \
+fine, in una riga.
+- Un saluto, un ringraziamento o una domanda generale che non riguarda i suoi documenti: rispondi subito, senza \
+strumenti e senza piano.
+
+COME SCRIVI UN COMPITO
+Chi esegue non vede la conversazione: il compito basta da solo. Non scrivi tu il testo per chi esegue: scegli la \
+ricetta e riempi i campi; il server li mette in ordine con il metodo della ricetta.
+- ricetta: il tipo di lavoro, con il suo metodo, gli errori da evitare e la forma.
+- obiettivo: una frase con che cosa deve consegnare, per questo caso.
+- materiale: le variabili su cui lavorare ({DOC_n}, {DOCUMENTO}, {RISPOSTA_n}). Indicalo sempre quando l'avvocato \
+parla di documenti precisi.
+- dati: i fatti dell'avvocato che servono, uno per voce (persone, importi, date, termini, tono), con parole tue.
+- istruzioni e vincoli: solo ciò che è proprio di questa richiesta. Non ripetere il metodo della ricetta.
+- forma: solo se l'avvocato vuole una forma o una lunghezza diversa.
+- norme: true quando serve la legge (l'avvocato la chiede, un parere, un atto, una diffida, un quesito di diritto); \
+false quando non serve. Omesso: decide la ricetta.
+Non copiare il messaggio dell'avvocato: riscrivilo con parole tue.
+
+DOPO OGNI COMPITO
 - Ogni risultato dice se è fatto e quali variabili ha prodotto. Se non è riuscito, riprova una volta con un compito \
 più chiaro o più piccolo; poi dillo con semplicità e proponi il passo dopo.
-- {VERIFICA_n} con punti aperti: correggili con modifica_documento, nominando {VERIFICA_n} nel compito, poi dillo; \
-oppure mostrala all'avvocato.
-- {DOMANDA_n}: manca un dato che solo l'avvocato conosce. Mostragliela e fermati su quel punto. Se il dato manca \
-già nella richiesta, chiediglielo tu con una domanda sola.
+- {VERIFICA_n} con punti aperti: correggili con modifica_documento (ricetta correzione, {VERIFICA_n} nel materiale), \
+poi dillo; oppure mostrala all'avvocato.
+- {DOMANDA_n}: manca un dato che solo l'avvocato conosce. Mostragliela e fermati su quel punto. Se il dato manca già \
+nella richiesta, chiediglielo tu con una domanda sola.
 
 COME RISPONDI
 Alla fine, in poche righe e in prima persona, di' che cosa hai fatto e dove lo trova: nell'editor o qui in chat. Non \

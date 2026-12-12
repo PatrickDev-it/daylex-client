@@ -24,12 +24,14 @@ from ..kit.amounts import (
     named_multiples,
     near_any,
     show_amount,
+    shown_products,
 )
 from ..kit.dates import DATE, dates_in, parse_date, show_date
 from ..kit.evidence import Evidence, EvidenceSet, Origin
 from ..kit.identifiers import IDENTIFIERS
 from ..kit.textmatch import quote_found, sentences, words
 from ..legal.evidence import article_evidence
+from ..legal.terms import shown_deadlines
 
 if TYPE_CHECKING:
     from ..legal.library import Library
@@ -88,8 +90,42 @@ _LAW_WORDS = re.compile(
 )
 _INFERENCE = re.compile(r"(?i)\b(?:si\s+può\s+sostenere|potrebbe|si\s+può\s+desumere|a\s+nostro\s+avviso)\b")
 _CONDITION_VALUE = re.compile(r"(?i)\b(?:valore|scaglione|soglia)\s+(?:di|pari\s+a)\s*$")
-_CALCULATED_VALUE = re.compile(r"(?i)\b(?:residu[oa]|saldo|differenza|totale|complessiv[oa]|somm[ae])\b")
+# The words of an amount the sentence computes from others: a total, a difference, and a change between two of them
+# («aumento di 3.600,00 €», «3.600,00 € in più»), which is their difference by another name.
+_CALCULATED_VALUE = re.compile(r"(?i)\b(?:residu[oa]|saldo|differenza|totale|complessiv[oa]|somm[ae]|aument\w*|"
+                               r"increment\w*|riduzion[ei]|riduc\w*|ridott\w*|diminu\w*|in\s+più|in\s+meno)(?!\w)")
 _NEGATED_VERB = re.compile(r"(?i)\bnon\s+(?=(?:è|sono|risulta|risultano|ha|hanno)\b)")
+
+
+_SUMMED = 4  # the most amounts whose sum a refusal counts for the 9B
+
+
+def _shown_sum(missing: list[str], listed: set[int], total: bool = False) -> str:
+    """The way out for a total the text asserts of amounts it lists elsewhere: the sum, written here with its
+    addends for the sentence to carry. Told only «dato del caso senza riscontro: 6.100,00 €» of the two invoices
+    its diffida listed, the 9B sent the same sentence back until the run stuck, and no diffida was written
+    (task_bench diffida_fatture, rfc/115). The operation stays shown: a sum of the wrong two reads as one.
+    A `total` that is the sum of none is a miscount, which no refusal mends: the server counts, and the 9B is
+    given what the amounts its text lists come to («la somma di euro 5.100,00» under a table of 2.440,00 € and
+    3.660,00 € came back four times unchanged, same case)."""
+    base = sorted(listed)
+    for item in missing:
+        for cents in amounts_in(item):
+            pairs = [(a, b) for i, a in enumerate(base) for b in base[i + 1:]]
+            addends = next((pair for pair in pairs if near_any(sum(pair), {cents})),
+                           tuple(base) if len(base) > 2 and near_any(sum(base), {cents}) else ())
+            if addends:
+                shown = " + ".join(show_amount(a) for a in addends)
+                return (f" ({item} è la somma di importi che il testo riporta: scrivi gli addendi nella stessa frase, "
+                        f"«{shown} = {show_amount(cents)}»)")
+    # Not the parts of an amount the text lists too: a taxable amount and its VAT beside the invoice's total.
+    whole = [a for a in base if not any(b != a and near_any(a + b, base) for b in base)]
+    item = next((item for item in missing if amounts_in(item)), "")
+    if not (total and item and 2 <= len(whole) <= _SUMMED):
+        return ""
+    shown = " + ".join(show_amount(a) for a in whole)
+    return (f" ({item} non è la somma di importi che il testo riporta. Quelli che riporta fanno {shown} = "
+            f"{show_amount(sum(whole))}: se il totale è questo, scrivilo così, con i suoi addendi)")
 
 
 def claim_sentences(text: str) -> list[str]:
@@ -356,6 +392,25 @@ def _source_ids(claim: str, origin: Origin, sources: EvidenceSet) -> tuple[str, 
     return tuple(dict.fromkeys(found))
 
 
+# A page a document of the request does not have, which loads nothing to check: told that the reference named no
+# document, the 9B cited the contract's art. 17 as «p. 17» again until the run stuck; the article was on page 6
+# (task_bench domanda_contratto_lungo, rfc/115).
+_NO_PAGE = "pagina [{}, p. {}] non trovata: p. N è la pagina del documento su cui si trova il passo, non un articolo"
+_QUOTE_SHOWN = 80
+
+
+def _held_elsewhere(values: list[str], pages: tuple[Evidence, ...]) -> str:
+    """Where the case's pages hold the values a claim gave the wrong page, as the refusal says it: «(25/03/2026 è in
+    [relata.txt, p. 1]: …)». Told only that the date of the notification was not on the decree it cited, the 9B cited
+    the decree again until the run gave up; told where it was, it cited the relata alone for a sentence that held the
+    decree's date too (task_bench verifica_notifica, rfc/115)."""
+    nothing = _ValueIndex.of("")
+    indexed = [(page, _ValueIndex.of(page.text)) for page in pages if page.page is not None]
+    found = [f"{value} è in [{page.name}, p. {page.page}]" for value in values for page, index in indexed
+             if not _values_missing(value, index, nothing, Origin.CASE_DOCUMENT)]
+    return f" ({'; '.join(found[:3])}: aggiungi quel riferimento accanto al dato e tieni gli altri)" if found else ""
+
+
 def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...] = (),
                     library: Library | None = None,
                     aliases: dict[str, int] | None = None, as_of: str | None = None,
@@ -375,6 +430,10 @@ def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...]
     kept_docs = {int(m[1]) for m in _DOC.finditer(kept)}
     owned = "\n".join(own)
     aliases_by_name = {name.casefold(): number for name, number in (aliases or {}).items()}
+    # The case's amounts the text lists (a table's rows, an itemised list): the total of the ones it lists is shown
+    # arithmetic, whichever of the case's figures they are (task_bench estrazione_fatture, rfc/115: «Totale da
+    # pagare: 5.130,00 €» under the three unpaid invoices of five was refused until the run gave up).
+    listed = {a for a in amounts_in(text) if near_any(a, case_basis.amounts)}
     for claim in claim_sentences(text):
         origin = classify_claim(claim, library)
         names = _NAMES_REFERENCES.search(_QUOTE.sub(" ", claim)) is not None
@@ -395,11 +454,11 @@ def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...]
                      p.document == aliases_by_name.get(name.casefold()) or
                      (production is not None and p.document == production and p.origin == Origin.CASE_DOCUMENT)]
             matching = [p for p in named if p.page is not None and first <= p.page <= last]
-            if not named:
+            if not named and name.casefold() not in aliases_by_name:
                 problem = f"il riferimento [{ref[1]}, p. {ref[2]}] non indica {NO_SOURCE_KEY}"
                 break
             if first < 1 or last < first or len({p.page for p in matching}) != last - first + 1:
-                problem = f"pagina [{ref[1]}, p. {ref[2]}] non trovata"
+                problem = _NO_PAGE.format(ref[1], ref[2])
                 break
             cited.extend(matching)
         if not problem:
@@ -472,28 +531,41 @@ def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...]
         quotes = [q for q in literal_quotes(clean) if not quote_found(q, owned)]
         if cited:
             basis = _ValueIndex.of("\n".join(p.text for p in cited))
-            if any(not quote_found(q, basis.text) for q in quotes):
-                problem = "citazione testuale non trovata nella pagina indicata"
+            on_page = {a for a in listed if near_any(a, basis.amounts)}
+            if _CALCULATED_VALUE.search(clean) and len(on_page) > 1:
+                basis = replace(basis, derived=basis.derived | arithmetic_totals(on_page))
+            # The day a term the sentence states ends, counted from a date of the page, is shown too.
+            basis = replace(basis, dates=basis.dates | shown_deadlines(clean, basis.dates))
+            if absent := next((q for q in quotes if not quote_found(q, basis.text)), None):
+                # Which words, and the two ways out: told only that a quote was not on the page, the 9B wrote
+                # «restituzioni dei clienti e perdita di commesse» three times over, for the page's «le restituzioni
+                # dei clienti e la perdita di commesse», and the analysis ended cut (task_bench analisi_citazione).
+                problem = (f"citazione testuale non trovata nella pagina indicata: «{absent[:_QUOTE_SHOWN]}» non è "
+                           "scritto così; riporta le parole esatte della pagina oppure togli le virgolette")
             else:
                 missing = _values_missing(_QUOTE.sub("", checked_values), basis, claim_legal, origin, computed=True)
                 if missing:
-                    problem = f"dato non presente nella fonte citata: {', '.join(missing[:3])}"
+                    problem = (f"dato non presente nella fonte citata: {', '.join(missing[:3])}"
+                               f"{_held_elsewhere(missing[:3], case_pages)}")
         elif origin == Origin.CASE_DOCUMENT:
-            basis = case_basis
+            basis = replace(case_basis, dates=case_basis.dates | shown_deadlines(clean, case_basis.dates))
             calculation = _CALCULATED_VALUE.search(clean)
             # A sum or difference of given amounts the sentence itself states is shown, not asserted (run_evals
             # crea_diffida, phase A 28-11 p1-9b: «€ 18.450,00 …, risultante dalla somma delle fatture … da € 8.200,00
-            # e … da € 10.250,00» refused seven times, until the run ran out of steps with no diffida written).
+            # e … da € 10.250,00» refused seven times, until the run ran out of steps with no diffida written). So is
+            # a product (task_bench parere_recesso, rfc/115: «un corrispettivo di euro 5.400,00 (3 × 1.800,00)»
+            # refused five times, and the parere then written with «[importo]» for the figure).
             stated = {a for a in amounts_in(clean) if near_any(a, case_basis.amounts)}
-            totals = named_multiples(clean, case_basis.amounts) | (
-                arithmetic_totals(case_basis.amounts) if calculation else set()) | (
+            totals = named_multiples(clean, case_basis.amounts) | shown_products(clean, case_basis.amounts) | (
+                arithmetic_totals(case_basis.amounts) | arithmetic_totals(listed) if calculation else set()) | (
                 arithmetic_totals(stated) if len(stated) > 1 else set())
             if calculation or totals:
-                basis = replace(case_basis, amounts=case_basis.amounts | totals)
+                basis = replace(basis, amounts=case_basis.amounts | totals)
                 calculated = any(not near_any(a, case_basis.amounts) for a in amounts_in(clean))
             missing = _values_missing(checked_values, basis, claim_legal, origin, case_file=case_file)
             if missing:
-                problem = f"dato del caso senza riscontro: {', '.join(missing[:3])}"
+                problem = (f"dato del caso senza riscontro: {', '.join(missing[:3])}"
+                           f"{_shown_sum(missing[:3], listed, calculation is not None)}")
         elif origin == Origin.LEGAL_AUTHORITY:
             # A sentence that cites no norm outside its quotes, or names the ones it cites as references, attributes
             # none to its quotes: what of them the open document writes, as opened or as the run left it, is its
@@ -514,7 +586,10 @@ def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...]
                     conditional_unknown = True
                     missing = []
             if not problem and missing:
-                problem = f"dato normativo non presente nella fonte: {', '.join(missing[:3])}"
+                # What to do, too: told only that, the 9B sent the same sentence back four times (task_bench
+                # diffida_fatture, rfc/115).
+                problem = (f"dato normativo non presente nella fonte: {', '.join(missing[:3])} (non è nella norma "
+                           "citata né negli atti del caso: scrivi il dato che la fonte riporta oppure toglilo)")
 
         if problem:
             status = ClaimStatus.UNKNOWN if any(p.uncertain for p in cited) else ClaimStatus.UNSUPPORTED

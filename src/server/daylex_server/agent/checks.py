@@ -218,6 +218,23 @@ def unchanged_block(document: dict[str, Any] | None, calls: list[Call], args: di
                    f"nuovo.")
 
 
+def unchanged_page(document: dict[str, Any] | None, calls: list[Call], args: dict[str, Any]) -> str | None:
+    """update_page that would leave the page exactly as it stands. Applied and answered «Aggiornata la pagina 1»,
+    the same page came back seventeen times, until the run ran out of steps (task_bench parere_recesso, rfc/115)."""
+    try:
+        now = apply(document, calls)
+    except ToolError:
+        return None
+    if now is None:
+        return None
+    sim = DocSim(now, attachment=lambda name: True)
+    if not sim.execute("update_page", args).get("ok") or without_ids(sim.doc) != without_ids(now):
+        return None
+    return refusal(f"la pagina {args.get('page')} è già esattamente così, non cambierebbe nulla. Il testo è già nel "
+                   "documento: non rimandarlo. Se il documento è completo, rispondi all'avvocato in chat; se manca una "
+                   "parte, aggiungi solo quella.")
+
+
 def _row_date(row: Any) -> date | None:
     found = dates_in(str(row[0])) if isinstance(row, list) and row else set()
     return next(iter(found)) if len(found) == 1 else None

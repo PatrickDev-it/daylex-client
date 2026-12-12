@@ -77,11 +77,12 @@ def document_only(prompt: str) -> bool:
     return bool((_LAYOUT.search(prompt) or _MARK_EXCERPT.search(prompt) or _PRIVATE_ARTICLE.search(prompt)) and not _LAW_TASK.search(prompt))
 
 
-def legal_intent(prompt: str, parere: bool = False) -> bool:
-    """A document reading request does not trigger topical law search merely because it ends in '?' ."""
+def legal_intent(prompt: str, law: bool = False) -> bool:
+    """A document reading request does not trigger topical law search merely because it ends in '?' . `law`: the
+    law is wanted whatever the words say (a parere, a task whose recipe or planner asks for it)."""
     if document_only(prompt):
         return False
-    if parere or _ABBREVIATED_ARTICLE.search(prompt):
+    if law or _ABBREVIATED_ARTICLE.search(prompt):
         return True
     if _DOCUMENT_LOOKUP.search(prompt) and not _LEGAL_LABEL.search(prompt):
         return False
@@ -135,13 +136,14 @@ def _date(value: str) -> str:
 
 def sources_for(library: Library | None, prompt: str, document_text: str, anchors: list[tuple[str, str]],
                 parere: bool = False, notices: str = "", attachments: str = "", conversation: str = "",
-                today: str = "") -> str:
+                today: str = "", law: bool = False) -> str:
     """The FONTI VERIFICATE block of the user message, or "" when nothing applies.
 
     `attachments` is the text of the case file's passages: the subject its facts are about ("vizi della merce" in
     the contract) also brings its norms, when the question itself does not name it ("può rifiutare il
     pagamento?"). `conversation` is what the user wrote in the thread: the deadline computed on an earlier
-    turn stays in front of the model on the later ones, which recounted it from memory."""
+    turn stays in front of the model on the later ones, which recounted it from memory. `law`: the law is wanted
+    whatever the words say (legal_intent)."""
     if document_only(prompt) or library is None or not library.available:
         return ""
     try:
@@ -169,7 +171,7 @@ def sources_for(library: Library | None, prompt: str, document_text: str, anchor
         add(library.article(citation.act, citation.num))
     for number, year, _ in library.rulings_cited(prompt):
         add_ruling(library.ruling(number, year))
-    wants_law = legal_intent(prompt, parere)
+    wants_law = legal_intent(prompt, parere or law)
     matched = topics.matched(prompt) if wants_law else []
     topical = [a for rank in zip_longest(*matched) for a in rank if a is not None]
     for act, num in topical:
@@ -193,10 +195,7 @@ def sources_for(library: Library | None, prompt: str, document_text: str, anchor
             add_ruling(library.ruling(number, year))
 
     check = verification(library, document_text) if _VERIFY.search(prompt) else ""
-    days = terms.date_intervals(attachments, prompt) if _ASKS_TERM.search(prompt) else ""
-    computed = (terms.computed(prompt, notices, today)
-                or (terms.computed(conversation, notices) if conversation else ""))
-    parts: list[str] = [p for p in (computed, days, check) if p]
+    parts: list[str] = [p for p in (calculations(prompt, notices, attachments, conversation, today), check) if p]
     lead = min(len(entries), _LEAD_ENTRIES)
     rest = max(1, min(len(entries), _MAX_ENTRIES) - lead)
     per = max(_MIN_ARTICLE_CHARS, min(_ARTICLE_CHARS, (SOURCES_BUDGET - lead * (_ARTICLE_CHARS + _HEADER_CHARS))
@@ -205,8 +204,18 @@ def sources_for(library: Library | None, prompt: str, document_text: str, anchor
     return "\n\n".join(parts)
 
 
+def calculations(prompt: str, notices: str = "", attachments: str = "", conversation: str = "", today: str = "") -> str:
+    """What the server counts for the request, exactly: the deadline of an opposition, the days between the case's
+    dates. Counts, not law: a task that reads no law has them too, and without them the 9B counted 60 days from
+    12/01/2026 to 11/03/2026 and called a notification of 25/03/2026 timely (task_bench verifica_notifica, rfc/115)."""
+    days = terms.date_intervals(attachments, prompt) if _ASKS_TERM.search(prompt) else ""
+    computed = (terms.computed(prompt, notices, today)
+                or (terms.computed(conversation, notices) if conversation else ""))
+    return "\n\n".join(p for p in (computed, days) if p)
+
+
 _ASKS_TERM = re.compile(r"tempestiv|tardiv|in\s+tempo|in\s+ritardo|decad|prescri|scadut|\btermin[ei]\b|"
-                        r"entro\s+(?:quanto|quando|il\s+termine)|quanti\s+giorni|rifiutare\s+il\s+pagamento|"
+                        r"entro\s+(?:quanto|quando|il\s+termine)|\bgiorni\b|rifiutare\s+il\s+pagamento|"
                         r"denunci\w*\s+(?:\w+\s+){0,3}vizi", re.IGNORECASE)
 _VERIFY = re.compile(r"\b(?:verific|controll|ricontroll|correggi|rivedi)\w*\b.{0,80}?"
                      r"\b(?:citazion|norm|riferiment|articol|fonti)", re.IGNORECASE | re.DOTALL)

@@ -26,10 +26,10 @@ from ..legal.library import Library
 from ..protocol import Step
 from . import articles, critique, inline_notes, pair, support
 from .anchors import unfinished_atto
-from .catalog import Task
 from .checks import DROPS_NORMS, Call, apply, edits, finish_note, text_of, writes, written_text
 from .intents import asks_in_writing
 from .pipeline import MAPPED_PRECEDENTS, Phases
+from .recipes import Task
 from .repair import AMEND_SENTENCE_TOKENS, amend_message, amend_schema, contested_spans, reply_sentences, splice
 from .runstate import Phase, Plan, Run, RunMetrics, RunState, read_in_sources
 from .scheduler import background

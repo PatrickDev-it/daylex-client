@@ -1,6 +1,6 @@
 import pytest
 
-from daylex_server.agent.checks import fix_call, unchanged_block
+from daylex_server.agent.checks import Call, fix_call, unchanged_block, unchanged_page
 from daylex_server.agent.gates import CALL_GATES, Kind
 from daylex_server.kit.moneywords import inconsistent_money_words, italian_integer, one_word
 
@@ -80,3 +80,16 @@ def test_a_heading_level_change_is_not_a_no_op() -> None:
     document = {"pages": [{"blocks": [{"type": "heading", "level": 1, "text": "Titolo"}]}]}
     assert unchanged_block(document, [], {"page": 1, "block": 1,
                                           "content": {"type": "heading", "level": 2, "text": "Titolo"}}) is None
+
+
+def test_a_page_written_back_as_it_stands_is_a_no_op() -> None:
+    """task_bench parere_recesso (rfc/115): the page just created came back seventeen times, each one applied."""
+    blocks = [{"type": "heading", "level": 1, "text": "Parere"}, {"type": "paragraph", "text": "Il recesso è ammesso."}]
+    created = Call("create_document", {"title": "Parere", "pages": [{"title": "Parere", "blocks": blocks}]}, {"ok": True})
+    assert "è già esattamente così" in (unchanged_page(None, [created], {"page": 1, "blocks": blocks}) or "")
+    longer = [*blocks, {"type": "paragraph", "text": "Serve un preavviso di 90 giorni."}]
+    assert unchanged_page(None, [created], {"page": 1, "blocks": longer}) is None
+    assert unchanged_page(None, [created], {"page": 1, "title": "Parere breve", "blocks": blocks}) is None
+    # A page that is not there is the app's to refuse, in its own words.
+    assert unchanged_page(None, [created], {"page": 4, "blocks": blocks}) is None
+    assert unchanged_page(None, [], {"page": 1, "blocks": blocks}) is None

@@ -41,7 +41,6 @@ from ..tools import APP_FEATURES, EDITS_OPEN, EXPORT_TOOLS, MUTATING, capability
 from . import inline_notes
 from .admission import CHARS_PER_TOKEN, DEGRADED, WRITE_ROOM_TOKENS, Admission, PreflightError, opening
 from .capability import CapabilityGate
-from .catalog import Task
 from .checks import edits, verbatim_note, writes, written_text
 from .context import READ_SYSTEM_PROMPT, SYSTEM_PROMPT, joined_cards
 from .critique import edit_claims, receipt
@@ -71,6 +70,7 @@ from .intents import (
 from .pair import Pair
 from .pipeline import ANSWERED, Phases
 from .progressive import Draft
+from .recipes import Task
 from .repair import replace_candidate, shown_note
 from .retry import RETRY_NOTE, delivery_reminders, retry_verified, transient_failure, unsettled
 from .runstate import Outcome, Phase, Plan, Run, RunMetrics, RunState, Session
@@ -207,7 +207,8 @@ class RunManager:
         resolution = None
         public_goals = ()
         edit_target = ""
-        prompt = str(request.get("prompt") or "")
+        # A task's own words (rfc/115) are what the server's readings of the request look at, never its skeleton.
+        prompt = str(request.get("_topic") or request.get("prompt") or "")
         table_args = None
         editing = task is None or task is Task.EDIT
         if (editing and self.settings.table_fill and request.get("document") and self.store.available
@@ -519,7 +520,7 @@ class RunManager:
 
     async def _run(self, run: Run) -> AsyncIterator[dict[str, Any]]:
         plan, state, phases = run.plan, run.state, self.phases
-        inspection = (inspection_summary(plan.document) if plan.document is not None
+        inspection = (inspection_summary(plan.document) if plan.document is not None and plan.brief is None
                       and verification_request(plan.request) else "")
         if inspection:
             state.put_in_request(inspection + " Verifica sul testo attuale le affermazioni dei turni precedenti. "
@@ -650,7 +651,7 @@ class RunManager:
                 state.outcome = Outcome.ANALYSIS
                 yield protocol.DONE
                 return
-        if plan.precedents:
+        if plan.precedents and plan.brief is None:  # a task has its recipe's method: no matrix of the precedents
             async with aclosing(phases.matrix(run)) as events:
                 async for event in events:
                     yield event
@@ -740,7 +741,8 @@ class RunManager:
                 return
         # Once preparation has run, a standalone draft has no open source document to consult.
         create_first = (plan.new_document and plan.document is None and not plan.doc_names and not plan.passages
-                        and not plan.precedents and not plan.critique and not router.legal_intent(plan.request)
+                        and not plan.precedents and not plan.critique
+                        and not (plan.brief.norms if plan.brief else router.legal_intent(plan.request))
                         and not set(plan.public_goals).intersection({"research", "compare", "calculate"}))
         apart = False
         phase = Phase.STEP
@@ -1133,7 +1135,9 @@ class RunManager:
             async with aclosing(self.phases.critique_report(run)) as events:
                 async for event in events:
                     yield event
-        if norms and not router.document_only(run.plan.request) and (not run.plan.reading or router.legal_intent(run.plan.request)):
+        plan = run.plan
+        if norms and (plan.brief.norms if plan.brief else not router.document_only(plan.request) and (
+                not plan.reading or router.legal_intent(plan.request))):
             try:
                 async with aclosing(self._norms(run, fresh)) as events:
                     async for event in events:

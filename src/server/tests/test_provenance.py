@@ -56,14 +56,58 @@ def test_public_grants_and_procedural_dates_are_case_values_not_statutory_tariff
     assert _statuses("Ha depositato la memoria il 12/02/2024.", legal_only) == [ClaimStatus.UNSUPPORTED]
 
 
+def test_the_total_of_the_amounts_a_reply_lists_is_shown_not_asserted() -> None:
+    """task_bench estrazione_fatture (rfc/115): the 9B's table of the three unpaid invoices of five, and under it
+    «Totale da pagare: 5.130,00 €», was refused as a value no source holds until the run gave up. The total of the
+    case's amounts a reply lists is their sum, cited or not; a total whose operands it does not list is not."""
+    statement = ("Fattura 2025/009 euro 2.100,00 PAGATA. Fattura 2025/014 euro 1.220,00 NON PAGATA. Fattura 2025/022 "
+                 "euro 3.050,00 NON PAGATA. Fattura 2025/027 euro 975,00 PAGATA. Fattura 2025/031 euro 860,00 NON "
+                 "PAGATA.")
+    pages, sources = page_evidence([(1, "estratto.txt", 1, statement)]), _sources(case=statement)
+    rows = "- 2025/014: 1.220,00 €\n- 2025/022: 3.050,00 €\n- 2025/031: 860,00 €\n\n"
+
+    def total(text: str, amount: str) -> ClaimStatus:
+        return next(r.status for r in validate_claims(text, sources, pages) if amount in r.claim)
+
+    for cite in ("", " [estratto.txt, p. 1]"):
+        unpaid = "Totale delle fatture non pagate: {} €" + cite + "."
+        assert total(rows + unpaid.format("5.130,00"), "5.130") is not ClaimStatus.UNSUPPORTED
+        assert total(rows + unpaid.format("5.310,00"), "5.310") is ClaimStatus.UNSUPPORTED
+        assert total(unpaid.format("5.130,00"), "5.130") is ClaimStatus.UNSUPPORTED
+
+
+def test_a_value_cited_to_the_wrong_page_is_refused_with_the_page_that_holds_it() -> None:
+    """task_bench verifica_notifica (rfc/115): told only that 25/03/2026 was not on the decree it cited, the 9B cited
+    the decree again, twice, until the run gave up."""
+    pages = page_evidence([(1, "decreto.txt", 1, "Decreto ingiuntivo. Monza, 12/01/2026."),
+                           (2, "relata.txt", 1, "Notificato a mani il giorno 25/03/2026.")])
+    [result] = validate_claims("Il decreto del 12/01/2026 è stato notificato il 25/03/2026 [decreto.txt, p. 1].",
+                               _sources(), pages)
+    assert result.status is ClaimStatus.UNSUPPORTED
+    assert result.reason == ("dato non presente nella fonte citata: 25/03/2026 (25/03/2026 è in [relata.txt, p. 1]: "
+                             "aggiungi quel riferimento accanto al dato e tieni gli altri)")
+    both = "Il decreto del 12/01/2026 [decreto.txt, p. 1] è stato notificato il 25/03/2026 [relata.txt, p. 1]."
+    assert [r.status for r in validate_claims(both, _sources(), pages)] == [ClaimStatus.TRACEABLE]
+    # The day a term the sentence states ends, counted from a date of the page, is shown arithmetic; a miscount is
+    # not: «scadeva il 11/03/2026» was the 9B's, sent back until the run stuck.
+    ended = ("Il termine di 60 giorni dal decreto del 12/01/2026 [decreto.txt, p. 1] scadeva il {}, e la notifica è del "
+             "25/03/2026 [relata.txt, p. 1].")
+    assert [r.status for r in validate_claims(ended.format("13/03/2026"), _sources(), pages)] == [ClaimStatus.TRACEABLE]
+    [late] = validate_claims(ended.format("11/03/2026"), _sources(), pages)
+    assert late.status is ClaimStatus.UNSUPPORTED and late.reason == "dato non presente nella fonte citata: 11/03/2026"
+
+
 def test_chat_citation_checks_the_named_page_and_its_exact_values() -> None:
     pages = page_evidence([(1, "fattura.pdf", 1, "Fattura insoluta di 8.200 € del 03/09/2026.")])
     sources = _sources()
     assert _statuses("La fattura è di 8.200 € [fattura.pdf, p. 1].", sources, pages) == [ClaimStatus.TRACEABLE]
     assert _statuses("La fattura è di 9.200 € [fattura.pdf, p. 1].", sources, pages) == [ClaimStatus.UNSUPPORTED]
     assert _statuses("La fattura è di 8.200 € [fattura.pdf, p. 2].", sources, pages) == [ClaimStatus.UNSUPPORTED]
-    assert _statuses("La fattura reca «pagamento già ricevuto» [fattura.pdf, p. 1].", sources, pages) == [
-        ClaimStatus.UNSUPPORTED]
+    [quote] = validate_claims("La fattura reca «pagamento già ricevuto» [fattura.pdf, p. 1].", sources, pages)
+    # Which words and what to do with them: the 9B wrote an inexact quote again, three times (task_bench, rfc/115).
+    assert quote.status is ClaimStatus.UNSUPPORTED and quote.reason == (
+        "citazione testuale non trovata nella pagina indicata: «pagamento già ricevuto» non è scritto così; riporta "
+        "le parole esatte della pagina oppure togli le virgolette")
     assert [r.status for r in validate_claims("La fattura è di 8.200 € [copia.pdf, p. 1].", sources, pages,
                                               aliases={"copia.pdf": 1})] == [ClaimStatus.TRACEABLE]
     comma_page = page_evidence([(1, "fattura, copia.pdf", 1, "Fattura insoluta di 8.200 €.")])
@@ -325,4 +369,9 @@ def test_a_reference_that_names_no_document_says_so_and_how_a_norm_is_cited() ->
     assert "nessun documento" in unknown.reason and "articolo" in unknown.reason
     pages = page_evidence([(1, "fattura.pdf", 1, "Fattura insoluta di 8.200 €.")])
     [wrong_page] = validate_claims("La fattura è di 8.200 € [S1, p. 2].", sources, pages, aliases={"S1": 1})
-    assert wrong_page.reason == "pagina [S1, p. 2] non trovata"
+    assert wrong_page.reason.startswith("pagina [S1, p. 2] non trovata: p. N è la pagina del documento")
+    # task_bench domanda_contratto_lungo: the contract's art. 17 cited as «p. 17», a page it does not have, loads no
+    # page to check; it is still a document of the request, at a wrong page.
+    [no_page] = validate_claims("La penale è dello 0,3% [contratto.txt, p. 17].", sources, (),
+                                aliases={"contratto.txt": 1})
+    assert no_page.reason.startswith("pagina [contratto.txt, p. 17] non trovata")

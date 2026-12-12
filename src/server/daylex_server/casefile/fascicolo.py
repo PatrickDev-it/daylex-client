@@ -44,7 +44,7 @@ from . import formats, ocr, outline
 from .matrix import ranked
 from .precedents import card_note
 from .provenance import render_passage
-from .references import CASE_FILE_REMINDER
+from .references import CASE_FILE_REMINDER, WHOLE_CASE_FILE
 
 _MB = 1024 * 1024
 STAMP_STEP_S = 0.001
@@ -1248,9 +1248,12 @@ class Store:
         return court
 
     def context(self, session: str, prompt: str, new: set[str], budget: int = CONTEXT_BUDGET,
-                precedents: dict[int, str] | None = None) -> tuple[str, str]:
+                precedents: dict[int, str] | None = None, *, whole: int = FULL_TEXT_CHARS,
+                only: frozenset[int] = frozenset()) -> tuple[str, str]:
         """The FASCICOLO block of the user message and, apart, the passages it quotes. ("", "") when empty.
-        `precedents`: the attached decisions of another trial, by number, with how to cite them."""
+        `precedents`: the attached decisions of another trial, by number, with how to cite them. The text is given
+        whole up to `whole` characters: of the documents numbered in `only`, or of all of them; past it, the passages
+        the request needs, searched first in those documents."""
         precedents = precedents or {}
         with self._case(session) as db:
             if db is None:
@@ -1260,7 +1263,7 @@ class Store:
                 return "", ""
             names = {d["id"]: d["name"] for d in docs}
             cards = [_card_data(d) for d in docs]
-            named = [d["id"] for d in _named(docs, prompt)]
+            named = [d["id"] for d in docs if d["number"] in only] or [d["id"] for d in _named(docs, prompt)]
             numbered = {d["number"]: d["id"] for d in docs}
             voiced = {numbered[i]: self._outline(db, numbered[i]) for i in precedents if i in numbered}
             voiced = {k: v for k, v in voiced.items() if v[0]}
@@ -1283,12 +1286,17 @@ class Store:
             if len(lines) < len(docs):
                 lines.append(f"(… e altri {len(docs) - len(lines)} documenti: cercali con cerca_negli_allegati)")
             room = budget - sum(map(len, lines)) - len(maps)
-            total = sum(d["chars"] for d in docs)
+            focus = [i for i, d in enumerate(docs) if d["number"] in only] or list(range(len(docs)))
             chosen: list[tuple[int, int, str]] = []
-            if total <= min(FULL_TEXT_CHARS, room):
-                chosen = [(r["doc_id"], r["page"], r["text"]) for r in
-                          db.execute("SELECT doc_id, page, text FROM pages WHERE text != '' ORDER BY doc_id, page")]
-                label = ("TESTO COMPLETO DEGLI ALLEGATI" if all(c.get("coverage", {}).get("complete") for c in cards)
+            complete = False
+            if sum(docs[i]["chars"] for i in focus) <= min(whole, room):
+                ids = [docs[i]["id"] for i in focus]
+                chosen = [(r["doc_id"], r["page"], r["text"]) for r in db.execute(
+                    f"SELECT doc_id, page, text FROM pages WHERE text != '' AND doc_id IN ({','.join('?' * len(ids))}) "
+                    "ORDER BY doc_id, page", ids)]
+                complete = all(cards[i].get("coverage", {}).get("complete") for i in focus)
+                label = ((WHOLE_CASE_FILE if len(focus) == len(docs) else "TESTO COMPLETO DEI DOCUMENTI DEL COMPITO")
+                         if complete
                          else "TESTO ESTRATTO DISPONIBILE; completezza non garantita: consulta copertura_fascicolo")
             else:
                 label = "PASSI DEGLI ALLEGATI PERTINENTI ALLA RICHIESTA (il resto con cerca_negli_allegati / leggi_allegato)"
@@ -1322,7 +1330,9 @@ class Store:
             block = head + "\n" + "\n".join(lines)
             supplied = {(doc_id, page) for doc_id, page, _ in chosen}
             indexed = sum(d["pages"] for d in docs)
-            block += (f"\nCopertura di questo contesto: passaggi da {len(supplied)} delle {indexed} unità indicizzate. "
+            block += (f"\nCopertura di questo contesto: testo completo di {len(supplied)} delle {indexed} unità "
+                      "indicizzate." if complete else
+                      f"\nCopertura di questo contesto: passaggi da {len(supplied)} delle {indexed} unità indicizzate. "
                       "Un passaggio non equivale alla pagina completa. Qualità e omissioni: copertura_fascicolo.")
             if maps:
                 block += f"\n\n{maps}"

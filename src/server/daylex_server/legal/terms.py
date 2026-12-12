@@ -11,6 +11,7 @@ Rules applied:
 from __future__ import annotations
 
 import re
+from collections.abc import Collection
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -40,6 +41,50 @@ def deadline(start: date, days: int, august: bool = False) -> date:
 
 
 MAX_DATES = 8
+DAYS_BETWEEN = "GIORNI TRA LE DATE DEL CASO"  # the heading of date_intervals, which a task names to the 9B
+
+
+def _term_end(start: date, limit: int) -> tuple[date, str, str] | None:
+    """The day a term of `limit` days from `start` ends without a suspension, how the block writes it, and what the
+    ferial suspension would make of it: whether that applies is the lawyer's to judge. None where the calendar
+    cannot say."""
+    try:
+        end, how = civil_days(start, limit, suspended=False)
+        suspended = deadline(start, limit)
+    except ValueError:
+        return None
+    moved = f", primo giorno non festivo dopo il {start + timedelta(limit):%d/%m/%Y}" if how["roll_days"] else ""
+    ferial = f"; con la sospensione feriale, il {suspended:%d/%m/%Y}" if suspended != end else ""
+    return end, f"{end:%d/%m/%Y}{moved}", ferial
+
+
+def _against(start: date, day: date, limit: int) -> str:
+    """How `day` stands to a term of `limit` days from `start`, always with the day the term ends. Told only «72
+    giorni - OLTRE il termine di 60 giorni», the 9B counted the end itself (11/03/2026 for 13/03/2026); told the end
+    only where no holiday moved it, it borrowed the end of the line's other term (23/02/2026, the fortieth day, for
+    a sixtieth that fell on a Sunday). Either way the check refused the date until the run stuck (task_bench
+    verifica_notifica, rfc/115)."""
+    found = _term_end(start, limit)
+    if found is None:
+        return ("entro" if (day - start).days <= limit else "OLTRE") + f" il termine di {limit} giorni"
+    end, written, ferial = found
+    if day <= end:
+        return f"entro il termine di {limit} giorni (che scade il {written}{ferial})"
+    return f"OLTRE il termine di {limit} giorni (scaduto il {written}, {(day - end).days} giorni prima{ferial})"
+
+
+def shown_deadlines(text: str, given: Collection[date]) -> set[date]:
+    """The days a sentence reaches by a term it states from a given date it writes («il termine di 60 giorni dal
+    12/01/2026 scadeva il 13/03/2026»): the count is shown, as a sum of stated amounts is, and a wrong one is not
+    among them. By the calendar's days, and as `_term_end` moves them, with the suspension and without."""
+    starts = [day for day in filter(None, map(_parse, _DATE.finditer(text))) if day in given]
+    ends: set[date] = set()
+    for start in starts:
+        for days in {_number(m[1]) for m in _ELAPSED.finditer(text)}:
+            ends.add(start + timedelta(days))
+            if found := _term_end(start, days):
+                ends |= {found[0], deadline(start, days)}
+    return ends
 
 
 def date_intervals(text: str, first: str = "") -> str:
@@ -52,22 +97,21 @@ def date_intervals(text: str, first: str = "") -> str:
             if day not in found:
                 found.append(day)
     found = sorted(found[:MAX_DATES])
-    limits = sorted(set(term_limits(f"{first}\n{text}")))
+    limits = sorted(set(term_limits(f"{_measured(first)}\n{text}")))
 
-    def against(days: int) -> str:
-        if not limits:
-            return ""
-        return " - " + ", ".join(f"{'entro' if days <= n else 'OLTRE'} il termine di {n} giorni" for n in limits)
+    def against(start: date, day: date) -> str:
+        return " - " + ", ".join(_against(start, day, n) for n in limits) if limits else ""
 
-    lines = [f"- dal {a:%d/%m/%Y} al {b:%d/%m/%Y}: {(b - a).days} giorni{against((b - a).days)}"
+    lines = [f"- dal {a:%d/%m/%Y} al {b:%d/%m/%Y}: {(b - a).days} giorni{against(a, b)}"
              for i, a in enumerate(found) for b in found[i + 1:] if 0 < (b - a).days <= 400]
     for due in deadline_dates(f"{first}\n{text}")[:3]:
         lines += [f"- {d:%d/%m/%Y} è OLTRE la scadenza del {due:%d/%m/%Y} ({(d - due).days} giorni dopo)"
                   for d in found if 0 < (d - due).days <= 400]
     if not lines:
         return ""
-    return ("GIORNI TRA LE DATE DEL CASO (calcolati in modo esatto: usa questi numeri, non contare tu; un termine di "
-            "N giorni è rispettato solo se i giorni trascorsi sono al massimo N):\n" + "\n".join(lines))
+    return (f"{DAYS_BETWEEN} (calcolati in modo esatto: usa questi numeri e queste scadenze, non contare tu; un "
+            "termine di N giorni è rispettato solo se i giorni trascorsi sono al massimo N, salvo che l'ultimo sia "
+            "festivo):\n" + "\n".join(lines))
 
 
 _DURATION_WORDS = {
@@ -128,6 +172,19 @@ def fix_day_counts(text: str) -> tuple[str, int]:
 
 def term_limits(text: str) -> list[int]:
     return [_number(m[1]) for m in _LIMIT.finditer(text)]
+
+
+_GIVEN = re.compile(r"\bcon\s+(?:un\s+)?termine\s+di\b|\b(?:assegn\w+|conced\w+|dando|dare)\s+(?:\w+\s+)?(?:un\s+)?termine\b|"
+                    r"\btermine\s+per\s+(?:pagare|adempiere|provvedere|rispondere)\b|\bperch[eé]\s+\w+\s+entro\b|"
+                    r"\bdal\s+ricevimento\b|\bdalla\s+(?:ricezione|presente)\b|\bda\s+oggi\b", re.IGNORECASE)
+
+
+def _measured(request: str) -> str:
+    """The request without the sentences that give a term for what is to come: it runs from the receipt of what is
+    being written, from no date of the case. «Prepara una diffida … con un termine di 15 giorni» had the block write
+    «termine di 15 giorni (scaduto il 25/03/2025…)» from each invoice's date, and the 9B wrote those days as the
+    days the payments fell due, until the run stuck (task_bench diffida_fatture, rfc/115)."""
+    return "\n".join(part for part in re.split(r"[.;\n]", request) if not _GIVEN.search(part))
 
 
 def kept_term_contradiction(text: str) -> str | None:

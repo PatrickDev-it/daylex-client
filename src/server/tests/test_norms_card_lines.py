@@ -59,7 +59,7 @@ LAW = {
              "riconoscibili, purché in questo caso non siano stati in mala fede taciuti dall'appaltatore."),
 }
 
-BEFORE_SWITCH = "da55f5d3ba1717fef3b87ea75d43856c99db378277e727bf1af55086bed4f6e0"
+BEFORE_SWITCH = "67d3ca48fe14d6a9011a9d7946fc18c47a7bde0f4a8a6bab183e64398494d355"
 SYSTEM_BEFORE_SWITCH = "0d5a8de913005b408f985ec15fac5b4c1fce56b03c41041f9698f2a9edbb624b"
 
 FULL = {

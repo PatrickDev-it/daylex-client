@@ -55,6 +55,14 @@ PROGRESS_CHARS = 96
 # a last LOOP_WINDOW characters made of one unit of at most LOOP_UNIT appear in such loops and nowhere else.
 LOOP_WINDOW = 400
 LOOP_UNIT = 32
+# A reply can also loop on whole paragraphs: the 9B wrote «Ma la relata dice…» and «No, la norma dice…» in turn, 379
+# characters, thirty-two times to max_tokens (task_bench verifica_notifica, rfc/115: 144 s of a slot, and the text
+# handed on). A unit of at most LOOP_PARAGRAPH written LOOP_TURNS times over at least LOOP_SPAN is one; a clause or
+# a signature block a document repeats a few times is far from it.
+LOOP_PARAGRAPH = 800
+LOOP_TURNS = 4
+LOOP_SPAN = 2400
+_LOOP_PROBE = 48
 NO_THINKING = {"enable_thinking": False}
 TOOL_MARKUP = "<tool_call>"
 CHAT_PATH = "/v1/chat/completions"
@@ -288,11 +296,23 @@ class LlmClient:
 
 
 def looping(out: str) -> str | None:
-    """The unit the last LOOP_WINDOW characters of `out` repeat, where it is one of at most LOOP_UNIT."""
+    """The unit the end of `out` repeats: one of at most LOOP_UNIT over the last LOOP_WINDOW characters, or one of at
+    most LOOP_PARAGRAPH written LOOP_TURNS times over the last LOOP_SPAN at least."""
     tail = out[-LOOP_WINDOW:]
     if len(tail) < LOOP_WINDOW:
         return None
-    return next((tail[-k:] for k in range(1, LOOP_UNIT + 1) if tail[k:] == tail[:-k]), None)
+    if unit := next((tail[-k:] for k in range(1, LOOP_UNIT + 1) if tail[k:] == tail[:-k]), None):
+        return unit
+    # A longer unit ends wherever the text's last characters were written before: each such place is one to try.
+    end = len(out) - _LOOP_PROBE
+    at = out.rfind(out[end:], max(0, end - LOOP_PARAGRAPH), len(out) - 1)
+    while at >= 0:
+        k = end - at
+        span = max(LOOP_SPAN, LOOP_TURNS * k)
+        if k > LOOP_UNIT and len(out) >= span and out[k - span:] == out[-span:-k]:
+            return out[-k:]
+        at = out.rfind(out[end:], max(0, end - LOOP_PARAGRAPH), at + _LOOP_PROBE - 1)
+    return None
 
 
 def _apply_chunk(chunk: dict[str, Any], result: Completion,

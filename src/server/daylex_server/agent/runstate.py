@@ -19,10 +19,10 @@ from ..casefile.provenance import CaseFile, page_evidence
 from ..kit.evidence import Evidence, EvidenceSet, Origin
 from ..kit.italian import english_draft_requested
 from ..kit.llm import Completion
-from .catalog import Task
 from .checks import Call, text_of
 from .context import REQUEST_MARKER
 from .playbooks import ATTO, Playbook
+from .recipes import Brief, Task
 from .workflow import read_only
 
 if TYPE_CHECKING:
@@ -97,6 +97,8 @@ class Plan:
     public_goals: tuple[str, ...] = ()
     # The kind of task Claude gave the 9B (rfc/113), None for a request of the lawyer's under the local planner.
     task: Task | None = None
+    # That task as Claude made it (rfc/115): its recipe and Claude's `norme`, not the words, decide the run's phases.
+    brief: Brief | None = None
     admission: Say | None = None
     preflight_metrics: dict[str, int | float] = field(default_factory=dict)
     preflight_calls: tuple[dict[str, Any], ...] = ()
@@ -149,7 +151,7 @@ class Plan:
     @property
     def writable(self) -> bool:
         """Whether the run may change a document, the one definition: a task's kind under Claude, whatever its words
-        (catalog.Task); else the request, unless it reads as a question, an explanation or a ban on changes."""
+        (recipes.Task); else the request, unless it reads as a question, an explanation or a ban on changes."""
         if self.task is not None:
             return self.task is not Task.READ
         return not self.reading and not read_only(self.request)

@@ -102,7 +102,7 @@ SHORT = {
     "norme": [{"norma": n["norma"], "collegamento": n["collegamento"], "pertinenza": n["pertinenza"]}
               for n in FULL["norme"]]}
 
-BEFORE_SWITCH = "bda68ccd7b1873aac17067ba8e50921653bca0b038550ebe6e2fa26cb699d1ef"
+BEFORE_SWITCH = "245456b99967bbdf863784db5811a5ce50312a5e3104ad48009ade24e364a0e8"
 SYSTEM_BEFORE_SWITCH = "9601d0df99cc5f58ca2387f0316a7c6a76be1cfeca81314e61b1cecde9624e5e"
 
 

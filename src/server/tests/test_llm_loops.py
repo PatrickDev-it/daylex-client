@@ -13,7 +13,15 @@ import httpx
 import pytest
 from test_runs import _settings
 
-from daylex_server.kit.llm import LOOP_WINDOW, Completion, LlmClient, looping
+from daylex_server.kit.llm import (
+    LOOP_PARAGRAPH,
+    LOOP_SPAN,
+    LOOP_UNIT,
+    LOOP_WINDOW,
+    Completion,
+    LlmClient,
+    looping,
+)
 
 PROSE = ("Il conduttore è tenuto al pagamento del canone nei termini convenuti. In difetto, il locatore potrà agire "
          "per la risoluzione del contratto ai sensi dell'art. 1453 c.c., salvo il risarcimento del maggior danno. ")
@@ -30,6 +38,18 @@ def test_text_that_repeats_itself_is_not_a_loop() -> None:
     signature = "Luogo e data ____________________\n\nFirma del cliente ________________________________\n"
     assert looping(PROSE + signature * 3) is None
     assert looping("x" * (LOOP_WINDOW - 1)) is None
+
+
+def test_paragraphs_written_in_turn_over_and_over_are_a_loop() -> None:
+    # task_bench verifica_notifica (rfc/115): two paragraphs in turn, 379 characters, to max_tokens.
+    turn = ("Ma la relata dice che la notifica è avvenuta il 25/03/2026, quindi dopo i 60 giorni dalla pronuncia del "
+            "decreto.\n\nNo, la norma dice che il decreto diventa inefficace se non è notificato nel termine di "
+            "sessanta giorni dalla pronuncia.\n\n")
+    assert LOOP_UNIT < len(turn) <= LOOP_PARAGRAPH
+    unit = looping(PROSE + turn * (LOOP_SPAN // len(turn) + 2))
+    assert unit is not None and len(unit) == len(turn) and unit in turn * 2
+    assert looping(PROSE + turn * (LOOP_SPAN // len(turn) - 1)) is None
+    assert looping(turn * 3 + PROSE + turn * 3) is None
 
 
 def _chunks(pieces: list[dict[str, Any]], finish: str) -> str:

@@ -84,7 +84,7 @@ def test_failed_planning_preserves_admitted_messages_and_evidence(tmp_path):
 ])
 def test_only_relevant_library_work_enters_the_schedule(prompt, goals, expected):
     phases = Phases(None, None, SimpleNamespace(available=True), None)
-    plan = SimpleNamespace(request=prompt, prompt=prompt, public_goals=goals)
+    plan = SimpleNamespace(request=prompt, prompt=prompt, public_goals=goals, brief=None)
     assert phases.needs_law(SimpleNamespace(plan=plan)) is expected
 
 

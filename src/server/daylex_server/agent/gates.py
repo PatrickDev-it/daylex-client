@@ -57,6 +57,7 @@ from .checks import (
     stale_figures,
     text_of,
     unchanged_block,
+    unchanged_page,
 )
 from .playbooks import VOCABULARY, review
 from .retry import UNSETTLED_NOTE, retry_verified, transient_failure, unsettled
@@ -347,7 +348,8 @@ async def _failed_before(c: GateCall) -> str | None:
 
 
 async def _unchanged(c: GateCall) -> str | None:
-    return unchanged_block(c.plan.document, c.state.calls, c.args) if c.name == "update_block" else None
+    check = {"update_block": unchanged_block, "update_page": unchanged_page}.get(c.name)
+    return check(c.plan.document, c.state.calls, c.args) if check else None
 
 
 async def _exported_unchanged(c: GateCall) -> str | None:

@@ -122,6 +122,40 @@ def test_a_day_count_is_fixed_in_place_keeping_the_lines():
     assert fixed == text.replace("25 giorni", "20 giorni")
 
 
+def test_a_term_is_written_with_the_day_it_ends_whatever_the_calendar_moves():
+    """task_bench verifica_notifica: the sixtieth day from 14/01/2026 is a Sunday, the block left that end out, and
+    the 9B took the end of the forty days written beside it."""
+    block = terms.date_intervals("Decreto del 12/01/2026, depositato il 14/01/2026 e notificato il 25/03/2026: il "
+                                 "termine di 60 giorni. Ricorso del 10/07/2026, deposito del 20/09/2026.")
+    assert ("- dal 12/01/2026 al 25/03/2026: 72 giorni - OLTRE il termine di 60 giorni (scaduto il 13/03/2026, 12 "
+            "giorni prima)\n") in block
+    assert ("- dal 14/01/2026 al 25/03/2026: 70 giorni - OLTRE il termine di 60 giorni (scaduto il 16/03/2026, primo "
+            "giorno non festivo dopo il 15/03/2026, 9 giorni prima)\n") in block
+    # Whether August suspends the term is the lawyer's to judge: both ends are written.
+    assert ("- dal 10/07/2026 al 20/09/2026: 72 giorni - OLTRE il termine di 60 giorni (scaduto il 08/09/2026, 12 "
+            "giorni prima; con la sospensione feriale, il 09/10/2026)") in block
+    # The day after a Sunday's end is in time, whatever the count of days says.
+    assert "- dal 14/01/2026 al 16/03/2026: 61 giorni - entro il termine di 60 giorni (che scade il 16/03/2026, " in (
+        terms.date_intervals("Deposito del 14/01/2026, notifica del 16/03/2026, termine di 60 giorni."))
+    ends = terms.shown_deadlines("Il termine di 60 giorni dal 14/01/2026 scadeva il 16/03/2026.", {date(2026, 1, 14)})
+    assert {date(2026, 3, 15), date(2026, 3, 16)} <= ends and date(2026, 2, 23) not in ends
+
+
+def test_a_term_the_request_gives_is_not_measured_on_the_dates_of_the_case():
+    """task_bench diffida_fatture: the fifteen days to give the debtor were counted from each invoice's date."""
+    invoices = "Fattura del 10/03/2025, scadenza pagamento: 09/04/2025. Fattura del 28/03/2025."
+    for request in ("Prepara una diffida per le due fatture, con un termine di 15 giorni.",
+                    "Diffida a Gamma Costruzioni perché paghi entro 15 giorni l'importo delle fatture.",
+                    "Scrivi la diffida assegnando un termine di 15 giorni dal ricevimento."):
+        block = terms.date_intervals(invoices, request)
+        assert "- dal 10/03/2025 al 28/03/2025: 18 giorni\n" in block and "termine di 15 giorni" not in block
+    # A term the request asks to measure, or one the case's own papers state, is still measured.
+    assert "OLTRE il termine di 15 giorni (scaduto il 25/03/2025" in terms.date_intervals(
+        invoices, "La contestazione del 28/03/2025 è arrivata entro 15 giorni dalla fattura?")
+    assert "OLTRE il termine di 15 giorni (scaduto il 25/03/2025" in terms.date_intervals(
+        f"{invoices} Pagamento entro 15 giorni.", "Prepara una diffida con un termine di 10 giorni.")
+
+
 def test_a_written_date_is_fixed_like_a_numeric_one():
     call = Call("create_document", {"pages": [{"blocks": [{"type": "paragraph", "text": "Notificato il 3 settembre 2026."}]}]},
                 {"ok": True})

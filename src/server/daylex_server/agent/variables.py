@@ -22,9 +22,17 @@ NUMBERED = (ANSWER, NOTE, QUESTION, CHECK)  # the names the server numbers, neve
 NOTE_KEY = "variables"  # the case file's note that keeps them (Store.note)
 
 
-def claimable(name: str) -> bool:
-    """A name Claude may give a value of its own: the form of every name, none the server numbers."""
-    return bool(_BARE.match(name)) and not name.startswith((f"{ATTACHMENT}_", DOCUMENT, *(f"{p}_" for p in NUMBERED)))
+_SERVERS = re.compile(rf"{ATTACHMENT}_\d+|{DOCUMENT}|(?:{'|'.join(NUMBERED)})_\d+")
+MALFORMED = "da 2 a 32 caratteri, solo MAIUSCOLE senza accenti, cifre e _, con una lettera all'inizio"
+TAKEN = "già del server, che numera DOC_n, RISPOSTA_n, NOTA_n, DOMANDA_n e VERIFICA_n e tiene DOCUMENTO"
+
+
+def unclaimable(name: str) -> str | None:
+    """Why Claude may not give a value of its own this name, in words it reads and the log keeps; None when it may:
+    the form of every name, and none the server gives. `DOC_FATTURA` is Claude's to give; `DOC_3` is not."""
+    if not _BARE.match(name):
+        return MALFORMED
+    return TAKEN if _SERVERS.fullmatch(name) else None
 
 
 @dataclass

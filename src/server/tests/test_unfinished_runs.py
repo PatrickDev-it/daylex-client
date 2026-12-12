@@ -225,7 +225,7 @@ def test_late_contract_clause_survives_compaction_and_does_not_trigger_law_searc
     doc["pages"][-1]["blocks"] = [_para("Art. 120 - Altra clausola"), _para("Premessa " * 700 + "\nArt. 12 - Consegna differita")]
     packed = compact_document(doc, 1000, request=prompt, focus_page=1)
     assert packed and len(packed) <= 1000 and '"page":18,"block":2' in packed and "Consegna differita" in packed
-    assert document_only(prompt) and not legal_intent(prompt, parere=True)
+    assert document_only(prompt) and not legal_intent(prompt, law=True)
     assert not document_only(prompt + " e verifica la normativa applicabile")
     assert legal_intent("Evidenzia i rischi di recesso")
 

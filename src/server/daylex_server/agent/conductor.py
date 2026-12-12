@@ -29,10 +29,11 @@ from .. import protocol
 from ..protocol import ATTACHMENTS_MARKER, PlanState
 from ..tools import MUTATING
 from . import support
-from .catalog import BY_NAME, MAX_STEPS, STEP, Aim, Kind, Task, Tool, brief
+from .catalog import BY_NAME, MAX_STEPS, STEP, Aim, Kind, Tool, brief
 from .checks import writes
 from .dispatch import Superseded
 from .public_task import LINE_BYTES, PROMPT_BYTES, TURN_BUDGET
+from .recipes import Brief, Task
 from .runstate import Outcome, Phase, Run, RunState, Session
 from .scheduler import StructuredOutputError, pinging
 from .variables import (
@@ -44,8 +45,7 @@ from .variables import (
     NOTE_KEY,
     QUESTION,
     Variables,
-    claimable,
-    resolved,
+    unclaimable,
     unknown,
 )
 
@@ -67,8 +67,14 @@ WHY = {
     Outcome.ADMISSION: "il compito non è eseguibile così com'è scritto",
 }
 PROBE = "Prova tecnica del collegamento: rispondi soltanto «Pronto.», senza usare strumenti."
-VALUES_PROMPT = ("Estrai dalla RISPOSTA i dati elencati, ciascuno esattamente come vi è scritto, senza calcoli né "
-                 "aggiunte. Un dato che la RISPOSTA non contiene è null.")
+# Each value a string, empty for one the answer does not hold. Asked «esattamente come vi è scritto» with null for a
+# missing one, the 9B gave null for a total its own answer stated one time in eight, and Claude told the lawyer the
+# invoice was not there; it also wrote the word «null» as a value. These words and a string gave every stated value
+# and no other, 8 times of 8 on three answers (task_bench domanda_importo, rfc/115).
+VALUES_PROMPT = ("Estrai dalla RISPOSTA i dati elencati. Per ciascuno copia le parole della RISPOSTA che lo esprimono, "
+                 "come sono scritte, senza calcoli né aggiunte: una cifra con la sua unità, una data, un nome, il nome "
+                 "di un documento, sì o no. È una stringa vuota solo un dato di cui la RISPOSTA non dice nulla.")
+NO_VALUE = frozenset({"", "null", "none"})
 SAID_KEY = "said"  # the case file's note: the fingerprints of the paragraphs Claude wrote in this conversation
 SAID_LIMIT = 4000  # the newest ones kept
 UNSEEN = "[testo non disponibile]"  # in Claude's history, in place of assistant text it did not write
@@ -184,6 +190,29 @@ def asks(text: str) -> tuple[str, str]:
     return "\n\n".join(parts), ""
 
 
+_FENCED = re.compile(r"\A```(?:json)?\s*\n(.*)\n```\Z", re.DOTALL)
+
+
+def sections(text: str) -> str:
+    """A reply the 9B wrote as one JSON object of its parts, as those parts under their titles: asked for «tre parti
+    (domande, motivi, punti deboli)», it answered «{"domande": "1. …", "motivi": "…"}», and the lawyer read the
+    braces (task_bench analisi_citazione, rfc/115). Any other text as it is."""
+    body = text.strip()
+    body = m[1].strip() if (m := _FENCED.match(body)) else body
+    if not (body.startswith("{") and body.endswith("}")):
+        return text
+    try:
+        parts = json.loads(body)
+    except ValueError:
+        return text
+    if not parts or not all(isinstance(v, str) or (isinstance(v, list) and all(isinstance(i, str) for i in v))
+                            for v in parts.values()):
+        return text
+    return "\n\n".join(f"### {title.replace('_', ' ').capitalize()}\n"
+                       + (part if isinstance(part, str) else "\n".join(f"- {item}" for item in part))
+                       for title, part in parts.items())
+
+
 def checked(state: RunState, name: str) -> str:
     """What Claude reads of the server's checks of a task's work (pipeline.critique_report): how many points are
     still open, never which: those are in `name`, for the app to show or a next task to read."""
@@ -196,7 +225,11 @@ def checked(state: RunState, name: str) -> str:
     return f"Controllo del lavoro: {{{name}}}" + (f" ({'; '.join(counts)})" if counts else "") + "."
 
 
-def outcome(run: Run | None, produced: list[str], document: dict[str, Any] | None) -> Answer:
+LOOPED = ("il modello si è ripetuto senza concludere e la sua risposta è stata scartata: rifai il compito più "
+          "stretto, con una sola domanda")
+
+
+def outcome(run: Run | None, produced: list[str], document: dict[str, Any] | None, looped: bool = False) -> Answer:
     """The outcome Claude reads of one task, composed from the run's facts and never from its text (§4)."""
     if run is None:
         return Answer("Non completato: il servizio non ha risposto.", error=True)
@@ -204,7 +237,7 @@ def outcome(run: Run | None, produced: list[str], document: dict[str, Any] | Non
     if ended in DONE_OUTCOMES:
         lines = ["Fatto."]
     else:
-        why = WHY.get(ended, WHY[Outcome.STUCK])
+        why = LOOPED if looped else WHY.get(ended, WHY[Outcome.STUCK])
         if run.state.clarification_requested:
             why = "manca un dato che solo l'avvocato conosce; la domanda è nella scheda che l'avvocato vede"
         lines = [("Fatto in parte: " if writes(run.state.calls) else "Non completato: ") + why + "."]
@@ -219,31 +252,38 @@ def outcome(run: Run | None, produced: list[str], document: dict[str, Any] | Non
     return Answer(" ".join(lines), error=ended not in DONE_OUTCOMES)
 
 
-def refused(turn: Turn, tool: Tool, args: dict[str, Any]) -> str:
-    """Why a call cannot go on as Claude made it, or "": a task before the plan, a change in a plan that only
-    answers, a task that copies the lawyer's words or names a variable that does not exist, values asked of a task
-    that does not read."""
+def refused(turn: Turn, tool: Tool) -> str:
+    """Why a call cannot go on at this point of the turn, or "": a task before the plan, a change in a plan that only
+    answers."""
     if turn.aim is None and tool.kind is Kind.WORK:
         return "Prima chiama piano: l'avvocato deve vedere subito che cosa hai capito e che cosa farai."
     if turn.aim is Aim.ANSWER and tool.changes:
         return ("Il tuo piano è una risposta: l'avvocato vuole sapere, non cambiare. Non scrivere, non modificare e non "
                 "salvare nulla; se invece chiede un lavoro, richiama piano con tipo «lavoro».")
-    if tool.kind is not Kind.WORK:
-        return ""
-    task = str(args.get("compito") or "").strip()
+    return ""
+
+
+def admitted(turn: Turn, task: Task, args: dict[str, Any]) -> Brief | str:
+    """A task as Claude made it (recipes.Brief), or why it cannot reach the 9B: a field out of shape, the lawyer's
+    words copied, a variable that does not exist, values asked of a task that does not read."""
+    work = Brief.of(task, args)
+    if isinstance(work, str):
+        return work
     asked = args.get("valori") or {}
     said = [turn.request["prompt"], *(t["text"] for t in turn.request.get("history") or [] if t["role"] == "user")]
-    if copied(task, said):
+    if copied(work.words(), said):
         return ("Il compito ripete le parole dell'avvocato: riscrivilo con parole tue, come istruzione precisa. "
                 "Il testo che l'avvocato detta tra virgolette puoi riportarlo tra virgolette.")
-    if missing := unknown(task, turn.task_values()):
+    if missing := unknown(" ".join((work.words(), *work.material)), turn.task_values()):
         return "Queste variabili non esistono: " + ", ".join(f"{{{n}}}" for n in missing) + "."
-    if not isinstance(asked, dict) or tool.task is not Task.READ and asked:
+    if not isinstance(asked, dict) or task is not Task.READ and asked:
         return "`valori` va solo con leggi, come oggetto NOME → che dato è."
-    if bad := [n for n in asked if not claimable(n) or not isinstance(asked[n], str)]:
-        return ("Nomi non validi in `valori`: " + ", ".join(bad) + ". Usa MAIUSCOLE, cifre e _, non DOC_, "
-                "DOCUMENTO, RISPOSTA_, NOTA_, DOMANDA_ o VERIFICA_.")
-    return ""
+    if any(not isinstance(what, str) for what in asked.values()):
+        return "In `valori` ogni nome vuole una frase che dice che dato è."
+    if faults := {name: why for name in asked if (why := unclaimable(name))}:
+        # Why first, in the server's words, which the log keeps; then Claude's names, which it does not.
+        return f"Nomi non validi in `valori` ({'; '.join(dict.fromkeys(faults.values()))}): {', '.join(faults)}."
+    return work
 
 
 class Conductor:
@@ -379,7 +419,13 @@ class Conductor:
             async for event in self._plan(turn, args, answer):
                 yield event
             return
-        if refusal := refused(turn, tool, args):
+        work = None if (refusal := refused(turn, tool)) or tool.task is None else admitted(turn, tool.task, args)
+        if isinstance(work, str):
+            refusal = work
+        if refusal:
+            # Claude's call back to it unmade costs the turn a round trip: why, in the server's words before the items
+            # of Claude's that a refusal may quote.
+            log.info("turn %s refused %s: %s", turn.session.run_id, name, refusal.split(":", 1)[0])
             answer.text, answer.error = refusal, True
             return
         step = turn.step(args.get(STEP), tool)
@@ -387,7 +433,7 @@ class Conductor:
         if step is not None:
             turn.todo[step]["state"] = PlanState.RUNNING
             yield protocol.plan(turn.todo)
-        events = self._work(turn, tool, args, answer) if tool.kind is Kind.WORK else self._app(turn, tool, args, answer)
+        events = self._work(turn, tool, work, args, answer) if work else self._app(turn, tool, args, answer)
         async for event in events:
             yield event
         if step is not None and answer.text:  # no text: superseded, the turn is over
@@ -422,9 +468,8 @@ class Conductor:
         answer.text = ("L'avvocato vede che cosa hai capito e i passi." if first else "Passi aggiornati.") + (
             " Solo leggi e rispondi in chat." if turn.aim is Aim.ANSWER else "") + " Indica `passo` in ogni chiamata."
 
-    async def _work(self, turn: Turn, tool: Tool, args: dict[str, Any], answer: Answer
+    async def _work(self, turn: Turn, tool: Tool, work: Brief, args: dict[str, Any], answer: Answer
                     ) -> AsyncIterator[dict[str, Any]]:
-        task = str(args.get("compito") or "").strip()
         asked = args.get("valori") or {}
         if turn.stale:
             async for event in self._readback(turn):
@@ -433,8 +478,8 @@ class Conductor:
             answer.text, answer.error = ("Non c'è un documento aperto da modificare: scrivine uno nuovo o chiedi "
                                          "all'avvocato di aprirlo."), True
             return
-        request = {**turn.request, "prompt": resolved(task, turn.task_values()), "history": [], "attachments": [],
-                   "document": turn.document, "_task": tool.task}
+        request = {**turn.request, "history": [], "attachments": [], "document": turn.document,
+                   **work.request(turn.task_values())}
         preparing = asyncio.create_task(self.runs.prepare(request))
         try:
             async for beat in pinging(preparing):
@@ -459,8 +504,11 @@ class Conductor:
         if any(c.name in MUTATING for c in run.state.calls):
             async for event in self._readback(turn):
                 yield event
-        # A task that writes hands no words on: its outcome is the document's facts (§4); only a question stays.
-        text, question = asks("".join(words))
+        # A task that writes hands no words on: its outcome is the document's facts (§4); only a question stays. Nor
+        # does one whose reply was closed on a loop (kit.llm.looping): the paragraphs it repeated reached the lawyer
+        # as a note of 13.000 characters (task_bench verifica_notifica, rfc/115).
+        looped = run.state.outcome not in DONE_OUTCOMES and any(c.get("looped") for c in run.metrics.calls)
+        text, question = ("", "") if looped else asks(sections("".join(words)))
         produced = []
         if text and tool.task is Task.READ:
             prefix = ANSWER if run.state.outcome in DONE_OUTCOMES else NOTE
@@ -480,16 +528,15 @@ class Conductor:
                     turn.variables.put(name, found[name])
                     produced.append(f"{{{name}}}: trovato.")
                 else:
-                    produced.append(f"{{{name}}}: non trovato.")
-        result = outcome(run, produced, turn.document)
+                    produced.append(f"{{{name}}}: la risposta non lo riporta.")
+        result = outcome(run, produced, turn.document, looped)
         answer.text, answer.error = result.text, result.error
 
     async def _values(self, run: Run, text: str, asked: dict[str, str], found: dict[str, str | None]
                       ) -> AsyncIterator[dict[str, Any]]:
-        """The values Claude named, as the 9B's own answer writes them (§2): null for one it does not hold."""
+        """The values Claude named, as the 9B's own answer writes them (§2): none for one it does not hold."""
         schema = {"type": "object", "additionalProperties": False, "required": list(asked),
-                  "properties": {name: {"anyOf": [{"type": "string", "maxLength": 300}, {"type": "null"}]}
-                                 for name in asked}}
+                  "properties": {name: {"type": "string", "maxLength": 300} for name in asked}}
         wanted = "\n".join(f"{name}: {what}" for name, what in asked.items())
         messages = [{"role": "system", "content": VALUES_PROMPT},
                     {"role": "user", "content": f"RISPOSTA:\n{text}\n\nDATI:\n{wanted}"}]
@@ -498,7 +545,8 @@ class Conductor:
                                                               phase=Phase.VALUES, key=run.plan.session_id):
                 if event.get("type") == "json":
                     data = event["data"] if isinstance(event["data"], dict) else {}
-                    found.update({n: v.strip() for n, v in data.items() if n in asked and isinstance(v, str) and v.strip()})
+                    found.update({n: v.strip() for n, v in data.items()
+                                  if n in asked and isinstance(v, str) and v.strip().casefold() not in NO_VALUE})
                 else:
                     yield event
         except (StructuredOutputError, OSError):

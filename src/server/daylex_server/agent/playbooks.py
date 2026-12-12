@@ -565,10 +565,39 @@ def select(prompt: str, title: str = "") -> list[Playbook]:
     return chosen
 
 
+def named(keys: tuple[str, ...], text: str) -> list[Playbook]:
+    """The guides a task's recipe names (recipes.Recipe.playbooks), in its order: a partial payment's and the
+    figures' guide join them when `text`, the task's own words, speaks of one or of money."""
+    if not keys:
+        return []
+    chosen = [next(p for p in PLAYBOOKS if p.key == key) for key in keys]
+    text = text.lower()
+    chosen += [p for p in PLAYBOOKS if p.key == "acconto" and p.asked_in(text)]
+    return chosen + [FIGURES] if _MONEY.search(text) else chosen
+
+
+GUIDE_LINE_WORDS = 8  # a line of a guide of at least this many words is no text a document writes whole
+GUIDE_SHOWN = 60
+
+
+def guide_lines(guide: str) -> list[str]:
+    """The lines of a guide a document cannot hold whole: each says what to write, with its «se dati» and its
+    «altrimenti». The 9B wrote three of the diffida's as the letter's paragraphs («I fatti e il titolo del credito
+    (contratto, fatture in una tabella con il totale), il TOTALE dovuto scritto per esteso…») and the run ended
+    done (task_bench diffida_fatture, rfc/115)."""
+    lines = [collapse(line.removeprefix("- ")) for line in guide.splitlines()]
+    return [line for line in lines if len(line.split()) >= GUIDE_LINE_WORDS]
+
+
 def review(playbooks: list[Playbook], name: str, args: dict[str, Any],
            document: dict[str, Any] | None = None, prompt: str = "") -> str | None:
     """The first objection a playbook raises to a proposed tool call, if any."""
+    written = collapse(_written_text(name, args)).casefold()
     for playbook in playbooks:
+        if copy := next((line for line in guide_lines(playbook.guide) if line.casefold() in written), None):
+            return refusal(f"il testo copia una riga della GUIDA DI REDAZIONE («{copy[:GUIDE_SHOWN]}…»): la guida dice "
+                           "che cosa scrivere in quella parte, non è il testo. Scrivila con i dati del caso (nomi, "
+                           "documenti, importi, date) e rimanda la chiamata.")
         if playbook.key == "nota" and (objection := _review_note_target(name, document)):
             return objection
         if playbook.review is not None and (objection := playbook.review(name, args, prompt)):

@@ -15,10 +15,10 @@ import pytest
 
 from daylex_server.agent import runs, scheduler
 from daylex_server.agent.admission import MIN_STEP_TOKENS, Admission, PreflightError
-from daylex_server.agent.catalog import Task
 from daylex_server.agent.context import LAST_REPLY_CHARS, SUMMARY_KEPT, SYSTEM_PROMPT, summary_only, trim_history
 from daylex_server.agent.gates import CALL_GATES, IDLE, GateCall, Kind, Parsed, Refusal, first_refusal
 from daylex_server.agent.hooks import POST_REPLY_HOOKS
+from daylex_server.agent.recipes import Brief, Task
 from daylex_server.agent.runs import RunManager
 from daylex_server.agent.runstate import CONSULT_MIN, Plan, RunState
 from daylex_server.agent.scheduler import Scheduler
@@ -35,7 +35,7 @@ PACKAGE = Path(__file__).resolve().parents[1] / "daylex_server"
 
 
 class ScriptedModel:
-    """Answers each step from a script: ("text", reply[, finish_reason]), ("tools", [(name, args), ...]) or
+    """Answers each step from a script: ("text", reply[, finish_reason[, looped]]), ("tools", [(name, args), ...]) or
     ("error", message)."""
 
     def __init__(self, script: list[tuple[Any, ...]]) -> None:
@@ -64,7 +64,7 @@ class ScriptedModel:
         if step[0] == "text":
             yield step[1]
             yield Completion(text=step[1], finish_reason=step[2] if len(step) > 2 else "stop", prompt_tokens=10,
-                             completion_tokens=5)
+                             completion_tokens=5, looped=step[3] if len(step) > 3 else "")
             return
         if step[0] == "cut":
             yield ToolStart(step[1])
@@ -111,12 +111,13 @@ def decision(goals: list[str]) -> tuple[str, str]:
 def _run(tmp_path: Path, prompt: str, script: list[tuple[Any, ...]], document: dict[str, Any] | None = None,
          legal_db: Path | None = None, capability: Any = None, model_type: type[ScriptedModel] | None = None,
          export_formats: tuple[str, ...] = (), features: tuple[str, ...] = (), history: tuple[dict, ...] = (),
-         app: Any = None, task: Task | None = None, **settings: Any
+         app: Any = None, task: Task | None = None, brief: Brief | None = None, **settings: Any
          ) -> tuple[list[dict[str, Any]], dict[str, Any], ScriptedModel]:
     """One run of `prompt` against a scripted model, from an app writing `export_formats` besides the PDF and
     declaring `features`; `settings` override the test settings by field name. `app(sim, name, args)` answers each
     call in place of the editor `sim`, and None is an answer the app never gives. With `task`, `prompt` is a task of
-    that kind Claude gave the 9B (rfc/113), as the conductor sends it."""
+    that kind Claude gave the 9B (rfc/113), as the conductor sends it; with `brief`, the run is that call of Claude's
+    (rfc/115) and `prompt` is unused."""
     settings = dataclasses.replace(_settings(tmp_path, legal_db), **settings)
     model = (model_type or ScriptedModel)(script)
     manager = RunManager(settings, model, Library(settings.legal_db), Store(settings.fascicoli_dir),  # type: ignore[arg-type]
@@ -131,7 +132,8 @@ def _run(tmp_path: Path, prompt: str, script: list[tuple[Any, ...]], document: d
         plan = await manager.prepare({"sessionId": "s1", "prompt": prompt, "document": document, "history": list(history),
                                       "attachments": [], "exportFormats": list(export_formats),
                                       **{feature: 1 for feature in features},
-                                      **({"_task": task} if task is not None else {})})
+                                      **({"_task": task} if task is not None else {}),
+                                      **(brief.request({}) if brief is not None else {})})
         events = []
         async with aclosing(manager.execute(plan)) as stream:
             async for event in stream:

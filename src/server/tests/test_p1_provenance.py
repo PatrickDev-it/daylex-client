@@ -133,4 +133,4 @@ def test_real_case_file_passages_reach_the_conflict_detector(tmp_path) -> None:
 def test_document_lookup_does_not_trigger_a_topical_law_search() -> None:
     assert not legal_intent("Cosa dice la perizia sui pagamenti?")
     assert legal_intent("Cosa dice l'articolo 1219 c.c.?")
-    assert legal_intent("Cosa dice la perizia sui pagamenti?", parere=True)
+    assert legal_intent("Cosa dice la perizia sui pagamenti?", law=True)

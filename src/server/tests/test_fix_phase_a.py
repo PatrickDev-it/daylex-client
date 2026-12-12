@@ -222,7 +222,7 @@ def test_a_norms_card_prepared_alongside_that_broke_still_ends_the_run_as_done()
 
         job = asyncio.create_task(broken())
         await asyncio.sleep(0)
-        run = SimpleNamespace(plan=SimpleNamespace(reading=False, request=''),
+        run = SimpleNamespace(plan=SimpleNamespace(reading=False, request='', brief=None),
                               state=SimpleNamespace(outcome=None, norms_job=job, reply=[], calls=[], evidence_audit={}),
                               metrics=SimpleNamespace(norms=None))
         manager = SimpleNamespace(phases=None)

@@ -41,8 +41,10 @@ async def review_claims(text: str, plan: Plan, state: RunState, store: Store,
     sources = read_in_sources(plan, state)
     own = [*titles([plan.document, *(c.args for c in writes(state.calls))]), written_text(state.calls)]
     left = text_of(apply(plan.document, state.calls)) if writes(state.calls) else ""
+    # Every name a document of the request goes by: one cited at a page it does not have loads no page.
+    names = {name: number for number, name in plan.doc_names.items()} | plan.aliases
     results = await asyncio.to_thread(validate_claims, text, sources,
-                                      evidence, library, plan.aliases, as_of, state.case_file, own, left)
+                                      evidence, library, names, as_of, state.case_file, own, left)
     if plan.doc_names:
         initial = consultation_evidence(plan.passages, plan.doc_names, plan.internal, plan.precedents,
                                         attachment=True, ocr=plan.ocr_docs,

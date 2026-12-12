@@ -388,3 +388,67 @@ def test_the_double_of_a_caparra_is_an_inference_when_the_claim_names_it():
     assert validate_claims('Rossi può esigere la somma di 10.000,00 €.', sources)[0].status == 'unsupported'
     wrong = validate_claims('Rossi può esigere la somma di 12.000,00 € (doppio della caparra).', sources)
     assert wrong[0].status == 'unsupported'
+
+
+def test_a_product_the_sentence_shows_with_its_operation_is_an_inference():
+    """task_bench parere_recesso (rfc/115): «un corrispettivo di euro 5.400,00 (3 × 1.800,00)», three monthly fees
+    of the contract, was refused five times as a case value with no source, and the parere was then written with
+    «[importo]» in its place. A count the sentence leaves to infer shows no operation."""
+    from daylex_server.casefile.provenance import validate_claims
+    from daylex_server.kit.evidence import Evidence, EvidenceSet, Origin
+    sources = EvidenceSet((Evidence.of(Origin.CASE_DOCUMENT, 'Canone mensile di euro 1.800,00. In caso di recesso è '
+                                                             'dovuto un corrispettivo pari a tre canoni mensili.'),))
+    for shown in ('euro 5.400,00 (3 × 1.800,00)', '5.400,00 € (1.800,00 € × 3)', '5.400,00 € (3 x 1.800,00 €)'):
+        assert validate_claims(f'Il Cliente può recedere dal contratto pagando un corrispettivo di {shown}.',
+                               sources)[0].status == 'inference', shown
+    for wrong in ('euro 5.600,00 (3 × 1.800,00)', 'euro 5.400,00 (3 × 1.900,00)', 'euro 5.400,00, tre canoni'):
+        assert validate_claims(f'Il Cliente può recedere dal contratto pagando un corrispettivo di {wrong}.',
+                               sources)[0].status == 'unsupported', wrong
+
+
+def test_a_change_between_two_amounts_of_the_case_is_their_difference():
+    """task_bench confronto_versioni (rfc/115): «Aumento del corrispettivo (+3.600,00 €)», between the 24.000,00 and
+    the 27.600,00 of the two versions, went back as a case value with no source until the run stuck; «differenza»
+    would have passed. A change no two amounts of the case give is still refused."""
+    from daylex_server.casefile.provenance import validate_claims
+    from daylex_server.kit.evidence import Evidence, EvidenceSet, Origin
+    sources = EvidenceSet((Evidence.of(Origin.CASE_DOCUMENT, 'Versione 1: corrispettivo di euro 24.000,00 annui. '
+                                                             'Versione 2: corrispettivo di euro 27.600,00 annui.'),))
+    for change in ('prevede un aumento del corrispettivo di 3.600,00 €', 'costa 3.600,00 € in più',
+                   'riduce di 3.600,00 € il margine del cliente'):
+        assert validate_claims(f'Il secondo contratto {change}.', sources)[0].status == 'inference', change
+    assert validate_claims('Il secondo contratto prevede un aumento del corrispettivo di 4.100,00 €.',
+                           sources)[0].status == 'unsupported'
+    assert validate_claims('Il secondo contratto vale 3.600,00 €.', sources)[0].status == 'unsupported'
+
+
+def test_a_total_refused_is_sent_back_with_its_addends_when_the_text_lists_them():
+    """task_bench diffida_fatture (rfc/115): the diffida listed the two invoices and asked for «l'importo di euro
+    6.100,00»; told only that the figure had no source, the 9B sent the sentence back until the run stuck."""
+    from daylex_server.casefile.provenance import validate_claims
+    from daylex_server.kit.evidence import Evidence, EvidenceSet, Origin
+    sources = EvidenceSet((Evidence.of(Origin.CASE_DOCUMENT, 'Fattura 2025/201: totale euro 2.440,00. Fattura '
+                                                             '2025/219: totale euro 3.660,00.'),))
+    listed = 'La fattura 2025/201 è di euro 2.440,00 e la fattura 2025/219 è di euro 3.660,00.\n\n'
+    asked = validate_claims(listed + "Intimo il pagamento dell'importo di euro 6.100,00 entro 15 giorni.", sources)[-1]
+    assert asked.status == 'unsupported' and asked.reason == (
+        'dato del caso senza riscontro: 6.100,00 € (6.100,00 € è la somma di importi che il testo riporta: scrivi gli '
+        'addendi nella stessa frase, «2.440,00 € + 3.660,00 € = 6.100,00 €»)')
+    shown = "Intimo il pagamento dell'importo di 2.440,00 € + 3.660,00 € = 6.100,00 € entro 15 giorni."
+    assert validate_claims(listed + shown, sources)[-1].status == 'inference'
+    wrong = validate_claims(listed + "Intimo il pagamento dell'importo di euro 5.100,00 entro 15 giorni.", sources)[-1]
+    assert wrong.status == 'unsupported' and wrong.reason == 'dato del caso senza riscontro: 5.100,00 €'
+    # A total miscounted is given the count: the 9B sent «la somma di euro 5.100,00» back four times (same case).
+    counted = ('5.100,00 € non è la somma di importi che il testo riporta. Quelli che riporta fanno 2.440,00 € + '
+               '3.660,00 € = 6.100,00 €: se il totale è questo, scrivilo così, con i suoi addendi')
+    miscounted = 'La presente è per la somma di euro 5.100,00 risultante dalle due fatture allegate.'
+    assert validate_claims(listed + miscounted, sources)[-1].reason == (
+        f'dato del caso senza riscontro: 5.100,00 € ({counted})')
+    # The parts of an amount the text lists too are not summed with it.
+    parts = EvidenceSet((Evidence.of(Origin.CASE_DOCUMENT, 'Fattura 2025/201: imponibile euro 2.000,00, IVA euro '
+                                     '440,00, totale euro 2.440,00. Fattura 2025/219: imponibile euro 3.000,00, IVA '
+                                     'euro 660,00, totale euro 3.660,00.'),))
+    itemised = ('La fattura 2025/201 è di euro 2.440,00 (imponibile 2.000,00 €, IVA 440,00 €) e la fattura 2025/219 '
+                'è di euro 3.660,00 (imponibile 3.000,00 €, IVA 660,00 €).\n\n')
+    assert validate_claims(itemised + miscounted, parts)[-1].reason == (
+        f'dato del caso senza riscontro: 5.100,00 € ({counted})')

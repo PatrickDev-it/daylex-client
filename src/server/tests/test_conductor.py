@@ -19,6 +19,7 @@ from test_voice import speaking
 from daylex_server.agent import planner_worker
 from daylex_server.agent.catalog import BY_NAME, SYSTEM_PROMPT, TOOLS, brief
 from daylex_server.agent.conductor import (
+    LOOPED,
     SAID_KEY,
     SERVICE_ERROR,
     UNSEEN,
@@ -28,12 +29,13 @@ from daylex_server.agent.conductor import (
     checked,
     copied,
     fingerprint,
+    sections,
     seen,
 )
 from daylex_server.agent.public_task import PROMPT_BYTES, TURN_BUDGET, WORKER_MARGIN
 from daylex_server.agent.runs import RunManager
 from daylex_server.agent.runstate import RunState
-from daylex_server.agent.variables import NOTE_KEY, Variables, claimable, resolved, unknown
+from daylex_server.agent.variables import MALFORMED, NOTE_KEY, TAKEN, Variables, resolved, unclaimable, unknown
 from daylex_server.casefile.fascicolo import Store
 from daylex_server.client import Reply
 from daylex_server.docsim import DocSim
@@ -44,6 +46,7 @@ UNIX = pytest.mark.skipif(not hasattr(asyncio, "start_unix_server"), reason="the
 PROMPT = "Prepara la diffida per il ritardo PRIVATE_PROMPT_MARKER, come d'accordo ieri con il collega dello studio."
 HISTORY = ({"role": "user", "text": "Il cliente è PRIVATE_HISTORY_MARKER."}, {"role": "assistant", "text": "Ricevuto."})
 WRITE = "Scrivi una diffida di una pagina per il pagamento di una fattura scaduta, con un termine di quindici giorni."
+WRITE_TASK = {"ricetta": "diffida", "obiettivo": WRITE}
 UNDERSTOOD = "Vuoi una diffida per il ritardo nel pagamento: la scrivo nell'editor, di una pagina."
 PLAN = ("piano", {"capito": UNDERSTOOD, "tipo": "lavoro", "passi": ["Scrivo la diffida"]})
 ANSWER_PLAN = ("piano", {"capito": "Vuoi sapere l'importo del credito: lo cerco e te lo dico qui.", "tipo": "risposta",
@@ -112,7 +115,7 @@ def _turn(tmp_path, monkeypatch, claude, script=(), document=None, prompt=PROMPT
 
 @UNIX
 def test_the_9b_never_reads_the_lawyers_message(tmp_path, monkeypatch):
-    claude = Claude([PLAN, ("scrivi_documento", {"compito": WRITE, "passo": 1})], reply="Ho preparato la diffida.")
+    claude = Claude([PLAN, ("scrivi_documento", {**WRITE_TASK, "passo": 1})], reply="Ho preparato la diffida.")
     events, model, store = _turn(tmp_path, monkeypatch, claude, [CREATED, ("text", "Ho scritto la diffida.")],
                                  history=HISTORY)
     # Claude reads the message and the history as written (rule 2 of AGENTS.md)...
@@ -160,14 +163,17 @@ def test_claude_knows_the_open_document_only_as_a_variable(tmp_path, monkeypatch
 
 @UNIX
 def test_values_claude_asks_for_are_found_kept_and_numbered_across_turns(tmp_path, monkeypatch):
-    ask = {"compito": "Indica l'importo del credito che {DOCUMENTO} richiede.", "valori": {"IMPORTO": "l'importo"}}
+    ask = {"ricetta": "domanda", "obiettivo": "Indica l'importo del credito richiesto.", "materiale": ["{DOCUMENTO}"],
+           "valori": {"IMPORTO": "l'importo", "SCADENZA": "la scadenza", "DOC_GIUSTO": "il documento"}}
     claude = Claude([ANSWER_PLAN, ("leggi", ask)], reply="Il credito è di {IMPORTO}.")
+    # A value the answer does not hold comes back empty, or as the word the 9B writes for nothing: neither is a value.
     script = [("text", "Il credito ammonta a 18.450,00 €.\n\nVuoi che prepari anche una diffida?"),
-              ("text", json.dumps({"IMPORTO": "18.450,00 €"}))]
+              ("text", json.dumps({"IMPORTO": "18.450,00 €", "SCADENZA": "null", "DOC_GIUSTO": ""}))]
     events, model, store = _turn(tmp_path, monkeypatch, claude, script, DOC)
     assert "il documento aperto" in json.dumps(model.requests[0], ensure_ascii=False)
     result = claude.results[1]
     assert "{RISPOSTA_1}" in result["text"] and "{IMPORTO}: trovato." in result["text"]
+    assert all(f"{{{name}}}: la risposta non lo riporta." in result["text"] for name in ("SCADENZA", "DOC_GIUSTO"))
     assert "18.450" not in result["text"]
     kept = {"RISPOSTA_1": "Il credito ammonta a 18.450,00 €.", "IMPORTO": "18.450,00 €"}
     assert store.note("s1", NOTE_KEY) == kept
@@ -175,7 +181,8 @@ def test_values_claude_asks_for_are_found_kept_and_numbered_across_turns(tmp_pat
     reply = Reply(text=[e["text"] for e in events if e["type"] == "text"][-1], variables=values)
     assert reply.answer == "Il credito è di 18.450,00 €." and reply.history_text == "Il credito è di {IMPORTO}."
     # The next turn: Claude reads the names it has, and a new answer takes the next number.
-    claude = Claude([ANSWER_PLAN, ("leggi", {"compito": "Indica la data della diffida aperta in {DOCUMENTO}."})])
+    claude = Claude([ANSWER_PLAN, ("leggi", {"ricetta": "domanda", "obiettivo": "Indica la data della diffida.",
+                                             "materiale": ["{DOCUMENTO}"]})])
     _turn(tmp_path, monkeypatch, claude, [("text", "La diffida non è datata.")], DOC)
     assert "VARIABILI GIÀ AVUTE\n{RISPOSTA_1}, {IMPORTO}" in claude.turns[0]["prompt"]
     assert "{RISPOSTA_2}" in claude.results[1]["text"]
@@ -183,21 +190,40 @@ def test_values_claude_asks_for_are_found_kept_and_numbered_across_turns(tmp_pat
 
 
 @UNIX
+def test_a_reply_closed_on_a_loop_hands_none_of_its_words_on(tmp_path, monkeypatch):
+    """task_bench verifica_notifica (rfc/115): the two paragraphs the 9B wrote in turn to max_tokens reached the
+    lawyer as a note of 13.000 characters. Claude reads that the answer was dropped, and asks again."""
+    ask = {"ricetta": "domanda", "obiettivo": "Indica l'importo del credito richiesto.", "materiale": ["{DOCUMENTO}"]}
+    claude = Claude([ANSWER_PLAN, ("leggi", ask)])
+    turn = "Il credito ammonta a 18.450,00 €.\n\nNo, va verificato di nuovo.\n\n"
+    _, _, store = _turn(tmp_path, monkeypatch, claude, [("text", turn * 9, "length", turn)], DOC)
+    assert claude.results[1] == {"text": f"Non completato: {LOOPED}.", "error": True}
+    assert store.note("s1", NOTE_KEY) is None
+
+
+@UNIX
 def test_a_task_that_copies_the_lawyer_or_names_what_is_not_there_never_reaches_the_9b(tmp_path, monkeypatch):
-    claude = Claude([("leggi", {"compito": "Riassumi il documento aperto."}), PLAN,
-                     ("leggi", {"compito": PROMPT}), ("leggi", {"compito": "Riassumi {DOC_3}."}),
-                     ("scrivi_documento", {"compito": WRITE, "valori": {"TOTALE": "il totale"}}),
-                     ("leggi", {"compito": "Riassumi il documento.", "valori": {"DOMANDA_9": "x"}}),
-                     ("modifica_documento", {"compito": "Aggiungi la firma in fondo."}),
-                     ("cancella_tutto", {})])
+    summary = {"ricetta": "riassunto", "obiettivo": "Riassumi il documento."}
+    claude = Claude([("leggi", summary), PLAN,
+                     ("leggi", {"ricetta": "domanda", "obiettivo": PROMPT}),
+                     ("leggi", {**summary, "materiale": ["{DOC_3}"]}),
+                     ("scrivi_documento", {**WRITE_TASK, "valori": {"TOTALE": "il totale"}}),
+                     ("leggi", {**summary, "valori": {"DOMANDA_9": "x"}}),
+                     ("modifica_documento", {"ricetta": "modifica", "obiettivo": "Aggiungi la firma in fondo."}),
+                     ("leggi", {**summary, "ricetta": "diffida"}), ("leggi", {**summary, "materiale": ["la fattura"]}),
+                     ("leggi", {**summary, "obiettivo": "Riassumi"}), ("cancella_tutto", {})])
     events, model, _ = _turn(tmp_path, monkeypatch, claude)
     results = [claude.results[0], *claude.results[2:]]
-    assert [r["error"] for r in results] == [True] * 7
+    assert [r["error"] for r in results] == [True] * 10
     texts = [r["text"] for r in results]
     assert texts[0].startswith("Prima chiama piano")
     assert "ripete le parole dell'avvocato" in texts[1] and "{DOC_3}" in texts[2] and "solo con leggi" in texts[3]
     assert "DOMANDA_9" in texts[4] and "Non c'è un documento aperto" in texts[5]
-    assert texts[6] == "Strumento sconosciuto: cancella_tutto."
+    # A recipe of another kind of task, material that is not a variable, a goal too short to say what to deliver.
+    assert texts[6].startswith("`ricetta` vuole una di queste: domanda, riassunto,") and "diffida" not in texts[6]
+    assert "`materiale` vuole solo variabili" in texts[7] and "la fattura" in texts[7]
+    assert texts[8].startswith("`obiettivo` vuole una frase")
+    assert texts[9] == "Strumento sconosciuto: cancella_tutto."
     assert not model.requests and not [e for e in events if e["type"] == "tool_call"]
 
 
@@ -211,7 +237,8 @@ def test_app_actions_reach_the_app_as_they_are_and_a_new_document_is_read_back(t
         return {"ok": True} if name in BY_NAME else sim.execute(name, args)
 
     claude = Claude([("mostra", {"area": "conversazioni", "visibile": False, "passo": 1}), ("nuovo_documento", {}), PLAN,
-                     ("modifica_documento", {"compito": "Aggiungi in fondo il paragrafo «Distinti saluti.»."}),
+                     ("modifica_documento", {"ricetta": "modifica", "materiale": ["{DOCUMENTO}"],
+                                             "obiettivo": "Aggiungi in fondo il paragrafo «Distinti saluti.»."}),
                      ("esporta", {"formato": "docx"}), ("esporta", {"formato": "xlsx"}), ("esporta", {"formato": "pdf"})])
     insert = ("tools", [("insert_block", {"page": 1, "position": 2, "block": _para("Distinti saluti.")})])
     events, _, _ = _turn(tmp_path, monkeypatch, claude, [insert, ("text", "Fatto.")], export_formats=("docx",), app=app)
@@ -237,8 +264,8 @@ def test_without_claude_the_turn_is_a_service_error_and_the_9b_never_stands_in(t
 @UNIX
 def test_a_plan_that_only_answers_changes_nothing_and_the_9bs_question_reaches_the_lawyer(tmp_path, monkeypatch):
     replanned = ("piano", {**PLAN[1], "passi": ["Leggo il documento", "Scrivo la diffida"]})
-    claude = Claude([ANSWER_PLAN, ("scrivi_documento", {"compito": WRITE}), ("nuovo_documento", {}), replanned,
-                     ("scrivi_documento", {"compito": WRITE, "passo": 2})])
+    claude = Claude([ANSWER_PLAN, ("scrivi_documento", WRITE_TASK), ("nuovo_documento", {}), replanned,
+                     ("scrivi_documento", {**WRITE_TASK, "passo": 2})])
     script = [CREATED, ("text", "Ho scritto la diffida.\n\nQual è la data di scadenza della fattura?")]
     events, _, store = _turn(tmp_path, monkeypatch, claude, script)
     assert all(r["error"] and "Il tuo piano è una risposta" in r["text"] for r in claude.results[1:3])
@@ -255,7 +282,7 @@ def test_a_plan_that_only_answers_changes_nothing_and_the_9bs_question_reaches_t
 
 @UNIX
 def test_claude_reads_back_only_its_own_words_and_never_the_names_of_the_files(tmp_path, monkeypatch):
-    claude = Claude([PLAN, ("scrivi_documento", {"compito": WRITE, "passo": 1})], reply="Ho preparato la diffida.")
+    claude = Claude([PLAN, ("scrivi_documento", {**WRITE_TASK, "passo": 1})], reply="Ho preparato la diffida.")
     _turn(tmp_path, monkeypatch, claude, [CREATED, ("text", "Fatto.")])
     assert all(re.fullmatch("[0-9a-f]{24}", f) for f in store_note(tmp_path, SAID_KEY))  # fingerprints, no text
     # The app sends the turn back as it shows it: the prompt with its files' line, Claude's words with others'.
@@ -273,7 +300,7 @@ def test_claude_reads_back_only_its_own_words_and_never_the_names_of_the_files(t
 def test_claudes_words_reach_the_app_as_claude_writes_them_and_are_said_once(tmp_path, monkeypatch):
     """rfc/114: each piece as Claude writes it, a call between two runs of them keeps them apart, the reply already
     shown is not said again, and what streamed is Claude's in the history of the next turn."""
-    claude = Claude([("text", "Scrivo "), ("text", "la diffida."), PLAN, ("scrivi_documento", {"compito": WRITE,
+    claude = Claude([("text", "Scrivo "), ("text", "la diffida."), PLAN, ("scrivi_documento", {**WRITE_TASK,
                      "passo": 1}), ("text", "Ho preparato "), ("text", "la diffida.")], reply="Ho preparato la diffida.")
     events, _, _ = _turn(tmp_path, monkeypatch, claude, [CREATED, ("text", "Fatto.")])
     texts = [e["text"] for e in events if e["type"] == "text"]
@@ -306,6 +333,16 @@ def test_the_9bs_closing_question_is_set_apart_and_an_offer_dropped():
     assert asks("") == ("", "")
 
 
+def test_a_reply_written_as_a_json_object_reads_as_its_parts():
+    # task_bench analisi_citazione (rfc/115): the lawyer read «{"domande": "1. …", "motivi": …}», braces and all.
+    reply = json.dumps({"domande": "1. Risoluzione.", "punti_deboli": ["Prova del danno.", "Termini."]},
+                       ensure_ascii=False)
+    shown = "### Domande\n1. Risoluzione.\n\n### Punti deboli\n- Prova del danno.\n- Termini."
+    assert sections(reply) == shown and sections(f"```json\n{reply}\n```") == shown
+    for plain in ("Il credito è di 18.450,00 €.", "{DOC_1} è una fattura.", '{"esito": {"ok": true}}', "{}"):
+        assert sections(plain) == plain
+
+
 def test_claude_reads_how_many_points_of_the_check_are_open_never_which():
     state = RunState(messages=[], checklist=[{"status": "fixed"}, {"status": "open"}, {"status": "unknown"}],
                      support=[("Cass. 1/2020", [{"verdict": "contraddetto", "sentence": "x"}], [{}], [])])
@@ -331,8 +368,13 @@ def test_variables_keep_their_names_and_the_server_numbers_its_own():
     assert variables.numbered("RISPOSTA", "d") == "RISPOSTA_4" and variables.numbered("NOTA", "e") == "NOTA_3"
     variables.put("DOCUMENTO", "Diffida")
     assert variables.kept() == {"RISPOSTA_1": "a", "RISPOSTA_3": "b", "NOTA_2": "c", "RISPOSTA_4": "d", "NOTA_3": "e"}
-    assert [claimable(n) for n in ("TOTALE", "DATA_UDIENZA", "DOC_1", "DOCUMENTO", "RISPOSTA_2", "NOTA_1", "DOMANDA_1",
-                                   "VERIFICA_1", "totale", "T")] == [True, True] + [False] * 8
+    # Claude's to give: any well-formed name the server does not give itself. A name refused costs the turn a round
+    # trip (task_bench domanda_importo, rfc/115), and `DOC_FATTURA`, refused for its first letters, collides with none.
+    assert [unclaimable(n) for n in ("TOTALE", "DATA_UDIENZA", "DOC_FATTURA", "DOCUMENTO_GIUSTO", "RISPOSTA_BREVE")
+            ] == [None] * 5
+    assert [unclaimable(n) for n in ("DOC_1", "DOCUMENTO", "RISPOSTA_2", "NOTA_1", "DOMANDA_1", "VERIFICA_1")
+            ] == [TAKEN] * 6
+    assert [unclaimable(n) for n in ("totale", "T", "TOTALE FATTURA", "{TOTALE}", "A" * 33)] == [MALFORMED] * 5
     assert unknown("{A1} e {B2} e {A1}, {x}", {"B2": "v"}) == ["A1"]
     assert resolved("Totale {B2}, {A1}.", {"B2": "18 €"}) == "Totale 18 €, {A1}."
 
@@ -347,7 +389,7 @@ def test_the_brief_names_the_material_and_never_shows_it():
 
 
 @pytest.mark.parametrize(("line", "parsed"), [
-    (b'{"call":{"name":"leggi","input":{"compito":"x"}}}\n', ("call", {"name": "leggi", "input": {"compito": "x"}})),
+    (b'{"call":{"name":"leggi","input":{"ricetta":"domanda"}}}\n', ("call", {"name": "leggi", "input": {"ricetta": "domanda"}})),
     (b'{"reply":"Fatto."}\n', ("reply", "Fatto.")),
     (b'{"text":"Leggo "}\n', ("text", "Leggo ")),
     (b'{"text":1}\n', ("error", "unreadable")),
@@ -432,13 +474,13 @@ def _worker(monkeypatch, capsys, stdin, login=None, credentials="creds"):
 def test_the_worker_relays_each_call_and_ends_with_the_reply(monkeypatch, capsys):
     from agent_providers.claude_code import ToolResult
 
-    login = FakeLogin([("text", "Leggo. "), ("leggi", {"compito": "Riassumi {DOC_1}."}), ("text", "Ecco il riassunto: "),
+    login = FakeLogin([("text", "Leggo. "), ("leggi", {"ricetta": "riassunto", "obiettivo": "Riassumi {DOC_1}."}), ("text", "Ecco il riassunto: "),
                        ("text", "{RISPOSTA_1}")], answer="Ecco il riassunto: {RISPOSTA_1}")
     request = json.dumps({"holder": "", "prompt": "MESSAGGIO DELL'AVVOCATO\nRiassumi."}).encode() + b"\n"
     result = json.dumps({"result": {"text": "Fatto. Risposta: {RISPOSTA_1}.", "error": False}}).encode() + b"\n"
     # Claude's text goes to the API as Claude writes it (rfc/114), each piece in its place among the calls.
     assert _worker(monkeypatch, capsys, request + result, login) == [
-        {"text": "Leggo. "}, {"call": {"name": "leggi", "input": {"compito": "Riassumi {DOC_1}."}}},
+        {"text": "Leggo. "}, {"call": {"name": "leggi", "input": {"ricetta": "riassunto", "obiettivo": "Riassumi {DOC_1}."}}},
         {"text": "Ecco il riassunto: "}, {"text": "{RISPOSTA_1}"}, {"reply": "Ecco il riassunto: {RISPOSTA_1}"}]
     assert login.seen == [("MESSAGGIO DELL'AVVOCATO\nRiassumi.", [t.name for t in TOOLS], planner_worker.MAX_TURNS),
                           ToolResult("Fatto. Risposta: {RISPOSTA_1}.", False)]
@@ -458,7 +500,7 @@ def test_the_worker_answers_each_failure_with_a_reason_safe_to_log(monkeypatch, 
                     request[:-1]):
         assert _worker(monkeypatch, capsys, invalid, FakeLogin()) == [{"error": "request"}], invalid
     # The API gone mid-turn: nothing left to answer.
-    login = FakeLogin([("leggi", {"compito": "Riassumi."})])
-    assert _worker(monkeypatch, capsys, request, login) == [{"call": {"name": "leggi", "input": {"compito": "Riassumi."}}}]
+    login = FakeLogin([("leggi", {"ricetta": "riassunto", "obiettivo": "Riassumi."})])
+    assert _worker(monkeypatch, capsys, request, login) == [{"call": {"name": "leggi", "input": {"ricetta": "riassunto", "obiettivo": "Riassumi."}}}]
     bad = json.dumps({"result": {"text": "x"}}).encode() + b"\n"
-    assert len(_worker(monkeypatch, capsys, request + bad, FakeLogin([("leggi", {"compito": "Riassumi."})]))) == 1
+    assert len(_worker(monkeypatch, capsys, request + bad, FakeLogin([("leggi", {"ricetta": "riassunto", "obiettivo": "Riassumi."})]))) == 1

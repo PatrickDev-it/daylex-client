@@ -1,5 +1,5 @@
 """What the 9B does with one task Claude gives it (rfc/113), and the rules the local planner still reads a lawyer's
-request by. A task's kind (catalog.Task) decides what the run may change: no classifier second-guesses it."""
+request by. A task's kind (recipes.Task) decides what the run may change: no classifier second-guesses it."""
 
 import json
 
@@ -7,8 +7,8 @@ import pytest
 from test_runs import DOC, _para, _run
 
 from daylex_server.agent import critique
-from daylex_server.agent.catalog import Task
 from daylex_server.agent.hooks import CHAT_ONLY, POST_REPLY_HOOKS
+from daylex_server.agent.recipes import Task
 from daylex_server.docsim import DocSim
 from daylex_server.tools import EDITS_OPEN, EXPORT_TOOLS, MUTATING
 

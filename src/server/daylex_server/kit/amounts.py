@@ -113,6 +113,26 @@ def named_multiples(text: str, given: set[int] | frozenset[int]) -> set[int]:
     return {k * a for pattern, k in _NAMED_MULTIPLES if pattern.search(text) for a in base}
 
 
+# A product written with its operation, either way round: «5.400,00 € (3 × 1.800,00 €)», «1.800,00 € × 3». The
+# multiplicand may drop the currency the product beside it carries.
+_TIMES = r"\s*[×x*]\s*"
+_OPERAND = r"(?:(?:€|EUR|\b[Ee]uro)\s*)?(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{2}))?(?:\s*(?:€|euro|EUR))?"
+_SHOWN_PRODUCT = re.compile(rf"(?<![\d.,/])(?:(\d{{1,2}}){_TIMES}{_OPERAND}|{_OPERAND}{_TIMES}(\d{{1,2}})){_END}")
+
+
+def shown_products(text: str, given: set[int] | frozenset[int]) -> set[int]:
+    """The amounts a sentence computes by a multiplication it writes out, of a given amount: the reader checks the
+    operation it shows, as with the sum of the amounts a sentence states. A count it leaves to infer («tre canoni»)
+    shows none."""
+    found = set()
+    for m in _SHOWN_PRODUCT.finditer(text):
+        times, whole, cents = (m[1], m[2], m[3]) if m[1] else (m[6], m[4], m[5])
+        amount = int(whole.replace(".", "")) * 100 + int(cents or 0)
+        if int(times) > 1 and near_any(amount, given):
+            found.add(int(times) * amount)
+    return found
+
+
 def derivable(given: set[int]) -> set[int]:
     """Amounts (in cents) a user computes from the given ones: sums, differences, CPA and IVA, the double or half
     of a caparra (art. 1385 c.c.) and a monthly figure times months (canoni arretrati, mensilità)."""
