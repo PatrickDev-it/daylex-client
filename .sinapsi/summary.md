@@ -20,21 +20,21 @@ src/
     contract/tool_cases.json                  2026-12-07
     daylex_server/
       agent/
-        checks.py                             2026-12-12  edited this session
-        runs.py                               2026-12-10
+        checks.py                             2026-12-12
+        runs.py                               2026-12-12
       casefile/
         fascicolo.py                          2026-12-10
-        provenance.py                         2026-12-12  edited this session
+        provenance.py                         2026-12-12
       legal/
-        terms.py                              2026-12-12  edited this session
+        terms.py                              2026-12-12
       docsim.py                               2026-12-07
     evals/
       fidelity.py                             2026-12-08
-      task_bench.py                           2026-12-12  edited this session
     tests/
-      test_moneywords.py                      2026-12-12  edited this session
-      test_phase0_regressions.py              2026-12-12  edited this session
-      test_text_primitives.py                 2026-12-12  edited this session
+      test_conductor.py                       2026-12-12
+      test_intake_slot.py                     2026-12-12
+      test_provenance.py                      2026-12-12
+      test_text_primitives.py                 2026-12-12
     AREA.md                                   2026-12-10
 README.md                                     2026-12-10
 … 4 more, none ranked
@@ -57,16 +57,18 @@ README.md                                     2026-12-10
 
 ## Where things stand
 
-Daylex in produzione è invariato: server ebb085f5905a con agent_providers 0.6.0 e client v0.1.0-b5201 (rfc/113 e rfc/114).
-Su master c'è rfc/115, costruita e verde sul trainer ma non rilasciata (server 7c5a41d).
-- Claude sceglie una ricetta e riempie pochi campi; il server scrive il compito del 9B in uno scheletro unico.
-- Le fasi di una corsa le decide la ricetta, non le parole del compito.
-- Un banco di 13 turni reali misura prima e dopo: 13/13 contro 9-10/13, giudice alla cieca 9 a 2, tempo −28%.
-Il criterio dell'RFC sul tempo (−40%) non è raggiunto: la leva rimasta è il punto 4, i compiti in parallelo.
-Prossimo: decisione dell'owner sul rilascio, poi il punto 4 e i punti aperti di rfc/115. La manutenzione resta attiva con 2 esenzioni.
+Daylex in produzione dal 12-12 alle 19:31: server fbc05ef481af (Daylex e774b99) con agent_providers 0.6.0, client v0.1.0-b5201.
+rfc/113, rfc/114 e rfc/115 sono costruite, rilasciate e archiviate (archive/rfc-0016).
+- Claude orchestra con strumenti e variabili; sceglie una ricetta e pochi campi, il server scrive il compito del 9B.
+- Le letture indipendenti partono insieme (`leggi_insieme`), in slot vicini del 9B: 54-58 token/s ciascuna.
+- Un termine contato male è rifiutato con il giorno del calendario, in qualunque frase sia scritto.
+- Banco di 17 turni reali: 17/17 contro 15/17; controlli sul trainer 1922 passati, release_check verde.
+Il tempo di un turno è −28% rispetto a prima di rfc/115, non −40%: lo decidono i giri di Claude e il compito più lungo.
+Prossimo: prova nell'app reale, poi una RFC per mettere in fila ogni generazione (due utenti insieme). La manutenzione resta attiva con 2 esenzioni.
 
 ## Recent sessions
 
+- 2026-12-12T18:33 — rfc/115 in produzione con il punto 4 (letture insieme, in slot vicini) e un controllo sui termini contati male: server fbc05ef481af (Daylex e774b99), banco 17/17; rfc/113, 114 e 115 archiviate
 - 2026-12-12T15:27 — rfc/115 costruita e committata (server 7c5a41d, non rilasciata): Claude sceglie una ricetta e pochi campi, il server scrive il compito del 9B in uno scheletro unico; banco di 13 turni reali: 13/13 contro 9-10/13, tempo −28% (sotto il 40% dell'RFC)
 - 2026-12-10T20:21 — Aggiorna i collegamenti locali ai moduli su C:
 - 2026-12-10T12:38 — rfc/114 in produzione con l'OK dell'owner: server ebb085f5905a con agent_providers 0.6.0 e client v0.1.0-b5201 (dopo la correzione di un test instabile su macOS)
@@ -76,6 +78,5 @@ Prossimo: decisione dell'owner sul rilascio, poi il punto 4 e i punti aperti di 
 - 2026-12-10T01:45 — Console admin di nuovo online (link admin_dist perso da install.sh il 09-12) e The CTO esente dalla manutenzione; install.sh, rollout e release_check ora condividono la regola del link, la cancellazione di un account toglie la sua esenzione
 - 2026-12-10T01:24 — rfc/113 in produzione: commit, release del client v0.1.0-b4601 e deploy del server f8976557f123
 - 2026-12-10T00:45 — rfc/113 costruita: Claude orchestra con strumenti e variabili, il 9B riceve solo compiti, l'app mostra i valori e esegue le azioni; verde sul trainer, nulla committato né rilasciato
-- 2026-12-09T22:52 — Audit in sola lettura della comunicazione Claude↔9B e della chiarezza degli strumenti: in ibrido si perdono gli esiti testuali del server e gli hook lavorano su una chat nascosta; leve in ordine
 
 <!-- Older entries: archive/session-0036.md (the latest archive). -->

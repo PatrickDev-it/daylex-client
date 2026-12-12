@@ -143,3 +143,25 @@ had dropped was restored the same day after an audit. Append from here on.)
   block the prompt includes: read the new digest from the failing output. Tooling: the Bash heredoc collapses
   backslashes and can leave control bytes in a `.py` → write regexes with Edit/Write and scan the touched files for
   bytes below 32 before a host check.
+
+- 2026-12-12 · Two 9B tasks run at once wrote at 29 to 37 tokens/s each against 58 alone → llama-server
+  (`--no-kv-unified`) decodes in one batch only slots whose numbers follow one another, and it picks the slot itself
+  → `Scheduler.row` asks `/slots` and places the lanes of one call in a free row (two side by side 58 each, four 51
+  each). Before trusting a parallel design, measure tokens per second per stream, not the turn's seconds.
+
+- 2026-12-12 · Bench full17 showed the candidate 20% slower, every generation at about 35 tokens/s → a user was
+  testing in production, and the bench shares the production 9B → before a bench, check `/slots` and the
+  `daylex-planner@` units (or stop daylex-api with the owner's OK), and read tokens per second before the seconds.
+
+- 2026-12-12 · An answer said a decree served twelve days late was served in time, and the checks passed → the
+  sentence named no page, norm or word of the case, so its origin was unknown and its dates were never read → a
+  check keyed on a sentence's class skips what the classifier does not recognise: a sentence that counts a term from
+  a date of the case is a claim on the case (`terms.counted_ends`, `provenance.validate_claims`).
+
+- 2026-12-12 · A concurrency test passed, then failed with the same code (`peak == 1`) → its stand-in model waited
+  only in the lane that happened to arrive second → a stand-in waits for «another one runs beside me» whichever
+  arrives first (an event set when two are answering).
+
+- 2026-12-12 · The checked tree and the staged tree had different ids with the same files → `check.snapshot` on
+  Windows carries no executable bit (deploy/backup.sh 100644 against 100755) → compare with `git diff --raw
+  <tree> <tree>` before suspecting the content.

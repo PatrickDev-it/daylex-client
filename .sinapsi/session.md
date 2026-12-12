@@ -4,29 +4,6 @@
 
 <!-- Archived (173 lines, ~4438 tokens) to archive/session-0036.md — earlier logs live beside it (archive/session-0001.md is the oldest); archive/session-0036.md is the LATEST and the only one usually worth opening. -->
 
-<!-- sinapsi:carried 1 from archive/session-0036.md — inherited entries, oldest first: one leaves on every new patch until none is left. Sinapsi maintains this line. -->
-
-<!-- sinapsi:entry 2026-12-10T12:38 -->
-## 2026-12-10T12:38 — rfc/114 in produzione con l'OK dell'owner: server ebb085f5905a con agent_providers 0.6.0 e client v0.1.0-b5201 (dopo la correzione di un test instabile su macOS)
-
-Obiettivo: con l'OK dell'owner, il deploy del server insieme al modulo agent_providers 0.6.0, poi la release del client di rfc/114.
-Server:
-- release_check prima: solo le differenze attese (source, agent-providers 0.5.0).
-- Pacchetto `git archive HEAD:src/server` + `vendorable.py export .`, con SHA256SUMS, in /tmp/daylex-deploy-rfc114.* sull'host; somme verificate.
-- activeRuns 0. Modulo prima del codice, perché è retrocompatibile (on_text è opzionale):
-  - vecchia cartella in /opt/daylex/api-backups/modules.agent_providers.20261210T113410Z, nuova copiata;
-  - `uv pip install --no-deps` nel venv API, `uv pip check` ok, versione 0.6.0 con on_text.
-- rollout-api.sh ok (backup daylex_server.20261210T113420Z), health source ebb085f5905a.
-- Probe del conduttore ok: turno vero di 1,8 s, worker terminato pulito.
-- release_check dopo: tutto ok. Cartella /tmp rimossa.
-- Errore mio: un primo comando leggeva /etc/daylex/common.env e il classificatore lo ha bloccato. La porta ora si prende da deploy/common.env del repo.
-Client:
-- PR #9 (43dd7ae) verde; fast-forward di main. PWA pubblicata, ma il desktop si è fermato su macOS.
-- Causa: export_origin_test cerca l'assenza di «KB» e la cartella temporanea casuale era daylex-exportRKBT2G. Il test ora cerca `\d KB`.
-- Daylex 3af1ef4, PR #10 verde, fast-forward a f19fb2c: release v0.1.0-b5201 Latest, desktop e PWA verdi.
-Lezioni aggiunte: test di assenza e installazione di un modulo prima del rollout.
-Aperto: prova nell'app reale e rfc/115.
-
 <!-- sinapsi:entry 2026-12-10T20:21 -->
 ## 2026-12-10T20:21 — Aggiorna i collegamenti locali ai moduli su C:
 
@@ -55,3 +32,32 @@ Non costruito: punto 4 (compiti in parallelo sugli slot liberi del 9B), che è l
 Aperto dal giudice: termini contati all'indietro e in mesi, durate non confrontate con la pagina citata, norme superflue nella diffida, «parere breve» troppo lungo, righe fuori ordine in una cronologia.
 Commit: server 7c5a41d per percorso; memoria in un commit a parte. Nessun deploy: serve l'OK dell'owner.
 rfc/115 riscritta con tabella e punti aperti; lessons: cinque righe del 12-12 (e due righe lunghe mandate a capo).
+
+<!-- sinapsi:entry 2026-12-12T18:33 -->
+## 2026-12-12T18:33 — rfc/115 in produzione con il punto 4 (letture insieme, in slot vicini) e un controllo sui termini contati male: server fbc05ef481af (Daylex e774b99), banco 17/17; rfc/113, 114 e 115 archiviate
+
+Obiettivo: costruire il punto 4 di rfc/115, chiudere le RFC, stabilizzare fino a LTS, poi commit e rilascio.
+Costruito: lo strumento `leggi_insieme` (2 o 3 letture che non dipendono l'una dall'altra); il conduttore le lancia
+insieme con `scheduler.merged`, ciascuna in una corsia (`Plan.lane`, `runstate.place`), e nomina gli esiti «Compito N».
+Misurando i token al secondo è emerso che due compiti insieme scrivevano a 29-37 tok/s ciascuno: llama-server
+(`--no-kv-unified`) decodifica in un solo batch solo slot con numeri consecutivi. `Scheduler.row` chiede a `/slots`
+quali slot generano (`LlmClient.processing`), mette da parte una fila libera per le corsie di una chiamata e vi
+piazza le loro generazioni: ora 54-58 tok/s ciascuna.
+Il banco (ora 17 turni) ha trovato un difetto vero: una frase che contava un termine da una data del caso a un
+giorno che nessuna fonte dà («scadeva 60 giorni dopo, il 11/04/2026») non era letta, perché la sua origine era
+sconosciuta, e la risposta dava per tempestivo un decreto notificato in ritardo. Ora `terms.counted_ends` e
+`provenance.validate_claims` la trattano come affermazione sul caso e il rifiuto dà il giorno del calendario.
+Costruiti anche i punti aperti dell'RFC: termini all'indietro e in mesi nel blocco dei giorni, pagine corte
+impacchettate, una riga sulla lunghezza per le ricette in prosa.
+Verifica: `python check.py --host trainer` sull'albero 61b29898bf04: 1922 passati, 19 saltati, moduli 392, exit 0.
+Banco full18 con la produzione ferma: candidato 17/17 in 376,6 s, base (7c5a41d) 15/17 in 377,9 s; i quattro turni
+con più letture 78,5 s contro 83,7 s. Il banco full17 era inquinato (un utente provava l'app: 35 tok/s ovunque).
+L'albero in stage differiva da quello controllato solo per il bit eseguibile di deploy/backup.sh.
+Rilascio: commit e774b99; produzione ferma dalle 19:09 con l'OK dell'owner; `rollout-api.sh` alle 19:31, health ok
+con source fbc05ef481af; `conductor.probe` ok; `release_check --host trainer --hold released` tutto ok (source,
+venvs, units, files, hold, console); OCR ripartito con l'API; cartella /tmp rimossa.
+Ritorno: /opt/daylex/api-backups/daylex_server.20261212T183124Z (server ebb085f5905a).
+Chiusura: rfc/113, rfc/114 e rfc/115 archiviate in archive/rfc-0016; cinque lezioni aggiunte.
+Aperto: il tempo di un turno resta −28% rispetto a prima dell'RFC, non −40% (lo decidono i giri di Claude e il
+compito più lungo); due utenti insieme cadono ancora in slot a caso: serve una RFC per mettere ogni generazione in
+fila senza perdere il prompt in cache di una corsa lunga. Nessuna prova fatta nell'app reale dopo il rilascio.

@@ -2,45 +2,56 @@
 
 <!-- Written by the `end_task` tool, replaced whole on every patch. Do not edit by hand: the next close overwrites it. Target 150 lines, hard ceiling 200. -->
 
-**Module shelf migration (2026-12-10).** La libreria Windows è in `C:\@modules`. La repo principale usa tre junction e il worktree `hybrid-reply` ne usa quattro. I permessi locali di Claude seguono lo stesso percorso.
+**Module shelf (2026-12-10).** La libreria Windows è in `C:\@modules`. La repo principale usa tre junction e il worktree `hybrid-reply` ne usa quattro.
 
 ## Stato (12-12, ora italiana)
-- PRODUZIONE (invariata):
-  - server ebb085f5905a (Daylex 0620af7) con agent_providers 0.6.0;
-  - client v0.1.0-b5201 (daylex-client main f19fb2c = Daylex 3af1ef4 src/client).
-- master: server 7c5a41d = rfc/115 costruita, verde sul trainer (albero e59ad13a86b9: 1899 passati, moduli 392),
-  NON rilasciata. Nessuna modifica a src/client né al protocollo (gen_dart verde).
+- PRODUZIONE, accesa dalle 19:31:
+  - server fbc05ef481af (Daylex e774b99) con agent_providers 0.6.0 = rfc/113, rfc/114 e rfc/115 complete;
+  - client v0.1.0-b5201 (daylex-client main f19fb2c = Daylex 3af1ef4 src/client), invariato.
+- master = produzione. Albero controllato 61b29898bf04: 1922 passati, 19 saltati, moduli 392; release_check verde.
 - AGENTS.md ha modifiche non committate dell'owner: lasciarle.
 - Ritorno del codice in produzione:
+  - /opt/daylex/api-backups/daylex_server.20261212T183124Z (server ebb085f5905a, rfc/114);
   - /opt/daylex/api-backups/daylex_server.20261210T113420Z (server b6a72c9c2066);
-  - modulo: /opt/daylex/api-backups/modules.agent_providers.20261210T113410Z (0.5.0);
   - oppure lo snapshot `dicembre-rilascio`.
 - Shelf `C:\@modules`: agent_providers 0.6.0, page_ocr 0.6.1, doc_extract 0.11.1; bounded_planner 0.5.1 solo sullo shelf.
+- rfc/113, rfc/114 e rfc/115 sono archiviate (archive/rfc-0016): `read_doc("rfc/115")` risponde ancora.
 
-## rfc/115 come funziona (`read_doc("rfc/115")`)
+## rfc/115 come funziona
 - Claude non scrive il prompt del 9B. Chiama leggi / scrivi_documento / modifica_documento con `ricetta` e
   `obiettivo` (obbligatori) e materiale, dati, istruzioni, vincoli, forma, norme (facoltativi, limitati).
 - `agent/recipes.py`: tabella unica di 34 ricette (metodo, errori da evitare, forma, controlli, flag norms /
   playbooks / analysis / critique). `Brief.of` valida la chiamata, `Brief.render` scrive lo scheletro unico.
-- Le fasi di una corsa le decidono i flag della ricetta e `norme` (admission.py, pipeline.py, runs.py). Una
-  richiesta senza Brief (percorso non conduttore) usa ancora le regex di prima.
-- `router.calculations`: i conti del server (giorni tra le date, scadenze) arrivano anche a un compito senza norme.
-- `conductor._values`: `valori` estratti come stringhe; `variables.unclaimable` dice perché un nome è rifiutato.
+- Le fasi di una corsa le decidono i flag della ricetta e `norme`. Una richiesta senza Brief (percorso non
+  conduttore) usa ancora le regex di prima.
+- `leggi_insieme`: 2 o 3 letture (`MAX_TOGETHER`) indipendenti. Il conduttore (`_work`) le lancia insieme con
+  `scheduler.merged`, ciascuna in una corsia: `runstate.place(session, lane)` dà «s1» e «s1#1». Esiti «Compito N».
+  Solo letture: due compiti che scrivono condividono un documento.
+- `Scheduler.row(keys)`: mette da parte una fila di slot liberi e vicini per le corsie di una chiamata
+  (`_free_row`, `_in_row`, `LlmClient.processing()` su `/slots`: numeri, nessun testo). Ogni altra generazione
+  resta scelta da llama-server. Una sola fila alla volta: una seconda chiamata insieme non ne mette da parte.
+- Perché la fila: llama-server (`--parallel 4 --no-kv-unified`) fa un batch solo di slot con numeri consecutivi.
+  Sul 9B di produzione: una generazione 61 tok/s; due in 0 e 1, 58 ciascuna; due in 0 e 2, 29; quattro in fila 51.
+- Controlli sui conti: `legal/terms.py` scrive nel blocco dei giorni il giorno in cui un termine scade (anche
+  all'indietro e in mesi); `terms.counted_ends` dà il giorno del calendario per un termine che il 9B ha contato da
+  sé; `provenance.validate_claims` tratta come affermazione sul caso ogni frase che conta un termine da una data
+  del caso, anche se non cita pagina né norma.
 
 ## Il banco (evals/task_bench.py)
-- 13 turni sintetici, Claude e 9B veri, solo sul trainer. Un caso con `writes=True` deve lasciare un documento.
-- Gli script di guida erano nello scratchpad della sessione (bench_drive.py, judge_prep.py): non sono nel repo.
-  Per rifarlo: spedire HEAD e albero di lavoro in una /tmp del trainer, lanciare il banco su ciascuno con
-  systemd-run --nice=19, confrontare. Portarli in evals/ se il banco diventa un passo fisso del rilascio.
-- Risultato: ultime tre corse cand 13/13 contro base 9-10/13; tempo −28% sulla media di 12 corse (−19% sulle ultime
-  tre); giudice alla cieca 9 a 2 con 2 pari. Il criterio «−40%» dell'RFC non è raggiunto.
+- 17 turni sintetici, Claude e 9B veri, solo sul trainer, un braccio alla volta. Usa il llama-server di produzione
+  ma non daylex-api.
+- Va lanciato con la produzione ferma o senza utenti: altrimenti misura gli altri. Prima guardare `/slots` e le
+  unità `daylex-planner@`; leggere i token al secondo prima dei secondi.
+- Gli script di guida sono nello scratchpad della sessione (bench_drive.py, speed.py, show.py, probe_drive.py,
+  wait_idle.sh): non sono nel repo e lo scratchpad può sparire. Portarli in evals/ se il banco diventa un passo
+  fisso del rilascio.
+- Ultima corsa (full18): candidato 17/17 in 376,6 s; base 7c5a41d 15/17 in 377,9 s.
+- Contro il prodotto prima dell'RFC: qualità 11,3 contro 9,2 su 13, tempo −28% (il −40% dell'RFC non è raggiunto).
 
 ## Come si presenta un turno (rfc/114, src/client/app)
 - Regola unica `ConversationPresentation.arrange`: dentro un turno l'ordine è createdAt, parti flow → sources →
   activity. Le fonti sono nascoste finché progress.running; la riga del turno è sempre l'ultima.
-- `TurnProgress`: una riga plan_step per passo, aggiornata sul posto. `LiveDraft` (run_stream.dart): `reset`
-  sostituisce il testo; `settle(name)` porta la card a done o a rejected.
-- `UiComponents.flow` = {planStep, draft}: fuori da `all`.
+- `TurnProgress`: una riga plan_step per passo. `LiveDraft` (run_stream.dart): `reset` sostituisce il testo.
 
 ## Streaming lato server
 - Catena: modulo `converse(on_text=)` → planner_worker `{"text"}` → conductor `_converse` → evento `text`.
@@ -56,13 +67,15 @@
 
 ## Fragile / da sapere
 - `BEFORE_SWITCH` in test_short_analysis.py e test_norms_card_lines.py fissa l'impronta del prompt d'analisi: cambia
-  con ogni blocco che il prompt include (anche il blocco dei giorni). Leggere la nuova impronta dal test fallito.
-- Un conto scritto dal server è letto dal 9B come un fatto: non calcolarne uno che la richiesta non chiede
-  (`terms._measured` toglie i termini «da concedere»).
-- Lo strumento Bash collassa i backslash negli heredoc: regex con Edit/Write, e scansione dei byte < 32 sui .py
-  toccati prima di un check sull'host.
-- arrange ordina per createdAt: nei test usare lo stesso ChatClock.
+  con ogni blocco che il prompt include. Leggere la nuova impronta dal test fallito.
+- Un conto scritto dal server è letto dal 9B come un fatto: non calcolarne uno che la richiesta non chiede.
+- Un test di concorrenza non deve dipendere da chi arriva per primo: la controfigura `Routed` (test_conductor.py)
+  aspetta che un'altra richiesta le corra accanto.
+- `check.snapshot` su Windows non porta il bit eseguibile: l'albero controllato e quello in stage differiscono per
+  deploy/backup.sh (100644 contro 100755). Confrontare con `git diff --raw <albero> <albero>`.
+- Lo strumento Bash collassa i backslash negli heredoc: regex e script con Edit/Write.
 - rollout-api.sh cambia solo daylex_server; se cambia pyproject.toml, `uv pip install --no-deps /opt/daylex/api`.
+- daylex-ocr e daylex-ocr-model si fermano e ripartono con daylex-api.
 - Mai leggere /etc/daylex/*.env: API_PORT si prende da src/server/deploy/common.env (8787).
 - `git diff --check` prima del commit: gli strumenti Windows a volte riscrivono i file in CRLF.
 
@@ -73,26 +86,36 @@
 4. Con la CI verde, il fast-forward di main È la release. Seguire «Build and publish desktop» e «PWA» fino alla fine.
 
 ## Deploy del server (procedura)
-1. `git archive --format=tar.gz HEAD:src/server` e `vendorable.py export .`, con SHA256SUMS, in una /tmp propria
-   sull'host (mktemp).
-2. Con activeRuns 0: prima i moduli cambiati, poi `sudo -n bash /opt/daylex/src/server/deploy/rollout-api.sh <tar.gz>`.
-3. Probe del conduttore; `python scripts/release_check.py --host trainer --hold released`.
+1. `git archive --format=tar.gz HEAD:src/server` (e `vendorable.py export .` se cambia un modulo), con SHA256SUMS,
+   in una /tmp propria sull'host (mktemp).
+2. Con activeRuns 0: prima i moduli cambiati, poi `sudo -n bash /opt/daylex/src/server/deploy/rollout-api.sh <tar.gz>`
+   (ferma e riavvia l'API, controlla health sul nuovo source, torna indietro da solo).
+3. Probe del conduttore (`conductor.probe("/run/daylex-planner.sock")` dal venv dell'API);
+   `python scripts/release_check.py --host trainer --hold released` da src/server.
 4. Rimuovere la cartella /tmp.
-- rfc/115 non cambia moduli né pyproject: è un rollout del solo codice.
 
 ## Aperto, in ordine
-- Decisione dell'owner: rilasciare rfc/115 (qualità sopra, tempo −28% e non −40%) oppure prima il punto 4.
-- rfc/115 punto 4: compiti indipendenti in parallelo sugli slot del 9B (LLM_PARALLEL=4).
-- Punti aperti di rfc/115: termini all'indietro («70 giorni prima dell'udienza») e in mesi nel blocco dei conti;
-  durate non confrontate con la pagina citata; norme superflue nella ricerca per una diffida; lunghezza di un
-  «parere breve»; ordine delle righe in una cronologia.
-- Prova nell'app reale con b5201 (testo che scorre, bozza dal vivo, fonti una volta alla fine).
+- Prova nell'app reale con il server nuovo: una richiesta con due o tre domande distinte (deve usare
+  `leggi_insieme`), una verifica di termini, una diffida. Dopo il rilascio non è stata fatta.
+- Ogni generazione in fila, non solo le corsie di una chiamata: due utenti insieme cadono in slot a caso (banco
+  full17: 35 tok/s). Piazzare tutto sposta una corsa dallo slot che tiene il suo prompt in cache (33 000 token su
+  40 000): serve una RFC e una misura con due utenti simulati. L'alternativa è il KV unificato di llama-server, che
+  è una modifica al servizio (OK esplicito).
+- Tempo di un turno: resta nei giri di Claude e nella lunghezza di ciò che il 9B scrive.
+- Il blocco dei giorni tiene i termini scritti nelle carte, non quelli fissati dalle norme (60 giorni dell'art. 644
+  c.p.c.): il controllo corregge il giorno, non la conclusione.
+- Il controllo di copia rifiuta la prima `leggi_insieme` di Claude quando l'avvocato fa domande brevi: un giro in più.
+- Passano la provenienza: una durata che non è sulla pagina citata; un articolo attribuito a una pagina che non lo
+  nomina (art. 1493 c.c. per 1492).
+- Norme superflue nella ricerca per una diffida. Sviste del 9B che i controlli non vedono (una norma dell'atto
+  lasciata fuori da un'analisi, l'ordine di una cronologia, un ruolo sbagliato). Il 9B a volte risponde
+  `{"note": "…"}` (la pipeline lo apre).
 - Ripetizione a coppia (non scatta sotto Claude); cifratura dei valori nell'app.
 - Libreria da rigenerare entro l'08-01-2027. Audit visivo del client (in pausa, .claude/worktrees/client-audit).
 - ULTIMO PASSO, molto più avanti: rifare il fine-tuning del 9B con tutti gli strumenti in italiano (rfc/113).
 
 ## PRODUZIONE (trainer)
-- 9B + LoRA, 4 × 65536 q4_0, OCR B sulla GPU. Libreria e indice 41df681d.
+- 9B + LoRA, 4 × 65536 q4_0, OCR B sulla GPU. Libreria e indice 41df681d. INTAKE_SLOT e INTAKE_PREFIX off.
 - api e llm sono disabled al boot: dopo un riavvio serve `daylex on`. Snapshot in /srv/daylex/snapshots/.
 
 ## Non toccare
