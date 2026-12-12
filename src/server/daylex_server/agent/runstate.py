@@ -75,6 +75,12 @@ class Outcome(StrEnum):
     WEB_UNVERIFIED = "web_unverified"
 
 
+def place(session_id: str, lane: str = "") -> str:
+    """The name a run's generations are placed under (Scheduler.slot): the conversation's, so each turn finds the
+    slot that holds its prompt; a lane's own for tasks that run together, or each would take the other's."""
+    return f"{session_id}#{lane}" if lane else session_id
+
+
 @dataclass(frozen=True, kw_only=True)
 class Plan:
     session_id: str
@@ -99,6 +105,8 @@ class Plan:
     task: Task | None = None
     # That task as Claude made it (rfc/115): its recipe and Claude's `norme`, not the words, decide the run's phases.
     brief: Brief | None = None
+    # Its lane of the conversation, for a task that runs beside others of the same call (rfc/115 §4): see `place`.
+    lane: str = ""
     admission: Say | None = None
     preflight_metrics: dict[str, int | float] = field(default_factory=dict)
     preflight_calls: tuple[dict[str, Any], ...] = ()
@@ -128,6 +136,10 @@ class Plan:
     conversation: str = ""
     critique: str = ""
     degraded: tuple[str, ...] = ()
+
+    @property
+    def place(self) -> str:
+        return place(self.session_id, self.lane)
 
     @property
     def known(self) -> str:

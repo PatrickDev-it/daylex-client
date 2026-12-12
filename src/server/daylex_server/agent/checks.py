@@ -1127,7 +1127,8 @@ def invented(prompt: str, document: dict[str, Any] | None, calls: list[Call], to
              read: EvidenceSet = EMPTY_EVIDENCE, case_file: CaseFile | None = None) -> list[str]:
     """Dates, amounts and identifiers the agent wrote that nobody gave it. A date must have been given as it is:
     unlike the analysis card, which may reason on a deadline counted from a given date, a document states only
-    the dates of the case and those the server computed (TERMINI CALCOLATI, part of the request).
+    the dates of the case and those the server computed (TERMINI CALCOLATI, part of the request; the days block
+    among the sources, terms.counted_dates).
     A legal figure is allowed only in a legal claim; it cannot justify an amount attributed to this case. A case
     figure stays the case's in a sentence that also cites the law, and the whole case file answers for one the run's
     passages do not hold (is_given)."""
@@ -1138,6 +1139,7 @@ def invented(prompt: str, document: dict[str, Any] | None, calls: list[Call], to
         sources.case_text)
     legal = sources.legal_text
     case_dates, legal_dates, legal_amounts = dates_in(case), dates_in(legal), amounts_in(legal)
+    case_dates = case_dates | terms.counted_dates(legal)
     found: list[str] = []
     for sentence in claim_sentences(written):
         default = classify_claim(sentence)

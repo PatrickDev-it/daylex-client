@@ -1,14 +1,13 @@
 """Evaluate declared obligations against immutable sources; never invent applicability or execution."""
 from __future__ import annotations
 
-import calendar
 import hashlib
 from datetime import date, timedelta
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .calendars import civil_days
+from .calendars import calendar_months, civil_days
 from .evidence import citation
 from .jobs import canonical
 from .temporal import resolve
@@ -123,9 +122,7 @@ def evaluate(library, request: Obligation) -> dict:
             elif rule.unit == "days":
                 due_date = start + timedelta(days=rule.amount)
             else:
-                months = rule.amount * (12 if rule.unit == "years" else 1)
-                year, month = divmod(start.year * 12 + start.month - 1 + months, 12)
-                due_date = date(year, month + 1, min(start.day, calendar.monthrange(year, month + 1)[1]))
+                due_date = calendar_months(start, rule.amount * (12 if rule.unit == "years" else 1))
             due = due_date.isoformat()
             calculation = calculation or {"policy": "elapsed_calendar_v1", "start_excluded": True,
                                            "roll_days": 0, "month_end": "clamp_to_last_day"}

@@ -404,6 +404,20 @@ def test_a_product_the_sentence_shows_with_its_operation_is_an_inference():
     for wrong in ('euro 5.600,00 (3 × 1.800,00)', 'euro 5.400,00 (3 × 1.900,00)', 'euro 5.400,00, tre canoni'):
         assert validate_claims(f'Il Cliente può recedere dal contratto pagando un corrispettivo di {wrong}.',
                                sources)[0].status == 'unsupported', wrong
+    # The refusal writes the operation the sentence lacks: told nothing, the 9B sent «(tre canoni mensili, euro
+    # 5.400,00)» back three times and the run stuck. What it writes passes.
+    pays = 'Il Cliente può recedere dal contratto pagando un corrispettivo di tre canoni mensili, {}.'
+    [told] = validate_claims(pays.format('euro 5.400,00'), sources)
+    assert told.reason == ('dato del caso senza riscontro: 5.400,00 € (se 5.400,00 € è 3 volte 1.800,00 €, scrivi '
+                           "l'operazione nella stessa frase: «5.400,00 € (3 × 1.800,00 €)»)")
+    assert validate_claims(pays.format('5.400,00 € (3 × 1.800,00 €)'), sources)[0].status == 'inference'
+    # Shown once, the product holds where the text names it again: those two sentences went back seven times, and the
+    # run stuck with no parere. Another figure beside it is still refused.
+    again = validate_claims('Se il Cliente recede è dovuto al Fornitore un corrispettivo pari a tre canoni mensili, cioè '
+                            'euro 5.400,00 (3 × 1.800,00). In assenza di tali condizioni, il recesso immediato non è '
+                            'legittimo e il Cliente dovrà corrispondere il corrispettivo di euro 5.400,00. Il Cliente '
+                            'può recedere dal contratto pagando un corrispettivo di euro 7.200,00.', sources)
+    assert [r.status for r in again] == ['inference', 'inference', 'unsupported']
 
 
 def test_a_change_between_two_amounts_of_the_case_is_their_difference():

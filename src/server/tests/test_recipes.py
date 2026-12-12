@@ -12,7 +12,7 @@ from daylex_server.agent.catalog import BY_NAME
 from daylex_server.agent.context import CASE_FILE_REMINDER, WHOLE_CASE_FILE_REMINDER
 from daylex_server.agent.pipeline import Phases
 from daylex_server.agent.playbooks import PLAYBOOKS, guide_lines, review
-from daylex_server.agent.recipes import BY_KEY, NORMS_OFF, NORMS_ON, RECIPES, Brief, Task, recipes
+from daylex_server.agent.recipes import BY_KEY, NORMS_OFF, NORMS_ON, PROSE, RECIPES, Brief, Task, recipes
 from daylex_server.agent.runs import RunManager
 from daylex_server.agent.runstate import Plan
 from daylex_server.casefile.fascicolo import Store
@@ -88,7 +88,8 @@ def test_every_task_is_written_in_one_skeleton():
     assert work.documents() == {1, 2} and work.topic(VALUES).endswith("\n\n18.450,00 €")
     # Without law the 9B is told to add none; an edit is told neither; a form Claude gives replaces the recipe's.
     answer = brief(Task.READ, {**QUESTION, "forma": "Una riga."}).render({})
-    assert NORMS_OFF in answer and NORMS_ON not in answer and "FORMA: Una riga." in answer
+    assert NORMS_OFF in answer and NORMS_ON not in answer and f"FORMA: Una riga.\n{PROSE}\n\n" in answer
+    assert PROSE not in text  # a task that writes answers with its document
     edit = brief(Task.EDIT, {"ricetta": "correzione", "obiettivo": "Correggi l'importo nella seconda pagina."}).render({})
     assert NORMS_ON not in edit and NORMS_OFF not in edit and "FORMA" not in edit
 

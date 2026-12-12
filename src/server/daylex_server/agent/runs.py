@@ -787,7 +787,7 @@ class RunManager:
             try:
                 async with aclosing(writer.generate(state.messages, state, run.metrics, output,
                                                     phase=Phase.PAGE if state.split else phase,
-                                                    key=plan.session_id, required=required)) as events:
+                                                    key=plan.place, required=required)) as events:
                     async for event in events:
                         if isinstance(event, Completion):
                             completion = event

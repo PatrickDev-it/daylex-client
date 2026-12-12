@@ -464,6 +464,11 @@ def _fixed(plan: Plan, state: RunState, name: str, args: dict[str, Any], lean: b
                 text_of(block).strip() for block in pages[-1].get("blocks", [])):
             pages.pop()
             notes.append("pagina finale vuota rimossa")
+        # A call cut at the output limit goes on page by page, by the numbers the model was told (cut_kept).
+        if not state.split and len(packed := _packed(pages)) < len(pages):
+            pages = packed
+            notes.append(f"pagine brevi riunite: il documento ha {len(pages)} pagin{'a' if len(pages) == 1 else 'e'}, "
+                         "e il titolo di ogni pagina riunita è il titolo della sua parte")
         args = {**args, "pages": pages}
     if name in WRITES_TEXT:
         args, cases = _fix_case_law(args, f"{plan.known}\n{text_of(plan.document)}")
@@ -484,6 +489,41 @@ def _fixed(plan: Plan, state: RunState, name: str, args: dict[str, Any], lean: b
             notes.append("riferimenti agli allegati scritti come (doc. N), note interne non citate")
     state.corrected += len(notes) > shapes
     return args, notes, evidence_args
+
+
+PAGE_FILL = 400  # words a page takes with its headings, under the MAX_PAGE_WORDS one call may write
+
+
+def _packed(pages: list[Any]) -> list[Any]:
+    """The pages of a new document, each run of short ones as one page. A page is a sheet, and the 9B gave one to
+    every section, the section's heading as the page's title: a «parere breve» of 227 words came out on four sheets,
+    Claude read «4 pagine» against the two asked for and spent two more tasks failing to shorten it (task_bench
+    parere_recesso, rfc/115). A page joins the one before while both are plain sheets with text and hold together at
+    most PAGE_FILL words; the title of a joined page, which a sheet does not show, becomes the heading of its part.
+    The app cuts by itself a page too long for its sheet, never the other way."""
+    def plain(page: Any) -> bool:
+        return (isinstance(page, dict) and page.get("layout") in (None, "standard")
+                and isinstance(page.get("blocks"), list))
+
+    def size(page: dict[str, Any]) -> int:
+        return len(text_of(page["blocks"]).split())
+
+    def part(page: dict[str, Any]) -> list[Any]:
+        blocks, title = page["blocks"], str(page.get("title") or "").strip()
+        headed = blocks and isinstance(blocks[0], dict) and blocks[0].get("type") == "heading"
+        return blocks if headed or not title else [{"type": "heading", "text": title, "level": 2}, *blocks]
+
+    out: list[Any] = []
+    joined = False  # whether the last page of `out` already holds more than one
+    for page in pages:
+        if (out and plain(out[-1]) and plain(page) and size(out[-1]) and size(page)
+                and size(out[-1]) + size(page) <= PAGE_FILL):
+            first = out[-1]["blocks"] if joined else part(out[-1])
+            out[-1], joined = {**out[-1], "blocks": [*first, *part(page)]}, True
+        else:
+            out.append(page)
+            joined = False
+    return out
 
 
 def _without_keys(name: str, args: dict[str, Any], document: dict[str, Any] | None) -> dict[str, Any]:

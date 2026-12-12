@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, ClassVar
 
-WORK_TOOLS = ("leggi", "scrivi_documento", "modifica_documento")
+WORK_TOOLS = ("leggi", "leggi_insieme", "scrivi_documento", "modifica_documento")
 
 
 @dataclass(frozen=True)
@@ -98,67 +98,78 @@ DIFFIDA = {"metadata": {"title": "Diffida Delta Impianti contro Nord Service"}, 
           "presente, con avvertimento che in difetto agirò in giudizio per il recupero del credito."),
     _para("Avv. Laura Bianchi")]}]}
 
+INVOICE_131 = _invoice("2024/131", "02/10/2024", "Gamma Costruzioni S.r.l.", "Fornitura e posa quadri elettrici",
+                       "5.000,00", "1.100,00", "6.100,00", "01/11/2024")
+JUDGMENT = (
+    "TRIBUNALE ORDINARIO DI MILANO - SEZIONE VII CIVILE\nSentenza n. 4521/2025 pubblicata il 18/06/2025, "
+    "R.G. n. 22871/2023\nIl Giudice dott.ssa Paola Ferri, nella causa promossa da Alfa Logistica S.r.l. (avv. "
+    "Marco Neri) contro Beta Trasporti S.p.A. (avv. Sara Gialli),\n\nSVOLGIMENTO DEL PROCESSO\nAlfa Logistica "
+    "ha convenuto Beta Trasporti chiedendo il pagamento di euro 38.500,00 per servizi di deposito resi tra "
+    "gennaio e giugno 2023 e rimasti insoluti. Beta Trasporti si è costituita eccependo che parte delle merci "
+    "era stata danneggiata durante il deposito e chiedendo, in via riconvenzionale, euro 12.000,00 di danni.\n\n"
+    "MOTIVI DELLA DECISIONE\nLe fatture, le bolle di consegna firmate e la corrispondenza dimostrano che i "
+    "servizi sono stati resi. La convenuta non ha provato né il danneggiamento né il nesso con il deposito: il "
+    "verbale del 14/07/2023 è unilaterale e successivo alla riconsegna senza riserve. La domanda riconvenzionale "
+    "è quindi respinta. Sugli importi dovuti decorrono gli interessi moratori ai sensi del d.lgs. 231/2002 "
+    "dalle singole scadenze.\n\nP.Q.M.\nIl Tribunale condanna Beta Trasporti S.p.A. a pagare ad Alfa Logistica "
+    "S.r.l. euro 38.500,00 oltre interessi moratori dalle scadenze al saldo; rigetta la domanda "
+    "riconvenzionale; condanna la convenuta alle spese di lite, liquidate in euro 6.200,00 per compensi, oltre "
+    "spese generali, IVA e CPA.\nMilano, 18/06/2025")
+SUMMONS = (
+    "TRIBUNALE DI BERGAMO\nATTO DI CITAZIONE\nPer Kappa Arredi S.r.l. (avv. Luca Moro), attrice,\ncontro "
+    "Lambda Legnami S.p.A., convenuta.\n\nFATTO\n1. Con ordine del 05/02/2024 Kappa Arredi acquistava da "
+    "Lambda Legnami 400 metri cubi di pannelli in rovere per euro 96.000,00, consegnati il 20/03/2024.\n"
+    "2. Il 02/05/2024 Kappa Arredi rilevava la deformazione di gran parte dei pannelli, dovuta a un "
+    "essiccamento insufficiente, e la contestava con PEC del 10/05/2024.\n3. I mobili realizzati con quei "
+    "pannelli sono stati restituiti da tre clienti dell'attrice.\n\nDIRITTO\nI. Vizi della cosa venduta: "
+    "i pannelli erano inidonei all'uso cui erano destinati; spetta la garanzia ai sensi dell'art. 1490 c.c. "
+    "e la riduzione del prezzo o la risoluzione ai sensi dell'art. 1492 c.c.\nII. La denuncia è "
+    "tempestiva, perché i vizi erano occulti e sono stati scoperti solo con la lavorazione.\nIII. "
+    "Risarcimento del danno ai sensi dell'art. 1494 c.c.: il venditore non ha provato di avere ignorato "
+    "senza colpa i vizi; il danno comprende le restituzioni dei clienti e la perdita di commesse, per "
+    "complessivi euro 120.000,00.\n\nCONCLUSIONI\nVoglia il Tribunale dichiarare risolto il contratto, "
+    "condannare la convenuta alla restituzione di euro 96.000,00 e al risarcimento di euro 120.000,00, con "
+    "vittoria di spese.\nCita Lambda Legnami a comparire all'udienza del 15/04/2026, invitandola a "
+    "costituirsi nel termine di settanta giorni prima dell'udienza.\nBergamo, 12/11/2025")
+STATEMENT = (
+    "ESTRATTO CONTO CLIENTE al 30/09/2025\nCliente: Rho Servizi S.r.l.\n\nFattura 2025/009 del 15/01/2025 - "
+    "euro 2.100,00 - PAGATA il 14/02/2025\nFattura 2025/014 del 31/01/2025 - euro 1.220,00 - NON PAGATA\n"
+    "Fattura 2025/022 del 28/02/2025 - euro 3.050,00 - NON PAGATA\nFattura 2025/027 del 31/03/2025 - euro "
+    "975,00 - PAGATA il 30/04/2025\nFattura 2025/031 del 30/04/2025 - euro 860,00 - NON PAGATA\n")
+SERVED = (
+    "RELATA DI NOTIFICA\nIo sottoscritto Ufficiale Giudiziario ho notificato il decreto ingiuntivo n. "
+    "1180/2026 e il ricorso a Ypsilon Bar S.n.c., in Monza, via Italia 8, mediante consegna a mani del "
+    "legale rappresentante, il giorno 25/03/2026.")
+SERVICES = (
+    "CONTRATTO DI SERVIZI INFORMATICI\ntra Phi Software S.r.l. (il Fornitore) e Chi Studi S.r.l. (il Cliente), "
+    "Milano, 01/01/2025.\nArt. 1 - Oggetto: gestione dei server e assistenza tecnica.\nArt. 2 - Durata: 36 mesi "
+    "dal 01/01/2025.\nArt. 5 - Canone: euro 1.800,00 mensili oltre IVA.\nArt. 9 - Recesso: ciascuna parte può "
+    "recedere con preavviso di 90 giorni da comunicare a mezzo PEC. Se il Cliente recede prima del 31/12/2026 "
+    "è dovuto al Fornitore un corrispettivo pari a tre canoni mensili.\nArt. 12 - Foro: per ogni controversia "
+    "è competente il Foro di Milano.")
+
 CASES = (
     Case("domanda_importo", "Qual è l'importo totale della fattura 2024/131, IVA compresa?", {
         "fattura_2024_118.txt": _invoice("2024/118", "04/09/2024", "Gamma Costruzioni S.r.l.",
                                          "Manutenzione impianto elettrico", "3.500,00", "770,00", "4.270,00",
                                          "04/10/2024"),
-        "fattura_2024_131.txt": _invoice("2024/131", "02/10/2024", "Gamma Costruzioni S.r.l.",
-                                         "Fornitura e posa quadri elettrici", "5.000,00", "1.100,00", "6.100,00",
-                                         "01/11/2024")},
+        "fattura_2024_131.txt": INVOICE_131},
         expect=(r"6\.100,00",)),
     Case("domanda_contratto_lungo", "Che penale prevede il contratto di fornitura se la consegna arriva in ritardo?",
          {"contratto_fornitura.txt": _long_contract()}, expect=(r"0,3\s?%", r"10\s?%")),
-    Case("riassunto_sentenza", "Mi riassumi la sentenza?", {"sentenza_4521_2025.txt": (
-        "TRIBUNALE ORDINARIO DI MILANO - SEZIONE VII CIVILE\nSentenza n. 4521/2025 pubblicata il 18/06/2025, "
-        "R.G. n. 22871/2023\nIl Giudice dott.ssa Paola Ferri, nella causa promossa da Alfa Logistica S.r.l. (avv. "
-        "Marco Neri) contro Beta Trasporti S.p.A. (avv. Sara Gialli),\n\nSVOLGIMENTO DEL PROCESSO\nAlfa Logistica "
-        "ha convenuto Beta Trasporti chiedendo il pagamento di euro 38.500,00 per servizi di deposito resi tra "
-        "gennaio e giugno 2023 e rimasti insoluti. Beta Trasporti si è costituita eccependo che parte delle merci "
-        "era stata danneggiata durante il deposito e chiedendo, in via riconvenzionale, euro 12.000,00 di danni.\n\n"
-        "MOTIVI DELLA DECISIONE\nLe fatture, le bolle di consegna firmate e la corrispondenza dimostrano che i "
-        "servizi sono stati resi. La convenuta non ha provato né il danneggiamento né il nesso con il deposito: il "
-        "verbale del 14/07/2023 è unilaterale e successivo alla riconsegna senza riserve. La domanda riconvenzionale "
-        "è quindi respinta. Sugli importi dovuti decorrono gli interessi moratori ai sensi del d.lgs. 231/2002 "
-        "dalle singole scadenze.\n\nP.Q.M.\nIl Tribunale condanna Beta Trasporti S.p.A. a pagare ad Alfa Logistica "
-        "S.r.l. euro 38.500,00 oltre interessi moratori dalle scadenze al saldo; rigetta la domanda "
-        "riconvenzionale; condanna la convenuta alle spese di lite, liquidate in euro 6.200,00 per compensi, oltre "
-        "spese generali, IVA e CPA.\nMilano, 18/06/2025")},
-        expect=(r"38\.500", r"6\.200", r"Beta")),
+    Case("riassunto_sentenza", "Mi riassumi la sentenza?", {"sentenza_4521_2025.txt": JUDGMENT},
+         expect=(r"38\.500", r"6\.200", r"Beta")),
     Case("analisi_citazione", "Analizza l'atto di citazione che ci hanno notificato: domande, motivi e punti deboli.",
-         {"atto_citazione.txt": (
-             "TRIBUNALE DI BERGAMO\nATTO DI CITAZIONE\nPer Kappa Arredi S.r.l. (avv. Luca Moro), attrice,\ncontro "
-             "Lambda Legnami S.p.A., convenuta.\n\nFATTO\n1. Con ordine del 05/02/2024 Kappa Arredi acquistava da "
-             "Lambda Legnami 400 metri cubi di pannelli in rovere per euro 96.000,00, consegnati il 20/03/2024.\n"
-             "2. Il 02/05/2024 Kappa Arredi rilevava la deformazione di gran parte dei pannelli, dovuta a un "
-             "essiccamento insufficiente, e la contestava con PEC del 10/05/2024.\n3. I mobili realizzati con quei "
-             "pannelli sono stati restituiti da tre clienti dell'attrice.\n\nDIRITTO\nI. Vizi della cosa venduta: "
-             "i pannelli erano inidonei all'uso cui erano destinati; spetta la garanzia ai sensi dell'art. 1490 c.c. "
-             "e la riduzione del prezzo o la risoluzione ai sensi dell'art. 1492 c.c.\nII. La denuncia è "
-             "tempestiva, perché i vizi erano occulti e sono stati scoperti solo con la lavorazione.\nIII. "
-             "Risarcimento del danno ai sensi dell'art. 1494 c.c.: il venditore non ha provato di avere ignorato "
-             "senza colpa i vizi; il danno comprende le restituzioni dei clienti e la perdita di commesse, per "
-             "complessivi euro 120.000,00.\n\nCONCLUSIONI\nVoglia il Tribunale dichiarare risolto il contratto, "
-             "condannare la convenuta alla restituzione di euro 96.000,00 e al risarcimento di euro 120.000,00, con "
-             "vittoria di spese.\nCita Lambda Legnami a comparire all'udienza del 15/04/2026, invitandola a "
-             "costituirsi nel termine di settanta giorni prima dell'udienza.\nBergamo, 12/11/2025")},
-         expect=(r"1490", r"120\.000", r"15/04/2026|15 aprile 2026"), work=2),
-    Case("estrazione_fatture", "Fammi una tabella delle fatture non pagate, con il totale.", {"estratto_conto.txt": (
-        "ESTRATTO CONTO CLIENTE al 30/09/2025\nCliente: Rho Servizi S.r.l.\n\nFattura 2025/009 del 15/01/2025 - "
-        "euro 2.100,00 - PAGATA il 14/02/2025\nFattura 2025/014 del 31/01/2025 - euro 1.220,00 - NON PAGATA\n"
-        "Fattura 2025/022 del 28/02/2025 - euro 3.050,00 - NON PAGATA\nFattura 2025/027 del 31/03/2025 - euro "
-        "975,00 - PAGATA il 30/04/2025\nFattura 2025/031 del 30/04/2025 - euro 860,00 - NON PAGATA\n")},
-        expect=(r"2025/014", r"2025/022", r"2025/031", r"5\.130,00")),
+         {"atto_citazione.txt": SUMMONS}, expect=(r"1490", r"120\.000", r"15/04/2026|15 aprile 2026"), work=2),
+    Case("estrazione_fatture", "Fammi una tabella delle fatture non pagate, con il totale.",
+         {"estratto_conto.txt": STATEMENT}, expect=(r"2025/014", r"2025/022", r"2025/031", r"5\.130,00")),
     Case("verifica_notifica", "Il decreto ingiuntivo è stato notificato nei termini?", {
         "decreto_ingiuntivo.txt": (
             "TRIBUNALE DI MONZA\nDecreto ingiuntivo n. 1180/2026, R.G. 3304/2026\nIl Giudice, letto il ricorso di "
             "Tau Forniture S.r.l., ingiunge a Ypsilon Bar S.n.c. di pagare euro 14.900,00 oltre interessi e spese "
             "entro quaranta giorni dalla notifica, avvertendo che nello stesso termine può essere proposta "
             "opposizione.\nMonza, 12/01/2026. Depositato in cancelleria il 14/01/2026."),
-        "relata_notifica.txt": (
-            "RELATA DI NOTIFICA\nIo sottoscritto Ufficiale Giudiziario ho notificato il decreto ingiuntivo n. "
-            "1180/2026 e il ricorso a Ypsilon Bar S.n.c., in Monza, via Italia 8, mediante consegna a mani del "
-            "legale rappresentante, il giorno 25/03/2026.")},
+        "relata_notifica.txt": SERVED},
         expect=(r"644", r"(?i)72 giorni|13/03/2026|oltre il termine|fuori termine|inefficac"),
         wrong=(r"(?i)termine (?:è stato )?rispettato", r"(?i)esito\W+s[iì]\b")),
     Case("diffida_fatture", "Prepara una diffida a Gamma Costruzioni per le due fatture allegate, con un termine di 15 "
@@ -170,13 +181,7 @@ CASES = (
                                          "27/04/2025")},
         expect=(r"Gamma Costruzioni", r"6\.100,00", r"15|quindici"), work=2, writes=True),
     Case("parere_recesso", "Scrivimi un parere breve sulla possibilità per il nostro cliente di recedere subito dal "
-                           "contratto di servizi.", {"contratto_servizi.txt": (
-        "CONTRATTO DI SERVIZI INFORMATICI\ntra Phi Software S.r.l. (il Fornitore) e Chi Studi S.r.l. (il Cliente), "
-        "Milano, 01/01/2025.\nArt. 1 - Oggetto: gestione dei server e assistenza tecnica.\nArt. 2 - Durata: 36 mesi "
-        "dal 01/01/2025.\nArt. 5 - Canone: euro 1.800,00 mensili oltre IVA.\nArt. 9 - Recesso: ciascuna parte può "
-        "recedere con preavviso di 90 giorni da comunicare a mezzo PEC. Se il Cliente recede prima del 31/12/2026 "
-        "è dovuto al Fornitore un corrispettivo pari a tre canoni mensili.\nArt. 12 - Foro: per ogni controversia "
-        "è competente il Foro di Milano.")},
+                           "contratto di servizi.", {"contratto_servizi.txt": SERVICES},
         expect=(r"90 giorni|novanta giorni", r"tre canoni|3 canoni|5\.400", r"PEC"), work=2, writes=True),
     Case("correzione_diffida", "Nella diffida l'importo è sbagliato: è 4.800,00 euro. E il termine è di 10 giorni, "
                                "non 15.", document=DIFFIDA,
@@ -206,6 +211,22 @@ CASES = (
     Case("quesito_opposizione", "Entro quanto tempo si propone opposizione a un decreto ingiuntivo?",
          expect=(r"40 giorni|quaranta giorni", r"641")),
     Case("saluto", "Grazie, perfetto così!", work=0),
+    # Several things at once, none of which needs another (rfc/115 §4).
+    Case("tre_domande", "Mi servono tre cose: l'importo totale della fattura 2024/131, in che data è stato notificato "
+                        "il decreto ingiuntivo e con quanto preavviso si può recedere dal contratto di servizi.",
+         {"fattura_2024_131.txt": INVOICE_131, "relata_notifica.txt": SERVED, "contratto_servizi.txt": SERVICES},
+         expect=(r"6\.100,00", r"25/03/2026|25 marzo 2026", r"90 giorni|novanta giorni"), work=3),
+    Case("sentenza_e_fatture", "Riassumimi la sentenza e fammi la tabella delle fatture non pagate dell'estratto "
+                               "conto, con il totale.",
+         {"sentenza_4521_2025.txt": JUDGMENT, "estratto_conto.txt": STATEMENT},
+         expect=(r"38\.500", r"2025/014", r"2025/022", r"2025/031", r"5\.130,00"), work=2),
+    Case("citazione_due_cose", "Dell'atto di citazione mi servono due cose distinte: l'elenco delle domande con i loro "
+                               "importi, e a parte i fatti in ordine di data.", {"atto_citazione.txt": SUMMONS},
+         expect=(r"96\.000", r"120\.000", r"05/02/2024|5 febbraio 2024", r"10/05/2024|10 maggio 2024"), work=2),
+    Case("analisi_e_riassunto", "Due cose distinte: analizza l'atto di citazione che ci hanno notificato (domande, "
+                                "motivi e punti deboli) e riassumimi la sentenza.",
+         {"atto_citazione.txt": SUMMONS, "sentenza_4521_2025.txt": JUDGMENT},
+         expect=(r"1490", r"120\.000", r"38\.500", r"6\.200"), work=3),
 )
 
 
@@ -256,6 +277,8 @@ async def run_case(case: Case, manager: Any, conductor: Any, out: Path, log: _Re
     tools = [t for t in ended.split(",") if t]  # Claude's calls in order, as the conductor logs the turn
     refused = list(log.refusals) or [m[1] for r in log.records if (m := re.search(r"refused (\S+: .*)", r.getMessage()))]
     nine_b = [json.loads(line) for line in _lines(Path(manager.settings.run_log))[len(runs_before):]]
+    # The tasks Claude sent: its calls, a refused one too, or the 9B's runs where one call carried several.
+    work = max(sum(t in WORK_TOOLS for t in tools), len(nine_b))
     document = harness.render(sim)
     seen = reply.answer + "\n" + document  # what the lawyer reads: the reply, then the editor
     checks = {**{f"expect {p}": bool(re.search(p, seen)) for p in case.expect},
@@ -263,9 +286,9 @@ async def run_case(case: Case, manager: Any, conductor: Any, out: Path, log: _Re
               **{f"wrong {p}": not re.search(p, seen) for p in case.wrong},
               **({"document written": bool(sim.doc)} if case.writes else {}),
               "no error": not errors,
-              f"tasks <= {case.work}": sum(t in WORK_TOOLS for t in tools) <= case.work}
+              f"tasks <= {case.work}": work <= case.work}
     record = {"case": case.name, "prompt": case.prompt, "seconds": seconds, "claudeTools": tools,
-              "work": sum(t in WORK_TOOLS for t in tools), "refused": refused, "appCalls": calls, "plans": plans[-1:],
+              "work": work, "refused": refused, "appCalls": calls, "plans": plans[-1:],
               "reply": reply.text, "answer": reply.answer, "values": values, "errors": errors,
               "document": sim.doc, "checks": checks, "passed": all(checks.values()),
               "nineB": [_run_metrics(r) for r in nine_b]}

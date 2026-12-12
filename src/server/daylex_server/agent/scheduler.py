@@ -118,6 +118,10 @@ def drafting(text: str, state: RunState) -> dict[str, Any] | None:
     return _progress(state, "Preparo il testo da verificare", "", words)
 
 
+def _in_a_row(slots: set[int]) -> bool:
+    return max(slots) - min(slots) + 1 == len(slots)
+
+
 class Scheduler:
     def __init__(self, settings: Settings, llm: LlmClient) -> None:
         self.settings = settings
@@ -127,6 +131,10 @@ class Scheduler:
         self.intake_slot = settings.parallel - 1
         self._idle: dict[int, float] = dict.fromkeys(range(settings.parallel), 0.0)
         self._held: OrderedDict[str, int] = OrderedDict()
+        # The row of slots set aside for tasks that run at once (`row`): its free slots with when each was last left,
+        # and the slot each task last wrote in.
+        self._row: dict[int, float] = {}
+        self._lanes: dict[str, int] = {}
         self.active = 0
         self.generating = 0
         self.queued = 0
@@ -175,14 +183,17 @@ class Scheduler:
     def _place(self, key: str, intake: bool) -> int:
         """The free model slot for a generation (rfc/046 B2): the intake filter's own (INTAKE_SLOT), else the slot of
         the conversation's last request, else the free one used least recently - the filter's own last, while
-        another is free. Remembered for the conversation, but for the filter's own."""
+        another is free, and first one that keeps the slots in use in a row (`row` says why). Remembered for the
+        conversation, but for the filter's own."""
         reserved = self.settings.intake_slot and not self.settings.intake_prefix
         own = intake and reserved
         wanted = [self.intake_slot] if own else [self._held[key]] if key in self._held else []
         chosen = next((n for n in wanted if n in self._idle), None)
         if chosen is None:
             spare = [n for n in self._idle if not (reserved and n == self.intake_slot)] or list(self._idle)
-            chosen = min(spare, key=self._idle.__getitem__)
+            busy = set(range(self.settings.parallel)) - set(self._idle)
+            beside = [n for n in spare if _in_a_row(busy | {n})] or spare
+            chosen = min(beside, key=self._idle.__getitem__)
         del self._idle[chosen]
         if key and not own:
             self._held[key] = chosen
@@ -192,21 +203,80 @@ class Scheduler:
         return chosen
 
     @asynccontextmanager
+    async def row(self, keys: list[str]) -> AsyncIterator[None]:
+        """Model slots whose numbers follow one another, set aside for tasks that run at once under `keys`, for as
+        long as they run. llama-server (--no-kv-unified) decodes in one batch only slots in a row. Measured on the
+        production 9B (12-12-2026, 160 tokens each): one generation 61 tokens/s; two in slots 0 and 1, 58 each; in
+        slots 0 and 2, 29 each; four in a row, 51 each. Left to llama-server, two tasks at once fell in a row or not
+        by chance, and the readings at once of rfc/115 §4 took as long as one after the other.
+
+        While the row stands, every generation of those tasks is placed in a free slot of it (`_in_row`), and so are
+        the ones that name no conversation: their queries and cards. Nothing is set aside for one task, while
+        another row stands, when llama-server has no such slots free, or where every generation is placed already
+        (`placing`: `_place` keeps the row)."""
+        block = [] if self.placing or len(keys) < 2 or self._lanes else await self._free_row(len(keys))
+        if not block or self._lanes:
+            yield
+            return
+        self._lanes, self._row = dict(zip(keys, block, strict=True)), dict.fromkeys(block, 0.0)
+        try:
+            yield
+        finally:
+            self._lanes, self._row = {}, {}
+
+    async def _free_row(self, n: int) -> list[int]:
+        """`n` slots in a row that llama-server is not generating in, beside the ones it is where that can be."""
+        try:
+            busy = await self.llm.processing()
+        except LlmError:
+            return []
+        rows = [set(range(first, first + n)) for first in range(self.settings.parallel - n + 1)]
+        free = [slots for slots in rows if not slots & busy]
+        return sorted(min(free, key=lambda slots: not _in_a_row(slots | busy), default=set()))
+
+    async def _in_row(self, key: str) -> int | None:
+        """The slot of the standing row for a generation of one of its tasks, or of no conversation: the task's own
+        last one, so a correction finds what its reply read, else the one left last. None with no row, for another
+        conversation's generation, and when llama-server has since put someone else's in every free slot of the row:
+        asked for a slot in use, it would hold the request until that one ends."""
+        if not self._row or (key and key not in self._lanes):
+            return None
+        try:
+            taken = await self.llm.processing()
+        except LlmError:
+            return None
+        free = {n: left for n, left in self._row.items() if n not in taken}
+        if not free:
+            return None
+        own = self._lanes.get(key)
+        chosen = own if own in free else max(free, key=free.__getitem__)
+        del self._row[chosen]
+        if key:
+            self._lanes[key] = chosen
+        return chosen
+
+    @asynccontextmanager
     async def slot(self, key: str = "", *, intake: bool = False) -> AsyncIterator[int | None]:
         """A model slot for one generation: its number when generations are placed here (`key` names the
-        conversation, `intake` the filter), else None and llama-server chooses."""
+        conversation, `intake` the filter) or in the row of tasks that run at once (`row`), else None and
+        llama-server chooses."""
         self.queued += 1
         try:
             await self._slots.acquire()
         finally:
             self.queued -= 1
         self.generating += 1
-        placed = self._place(key, intake) if self.placing else None
+        placed: int | None = None
+        row = self._row
         try:
+            placed = self._place(key, intake) if self.placing else await self._in_row(key)
+            row = self._row
             yield placed
         finally:
-            if placed is not None:
+            if self.placing and placed is not None:
                 self._idle[placed] = time.monotonic()
+            elif placed is not None and row is self._row:
+                row[placed] = time.monotonic()
             self.generating -= 1
             self._slots.release()
 
@@ -402,6 +472,39 @@ async def first_structured(lanes: list[tuple[str, Scheduler, float]], messages: 
         except (TimeoutError, LlmError, OSError, ValueError, TypeError):
             logging.getLogger(__name__).warning("%s lane unavailable", name, exc_info=True)
     return None
+
+
+async def merged(streams: list[AsyncIterator[Any]]) -> AsyncIterator[Any]:
+    """The events of several streams running at once, each as it comes. One that fails ends the others, and its
+    error is raised here; every stream is closed when this one is."""
+    if len(streams) == 1:
+        async with aclosing(streams[0]) as events:
+            async for event in events:
+                yield event
+        return
+    ready: asyncio.Queue[Any] = asyncio.Queue()
+
+    async def pump(stream: AsyncIterator[Any]) -> None:
+        async with aclosing(stream) as events:
+            async for event in events:
+                ready.put_nowait(event)
+
+    tasks = [asyncio.create_task(pump(stream)) for stream in streams]
+    for task in tasks:
+        task.add_done_callback(ready.put_nowait)
+    try:
+        running = len(tasks)
+        while running:
+            item = await ready.get()
+            if isinstance(item, asyncio.Task) and item in tasks:
+                running -= 1
+                item.result()
+            else:
+                yield item
+    finally:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
 
 
 async def pinging(task: asyncio.Task[Any]) -> AsyncIterator[dict[str, Any]]:

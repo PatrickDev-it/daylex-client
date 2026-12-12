@@ -177,7 +177,7 @@ async def fill_examples(run, scheduler, dispatcher, max_steps):
                     {"role": "user", "content": json.dumps(names, ensure_ascii=False)}]
         values = {}
         async with aclosing(scheduler.structured(messages, schema, 640, run.metrics, phase=Phase.PREPARATION,
-                                                 key=run.plan.session_id)) as events:
+                                                 key=run.plan.place)) as events:
             async for event in events:
                 if event.get("type") == "json":
                     values = event["data"]

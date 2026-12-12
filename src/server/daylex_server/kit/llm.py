@@ -42,6 +42,7 @@ POOL_TIMEOUT_S = 60.0
 HEALTH_TIMEOUT_S = 3.0
 TOKENIZE_TIMEOUT_S = 10.0
 WARM_TIMEOUT_S = 120.0
+SLOTS_TIMEOUT_S = 2.0
 PROPS_WAIT_S = 600.0
 PROPS_POLL_S = 2
 PROPS_TIMEOUT_S = 5.0
@@ -204,6 +205,15 @@ class LlmClient:
                 self._token_counts.popitem(last=False)
             return len(tokens) + TEMPLATE_TOKENS_PER_MESSAGE * len(texts)
         except (httpx.HTTPError, ValueError, KeyError, TypeError) as e:
+            raise _wire_error(e) from e
+
+    async def processing(self) -> set[int]:
+        """The slots llama-server is generating in now (/slots): their numbers and no word of what they read."""
+        try:
+            response = await self._http.get("/slots", timeout=SLOTS_TIMEOUT_S)
+            response.raise_for_status()
+            return {int(slot["id"]) for slot in response.json() if slot.get("is_processing")}
+        except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError) as e:
             raise _wire_error(e) from e
 
     async def warm(self, slot: int, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> None:

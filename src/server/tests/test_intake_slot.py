@@ -12,6 +12,7 @@ same words either way: only where they stand in the request changes, and the tes
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import dataclasses
 import json
 from pathlib import Path
@@ -28,27 +29,14 @@ from daylex_server.agent.runstate import Phase, RunMetrics
 from daylex_server.agent.scheduler import Scheduler
 from daylex_server.agent.scope import IntentGate
 from daylex_server.casefile.fascicolo import Store
-from daylex_server.kit.llm import LlmClient
+from daylex_server.kit.llm import LlmClient, LlmError
 from daylex_server.legal.library import Library
 
 HISTORY = [{"role": "user", "text": "cosa dice il decreto"}, {"role": "assistant", "text": "Il decreto ingiunge."}]
 
 
-class Placed(ScriptedModel):
-    """The scripted model, with the slot each request was placed in."""
-
-    def __init__(self, script: list[tuple[Any, ...]]) -> None:
-        super().__init__(script)
-        self.slots: list[int | None] = []
-
-    async def stream(self, messages, tools, max_tokens, sampling=None, schema=None, tool_choice=None, slot=None):  # type: ignore[no-untyped-def]
-        self.slots.append(slot)
-        async for item in super().stream(messages, tools, max_tokens, sampling, schema, tool_choice, slot):
-            yield item
-
-
 def _scheduler(tmp_path: Path, **switches: bool) -> Scheduler:
-    return Scheduler(dataclasses.replace(_settings(tmp_path, parallel=4), **switches), Placed([]))  # type: ignore[arg-type]
+    return Scheduler(dataclasses.replace(_settings(tmp_path, parallel=4), **switches), ScriptedModel([]))  # type: ignore[arg-type]
 
 
 def test_without_the_switches_llama_server_chooses_the_slot(tmp_path: Path) -> None:
@@ -108,6 +96,80 @@ def test_the_slot_reaches_the_model_server_as_id_slot(tmp_path: Path) -> None:
     assert sent[0]["id_slot"] == 2 and "id_slot" not in sent[1]
 
 
+def test_tasks_that_run_at_once_write_in_slots_in_a_row(tmp_path: Path) -> None:
+    """rfc/115 §4: llama-server decodes in one batch only slots whose numbers follow one another, so the tasks of
+    one call are placed in such a row, where it chooses every other slot."""
+    async def go() -> None:
+        scheduler = _scheduler(tmp_path)
+        async with scheduler.row(["s1", "s1#1"]):
+            async with scheduler.slot("s1") as first, scheduler.slot("s1#1") as second:
+                assert (first, second) == (0, 1)
+                async with scheduler.slot("s2") as other:
+                    assert other is None
+            # What a task asks under no name stays in the row, and the task finds its own slot again.
+            async with scheduler.slot("s1#1") as second, scheduler.slot() as query:
+                assert (second, query) == (1, 0)
+            async with scheduler.slot("s1") as first:
+                assert first == 0
+            # A slot of the row llama-server has since given to someone else is never asked for.
+            scheduler.llm.busy = {0}  # type: ignore[attr-defined]
+            async with scheduler.slot("s1") as first, scheduler.slot("s1#1") as second:
+                assert (first, second) == (1, None)
+            # One row at a time: a second call's tasks are left to llama-server, and the first keeps its own.
+            scheduler.llm.busy = set()  # type: ignore[attr-defined]
+            async with (scheduler.row(["s2", "s2#1"]), scheduler.slot("s2") as other,
+                        scheduler.slot("s1#1") as second):
+                assert (other, second) == (None, 1)
+        async with scheduler.slot("s1") as after:
+            assert after is None
+    asyncio.run(go())
+
+
+@pytest.mark.parametrize(("busy", "tasks", "row"), [
+    (set(), 2, [0, 1]), ({1}, 2, [2, 3]), ({0}, 2, [1, 2]), ({3}, 2, [1, 2]), ({3}, 3, [0, 1, 2]), ({0}, 3, [1, 2, 3]),
+    ({1, 2}, 2, []), ({1}, 3, []), (set(), 1, [])])
+def test_the_row_is_where_llama_server_is_free_and_beside_what_it_generates(tmp_path: Path, busy: set[int],
+                                                                             tasks: int, row: list[int]) -> None:
+    async def go() -> list[int | None]:
+        scheduler = _scheduler(tmp_path)
+        scheduler.llm.busy = busy  # type: ignore[attr-defined]
+        keys = [f"s1#{n}" for n in range(tasks)]
+        async with scheduler.row(keys), contextlib.AsyncExitStack() as held:
+            return [await held.enter_async_context(scheduler.slot(key)) for key in keys]
+    assert asyncio.run(go()) == (row or [None] * tasks)
+
+
+def test_placed_here_a_generation_goes_beside_the_ones_that_run(tmp_path: Path) -> None:
+    async def go() -> None:
+        scheduler = _scheduler(tmp_path, intake_prefix=True)
+        for key in ("s1", "s2"):
+            async with scheduler.slot(key):
+                pass
+        # Slots 2 and 3 were used least recently, and slot 1 is the one beside s1's.
+        async with scheduler.slot("s1") as first, scheduler.slot("s3") as beside:
+            assert (first, beside) == (0, 1)
+    asyncio.run(go())
+
+
+def test_the_model_server_says_which_slots_it_generates_in(tmp_path: Path) -> None:
+    slots = [{"id": 0, "is_processing": True}, {"id": 1, "is_processing": False}, {"id": 3, "is_processing": True}]
+    answers = [httpx.Response(200, json=slots), httpx.Response(200, json={"error": "off"}), httpx.Response(501)]
+
+    async def go() -> None:
+        client = LlmClient(_settings(tmp_path))
+        await client._http.aclose()
+        client._http = httpx.AsyncClient(transport=httpx.MockTransport(lambda request: answers.pop(0)),
+                                         base_url="http://unused")
+        try:
+            assert await client.processing() == {0, 3}
+            for _ in range(2):
+                with pytest.raises(LlmError):
+                    await client.processing()
+        finally:
+            await client.close()
+    asyncio.run(go())
+
+
 class Recording:
     """The filter's scheduler: the same answer whatever the request, and the requests it got."""
 
@@ -147,7 +209,7 @@ def test_the_filter_decides_the_same_and_only_where_its_words_stand_changes(tmp_
 
 def test_the_run_resumes_in_the_slot_from_what_the_filter_read(tmp_path: Path) -> None:
     settings = dataclasses.replace(_settings(tmp_path, parallel=4), intent_gate_mode="enforce", intake_prefix=True)
-    model = Placed([("text", json.dumps({"purpose": "legal", "capability": "available"})), ("text", "Risposta.")])
+    model = ScriptedModel([("text", json.dumps({"purpose": "legal", "capability": "available"})), ("text", "Risposta.")])
     manager = RunManager(settings, model, Library(settings.legal_db), Store(settings.fascicoli_dir))  # type: ignore[arg-type]
     from test_voice import speaking
     speaking(manager)
@@ -169,7 +231,7 @@ def test_the_run_resumes_in_the_slot_from_what_the_filter_read(tmp_path: Path) -
 def test_the_warm_up_reads_what_the_first_request_starts_with(tmp_path: Path, switches: dict[str, bool], slot: int,
                                                              system: str) -> None:
     settings = dataclasses.replace(_settings(tmp_path, parallel=4), intent_gate_mode="enforce", **switches)
-    manager = RunManager(settings, Placed([]), Library(settings.legal_db), Store(settings.fascicoli_dir))  # type: ignore[arg-type]
+    manager = RunManager(settings, ScriptedModel([]), Library(settings.legal_db), Store(settings.fascicoli_dir))  # type: ignore[arg-type]
     warmed: list[tuple[int, str]] = []
 
     async def healthy() -> bool:

@@ -5,6 +5,7 @@ the lawyer's message or history enters the 9B's messages, while Claude reads bot
 """
 
 import asyncio
+import contextlib
 import dataclasses
 import io
 import json
@@ -35,6 +36,7 @@ from daylex_server.agent.conductor import (
 from daylex_server.agent.public_task import PROMPT_BYTES, TURN_BUDGET, WORKER_MARGIN
 from daylex_server.agent.runs import RunManager
 from daylex_server.agent.runstate import RunState
+from daylex_server.agent.scheduler import merged
 from daylex_server.agent.variables import MALFORMED, NOTE_KEY, TAKEN, Variables, resolved, unclaimable, unknown
 from daylex_server.casefile.fascicolo import Store
 from daylex_server.client import Reply
@@ -78,14 +80,48 @@ class Claude:
         writer.close()
 
 
+class Routed(ScriptedModel):
+    """The 9B when tasks run at the same time: each request answered by the words it holds, whichever comes first.
+    `routes` maps words to the replies for the requests that hold them, the first that matches. With `last`, a
+    request waits for one to run beside it, whichever task came first, and the one that holds `last` is answered
+    once another has been (each for two seconds at most, when none runs beside it). `peak` is how many requests were
+    being answered at once."""
+
+    def __init__(self, routes, last=""):
+        super().__init__([])
+        self.routes, self.last = {words: list(replies) for words, replies in routes.items()}, last
+        self.answering = self.peak = 0
+        self.beside, self.answered = asyncio.Event(), asyncio.Event()
+
+    async def stream(self, messages, *args, **kwargs):
+        said = json.dumps(messages, ensure_ascii=False)
+        self.answering += 1
+        self.peak = max(self.peak, self.answering)
+        if self.answering > 1:
+            self.beside.set()
+        try:
+            for waited in [self.beside] * bool(self.last) + [self.answered] * bool(self.last and self.last in said):
+                with contextlib.suppress(TimeoutError):
+                    await asyncio.wait_for(waited.wait(), 2)
+            for words, replies in self.routes.items():
+                if words in said and replies:
+                    self.script.insert(0, replies.pop(0))
+                    break
+            async for item in super().stream(messages, *args, **kwargs):
+                yield item
+        finally:
+            self.answering -= 1
+            self.answered.set()
+
+
 def _turn(tmp_path, monkeypatch, claude, script=(), document=None, prompt=PROMPT, history=(), export_formats=(),
           app=None):
-    """One turn of the conductor, `claude` answering on a real socket (none when None), the 9B from `script` and
-    the editor `DocSim(document)`, or `app(sim, name, args)`, each call the app gets: the turn's events, the 9B, the
-    case files."""
+    """One turn of the conductor, `claude` answering on a real socket (none when None), the 9B from `script` (a
+    model of its own when it is one) and the editor `DocSim(document)`, or `app(sim, name, args)`, each call the app
+    gets: the turn's events, the 9B, the case files."""
     monkeypatch.chdir(tmp_path)  # a socket path short enough whatever tmp_path is
     settings = dataclasses.replace(_settings(tmp_path), planner_provider="claude", planner_socket="planner.sock")
-    model = ScriptedModel(list(script))
+    model = script if isinstance(script, ScriptedModel) else ScriptedModel(list(script))
     store = Store(settings.fascicoli_dir)
     manager = RunManager(settings, model, Library(settings.legal_db), store, today=lambda: "06/10/2026")  # type: ignore[arg-type]
     manager.capability = None
@@ -187,6 +223,88 @@ def test_values_claude_asks_for_are_found_kept_and_numbered_across_turns(tmp_pat
     assert "VARIABILI GIÀ AVUTE\n{RISPOSTA_1}, {IMPORTO}" in claude.turns[0]["prompt"]
     assert "{RISPOSTA_2}" in claude.results[1]["text"]
     assert store.note("s1", NOTE_KEY) == kept | {"RISPOSTA_2": "La diffida non è datata."}
+
+
+AMOUNT = {"ricetta": "domanda", "obiettivo": "Indica l'importo del credito richiesto.", "materiale": ["{DOCUMENTO}"],
+          "valori": {"IMPORTO": "l'importo"}}
+TERM = {"ricetta": "domanda", "obiettivo": "Indica entro quale data il credito va pagato.",
+        "materiale": ["{DOCUMENTO}"], "valori": {"TERMINE": "la data entro cui pagare"}}
+TWO_STEPS = ("piano", {**ANSWER_PLAN[1], "passi": ["Cerco l'importo", "Cerco il termine"]})
+READINGS = {"IMPORTO: l'importo": [("text", json.dumps({"IMPORTO": "18.450,00 €"}))],
+            "TERMINE: la data": [("text", json.dumps({"TERMINE": ""}))],
+            "importo del credito": [("text", "Il credito ammonta a 18.450,00 €.")],
+            "entro quale data": [("text", "La diffida non indica una data.")]}
+
+
+def _plan_states(events):
+    return [[item["state"] for item in e["items"]] for e in events if e["type"] == "plan"]
+
+
+@UNIX
+def test_readings_that_do_not_depend_on_each_other_run_at_the_same_time(tmp_path, monkeypatch):
+    """rfc/115 §4: the readings of one call each on a slot of the model. Claude reads one outcome a task, its answers
+    numbered in the order it wrote the tasks, though the first ended last."""
+    claude = Claude([TWO_STEPS, ("leggi_insieme", {"compiti": [{**AMOUNT, "passo": 1}, {**TERM, "passo": 2}]})])
+    model = Routed(READINGS, last="importo del credito")
+    events, _, store = _turn(tmp_path, monkeypatch, claude, model, DOC)
+    assert model.peak == 2 and len(model.requests) == 4
+    # Each task in a slot of its own, the two in a row: llama-server decodes only such slots in one batch.
+    assert sorted(model.slots) == [0, 0, 1, 1]
+    assert claude.results[1] == {"error": False, "text": (
+        "Compito 1: Fatto. Risposta: {RISPOSTA_1}. {IMPORTO}: trovato.\n"
+        "Compito 2: Fatto. Risposta: {RISPOSTA_2}. {TERMINE}: la risposta non lo riporta.")}
+    assert store.note("s1", NOTE_KEY) == {"RISPOSTA_1": "Il credito ammonta a 18.450,00 €.", "IMPORTO": "18.450,00 €",
+                                          "RISPOSTA_2": "La diffida non indica una data."}
+    assert _plan_states(events) == [["pending"] * 2, ["running"] * 2, ["done"] * 2]
+    # One call each, the same readings never share the model.
+    (apart := tmp_path / "apart").mkdir()
+    claude = Claude([TWO_STEPS, ("leggi", AMOUNT), ("leggi", TERM)])
+    model = Routed(READINGS)
+    _turn(apart, monkeypatch, claude, model, DOC)
+    assert model.peak == 1 and len(model.requests) == 4 and model.slots == [None] * 4
+    assert ["{RISPOSTA_1}" in claude.results[1]["text"], "{RISPOSTA_2}" in claude.results[2]["text"]] == [True, True]
+
+
+@UNIX
+def test_each_reading_sent_with_others_is_admitted_and_ends_on_its_own(tmp_path, monkeypatch):
+    two = [{**AMOUNT, "passo": 1}, {**TERM, "passo": 2}]
+    claude = Claude([TWO_STEPS, ("leggi_insieme", {"compiti": two[:1]}),
+                     ("leggi_insieme", {"compiti": [two[0], {**TERM, "obiettivo": "Indica"}]}),
+                     ("leggi_insieme", {"compiti": [two[0], {**TERM, "valori": AMOUNT["valori"]}]}),
+                     ("leggi_insieme", {"compiti": two})])
+    model = Routed({**READINGS, "entro quale data": [("error", "boom")] * 3})
+    events, _, _ = _turn(tmp_path, monkeypatch, claude, model, DOC)
+    results = claude.results[1:]
+    assert [r["error"] for r in results] == [True, True, True, False]
+    assert results[0]["text"].startswith("`compiti` vuole da 2 a 3 compiti")
+    assert results[1]["text"].startswith("Compito 2: `obiettivo` vuole una frase")
+    assert results[2]["text"] == "Compito 2: `valori` chiede un nome che un altro compito chiede già: IMPORTO."
+    # A task that fails leaves the other its answer, and each its step.
+    assert results[3]["text"] == ("Compito 1: Fatto. Risposta: {RISPOSTA_1}. {IMPORTO}: trovato.\n"
+                                  "Compito 2: Non completato: il servizio non ha risposto.")
+    assert _plan_states(events)[-1] == ["done", "failed"]
+
+
+def test_streams_merged_end_together_when_one_fails():
+    closed = []
+
+    async def stream(name, fails=False):
+        try:
+            yield name
+            await asyncio.sleep(0 if fails else 30)
+            raise ValueError(name)
+        finally:
+            closed.append(name)
+
+    async def go():
+        got = []
+        with pytest.raises(ValueError, match="b"):
+            async with aclosing(merged([stream("a"), stream("b", fails=True)])) as events:
+                async for event in events:
+                    got.append(event)
+        return got
+
+    assert sorted(asyncio.run(go())) == ["a", "b"] and sorted(closed) == ["a", "b"]
 
 
 @UNIX
@@ -339,6 +457,8 @@ def test_a_reply_written_as_a_json_object_reads_as_its_parts():
                        ensure_ascii=False)
     shown = "### Domande\n1. Risoluzione.\n\n### Punti deboli\n- Prova del danno.\n- Termini."
     assert sections(reply) == shown and sections(f"```json\n{reply}\n```") == shown
+    # One part is the reply, and its key no title of it.
+    assert sections('{"risposta": "Il credito è di 18.450,00 €."}') == "Il credito è di 18.450,00 €."
     for plain in ("Il credito è di 18.450,00 €.", "{DOC_1} è una fattura.", '{"esito": {"ok": true}}', "{}"):
         assert sections(plain) == plain
 

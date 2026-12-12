@@ -228,6 +228,19 @@ def test_versioned_calendar_including_2026_new_holiday(start, days, expected):
 def test_unsupported_calendar_never_guesses_saturday_regime():
     with pytest.raises(ValueError):
         civil_days(date(2005, 1, 1), 10, suspended=True)
+    with pytest.raises(ValueError):
+        civil_days(date(2009, 7, 10), 10, suspended=False, back=True)
+
+
+@pytest.mark.parametrize("start,days,suspended,expected", [
+    (date(2026, 4, 15), 70, False, date(2026, 2, 4)),  # a Wednesday: it stays
+    (date(2026, 3, 18), 10, False, date(2026, 3, 6)),  # the Sunday 08/03 moves back over the Saturday, to the Friday
+    (date(2026, 9, 10), 20, False, date(2026, 8, 21)),
+    (date(2026, 9, 10), 20, True, date(2026, 7, 21))])  # August is not counted
+def test_a_term_counted_backwards_ends_on_the_working_day_before(start, days, suspended, expected):
+    end, how = civil_days(start, days, suspended=suspended, back=True)
+    assert end == expected and how["policy"] == "civil_it_backward_days_v1"
+    assert how["roll_days"] == (2 if expected == date(2026, 3, 6) else 0)
 
 
 @pytest.mark.parametrize("suffix", [" Termine ridotto a dieci giorni.", " Notificato anche il 10/07/2026."])

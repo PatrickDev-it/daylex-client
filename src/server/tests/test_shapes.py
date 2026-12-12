@@ -133,3 +133,35 @@ def test_the_server_puts_the_call_in_shape_before_the_app_sees_it() -> None:
     plan = Plan(session_id="s", history=[], messages=[], prompt_tokens=0, trimmed=[], document=DIFFIDA)
     args, notes, _ = _fixed(plan, RunState(messages=[]), "set_style", FLAT)
     assert args["styles"]["body"]["font"] == "garamond" and any("styles.body" in note for note in notes)
+
+
+def test_the_short_pages_of_a_new_document_are_one_page() -> None:
+    """task_bench parere_recesso (rfc/115): 227 words on four sheets, one per section, each section's heading as its
+    page's title, which no sheet shows."""
+    from daylex_server.agent.dispatch import PAGE_FILL, _fixed
+
+    def page(title: str, words: int, **more: Any) -> dict[str, Any]:
+        return {"title": title, "layout": "standard", "blocks": [{"type": "paragraph", "text": "parola " * words}], **more}
+
+    def fixed(pages: list[dict[str, Any]], state: RunState | None = None) -> tuple[list[dict[str, Any]], list[str]]:
+        plan = Plan(session_id="s", history=[], messages=[], prompt_tokens=0, trimmed=[])
+        args, notes, _ = _fixed(plan, state or RunState(messages=[]), "create_document", {"title": "Parere", "pages": pages})
+        return args["pages"], notes
+
+    pages, notes = fixed([page("1. Quesito", 29), page("2. Fatti", 43), page("3. Analisi", 46), page("4. Conclusioni", 109)])
+    assert len(pages) == 1 and pages[0]["title"] == "1. Quesito" and any("1 pagina" in note for note in notes)
+    assert [b["text"] for b in pages[0]["blocks"] if b["type"] == "heading"] == [
+        "1. Quesito", "2. Fatti", "3. Analisi", "4. Conclusioni"]
+    assert sum(len(b["text"].split()) for b in pages[0]["blocks"] if b["type"] == "paragraph") == 227
+    # A page that fills its sheet stays; so do a cover and the page after it, and a part that has its heading keeps it.
+    long = [page("Fatto", PAGE_FILL - 100), page("Diritto", PAGE_FILL - 100), page("Conclusioni", 60)]
+    pages, _ = fixed(long)
+    assert [p["title"] for p in pages] == ["Fatto", "Diritto"] and pages[0] == long[0]
+    assert [b["type"] for b in pages[1]["blocks"]] == ["heading", "paragraph", "heading", "paragraph"]
+    cover = [page("Parere", 10, layout="cover"), page("Testo", 50)]
+    assert fixed(cover) == (cover, [])
+    headed = {"title": "Chiusura", "blocks": [{"type": "heading", "text": "Conclusioni", "level": 2}]}
+    pages, _ = fixed([page("", 20), headed])
+    assert [b.get("text", "").strip() for b in pages[0]["blocks"]] == [("parola " * 20).strip(), "Conclusioni"]
+    # A call cut at the output limit goes on by the page numbers the model was told.
+    assert len(fixed([page("A", 10), page("B", 10)], RunState(messages=[], split=True))[0]) == 2

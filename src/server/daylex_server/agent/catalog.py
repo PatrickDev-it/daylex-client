@@ -4,7 +4,8 @@ Claude is the only voice the lawyer hears. It reads the lawyer's words as writte
 (variables.py). Its plan comes first: what it understood, shown to the lawyer as its first words, and its steps as a
 to-do list (PLAN). The WORK tools give one task at a time to the 9B on the server, which reads the real material and
 writes into the app: Claude picks a recipe and fills its fields, and the server writes the 9B's task (recipes.py,
-rfc/115). The APP actions change what the app shows and touch no data.
+rfc/115). Readings that do not depend on each other go in one call and run at the same time (`together`, §4). The APP
+actions change what the app shows and touch no data.
 The planner worker builds Claude's tools from TOOLS and the API runs them (conductor.py): one definition for both.
 """
 
@@ -43,6 +44,7 @@ class Tool:
     kind: Kind
     task: Task | None = None
     changes: bool = False  # writes, changes or saves something: never in a plan that only answers
+    together: bool = False  # carries several tasks in TASKS, which run at the same time
 
 
 def _object(properties: dict[str, Any], required: tuple[str, ...] = ()) -> dict[str, Any]:
@@ -80,7 +82,8 @@ def _task(task: Task, more: dict[str, Any] | None = None) -> dict[str, Any]:
         "vincoli": {**phrases, "maxItems": MAX_ITEMS, "description":
                     "Solo ciò che questa richiesta impone o vieta: «solo il secondo motivo», «tono cortese»."},
         "forma": {"type": "string", "maxLength": FORM_CHARS, "description":
-                  "Solo se l'avvocato vuole una forma o una lunghezza diversa da quella della ricetta."},
+                  "La forma o la lunghezza che l'avvocato chiede, quando la dice: «breve, una pagina», «per punti», "
+                  "«in tabella». Vale al posto di quella della ricetta."},
         "norme": {"type": "boolean", "description":
                   "true: cerca e cita la legge verificata; false: nessuna norma in più. Omesso: decide la ricetta."},
         **(more or {})}, ("ricetta", "obiettivo"))
@@ -88,6 +91,13 @@ def _task(task: Task, more: dict[str, Any] | None = None) -> dict[str, Any]:
 
 EXPORTS = ("pdf", *EXPORT_FORMATS)
 AREAS = ("conversazioni", "pannello")
+TASKS = "compiti"
+# Tasks one call may run together (rfc/115 §4): each takes a slot of the model, and one stays for everybody else.
+MAX_TOGETHER = 3
+_READ = _task(Task.READ, {"valori": {"type": "object", "maxProperties": 8, "additionalProperties": {
+    "type": "string", "maxLength": 200}, "description": "Facoltativo. Dati puntuali da avere a parte: nome "
+    "→ che dato è, es. {\"TOTALE_FATTURE\": \"totale delle fatture, in euro\"}. Il nome: da 2 a 32 "
+    "caratteri, solo MAIUSCOLE senza accenti, cifre e _, e comincia con una lettera."}})
 
 TOOLS = (
     Tool("piano", "Il primo strumento di ogni richiesta che chiede di leggere o di lavorare. L'avvocato vede `capito` "
@@ -107,12 +117,12 @@ TOOLS = (
                  ("capito", "tipo", "passi")), Kind.PLAN),
     Tool("leggi", "Legge e verifica negli allegati, nel documento aperto e nelle fonti di legge, e risponde. Non "
          "cambia nulla. La risposta torna come {RISPOSTA_n}; ogni nome chiesto in `valori` torna come variabile con "
-         "il dato.",
-         _task(Task.READ, {"valori": {"type": "object", "maxProperties": 8, "additionalProperties": {
-             "type": "string", "maxLength": 200}, "description": "Facoltativo. Dati puntuali da avere a parte: nome "
-             "→ che dato è, es. {\"TOTALE_FATTURE\": \"totale delle fatture, in euro\"}. Il nome: da 2 a 32 "
-             "caratteri, solo MAIUSCOLE senza accenti, cifre e _, e comincia con una lettera."}}),
-         Kind.WORK, Task.READ),
+         "il dato.", _READ, Kind.WORK, Task.READ),
+    Tool("leggi_insieme", "Più letture nello stesso momento, per cose distinte di cui nessuna ha bisogno del "
+         "risultato di un'altra: ogni compito è un leggi a sé, con la sua ricetta e il suo passo, e dà la sua "
+         "{RISPOSTA_n}. Il risultato dice l'esito di ciascuno, nell'ordine in cui li hai scritti.",
+         _object({TASKS: {"type": "array", "minItems": 2, "maxItems": MAX_TOGETHER, "items": _READ}}, (TASKS,)),
+         Kind.WORK, Task.READ, together=True),
     Tool("scrivi_documento", "Scrive un documento nuovo e lo apre nell'editor, pagina per pagina, davanti "
          "all'avvocato. Legge da sé il materiale indicato. Il risultato dice che cosa è stato creato.",
          _task(Task.WRITE), Kind.WORK, Task.WRITE, True),
@@ -167,16 +177,21 @@ COME LAVORI
 - Il primo strumento è sempre piano. In `capito` dici in 2-4 frasi che cosa hai capito: lo scopo, i documenti, le \
 persone e i dati che l'avvocato ha nominato, che cosa gli consegnerai e dove. Es.: «Vuoi una diffida a Mario Rossi per \
 il pagamento delle fatture {DOC_1} e {DOC_2}. Leggo le fatture, sommo gli importi e scrivo la diffida nell'editor.» In \
-`tipo` metti risposta o lavoro; in `passi` le azioni, in ordine: ogni passo è una chiamata.
-- In ogni chiamata dopo piano indica `passo`, il numero del passo su cui lavori.
-- leggi per sapere o verificare; scrivi_documento per un documento nuovo; modifica_documento per cambiare quello \
-aperto. Le azioni nell'app (nuovo_documento, mostra, apri_browser, vai_a_pagina, esporta) quando l'avvocato le chiede.
+`tipo` metti risposta o lavoro; in `passi` le azioni, in ordine: ogni passo è una chiamata, o un compito di \
+leggi_insieme.
+- In ogni chiamata dopo piano, e in ogni compito di leggi_insieme, indica `passo`: il numero del passo su cui lavori.
+- leggi per sapere o verificare; leggi_insieme per più letture distinte nello stesso momento; scrivi_documento per \
+un documento nuovo; modifica_documento per cambiare quello aperto. Le azioni nell'app (nuovo_documento, mostra, \
+apri_browser, vai_a_pagina, esporta) quando l'avvocato le chiede.
 
 QUANTO LAVORO: IL MINIMO CHE RISPONDE
 - Una domanda precisa (un dato, una data, un importo, che cosa dice un passo): un passo, un leggi con ricetta domanda. \
 Non dividerla e non aggiungere analisi, riassunti o norme.
 - Un riassunto, un'analisi, una verifica, un confronto: un solo leggi con la ricetta giusta, che ha già il suo metodo \
-completo. Più leggi solo per cose davvero distinte che l'avvocato chiede, una per chiamata, ognuna stretta.
+completo.
+- Più letture solo per cose davvero distinte che l'avvocato chiede, ognuna stretta e con il suo passo. Se nessuna ha \
+bisogno del risultato di un'altra, mandale con un solo leggi_insieme: si fanno nello stesso momento e l'avvocato \
+aspetta meno. Se una dipende dall'altra, un leggi alla volta.
 - Un documento da scrivere: un scrivi_documento, che legge da sé il materiale indicato. Un leggi prima solo se ti \
 serve un dato per decidere o da dire all'avvocato.
 - Mai più di quanto l'avvocato chiede: niente analisi, verifiche, norme o documenti in più. Al massimo proponili alla \
@@ -193,7 +208,8 @@ ricetta e riempi i campi; il server li mette in ordine con il metodo della ricet
 parla di documenti precisi.
 - dati: i fatti dell'avvocato che servono, uno per voce (persone, importi, date, termini, tono), con parole tue.
 - istruzioni e vincoli: solo ciò che è proprio di questa richiesta. Non ripetere il metodo della ricetta.
-- forma: solo se l'avvocato vuole una forma o una lunghezza diversa.
+- forma: quando l'avvocato dice quanto lungo o in che forma lo vuole («breve», «una pagina», «per punti»), scrivilo \
+qui e non nei vincoli: vale al posto della forma della ricetta.
 - norme: true quando serve la legge (l'avvocato la chiede, un parere, un atto, una diffida, un quesito di diritto); \
 false quando non serve. Omesso: decide la ricetta.
 Non copiare il messaggio dell'avvocato: riscrivilo con parole tue.

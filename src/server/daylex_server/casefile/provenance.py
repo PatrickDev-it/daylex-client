@@ -31,7 +31,7 @@ from ..kit.evidence import Evidence, EvidenceSet, Origin
 from ..kit.identifiers import IDENTIFIERS
 from ..kit.textmatch import quote_found, sentences, words
 from ..legal.evidence import article_evidence
-from ..legal.terms import shown_deadlines
+from ..legal.terms import counted_dates, counted_ends, shown_deadlines
 
 if TYPE_CHECKING:
     from ..legal.library import Library
@@ -98,6 +98,33 @@ _NEGATED_VERB = re.compile(r"(?i)\bnon\s+(?=(?:è|sono|risulta|risultano|ha|hann
 
 
 _SUMMED = 4  # the most amounts whose sum a refusal counts for the 9B
+
+
+_TIMES = range(2, 13)  # how many times an amount of the case a figure may be for the way out to name the operation
+
+
+def _shown_times(missing: list[str], given: Collection[int]) -> str:
+    """The way out for a figure that is a whole number of times an amount of the case: the operation, written here
+    for the sentence to carry (shown_products). «(tre canoni mensili, euro 5.400,00)», of a fee of 1.800,00, came back
+    three times unchanged, and the run stuck after a minute with no parere (task_bench parere_recesso, rfc/115)."""
+    for item in missing:
+        for cents in amounts_in(item):
+            for base in sorted(given, reverse=True):
+                if base > 0 and cents % base == 0 and cents // base in _TIMES:
+                    return (f" (se {item} è {cents // base} volte {show_amount(base)}, scrivi l'operazione nella "
+                            f"stessa frase: «{show_amount(cents)} ({cents // base} × {show_amount(base)})»)")
+    return ""
+
+
+_ENDS = 3  # the most ends of a term a refusal counts for the 9B
+
+
+def _shown_term(missing: list[str], claim: str, given: Collection[date]) -> str:
+    """The way out for a day the sentence may have counted wrong from a date of the case: the count, made here
+    (terms.counted_ends). A refusal cannot make the 9B count right."""
+    ends = counted_ends(claim, given)[:_ENDS] if any(dates_in(item) for item in missing) else []
+    return (f" (sul calendario {'; '.join(ends)}: se la data è la fine di quel termine, scrivi quel giorno)"
+            if ends else "")
 
 
 def _shown_sum(missing: list[str], listed: set[int], total: bool = False) -> str:
@@ -434,8 +461,25 @@ def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...]
     # arithmetic, whichever of the case's figures they are (task_bench estrazione_fatture, rfc/115: «Totale da
     # pagare: 5.130,00 €» under the three unpaid invoices of five was refused until the run gave up).
     listed = {a for a in amounts_in(text) if near_any(a, case_basis.amounts)}
-    for claim in claim_sentences(text):
+    # A product the text writes out once is shown for its other sentences too: after «euro 5.400,00 (3 × 1.800,00)»,
+    # the two sentences that named «il corrispettivo di euro 5.400,00» again went back seven times, until the run
+    # stuck after 130 s with no parere (task_bench parere_recesso, rfc/115).
+    products = shown_products(text, case_basis.amounts)
+    claims = claim_sentences(text)
+    # So is the day a term ends, once a sentence has counted it from a date of the case: after «nel termine di 70
+    # giorni prima dell'udienza del 15/04/2026», «il termine scade il 04/02/2026 [atto, p. 1]» and «Scadenza:
+    # costituzione entro il 04/02/2026» went back twice each, the analysis ended in part and the lawyer read the note
+    # of a third task (task_bench analisi_e_riassunto, rfc/115). So is every day the server's own block counted.
+    given = case_basis.dates.union(*(dates_in(p.text) for p in case_pages))
+    counted = counted_dates(sources.legal_text).union(*(shown_deadlines(claim, given) for claim in claims))
+    for claim in claims:
         origin = classify_claim(claim, library)
+        # A sentence that counts a term from a date of the case to a day no source gives is a claim on the case,
+        # whatever its words: «… decorreva dalla pronuncia (12/01/2026) e scadeva 60 giorni dopo, il 11/04/2026»
+        # named no page, norm or word of the case, was not read, and the lawyer was told that a decree served late
+        # was served in time (task_bench verifica_notifica, rfc/115).
+        if origin in (Origin.UNKNOWN, Origin.INFERENCE) and counted_ends(claim, given):
+            origin = Origin.CASE_DOCUMENT
         names = _NAMES_REFERENCES.search(_QUOTE.sub(" ", claim)) is not None
         quoted_at = [m.span() for m in _QUOTE.finditer(claim)]
         cited: list[Evidence] = []
@@ -535,7 +579,7 @@ def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...]
             if _CALCULATED_VALUE.search(clean) and len(on_page) > 1:
                 basis = replace(basis, derived=basis.derived | arithmetic_totals(on_page))
             # The day a term the sentence states ends, counted from a date of the page, is shown too.
-            basis = replace(basis, dates=basis.dates | shown_deadlines(clean, basis.dates))
+            basis = replace(basis, dates=basis.dates | shown_deadlines(clean, basis.dates) | counted)
             if absent := next((q for q in quotes if not quote_found(q, basis.text)), None):
                 # Which words, and the two ways out: told only that a quote was not on the page, the 9B wrote
                 # «restituzioni dei clienti e perdita di commesse» three times over, for the page's «le restituzioni
@@ -546,9 +590,9 @@ def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...]
                 missing = _values_missing(_QUOTE.sub("", checked_values), basis, claim_legal, origin, computed=True)
                 if missing:
                     problem = (f"dato non presente nella fonte citata: {', '.join(missing[:3])}"
-                               f"{_held_elsewhere(missing[:3], case_pages)}")
+                               f"{_held_elsewhere(missing[:3], case_pages)}{_shown_term(missing[:3], clean, given)}")
         elif origin == Origin.CASE_DOCUMENT:
-            basis = replace(case_basis, dates=case_basis.dates | shown_deadlines(clean, case_basis.dates))
+            basis = replace(case_basis, dates=case_basis.dates | counted)
             calculation = _CALCULATED_VALUE.search(clean)
             # A sum or difference of given amounts the sentence itself states is shown, not asserted (run_evals
             # crea_diffida, phase A 28-11 p1-9b: «€ 18.450,00 …, risultante dalla somma delle fatture … da € 8.200,00
@@ -556,7 +600,7 @@ def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...]
             # a product (task_bench parere_recesso, rfc/115: «un corrispettivo di euro 5.400,00 (3 × 1.800,00)»
             # refused five times, and the parere then written with «[importo]» for the figure).
             stated = {a for a in amounts_in(clean) if near_any(a, case_basis.amounts)}
-            totals = named_multiples(clean, case_basis.amounts) | shown_products(clean, case_basis.amounts) | (
+            totals = named_multiples(clean, case_basis.amounts) | products | (
                 arithmetic_totals(case_basis.amounts) | arithmetic_totals(listed) if calculation else set()) | (
                 arithmetic_totals(stated) if len(stated) > 1 else set())
             if calculation or totals:
@@ -564,8 +608,9 @@ def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...]
                 calculated = any(not near_any(a, case_basis.amounts) for a in amounts_in(clean))
             missing = _values_missing(checked_values, basis, claim_legal, origin, case_file=case_file)
             if missing:
-                problem = (f"dato del caso senza riscontro: {', '.join(missing[:3])}"
-                           f"{_shown_sum(missing[:3], listed, calculation is not None)}")
+                way = (_shown_sum(missing[:3], listed, calculation is not None)
+                       or _shown_times(missing[:3], case_basis.amounts) or _shown_term(missing[:3], clean, given))
+                problem = f"dato del caso senza riscontro: {', '.join(missing[:3])}{way}"
         elif origin == Origin.LEGAL_AUTHORITY:
             # A sentence that cites no norm outside its quotes, or names the ones it cites as references, attributes
             # none to its quotes: what of them the open document writes, as opened or as the run left it, is its
@@ -578,8 +623,12 @@ def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...]
             if quoted and any(not quote_found(q, claim_legal.text) for q in quoted):
                 problem = "citazione testuale non trovata nella norma indicata"
             else:
-                missing = _values_missing(_QUOTE.sub("", checked_values), case_basis, claim_legal, origin, computed=True,
-                                          case_file=case_file)
+                # A day the text counted from a date of the case is no datum of the norm: it holds here as it does
+                # beside a page («… oltre il termine di 60 giorni dal 12/01/2026, scaduto il 13/03/2026 (art. 644)»).
+                missing = _values_missing(_QUOTE.sub("", checked_values),
+                                          replace(case_basis, dates=case_basis.dates | counted),
+                                          replace(claim_legal, dates=claim_legal.dates | counted), origin,
+                                          computed=True, case_file=case_file)
                 conditional = {show_amount(amount) for start, _, amount in amount_spans(clean)
                                if _CONDITION_VALUE.search(clean[max(0, start - 40):start])}
                 if missing and all(value in conditional for value in missing):
@@ -589,7 +638,8 @@ def validate_claims(text: str, sources: EvidenceSet, pages: tuple[Evidence, ...]
                 # What to do, too: told only that, the 9B sent the same sentence back four times (task_bench
                 # diffida_fatture, rfc/115).
                 problem = (f"dato normativo non presente nella fonte: {', '.join(missing[:3])} (non è nella norma "
-                           "citata né negli atti del caso: scrivi il dato che la fonte riporta oppure toglilo)")
+                           "citata né negli atti del caso: scrivi il dato che la fonte riporta oppure toglilo)"
+                           f"{_shown_term(missing[:3], clean, given)}")
 
         if problem:
             status = ClaimStatus.UNKNOWN if any(p.uncertain for p in cited) else ClaimStatus.UNSUPPORTED

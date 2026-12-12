@@ -5,8 +5,9 @@ Claude's plan comes first: what it understood is its first words to the lawyer, 
 ticks off as the calls go. A WORK tool is one task for the 9B: the local pipeline runs on Claude's instruction alone,
 with its variables replaced by their values and no history, so the 9B never reads the lawyer's message (§1). Its
 writes reach the app as they happen; its words become variables; Claude reads only an outcome composed from the facts
-of the run (§4). An APP action is sent to the app as it is. Claude's words reach the app as Claude writes them
-(rfc/114), its variables shown by the app.
+of the run (§4). Readings that do not depend on each other come in one call and run at the same time, each a task
+with a run of its own (rfc/115 §4). An APP action is sent to the app as it is. Claude's words reach the app as Claude
+writes them (rfc/114), its variables shown by the app.
 
 Nothing the tools read reaches Claude the other way either: the history it reads keeps the lawyer's words without the
 line of file names the app appends, and of the assistant's only the paragraphs Claude itself wrote (SAID_KEY).
@@ -22,20 +23,20 @@ import re
 import time
 from collections.abc import AsyncIterator
 from contextlib import aclosing
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any
 
 from .. import protocol
 from ..protocol import ATTACHMENTS_MARKER, PlanState
 from ..tools import MUTATING
 from . import support
-from .catalog import BY_NAME, MAX_STEPS, STEP, Aim, Kind, Tool, brief
+from .catalog import BY_NAME, MAX_STEPS, MAX_TOGETHER, STEP, TASKS, Aim, Kind, Tool, brief
 from .checks import writes
 from .dispatch import Superseded
 from .public_task import LINE_BYTES, PROMPT_BYTES, TURN_BUDGET
 from .recipes import Brief, Task
-from .runstate import Outcome, Phase, Run, RunState, Session
-from .scheduler import StructuredOutputError, pinging
+from .runstate import Outcome, Phase, Run, RunState, Session, place
+from .scheduler import StructuredOutputError, merged, pinging
 from .variables import (
     ANSWER,
     ATTACHMENT,
@@ -120,14 +121,31 @@ class Turn:
         material = {f"{ATTACHMENT}_{n}": f"doc. {n} «{name}»" for n, name in self.names.items()}
         return {**self.variables.values, **material, DOCUMENT: "il documento aperto"}
 
-    def step(self, number: Any, tool: Tool) -> int | None:
+    def step(self, number: Any, tool: Tool, taken: frozenset[int] = frozenset()) -> int | None:
         """The index of the step of the plan a call works on: the one it names; for a task that names none, the
-        first not done yet; None without a plan."""
+        first not done yet, nor `taken` by a task of the same call; None without a plan."""
         if isinstance(number, int) and 1 <= number <= len(self.todo):
             return number - 1
         if tool.kind is Kind.WORK:
-            return next((i for i, item in enumerate(self.todo) if item["state"] != PlanState.DONE), None)
+            return next((i for i, item in enumerate(self.todo) if item["state"] != PlanState.DONE and i not in taken),
+                        None)
         return None
+
+
+@dataclass
+class Job:
+    """One task of a call for the 9B: Claude's brief, the values it asks for apart, the step of the plan it works on;
+    then its run and what the run said, before any of it has a name for Claude."""
+
+    work: Brief
+    asked: dict[str, str]
+    step: int | None
+    run: Run | None = None
+    text: str = ""
+    question: str = ""
+    looped: bool = False
+    found: dict[str, str | None] | None = None  # the values asked for, once the answer has been searched for them
+    failed: bool = False
 
 
 def fingerprint(paragraph: str) -> str:
@@ -196,7 +214,8 @@ _FENCED = re.compile(r"\A```(?:json)?\s*\n(.*)\n```\Z", re.DOTALL)
 def sections(text: str) -> str:
     """A reply the 9B wrote as one JSON object of its parts, as those parts under their titles: asked for «tre parti
     (domande, motivi, punti deboli)», it answered «{"domande": "1. …", "motivi": "…"}», and the lawyer read the
-    braces (task_bench analisi_citazione, rfc/115). Any other text as it is."""
+    braces (task_bench analisi_citazione, rfc/115). A single part is the reply itself, its key no title. Any other text
+    as it is."""
     body = text.strip()
     body = m[1].strip() if (m := _FENCED.match(body)) else body
     if not (body.startswith("{") and body.endswith("}")):
@@ -208,9 +227,11 @@ def sections(text: str) -> str:
     if not parts or not all(isinstance(v, str) or (isinstance(v, list) and all(isinstance(i, str) for i in v))
                             for v in parts.values()):
         return text
-    return "\n\n".join(f"### {title.replace('_', ' ').capitalize()}\n"
-                       + (part if isinstance(part, str) else "\n".join(f"- {item}" for item in part))
-                       for title, part in parts.items())
+    written = {title: part if isinstance(part, str) else "\n".join(f"- {item}" for item in part)
+               for title, part in parts.items()}
+    if len(written) == 1:
+        return next(iter(written.values()))
+    return "\n\n".join(f"### {title.replace('_', ' ').capitalize()}\n{part}" for title, part in written.items())
 
 
 def checked(state: RunState, name: str) -> str:
@@ -252,6 +273,28 @@ def outcome(run: Run | None, produced: list[str], document: dict[str, Any] | Non
     return Answer(" ".join(lines), error=ended not in DONE_OUTCOMES)
 
 
+def named(turn: Turn, tool: Tool, job: Job, run: Run) -> Answer:
+    """What Claude reads of one task that ran: its outcome, and under the name of a variable each its words, its
+    question, the server's checks of its work and the values asked of it."""
+    produced = []
+    if job.text and tool.task is Task.READ:
+        prefix = ANSWER if run.state.outcome in DONE_OUTCOMES else NOTE
+        produced.append(f"{'Risposta' if prefix == ANSWER else 'Note'}: {{{turn.variables.numbered(prefix, job.text)}}}.")
+    if job.question:
+        produced.append(f"Domanda per l'avvocato: {{{turn.variables.numbered(QUESTION, job.question)}}}: mostragliela "
+                        "com'è e aspetta la sua risposta prima di andare avanti su questo punto.")
+    if run.state.reports:
+        produced.append(checked(run.state, turn.variables.numbered(CHECK, "\n\n".join(
+            r.strip() for r in run.state.reports))))
+    for name in job.asked if job.found is not None else ():
+        if value := job.found.get(name):
+            turn.variables.put(name, value)
+            produced.append(f"{{{name}}}: trovato.")
+        else:
+            produced.append(f"{{{name}}}: la risposta non lo riporta.")
+    return outcome(run, produced, turn.document, job.looped)
+
+
 def refused(turn: Turn, tool: Tool) -> str:
     """Why a call cannot go on at this point of the turn, or "": a task before the plan, a change in a plan that only
     answers."""
@@ -284,6 +327,26 @@ def admitted(turn: Turn, task: Task, args: dict[str, Any]) -> Brief | str:
         # Why first, in the server's words, which the log keeps; then Claude's names, which it does not.
         return f"Nomi non validi in `valori` ({'; '.join(dict.fromkeys(faults.values()))}): {', '.join(faults)}."
     return work
+
+
+def jobs(turn: Turn, tool: Tool, args: dict[str, Any]) -> list[Job] | str:
+    """The tasks of one call, each admitted and on its step of the plan, or why the call cannot go on: one task, or
+    for a tool that runs several together (Tool.together) those of TASKS, none asking for a value another asks for."""
+    items = args.get(TASKS) if tool.together else [args]
+    if not isinstance(items, list) or not all(isinstance(item, dict) for item in items) or tool.together and not (
+            2 <= len(items) <= MAX_TOGETHER):
+        return f"`{TASKS}` vuole da 2 a {MAX_TOGETHER} compiti, ognuno con la sua ricetta e il suo obiettivo."
+    made: list[Job] = []
+    for number, item in enumerate(items, 1):
+        work = admitted(turn, tool.task, item)
+        if isinstance(work, str):
+            return f"Compito {number}: {work}" if tool.together else work
+        asked = item.get("valori") or {}
+        if twice := sorted(set(asked) & {name for job in made for name in job.asked}):
+            return f"Compito {number}: `valori` chiede un nome che un altro compito chiede già: {', '.join(twice)}."
+        step = turn.step(item.get(STEP), tool, frozenset(job.step for job in made if job.step is not None))
+        made.append(Job(work, asked, step))
+    return made
 
 
 class Conductor:
@@ -419,25 +482,30 @@ class Conductor:
             async for event in self._plan(turn, args, answer):
                 yield event
             return
-        work = None if (refusal := refused(turn, tool)) or tool.task is None else admitted(turn, tool.task, args)
-        if isinstance(work, str):
-            refusal = work
+        made = None if (refusal := refused(turn, tool)) or tool.task is None else jobs(turn, tool, args)
+        if isinstance(made, str):
+            refusal = made
         if refusal:
             # Claude's call back to it unmade costs the turn a round trip: why, in the server's words before the items
             # of Claude's that a refusal may quote.
             log.info("turn %s refused %s: %s", turn.session.run_id, name, refusal.split(":", 1)[0])
             answer.text, answer.error = refusal, True
             return
-        step = turn.step(args.get(STEP), tool)
+        steps = [job.step for job in made] if made else [turn.step(args.get(STEP), tool)]
         args = {k: v for k, v in args.items() if k != STEP}
-        if step is not None:
-            turn.todo[step]["state"] = PlanState.RUNNING
+        if shown := any(step is not None for step in steps):
+            for step in steps:
+                if step is not None:
+                    turn.todo[step]["state"] = PlanState.RUNNING
             yield protocol.plan(turn.todo)
-        events = self._work(turn, tool, work, args, answer) if work else self._app(turn, tool, args, answer)
+        events = self._work(turn, tool, made, answer) if made else self._app(turn, tool, args, answer)
         async for event in events:
             yield event
-        if step is not None and answer.text:  # no text: superseded, the turn is over
-            turn.todo[step]["state"] = PlanState.FAILED if answer.error else PlanState.DONE
+        if shown and answer.text:  # no text: superseded, the turn is over
+            for step, failed in zip(steps, [job.failed for job in made] if made else [answer.error], strict=True):
+                # A step two tasks worked on is done when both are.
+                if step is not None and turn.todo[step]["state"] != PlanState.FAILED:
+                    turn.todo[step]["state"] = PlanState.FAILED if failed else PlanState.DONE
             yield protocol.plan(turn.todo)
         if fresh := dict(turn.variables.fresh):
             turn.variables.fresh.clear()
@@ -468,18 +536,40 @@ class Conductor:
         answer.text = ("L'avvocato vede che cosa hai capito e i passi." if first else "Passi aggiornati.") + (
             " Solo leggi e rispondi in chat." if turn.aim is Aim.ANSWER else "") + " Indica `passo` in ogni chiamata."
 
-    async def _work(self, turn: Turn, tool: Tool, work: Brief, args: dict[str, Any], answer: Answer
-                    ) -> AsyncIterator[dict[str, Any]]:
-        asked = args.get("valori") or {}
+    async def _work(self, turn: Turn, tool: Tool, made: list[Job], answer: Answer) -> AsyncIterator[dict[str, Any]]:
+        """The tasks of one call, run at the same time when they are several (rfc/115 §4), then named for Claude in
+        the order it wrote them: whichever ends first, the same call numbers its answers the same way."""
         if turn.stale:
             async for event in self._readback(turn):
                 yield event
         if tool.task is Task.EDIT and turn.document is None:
             answer.text, answer.error = ("Non c'è un documento aperto da modificare: scrivine uno nuovo o chiedi "
                                          "all'avvocato di aprirlo."), True
+            made[0].failed = True
             return
+        lanes = [str(lane) if lane else "" for lane in range(len(made))]
+        tasks = merged([self._task(turn, job, lane) for job, lane in zip(made, lanes, strict=True)])
+        async with self.runs.scheduler.row([place(turn.session_id, lane) for lane in lanes]), aclosing(tasks) as events:
+            async for event in events:
+                yield event
+        ran = [(job, job.run) for job in made if job.run and job.run.state.outcome is not Outcome.SUPERSEDED]
+        if len(ran) < len(made):
+            return
+        if any(c.name in MUTATING for _, run in ran for c in run.state.calls):
+            async for event in self._readback(turn):
+                yield event
+        results = [named(turn, tool, job, run) for job, run in ran]
+        for job, result in zip(made, results, strict=True):
+            job.failed = result.error
+        answer.text = "\n".join(result.text if len(made) == 1 else f"Compito {number}: {result.text}"
+                                for number, result in enumerate(results, 1))
+        answer.error = all(result.error for result in results)
+
+    async def _task(self, turn: Turn, job: Job, lane: str) -> AsyncIterator[dict[str, Any]]:
+        """One task's run, its events for the app; into `job` the run, what it said and the values asked of it. Beside
+        the first task of a call, each in a lane of its own (runstate.place)."""
         request = {**turn.request, "history": [], "attachments": [], "document": turn.document,
-                   **work.request(turn.task_values())}
+                   **job.work.request(turn.task_values())}
         preparing = asyncio.create_task(self.runs.prepare(request))
         try:
             async for beat in pinging(preparing):
@@ -487,50 +577,31 @@ class Conductor:
             plan = await preparing
         finally:
             preparing.cancel()
+        if lane:
+            plan = replace(plan, lane=lane)
         words: list[str] = []
-        run: Run | None = None
         async with aclosing(self.runs.perform(plan, turn.session)) as events:
             async for event in events:
                 if isinstance(event, Run):
-                    run = event
+                    job.run = event
                 elif event["type"] == "text":
                     words.append(event["text"])
                 elif event["type"] == "error":
                     words.append(event["message"])
                 elif event["type"] != "done":
                     yield event
+        run = job.run
         if run is None or run.state.outcome is Outcome.SUPERSEDED:
             return
-        if any(c.name in MUTATING for c in run.state.calls):
-            async for event in self._readback(turn):
-                yield event
         # A task that writes hands no words on: its outcome is the document's facts (§4); only a question stays. Nor
         # does one whose reply was closed on a loop (kit.llm.looping): the paragraphs it repeated reached the lawyer
         # as a note of 13.000 characters (task_bench verifica_notifica, rfc/115).
-        looped = run.state.outcome not in DONE_OUTCOMES and any(c.get("looped") for c in run.metrics.calls)
-        text, question = ("", "") if looped else asks(sections("".join(words)))
-        produced = []
-        if text and tool.task is Task.READ:
-            prefix = ANSWER if run.state.outcome in DONE_OUTCOMES else NOTE
-            produced.append(f"{'Risposta' if prefix == ANSWER else 'Note'}: {{{turn.variables.numbered(prefix, text)}}}.")
-        if question:
-            produced.append(f"Domanda per l'avvocato: {{{turn.variables.numbered(QUESTION, question)}}}: mostragliela "
-                            "com'è e aspetta la sua risposta prima di andare avanti su questo punto.")
-        if run.state.reports:
-            produced.append(checked(run.state, turn.variables.numbered(CHECK, "\n\n".join(
-                r.strip() for r in run.state.reports))))
-        if asked and text and run.state.outcome in DONE_OUTCOMES:
-            found: dict[str, str | None] = {}
-            async for event in self._values(run, text, asked, found):
+        job.looped = run.state.outcome not in DONE_OUTCOMES and any(c.get("looped") for c in run.metrics.calls)
+        job.text, job.question = ("", "") if job.looped else asks(sections("".join(words)))
+        if job.asked and job.text and run.state.outcome in DONE_OUTCOMES:
+            job.found = {}
+            async for event in self._values(run, job.text, job.asked, job.found):
                 yield event
-            for name in asked:
-                if found.get(name):
-                    turn.variables.put(name, found[name])
-                    produced.append(f"{{{name}}}: trovato.")
-                else:
-                    produced.append(f"{{{name}}}: la risposta non lo riporta.")
-        result = outcome(run, produced, turn.document, looped)
-        answer.text, answer.error = result.text, result.error
 
     async def _values(self, run: Run, text: str, asked: dict[str, str], found: dict[str, str | None]
                       ) -> AsyncIterator[dict[str, Any]]:
@@ -542,7 +613,7 @@ class Conductor:
                     {"role": "user", "content": f"RISPOSTA:\n{text}\n\nDATI:\n{wanted}"}]
         try:
             async for event in self.runs.scheduler.structured(messages, schema, 128 + 96 * len(asked), run.metrics,
-                                                              phase=Phase.VALUES, key=run.plan.session_id):
+                                                              phase=Phase.VALUES, key=run.plan.place):
                 if event.get("type") == "json":
                     data = event["data"] if isinstance(event["data"], dict) else {}
                     found.update({n: v.strip() for n, v in data.items()

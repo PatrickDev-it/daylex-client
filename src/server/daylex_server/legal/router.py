@@ -207,8 +207,10 @@ def sources_for(library: Library | None, prompt: str, document_text: str, anchor
 def calculations(prompt: str, notices: str = "", attachments: str = "", conversation: str = "", today: str = "") -> str:
     """What the server counts for the request, exactly: the deadline of an opposition, the days between the case's
     dates. Counts, not law: a task that reads no law has them too, and without them the 9B counted 60 days from
-    12/01/2026 to 11/03/2026 and called a notification of 25/03/2026 timely (task_bench verifica_notifica, rfc/115)."""
-    days = terms.date_intervals(attachments, prompt) if _ASKS_TERM.search(prompt) else ""
+    12/01/2026 to 11/03/2026 and called a notification of 25/03/2026 timely (task_bench verifica_notifica, rfc/115).
+    The days between the dates only for a request about a term; what the papers themselves count from a date, always:
+    asked for an opinion on a contract of «36 mesi dal 01/01/2025», the 9B ended it on 31/12/2026 (parere_recesso)."""
+    days = terms.date_intervals(attachments, prompt, between=_ASKS_TERM.search(prompt) is not None)
     computed = (terms.computed(prompt, notices, today)
                 or (terms.computed(conversation, notices) if conversation else ""))
     return "\n\n".join(p for p in (computed, days) if p)

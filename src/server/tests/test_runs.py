@@ -36,7 +36,8 @@ PACKAGE = Path(__file__).resolve().parents[1] / "daylex_server"
 
 class ScriptedModel:
     """Answers each step from a script: ("text", reply[, finish_reason[, looped]]), ("tools", [(name, args), ...]) or
-    ("error", message)."""
+    ("error", message). `slots` is the slot each request was placed in, `busy` the slots the model server says it is
+    generating in."""
 
     def __init__(self, script: list[tuple[Any, ...]]) -> None:
         self.language_bias: dict[str, Any] = {}
@@ -46,15 +47,21 @@ class ScriptedModel:
         self.tools: list[set[str]] = []
         self.choices: list[str | None] = []
         self.schemas: list[dict[str, Any] | None] = []
+        self.slots: list[int | None] = []
+        self.busy: set[int] = set()
 
     async def healthy(self) -> bool:
         return True
+
+    async def processing(self) -> set[int]:
+        return set(self.busy)
 
     async def count_tokens(self, texts: list[str]) -> int:
         return sum(len(t) for t in texts) // 3
 
     async def stream(self, messages, tools, max_tokens, sampling=None, schema=None, tool_choice=None, slot=None):  # type: ignore[no-untyped-def]
         self.requests.append(json.loads(json.dumps(messages)))
+        self.slots.append(slot)
         self.tools.append({t["function"]["name"] for t in tools})
         self.choices.append(tool_choice)
         self.schemas.append(schema)

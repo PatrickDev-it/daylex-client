@@ -19,6 +19,7 @@ from daylex_server.kit.evidence import Evidence, EvidenceSet, Origin
 from daylex_server.kit.llm import Completion
 from daylex_server.legal import build
 from daylex_server.legal.library import Library
+from daylex_server.legal.terms import date_intervals
 
 
 def _sources(case: str = "", legal: str = "") -> EvidenceSet:
@@ -94,7 +95,65 @@ def test_a_value_cited_to_the_wrong_page_is_refused_with_the_page_that_holds_it(
              "25/03/2026 [relata.txt, p. 1].")
     assert [r.status for r in validate_claims(ended.format("13/03/2026"), _sources(), pages)] == [ClaimStatus.TRACEABLE]
     [late] = validate_claims(ended.format("11/03/2026"), _sources(), pages)
-    assert late.status is ClaimStatus.UNSUPPORTED and late.reason == "dato non presente nella fonte citata: 11/03/2026"
+    assert late.status is ClaimStatus.UNSUPPORTED and late.reason == (
+        "dato non presente nella fonte citata: 11/03/2026 (sul calendario 60 giorni dal 12/01/2026 scadono il "
+        "13/03/2026: se la data è la fine di quel termine, scrivi quel giorno)")
+
+
+def test_a_deadline_one_sentence_counts_holds_where_the_text_names_it_again() -> None:
+    """task_bench analisi_e_riassunto (rfc/115): the analysis counted the term once and named its end twice more, each
+    refused twice as a date the page does not hold; it ended in part and the lawyer read the note of another task."""
+    pages = page_evidence([(1, "atto.txt", 1, "Cita a comparire all'udienza del 15/04/2026.")])
+    counted = ("- **Termini**: la convenuta è invitata a costituirsi nel termine di **70 giorni** prima dell'udienza "
+               "del 15/04/2026 [atto.txt, p. 1]; il termine scade il **{}** [atto.txt, p. 1].\n"
+               "- **Scadenza**: costituzione in giudizio entro il **{}** [atto.txt, p. 1].")
+    held = validate_claims(counted.format("04/02/2026", "04/02/2026"), _sources(), pages)
+    assert held and all(r.status is not ClaimStatus.UNSUPPORTED for r in held), [(r.claim, r.reason) for r in held]
+    # A day no sentence counts is still refused, where it is cited and where it is not.
+    wrong = validate_claims(counted.format("04/02/2026", "17/01/2026"), _sources(), pages)
+    assert [r.reason for r in wrong if r.status is ClaimStatus.UNSUPPORTED] == [
+        "dato non presente nella fonte citata: 17/01/2026"]
+    alone = "- **Scadenza**: costituzione in giudizio entro il **04/02/2026** [atto.txt, p. 1]."
+    assert [r.status for r in validate_claims(alone, _sources(), pages)] == [ClaimStatus.UNSUPPORTED]
+    # Unless the server's own block counted it: what it hands over as counted, it does not send back.
+    block = date_intervals("Cita a comparire all'udienza del 15/04/2026, costituendosi settanta giorni prima.")
+    assert "il 04/02/2026" in block
+    assert all(r.status is not ClaimStatus.UNSUPPORTED for r in validate_claims(alone, _sources(legal=block), pages))
+
+
+def test_a_miscounted_end_of_a_term_is_told_the_day_the_calendar_gives() -> None:
+    """task_bench verifica_notifica (rfc/115): «60 giorni dalla pronuncia (12/01/2026) → scadenza 11/03/2026» went back
+    twice with the same day, the verification ended in part and Claude asked it a second time."""
+    pages = page_evidence([(1, "decreto.txt", 1, "Monza, 12/01/2026. Depositato in cancelleria il 14/01/2026.")])
+    cited = "- Termini: 60 giorni dalla pronuncia (12/01/2026) → scadenza {} [decreto.txt, p. 1]."
+    [wrong] = validate_claims(cited.format("11/03/2026"), _sources(), pages)
+    assert wrong.status is ClaimStatus.UNSUPPORTED and wrong.reason == (
+        "dato non presente nella fonte citata: 11/03/2026 (sul calendario 60 giorni dal 12/01/2026 scadono il "
+        "13/03/2026: se la data è la fine di quel termine, scrivi quel giorno)")
+    assert ClaimStatus.UNSUPPORTED not in _statuses(cited.format("13/03/2026"), _sources(), pages)
+    # Beside a norm too: the day counted from a date of the case is no datum of the norm.
+    sources = _sources(case="Monza, 12/01/2026. Notificato il 25/03/2026.",
+                       legal="art. 644 c.p.c.: il decreto diventa inefficace qualora la notificazione non sia "
+                             "eseguita nel termine di sessanta giorni dalla pronuncia.")
+    norm = ("La notifica è avvenuta dopo il termine di 60 giorni dalla pronuncia (12/01/2026 → {}), quindi il decreto "
+            "è inefficace ai sensi dell'art. 644 c.p.c.")
+    [late] = validate_claims(norm.format("11/03/2026"), sources)
+    assert late.status is ClaimStatus.UNSUPPORTED and late.reason.startswith(
+        "dato normativo non presente nella fonte: 11/03/2026") and late.reason.endswith(
+        "(sul calendario 60 giorni dal 12/01/2026 scadono il 13/03/2026: se la data è la fine di quel termine, "
+        "scrivi quel giorno)")
+    assert ClaimStatus.UNSUPPORTED not in _statuses(norm.format("13/03/2026"), sources)
+    # And in a sentence that names no page, norm or word of the case: it went unread, and the lawyer was told that
+    # the decree, served twelve days late, was served in time.
+    bare = ("La notifica è stata eseguita il 25/03/2026, mentre il termine per la notificazione decorreva dalla "
+            "pronuncia (12/01/2026) e scadeva 60 giorni dopo, il {}.")
+    [unread] = validate_claims(bare.format("11/04/2026"), sources)
+    assert unread.status is ClaimStatus.UNSUPPORTED and unread.reason == (
+        "dato del caso senza riscontro: 11/04/2026 (sul calendario 60 giorni dal 12/01/2026 scadono il 13/03/2026: "
+        "se la data è la fine di quel termine, scrivi quel giorno)")
+    assert _statuses(bare.format("13/03/2026"), sources) == [ClaimStatus.UNKNOWN]
+    assert _statuses("La notifica è stata eseguita il 25/03/2026, oltre 60 giorni dopo la pronuncia.", sources) == [
+        ClaimStatus.UNKNOWN]
 
 
 def test_chat_citation_checks_the_named_page_and_its_exact_values() -> None:

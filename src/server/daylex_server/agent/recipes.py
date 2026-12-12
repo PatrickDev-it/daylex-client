@@ -271,6 +271,11 @@ _REFERENCE = re.compile(rf"\{{(?:{ATTACHMENT}_(\d+)|{DOCUMENT})\}}")
 NORMS_ON = ("Fonda il lavoro sulle FONTI VERIFICATE del messaggio e cita nel testo ogni norma che usi tra parentesi, con "
             "il solo articolo e il codice o la legge, come «(art. 1453 c.c.)».")
 NORMS_OFF = "Non aggiungere norme né sentenze di tua iniziativa: riporta solo quelle citate nel materiale."
+# Under the form of a task that reads: a form that lists its parts («per punti: domande, motivi, punti deboli») was
+# answered as a JSON object with those keys, and once with a single key holding the 9B's own plan of the work, which
+# the lawyer read as the analysis (task_bench analisi_citazione, analisi_e_riassunto, rfc/115).
+PROSE = ("La risposta finale è testo Markdown che l'avvocato legge così com'è: non un oggetto JSON, non i tuoi appunti "
+         "di lavoro.")
 
 
 def recipes(task: Task) -> tuple[Recipe, ...]:
@@ -370,7 +375,7 @@ class Brief:
         avoid = recipe.avoid if self.norms or recipe.task is Task.EDIT else (*recipe.avoid, NORMS_OFF)
         sections.append("ERRORI DA EVITARE:\n" + _bullets(avoid))
         if form := fill(self.form) or recipe.form:
-            sections.append(f"FORMA: {form}")
+            sections.append(f"FORMA: {form}" + (f"\n{PROSE}" if recipe.task is Task.READ else ""))
         sections.append("PRIMA DI CONSEGNARE CONTROLLA:\n" + _bullets(recipe.checks))
         return "\n\n".join(sections)
 

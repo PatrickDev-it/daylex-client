@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Collection
+from contextlib import suppress
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -19,7 +20,7 @@ from ..kit.constants import OPPOSIZIONE_DI_GIORNI, OPPOSIZIONE_DI_MAX_GIORNI, OP
 from ..kit.dates import DATE as _DATE
 from ..kit.dates import parse_date as _parse
 from ..kit.textmatch import sentence_spans
-from .calendars import civil_days, ferial_label
+from .calendars import calendar_months, civil_days, ferial_label
 
 _NOTIFIED = re.compile(r"notific\w*", re.IGNORECASE)
 DI_OPPOSITION = re.compile(r"\A(?=.*\bdecret\w*\s+ingiuntiv)(?=.*\boppo)|\bd\.i\..{0,60}\boppo|"
@@ -44,18 +45,36 @@ MAX_DATES = 8
 DAYS_BETWEEN = "GIORNI TRA LE DATE DEL CASO"  # the heading of date_intervals, which a task names to the 9B
 
 
-def _term_end(start: date, limit: int) -> tuple[date, str, str] | None:
+def _term_end(start: date, limit: int, back: bool = False) -> tuple[date, str, str] | None:
     """The day a term of `limit` days from `start` ends without a suspension, how the block writes it, and what the
-    ferial suspension would make of it: whether that applies is the lawyer's to judge. None where the calendar
-    cannot say."""
+    ferial suspension would make of it: whether that applies is the lawyer's to judge. `back` for a term counted
+    backwards from `start`. None where the calendar cannot say."""
     try:
-        end, how = civil_days(start, limit, suspended=False)
-        suspended = deadline(start, limit)
+        end, how = civil_days(start, limit, suspended=False, back=back)
+        suspended = civil_days(start, limit, suspended=True, back=back)[0]
     except ValueError:
         return None
-    moved = f", primo giorno non festivo dopo il {start + timedelta(limit):%d/%m/%Y}" if how["roll_days"] else ""
+    plain = start + timedelta(-limit if back else limit)
+    moved = "ultimo giorno non festivo prima del" if back else "primo giorno non festivo dopo il"
+    moved = f", {moved} {plain:%d/%m/%Y}" if how["roll_days"] else ""
     ferial = f"; con la sospensione feriale, il {suspended:%d/%m/%Y}" if suspended != end else ""
     return end, f"{end:%d/%m/%Y}{moved}", ferial
+
+
+def _ends(start: date, days: int, back: bool = False) -> set[date]:
+    """Every day a term of `days` days from `start` may be said to end: by the plain count, as the calendar moves it,
+    with the ferial suspension and without."""
+    ends = {start + timedelta(-days if back else days)}
+    with suppress(ValueError):
+        ends |= {civil_days(start, days, suspended=held, back=back)[0] for held in (False, True)}
+    return ends
+
+
+def _period_end(start: date, count: int, unit: str) -> date | None:
+    """The day `count` months or years («mesi», «anni») from `start` are complete; None past the calendar."""
+    with suppress(ValueError):
+        return calendar_months(start, count * (12 if unit[0] in "aA" else 1))
+    return None
 
 
 def _against(start: date, day: date, limit: int) -> str:
@@ -76,27 +95,91 @@ def _against(start: date, day: date, limit: int) -> str:
 def shown_deadlines(text: str, given: Collection[date]) -> set[date]:
     """The days a sentence reaches by a term it states from a given date it writes («il termine di 60 giorni dal
     12/01/2026 scadeva il 13/03/2026»): the count is shown, as a sum of stated amounts is, and a wrong one is not
-    among them. By the calendar's days, and as `_term_end` moves them, with the suspension and without."""
-    starts = [day for day in filter(None, map(_parse, _DATE.finditer(text))) if day in given]
+    among them. By the calendar's days, forwards or backwards («settanta giorni prima»), as `_ends` moves them; by
+    its months and years, the day they are complete and the last whole day before it. Emphasis is read through:
+    «nel termine di **70 giorni** prima dell'udienza»."""
+    text = text.replace("*", "")
+    starts =[day for day in filter(None, map(_parse, _DATE.finditer(text))) if day in given]
     ends: set[date] = set()
     for start in starts:
         for days in {_number(m[1]) for m in _ELAPSED.finditer(text)}:
-            ends.add(start + timedelta(days))
-            if found := _term_end(start, days):
-                ends |= {found[0], deadline(start, days)}
+            ends |= _ends(start, days)
+        for days in {_number(m[1], _DURATION_WORDS) for m in _BEFORE.finditer(text)}:
+            ends |= _ends(start, days, back=True)
+        for count, unit in durations(text):
+            if unit != "giorni" and (end := _period_end(start, count, unit)):
+                ends |= {end, end - timedelta(1)}
     return ends
 
 
-def date_intervals(text: str, first: str = "") -> str:
+def counted_ends(text: str, given: Collection[date]) -> list[str]:
+    """What each term of days the sentence states comes to by the calendar, where the sentence writes, on the term's
+    side of its start, a day that is not given and is not that one: an end the 9B counted itself, and the way out of
+    its refusal. The start is the given date written next after the term, else the last one before it. «60 giorni
+    dalla pronuncia (12/01/2026) → scadenza 11/03/2026» went back twice with the same day, the verification ended in
+    part and was asked a second time (task_bench verifica_notifica, rfc/115)."""
+    text = text.replace("*", "")
+    written = [(m.start(), day) for m in _DATE.finditer(text) if (day := _parse(m))]
+    starts = [(at, day) for at, day in written if day in given]
+    own = {day for _, day in written if day not in given}
+    counts = [(m.end(), _number(m[1]), False) for m in _ELAPSED.finditer(text) if not _BACK.match(text, m.end())]
+    counts += [(m.end(), _number(m[1], _DURATION_WORDS), True) for m in _BEFORE.finditer(text)]
+    lines = []
+    for at, days, back in sorted(counts):
+        start = next((day for where, day in starts if where >= at), None) or next(
+            (day for where, day in reversed(starts) if where < at), None)
+        if start is None or not any(day < start if back else day > start for day in own):
+            continue
+        if (found := _term_end(start, days, back=back)) and found[0] not in {day for _, day in written}:
+            lines.append(f"{days} giorni prima del {start:%d/%m/%Y} cadono il {found[1]}" if back else
+                         f"{days} giorni dal {start:%d/%m/%Y} scadono il {found[1]}")
+    return list(dict.fromkeys(lines))
+
+
+def _counted_back(text: str) -> list[str]:
+    """A line for each term the text counts backwards from a date («a comparire all'udienza del 15/04/2026,
+    costituendosi settanta giorni prima»): the date written right after it, else the one date of its sentence. No
+    rule tells the 9B which way a holiday moves such a term, and it was left to count the day itself."""
+    lines = []
+    for a, b in sentence_spans(text):
+        sentence = text[a:b]
+        dates = list(dict.fromkeys(filter(None, map(_parse, _DATE.finditer(sentence)))))
+        for m in _BEFORE.finditer(sentence):
+            named = _DATE.match(sentence, m.end())
+            day = _parse(named) if named else dates[0] if len(dates) == 1 else None
+            days = _number(m[1], _DURATION_WORDS)
+            if day and (found := _term_end(day, days, back=True)):
+                lines.append(f"- {days} giorni prima del {day:%d/%m/%Y}: il {found[1]}{found[2]}")
+    return lines
+
+
+def _counted_on(text: str) -> list[str]:
+    """A line for each period of months or years the text counts from a date it writes («Durata: 36 mesi dal
+    01/01/2025»), with both days it can mean. The 9B ended such a contract a year early (task_bench parere_recesso,
+    rfc/115)."""
+    lines = []
+    for m in _FROM.finditer(text):
+        named = _DATE.match(text, m.end())
+        start = _parse(named) if named else None
+        count = _number(m[1], _DURATION_WORDS)
+        if start and (end := _period_end(start, count, m[2])):
+            lines.append(f"- {count} {m[2].lower()} dal {start:%d/%m/%Y}: una durata che comincia quel giorno finisce "
+                         f"il {end - timedelta(1):%d/%m/%Y}; un termine che decorre da quel giorno scade il "
+                         f"{end:%d/%m/%Y}")
+    return lines
+
+
+def date_intervals(text: str, first: str = "", between: bool = True) -> str:
     """The days between the dates of a case, counted here: a 14B model miscounts "from 20/02 to 12/03", and
     whether a term was kept is often the whole case. The dates of `first` (the request, the reply) are kept first
-    when there are more than MAX_DATES."""
+    when there are more than MAX_DATES. Without `between`, only what the papers themselves count from a date: a term
+    before a hearing, a duration in months."""
     found: list[date] = []
     for source in (first, text):
         for day in sorted(filter(None, map(_parse, _DATE.finditer(source)))):
             if day not in found:
                 found.append(day)
-    found = sorted(found[:MAX_DATES])
+    found = sorted(found[:MAX_DATES]) if between else []
     limits = sorted(set(term_limits(f"{_measured(first)}\n{text}")))
 
     def against(start: date, day: date) -> str:
@@ -107,6 +190,8 @@ def date_intervals(text: str, first: str = "") -> str:
     for due in deadline_dates(f"{first}\n{text}")[:3]:
         lines += [f"- {d:%d/%m/%Y} è OLTRE la scadenza del {due:%d/%m/%Y} ({(d - due).days} giorni dopo)"
                   for d in found if 0 < (d - due).days <= 400]
+    whole = f"{first}\n{text}"
+    lines += list(dict.fromkeys(_counted_back(whole) + _counted_on(whole)))[:MAX_DATES]
     if not lines:
         return ""
     return (f"{DAYS_BETWEEN} (calcolati in modo esatto: usa questi numeri e queste scadenze, non contare tu; un "
@@ -114,12 +199,22 @@ def date_intervals(text: str, first: str = "") -> str:
             "festivo):\n" + "\n".join(lines))
 
 
+def counted_dates(text: str) -> set[date]:
+    """The days the DAYS_BETWEEN block inside `text` writes: the case's own and the ends counted from them. What the
+    server hands over as counted, its checks take as given: «durata di 36 mesi (fino al 31/12/2027)», the block's
+    day, was refused in a parere and then written as «[data]» (task_bench parere_recesso, rfc/115)."""
+    start = text.find(DAYS_BETWEEN)
+    block = text[start:].split("\n\n", 1)[0] if start >= 0 else ""
+    return set(filter(None, map(_parse, _DATE.finditer(block))))
+
+
 _DURATION_WORDS = {
     "un": 1, "uno": 1, "una": 1, "due": 2, "tre": 3, "quattro": 4, "cinque": 5, "sei": 6, "sette": 7, "otto": 8,
     "nove": 9, "dieci": 10, "undici": 11, "dodici": 12, "tredici": 13, "quattordici": 14, "quindici": 15,
     "sedici": 16, "diciassette": 17, "diciotto": 18, "diciannove": 19, "venti": 20, "ventuno": 21, "ventidue": 22,
     "ventitré": 23, "ventiquattro": 24, "venticinque": 25, "trenta": 30, "quaranta": 40, "quarantacinque": 45,
-    "cinquanta": 50, "sessanta": 60, "novanta": 90, "centoventi": 120, "centottanta": 180,
+    "trentasei": 36, "quarantotto": 48, "cinquanta": 50, "sessanta": 60, "settanta": 70, "ottanta": 80, "novanta": 90,
+    "centoventi": 120, "centottanta": 180,
 }
 _NUMBER_WORDS = {word: _DURATION_WORDS[word] for word in (
     "tre", "cinque", "sette", "otto", "dieci", "quindici", "venti", "trenta", "quaranta", "sessanta", "novanta",
@@ -128,6 +223,7 @@ _N = r"(\d{1,3}|" + "|".join(_NUMBER_WORDS) + r")"
 _LIMIT = re.compile(r"(?:entro|termine\s+(?:perentorio\s+)?(?:di|dei)|nei|negli|ne(?:gli|i)\s+successivi|(?:supera\w*|oltre|rispett\w*)\s+(?:i|gli))\s+(?:i\s+|gli\s+)?"
                     + _N + r"\s+giorni", re.IGNORECASE)
 _ELAPSED = re.compile(_N + r"\s+giorni", re.IGNORECASE)
+_BACK = re.compile(r"\s+(?:liberi\s+)?prima\b", re.IGNORECASE)  # after a count of days: the term runs backwards
 _KEPT = re.compile(r"[^.;\n]*\b(?:rispettat\w*|tempestiv\w*|nei\s+termini|entro\s+il\s+termine|in\s+tempo)\b[^.;\n]*",
                    re.IGNORECASE)
 _NOT_KEPT = re.compile(r"\bnon\b|\boltre\b|tardiv|scadut|decadut|decade|superat|fuori\s+termine", re.IGNORECASE)
@@ -171,7 +267,8 @@ def fix_day_counts(text: str) -> tuple[str, int]:
 
 
 def term_limits(text: str) -> list[int]:
-    return [_number(m[1]) for m in _LIMIT.finditer(text)]
+    """The terms of days the text sets from a date onwards; one counted backwards is `_counted_back`'s."""
+    return [_number(m[1]) for m in _LIMIT.finditer(text) if not _BACK.match(text, m.end())]
 
 
 _GIVEN = re.compile(r"\bcon\s+(?:un\s+)?termine\s+di\b|\b(?:assegn\w+|conced\w+|dando|dare)\s+(?:\w+\s+)?(?:un\s+)?termine\b|"
@@ -340,6 +437,10 @@ TERM_SET_BY_JUDGE = re.compile(r"termin\w*[^.\n]{0,60}?(?:ridott|ridur|abbreviat
 _COUNT = r"(?<![\w/.,])(\d{1,3}|" + "|".join(sorted(_DURATION_WORDS, key=len, reverse=True)) + r")\s+"
 _DURATION = re.compile(_COUNT + r"(giorn[oi]|gg|mes[ei]|ann[oi])\b", re.IGNORECASE)
 _INSTALMENTS = re.compile(_COUNT + r"(mensilità|rat[ae])\b", re.IGNORECASE)
+# «Giorni liberi» leave out the last day too: that count is not made here.
+_BEFORE = re.compile(_COUNT + r"giorni\s+prima\b(?:\s+(?:del(?:l[ao])?|dell['’]|di)\s*(?=\d))?", re.IGNORECASE)
+_FROM = re.compile(_COUNT + r"(mes[ei]|ann[oi])\s+(?:(?:a\s+)?(?:decorrere|partire|far\s+data|decorrenti)\s+)?"
+                   r"da(?:l|ll['’])\s*(?=\d)", re.IGNORECASE)
 
 
 def _counted(text: str, pattern: re.Pattern[str], units: dict[str, str]) -> dict[tuple[int, str], str]:
