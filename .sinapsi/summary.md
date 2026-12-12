@@ -6,43 +6,39 @@ modules/ … 2 files, none ranked
 practices/ … 7 files, none ranked
 src/
   client/
-    app/
-      lib/
-        features/
-          agent/presentation/
-            ui_components.dart                2026-12-10
-          document/
-            export/
-              export_model.dart               2026-12-07
-            model/
-              document.dart                   2026-11-21
-              style.dart                      2026-12-07
-        l10n/
-          app_it.arb                          2026-12-10
-        ui/chat/
-          components/
-            component_registry.dart           2026-12-10
-          chat_view.dart                      2026-12-10
-      test/
-        export_origin_test.dart               2026-12-10  edited this session
-        fix_app_test.dart                     2026-12-10
+    app/lib/
+      features/document/
+        export/
+          export_model.dart                   2026-12-07
+        model/
+          document.dart                       2026-11-21
+          style.dart                          2026-12-07
+      l10n/
+        app_it.arb                            2026-12-10
     release-notes.md                          2026-12-10
   server/
     contract/tool_cases.json                  2026-12-07
     daylex_server/
       agent/
-        checks.py                             2026-12-08
-        conductor.py                          2026-12-10
+        checks.py                             2026-12-12  edited this session
         runs.py                               2026-12-10
       casefile/
         fascicolo.py                          2026-12-10
+        provenance.py                         2026-12-12  edited this session
+      legal/
+        terms.py                              2026-12-12  edited this session
       docsim.py                               2026-12-07
     evals/
       fidelity.py                             2026-12-08
+      task_bench.py                           2026-12-12  edited this session
+    tests/
+      test_moneywords.py                      2026-12-12  edited this session
+      test_phase0_regressions.py              2026-12-12  edited this session
+      test_text_primitives.py                 2026-12-12  edited this session
     AREA.md                                   2026-12-10
 README.md                                     2026-12-10
 … 4 more, none ranked
-# 19 of 759 files are on this map — the rest are unranked, not hidden.
+# 19 of 762 files are on this map — the rest are unranked, not hidden.
 ```
 <!-- sinapsi:end -->
 
@@ -61,15 +57,18 @@ README.md                                     2026-12-10
 
 ## Where things stand
 
-Daylex in produzione: server ebb085f5905a con agent_providers 0.6.0 e client v0.1.0-b5201, cioè rfc/113 più rfc/114.
-- Claude orchestra con le variabili e il 9B esegue un compito alla volta.
-- Il turno si legge dall'alto in basso, con i passi come righe e la riga viva in fondo.
-- Il testo di Claude arriva in streaming e la bozza del 9B si forma dal vivo.
-- Fonti e norme compaiono una sola volta, a fine turno.
-Prossimo: prova nell'app reale, poi rfc/115 (compiti al 9B piccoli e verticali, scritti da Claude). La manutenzione resta attiva con 2 esenzioni.
+Daylex in produzione è invariato: server ebb085f5905a con agent_providers 0.6.0 e client v0.1.0-b5201 (rfc/113 e rfc/114).
+Su master c'è rfc/115, costruita e verde sul trainer ma non rilasciata (server 7c5a41d).
+- Claude sceglie una ricetta e riempie pochi campi; il server scrive il compito del 9B in uno scheletro unico.
+- Le fasi di una corsa le decide la ricetta, non le parole del compito.
+- Un banco di 13 turni reali misura prima e dopo: 13/13 contro 9-10/13, giudice alla cieca 9 a 2, tempo −28%.
+Il criterio dell'RFC sul tempo (−40%) non è raggiunto: la leva rimasta è il punto 4, i compiti in parallelo.
+Prossimo: decisione dell'owner sul rilascio, poi il punto 4 e i punti aperti di rfc/115. La manutenzione resta attiva con 2 esenzioni.
 
 ## Recent sessions
 
+- 2026-12-12T15:27 — rfc/115 costruita e committata (server 7c5a41d, non rilasciata): Claude sceglie una ricetta e pochi campi, il server scrive il compito del 9B in uno scheletro unico; banco di 13 turni reali: 13/13 contro 9-10/13, tempo −28% (sotto il 40% dell'RFC)
+- 2026-12-10T20:21 — Aggiorna i collegamenti locali ai moduli su C:
 - 2026-12-10T12:38 — rfc/114 in produzione con l'OK dell'owner: server ebb085f5905a con agent_providers 0.6.0 e client v0.1.0-b5201 (dopo la correzione di un test instabile su macOS)
 - 2026-12-10T11:30 — rfc/114: il turno si legge dall'alto in basso, il testo di Claude arriva in streaming e la bozza del 9B si scrive dal vivo; agent_providers 0.6.0 (server 0620af7, client 93d21b5, non rilasciati)
 - 2026-12-10T03:06 — Risposte più semplici nell'app: ogni turno è una riga di lavoro, la risposta con i valori evidenziati, il risultato e le fonti chiuse; barra sopra la casella tolta. In produzione: server b6a72c9c2066 e client v0.1.0-b4801, con la console admin e rfc/113 § Piano
@@ -78,7 +77,5 @@ Prossimo: prova nell'app reale, poi rfc/115 (compiti al 9B piccoli e verticali, 
 - 2026-12-10T01:24 — rfc/113 in produzione: commit, release del client v0.1.0-b4601 e deploy del server f8976557f123
 - 2026-12-10T00:45 — rfc/113 costruita: Claude orchestra con strumenti e variabili, il 9B riceve solo compiti, l'app mostra i valori e esegue le azioni; verde sul trainer, nulla committato né rilasciato
 - 2026-12-09T22:52 — Audit in sola lettura della comunicazione Claude↔9B e della chiarezza degli strumenti: in ibrido si perdono gli esiti testuali del server e gli hook lavorano su una chat nascosta; leve in ordine
-- 2026-12-09T20:54 — Rilasciato con l'OK dell'utente il client v0.1.0-b4402 (Latest): updater Windows riparato per macchine lente e immagine runner 20261207; main di daylex-client a 5fd2404 (Daylex 30a6fe4)
-- 2026-12-09T18:15 — Updater Windows riparato sull'immagine runner 20261207: finestra senza JSON (1-3 s), installer che risponde subito, attese 30/10 s; PR daylex-client #6 verde, merge = release in attesa di OK (7aae513)
 
 <!-- Older entries: archive/session-0036.md (the latest archive). -->

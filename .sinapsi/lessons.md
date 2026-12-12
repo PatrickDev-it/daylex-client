@@ -21,109 +21,9 @@ had dropped was restored the same day after an audit. Append from here on.)
 
 ## Appended since 2026-11-27, any area
 
-- 2026-11-27 · User's rule (AGENTS.md): write only in the workspace; test only on the host (`check.py --host trainer`).
-
-- 2026-11-27 · vert-20261127 moved between a host check and the ref update; a plain move would have dropped another
-  session's commits → move a shared branch with `git update-ref <ref> <new> <old>` (compare-and-swap); on refusal
-  rebase, check again on the host, retry.
-
-## Appended since 2026-11-28, any area
-
-- 2026-11-28 · A pair beat the 9B by +25 −3 and looked complementary → against Gemma alone it was +4 −2, and all six
-  discordant cases were one server defect (recovery stuck, f1fb84e) → judge a pair against each of its members alone
-  and against its own self-control (same model, same roles), and read the discordant cases before crediting anyone.
-
-- 2026-11-28 · train-hard (the cases a 9B did not pass) inflates every gain over the 9B, and q8-full is saturated
-  (9B 380, Gemma 381 of 384); the 9B against itself resampled moves 21 cases (+11 −10) → decide on a set chosen for
-  no model (q8-train, 256), with the self-control as noise floor.
-
-- 2026-11-28 · The second reader sent back a correct reply drawn from the attachment ("the document does not contain
-  it") and the note's tail said "Correggi il documento": the 9B wrote into a read-only note → a reviewer reads what
-  the writer read (read_in_sources), and a note's closing instruction follows its points: on the reply alone, no edit
-  (4b970a3). A note's last sentence is an order; check it against every kind of point it can close.
-
-- 2026-11-28 · Spark-X2.5-4B as the repair writer claimed replacements it never called, and with the 9B its review
-  turned correct work partial (−21 +5) → a weaker model never writes over a stronger one's work; Spark reviews only.
-
-- 2026-11-28 · `pgrep -f`/`pkill -f PATTERN` inside `ssh host "…"` matches the ssh's own bash -c (the pattern is in
-  its command line): pkill killed its own session, pgrep always found something → match on a pid file or a unit name.
-
-- 2026-11-28 · run.sh runs `$V/run.pre` before its bench, and a queue inside run.pre calls run.sh again → a run.pre
-  installed while one runs is taken by the nested run.sh. Install the next run.pre only after the last nested run.sh
-  has started, and check that nothing after it in the running queue calls run.sh.
-
-- **Stop a nested experiment queue at a configuration boundary without losing the run in progress.** A `run.pre.ran`
-  with `trap 'exit 143' TERM` and `trap restore EXIT` stops cleanly on `kill -TERM PID`: bash defers the trap until the
-  foreground `run.sh` ends, then puts the source back. Pause the queue above it with `kill -STOP` and `kill -KILL` the
-  shells that only wait (no EXIT trap runs, so `screen.sh` does not restart the production model). Never
-  `systemctl stop` the queue's unit for this: it kills the whole cgroup, the measurement with it (28-11, phase B).
-
-- **A saturated set cannot judge a pair.** When the single model passes 255/256, a pair can only tie or lose: write
-  harder cases in the same schema and grader (evals/q8_hard.py), with a dev split for fixes and a held-out test split.
-
-- 28-11 The production copy /opt/daylex/src/server/deploy/maintenance.sh predates the exemptions: its `on` sends no `exempt` and clears both. Change the message with a PUT /v1/admin/maintenance that sends back the `exempt` read from /v1/admin/overview (status), in a systemd-run unit with the API's EnvironmentFiles, holders never printed (.scratch/maint_message.sh).
-
-## Appended since 2026-12-01, any area
-
-- 2026-12-01 · The Bash tool's `grep -c $'\r' FILE` reported 519 "CR" in an all-LF provenance.py: on this Windows
-  host it counts every line → count line endings as bytes (`open(f, 'rb').read().count(b'\r\n')`) before converting.
-
-- 2026-12-01 · Inkling's appunti runs stuck with every document right → the reply check took the open document's own
-  «(art. 1218 c.c.)», quoted, for words of art. 1218 (58 refusals; Qwen 3, the 9B 0) → a sentence citing no norm
-  outside its quotes attributes none to them (provenance.py). Before blaming the model for a stuck run, read its final
-  document and the refusal text.
-
-- Counting a check's false refusals, set apart the cascades: after one false refusal the repair replies talk about it ("doc. 4 non è tra gli allegati…") and are refused again, so of 38 refusals left after a fix most vanish with the first. And a quote of the document checked against the document as opened misses one that runs across the run's own change: the document as the run left it is `checks.apply`, the one replay, never a second one (ti-lean-train31 01-12, articolo).
-
-- 2026-12-02 · Every candidate (Inkling, Gemma, Spark, the 27-11 screen) was measured with production's KV q4_0,
-  reasoning off and the server's sampling → the numbers said nothing about the models as their developers built them
-  (Inkling's native NVFP4 experts run at 2-3 bit, Gemma's official setup is QAT with T=1.0) → before measuring a model,
-  read its card, config and template and set precision, KV, reasoning, sampling and template as documented
-  (src/reports/docs/modelli-2026-12-02), then change one variable at a time.
-
-- 2026-12-02 · Chose Claude Opus as orchestrator on level-0 metadata, with a local fast writer and a larger local
-  reviewer of another family, over making the biggest local model the orchestrator: the user's direction (rfc/050
-  addendum 02-12); the reviewer attacks, the writer builds.
-
-- 2026-12-02 · The 8-bit Inkling at ubatch 4096 loaded with room to spare and died mid-request (CUDA out of memory in
-  cuMemCreate) → with op offload the CUDA pool grows while it copies the experts held in RAM; the VRAM read after load
-  is not the peak → sample nvidia-smi during the request (speed_inkling.sh now prints the peak) and keep ~1.5 GB free.
-
-- 2026-12-02 · Op offload was dropped for Inkling on the ~7 GB buffer #32910 reports with every expert in RAM → with
-  the looped layers' experts on the card it cost 1.3 GB and, at ubatch 2048, read the prompt at 597 tok/s against 189
-  without (the experts in RAM cross PCIe once per ubatch) → measure a flag in the layout you will run, not the one an
-  issue reports.
-
-- 2026-12-03 · The 9B + 9B control scored 0/256 and the 9B + Gemma pair lost its run_evals (0/30) → from 06:56 UTC
-  every run ended model_error at the closing report (receipts.py: PlanningError, reportDelivered 0), because the
-  experiment's worker.py turns every exception into "{}" and the owner's Claude login stopped answering (most
-  likely its usage limit) → before reading a run's numbers, count outcome model_error and reportDelivered 0 in
-  runs.jsonl and their first timestamp; a cloud failure invalidates the runs after it, not the model. The queue
-  should stop at the first failed report, and the worker should log the exception class.
-
-- 2026-12-03 · User's rule: while Daylex is in maintenance (nothing online), any test that needs the card may stop
-  daylex-llm without asking again; the measure that matters is a leap over the agent the app showed. The queue now
-  guards the cloud report (queue_lib.sh `unreported`: 3 runs with reportDelivered 0 move the variant aside and stop
-  the queue) and the worker logs the exception class in its journal.
-
-- 2026-12-04 · queue26 "ended" and "started" in the same second at 06:46 UTC and the LoRA training lost 5.9 h →
-  unattended-upgrade (util-linux, openssl) ran needrestart, which restarts every service using an upgraded library,
-  transient systemd-run units included (daylex-vert-train, daylex-vert-queue26, daylex-api) → the queue resumed by
-  design, the training from step 0. Before a long job, read `systemctl list-timers apt-daily-upgrade.timer`; the
-  lasting fix is a needrestart override for `^daylex-vert-` (host config: the user's OK first).
-
-- 2026-12-04 · doc_extract's clean() reached the host with a raw zero-width space and control characters (ruff
-  PLE2515; the 27-11 heredoc lesson again) → a Bash heredoc halves doubled backslashes, and the Write tool turns a
-  backslash-u escape into the character itself → build an escape that must stay text with chr(92) in a script, and
-  scan the touched files for code points below 32 and U+00A0, U+200B, U+FFFE before the host check.
+<!-- Rotated (218 lines, ~5208 tokens) to archive/lessons-0004.md; the 18 most recent of 41 entries were carried forward. Nothing was compressed — read the archive for the rest. -->
 
 ## Appended since 2026-12-07, any area
-
-- 2026-12-07 · OCR logprobs: llama-server (build 15fcfc7) returns pre-sampling logprobs for MiniCPM-OCR image
-  prompts, draft-dspark included (probe in $F/logprobs). They do not flag misreadings: "D.Lys." p=0.9985, "-his"
-  0.9922, the misread decimal dot ≈1.0; catching even the least sure error (p 0.79) would also flag 2.9% of right
-  tokens and 35 of 52 regions → a known-form check (doc_extract LEGAL_REFERENCE, GROUPED_FIGURE) catches these, a
-  confidence threshold does not.
 
 - 2026-12-07 · Production is the November server (source 5d72f152bf6e): no doc_extract, agent_providers or MiniCPM
   OCR (/opt/daylex/ocr absent) → shipping a module means shipping master's server, the rfc/064 release, not a drop-in.
@@ -207,10 +107,39 @@ had dropped was restored the same day after an audit. Append from here on.)
   dependencies, and a stale daylex_server copy in site-packages) comes from /opt/daylex/api/pyproject.toml, installed
   by install.sh → when a release changes pyproject.toml, install it there and `uv pip install --no-deps /opt/daylex/api`
   before removing a module from the venv; release_check `venvs` then passes.
-- 10-12: install.sh (`rm -rf daylex_server`) dropped the admin console's link `admin_dist` on 09-12; admin.daylex.it answered 500 for ~15 h and three rollouts plus release_check said nothing. Now deploy/admin-console.sh is the one rule both replacers source, and release_check has a `console` section. A deleted account stayed among the maintenance exemptions and blocked every save of the list: deletion now removes it.
+
+- 10-12: install.sh (`rm -rf daylex_server`) dropped the admin console's link `admin_dist` on 09-12; admin.daylex.it
+  answered 500 for ~15 h and three rollouts plus release_check said nothing. Now deploy/admin-console.sh is the one
+  rule both replacers source, and release_check has a `console` section. A deleted account stayed among the
+  maintenance exemptions and blocked every save of the list: deletion now removes it.
+
 - 2026-12-10 · The desktop release of 43dd7ae stopped on macOS while its PR had passed: export_origin_test expected no
   text containing "KB", and the card showed the path of a random temp folder, daylex-exportRKBT2G → a test that
   asserts something is absent matches the thing itself (`\d KB`), never letters a random name or path can hold.
+
 - 2026-12-10 · A module whose new version the server calls with a new argument (agent_providers 0.6.0, `on_text`)
   ships before the code rollout: copy its export to /opt/daylex/modules/<m> (old folder to api-backups), `uv pip
   install --no-deps` it into /opt/daylex/api/venv, `uv pip check`, then rollout-api.sh; release_check `venvs` proves it.
+
+## Appended since 2026-12-12, any area
+
+- 2026-12-12 · rfc/115 task_bench: the 9B sent a refused total or date back unchanged until the run stuck → a check
+  that refuses a wrong figure cannot make the 9B count right, and a refusal that names no words gives it nothing to
+  change → give the count (the day a term ends, the sum of the listed amounts) in the task or in the refusal, and say
+  which words and what to do.
+
+- 2026-12-12 · The days block wrote «termine di 15 giorni (scaduto il 25/03/2025)» from each invoice's date for a
+  diffida that *gives* 15 days, and the 9B wrote those days as the payments' due dates → a count the server writes is
+  read as a fact of the case → never compute one the request did not ask to measure.
+
+- 2026-12-12 · The value extraction returned «null» for values the answer stated (7/8 on a probe) → a nullable field
+  invites null, and a negative instruction that names the unwanted token primes it → ask for a string, empty when
+  absent, and measure a prompt with a probe of N trials before and after.
+
+- 2026-12-12 · task_bench passed a «parere» that was only a list of the contract's data → a bench check asks for the
+  product itself (a document written), not only for words the product would hold.
+
+- 2026-12-12 · Two digest tests failed after a change to the days block → a pinned prompt digest moves with every
+  block the prompt includes: read the new digest from the failing output. Tooling: the Bash heredoc collapses
+  backslashes and can leave control bytes in a `.py` → write regexes with Edit/Write and scan the touched files for
+  bytes below 32 before a host check.

@@ -1,6 +1,6 @@
 # RFC 115 — Compiti del 9B su un piatto d'argento: istruzioni strutturate, verticali e piccole da Claude
 
-> Status: **PROPOSED** · Classification: **LTS REQUIRED**
+> Status: **IMPLEMENTED, NOT RELEASED** (items 1, 2, 3, 5; item 4 deferred) · Classification: **LTS REQUIRED**
 
 ## Release criterion
 public contract (the WORK tools' input schema, catalog.py) · observable behaviour (time and quality of a turn)
@@ -8,73 +8,103 @@ public contract (the WORK tools' input schema, catalog.py) · observable behavio
 ## Context
 The owner's review (2026-12-10) looked at a request for a careful analysis of an attached appeal. Claude made a
 three-step plan, the turn took more than 8 minutes, and it showed four «Fonti e riscontri» cards. The 9B performs
-best when it is handed small tasks, specific to a lawyer's work, that spell out what to do and what not to do. Today
-it gets far less than that.
+best when it is handed small tasks, specific to a lawyer's work, that spell out what to do and what not to do.
 
-Today's path (file:line in `src/server/daylex_server/`):
-- **A WORK call is one free-text field.** `compito` holds 10–4000 chars. Next to it are only `valori` (READ only) and
-  `passo` (`agent/catalog.py:61-101`). The prompt asks Claude for a «istruzione precisa», but no field gives that
-  instruction a structure: no checklist, no constraints, no output format, no focus.
-- **The run's shape comes from regexes on Claude's own words.**
-  - The case analysis starts on «punti deboli» or «strategi…» (`casefile/analysis.py:58`).
-  - The critique checklist starts through `critique_of` (`agent/admission.py:221`).
-  - Law retrieval and the norms card start through `legal_intent` (`legal/router.py:80-88`).
-  - Playbooks are matched on keywords (`agent/playbooks.py:477-565`).
-  - The same request worded differently therefore costs 1 call or 6.
-- **Every `leggi` is a whole pipeline run.** It can include:
-  - a query plan;
-  - a case analysis of up to 3200 tokens;
-  - up to 12–24 generation steps of 4096 tokens;
-  - repairs by the hooks;
-  - norms, evidence and values.
+Before this RFC (`src/server/daylex_server/`):
+- A WORK call was one free-text field, `compito`, with no structure for the instruction.
+- The run's shape came from regexes on Claude's own words (case analysis, critique, law retrieval, playbooks), so
+  the same request worded differently cost 1 call or 6.
+- Every `leggi` was a whole pipeline run, and three steps made three runs one after the other.
+- The 9B never saw a lawyer's method: a generic system prompt, then `RICHIESTA:` and the task.
 
-  Three steps make three such runs, one after the other (`agent/runs.py:624-660`, `:754-932`, `:1105-1146`).
-- **The 9B never sees a lawyer's method.** It sees the generic `READ_SYSTEM_PROMPT` or `SYSTEM_PROMPT`
-  (`agent/context.py:64-181`), then `RICHIESTA:` followed by the task (`context.py:426-465`).
+## What was built
+1. **A structured WORK call** (`agent/catalog.py`). `leggi`, `scrivi_documento` and `modifica_documento` take
+   `ricetta` and `obiettivo` (required) and `materiale`, `dati`, `istruzioni`, `vincoli`, `forma`, `norme`
+   (optional, each bounded). The free `compito` is gone from the three tools. Claude never writes the 9B's prompt.
+2. **Vertical recipes** (`agent/recipes.py`, one table): 12 for reading (domanda, riassunto, analisi_atto,
+   analisi_provvedimento, analisi_contratto, verifica, estrazione, confronto, cronologia, quesito, revisione,
+   strategia), 19 for writing (diffida, parere, comparsa, …), 3 for editing. Each holds the method, the mistakes to
+   avoid, the form and the checks before handing over.
+3. **One skeleton, in code** (`Brief.render`): COMPITO/OBIETTIVO, MATERIALE, DATI DELL'AVVOCATO, COME PROCEDI,
+   IN PARTICOLARE, REGOLE DI QUESTO COMPITO, ERRORI DA EVITARE, FORMA, PRIMA DI CONSEGNARE CONTROLLA. The same
+   call gives the same prompt; a section with nothing to say is left out. Not Jinja: plain code, tested once.
+4. **The recipe decides the phases.** Its flags (`norms`, `playbooks`, `analysis`, `critique`) and Claude's `norme`
+   start verified law, the drafting guides, the case analysis and the critique. No regex reads the task for that.
+5. **Lean planning** (Claude's prompt in `catalog.py`): one precise question is one `leggi` with `domanda`; an
+   analysis is one `leggi` with its recipe; a document is written straight from the attachments, with no reading
+   step first.
+6. **The bench** (`evals/task_bench.py`): 13 synthetic turns (questions, summary, analyses, extraction, a term to
+   verify, a diffida, a parere, a correction, a comparison, a chronology, a point of law, a greeting), run with the
+   real Claude and the real 9B on the trainer, HEAD (`base`) against the working tree (`cand`).
 
-## Proposal
-1. **A structured WORK call.** These fields come next to `compito`, all optional, each bounded:
-   - `obiettivo`: one sentence;
-   - `materiale`: the `{DOC_n}` / `{RISPOSTA_n}` to use;
-   - `istruzioni`: ordered sub-steps, at most 8;
-   - `vincoli`: what to do and what never to do, at most 8;
-   - `forma`: sections, a table, a list or prose, plus the length;
-   - `controlli`: what the 9B must verify before answering.
+**Deferred: item 4 of the proposal** (independent tasks in parallel on the 9B's free slots). It is the lever left
+for time.
 
-   The conductor builds the 9B's request from one template per kind of work, so the same request gives the same
-   prompt. The free `compito` stays as a fallback.
-2. **Vertical recipes.** A recipe is, for each kind of legal work, Claude's ready checklist for the 9B, one per
-   common task: analysing an appeal (formal requirements, facts, grounds, conclusions, evidence, deadlines), a
-   formal notice (diffida), an opinion (parere), a reply, a contract. It lists:
-   - the sub-steps;
-   - the typical mistakes to avoid;
-   - the output format.
+## Measure
+Passed cases of 13 / seconds / tasks to the 9B / 9B steps. The candidate changed between runs (each run found
+defects, fixed before the next); `base` is always HEAD. full12 is the final tree (e59ad13a86b9).
 
-   The recipes live in one table (single source), are named in the tool schema, and are filled in by Claude.
-   Playbooks then stop being matched on keywords.
-3. **Claude decides the phases, not the regexes.** Explicit flags in the call (`norme`, `analisi_fascicolo`,
-   `critica`) start the phases. Without a flag, a READ task runs one light generation: no case analysis, no norms
-   card, no repair loop beyond one.
-4. **Small tasks, in parallel.** Claude splits an analysis into narrow READ tasks, one question each. Independent
-   tasks run on the 9B's free slots (`LLM_PARALLEL=4`), up to the slot budget. A turn of three steps then takes
-   about one step's time.
-5. **Measure.** Build an eval of 20 synthetic legal turns (analysis, notice, edit), each recorded with:
-   - the turn's time;
-   - the number of 9B calls;
-   - the checklist covered;
-   - a blind judge comparing the answer with today's.
+| Run | cand | base |
+|---|---|---|
+| full1 | 10 / 466.6 / 14 / 38 | 9 / 713.9 / 19 / 40 |
+| full2 | 9 / 471.3 / 16 / 32 | 10 / 657.2 / 15 / 28 |
+| full3 | 12 / 380.5 / 13 / 22 | 9 / 466.0 / 15 / 26 |
+| full4 | 11 / 681.1 / 15 / 29 | 9 / 809.4 / 16 / 36 |
+| full5 | 10 / 452.6 / 13 / 26 | 7 / 771.4 / 19 / 39 |
+| full6 | 11 / 483.2 / 15 / 28 | 10 / 642.5 / 17 / 29 |
+| full7 | 12 / 437.4 / 13 / 23 | 7 / 1052.6 / 20 / 57 |
+| full8 | 11 / 364.5 / 14 / 19 | 10 / 687.9 / 16 / 29 |
+| full9 | 11 / 681.0 / 14 / 53 | 11 / 564.9 / 16 / 31 |
+| full10 | 13 / 531.6 / 13 / 25 | 9 / 583.5 / 15 / 27 |
+| full11 | 13 / 468.0 / 13 / 26 | 10 / 567.3 / 14 / 25 |
+| full12 | 13 / 484.4 / 12 / 22 | 9 / 678.4 / 17 / 38 |
 
-   It runs before and after on the trainer. The change ships only if quality does not drop and time falls by at
-   least 40%.
+- **Quality went up.** Mean passed: 11.3 against 9.2; the last three runs are 13/13 against 9-10/13. From full11
+  the bench also asks that a writing case leaves a document: in full9 and full10 `base` passed the parere while
+  only listing the contract's data.
+- **Blind judge on full12** (a fresh agent, answers shuffled per case, key opened after): candidate preferred in
+  9 cases, base in 2 (cronologia, quesito), 2 ties. Mean scores 1-5, cand against base: correctness 3.9 / 3.5,
+  completeness 4.4 / 3.8, to the point 4.0 / 2.8.
+- **Time fell by 28%, not 40%.** Mean of 12 runs: 491.9 s against 682.9 s. The last three: 494.7 s against
+  609.7 s (−19%). The bar of the proposal («at least 40%») is **not met**. The candidate is faster on every
+  reading case; it spends its time writing (a parere of 115 s where `base` wrote none) and on the point of law,
+  which `base` lets Claude answer alone with no verified norm.
+
+## What the bench found, and fixed in the product
+Each has a test that names the case.
+- **Counts the server gives, because a refusal cannot make the 9B count right.** The days block writes the day a
+  term ends, with the holiday that moves it and the ferial variant (`legal/terms.py`); any task naming days gets
+  the block; a term the request *gives* («con un termine di 15 giorni») is not measured on the case's dates.
+- **Shown arithmetic is accepted** (`casefile/provenance.py`): a total of listed amounts, a shown product, a shown
+  deadline, a change between two amounts of the case.
+- **A refusal says which words and what to do**: the quote that is not on the page; the addends of a total the
+  text lists; the sum the listed amounts come to when the total is miscounted; what to do with a figure that is in
+  no source.
+- **Loops closed**: a page written back as it stands is a no-op (it had been accepted 17 times).
+- **`valori`**: the extraction asks for strings and copies the answer's words (a nullable field invited «null»);
+  a refused name is told why; only the server's own numbered names are reserved.
+
+## Open
+- **Time**: item 4 (parallel tasks), and the length of what the 9B writes: a «parere breve» came out long.
+- **Terms counted backwards** («settanta giorni prima dell'udienza») are not in the days block; months
+  («36 mesi dal 01/01/2025») are not counted either: the judge found 31/12/2026 for 31/12/2027.
+- **A duration that is not on the cited page passes provenance**: only amounts and dates are compared.
+- **Law retrieval for a diffida** brings norms the letter does not need (art. 1454 c.c. for a plain recovery).
+- **The 9B's slips the checks do not see**: a row out of order in a chronology, the date of the filing taken
+  for the date of the decree, a role mislabelled in a long analysis.
 
 ## Alternatives
 - **Only a longer system prompt for the 9B.** It does not split the work, and Claude's per-task knowledge is lost.
 - **Let Claude write the 9B's whole prompt.** That makes it unbounded and impossible to test, and it moves the
   harness's rules into the planner.
+- **Jinja templates.** One skeleton with optional sections needs no template language; code keeps it typed and
+  tested with the recipes.
 
 ## Decision
-Open. Next patch: recipes for an appeal analysis and a formal notice, items 1 and 3, and the eval in item 5.
+Built and green on the trainer (tree e59ad13a86b9: 1899 passed, modules 392). Quality is above today's; the time
+bar is not met. Release is the owner's call, with that number in hand. Next: item 4, then the open points above.
 
 ## Consequences
-- The tool schema changes, and with it Claude's prompt: rfc/113 § Piano says how a recipe becomes the plan's steps.
-- Phases that are skipped by default may hide a check the lawyer relied on. The eval has to show that they do not.
+- The tool schema changed, and with it Claude's prompt: an app build is not needed, the contract is server-side.
+- A phase now runs only when the recipe or `norme` asks for it. The bench is the guard: run it before a release
+  (`evals/task_bench.py` on the trainer, real Claude and 9B).

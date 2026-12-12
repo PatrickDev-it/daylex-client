@@ -4,61 +4,7 @@
 
 <!-- Archived (173 lines, ~4438 tokens) to archive/session-0036.md — earlier logs live beside it (archive/session-0001.md is the oldest); archive/session-0036.md is the LATEST and the only one usually worth opening. -->
 
-<!-- sinapsi:carried 3 from archive/session-0036.md — inherited entries, oldest first: one leaves on every new patch until none is left. Sinapsi maintains this line. -->
-
-<!-- sinapsi:entry 2026-12-10T03:06 -->
-## 2026-12-10T03:06 — Risposte più semplici nell'app: ogni turno è una riga di lavoro, la risposta con i valori evidenziati, il risultato e le fonti chiuse; barra sopra la casella tolta. In produzione: server b6a72c9c2066 e client v0.1.0-b4801, con la console admin e rfc/113 § Piano
-
-Obiettivo (richiesta dell'utente, piena autonomia): semplificare la grafica delle risposte di Claude nell'app, più conversazionale e testuale, con i campi importanti evidenziati e un Markdown migliore, senza la barra di stato sopra la casella. Poi commit, release e deploy (OK esplicito).
-Ispirazione cercata online: una sola riga di attività per turno, piano spuntato dal vivo, operazioni chiuse, risultato separato dal processo, fonti chiuse. Le fonti sono elencate nel resoconto all'utente.
-Cosa è cambiato nel client (src/client/app):
-- ConversationPresentation.arrange: un turno si legge come lavoro, parole, risultato, fonti. Le operazioni riuscite, i diff di pagina (workflowDetail) e la scheda di un documento già nel riepilogo restano in Rivedi.
-- Il piano sta in TurnProgress, che tiene anche `now`, cioè ciò che si fa in quel momento (da AgentController._update).
-- ProgressCard: mentre lavora mostra il passo, il dettaglio, il tempo e la lista spuntata; a fine turno si chiude in «Fatto in … · n di m passi», che si riapre.
-- Tolti PlanCard, TurnPlan e la barra _Activity del composer.
-- markedValues mette `==valore==` sui valori brevi; _MarkSyntax e _MarkBuilder li mostrano su menta. Citazioni come blocco tinto, titoli con aria sopra, h3 grande come il testo, checkbox lucide.
-- Norme e fonti: una riga chiusa ciascuna.
-Server: il prompt di sistema chiede Markdown sobrio e niente grassetto sulle variabili. rfc/113 aggiornato (riga del lavoro, valori evidenziati).
-Verifica:
-- dart analyze: nessun problema;
-- flutter test in locale: tutto verde tranne server_trust_test, perché su questo PC manca openssl;
-- resa controllata su schermate scure, chiare e strette;
-- `python check.py --host trainer` verde: server 1858 passati e 19 saltati, ruff ok, moduli, gen_dart current, tripwire 0.
-Commit:
-- d16c447 console admin;
-- dd58df9 server § Piano;
-- 3ad308a client;
-- 4f7f1b6 note.
-Release: commit-tree → e6429f9, PR #8 con CI verde, poi fast-forward del main: v0.1.0-b4801 Latest, 03:05 UTC.
-Deploy: tre script di deploy copiati in /opt/daylex/src/server/deploy, poi rollout-api.sh.
-- Backup in /opt/daylex/api-backups/daylex_server.20261210T024042Z.
-- /health dà source b6a72c9c2066; /admin risponde 200; probe del conduttore ok.
-- release_check ok su source, venvs, units, files, hold e console. La cartella /tmp è stata rimossa.
-
-<!-- sinapsi:entry 2026-12-10T11:30 -->
-## 2026-12-10T11:30 — rfc/114: il turno si legge dall'alto in basso, il testo di Claude arriva in streaming e la bozza del 9B si scrive dal vivo; agent_providers 0.6.0 (server 0620af7, client 93d21b5, non rilasciati)
-
-Obiettivo: le tre richieste dell'owner sulla b4801. Il turno deve crescere verso il basso come in un coding agent, con la riga viva in fondo. Il testo di Claude deve arrivare in streaming. Il documento del 9B deve formarsi dal vivo.
-Modulo agent_providers 0.6.0 (shelf 9fd79f7 + release 3311d60): `ClaudeCodeLogin.converse(..., on_text=)`. Il figlio chiede all'SDK i messaggi parziali e scrive `{"text"}` per ogni text_delta. Test del modulo sul trainer: 49 passati. Aggiornati lock.json e uv.lock.
-Server (0620af7):
-- planner_worker inoltra i pezzi come `{"text"}`;
-- il conductor li manda all'app come eventi `text`, registra le impronte `said` alla chiusura di ogni segmento e manda il `reply` finale solo se lo streaming non l'ha già mostrato;
-- kit/llm.py emette ToolArgs ogni 96 caratteri;
-- il nuovo agent/drafts.py legge il JSON parziale delle chiamate che scrivono testo, lo rende in Markdown e lo manda come `draft{name,text,reset}`, solo all'app.
-Test: test_drafts.py (nuovo), più casi nuovi in test_conductor.
-Client (93d21b5):
-- arrange è cronologico dentro il turno: flusso, poi fonti (nascoste mentre lavora), poi la riga del turno sempre in fondo;
-- ogni passo del piano è una riga plan_step che nasce quando parte e si spunta sul posto con il tempo;
-- ProgressCard in modalità `rows`, con «Poi» per i passi in attesa;
-- LiveDraft + DraftCard: una card che si scrive da sola, ancorata all'ultima riga; lascia il posto alla card del documento, oppure resta come «Bozza non applicata»;
-- TurnSources fonde norme ed evidenze in una sola card per turno;
-- withoutOpenVariable nasconde un `{VAR` a metà durante lo streaming;
-- l10n e note di rilascio riscritte.
-Durante la mid-session l'owner ha chiesto un RFC sui prompt al 9B: rfc/115 PROPOSED, non implementato.
-Verifica:
-- flutter analyze pulito; flutter test 828 passati, 1 fallito (il noto server_trust_test senza openssl in locale);
-- `python check.py --host trainer` exit 0: ruff ok, server pytest 1880 passati / 19 saltati, moduli 392 passati, gen_dart attuale, tripwire 0.
-Aperto: release del client e deploy del server con il modulo 0.6.0, entrambi da fare con l'OK esplicito dell'owner. Prova nell'app reale.
+<!-- sinapsi:carried 1 from archive/session-0036.md — inherited entries, oldest first: one leaves on every new patch until none is left. Sinapsi maintains this line. -->
 
 <!-- sinapsi:entry 2026-12-10T12:38 -->
 ## 2026-12-10T12:38 — rfc/114 in produzione con l'OK dell'owner: server ebb085f5905a con agent_providers 0.6.0 e client v0.1.0-b5201 (dopo la correzione di un test instabile su macOS)
@@ -80,3 +26,32 @@ Client:
 - Daylex 3af1ef4, PR #10 verde, fast-forward a f19fb2c: release v0.1.0-b5201 Latest, desktop e PWA verdi.
 Lezioni aggiunte: test di assenza e installazione di un modulo prima del rollout.
 Aperto: prova nell'app reale e rfc/115.
+
+<!-- sinapsi:entry 2026-12-10T20:21 -->
+## 2026-12-10T20:21 — Aggiorna i collegamenti locali ai moduli su C:
+
+Verificati tutti e sette i target su C: dopo il trasferimento.
+Verificata la sintassi JSON di `.claude/settings.local.json`.
+
+<!-- sinapsi:entry 2026-12-12T15:27 -->
+## 2026-12-12T15:27 — rfc/115 costruita e committata (server 7c5a41d, non rilasciata): Claude sceglie una ricetta e pochi campi, il server scrive il compito del 9B in uno scheletro unico; banco di 13 turni reali: 13/13 contro 9-10/13, tempo −28% (sotto il 40% dell'RFC)
+
+Obiettivo: compiti al 9B piccoli, verticali e serviti (richiesta dell'owner), misurati con test reali sul trainer.
+Costruito: agent/recipes.py con 34 ricette (12 di lettura, 19 di scrittura, 3 di modifica) e `Brief.render`, lo scheletro unico del compito scritto in codice (COMPITO/OBIETTIVO, MATERIALE, DATI DELL'AVVOCATO, COME PROCEDI, IN PARTICOLARE, REGOLE, ERRORI DA EVITARE, FORMA, PRIMA DI CONSEGNARE CONTROLLA).
+catalog.py: leggi, scrivi_documento e modifica_documento prendono `ricetta` e `obiettivo` più materiale, dati, istruzioni, vincoli, forma, norme; il `compito` libero non c'è più. Il prompt di Claude chiede un piano snello: una domanda è un solo leggi.
+Le fasi di una corsa (norme verificate, guide di redazione, analisi del fascicolo, critica) le decidono i flag della ricetta e `norme`, non più regex sulle parole del compito.
+Banco evals/task_bench.py: 13 turni sintetici con Claude e 9B veri sul trainer, HEAD (base) contro albero di lavoro (cand); dodici corse complete.
+Difetti trovati dal banco e corretti nel prodotto, ognuno con un test che nomina il caso:
+- il blocco dei giorni scrive il giorno in cui scade il termine (festivo e variante feriale) e non misura un termine che la richiesta concede («con un termine di 15 giorni» diventava una scadenza delle fatture);
+- la provenienza accetta l'aritmetica mostrata (totali di importi elencati, prodotti, scadenze, differenze tra importi del caso);
+- un rifiuto dice quali parole e che cosa fare: la citazione non trovata, gli addendi di un totale, la somma giusta degli importi elencati quando il totale è sbagliato;
+- una pagina riscritta identica è rifiutata (era stata accettata 17 volte);
+- `valori`: estrazione come stringhe (il campo nullable produceva «null»), nome rifiutato con il motivo.
+Verifica: `python check.py --host trainer` sull'albero e59ad13a86b9: 1899 passati, 19 saltati, moduli 392, ruff e tripwire OK.
+Banco, ultime tre corse: cand 13/13 (531,6 / 468,0 / 484,4 s), base 9-10/13 (583,5 / 567,3 / 678,4 s). Media di 12 corse: 491,9 s contro 682,9 s, −28%.
+Giudice alla cieca su full12 (risposte mescolate, chiave aperta dopo): cand preferito in 9 casi, base in 2 (cronologia, quesito), 2 pari; correttezza 3,9 contro 3,5, completezza 4,4 contro 3,8, aderenza 4,0 contro 2,8.
+Il criterio dell'RFC sul tempo (almeno −40%) NON è raggiunto: il candidato è più veloce in lettura ma scrive documenti più lunghi e la base risponde ai quesiti di diritto senza il 9B.
+Non costruito: punto 4 (compiti in parallelo sugli slot liberi del 9B), che è la leva rimasta per il tempo.
+Aperto dal giudice: termini contati all'indietro e in mesi, durate non confrontate con la pagina citata, norme superflue nella diffida, «parere breve» troppo lungo, righe fuori ordine in una cronologia.
+Commit: server 7c5a41d per percorso; memoria in un commit a parte. Nessun deploy: serve l'OK dell'owner.
+rfc/115 riscritta con tabella e punti aperti; lessons: cinque righe del 12-12 (e due righe lunghe mandate a capo).
