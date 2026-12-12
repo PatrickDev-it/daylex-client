@@ -165,3 +165,6 @@ had dropped was restored the same day after an audit. Append from here on.)
 - 2026-12-12 · The checked tree and the staged tree had different ids with the same files → `check.snapshot` on
   Windows carries no executable bit (deploy/backup.sh 100644 against 100755) → compare with `git diff --raw
   <tree> <tree>` before suspecting the content.
+- 2026-12-12 · una RFC rinviata perché «spostare una generazione fa perdere il prompt in cache» → l'affermazione non era misurata: llama-server riporta dalla RAM il prompt in qualunque slot → prima di progettare attorno a un costo, misurarlo con una sonda sintetica e leggere il sorgente della build in produzione (/opt/daylex/src/llama.cpp-*).
+- 2026-12-12 · una sonda dava «il prompt in uno slot fermo non si ritrova altrove», un'altra il contrario → `--cache-idle-slots` salva gli slot fermi solo quando parte un altro compito → una sonda di cache deve fissare che cosa parte tra le due richieste.
+- 2026-12-12 · chiamate lente anche con gli slot in fila → mentre uno slot legge un prompt gli altri scrivono 2 token/s (`--batch-size 2048`) → per capire una chiamata lenta guardare che cosa leggeva il vicino, non solo dove stava.

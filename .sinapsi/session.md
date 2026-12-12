@@ -61,3 +61,21 @@ Chiusura: rfc/113, rfc/114 e rfc/115 archiviate in archive/rfc-0016; cinque lezi
 Aperto: il tempo di un turno resta −28% rispetto a prima dell'RFC, non −40% (lo decidono i giri di Claude e il
 compito più lungo); due utenti insieme cadono ancora in slot a caso: serve una RFC per mettere ogni generazione in
 fila senza perdere il prompt in cache di una corsa lunga. Nessuna prova fatta nell'app reale dopo il rilascio.
+
+<!-- sinapsi:entry 2026-12-12T21:22 -->
+## 2026-12-12T21:22 — rfc/116 costruita e misurata (server 235b182, non rilasciata): il server sceglie lo slot di ogni generazione del 9B, sempre in fila; due utenti insieme scrivono a 49-52 token/s contro 38 e i turni durano il 20-26% in meno
+
+Obiettivo: chiudere il punto lasciato aperto da rfc/115, due utenti insieme che cadono in slot a caso e scrivono a metà velocità.
+Prima le sonde sul 9B di produzione, fermo, con prompt sintetici. Hanno smentito il motivo del rinvio: un prompt il cui slot passa a un altro torna dalla RAM in qualunque slot (43 000 token in 0,65 s). Il sorgente della build in produzione (commit 15fcfc7, `cache_idle_slots`) spiega il caso che resta: uno slot fermo va in RAM solo quando parte un altro compito.
+Cambiato in `agent/scheduler.py`: `Scheduler._place` sceglie lo slot di ogni generazione con cinque regole in ordine (fila con chi genera, slot che tiene il prompt della conversazione, non la casa di un'altra conversazione recente, vicino a quelle case, il più vecchio). Chi genera adesso = slot piazzati qui più quelli che `/slots` dice occupati.
+`Scheduler._set_aside` e `LlmClient.set_aside`: una richiesta da un token nello slot lasciato manda il suo prompt in RAM. `Scheduler.row`, `_free_row`, `_in_row` e `_held` tolti; il conduttore non mette più da parte una fila.
+`RunMetrics.account` scrive `slot` in ogni chiamata del log delle corse. `evals/task_bench.py --users N` fa girare N turni alla volta, ciascuno con le sue righe di log e le sue chiamate (ContextVar), e trova le corse per sessione.
+Test: `tests/test_intake_slot.py` riscritto (vicini a turno, una fila con ciò che genera il server, `/slots` muto, case recenti, set-aside); ritoccati test_conductor, test_call_phases e la controfigura ScriptedModel.
+Verifica: `python check.py --host trainer`, albero cd7371e18fd2, server 1921 passati e 19 saltati, moduli 392, verde.
+Banco a due utenti, due giri a ordine invertito: base 268,6 s e 263,8 s, 38,3 e 38,0 tok/s, 23/38 e 20/36 chiamate sotto 45 tok/s; nuovo 217,9 s e 202,1 s, 48,8 e 52,0 tok/s, 13/43 e 6/36. Somma dei turni 409,5 e 373,9 s contro 513,9 e 504,3.
+Con il nuovo albero ogni sovrapposizione è stata in una sola fila; le chiamate lente rimaste hanno tutte accanto un vicino che leggeva.
+Un utente solo: 349,7 s e 57,9 tok/s contro 362,3 s e 57,8; cache 68% contro 69%; 15/17 entrambi. I casi falliti cambiano a ogni giro in entrambi gli alberi: sviste del 9B (pagina sbagliata, riassunto in JSON, totale sbagliato), lette una per una.
+Sonda del set-aside attraverso lo Scheduler sul server vero: con, 13 057 token su 13 081 in cache e 0,65 s; senza, nessuno in cache, 5,3 s, e l'altra generazione perde gli stessi 5 s.
+Scoperto e misurato, non risolto: mentre uno slot legge un prompt gli altri scrivono 2,1 token/s (`--batch-size 2048`): accanto a una lettura di 21 000 token (8,4 s) una generazione ha scritto 18 token.
+Aperto: il rilascio in produzione aspetta l'OK dell'owner; il batch di llama-server è una modifica al servizio.
+Le tre lezioni aggiunte sono in italiano e su righe lunghe (avviso PROSE-LINE): il resto del file è in inglese a 120 colonne.
