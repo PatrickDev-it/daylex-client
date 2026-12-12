@@ -4,17 +4,16 @@
 
 **Module shelf (2026-12-10).** La libreria Windows è in `C:\@modules`. La repo principale usa tre junction e il worktree `hybrid-reply` ne usa quattro.
 
-## Stato (12-12, ora italiana)
-- PRODUZIONE, accesa dalle 19:31, invariata: server fbc05ef481af (Daylex e774b99), agent_providers 0.6.0, client
-  v0.1.0-b5201 (daylex-client main f19fb2c).
-- master = 235b182 = rfc/116 costruita e misurata, NON rilasciata e non ancora spinta su origin. Il rilascio aspetta
-  l'OK esplicito dell'owner.
+## Stato (13-12, ora italiana)
+- PRODUZIONE: server c79edbb9277d (Daylex 235b182, rfc/116) dalle 00:47 del 13-12, agent_providers 0.6.0, client
+  v0.1.0-b5201 (daylex-client main f19fb2c). release_check verde su tutte le sezioni.
+- master spinto sul remoto `daylex-client` (non esiste `origin`): `git push daylex-client master`.
 - Albero controllato cd7371e18fd2: server 1921 passati, 19 saltati, moduli 392.
 - AGENTS.md ha modifiche non committate dell'owner: lasciarle.
-- Ritorno del codice in produzione: /opt/daylex/api-backups/daylex_server.20261212T183124Z (ebb085f5905a, rfc/114),
-  daylex_server.20261210T113420Z (b6a72c9c2066), oppure lo snapshot `dicembre-rilascio`.
+- Ritorno del codice in produzione: /opt/daylex/api-backups/daylex_server.20261212T234725Z (fbc05ef481af, rfc/115),
+  daylex_server.20261212T183124Z (ebb085f5905a, rfc/114), oppure lo snapshot `dicembre-rilascio`.
 - Shelf: agent_providers 0.6.0, page_ocr 0.6.1, doc_extract 0.11.1; bounded_planner 0.5.1 solo sullo shelf.
-- rfc/113, 114 e 115 archiviate (archive/rfc-0016); rfc/116 viva, da archiviare dopo il rilascio.
+- rfc/113-115 in archive/rfc-0016, rfc/116 in archive/rfc-0017.
 
 ## rfc/116 come funziona (agent/scheduler.py)
 - Il server sceglie lo slot di OGNI generazione del 9B e manda sempre `id_slot`. llama-server (`--parallel 4
@@ -22,33 +21,30 @@
   29 in due lontane, 51 in quattro in fila.
 - `Scheduler._place(key, intake, processing)`: tra gli slot liberi, in ordine: meno file con chi genera; lo slot
   che tiene il prompt della conversazione (`_wrote`); non la casa di un'altra conversazione che ha scritto negli
-  ultimi `HOME_S` = 300 s; vicino a quelle case; lasciato da più tempo (`_idle`: slot libero → quando).
-- Chi genera = slot piazzati qui + quelli che `/slots` dice occupati (`LlmClient.processing()`, un altro cliente
-  del server: un banco, una sonda). Se `/slots` non risponde, solo i primi.
+  ultimi `HOME_S` = 300 s; vicino a quelle case; lasciato da più tempo (`_idle`).
+- Chi genera = slot piazzati qui + quelli che `/slots` dice occupati (`LlmClient.processing()`). Se `/slots` non
+  risponde, solo i primi.
 - `Scheduler._set_aside` → `LlmClient.set_aside(slot)`: quando una conversazione lascia lo slot che tiene il suo
   prompt, una richiesta da un token lì lo manda nella cache RAM (`--cache-ram 8192`) e la generazione lo ritrova nel
   nuovo slot in 0,65 s invece di rileggerlo (13 000 token = 5,3 s).
-- `key` = `runstate.place(session, lane)`: le corsie di `leggi_insieme` («s1», «s1#1») sono conversazioni come le
-  altre. Senza chiave (query, schede, controlli) la generazione va accanto alle case, non sopra.
-- INTAKE_SLOT (ultimo slot al filtro) e INTAKE_PREFIX (la corsa nello slot del filtro) valgono come prima; in
-  produzione sono off. Il log delle corse ha `calls[].slot`.
-- Fatti di llama-server (build in produzione, commit 15fcfc7, sorgente in /opt/daylex/src/llama.cpp-15fcfc7357f8):
-  uno slot a cui arriva un prompt diverso salva il proprio in RAM; gli slot fermi vengono salvati solo quando parte
-  un altro compito (`--cache-idle-slots`); la cache tiene circa 330 000 token.
+- `key` = `runstate.place(session, lane)`: le corsie di `leggi_insieme` sono conversazioni come le altre. Senza
+  chiave (query, schede, controlli) la generazione va accanto alle case, non sopra.
+- INTAKE_SLOT e INTAKE_PREFIX valgono come prima; in produzione sono off. Il log delle corse ha `calls[].slot`.
+- llama-server (commit 15fcfc7, sorgente in /opt/daylex/src/llama.cpp-15fcfc7357f8): gli slot fermi vanno in RAM
+  solo quando parte un altro compito (`--cache-idle-slots`); la cache tiene circa 330 000 token.
 
 ## Il resto di rfc/115
 - Claude chiama leggi / scrivi_documento / modifica_documento con `ricetta` e `obiettivo`; `agent/recipes.py` ha le
   34 ricette, `Brief.of` valida e `Brief.render` scrive lo scheletro del compito.
-- `leggi_insieme`: 2 o 3 letture indipendenti (`MAX_TOGETHER`), lanciate insieme dal conduttore (`_work`,
-  `scheduler.merged`). Solo letture.
+- `leggi_insieme`: 2 o 3 letture indipendenti (`MAX_TOGETHER`), lanciate insieme dal conduttore. Solo letture.
 - Conti: `legal/terms.py` scrive il giorno in cui un termine scade; `terms.counted_ends` e
   `provenance.validate_claims` rifiutano un termine contato male in qualunque frase.
 
 ## Il banco (evals/task_bench.py)
 - 17 turni sintetici, Claude e 9B veri, solo sul trainer, un albero alla volta; `--users N` = N turni insieme.
 - Usa il llama-server di produzione: lanciarlo solo senza utenti (`/slots`, unità `daylex-planner@`).
-- Script nello scratchpad della sessione, non nel repo: bench_drive.py `<label> "" serial <utenti> "<ordine>"`,
-  users.py (velocità per chiamata), overlap.py (linea del tempo e chi stava accanto), probe_drive.py + probe.py.
+- Gli script di guida (bench_drive.py, users.py, overlap.py, probe.py) erano nello scratchpad della sessione del
+  12-12, non nel repo: vanno riscritti se servono.
 - Ultimi numeri: due utenti 202-218 s e 49-52 tok/s (base 264-269 s, 38); un utente 349,7 s, 57,9 tok/s.
 - I casi falliti cambiano a ogni giro (15-17 su 17 in entrambi gli alberi): sono sviste del 9B.
 
@@ -66,23 +62,26 @@
 - `BEFORE_SWITCH` (test_short_analysis.py, test_norms_card_lines.py) fissa l'impronta del prompt d'analisi.
 - Un conto scritto dal server è letto dal 9B come un fatto: non calcolarne uno che la richiesta non chiede.
 - Un test di concorrenza non dipende da chi arriva primo (controfigura `Routed`, test_conductor.py).
-- `check.snapshot` su Windows non porta il bit eseguibile: confrontare con `git diff --raw <albero> <albero>`.
-- Lo strumento Bash rompe gli heredoc con backslash: script con Write/Edit. git da src/server su `.sinapsi` è
-  bloccato: fare `cd` alla radice.
+- `check.snapshot` su Windows non porta il bit eseguibile: confrontare i sottoalberi con
+  `git diff --raw <albero>:src/server HEAD:src/server` (atteso solo deploy/backup.sh 100644 → 100755).
+- Lo strumento Bash rompe gli heredoc con backslash: script con Write/Edit. git su `.sinapsi` va lanciato dalla radice.
 - rollout-api.sh cambia solo daylex_server; se cambia pyproject.toml, `uv pip install --no-deps /opt/daylex/api`.
 - daylex-ocr e daylex-ocr-model si fermano e ripartono con daylex-api. API_PORT 8787 (deploy/common.env).
 - Le ultime tre righe di `lessons` sono in italiano e lunghe: il file è in inglese a 120 colonne.
 
 ## Deploy del server (procedura)
-1. `git archive --format=tar.gz HEAD:src/server` con SHA256SUMS, in una /tmp propria sull'host.
+1. `git archive --format=tar.gz HEAD:src/server` con SHA256SUMS, in una /tmp propria sull'host; `sha256sum -c` lì.
 2. Con activeRuns 0: `sudo -n bash /opt/daylex/src/server/deploy/rollout-api.sh <tar.gz>` (torna indietro da solo).
-3. `conductor.probe("/run/daylex-planner.sock")` dal venv dell'API; `python scripts/release_check.py --host trainer
-   --hold released` da src/server. 4. Rimuovere la /tmp.
+3. Sonda del planner: `sudo -n systemd-run --quiet --wait --pipe --collect --nice=19 -p User=daylex-api
+   -p SupplementaryGroups=daylex-planning -p WorkingDirectory=/opt/daylex/api /opt/daylex/api/venv/bin/python -c`
+   con `conductor.probe("/run/daylex-planner.sock")` (stampa None se va); `sudo -u daylex-api` da solo è rifiutato.
+4. `python scripts/release_check.py --host trainer --hold released` da src/server. 5. Rimuovere la /tmp.
 - Release del client: release-notes.md, `git commit-tree HEAD:src/client -p <main>`, PR, fast-forward di main.
 
 ## Aperto, in ordine
-- Rilasciare rfc/116 (solo server, nessun modulo, nessun client): serve l'OK. Poi push, archiviare rfc/116 e
-  provare nell'app con due account insieme.
+- Provare rfc/116 nell'app con due account insieme (non fatto: solo banco e sonde).
+- Un'unità daylex-planner@ è in stato failed: partita alle 23:48 del 12-12, uscita con codice 120 dopo 20 minuti
+  esatti, sotto il server precedente. Non indagata: capire se un turno resta fermo fino al tempo massimo.
 - Una lettura ferma gli altri: mentre uno slot legge un prompt gli altri scrivono 2,1 token/s (`--batch-size 2048`;
   21 000 token = 8,4 s di fermo). Nessun piazzamento lo evita: è una modifica al servizio llama-server, da misurare a
   parte e solo con OK.

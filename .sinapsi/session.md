@@ -2,36 +2,9 @@
 
 **Sinapsi writes this file — you do not.** One entry per patch, appended by the `end_task` tool. Past its line or token budget the whole log moves to `archive/` and a fresh one starts holding the most recent entries; each new patch then evicts one of them, so the window slides instead of cutting. Editing this file by hand breaks that slide.
 
-<!-- Archived (173 lines, ~4438 tokens) to archive/session-0036.md — earlier logs live beside it (archive/session-0001.md is the oldest); archive/session-0036.md is the LATEST and the only one usually worth opening. -->
+<!-- Archived (100 lines, ~4073 tokens) to archive/session-0037.md — earlier logs live beside it (archive/session-0001.md is the oldest); archive/session-0037.md is the LATEST and the only one usually worth opening. -->
 
-<!-- sinapsi:entry 2026-12-10T20:21 -->
-## 2026-12-10T20:21 — Aggiorna i collegamenti locali ai moduli su C:
-
-Verificati tutti e sette i target su C: dopo il trasferimento.
-Verificata la sintassi JSON di `.claude/settings.local.json`.
-
-<!-- sinapsi:entry 2026-12-12T15:27 -->
-## 2026-12-12T15:27 — rfc/115 costruita e committata (server 7c5a41d, non rilasciata): Claude sceglie una ricetta e pochi campi, il server scrive il compito del 9B in uno scheletro unico; banco di 13 turni reali: 13/13 contro 9-10/13, tempo −28% (sotto il 40% dell'RFC)
-
-Obiettivo: compiti al 9B piccoli, verticali e serviti (richiesta dell'owner), misurati con test reali sul trainer.
-Costruito: agent/recipes.py con 34 ricette (12 di lettura, 19 di scrittura, 3 di modifica) e `Brief.render`, lo scheletro unico del compito scritto in codice (COMPITO/OBIETTIVO, MATERIALE, DATI DELL'AVVOCATO, COME PROCEDI, IN PARTICOLARE, REGOLE, ERRORI DA EVITARE, FORMA, PRIMA DI CONSEGNARE CONTROLLA).
-catalog.py: leggi, scrivi_documento e modifica_documento prendono `ricetta` e `obiettivo` più materiale, dati, istruzioni, vincoli, forma, norme; il `compito` libero non c'è più. Il prompt di Claude chiede un piano snello: una domanda è un solo leggi.
-Le fasi di una corsa (norme verificate, guide di redazione, analisi del fascicolo, critica) le decidono i flag della ricetta e `norme`, non più regex sulle parole del compito.
-Banco evals/task_bench.py: 13 turni sintetici con Claude e 9B veri sul trainer, HEAD (base) contro albero di lavoro (cand); dodici corse complete.
-Difetti trovati dal banco e corretti nel prodotto, ognuno con un test che nomina il caso:
-- il blocco dei giorni scrive il giorno in cui scade il termine (festivo e variante feriale) e non misura un termine che la richiesta concede («con un termine di 15 giorni» diventava una scadenza delle fatture);
-- la provenienza accetta l'aritmetica mostrata (totali di importi elencati, prodotti, scadenze, differenze tra importi del caso);
-- un rifiuto dice quali parole e che cosa fare: la citazione non trovata, gli addendi di un totale, la somma giusta degli importi elencati quando il totale è sbagliato;
-- una pagina riscritta identica è rifiutata (era stata accettata 17 volte);
-- `valori`: estrazione come stringhe (il campo nullable produceva «null»), nome rifiutato con il motivo.
-Verifica: `python check.py --host trainer` sull'albero e59ad13a86b9: 1899 passati, 19 saltati, moduli 392, ruff e tripwire OK.
-Banco, ultime tre corse: cand 13/13 (531,6 / 468,0 / 484,4 s), base 9-10/13 (583,5 / 567,3 / 678,4 s). Media di 12 corse: 491,9 s contro 682,9 s, −28%.
-Giudice alla cieca su full12 (risposte mescolate, chiave aperta dopo): cand preferito in 9 casi, base in 2 (cronologia, quesito), 2 pari; correttezza 3,9 contro 3,5, completezza 4,4 contro 3,8, aderenza 4,0 contro 2,8.
-Il criterio dell'RFC sul tempo (almeno −40%) NON è raggiunto: il candidato è più veloce in lettura ma scrive documenti più lunghi e la base risponde ai quesiti di diritto senza il 9B.
-Non costruito: punto 4 (compiti in parallelo sugli slot liberi del 9B), che è la leva rimasta per il tempo.
-Aperto dal giudice: termini contati all'indietro e in mesi, durate non confrontate con la pagina citata, norme superflue nella diffida, «parere breve» troppo lungo, righe fuori ordine in una cronologia.
-Commit: server 7c5a41d per percorso; memoria in un commit a parte. Nessun deploy: serve l'OK dell'owner.
-rfc/115 riscritta con tabella e punti aperti; lessons: cinque righe del 12-12 (e due righe lunghe mandate a capo).
+<!-- sinapsi:carried 3 from archive/session-0037.md — inherited entries, oldest first: one leaves on every new patch until none is left. Sinapsi maintains this line. -->
 
 <!-- sinapsi:entry 2026-12-12T18:33 -->
 ## 2026-12-12T18:33 — rfc/115 in produzione con il punto 4 (letture insieme, in slot vicini) e un controllo sui termini contati male: server fbc05ef481af (Daylex e774b99), banco 17/17; rfc/113, 114 e 115 archiviate
@@ -79,3 +52,22 @@ Sonda del set-aside attraverso lo Scheduler sul server vero: con, 13 057 token s
 Scoperto e misurato, non risolto: mentre uno slot legge un prompt gli altri scrivono 2,1 token/s (`--batch-size 2048`): accanto a una lettura di 21 000 token (8,4 s) una generazione ha scritto 18 token.
 Aperto: il rilascio in produzione aspetta l'OK dell'owner; il batch di llama-server è una modifica al servizio.
 Le tre lezioni aggiunte sono in italiano e su righe lunghe (avviso PROSE-LINE): il resto del file è in inglese a 120 colonne.
+
+<!-- sinapsi:entry 2026-12-12T23:49 -->
+## 2026-12-12T23:49 — rfc/116 in produzione con l'OK dell'owner: server c79edbb9277d (Daylex 235b182), ogni generazione del 9B in slot in fila; master spinto, rfc/116 archiviata
+
+Obiettivo: commit e rilascio in produzione di rfc/116, con l'OK esplicito dell'owner («si fai commit e release in production»).
+Prima del rilascio: `git rev-parse` dei due sottoalberi di src/server e `git diff --raw`: l'albero controllato cd7371e18fd2 e HEAD differiscono solo per il bit eseguibile di deploy/backup.sh, quindi il server committato è quello controllato (1921 passati).
+Memoria della costruzione committata a parte (1ae1aae).
+Rilascio: bundle `git archive HEAD:src/server` con SHA256SUMS in /tmp/daylex-release.* sul trainer, somma verificata lì.
+/health prima: fbc05ef481af, activeRuns 0, generating 0; `/slots` tutti fermi.
+`rollout-api.sh` alle 00:47 ora italiana del 13-12: «API source installed», cartella di ritorno /opt/daylex/api-backups/daylex_server.20261212T234725Z.
+/health dopo: ok, source c79edbb9277d, 4 slot, plannerProvider claude; daylex-api, daylex-ocr e daylex-ocr-model attivi.
+`conductor.probe("/run/daylex-planner.sock")` senza errori. `sudo -u daylex-api` da solo non basta (permesso negato sul socket: il gruppo daylex-planning viene dall'unità): la sonda va lanciata con `sudo -n systemd-run --wait --pipe --collect --nice=19 -p User=daylex-api -p SupplementaryGroups=daylex-planning`.
+`python scripts/release_check.py --host trainer --hold released`: ok source, venvs, units, files, hold, console.
+La /tmp del rilascio è stata rimossa e non resta nessuna unità di sonda.
+Push: il remoto si chiama `daylex-client`, non origin; `git push daylex-client master` 264e3cd..1ae1aae.
+rfc/116 archiviata in archive/rfc-0017 con verdetto «decided, built and released».
+Osservato, non indagato: un'unità daylex-planner@ è in stato failed, partita alle 23:48 e uscita con codice 120 dopo 20 minuti esatti (00:08), sotto il server precedente e prima del rilascio. Ha l'aspetto di un turno fermo fino al tempo massimo.
+Non fatto: nessuna prova nell'app reale con due account insieme; la manutenzione resta attiva con 2 esenzioni.
+Aperto: la lettura che ferma gli altri slot (`--batch-size` di llama-server), modifica al servizio che richiede un OK.

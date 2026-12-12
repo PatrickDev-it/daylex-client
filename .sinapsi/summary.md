@@ -57,16 +57,17 @@ README.md                                     2026-12-10
 
 ## Where things stand
 
-Daylex in produzione dal 12-12 alle 19:31: server fbc05ef481af (Daylex e774b99), agent_providers 0.6.0, client v0.1.0-b5201.
-rfc/116 è costruita, controllata e misurata su master (235b182) ma non rilasciata: aspetta l'OK dell'owner.
+Daylex in produzione con rfc/116 dal 13-12 alle 00:47: server c79edbb9277d (Daylex 235b182), agent_providers 0.6.0, client v0.1.0-b5201. Controllo del rilascio verde, master spinto, rfc/116 archiviata.
 - Il server sceglie lo slot di ogni generazione del 9B, sempre in fila con chi sta generando.
-- Due utenti insieme: 49-52 token/s contro 38, turni più corti del 20-26%; un utente solo invariato.
+- Sul banco, due utenti insieme: 49-52 token/s contro 38, turni più corti del 20-26%; un utente solo invariato.
 - Un prompt che deve lasciare il suo slot passa dalla RAM: 0,65 s invece di 5,3 s di rilettura.
+Non ancora provato nell'app reale con due account insieme.
 Resta una seconda causa, misurata: mentre uno slot legge un prompt lungo gli altri quasi si fermano (2 token/s); dipende dal batch di llama-server, che è una modifica al servizio.
-Prossimo: rilascio di rfc/116 con l'OK, poi prova nell'app con due account insieme. La manutenzione resta attiva con 2 esenzioni.
+Da guardare: un turno del planner uscito con errore dopo 20 minuti esatti, prima del rilascio. La manutenzione resta attiva con 2 esenzioni.
 
 ## Recent sessions
 
+- 2026-12-12T23:49 — rfc/116 in produzione con l'OK dell'owner: server c79edbb9277d (Daylex 235b182), ogni generazione del 9B in slot in fila; master spinto, rfc/116 archiviata
 - 2026-12-12T21:22 — rfc/116 costruita e misurata (server 235b182, non rilasciata): il server sceglie lo slot di ogni generazione del 9B, sempre in fila; due utenti insieme scrivono a 49-52 token/s contro 38 e i turni durano il 20-26% in meno
 - 2026-12-12T18:33 — rfc/115 in produzione con il punto 4 (letture insieme, in slot vicini) e un controllo sui termini contati male: server fbc05ef481af (Daylex e774b99), banco 17/17; rfc/113, 114 e 115 archiviate
 - 2026-12-12T15:27 — rfc/115 costruita e committata (server 7c5a41d, non rilasciata): Claude sceglie una ricetta e pochi campi, il server scrive il compito del 9B in uno scheletro unico; banco di 13 turni reali: 13/13 contro 9-10/13, tempo −28% (sotto il 40% dell'RFC)
@@ -76,6 +77,5 @@ Prossimo: rilascio di rfc/116 con l'OK, poi prova nell'app con due account insie
 - 2026-12-10T03:06 — Risposte più semplici nell'app: ogni turno è una riga di lavoro, la risposta con i valori evidenziati, il risultato e le fonti chiuse; barra sopra la casella tolta. In produzione: server b6a72c9c2066 e client v0.1.0-b4801, con la console admin e rfc/113 § Piano
 - 2026-12-10T02:05 — rfc/113 § Piano: Claude dice subito che cosa ha capito, distingue risposta e lavoro, spunta i passi e parla in prima persona; a Claude non arrivano più nomi di file né testi che non ha scritto lui; verde sul trainer, nulla committato
 - 2026-12-10T01:45 — Console admin di nuovo online (link admin_dist perso da install.sh il 09-12) e The CTO esente dalla manutenzione; install.sh, rollout e release_check ora condividono la regola del link, la cancellazione di un account toglie la sua esenzione
-- 2026-12-10T01:24 — rfc/113 in produzione: commit, release del client v0.1.0-b4601 e deploy del server f8976557f123
 
-<!-- Older entries: archive/session-0036.md (the latest archive). -->
+<!-- Older entries: archive/session-0037.md (the latest archive). -->
