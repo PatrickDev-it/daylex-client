@@ -35,7 +35,7 @@ from .checks import writes
 from .dispatch import Superseded
 from .public_task import LINE_BYTES, PROMPT_BYTES, TURN_BUDGET
 from .recipes import Brief, Task
-from .runstate import Outcome, Phase, Run, RunState, Session, place
+from .runstate import Outcome, Phase, Run, RunState, Session
 from .scheduler import StructuredOutputError, merged, pinging
 from .variables import (
     ANSWER,
@@ -549,7 +549,7 @@ class Conductor:
             return
         lanes = [str(lane) if lane else "" for lane in range(len(made))]
         tasks = merged([self._task(turn, job, lane) for job, lane in zip(made, lanes, strict=True)])
-        async with self.runs.scheduler.row([place(turn.session_id, lane) for lane in lanes]), aclosing(tasks) as events:
+        async with aclosing(tasks) as events:
             async for event in events:
                 yield event
         ran = [(job, job.run) for job in made if job.run and job.run.state.outcome is not Outcome.SUPERSEDED]

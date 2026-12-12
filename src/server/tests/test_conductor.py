@@ -261,7 +261,7 @@ def test_readings_that_do_not_depend_on_each_other_run_at_the_same_time(tmp_path
     claude = Claude([TWO_STEPS, ("leggi", AMOUNT), ("leggi", TERM)])
     model = Routed(READINGS)
     _turn(apart, monkeypatch, claude, model, DOC)
-    assert model.peak == 1 and len(model.requests) == 4 and model.slots == [None] * 4
+    assert model.peak == 1 and len(model.requests) == 4 and model.slots == [0] * 4
     assert ["{RISPOSTA_1}" in claude.results[1]["text"], "{RISPOSTA_2}" in claude.results[2]["text"]] == [True, True]
 
 

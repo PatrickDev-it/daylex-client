@@ -332,7 +332,10 @@ class RunMetrics:
     predicted_ms: float | None = None
     calls: list[dict[str, Any]] = field(default_factory=list)
 
-    def account(self, completion: Completion, phase: Phase, wall_ms: float | None = None) -> None:
+    def account(self, completion: Completion, phase: Phase, wall_ms: float | None = None,
+                slot: int | None = None) -> None:
+        """One call of the model, counted: `slot` is where it was placed, to tell from the log which calls shared
+        the model server and whether they wrote side by side (rfc/116)."""
         self.prompt_tokens += completion.prompt_tokens
         self.completion_tokens += completion.completion_tokens
         call: dict[str, Any] = {"phase": Phase.REPLY if phase is Phase.STEP and not completion.tool_calls else phase,
@@ -346,6 +349,8 @@ class RunMetrics:
             call |= {"cachedN": t.cached_tokens, "promptMs": round(t.prompt_ms), "genMs": round(t.predicted_ms)}
         if wall_ms is not None:
             call["wallMs"] = round(wall_ms)
+        if slot is not None:
+            call["slot"] = slot
         self.calls.append(call)
 
     def failed(self, phase: Phase, wall_ms: float) -> None:

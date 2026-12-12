@@ -216,6 +216,12 @@ class LlmClient:
         except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError) as e:
             raise _wire_error(e) from e
 
+    async def set_aside(self, slot: int) -> None:
+        """Places a one-token request in `slot`. With --cache-ram, llama-server saves to RAM the prompt the slot held
+        and loads it into whichever slot that prompt is asked in next: 13 000 tokens back in 0.65 s, against 5.3 s
+        to read them again (production 9B, 12-12-2026, rfc/116)."""
+        await self.warm(slot, [{"role": "user", "content": "OK"}], [])
+
     async def warm(self, slot: int, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> None:
         """Computes the shared prefix into one slot, so no user pays for it cold."""
         payload = {
@@ -247,7 +253,7 @@ class LlmClient:
 
         With a JSON schema the output is constrained to it (llama-server's grammar), with no tools. `tool_choice`
         "none" keeps the tools in the prompt (and so its cache) but parses no call (see TOOL_MARKUP).
-        `slot` places the request in that model slot (id_slot), one the scheduler knows is free (rfc/046 B2).
+        `slot` places the request in that model slot (id_slot), one the scheduler knows is free (rfc/116).
         `sampling` overrides the defaults, the language bias among them (`english_bias` for a document asked for in
         English).
 

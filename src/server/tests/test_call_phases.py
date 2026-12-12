@@ -64,7 +64,8 @@ def test_the_log_names_each_call_by_its_phase_with_numbers_only(tmp_path: Path) 
     assert "Edilnord" not in line and "18.450" not in line
     for call in log["calls"]:
         assert set(call) <= {"phase", "promptN", "cachedN", "genN", "promptMs", "genMs", "wallMs", "capped",
-                             "failed"}
+                             "failed", "slot"}
+        assert call.get("failed") or call["slot"] in range(2)  # the model slot it wrote in (rfc/116)
 
 
 def test_a_reply_sent_back_makes_the_next_step_a_repair(tmp_path: Path) -> None:

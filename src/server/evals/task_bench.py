@@ -6,13 +6,15 @@ both have.
 On the host, as the owner of the run's own folder:
     python evals/task_bench.py planner --socket S        # as daylex-planner, with the planner's credential
     PYTHONPATH=<tree>/src/server python evals/task_bench.py run --deploy <tree>/src/server/deploy --socket S --out D
-Every case is synthetic; what a run writes stays in D.
+Every case is synthetic; what a run writes stays in D. `--users N` runs N turns at a time, as N lawyers who write at
+once do (rfc/116): the 9B's runs then share the model server, and RUN_LOG says in which slot each call wrote.
 """
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import contextvars
 import copy
 import json
 import logging
@@ -27,7 +29,7 @@ from collections.abc import AsyncIterator
 from contextlib import aclosing
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, ClassVar
+from typing import Any
 
 WORK_TOOLS = ("leggi", "leggi_insieme", "scrivi_documento", "modifica_documento")
 
@@ -230,8 +232,19 @@ CASES = (
 )
 
 
-async def run_case(case: Case, manager: Any, conductor: Any, out: Path, log: _Records, model: Any
-                   ) -> dict[str, Any]:
+@dataclass
+class _Turn:
+    """What one turn leaves outside its own events, kept apart from the turns that run beside it."""
+    records: list[logging.LogRecord] = field(default_factory=list)
+    refusals: list[str] = field(default_factory=list)
+    calls: list[dict[str, Any]] = field(default_factory=list)
+
+
+# The turn a log line, a refusal or a call of the 9B belongs to: every task a turn starts inherits it.
+_TURN: contextvars.ContextVar[_Turn | None] = contextvars.ContextVar("turn", default=None)
+
+
+async def run_case(case: Case, manager: Any, conductor: Any, out: Path) -> dict[str, Any]:
     from daylex_server.agent.catalog import BY_NAME
     from daylex_server.client import Reply
     from daylex_server.docsim import DocSim
@@ -244,10 +257,7 @@ async def run_case(case: Case, manager: Any, conductor: Any, out: Path, log: _Re
     # The document as the app sends it: a copy, which the edits the editor applies after do not reach.
     request = {"sessionId": session, "prompt": case.prompt, "document": copy.deepcopy(sim.doc),
                "currentPage": 1 if sim.doc else None, "history": [], "attachments": [], "exportFormats": ["docx"]}
-    runs_before = _lines(Path(manager.settings.run_log))
-    log.records.clear()
-    log.refusals.clear()
-    model.calls.clear()
+    _TURN.set(log := _Turn())
     text, values, plans, errors, calls = [], {}, [], [], []
     started = time.monotonic()
     async with aclosing(conductor.turn(request, "")) as stream:
@@ -276,7 +286,8 @@ async def run_case(case: Case, manager: Any, conductor: Any, out: Path, log: _Re
     ended = next((m[1] for r in log.records if (m := re.search(r"tools=(\S*)", r.getMessage()))), "")
     tools = [t for t in ended.split(",") if t]  # Claude's calls in order, as the conductor logs the turn
     refused = list(log.refusals) or [m[1] for r in log.records if (m := re.search(r"refused (\S+: .*)", r.getMessage()))]
-    nine_b = [json.loads(line) for line in _lines(Path(manager.settings.run_log))[len(runs_before):]]
+    nine_b = [entry for line in _lines(Path(manager.settings.run_log))
+              if (entry := json.loads(line)).get("session") == session]
     # The tasks Claude sent: its calls, a refused one too, or the 9B's runs where one call carried several.
     work = max(sum(t in WORK_TOOLS for t in tools), len(nine_b))
     document = harness.render(sim)
@@ -293,7 +304,7 @@ async def run_case(case: Case, manager: Any, conductor: Any, out: Path, log: _Re
               "document": sim.doc, "checks": checks, "passed": all(checks.values()),
               "nineB": [_run_metrics(r) for r in nine_b]}
     harness.write_json(out / f"{case.name}.json", record)
-    harness.write_json(out / f"{case.name}.9b.json", model.calls)
+    harness.write_json(out / f"{case.name}.9b.json", log.calls)
     return record
 
 
@@ -310,12 +321,11 @@ def _recorded(client: type) -> type:
     """The model client, each call kept: what the 9B read, the checks' notes among it, and what it answered."""
 
     class Recorded(client):  # type: ignore[misc, valid-type]
-        calls: ClassVar[list[dict[str, Any]]] = []
-
         async def stream(self, messages: list[dict[str, Any]], *args: Any, **kwargs: Any) -> AsyncIterator[Any]:
             call: dict[str, Any] = {"messages": [{"role": m.get("role"), "content": m.get("content")}
                                                  for m in messages[1:]]}
-            self.calls.append(call)
+            if turn := _TURN.get():
+                turn.calls.append(call)
             async for event in super().stream(messages, *args, **kwargs):
                 if hasattr(event, "tool_calls"):
                     call["text"] = event.text
@@ -326,13 +336,9 @@ def _recorded(client: type) -> type:
 
 
 class _Records(logging.Handler):
-    def __init__(self) -> None:
-        super().__init__()
-        self.records: list[logging.LogRecord] = []
-        self.refusals: list[str] = []
-
     def emit(self, record: logging.LogRecord) -> None:
-        self.records.append(record)
+        if turn := _TURN.get():
+            turn.records.append(record)
 
     def keep_refusals(self) -> None:
         """Every task the conductor sends back to Claude, whole: its log keeps only the first words, which do not say
@@ -344,8 +350,8 @@ class _Records(logging.Handler):
 
         def admitted(*args: Any, **kwargs: Any) -> Any:
             result = inner(*args, **kwargs)
-            if isinstance(result, str):
-                self.refusals.append(result)
+            if isinstance(result, str) and (turn := _TURN.get()):
+                turn.refusals.append(result)
             return result
 
         conductor.admitted = admitted
@@ -380,19 +386,26 @@ async def bench(args: argparse.Namespace) -> int:
     logging.getLogger("daylex_server.agent.conductor").addHandler(log)
     logging.getLogger("daylex_server.agent.conductor").setLevel(logging.INFO)
     chosen = [c for c in CASES if not args.cases or c.name in args.cases.split(",")]
-    records = []
-    for case in chosen:
-        try:
-            record = await run_case(case, manager, Conductor(manager), out, log, model)
-        except Exception as error:  # noqa: BLE001 - one case that breaks must not hide the others
-            record = {"case": case.name, "passed": False, "errors": [f"{type(error).__name__}: {error}"]}
-        records.append(record)
+    users = asyncio.Semaphore(args.users)
+
+    async def one(case: Case) -> dict[str, Any]:
+        async with users:
+            try:
+                record = await run_case(case, manager, Conductor(manager), out)
+            except Exception as error:  # noqa: BLE001 - one case that breaks must not hide the others
+                record = {"case": case.name, "passed": False, "errors": [f"{type(error).__name__}: {error}"]}
         failed = [name for name, ok in (record.get("checks") or {}).items() if not ok]
         print(f"{case.name}: {'ok' if record['passed'] else 'FAIL'} {record.get('seconds')} s, "
               f"Claude {record.get('claudeTools')}, 9B runs {len(record.get('nineB') or [])}"
               + "".join(f", refused {r}" for r in record.get("refused") or ())
               + (f", failed {failed}" if failed else ""), flush=True)
-    summary = {"cases": len(records), "passed": sum(r["passed"] for r in records),
+        return record
+
+    started = time.monotonic()
+    records = await asyncio.gather(*(one(case) for case in chosen))
+    # `seconds` is what the lawyers waited, turn by turn; `wallSeconds` how long the bench took with `users` at once.
+    summary = {"cases": len(records), "passed": sum(r["passed"] for r in records), "users": args.users,
+               "wallSeconds": round(time.monotonic() - started, 1),
                "seconds": round(sum(r.get("seconds") or 0 for r in records), 1),
                "work": sum(r.get("work") or 0 for r in records),
                "nineBSteps": sum(m.get("steps") or 0 for r in records for m in r.get("nineB") or [])}
@@ -425,6 +438,7 @@ def main() -> int:
     run.add_argument("--socket", required=True)
     run.add_argument("--out", required=True)
     run.add_argument("--cases", default="")
+    run.add_argument("--users", type=int, default=1, help="turns at a time")
     serve = commands.add_parser("planner")
     serve.add_argument("--socket", required=True)
     args = p.parse_args()

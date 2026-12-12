@@ -189,7 +189,7 @@ class RunManager:
         messages = [{"role": "system", "content": prompt}, {"role": "user", "content": "OK"}]
         try:
             async with asyncio.timeout(max(.1, deadline - time.monotonic())), scheduler.slot(intake=intent) as placed:
-                await scheduler.llm.warm(0 if placed is None else placed, messages, tools)
+                await scheduler.llm.warm(placed, messages, tools)
         except (TimeoutError, LlmError, OSError):
             return False
         return True

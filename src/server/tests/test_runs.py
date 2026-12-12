@@ -37,7 +37,7 @@ PACKAGE = Path(__file__).resolve().parents[1] / "daylex_server"
 class ScriptedModel:
     """Answers each step from a script: ("text", reply[, finish_reason[, looped]]), ("tools", [(name, args), ...]) or
     ("error", message). `slots` is the slot each request was placed in, `busy` the slots the model server says it is
-    generating in."""
+    generating in, `aside` the slots whose prompt was sent to its RAM cache."""
 
     def __init__(self, script: list[tuple[Any, ...]]) -> None:
         self.language_bias: dict[str, Any] = {}
@@ -49,12 +49,16 @@ class ScriptedModel:
         self.schemas: list[dict[str, Any] | None] = []
         self.slots: list[int | None] = []
         self.busy: set[int] = set()
+        self.aside: list[int] = []
 
     async def healthy(self) -> bool:
         return True
 
     async def processing(self) -> set[int]:
         return set(self.busy)
+
+    async def set_aside(self, slot: int) -> None:
+        self.aside.append(slot)
 
     async def count_tokens(self, texts: list[str]) -> int:
         return sum(len(t) for t in texts) // 3

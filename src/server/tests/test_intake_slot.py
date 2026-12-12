@@ -1,12 +1,13 @@
-"""rfc/046 B2: the intake filter without a wasted read (INTAKE_SLOT, INTAKE_PREFIX).
+"""Where each generation is placed (rfc/116), and the intake filter without a wasted read (rfc/046 B2: INTAKE_SLOT,
+INTAKE_PREFIX).
 
-Measured 2026-11-12: the filter runs before every run, serially. llama.cpp at the deployed commit (7fe450e) reads
-`id_slot` from the request body, and holds a request for a busy slot until that slot frees (server-context.cpp,
-get_available_slot and the "requested slot is unavailable, defer task" branch): so with either switch on the API
-places every generation itself, in a slot it knows is free, and never asks for one blindly.
-(a) the filter has a slot of its own, where its fixed prompt stays read; (b) the filter starts as the run's first
-request and in the slot the run will use, so the run resumes from what the filter read. The filter decides on the
-same words either way: only where they stand in the request changes, and the tests below show it.
+llama.cpp at the deployed commit (7fe450e) reads `id_slot` from the request body, and holds a request for a busy
+slot until that slot frees (server-context.cpp, get_available_slot and the "requested slot is unavailable, defer
+task" branch): so the API places every generation itself, in a slot it knows is free, and never asks for one blindly.
+The filter runs before every run, serially (measured 2026-11-12): (a) it has a slot of its own, where its fixed
+prompt stays read; (b) it starts as the run's first request and in the slot the run will use, so the run resumes
+from what the filter read. The filter decides on the same words either way: only where they stand in the request
+changes, and the tests below show it.
 """
 
 from __future__ import annotations
@@ -26,7 +27,7 @@ from daylex_server.agent.admission import opening
 from daylex_server.agent.capability import _CATALOG
 from daylex_server.agent.runs import RunManager
 from daylex_server.agent.runstate import Phase, RunMetrics
-from daylex_server.agent.scheduler import Scheduler
+from daylex_server.agent.scheduler import HOME_S, Scheduler
 from daylex_server.agent.scope import IntentGate
 from daylex_server.casefile.fascicolo import Store
 from daylex_server.kit.llm import LlmClient, LlmError
@@ -39,11 +40,87 @@ def _scheduler(tmp_path: Path, **switches: bool) -> Scheduler:
     return Scheduler(dataclasses.replace(_settings(tmp_path, parallel=4), **switches), ScriptedModel([]))  # type: ignore[arg-type]
 
 
-def test_without_the_switches_llama_server_chooses_the_slot(tmp_path: Path) -> None:
+def test_two_conversations_that_write_in_turn_are_neighbours_when_they_overlap(tmp_path: Path) -> None:
+    """rfc/116: llama-server decodes in one pass only slots whose numbers follow one another. Two users write one
+    after the other far more often than at once, so the second is placed beside the first while nothing runs."""
     async def go() -> None:
         scheduler = _scheduler(tmp_path)
-        async with scheduler.slot("s1", intake=True) as placed:
-            assert placed is None
+        async with scheduler.slot("s1") as first:
+            pass
+        async with scheduler.slot("s2") as second:
+            pass
+        assert (first, second) == (0, 1)
+        # Each finds the slot that holds its prompt, whoever starts first, and what nobody names goes beside them.
+        async with scheduler.slot("s2") as second, scheduler.slot("s1") as first, scheduler.slot() as query:
+            assert (first, second, query) == (0, 1, 2)
+        assert scheduler.llm.aside == []  # type: ignore[attr-defined]
+    asyncio.run(go())
+
+
+@pytest.mark.parametrize(("busy", "slots"), [
+    (set(), [0, 1, 2, 3]), ({1}, [0, 2]), ({2}, [1, 0]), ({0, 3}, [1, 2]), ({3}, [2, 1, 0]), ({0, 1, 2, 3}, [0])])
+def test_generations_at_once_stay_in_one_row_with_what_the_model_server_generates(tmp_path: Path, busy: set[int],
+                                                                                  slots: list[int]) -> None:
+    """`busy` is another client of the model server (a bench, a probe): its slots are never asked for while another
+    is free, and the generations placed here go beside them."""
+    async def go() -> list[int]:
+        scheduler = _scheduler(tmp_path)
+        scheduler.llm.busy = busy  # type: ignore[attr-defined]
+        async with contextlib.AsyncExitStack() as held:
+            return [await held.enter_async_context(scheduler.slot(f"s1#{n}")) for n in range(len(slots))]
+    assert asyncio.run(go()) == slots
+
+
+def test_when_the_model_server_does_not_say_what_was_placed_here_counts(tmp_path: Path) -> None:
+    async def silent() -> set[int]:
+        raise LlmError("slots off")
+
+    async def go() -> None:
+        scheduler = _scheduler(tmp_path)
+        scheduler.llm.processing = silent  # type: ignore[method-assign]
+        async with scheduler.slot("s1") as first, scheduler.slot("s2") as second, scheduler.slot("s3") as third:
+            assert (first, second, third) == (0, 1, 2)
+    asyncio.run(go())
+
+
+def test_a_slot_is_kept_for_its_conversation_while_it_is_likely_to_write_again(tmp_path: Path) -> None:
+    async def go() -> None:
+        scheduler = _scheduler(tmp_path)
+        for key in "abcd":
+            async with scheduler.slot(key):
+                pass
+        # Every slot holds the prompt of a conversation that just wrote: the fifth takes the one left the longest ago.
+        async with scheduler.slot("e") as fifth:
+            assert fifth == 0
+        # The conversation in slot 2 stopped writing: its slot goes before those of the ones that still write.
+        scheduler._idle[2] -= 2 * HOME_S
+        async with scheduler.slot("f") as sixth:
+            assert sixth == 2
+        assert scheduler.llm.aside == []  # type: ignore[attr-defined]
+    asyncio.run(go())
+
+
+def test_a_conversation_that_leaves_its_slot_sends_its_prompt_to_ram(tmp_path: Path) -> None:
+    """rfc/116: a prompt left in an idle slot is read again from its first token when asked elsewhere; sent to
+    llama-server's RAM cache by a one-token request in that slot, it is loaded in under a second."""
+    async def go() -> None:
+        scheduler = _scheduler(tmp_path)
+        for key in "abc":
+            async with scheduler.slot(key):
+                pass
+        # Slot 2 holds c's prompt, and beside a's the only free row is slot 1: c moves, and its prompt with it.
+        async with scheduler.slot("a") as a, scheduler.slot("c") as c:
+            assert (a, c) == (0, 1) and scheduler.llm.aside == [2]  # type: ignore[attr-defined]
+            # b's prompt was in slot 1: llama-server saved it when c's was placed there.
+            async with scheduler.slot("b") as b:
+                assert b == 2
+        async with scheduler.slot("c") as c, scheduler.slot("a") as a, scheduler.slot("b") as b:
+            assert (a, c, b) == (0, 1, 2)
+        # A slot another client generates in is left as it is: a request there would wait for it.
+        scheduler.llm.busy = {1}  # type: ignore[attr-defined]
+        async with scheduler.slot("c") as c:
+            assert c == 2
+        assert scheduler.llm.aside == [2]  # type: ignore[attr-defined]
     asyncio.run(go())
 
 
@@ -90,62 +167,22 @@ def test_the_slot_reaches_the_model_server_as_id_slot(tmp_path: Path) -> None:
             for slot in (2, None):
                 async for _ in client.stream([{"role": "user", "content": "x"}], [], 8, slot=slot):
                     pass
+            await client.set_aside(1)
         finally:
             await client.close()
     asyncio.run(go())
     assert sent[0]["id_slot"] == 2 and "id_slot" not in sent[1]
+    # What sends a slot's prompt to RAM is one token of another prompt, placed there.
+    assert (sent[2]["id_slot"], sent[2]["max_tokens"], sent[2]["cache_prompt"]) == (1, 1, True)
 
 
-def test_tasks_that_run_at_once_write_in_slots_in_a_row(tmp_path: Path) -> None:
-    """rfc/115 §4: llama-server decodes in one batch only slots whose numbers follow one another, so the tasks of
-    one call are placed in such a row, where it chooses every other slot."""
+def test_a_generation_goes_beside_the_ones_that_run_before_any_other_rule(tmp_path: Path) -> None:
     async def go() -> None:
         scheduler = _scheduler(tmp_path)
-        async with scheduler.row(["s1", "s1#1"]):
-            async with scheduler.slot("s1") as first, scheduler.slot("s1#1") as second:
-                assert (first, second) == (0, 1)
-                async with scheduler.slot("s2") as other:
-                    assert other is None
-            # What a task asks under no name stays in the row, and the task finds its own slot again.
-            async with scheduler.slot("s1#1") as second, scheduler.slot() as query:
-                assert (second, query) == (1, 0)
-            async with scheduler.slot("s1") as first:
-                assert first == 0
-            # A slot of the row llama-server has since given to someone else is never asked for.
-            scheduler.llm.busy = {0}  # type: ignore[attr-defined]
-            async with scheduler.slot("s1") as first, scheduler.slot("s1#1") as second:
-                assert (first, second) == (1, None)
-            # One row at a time: a second call's tasks are left to llama-server, and the first keeps its own.
-            scheduler.llm.busy = set()  # type: ignore[attr-defined]
-            async with (scheduler.row(["s2", "s2#1"]), scheduler.slot("s2") as other,
-                        scheduler.slot("s1#1") as second):
-                assert (other, second) == (None, 1)
-        async with scheduler.slot("s1") as after:
-            assert after is None
-    asyncio.run(go())
-
-
-@pytest.mark.parametrize(("busy", "tasks", "row"), [
-    (set(), 2, [0, 1]), ({1}, 2, [2, 3]), ({0}, 2, [1, 2]), ({3}, 2, [1, 2]), ({3}, 3, [0, 1, 2]), ({0}, 3, [1, 2, 3]),
-    ({1, 2}, 2, []), ({1}, 3, []), (set(), 1, [])])
-def test_the_row_is_where_llama_server_is_free_and_beside_what_it_generates(tmp_path: Path, busy: set[int],
-                                                                             tasks: int, row: list[int]) -> None:
-    async def go() -> list[int | None]:
-        scheduler = _scheduler(tmp_path)
-        scheduler.llm.busy = busy  # type: ignore[attr-defined]
-        keys = [f"s1#{n}" for n in range(tasks)]
-        async with scheduler.row(keys), contextlib.AsyncExitStack() as held:
-            return [await held.enter_async_context(scheduler.slot(key)) for key in keys]
-    assert asyncio.run(go()) == (row or [None] * tasks)
-
-
-def test_placed_here_a_generation_goes_beside_the_ones_that_run(tmp_path: Path) -> None:
-    async def go() -> None:
-        scheduler = _scheduler(tmp_path, intake_prefix=True)
         for key in ("s1", "s2"):
             async with scheduler.slot(key):
                 pass
-        # Slots 2 and 3 were used least recently, and slot 1 is the one beside s1's.
+        # Slots 2 and 3 hold nobody's prompt, but only slot 1 is beside s1's: two rows would halve both.
         async with scheduler.slot("s1") as first, scheduler.slot("s3") as beside:
             assert (first, beside) == (0, 1)
     asyncio.run(go())
