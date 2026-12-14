@@ -16,6 +16,7 @@ import 'package:daylex/core/platform/http_transport_web.dart' as transport;
 import 'package:daylex/features/access/desktop_credentials.dart';
 import 'package:daylex/features/agent/agent_controller.dart';
 import 'package:daylex/features/agent/data/http_agent_client.dart';
+import 'package:daylex/features/agent/domain/agent_protocol.dart' show runIdHeader;
 import 'package:daylex/features/document/data/doc_templates.dart';
 import 'package:daylex/features/document/render/pdf_renderer.dart';
 import 'package:daylex/features/storage/local_store.dart';
@@ -128,7 +129,7 @@ void main() {
     expect(bytes.length, greaterThan(1000));
   });
 
-  test('HTTP response streams before completion and supports abort', () async {
+  test('HTTP response streams before completion, gives its headers and supports abort', () async {
     final body = StreamController<List<int>>();
     final aborted = Completer<void>();
     final client = transport.HttpClient(
@@ -138,7 +139,7 @@ void main() {
         (request as http.AbortableRequest).abortTrigger!.then(
           (_) => aborted.complete(),
         );
-        return http.StreamedResponse(body.stream, 200);
+        return http.StreamedResponse(body.stream, 200, headers: {'x-run-id': 'r1'});
       }),
     );
     final request = await client.postUrl(
@@ -147,6 +148,7 @@ void main() {
     request.followRedirects = false;
     request.headers.set('X-Daylex-Device', 'test-device');
     final response = await request.close();
+    expect(response.headers.value(runIdHeader), 'r1');
     final received = Completer<void>();
     final subscription = response.listen((bytes) {
       if (!received.isCompleted) received.complete();
