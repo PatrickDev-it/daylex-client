@@ -2,13 +2,13 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter_gen_ai_chat_ui/flutter_gen_ai_chat_ui.dart'
-    hide AgentRequest, AgentState;
 import 'package:flutter/widgets.dart' show Locale;
+import 'package:flutter_gen_ai_chat_ui/flutter_gen_ai_chat_ui.dart' show ChatMessage;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:daylex/features/agent/case_file_uploads.dart';
 import 'package:daylex/features/agent/chat_archive.dart';
 import 'package:daylex/features/agent/chat_cards.dart';
+import 'package:daylex/features/agent/chat_log.dart';
 import 'package:daylex/features/agent/data/mock_agent_client.dart';
 import 'package:daylex/features/agent/domain/agent_protocol.dart';
 import 'package:daylex/features/agent/presentation/ui_components.dart';
@@ -83,7 +83,7 @@ void main() {
   );
 
   test('a streamed reply is one message, finished when closed', () {
-    final chat = ChatMessagesController();
+    final chat = ChatLog();
     addTearDown(chat.dispose);
     final closed = <String>[];
     final reply = StreamedReply(chat, ChatClock(), closed.add)
@@ -232,6 +232,49 @@ void main() {
     expect(client.peak, 2);
     expect(client.names, hasLength(3));
     expect(client.names, isNot(contains('cancelled.pdf')));
+  });
+
+  group('ChatLog', () {
+    final t0 = DateTime.utc(2026, 1, 1);
+    ChatMessage say(String id, String text, int second) =>
+        ChatCards.say(daylexAgent, text, id: id, at: t0.add(Duration(seconds: second)));
+    List<String> texts(ChatLog chat) => [for (final m in chat.messages) m.text];
+
+    test('a message written again under its id is replaced where it is; the newest come first', () {
+      final chat = ChatLog();
+      addTearDown(chat.dispose);
+      chat
+        ..addMessage(say('a', 'uno', 0))
+        ..addMessage(say('b', 'due', 1))
+        ..updateMessage(say('a', 'uno, corretto', 0));
+      expect(texts(chat), ['due', 'uno, corretto']);
+    });
+
+    test('a chat read back holds each id once, newest first, those of one instant in the order they came', () {
+      final chat = ChatLog();
+      addTearDown(chat.dispose);
+      chat.setMessages([say('c', 'tre', 1), say('b', 'due', 1), say('a', 'uno', 0), say('c', 'tre, ultimo', 1)]);
+      expect(texts(chat), ['tre, ultimo', 'due', 'uno']);
+    });
+  });
+
+  test('each call of a generation is a draft of its own, applied by its own call; one no call came for is not', () {
+    final chat = ChatLog();
+    addTearDown(chat.dispose);
+    final draft = LiveDraft(chat, ChatClock())
+      ..add(const AgentDraftEvent('create_document', '# Bozza', call: 0))
+      ..add(const AgentDraftEvent('create_document', '# Parere', call: 1))
+      ..add(const AgentDraftEvent('create_document', '# Diffida', call: 0, reset: true))
+      ..add(const AgentDraftEvent('create_document', ' a Rossi', call: 0));
+    List<Object?> field(String key) => [
+      for (final m in chat.messages.reversed) (m.customProperties!['resultData'] as Map)[key],
+    ];
+    expect(field('text'), ['# Diffida a Rossi', '# Parere']);
+    expect(field('status'), [CardStatus.running, CardStatus.running]);
+    draft.applied('create_document');
+    expect(field('status'), [CardStatus.done, CardStatus.running]);
+    draft.end();
+    expect(field('status'), [CardStatus.done, CardStatus.rejected]);
   });
 }
 

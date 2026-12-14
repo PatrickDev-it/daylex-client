@@ -785,5 +785,14 @@
   "activityNext": "Next",
   "draftWriting": "Writing the document",
   "draftEditing": "Editing the document",
-  "draftDropped": "Draft not applied"
+  "draftDropped": "Draft not applied",
+  "chatToEnd": "Jump to latest",
+  "cardUndoChangedSince": "The document was changed after this turn",
+  "agentAttachmentsNotUploaded": "One or more attachments were not uploaded. Remove them and upload them again before sending.",
+  "exportStopUnreviewed": "Export on hold: complete the review and fix the findings in the document.",
+  "exportStopOffline": "Connect to the server to review the document before exporting.",
+  "exportStopBusy": "This document is already being exported.",
+  "exportInProgress": "Exporting…",
+  "exportFormatText": "Plain text (.txt)",
+  "exportFormatWebPage": "Web page (.html)"
 }

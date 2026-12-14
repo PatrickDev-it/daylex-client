@@ -7,10 +7,11 @@ import 'dart:typed_data';
 
 import '../model/document.dart';
 import 'cell_value.dart';
+import 'doc_language.dart';
 import 'export_sheets.dart';
 
 const _bom = [0xEF, 0xBB, 0xBF];
-const _delimiter = ';';
+const _delimiter = DocLanguage.listSeparator;
 
 /// Every record has as many fields as the widest table: a reader that wants a rectangle gets one. A document with
 /// tables gives its tables (the data); one without gives its text, a paragraph per record.

@@ -1,10 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter_gen_ai_chat_ui/flutter_gen_ai_chat_ui.dart' hide AgentRequest;
-
 import '../../l10n/l10n.dart';
 import '../document/model/document.dart';
 import 'chat_cards.dart';
+import 'chat_log.dart';
 import 'domain/agent_protocol.dart';
 import 'presentation/ui_components.dart';
 
@@ -13,7 +12,7 @@ class Approvals {
   Approvals(this._threadId, this._chat, this._clock, this._onResolved);
 
   final String _threadId;
-  final ChatMessagesController _chat;
+  final ChatLog _chat;
   final ChatClock _clock;
 
   /// Called with the status and the title of each answered card.
@@ -40,6 +39,7 @@ class Approvals {
       'threadId': _threadId,
       'tool': call.name,
       'title': title,
+      'document': ?doc?.title,
       'description': target == null
           ? l.approvalRunTool(title)
           : l.approvalDeletePage(page.toInt(), target.title, l.wordCount(target.wordCount)),

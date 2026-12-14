@@ -2,6 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:daylex/features/document/export/document_export.dart';
+import 'package:daylex/l10n/app_localizations_en.dart';
+import 'package:daylex/l10n/app_localizations_it.dart';
+import 'package:daylex/l10n/labels.dart';
 
 import 'export_fixture.dart';
 import 'export_readers.dart';
@@ -9,16 +12,18 @@ import 'export_readers.dart';
 /// The formats a lawyer can pick, and the one function that writes them.
 void main() {
   group('ExportFormat', () {
-    test('names every format once, with its extension, media type and Italian label', () {
+    test('names every format once, with its extension, media type and a label in each language', () {
       expect(ExportFormat.values.map((f) => f.name), ['pdf', 'docx', 'odt', 'rtf', 'txt', 'md', 'html', 'xlsx', 'ods', 'csv']);
       expect({for (final f in ExportFormat.values) f.extension}, hasLength(10));
       expect({for (final f in ExportFormat.values) f.mimeType}, hasLength(10));
-      expect({for (final f in ExportFormat.values) f.label}, hasLength(10));
+      for (final l in [AppLocalizationsIt(), AppLocalizationsEn()]) {
+        expect({for (final f in ExportFormat.values) l.exportFormatLabel(f)}, hasLength(10));
+      }
       for (final f in ExportFormat.values) {
         expect(f.extension, f.name);
         expect(f.extension, isNot(startsWith('.')));
         expect(f.mimeType, matches(RegExp(r'^[a-z]+/[a-z0-9.+\-]+(; charset=utf-8)?$')));
-        expect(f.label, isNotEmpty);
+        expect(AppLocalizationsIt().exportFormatLabel(f), isNotEmpty);
       }
       expect(ExportFormat.docx.mimeType, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
       expect(ExportFormat.xlsx.mimeType, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');

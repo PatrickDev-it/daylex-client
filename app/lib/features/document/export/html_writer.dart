@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import '../model/document.dart';
 import '../model/inline.dart';
+import 'doc_language.dart';
 import 'export_model.dart';
 import 'export_text.dart';
 
@@ -124,7 +125,7 @@ class _Html {
   String build() {
     _out
       ..writeln('<!doctype html>')
-      ..writeln('<html lang="it">')
+      ..writeln('<html lang="${DocLanguage.language}">')
       ..writeln('<head>')
       ..writeln('<meta charset="utf-8">')
       ..writeln('<meta name="viewport" content="width=device-width, initial-scale=1">')
@@ -186,7 +187,7 @@ class _Html {
     final parts = [
       for (final p in r.parts)
         '<div style="text-align:${p.align.name}">'
-            '${p.logo == null ? '' : '<div><img src="data:${p.logo!.header!.format.mime};base64,${base64Encode(p.logo!.bytes)}" alt="" '
+            '${p.logo == null ? '' : '<div><img src="data:${p.logo!.header.format.mime};base64,${base64Encode(p.logo!.bytes)}" alt="" '
                 'style="height:${ptLength(p.logo!.heightPt)};width:auto"></div>'}'
             '${p.text.isEmpty ? '' : _runs(p.text, fields: fields)}</div>',
     ].join();
@@ -277,7 +278,7 @@ class _Html {
       return;
     }
     final (w, h) = img.fit(d.page.textWidthPt, d.page.textHeightPt);
-    final alt = _attr(img.caption.isEmpty ? 'Immagine' : plainInline(img.caption));
+    final alt = _attr(img.caption.isEmpty ? DocLanguage.image : plainInline(img.caption));
     _out.writeln('<figure${_look(img.style)}><img src="data:${header.format.mime};base64,${base64Encode(img.bytes!)}" alt="$alt" '
         'width="${(w / 0.75).round()}" height="${(h / 0.75).round()}">'
         '${img.caption.isEmpty ? '' : '<figcaption${_look(img.captionStyle)}>${_runs(img.caption)}</figcaption>'}</figure>');

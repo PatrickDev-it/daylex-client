@@ -3,6 +3,8 @@ library;
 
 import 'dart:typed_data';
 
+import 'package:image/image.dart' as img;
+
 /// The raster formats a document file can carry as they are (no re-encoding: the lawyer's bytes go in untouched).
 enum ImageFormat {
   png('image/png', 'png'),
@@ -23,8 +25,23 @@ class ImageHeader {
   final int height;
 }
 
-/// Reads the format and the pixel size from the header of [b], or null when it is not a PNG, JPEG or GIF
-/// (a WebP or a damaged file is not embedded: the writers name it as a placeholder instead).
+/// [b] as a file can carry it, with its header: as it is when it is a PNG, JPEG or GIF; any other image the PDF shows
+/// too (WebP, BMP, TIFF…) decoded and written again as a PNG, its first frame only. Null for what is no image this
+/// app reads (a damaged file): the writers name a placeholder in its place.
+(Uint8List, ImageHeader)? carriedImage(Uint8List b) {
+  final header = sniffImage(b);
+  if (header != null) return (b, header);
+  final img.Image? decoded;
+  try {
+    decoded = img.decodeImage(b, frame: 0);
+  } on Object {
+    return null; // a decoder may throw on a damaged file instead of answering null
+  }
+  if (decoded == null || decoded.width <= 0 || decoded.height <= 0) return null;
+  return (img.encodePng(decoded, singleFrame: true), ImageHeader(ImageFormat.png, decoded.width, decoded.height));
+}
+
+/// Reads the format and the pixel size from the header of [b], or null when it is not a PNG, JPEG or GIF.
 ImageHeader? sniffImage(Uint8List b) {
   int be16(int i) => (b[i] << 8) | b[i + 1];
   int be32(int i) => (b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3];

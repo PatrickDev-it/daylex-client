@@ -17,3 +17,17 @@ Future<void> revealFile(String path) async {
     await launchUrl(Uri.directory(File(path).parent.path));
   }
 }
+
+/// [path], or the first of `name (2).ext`, `name (3).ext`… that names nothing yet: a file is never written over unless
+/// the user chose to replace it.
+String freePath(String path) {
+  bool free(String p) => FileSystemEntity.typeSync(p, followLinks: false) == FileSystemEntityType.notFound;
+  if (free(path)) return path;
+  final slash = path.lastIndexOf(RegExp(r'[\\/]'));
+  final dot = path.lastIndexOf('.');
+  final (stem, extension) = dot > slash + 1 ? (path.substring(0, dot), path.substring(dot)) : (path, '');
+  for (var n = 2; ; n++) {
+    final candidate = '$stem ($n)$extension';
+    if (free(candidate)) return candidate;
+  }
+}

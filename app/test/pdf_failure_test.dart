@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:daylex/features/document/model/document_review.dart';
 import 'package:daylex/features/document/render/pdf_renderer.dart';
 import 'package:daylex/features/workspace/pdf_export.dart';
+import 'package:daylex/l10n/labels.dart';
 import 'package:daylex/l10n/app_localizations_it.dart';
 
 import 'demo_fixture.dart';
@@ -35,15 +36,19 @@ void main() {
   );
 
   test(
-    'a review refusal keeps its own words; anything else is never shown raw',
-    () {
-      expect(
-        describePdfFailure(
-          l,
-          const DocumentReviewFailure('Verifica occupata.'),
-        ),
-        'Verifica occupata.',
-      );
+    "a stopped export reads in the app's words, even passed on by a provider; anything else is never shown raw",
+    () async {
+      for (final stop in ExportStop.values) {
+        expect(describePdfFailure(l, ExportStopped(stop)), l.exportStop(stop));
+      }
+      final review = Provider<int>((ref) => throw const ExportStopped(ExportStop.offline));
+      final export = FutureProvider<int>((ref) async => ref.watch(review), retry: (_, _) => null);
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final error = await container.read(export.future).then<Object?>((_) => null, onError: (Object e) => e);
+      expect(error, isNot(isA<ExportStopped>()), reason: 'Riverpod wraps what a dependency threw');
+      expect(exportFailure(error), isA<ExportStopped>());
+      expect(describePdfFailure(l, error), l.exportStopOffline);
       expect(
         describePdfFailure(l, StateError('internal')),
         l.failureUnexpected,

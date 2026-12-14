@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../features/document/model/document.dart';
 import '../../../features/document/render/page_images.dart';
+import '../../../features/workspace/pdf_export.dart';
 import '../../../features/workspace/workspace_state.dart';
 import '../../../l10n/l10n.dart';
 import '../../../l10n/labels.dart';
@@ -34,6 +35,7 @@ class DocumentCardComponent extends ConsumerWidget {
     final snapshot = resolveSnapshot(ref, props)!;
     final project = ref.watch(workspaceProvider.select((s) => s.projectOf(doc)));
     final exists = ref.watch(workspaceProvider.select((s) => s.documents.containsKey(doc.id)));
+    final exporting = ref.watch(exportingProvider.select((ids) => ids.contains(doc.id)));
     final actions = AppActions(ref);
     final words = doc.pages.fold(0, (sum, p) => sum + p.wordCount);
 
@@ -98,7 +100,7 @@ class DocumentCardComponent extends ConsumerWidget {
                       ComponentButton(
                         label: l.cardExport,
                         icon: LucideIcons.download,
-                        onPressed: exists ? () => actions.exportDocument(doc.id) : null,
+                        onPressed: exists && !exporting ? () => actions.exportDocument(doc.id) : null,
                       ),
                     ],
                   ),

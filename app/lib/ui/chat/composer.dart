@@ -80,7 +80,8 @@ class _ComposerState extends ConsumerState<Composer> {
 
   void _send([String? value]) {
     final prompt = value ?? _text.text;
-    if (prompt.trim().isEmpty) return;
+    // A turn running, or one waiting for its attachments: what was written stays in the box for the next send.
+    if (prompt.trim().isEmpty || !ref.read(agentProvider.notifier).canSend(widget.sessionId)) return;
     if (value == null) _text.clear();
     widget.onSend(prompt);
   }
@@ -127,7 +128,7 @@ class _ComposerState extends ConsumerState<Composer> {
                             backgroundColor: scheme.surface,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(
-                                AppTheme.radiusPill,
+                                AppTheme.radiusSm,
                               ),
                             ),
                           ),
@@ -139,15 +140,8 @@ class _ComposerState extends ConsumerState<Composer> {
         Container(
           decoration: BoxDecoration(
             color: scheme.surface,
-            borderRadius: BorderRadius.circular(AppTheme.radiusXl),
+            borderRadius: BorderRadius.circular(AppTheme.radiusLg),
             border: Border.all(color: tokens.borderStrong),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.05),
-                blurRadius: 16,
-                offset: const Offset(0, 4),
-              ),
-            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -356,7 +350,7 @@ class _DocumentPicker extends ConsumerWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(AppTheme.radiusPill),
+          borderRadius: BorderRadius.circular(AppTheme.radiusSm),
           border: Border.all(color: tokens.border),
         ),
         child: Row(

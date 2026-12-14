@@ -6,6 +6,7 @@ library;
 import 'dart:typed_data';
 
 import '../model/document.dart';
+import 'doc_language.dart';
 import 'export_model.dart';
 import 'export_text.dart';
 import 'image_info.dart';
@@ -436,7 +437,7 @@ class _Writer {
     }
     final rid = rels.add('image', _media(header.format, img.bytes!));
     final (w, h) = img.fit(d.page.textWidthPt, d.page.textHeightPt * 0.8);
-    _p(_drawing(w, h, rid, img.caption.isEmpty ? 'Immagine' : img.caption, header.format), img.style, keepNext: img.caption.isNotEmpty);
+    _p(_drawing(w, h, rid, img.caption.isEmpty ? DocLanguage.image : img.caption, header.format), img.style, keepNext: img.caption.isNotEmpty);
     if (img.caption.isNotEmpty) _p(_runs(img.caption, img.captionStyle), img.captionStyle);
   }
 
@@ -486,7 +487,7 @@ class _Writer {
       return [
         if (logo != null)
           '<w:p>${_pPr(style: style, spacing: '<w:spacing w:before="0" w:after="${p.text.isEmpty ? 0 : 80}"/>', jc: jc)}'
-              '${_drawing(logo.widthPt, logo.heightPt, part.rels.add('image', _media(logo.header!.format, logo.bytes)), 'Logo', logo.header!.format)}</w:p>',
+              '${_drawing(logo.widthPt, logo.heightPt, part.rels.add('image', _media(logo.header.format, logo.bytes)), DocLanguage.logo, logo.header.format)}</w:p>',
         if (p.text.isNotEmpty)
           '<w:p>${_pPr(style: style, s: s, boxed: false, spacing: _spacing(s, before: 0, after: 0), ind: '<w:ind w:left="0" w:firstLine="0"/>', jc: jc)}'
               '${[
@@ -543,7 +544,8 @@ const _settings = '$kXmlDecl<w:settings $_nsW><w:zoom w:percent="100"/><w:defaul
     '<w:compatSetting w:name="enableOpenTypeFeatures" w:uri="http://schemas.microsoft.com/office/word" w:val="1"/>'
     '<w:compatSetting w:name="doNotFlipMirrorIndents" w:uri="http://schemas.microsoft.com/office/word" w:val="1"/>'
     '<w:compatSetting w:name="differentiateMultirowTableHeaders" w:uri="http://schemas.microsoft.com/office/word" w:val="1"/>'
-    '</w:compat><w:themeFontLang w:val="it-IT"/><w:decimalSymbol w:val=","/><w:listSeparator w:val=";"/></w:settings>';
+    '</w:compat><w:themeFontLang w:val="${DocLanguage.tag}"/><w:decimalSymbol w:val="${DocLanguage.decimalMark}"/>'
+    '<w:listSeparator w:val="${DocLanguage.listSeparator}"/></w:settings>';
 
 final _fontTable = '$kXmlDecl<w:fonts $_nsW $_nsR>'
     '${DocFont.values.map((f) => '<w:font w:name="${f.family}"><w:charset w:val="00"/><w:family w:val="${_family(f.kind)}"/>'
@@ -601,7 +603,7 @@ String _styles(ExportDoc d) {
   final f = body.font.family;
   return '$kXmlDecl<w:styles $_nsW>'
       '<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="$f" w:eastAsia="$f" w:hAnsi="$f" w:cs="$f"/>'
-      '<w:sz w:val="${(body.size * 2).round()}"/><w:szCs w:val="${(body.size * 2).round()}"/><w:lang w:val="it-IT" w:eastAsia="en-US" w:bidi="ar-SA"/></w:rPr></w:rPrDefault>'
+      '<w:sz w:val="${(body.size * 2).round()}"/><w:szCs w:val="${(body.size * 2).round()}"/><w:lang w:val="${DocLanguage.tag}" w:eastAsia="en-US" w:bidi="ar-SA"/></w:rPr></w:rPrDefault>'
       '<w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>'
       '${para('Normal', 'Normal', body, basedOn: '', isDefault: true)}'
       '<w:style w:type="character" w:default="1" w:styleId="DefaultParagraphFont"><w:name w:val="Default Paragraph Font"/><w:uiPriority w:val="1"/><w:semiHidden/><w:unhideWhenUsed/></w:style>'

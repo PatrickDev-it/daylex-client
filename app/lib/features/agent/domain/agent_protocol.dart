@@ -335,10 +335,13 @@ String markedValues(String text, Map<String, String> values) => values.isEmpty
 /// goes on from the last event's, or starts the draft again when [reset].
 /// The tool call that follows, named [name], applies it.
 class AgentDraftEvent extends AgentEvent {
-  const AgentDraftEvent(this.name, this.text, {this.reset = false});
+  const AgentDraftEvent(this.name, this.text, {this.reset = false, this.call = 0});
   final String name;
   final String text;
   final bool reset;
+
+  /// Which call of the generation writes it (rfc/117): each call is a draft of its own.
+  final int call;
 }
 
 final _openVariable = RegExp(r'\{[A-Z0-9_]{0,32}$');

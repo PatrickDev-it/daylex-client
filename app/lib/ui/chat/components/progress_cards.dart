@@ -37,17 +37,22 @@ class MatrixCard extends StatelessWidget {
         padding: EdgeInsets.zero,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [for (final s in sections) _MatrixSection(section: s)],
+          // A short matrix reads at a glance, open; a long one opens section by section.
+          children: [for (final s in sections) _MatrixSection(section: s, open: entries <= _openUpTo)],
         ),
       ),
     );
   }
 }
 
+/// The most entries a matrix shows open.
+const _openUpTo = 8;
+
 class _MatrixSection extends StatelessWidget {
-  const _MatrixSection({required this.section});
+  const _MatrixSection({required this.section, required this.open});
 
   final Map<String, dynamic> section;
+  final bool open;
 
   @override
   Widget build(BuildContext context) {
@@ -55,6 +60,7 @@ class _MatrixSection extends StatelessWidget {
     final items = propStrings(section['items']);
     return CardExpansion(
       dense: true,
+      open: open,
       title: Text(
         '${propStr(section['title'])} (${items.length})',
         style: text.labelLarge?.copyWith(fontWeight: FontWeight.w600),

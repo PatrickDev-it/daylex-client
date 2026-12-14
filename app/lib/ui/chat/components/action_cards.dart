@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../features/agent/agent_controller.dart';
 import '../../../features/agent/presentation/ui_components.dart';
 import '../../../features/workspace/pdf_export.dart';
+import '../../../features/workspace/workspace_state.dart';
 import '../../../l10n/l10n.dart';
 import '../../app_actions.dart';
 import '../../common/widgets.dart';
@@ -32,10 +31,7 @@ class ExportCard extends ConsumerWidget {
     final name = path.split(RegExp(r'[\\/]')).last;
     // Only a file this app wrote is looked at: any other path is never touched — on Windows merely checking a
     // `\\host\share` path hands the lawyer's network credentials to that host.
-    final file = !kIsWeb && ref.watch(exportedFilesProvider).contains(path)
-        ? File(path)
-        : null;
-    final size = file != null && file.existsSync() ? file.lengthSync() : null;
+    final size = ref.watch(exportedFileSizeProvider(path)).value;
     final pages = propIntOrNull(props['pages']);
     final format = propString(props['format']) ?? 'pdf';
     final badge = format == 'pdf' ? tokens.danger : tokens.sourceLink;
@@ -129,7 +125,8 @@ class ApprovalCard extends ConsumerWidget {
       child: ComponentFrame(
         icon: LucideIcons.shieldAlert,
         title: l.cardApprovalNeeded,
-        subtitle: propString(props['tool']),
+        // The document it acts on; the tool's own name is for the server, never for the user.
+        subtitle: propString(props['document']),
         accent: pending ? tokens.warning : null,
         actions: [
           if (!pending)
@@ -183,30 +180,36 @@ class ApprovalCard extends ConsumerWidget {
 }
 
 /// `change_summary`: what a turn changed, with Undo and Review — the
-/// equivalent of "Edited N files" in a coding agent.
-class ChangeSummaryCard extends ConsumerStatefulWidget {
+/// equivalent of "Edited N files" in a coding agent. Undo is there while the document is still what the turn left;
+/// once used, the card says the turn was undone, also after a restart.
+class ChangeSummaryCard extends ConsumerWidget {
   const ChangeSummaryCard({super.key, required this.props});
 
   final Map<String, dynamic> props;
 
   @override
-  ConsumerState<ChangeSummaryCard> createState() => _ChangeSummaryCardState();
-}
-
-class _ChangeSummaryCardState extends ConsumerState<ChangeSummaryCard> {
-  var _reverted = false;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final tokens = AppTokens.of(context);
     final text = Theme.of(context).textTheme;
     final l = context.l10n;
-    final p = widget.props;
+    final p = props;
     final pages = propMaps(p['pages']);
     final threadId = propString(p['threadId']);
     final turnId = propString(p['turnId']);
     final documentId = propString(p['documentId']);
     final actions = AppActions(ref);
+    final current = ref.watch(workspaceProvider.select((s) => s.documents[documentId]));
+    final undoable = threadId != null &&
+        turnId != null &&
+        documentId != null &&
+        current != null &&
+        AgentController.canUndoTurn(propString(p['after']), current);
+    final undo = TextButton.icon(
+      onPressed: undoable ? () => ref.read(agentProvider.notifier).undoTurn(threadId, turnId, documentId) : null,
+      icon: const Icon(LucideIcons.undo2, size: 13),
+      label: Text(l.cardUndo),
+      style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+    );
 
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: CardWidth.wider),
@@ -216,23 +219,13 @@ class _ChangeSummaryCardState extends ConsumerState<ChangeSummaryCard> {
         subtitle: propString(p['title']),
         padding: EdgeInsets.zero,
         actions: [
-          if (_reverted)
+          // The document back to what the turn left (its undo undone) offers Undo again.
+          if (undoable)
+            undo
+          else if (propBool(p['reverted']))
             Pill(l.cardReverted, icon: LucideIcons.undo2)
           else
-            TextButton.icon(
-              onPressed:
-                  threadId == null || turnId == null || documentId == null
-                  ? null
-                  : () {
-                      ref
-                          .read(agentProvider.notifier)
-                          .undoTurn(threadId, turnId, documentId);
-                      setState(() => _reverted = true);
-                    },
-              icon: const Icon(LucideIcons.undo2, size: 13),
-              label: Text(l.cardUndo),
-              style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-            ),
+            Tooltip(message: l.cardUndoChangedSince, child: undo),
           const SizedBox(width: 4),
           ComponentButton(
             label: l.cardReview,

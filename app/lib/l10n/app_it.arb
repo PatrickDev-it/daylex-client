@@ -1897,5 +1897,26 @@
   "draftDropped": "Bozza non applicata",
   "@draftDropped": {
     "description": "A document the model wrote that no change applied"
+  },
+  "chatToEnd": "Vai alla fine",
+  "@chatToEnd": {
+    "description": "The button that brings the conversation back to its latest message"
+  },
+  "cardUndoChangedSince": "Il documento è stato modificato dopo questo turno",
+  "@cardUndoChangedSince": {
+    "description": "Why a turn can no longer be undone: undoing it would also undo the later changes"
+  },
+  "agentAttachmentsNotUploaded": "Uno o più allegati non sono stati caricati. Rimuovili e caricali di nuovo prima di inviare.",
+  "exportStopUnreviewed": "Esportazione sospesa: completa la verifica e correggi i rilievi nel documento.",
+  "exportStopOffline": "Collega il server per verificare il documento prima dell’esportazione.",
+  "exportStopBusy": "Questo documento è già in esportazione.",
+  "exportInProgress": "Esportazione in corso…",
+  "exportFormatText": "Testo semplice (.txt)",
+  "@exportFormatText": {
+    "description": "A file type in the save dialog"
+  },
+  "exportFormatWebPage": "Pagina web (.html)",
+  "@exportFormatWebPage": {
+    "description": "A file type in the save dialog"
   }
 }

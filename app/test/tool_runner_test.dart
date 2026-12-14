@@ -1,11 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
-import 'package:flutter_gen_ai_chat_ui/flutter_gen_ai_chat_ui.dart'
-    hide AgentRequest;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:daylex/features/agent/approvals.dart';
 import 'package:daylex/features/agent/chat_cards.dart';
+import 'package:daylex/features/agent/chat_log.dart';
 import 'package:daylex/features/agent/domain/agent_protocol.dart';
 import 'package:daylex/features/agent/domain/assistant_actions.dart';
 import 'package:daylex/features/agent/domain/document_tools.dart';
@@ -21,7 +20,7 @@ import 'demo_fixture.dart';
 
 class Surface implements ToolSurface {
   @override
-  final chat = ChatMessagesController();
+  final chat = ChatLog();
   @override
   bool live = true;
   @override

@@ -4,6 +4,7 @@ library;
 import 'dart:math' as math;
 
 import '../model/document.dart';
+import 'doc_language.dart';
 import 'export_model.dart';
 
 /// One sheet: a table, or the document's text (one paragraph per row).
@@ -68,12 +69,12 @@ List<ExSheet> buildSheets(ExportDoc doc) {
   final hasText = doc.tables.isEmpty || doc.blocks.any((b) => b is! ExTable && b is! ExPageBreak);
 
   final names = _SheetNames();
-  final textName = hasText ? names.take('Testo') : '';
+  final textName = hasText ? names.take(DocLanguage.text) : '';
   return [
     for (final t in doc.tables)
-      ExSheet(title: t.title, name: names.take(t.title, fallback: 'Tabella ${t.number}'), header: t.header, rows: t.rows, caption: t.caption),
+      ExSheet(title: t.title, name: names.take(t.title, fallback: DocLanguage.table(t.number)), header: t.header, rows: t.rows, caption: t.caption),
     if (hasText)
-      ExSheet(title: 'Testo', name: textName, rows: [for (final r in text.rows) [r]], isText: true, boldRows: text.bold),
+      ExSheet(title: DocLanguage.text, name: textName, rows: [for (final r in text.rows) [r]], isText: true, boldRows: text.bold),
   ];
 }
 

@@ -48,6 +48,8 @@ class ThreadToolHost implements ToolHost, AppActionHost {
   Future<FittedDocument> fitPages(PaperDocument doc) =>
       _ref.read(pageFitProvider)(doc);
 
+  /// To the downloads folder, without a dialog: the chat may not be the one on screen, and a dialog the user did
+  /// not ask for would hold the turn until answered.
   @override
   Future<String?> exportActiveDocument({
     ExportFormat format = ExportFormat.pdf,
@@ -55,7 +57,7 @@ class ThreadToolHost implements ToolHost, AppActionHost {
     final doc = activeDocument;
     return doc == null
         ? null
-        : _ref.read(exportServiceProvider).export(doc, format: format);
+        : _ref.read(exportServiceProvider).export(doc, format: format, ask: false);
   }
 
   @override

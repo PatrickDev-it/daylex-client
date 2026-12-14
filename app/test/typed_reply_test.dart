@@ -111,6 +111,26 @@ void main() {
       expect(shown(tester), sentence.trim());
     });
 
+    testWidgets('a reply that grows mid-reveal goes on from where it was, never back, up to the whole', (
+      tester,
+    ) async {
+      final longer = sentence * 2;
+      await reply(tester, sentence, streaming: true);
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(const Duration(milliseconds: 100));
+      var last = shown(tester);
+      expect(last, isNotEmpty);
+      await reply(tester, longer, streaming: true);
+      for (var frame = 0; frame < 30; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        final now = shown(tester);
+        expect(now.startsWith(last.trimRight()), isTrue, reason: 'frame $frame went back');
+        last = now;
+      }
+      await tester.pump(TypedReply.catchUp);
+      expect(shown(tester), longer.trim());
+    });
+
     testWidgets('a reply that ends mid-reveal keeps revealing what is left', (
       tester,
     ) async {

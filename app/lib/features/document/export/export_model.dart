@@ -13,6 +13,7 @@ import 'dart:typed_data';
 import '../model/document.dart';
 import '../model/inline.dart';
 import 'cell_value.dart';
+import 'doc_language.dart';
 import 'export_text.dart';
 import 'image_info.dart';
 
@@ -176,9 +177,9 @@ final class ExTable extends ExBlock {
   factory ExTable.metrics(ExMetrics m) {
     final delta = m.items.any((x) => x.delta.isNotEmpty);
     return ExTable._(
-      title: 'Indicatori',
+      title: DocLanguage.metrics,
       number: 0,
-      header: ['Indicatore', 'Valore', if (delta) 'Variazione'],
+      header: [DocLanguage.metric, DocLanguage.value, if (delta) DocLanguage.change],
       rows: [for (final x in m.items) [x.label, x.value, if (delta) x.delta]],
       caption: '',
       style: m.style,
@@ -276,13 +277,15 @@ final class ExCallout extends ExBlock {
 }
 
 final class ExImage extends ExBlock {
-  ExImage(this.bytes, this.caption, this.heightPt, this.style, this.captionStyle)
-    : header = bytes == null ? null : sniffImage(bytes);
+  ExImage(this._carried, this.caption, this.heightPt, this.style, this.captionStyle);
 
-  final Uint8List? bytes;
+  /// The picture as a file carries it ([carriedImage]); null for none, or one no file can carry.
+  final (Uint8List, ImageHeader)? _carried;
 
-  /// Format and pixel size when [bytes] is an image a file can carry as it is (PNG, JPEG, GIF), else null.
-  final ImageHeader? header;
+  Uint8List? get bytes => _carried?.$1;
+
+  /// Format and pixel size of [bytes]; null when there is no picture to embed, and a placeholder takes its place.
+  ImageHeader? get header => _carried?.$2;
   final String caption;
 
   /// The height the PDF gives the picture; the files size the picture to the text width instead.
@@ -295,7 +298,7 @@ final class ExImage extends ExBlock {
 
   /// The same, with the caption passed through [escape] (a format that has metacharacters of its own).
   String markerWith(String Function(String) escape) =>
-      caption.isEmpty ? '[Immagine]' : '[Immagine: ${escape(plainInline(caption))}]';
+      DocLanguage.imageMarker(caption.isEmpty ? '' : escape(plainInline(caption)));
 
   /// The size in points, at 96 dpi, never larger than the box and never enlarged.
   (double, double) fit(double maxWidthPt, double maxHeightPt) {
@@ -314,17 +317,16 @@ final class ExPageBreak extends ExBlock {
 
 /// A header's or a footer's logo.
 final class ExLogo {
-  ExLogo(this.bytes, this.heightPt, this.align) : header = sniffImage(bytes);
+  ExLogo((Uint8List, ImageHeader) carried, this.heightPt, this.align) : bytes = carried.$1, header = carried.$2;
 
+  /// The logo as a file carries it ([carriedImage]): a logo no file can carry is left out.
   final Uint8List bytes;
-
-  /// Null when the bytes are no PNG, JPEG or GIF: the files leave the logo out.
-  final ImageHeader? header;
+  final ImageHeader header;
   final double heightPt;
   final BlockAlign align;
 
   /// The width at [heightPt], the picture's proportions kept.
-  double get widthPt => header == null ? heightPt : heightPt * header!.width / header!.height;
+  double get widthPt => heightPt * header.width / header.height;
 }
 
 /// A header or a footer as one page shows it.
@@ -444,9 +446,9 @@ abstract final class ExColors {
 }
 
 String _statusLabel(DocumentStatus s) => switch (s) {
-  DocumentStatus.draft => 'Bozza',
-  DocumentStatus.review => 'In revisione',
-  DocumentStatus.approved => 'Approvato',
+  DocumentStatus.draft => DocLanguage.draft,
+  DocumentStatus.review => DocLanguage.review,
+  DocumentStatus.approved => DocLanguage.approved,
 };
 
 /// Flattens [doc]: each page's blocks in order, a page break between pages, each block styled as the PDF draws it.
@@ -456,6 +458,9 @@ ExportDoc buildExportDoc(PaperDocument doc, {bool plain = false}) {
   final styles = DocStyles(doc.theme);
   String text(String s) => plain ? plainInline(cleanText(s)) : cleanText(s);
   String bare(String s) => plainInline(cleanText(s)).trim();
+  // Each picture is read once, however many pages show it: a logo on every page stays one picture in the file.
+  final carriedImages = Map<Uint8List, (Uint8List, ImageHeader)?>.identity();
+  (Uint8List, ImageHeader)? carry(Uint8List b) => carriedImages.putIfAbsent(b, () => carriedImage(b));
 
   ExStyle look(StyleRole role, BlockStyle own) =>
       ExStyle(role, styles.resolve(styles.merged(role, own)), {...own.toJson().keys});
@@ -485,7 +490,7 @@ ExportDoc buildExportDoc(PaperDocument doc, {bool plain = false}) {
           final t = ExTable.from(
             b,
             number: tables,
-            title: heading.isEmpty ? 'Tabella $tables' : heading,
+            title: heading.isEmpty ? DocLanguage.table(tables) : heading,
             text: text,
             style: style,
             headerStyle: part(StyleRole.tableHeader, b.role, b.style),
@@ -509,7 +514,8 @@ ExportDoc buildExportDoc(PaperDocument doc, {bool plain = false}) {
         case CalloutBlock():
           blocks.add(ExCallout(text(b.title), text(b.text), style));
         case ImageBlock():
-          blocks.add(ExImage(b.bytes, text(b.caption), b.height, style, part(StyleRole.caption, b.role, b.style)));
+          final bytes = b.bytes;
+          blocks.add(ExImage(bytes == null ? null : carry(bytes), text(b.caption), b.height, style, part(StyleRole.caption, b.role, b.style)));
       }
     }
   }
@@ -523,8 +529,8 @@ ExportDoc buildExportDoc(PaperDocument doc, {bool plain = false}) {
     final values = regionValues(doc, page);
     String fill(String s) => text(fillPlaceholders(s, values));
     final source = r.logo;
-    final candidate = source == null ? null : ExLogo(source.bytes, source.height, source.align);
-    final logo = candidate?.header == null ? null : candidate;
+    final carried = source == null ? null : carry(source.bytes);
+    final logo = carried == null ? null : ExLogo(carried, source!.height, source.align);
     final (left, center, right) = (fill(r.left), fill(r.center), fill(r.right));
     if (left.isEmpty && center.isEmpty && right.isEmpty && logo == null) return ExRegion._none;
     final key = jsonEncode([
@@ -541,7 +547,7 @@ ExportDoc buildExportDoc(PaperDocument doc, {bool plain = false}) {
   final shown = doc.pages.isEmpty ? const [DocPage(id: '')] : doc.pages;
   final cleanTitle = bare(m.title);
   return ExportDoc._(
-    title: cleanTitle.isEmpty ? 'Documento senza titolo' : cleanTitle,
+    title: cleanTitle.isEmpty ? DocLanguage.untitled : cleanTitle,
     subtitle: bare(m.subtitle),
     author: bare(m.author),
     client: bare(m.client),

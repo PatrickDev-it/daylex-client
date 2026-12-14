@@ -22,6 +22,7 @@ import 'attachment_files.dart';
 import 'case_file_uploads.dart';
 import 'chat_archive.dart';
 import 'chat_cards.dart';
+import 'chat_log.dart';
 import 'data/http_agent_client.dart';
 import 'data/mock_agent_client.dart';
 import 'domain/agent_protocol.dart';
@@ -78,11 +79,14 @@ class _Session {
     approvals = Approvals(id, chat, clock, onApproval);
   }
 
-  final chat = ChatMessagesController();
+  final chat = ChatLog();
   late final Approvals approvals;
 
   /// Attachments being read into the case file; a send waits for them.
   final uploads = CaseFileUploads();
+
+  /// A send waiting for its attachments before its turn starts: another one is not taken meanwhile.
+  var sending = false;
   RunStream? run;
   List<AgentAttachment> runAttachments = const [];
 
@@ -236,7 +240,7 @@ class AgentController extends Notifier<AgentState> {
     );
   }
 
-  ChatMessagesController chatFor(String threadId) => _session(threadId).chat;
+  ChatLog chatFor(String threadId) => _session(threadId).chat;
 
   SessionState _state(String id) => state.of(id);
 
@@ -256,15 +260,13 @@ class AgentController extends Notifier<AgentState> {
         : payload is String
         ? payload
         : const JsonEncoder.withIndent('  ').convert(payload);
-    _update(id, (s) {
-      final log = [
-        ...s.log,
+    // One copy of the log, its oldest entries past [_logLimit] left out.
+    _update(id, (s) => s.copyWith(
+      log: [
+        ...s.log.skip(s.log.length < _logLimit ? 0 : s.log.length + 1 - _logLimit),
         AgentLogEntry(DateTime.now(), kind, summary, detail),
-      ];
-      return s.copyWith(
-        log: log.length > _logLimit ? log.sublist(log.length - _logLimit) : log,
-      );
-    });
+      ],
+    ));
   }
 
   // -- attachments ----------------------------------------------------------------
@@ -378,10 +380,13 @@ class AgentController extends Notifier<AgentState> {
     await send(thread.id, prompt);
   }
 
-  /// Sends [text] to the agent of [threadId] with any pending attachments.
+  /// Whether a prompt sent to [threadId] now is taken: no turn is running, and none is waiting to start.
+  bool canSend(String threadId) => !_state(threadId).isRunning && !(_sessions[threadId]?.sending ?? false);
+
+  /// Sends [text] to the agent of [threadId] with any pending attachments; nothing when it cannot ([canSend]).
   Future<void> send(String threadId, String text) async {
     final prompt = text.trim();
-    if (prompt.isEmpty || _state(threadId).isRunning) return;
+    if (prompt.isEmpty || !canSend(threadId)) return;
     final session = _session(threadId);
     final chat = session.chat;
     ref.read(workspaceProvider.notifier).touchThread(threadId);
@@ -392,14 +397,19 @@ class AgentController extends Notifier<AgentState> {
         threadId,
         (s) => s.copyWith(activity: () => _l.agentReadingAttachments),
       );
-      await session.uploads.settled();
+      session.sending = true;
+      try {
+        await session.uploads.settled();
+      } finally {
+        session.sending = false;
+      }
       if (_state(threadId).isRunning) return;
     }
     final attachments = _state(threadId).attachments;
     if (attachments.any((a) => a.localPath != null && !a.isUploaded)) {
       _fail(
         threadId,
-        "Uno o più allegati non sono stati caricati. Rimuovili e riprova il caricamento prima di inviare.",
+        _l.agentAttachmentsNotUploaded,
       );
       return;
     }
@@ -478,7 +488,7 @@ class AgentController extends Notifier<AgentState> {
       return; // another turn or explicit cancellation owns the state
     }
     reply.close();
-    session.draft?.settle(null);
+    session.draft?.end();
     session.progress?.finish(
       _state(threadId).phase == AgentPhase.error
           ? CardStatus.error
@@ -517,9 +527,8 @@ class AgentController extends Notifier<AgentState> {
         :final detail,
         :final quiet,
       ):
-        final operational =
-            !quiet &&
-            !const {'thinking', 'tool_prep', 'context_trimmed'}.contains(kind);
+        // Which step is a heartbeat is the server's word (QUIET_STEPS), never guessed here.
+        final operational = !quiet;
         _update(
           threadId,
           (s) => s.copyWith(
@@ -551,7 +560,7 @@ class AgentController extends Notifier<AgentState> {
         _session(threadId).draft?.add(event);
       case AgentToolCall():
         reply.close();
-        _session(threadId).draft?.settle(event.name);
+        _session(threadId).draft?.applied(event.name);
         _session(threadId).progress?.add(
           'operation:${event.id}',
           describeToolCall(_l, event.name, event.arguments),
@@ -586,7 +595,7 @@ class AgentController extends Notifier<AgentState> {
         _session(threadId).progress?.plan(items);
       case AgentDone():
         reply.close();
-        _session(threadId).draft?.settle(null);
+        _session(threadId).draft?.end();
         _log(threadId, LogKind.done, _l.logRunFinished);
       case AgentEvidenceEvent(:final audit):
         reply.close();
@@ -596,7 +605,7 @@ class AgentController extends Notifier<AgentState> {
         _scheduleSave(threadId);
       case AgentFailure(:final message):
         reply.close();
-        _session(threadId).draft?.settle(null);
+        _session(threadId).draft?.end();
         _fail(threadId, message);
     }
   }
@@ -628,7 +637,7 @@ class AgentController extends Notifier<AgentState> {
     run.stop();
     session.reply?.close();
     session.reply = null;
-    session.draft?.settle(null);
+    session.draft?.end();
     session.draft = null;
     session.sources = null;
     session.progress?.finish(CardStatus.rejected);
@@ -661,18 +670,33 @@ class AgentController extends Notifier<AgentState> {
   );
 
   /// Reverts the changes a turn made to [documentId], as an undoable step.
+  /// Takes [documentId] back to before [turnId], only while it is still what the turn left ([canUndoTurn]): a
+  /// later change, the user's or another turn's, is never undone with it. The turn's summary then says it was
+  /// undone, for good.
   void undoTurn(String threadId, String turnId, String documentId) {
-    final turn = _state(threadId).turns
-        .where((t) => t.id == turnId)
-        .firstOrNull;
-    final snapshot = turn?.changes[documentId];
-    final doc = snapshot == null
-        ? null
-        : ref.read(snapshotStoreProvider).get(snapshot.$1);
+    final change = _state(threadId).turns.where((t) => t.id == turnId).firstOrNull?.changes[documentId];
+    final current = ref.read(workspaceProvider).documents[documentId];
+    if (change == null || current == null || !canUndoTurn(change.$2, current)) return;
+    final doc = ref.read(snapshotStoreProvider).get(change.$1);
     if (doc == null) return;
     ref.read(workspaceProvider.notifier).restore(doc, label: _l.agentUndoTurn);
+    final chat = _session(threadId).chat;
+    for (final m in chat.messages) {
+      final data = m.customProperties?['resultData'];
+      if (m.customProperties?['resultKind'] == UiComponents.changeSummary &&
+          data is Map &&
+          data['turnId'] == turnId &&
+          data['documentId'] == documentId) {
+        chat.updateMessage(ChatCards.rich(UiComponents.changeSummary, ChatLog.idOf(m), m.createdAt,
+            text: m.text, data: {...data.cast<String, dynamic>(), 'reverted': true}));
+      }
+    }
     _log(threadId, LogKind.result, _l.logReverted(doc.title));
   }
+
+  /// Whether [current] is still the version a turn left ([after], its snapshot id), so that undoing the turn
+  /// undoes nothing else.
+  static bool canUndoTurn(String? after, PaperDocument current) => after == SnapshotStore.idOf(current);
 
   // -- what a turn shows ----------------------------------------------------------
 
@@ -780,7 +804,7 @@ class _TurnSurface implements ToolSurface {
   final AgentClient _client;
 
   @override
-  ChatMessagesController get chat => _agent._session(_threadId).chat;
+  ChatLog get chat => _agent._session(_threadId).chat;
 
   @override
   bool get live => identical(_agent._sessions[_threadId]?.turn, _turn);

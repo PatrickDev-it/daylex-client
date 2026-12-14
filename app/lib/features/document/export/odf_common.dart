@@ -3,6 +3,7 @@ library;
 
 import 'dart:typed_data';
 
+import 'doc_language.dart';
 import 'export_model.dart';
 import 'export_text.dart';
 import 'zip_package.dart';
@@ -101,7 +102,7 @@ String odfMeta(ExportDoc d) =>
     '<dc:creator>${xmlEscape(d.creator)}</dc:creator>'
     '<meta:creation-date>${utcStamp(d.created)}</meta:creation-date>'
     '<dc:date>${utcStamp(d.modified)}</dc:date>'
-    '<dc:language>it-IT</dc:language>'
+    '<dc:language>${DocLanguage.tag}</dc:language>'
     '</office:meta></office:document-meta>';
 
 /// The ODF package: `mimetype` first and stored (a reader finds the type at a fixed offset), then the parts.

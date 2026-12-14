@@ -2502,4 +2502,35 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get draftDropped => 'Bozza non applicata';
+
+  @override
+  String get chatToEnd => 'Vai alla fine';
+
+  @override
+  String get cardUndoChangedSince =>
+      'Il documento è stato modificato dopo questo turno';
+
+  @override
+  String get agentAttachmentsNotUploaded =>
+      'Uno o più allegati non sono stati caricati. Rimuovili e caricali di nuovo prima di inviare.';
+
+  @override
+  String get exportStopUnreviewed =>
+      'Esportazione sospesa: completa la verifica e correggi i rilievi nel documento.';
+
+  @override
+  String get exportStopOffline =>
+      'Collega il server per verificare il documento prima dell’esportazione.';
+
+  @override
+  String get exportStopBusy => 'Questo documento è già in esportazione.';
+
+  @override
+  String get exportInProgress => 'Esportazione in corso…';
+
+  @override
+  String get exportFormatText => 'Testo semplice (.txt)';
+
+  @override
+  String get exportFormatWebPage => 'Pagina web (.html)';
 }

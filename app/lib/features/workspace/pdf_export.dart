@@ -6,8 +6,12 @@ import 'package:flutter/foundation.dart';
 import '../../core/platform/browser_runtime.dart' as browser;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderException;
 
-import '../../l10n/app_localizations.dart';
+import '../../core/platform/files.dart';
+import '../../core/platform/user_dirs.dart';
+import '../../l10n/l10n.dart';
+import '../../l10n/labels.dart';
 
 import '../document/export/document_export.dart';
 import '../document/model/document.dart';
@@ -109,11 +113,16 @@ extension RenderedPdfView on AsyncValue<RenderedPdf?> {
 /// What the lawyer reads when the PDF cannot be made, by preview or export: what to do about it, never a stack
 /// trace.
 String describePdfFailure(AppLocalizations l, Object? error) =>
-    switch (error) {
+    switch (exportFailure(error)) {
       PdfLayoutException(:final page) => l.pdfPageTooLong(page),
-      DocumentReviewFailure(:final message) => message,
+      ExportStopped(:final stop) => l.exportStop(stop),
       _ => l.failureUnexpected,
     };
+
+/// [error] as its source threw it: a provider that failed because one it reads failed passes the first one's on
+/// wrapped ([ProviderException]).
+Object? exportFailure(Object? error) =>
+    error is ProviderException ? exportFailure(error.exception) : error;
 
 /// The files this app exported on this computer, oldest first: the only paths an export card looks at, opens or
 /// shows in their folder. A path a chat carries from anywhere else — the server, the model's text, a chat saved
@@ -148,6 +157,35 @@ class ExportedFiles extends Notifier<List<String>> {
 
 final exportServiceProvider = Provider((ref) => ExportService(ref));
 
+/// The documents being exported now: one is never exported twice at once, and its export buttons say it is under way.
+final exportingProvider = NotifierProvider<Exporting, Set<String>>(Exporting.new);
+
+class Exporting extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => const {};
+
+  /// Marks [documentId] as being exported; false when it already is.
+  bool start(String documentId) {
+    if (state.contains(documentId)) return false;
+    state = {...state, documentId};
+    return true;
+  }
+
+  void end(String documentId) => state = {...state}..remove(documentId);
+}
+
+/// The size of [path], a file this app exported ([exportedFilesProvider]), read off the interface thread; null when
+/// it is gone or is no file this app wrote, which is never looked at.
+final exportedFileSizeProvider = FutureProvider.autoDispose.family<int?, String>((ref, path) async {
+  if (kIsWeb || !ref.watch(exportedFilesProvider).contains(path)) return null;
+  try {
+    final file = File(path);
+    return await file.exists() ? await file.length() : null;
+  } on FileSystemException {
+    return null;
+  }
+}, retry: (_, _) => null);
+
 /// The bytes of a document in a format other than the PDF, off the interface thread ([compute]).
 Uint8List _encode((PaperDocument, ExportFormat) job) =>
     encodeDocument(job.$1, job.$2);
@@ -157,49 +195,73 @@ class ExportService {
 
   final Ref _ref;
 
-  /// Asks for a location and writes [doc] in [format]: the PDF the renderer draws, or a file written from the same
-  /// document (rfc/051). Every format passes the same review, made on the PDF. Returns the path, or null if the
-  /// user cancelled.
+  /// Writes [doc] — this version, the one the user or the assistant asked for — in [format]: the PDF the renderer
+  /// draws, or a file written from the same document (rfc/051), once its review allows it (made on that same PDF).
+  /// With [ask] the user chooses where, first, before anything is prepared; without, the file goes to the downloads
+  /// folder (and where there is none, the user is asked). A file is never written over unless the user chose to
+  /// replace it in the dialog. Returns the path, or null when the user cancelled; throws [ExportStopped] when the
+  /// review does not allow it or the document is being exported already.
   Future<String?> export(
     PaperDocument doc, {
     ExportFormat format = ExportFormat.pdf,
+    bool ask = true,
   }) async {
-    final pdf = await _ref.read(documentPdfBytesProvider(doc).future);
-    // Fresh pre-export check; an earlier draft's report never authorises these bytes.
-    final review = await _ref
-        .read(documentReviewerProvider)
-        .reviewDocument(doc, pdf: pdf);
-    review.requireExport(_ref.read(confirmedTermsProvider));
-    if (!identical(_ref.read(workspaceProvider).documents[doc.id], doc)) {
-      throw const DocumentReviewFailure(
-        'Il documento è stato modificato durante la verifica. Ripeti l’esportazione.',
-      );
+    final exporting = _ref.read(exportingProvider.notifier);
+    if (!exporting.start(doc.id)) throw const ExportStopped(ExportStop.busy);
+    try {
+      final name = format.fileNameOf(doc);
+      final folder = kIsWeb || ask ? null : downloadsDir();
+      final path = kIsWeb
+          ? null
+          : folder != null
+          ? freePath('$folder${Platform.pathSeparator}$name')
+          : await _choose(name, format);
+      if (!kIsWeb && path == null) return null;
+      final pdf = await _ref.read(documentPdfBytesProvider(doc).future);
+      (await _review(doc)).requireExport(_ref.read(confirmedTermsProvider));
+      final bytes = format == ExportFormat.pdf
+          ? pdf
+          : await compute(_encode, (doc, format));
+      if (path == null) {
+        browser.download(bytes, name, format.mimeType);
+        return name;
+      }
+      await File(path).writeAsBytes(bytes, flush: true);
+      _ref.read(exportedFilesProvider.notifier).add(path);
+      return path;
+    } finally {
+      exporting.end(doc.id);
     }
-    final bytes = format == ExportFormat.pdf
-        ? pdf
-        : await compute(_encode, (doc, format));
-    final name = format.fileNameOf(doc);
-    if (kIsWeb) {
-      browser.download(bytes, name, format.mimeType);
-      return name;
-    }
+  }
+
+  /// Where the user saves the file. A name typed without the extension gets it, and then never names a file that
+  /// is there already: the dialog asked to replace the name as typed, not that one.
+  Future<String?> _choose(String name, ExportFormat format) async {
     final location = await getSaveLocation(
       suggestedName: name,
       acceptedTypeGroups: [
-        XTypeGroup(label: format.label, extensions: [format.extension]),
+        XTypeGroup(
+          label: _ref.read(l10nProvider).exportFormatLabel(format),
+          extensions: [format.extension],
+        ),
       ],
     );
     if (location == null) return null;
-    final path = location.path.toLowerCase().endsWith('.${format.extension}')
+    return location.path.toLowerCase().endsWith('.${format.extension}')
         ? location.path
-        : '${location.path}.${format.extension}';
-    if (!identical(_ref.read(workspaceProvider).documents[doc.id], doc)) {
-      throw const DocumentReviewFailure(
-        'Il documento è stato modificato. Ripeti l’esportazione della versione aggiornata.',
-      );
+        : freePath('${location.path}.${format.extension}');
+  }
+
+  /// The review of exactly [doc] (the version is its identity): the one kept for every version of every document,
+  /// so an export never waits for the server to review again what it reviewed already. One that failed — the server
+  /// out of reach — is asked once more.
+  Future<DocumentReview> _review(PaperDocument doc) async {
+    try {
+      return await _ref.read(documentReviewProvider(doc).future);
+    } on Object catch (e) {
+      if (exportFailure(e) is ExportStopped) rethrow;
+      _ref.invalidate(documentReviewProvider(doc));
+      return _ref.read(documentReviewProvider(doc).future);
     }
-    await File(path).writeAsBytes(bytes, flush: true);
-    _ref.read(exportedFilesProvider.notifier).add(path);
-    return path;
   }
 }

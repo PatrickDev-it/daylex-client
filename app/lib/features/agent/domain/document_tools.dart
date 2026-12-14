@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../l10n/labels.dart';
 import '../../document/export/document_export.dart';
 import '../../document/model/document.dart';
+import '../../document/model/document_review.dart';
 import '../../document/model/operations.dart';
 import '../../document/render/page_fit.dart';
 import '../../document/service/document_service.dart';
@@ -193,7 +195,10 @@ String describeToolCall(
     ToolNames.updateMetadata => l.toolUpdateMetadata,
     ToolNames.exportPdf => l.toolExportPdf,
     ToolNames.exportFile => l.toolExportFile(
-      exportFileFormats[args['format']]?.label ?? '${args['format']}',
+      switch (exportFileFormats[args['format']]) {
+        final format? => l.exportFormatLabel(format),
+        null => '${args['format']}',
+      },
     ),
     AssistantActions.nuovoDocumento => l.toolNewDocument,
     AssistantActions.mostra => switch ((args['area'], args['visibile'] == true)) {
@@ -249,6 +254,8 @@ class DocumentToolExecutor {
       return ToolResult.error(e.message);
     } on StyleException catch (e) {
       return ToolResult.error(e.message);
+    } on ExportStopped catch (e) {
+      return ToolResult.error(e.stop.told);
     } catch (e) {
       // Arguments of the wrong type (a string where a list is due) throw a TypeError, not an
       // _ArgumentError: still the model's mistake, told back to it so it can retry.

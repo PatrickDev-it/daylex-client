@@ -1,8 +1,11 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:daylex/features/document/model/document.dart';
 import 'package:daylex/features/document/render/page_images.dart';
+import 'package:daylex/features/storage/local_store.dart';
 import 'package:daylex/features/workspace/pdf_export.dart';
 
 import 'demo_fixture.dart';
@@ -71,5 +74,50 @@ void main() {
     container.listen(pageImageProvider((id, 1)), (_, _) {});
     await tick(tester);
     expect(renders, hasLength(1));
+  });
+
+  group('SnapshotStore', () {
+    final base = buildQ3Proposal();
+    PaperDocument version(int i) =>
+        base.copyWith(metadata: base.metadata.copyWith(updatedAt: base.metadata.updatedAt.add(Duration(seconds: i))));
+
+    test('a version is known by its document and its last edit', () {
+      expect(SnapshotStore.idOf(version(1)), SnapshotStore.idOf(version(1)));
+      expect(SnapshotStore.idOf(version(1)), isNot(SnapshotStore.idOf(version(2))));
+    });
+
+    test('a version a live card shows is never written; one kept is, and is read back after a restart', () {
+      final dir = Directory.systemTemp.createTempSync('daylex-snapshots');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final disk = LocalStore(dir);
+      final store = SnapshotStore(disk);
+      final live = store.show(version(1));
+      expect(disk.hasSnapshot(live), isFalse);
+      final kept = store.put(version(2));
+      expect(disk.hasSnapshot(kept), isTrue);
+      expect(SnapshotStore(disk).get(kept)?.metadata.updatedAt, version(2).metadata.updatedAt);
+      expect(SnapshotStore(disk).get(live), isNull);
+    });
+
+    test('memory holds a bounded number of versions; one kept is never lost', () {
+      final dir = Directory.systemTemp.createTempSync('daylex-snapshots');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final store = SnapshotStore(LocalStore(dir));
+      final kept = store.put(version(0));
+      final shown = [for (var i = 1; i <= SnapshotStore.held * 2; i++) store.show(version(i))];
+      expect(store.get(shown.first), isNull, reason: 'the oldest live version is let go');
+      expect(store.get(shown.last), isNotNull);
+      expect(store.get(kept), isNotNull, reason: 'read back from disk');
+    });
+
+    test('a version shown live and then kept is kept for good', () {
+      final store = SnapshotStore();
+      final id = store.show(version(0));
+      expect(store.put(version(0)), id);
+      for (var i = 1; i <= SnapshotStore.held * 2; i++) {
+        store.show(version(i));
+      }
+      expect(store.get(id), isNotNull, reason: 'with no copy on disk it is never let go');
+    });
   });
 }

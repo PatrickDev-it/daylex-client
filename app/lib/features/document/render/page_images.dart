@@ -23,28 +23,68 @@ class SnapshotStore {
   SnapshotStore([this._disk]);
 
   final LocalStore? _disk;
+
+  /// The versions held in memory, the most recently used last.
   final _docs = <String, PaperDocument>{};
 
+  /// Versions with a copy on disk, read back on demand once let go.
+  final _onDisk = <String>{};
+
+  /// Versions only ever shown live ([show]): whoever shows one puts it back when it needs it again.
+  final _live = <String>{};
+
+  /// How many versions memory holds before the least recently used of those it can let go ([_onDisk], [_live]) is
+  /// let go; a kept version with no copy on disk is never let go.
+  static const held = 48;
+
+  /// The id of [doc]'s version: the same for the same version, another after any edit.
+  static String idOf(PaperDocument doc) => '${doc.id}@${doc.metadata.updatedAt.microsecondsSinceEpoch}';
+
+  /// Keeps [doc]'s version for good: a card refers to it after later edits, and after a restart.
   String put(PaperDocument doc) {
-    final id = '${doc.id}@${doc.metadata.updatedAt.microsecondsSinceEpoch}';
-    if (_docs.containsKey(id)) return id;
-    _docs[id] = doc;
+    final id = idOf(doc);
+    _hold(id, doc);
+    _live.remove(id);
     final disk = _disk;
-    if (disk != null && !disk.hasSnapshot(id)) {
-      try {
-        disk.writeSnapshot(id, doc.toJson());
-      } on FileSystemException catch (e) {
-        debugPrint('Daylex: could not save version $id: $e');
-      }
+    if (disk == null || _onDisk.contains(id)) return id;
+    try {
+      if (!disk.hasSnapshot(id)) disk.writeSnapshot(id, doc.toJson());
+      _onDisk.add(id);
+    } on FileSystemException catch (e) {
+      debugPrint('Daylex: could not save version $id: $e');
     }
+    return id;
+  }
+
+  /// [doc]'s id, held in memory only: the current version a live card shows, which nothing needs once it is gone.
+  /// Cheap enough for a build: never the disk.
+  String show(PaperDocument doc) {
+    final id = idOf(doc);
+    if (!_docs.containsKey(id) && !_onDisk.contains(id)) _live.add(id);
+    _hold(id, doc);
     return id;
   }
 
   PaperDocument? get(String id) {
     final known = _docs[id];
-    if (known != null) return known;
+    if (known != null) return _hold(id, known);
     final saved = _disk?.readSnapshot(id);
-    return saved == null ? null : _docs[id] = PaperDocument.fromJson(saved);
+    if (saved == null) return null;
+    _onDisk.add(id);
+    return _hold(id, PaperDocument.fromJson(saved));
+  }
+
+  PaperDocument _hold(String id, PaperDocument doc) {
+    _docs
+      ..remove(id)
+      ..[id] = doc;
+    while (_docs.length > held) {
+      final spare = _docs.keys.firstWhere((k) => k != id && (_onDisk.contains(k) || _live.contains(k)), orElse: () => '');
+      if (spare.isEmpty) break;
+      _docs.remove(spare);
+      _live.remove(spare);
+    }
+    return doc;
   }
 }
 

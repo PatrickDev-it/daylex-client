@@ -20,9 +20,7 @@ class ConfirmedTerms extends Notifier<Set<String>> {
 final documentReviewerProvider = Provider<DocumentReviewer>((ref) {
   final client = ref.watch(agentClientProvider);
   if (client is DocumentReviewer) return client as DocumentReviewer;
-  throw const DocumentReviewFailure(
-    'Collega il server per verificare il documento prima dell’esportazione.',
-  );
+  throw const ExportStopped(ExportStop.offline);
 });
 
 /// Immutable document identity is the revision: a later edit cannot reuse an earlier verdict.
