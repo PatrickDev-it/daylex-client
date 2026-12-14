@@ -99,7 +99,12 @@ class ChatArchive {
   }
 
   static Map<String, dynamic> _restorableProps(Map<String, dynamic>? input) {
-    final props = {...?input}..remove(ChatProps.streaming);
+    // Not saved: whether a reply is still streaming, and the marks an older chat widget added to every message.
+    final props = {...?input}
+      ..remove(ChatProps.streaming)
+      ..remove('isUserMessage')
+      ..remove('isStartOfResponse')
+      ..remove('isFirstResponseMessage');
     final data = props['resultData'];
     if (props['resultKind'] == UiComponents.progress &&
         data is Map &&

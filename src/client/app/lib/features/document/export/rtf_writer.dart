@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import '../model/document.dart';
+import 'doc_language.dart';
 import 'export_model.dart';
 import 'image_info.dart';
 
@@ -198,7 +199,7 @@ class _Rtf {
         '{${_para(role, d.roles[role]!, boxed: role != StyleRole.table && role != StyleRole.tableHeader && role != StyleRole.metrics)}'
             '${_chars(d.roles[role]!)}${role == StyleRole.body ? '' : '\\sbasedon0\\snext0'} ${_styleNames[role]};}',
     ].join();
-    return '{\\rtf1\\ansi\\ansicpg1252\\uc1\\deff${d.roles[StyleRole.body]!.font.index}\\deflang1040\\deflangfe1040\n'
+    return '{\\rtf1\\ansi\\ansicpg1252\\uc1\\deff${d.roles[StyleRole.body]!.font.index}\\deflang${DocLanguage.rtfLcid}\\deflangfe${DocLanguage.rtfLcid}\n'
         '{\\fonttbl${DocFont.values.map((f) => '{\\f${f.index}${_fontClass(f.kind)}\\fcharset0 ${f.family};}').join()}}\n'
         '{\\colortbl;${_colors.keys.map((c) => '\\red${(c >> 16) & 0xFF}\\green${(c >> 8) & 0xFF}\\blue${c & 0xFF};').join()}}\n'
         '{\\*\\generator Daylex;}\n'
@@ -240,7 +241,7 @@ class _Rtf {
       final para = '\\pard\\plain\\sb0\\sa0\\sl${(s.lineHeight * 240).round()}\\slmult1${_align(p.align)}';
       final logo = p.logo;
       return [
-        if (logo != null) '$para${_picture(logo.bytes, logo.header!, logo.widthPt, logo.heightPt)}${p.text.isEmpty ? end : r'\par'}',
+        if (logo != null) '$para${_picture(logo.bytes, logo.header, logo.widthPt, logo.heightPt)}${p.text.isEmpty ? end : r'\par'}',
         if (p.text.isNotEmpty) '$para ${_runs(p.text, s, fields: true)}$end',
       ].join('\n');
     }

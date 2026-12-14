@@ -78,6 +78,7 @@ class _Toolbar extends ConsumerWidget {
     final history = ref.watch(
       workspaceProvider.select((s) => s.historyOf(doc.id)),
     );
+    final exporting = ref.watch(exportingProvider.select((ids) => ids.contains(doc.id)));
 
     return PanelToolbar(
       children: [
@@ -142,11 +143,13 @@ class _Toolbar extends ConsumerWidget {
         ),
         const SizedBox(width: 4),
         Tooltip(
-          message: _withKeys(l.exportPdf, AppShortcut.export),
+          message: exporting ? l.exportInProgress : _withKeys(l.exportPdf, AppShortcut.export),
           child: FilledButton.icon(
-            onPressed: () => actions.exportDocument(doc.id),
+            onPressed: exporting ? null : () => actions.exportDocument(doc.id),
             style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
-            icon: const Icon(LucideIcons.download, size: 14),
+            icon: exporting
+                ? const SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 1.5))
+                : const Icon(LucideIcons.download, size: 14),
             label: Text(l.previewExport),
           ),
         ),

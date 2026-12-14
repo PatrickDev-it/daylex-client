@@ -1,9 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter_gen_ai_chat_ui/flutter_gen_ai_chat_ui.dart'
-    show ChatMessage, ChatMessagesController;
+    show ChatMessage;
 
 import 'chat_cards.dart';
+import 'chat_log.dart';
 import 'presentation/ui_components.dart';
 
 /// The norms and the sources of one turn, one card of each (rfc/114): a later evidence audit or norms card of the
@@ -14,7 +15,7 @@ class TurnSources {
 
   static const kinds = {UiComponents.evidence, UiComponents.norms};
 
-  final ChatMessagesController _chat;
+  final ChatLog _chat;
   final _first = <String, ChatMessage>{};
 
   /// Shows [message], a card of [kind]: whole when it is the turn's first of its kind, else merged into that one.

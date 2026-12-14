@@ -31,6 +31,12 @@ class _TypedReplyState extends State<TypedReply>
   late double _shown = widget.streaming ? 0 : widget.text.length.toDouble();
   Duration _last = Duration.zero;
 
+  /// The [_atomic] spans of the text, found once per text rather than on every frame.
+  late List<Match> _spans = _atomic.allMatches(widget.text).toList();
+
+  /// Where the text shown ends ([revealCut]): it moves a word at a time, and only then is the reply drawn again.
+  late int _cut = revealCut(widget.text, _shown.floor(), _spans);
+
   bool get _behind => _shown < widget.text.length;
 
   @override
@@ -42,8 +48,10 @@ class _TypedReplyState extends State<TypedReply>
   @override
   void didUpdateWidget(TypedReply old) {
     super.didUpdateWidget(old);
+    if (old.text != widget.text) _spans = _atomic.allMatches(widget.text).toList();
     // Shown text is never taken back (rfc/040); a shorter text only clamps what is revealed.
     _shown = math.min(_shown, widget.text.length.toDouble());
+    _cut = revealCut(widget.text, _shown.floor(), _spans);
     _follow();
   }
 
@@ -64,13 +72,12 @@ class _TypedReplyState extends State<TypedReply>
       backlog /
           (TypedReply.catchUp.inMicroseconds / Duration.microsecondsPerSecond),
     );
-    setState(
-      () => _shown = math.min(
-        widget.text.length.toDouble(),
-        _shown + rate * seconds,
-      ),
-    );
+    _shown = math.min(widget.text.length.toDouble(), _shown + rate * seconds);
     if (!_behind) _ticker.stop();
+    // Within the word already shown nothing changes on screen: no rebuild until the next one is reached.
+    if (_shown.floor() <= _cut && _behind) return;
+    final cut = revealCut(widget.text, _shown.floor(), _spans);
+    if (cut != _cut) setState(() => _cut = cut);
   }
 
   @override
@@ -84,10 +91,9 @@ class _TypedReplyState extends State<TypedReply>
     if (MediaQuery.disableAnimationsOf(context)) {
       return AgentMarkdown(widget.text, streaming: widget.streaming);
     }
-    final cut = revealCut(widget.text, _shown.floor());
     return AgentMarkdown(
-      widget.text.substring(0, cut),
-      streaming: widget.streaming || cut < widget.text.length,
+      widget.text.substring(0, _cut),
+      streaming: widget.streaming || _cut < widget.text.length,
     );
   }
 }
@@ -99,15 +105,15 @@ final _atomic = RegExp(
 );
 
 /// Where to cut [text] to reveal about [count] characters: at the end of the word reached, and past any
-/// [_atomic] span the cut would fall inside.
-int revealCut(String text, int count) {
+/// [_atomic] span the cut would fall inside ([spans], when the caller found them already).
+int revealCut(String text, int count, [Iterable<Match>? spans]) {
   if (count >= text.length) return text.length;
   if (count <= 0) return 0;
   var cut = count;
   while (cut < text.length && !_isSpace(text.codeUnitAt(cut))) {
     cut++;
   }
-  for (final span in _atomic.allMatches(text)) {
+  for (final span in spans ?? _atomic.allMatches(text)) {
     if (span.start >= cut) break;
     if (span.end > cut) {
       cut = span.end;

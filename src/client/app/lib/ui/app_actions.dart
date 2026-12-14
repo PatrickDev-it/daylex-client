@@ -12,6 +12,7 @@ import '../features/browser/web_address.dart';
 import '../features/storage/local_store.dart';
 import '../features/agent/domain/source_reference.dart';
 import '../features/document/data/doc_templates.dart';
+import '../features/document/model/document_review.dart';
 import '../features/workspace/chat_thread.dart';
 import '../features/workspace/ui_state.dart';
 import '../features/workspace/viewer_state.dart';
@@ -19,6 +20,7 @@ import '../features/workspace/pdf_export.dart';
 import '../features/workspace/review_state.dart';
 import '../features/workspace/workspace_state.dart';
 import '../l10n/l10n.dart';
+import '../l10n/labels.dart';
 import 'browser/browser_host.dart';
 import 'chat/composer_inputs.dart';
 import 'chat/file_drop.dart';
@@ -257,7 +259,11 @@ class AppActions {
       if (path != null) toast(_l.exportedTo(path));
     } catch (e) {
       debugPrint('Daylex export: $e');
-      toast(_l.exportFailed(describePdfFailure(_l, e)));
+      // A stop says what to do about it on its own; anything else is a failure.
+      toast(switch (exportFailure(e)) {
+        ExportStopped(:final stop) => _l.exportStop(stop),
+        _ => _l.exportFailed(describePdfFailure(_l, e)),
+      });
     }
   }
 

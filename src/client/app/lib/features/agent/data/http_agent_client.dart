@@ -270,6 +270,11 @@ String describeFailure(AppLocalizations l, Object e) => switch (e) {
 /// closing, and the lawyer would otherwise wait forever.
 const streamIdleLimit = Duration(minutes: 3);
 
+/// The wait before the try [attempt] to read again a run whose connection dropped: 1, 2, 4, 8 seconds, then every 15,
+/// for as long as the server keeps the run ([resumeGrace]).
+Duration resumeRetryDelay(int attempt) =>
+    Duration(seconds: attempt >= 5 ? 15 : 1 << (attempt - 1));
+
 /// How many times one step of an upload is tried while the server is busy or the network drops it: about three
 /// minutes of waits in all, beyond the minute the server itself waits for room before it answers busy.
 const uploadAttempts = 9;
@@ -281,8 +286,8 @@ Duration uploadRetryDelay(int attempt) =>
 /// [AgentClient] for the self-hosted agent server (`daylex_server`).
 ///
 /// A run is one `POST /v1/agent/runs` whose response is NDJSON, one event per
-/// line, kept open while the app executes tool calls. Cancelling the stream
-/// drops the connection, which the server takes as "stop" and frees its slot.
+/// line, kept open while the app executes tool calls; a dropped connection is
+/// read again where it stopped (rfc/117). Cancelling the stream stops the run.
 class HttpAgentClient implements AgentClient, DocumentReviewer {
   /// [l10n] is read at each use, so a language change reaches the next message.
   HttpAgentClient(this.config, {required this.l10n}) : _http = _newHttpClient();
@@ -353,10 +358,12 @@ class HttpAgentClient implements AgentClient, DocumentReviewer {
     String path,
     Object body, {
     bool sourceLinks = false,
+    bool resumable = false,
   }) async {
     final request = await _http.postUrl(_endpoint(path));
     _authorize(request, config.token).headers.contentType = ContentType.json;
     if (sourceLinks) request.headers.set('X-Source-Links-Version', '1');
+    if (resumable) request.headers.set(resumeHeader, '1');
     final data = utf8.encode(jsonEncode(body));
     request.contentLength = data.length;
     request.add(data);
@@ -381,6 +388,9 @@ class HttpAgentClient implements AgentClient, DocumentReviewer {
   static String _sessionPath(String sessionId, [String rest = '']) =>
       '/v1/sessions/${Uri.encodeComponent(sessionId)}$rest';
 
+  /// A run is resumable (rfc/117): the server names it ([runIdHeader]) and goes on when the connection drops, and the
+  /// lines after the last one read are asked for again ([runEventsPath]) as long as the server keeps the run
+  /// ([resumeGrace]). Stopping is therefore said ([runStopPath]), never left to the dropped connection.
   @override
   Stream<AgentEvent> run(AgentRequest request) {
     HttpClientRequest? pending;
@@ -388,12 +398,83 @@ class HttpAgentClient implements AgentClient, DocumentReviewer {
     late final StreamController<AgentEvent> events;
     // Every run the server finishes ends with `done` or `error`; a stream closing before either was cut short.
     var ended = false;
+    var stopped = false;
+    String? runId;
+    // The whole lines read: a resumed reading starts after them. A line that does not parse is read once more
+    // (the connection may have cut it); twice at the same place, it is the stream that is broken.
+    var read = 0;
+    int? unreadable;
+    DateTime? droppedAt;
 
     Future<void> fail(String message) async {
       if (events.isClosed) return;
       events.add(AgentFailure(message));
       await events.close();
     }
+
+    late final void Function(HttpClientResponse) follow;
+
+    Future<void> resume(String problem) async {
+      final id = runId;
+      if (id == null || stopped) return fail(problem);
+      final since = droppedAt ??= DateTime.now();
+      for (var attempt = 1; ; attempt++) {
+        await Future<void>.delayed(resumeRetryDelay(attempt));
+        if (stopped || events.isClosed) return;
+        if (DateTime.now().difference(since) > resumeGrace) return fail(problem);
+        HttpClientRequest? http;
+        try {
+          http = pending = _authorize(
+            await _http.getUrl(
+              _endpoint(_runPath(runEventsPath, request.sessionId))
+                  .replace(queryParameters: {'run': id, 'after': '$read'}),
+            ),
+            config.token,
+          );
+          final response = await http.close().timeout(resumeGrace);
+          if (response.statusCode == HttpStatus.ok) return follow(response);
+          await response.drain<void>();
+          // The server no longer has the run: what it wrote after the drop is lost.
+          if (response.statusCode == HttpStatus.notFound) return await fail(problem);
+        } on Object {
+          // Still unreachable, or no answer in time: tried again, longer after each time, while the grace lasts.
+          http?.abort();
+        }
+      }
+    }
+
+    follow = (response) {
+      lines = response
+          .timeout(streamIdleLimit)
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())
+          .listen(
+            (line) {
+              final AgentEvent? event;
+              try {
+                event = _parse(line);
+              } on Object catch (e) {
+                unawaited(lines?.cancel());
+                final again = unreadable != read;
+                unreadable = read;
+                unawaited(again ? resume(l10n().streamBroken('$e')) : fail(l10n().streamBroken('$e')));
+                return;
+              }
+              read++;
+              droppedAt = null;
+              if (event == null || events.isClosed) return;
+              ended = event is AgentDone || event is AgentFailure;
+              events.add(event);
+            },
+            onError: (Object e) => resume(
+              e is TimeoutException
+                  ? l10n().streamSilent
+                  : l10n().streamBroken('$e'),
+            ),
+            onDone: () => ended ? events.close() : resume(l10n().streamEnded),
+            cancelOnError: true,
+          );
+    };
 
     events = StreamController<AgentEvent>(
       onListen: () async {
@@ -402,9 +483,10 @@ class HttpAgentClient implements AgentClient, DocumentReviewer {
         unawaited(events.done.whenComplete(_runOver));
         try {
           final http = pending = await _post(
-            '/v1/agent/runs',
+            runsPath,
             request.toJson(),
             sourceLinks: true,
+            resumable: true,
           );
           final response = await http.close();
           if (response.statusCode != HttpStatus.ok) {
@@ -416,43 +498,36 @@ class HttpAgentClient implements AgentClient, DocumentReviewer {
               ),
             );
           }
-          lines = response
-              .timeout(streamIdleLimit)
-              .transform(utf8.decoder)
-              .transform(const LineSplitter())
-              .listen(
-                (line) {
-                  final AgentEvent? event;
-                  try {
-                    event = _parse(line);
-                  } on Object catch (e) {
-                    unawaited(lines?.cancel());
-                    unawaited(fail(l10n().streamBroken('$e')));
-                    return;
-                  }
-                  if (event == null || events.isClosed) return;
-                  ended = event is AgentDone || event is AgentFailure;
-                  events.add(event);
-                },
-                onError: (Object e) => fail(
-                  e is TimeoutException
-                      ? l10n().streamSilent
-                      : l10n().streamBroken('$e'),
-                ),
-                onDone: () => ended ? events.close() : fail(l10n().streamEnded),
-                cancelOnError: true,
-              );
+          // A server from before rfc/117 names no run: a dropped connection then ends it, as it always did.
+          runId = response.headers.value(runIdHeader);
+          follow(response);
         } on Object catch (e) {
           await fail(connectionProblem(l10n(), e, config.url));
         }
       },
       onCancel: () async {
+        stopped = true;
         pending?.abort();
         await lines?.cancel();
+        final id = runId;
+        if (id != null && !ended) unawaited(_stopRun(request.sessionId, id));
       },
     );
     return events.stream;
   }
+
+  /// Ends run [runId] of [sessionId] now: nobody waits for the answer, and a server out of reach stops it on its own
+  /// once [resumeGrace] has passed with nobody reading it.
+  Future<void> _stopRun(String sessionId, String runId) async {
+    try {
+      await _send('POST', _runPath(runStopPath, sessionId), json: {'run': runId});
+    } on Object catch (e) {
+      debugPrint('Daylex: could not stop run $runId: $e');
+    }
+  }
+
+  static String _runPath(String template, String sessionId) =>
+      template.replaceFirst('{session_id}', Uri.encodeComponent(sessionId));
 
   @override
   Future<void> submitToolResult(
@@ -685,6 +760,7 @@ class HttpAgentClient implements AgentClient, DocumentReviewer {
         json['name'] as String? ?? '',
         json['text'] as String? ?? '',
         reset: json['reset'] as bool? ?? false,
+        call: json['call'] as int? ?? 0,
       ),
       'variables' => AgentVariablesEvent({
         for (final e in map(json['values']).entries)

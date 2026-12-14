@@ -21,11 +21,16 @@ class ProgressCard extends StatefulWidget {
   State<ProgressCard> createState() => _ProgressCardState();
 }
 
-class _ProgressCardState extends State<ProgressCard> {
+class _ProgressCardState extends State<ProgressCard> with AutomaticKeepAliveClientMixin {
   var _open = false;
+
+  /// Opened by the user: still open when the chat scrolls it away and back.
+  @override
+  bool get wantKeepAlive => _open;
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final props = widget.props;
     final steps = propMaps(props['steps']);
     final plan = propMaps(props['plan']);
@@ -72,7 +77,12 @@ class _ProgressCardState extends State<ProgressCard> {
             liveRegion: running,
             child: InkWell(
               borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-              onTap: openable ? () => setState(() => _open = !_open) : null,
+              onTap: openable
+                  ? () {
+                      setState(() => _open = !_open);
+                      updateKeepAlive();
+                    }
+                  : null,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Row(

@@ -1,7 +1,9 @@
 import '../features/agent/domain/agent_protocol.dart';
 import '../features/agent/session_state.dart';
 import '../features/agent/presentation/ui_components.dart';
+import '../features/document/export/document_export.dart';
 import '../features/document/model/document.dart';
+import '../features/document/model/document_review.dart';
 import '../features/document/model/operations.dart';
 import 'app_localizations.dart';
 
@@ -104,5 +106,26 @@ extension ModelLabels on AppLocalizations {
     MoveBlock() => opMoveBlock,
     SetTheme() => opChangeTheme,
     UpdateMetadata() => opUpdateDetails,
+  };
+
+  /// What the save dialog calls [format]'s files: a product's own name, or what the file is.
+  String exportFormatLabel(ExportFormat format) => switch (format) {
+    ExportFormat.pdf => 'PDF',
+    ExportFormat.docx => 'Word (.docx)',
+    ExportFormat.odt => 'LibreOffice Writer (.odt)',
+    ExportFormat.rtf => 'Rich Text (.rtf)',
+    ExportFormat.txt => exportFormatText,
+    ExportFormat.md => 'Markdown (.md)',
+    ExportFormat.html => exportFormatWebPage,
+    ExportFormat.xlsx => 'Excel (.xlsx)',
+    ExportFormat.ods => 'LibreOffice Calc (.ods)',
+    ExportFormat.csv => 'CSV (.csv)',
+  };
+
+  /// Why an export stopped, and what to do about it.
+  String exportStop(ExportStop stop) => switch (stop) {
+    ExportStop.unreviewed => exportStopUnreviewed,
+    ExportStop.offline => exportStopOffline,
+    ExportStop.busy => exportStopBusy,
   };
 }

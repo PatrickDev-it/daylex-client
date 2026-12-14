@@ -10,6 +10,17 @@ const protocolVersion = 2;
 const documentReviewPath = '/v1/documents/review';
 const protocolHeader = 'X-Protocol-Version';
 
+/// A run that outlives its connection (rfc/117): asked for with [resumeHeader],
+/// named by [runIdHeader]; its lines after the n-th at [runEventsPath]
+/// (`{session_id}` replaced), stopped at [runStopPath]. The server keeps a run
+/// nobody reads, and an ended one's last lines, for [resumeGrace].
+const runsPath = '/v1/agent/runs';
+const resumeHeader = 'X-Run-Resume';
+const runIdHeader = 'X-Run-Id';
+const runEventsPath = '/v1/agent/runs/{session_id}/events';
+const runStopPath = '/v1/agent/runs/{session_id}/stop';
+const resumeGrace = Duration(seconds: 120);
+
 /// How long the server waits for the result of a tool call, an approval
 /// included.
 const toolResultTimeout = Duration(seconds: 900);

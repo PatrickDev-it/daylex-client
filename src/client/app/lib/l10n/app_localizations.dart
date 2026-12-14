@@ -4075,6 +4075,60 @@ abstract class AppLocalizations {
   /// In it, this message translates to:
   /// **'Bozza non applicata'**
   String get draftDropped;
+
+  /// The button that brings the conversation back to its latest message
+  ///
+  /// In it, this message translates to:
+  /// **'Vai alla fine'**
+  String get chatToEnd;
+
+  /// Why a turn can no longer be undone: undoing it would also undo the later changes
+  ///
+  /// In it, this message translates to:
+  /// **'Il documento è stato modificato dopo questo turno'**
+  String get cardUndoChangedSince;
+
+  /// No description provided for @agentAttachmentsNotUploaded.
+  ///
+  /// In it, this message translates to:
+  /// **'Uno o più allegati non sono stati caricati. Rimuovili e caricali di nuovo prima di inviare.'**
+  String get agentAttachmentsNotUploaded;
+
+  /// No description provided for @exportStopUnreviewed.
+  ///
+  /// In it, this message translates to:
+  /// **'Esportazione sospesa: completa la verifica e correggi i rilievi nel documento.'**
+  String get exportStopUnreviewed;
+
+  /// No description provided for @exportStopOffline.
+  ///
+  /// In it, this message translates to:
+  /// **'Collega il server per verificare il documento prima dell’esportazione.'**
+  String get exportStopOffline;
+
+  /// No description provided for @exportStopBusy.
+  ///
+  /// In it, this message translates to:
+  /// **'Questo documento è già in esportazione.'**
+  String get exportStopBusy;
+
+  /// No description provided for @exportInProgress.
+  ///
+  /// In it, this message translates to:
+  /// **'Esportazione in corso…'**
+  String get exportInProgress;
+
+  /// A file type in the save dialog
+  ///
+  /// In it, this message translates to:
+  /// **'Testo semplice (.txt)'**
+  String get exportFormatText;
+
+  /// A file type in the save dialog
+  ///
+  /// In it, this message translates to:
+  /// **'Pagina web (.html)'**
+  String get exportFormatWebPage;
 }
 
 class _AppLocalizationsDelegate

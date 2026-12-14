@@ -1,6 +1,7 @@
 /// The parts Open Packaging Conventions files share (DOCX and XLSX): content types, relationships, properties.
 library;
 
+import 'doc_language.dart';
 import 'export_model.dart';
 import 'export_text.dart';
 
@@ -37,7 +38,7 @@ String coreProperties(ExportDoc d) =>
     '${d.subtitle.isEmpty ? '' : '<dc:subject>${xmlEscape(d.subtitle)}</dc:subject>'}'
     '<dc:creator>${xmlEscape(d.creator)}</dc:creator>'
     '<cp:contentStatus>${xmlEscape(d.status)}</cp:contentStatus>'
-    '<dc:language>it-IT</dc:language>'
+    '<dc:language>${DocLanguage.tag}</dc:language>'
     '<cp:lastModifiedBy>${xmlEscape(d.creator)}</cp:lastModifiedBy>'
     '<dcterms:created xsi:type="dcterms:W3CDTF">${utcStamp(d.created)}</dcterms:created>'
     '<dcterms:modified xsi:type="dcterms:W3CDTF">${utcStamp(d.modified)}</dcterms:modified>'

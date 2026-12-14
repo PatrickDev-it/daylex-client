@@ -17,8 +17,7 @@ typedef ComponentBuilder = Widget Function(
 
 /// The vertical component registry: component name → widget.
 ///
-/// `flutter_gen_ai_chat_ui` renders `ChatMessage.rich` messages through
-/// these builders ([componentRenderers]); [AgentMarkdown] uses the same
+/// The chat renders a card message through these builders ([buildComponent]); [AgentMarkdown] uses the same
 /// registry for ```` ```ui:<name> ```` fences inside text. Adding a
 /// component is one entry here plus its name in [UiComponents].
 final Map<String, ComponentBuilder> componentRegistry = {
@@ -38,17 +37,6 @@ final Map<String, ComponentBuilder> componentRegistry = {
   UiComponents.draft: (_, p) => DraftCard(props: p),
   UiComponents.matrix: (_, p) => MatrixCard(props: p),
   UiComponents.evidence: (_, p) => EvidenceCard(props: p),
-};
-
-/// Renderers for `AiChatWidget.resultRenderers`, each wrapped so rich
-/// messages line up with the text column.
-Map<String, Widget Function(BuildContext, Map<String, dynamic>)>
-get componentRenderers => {
-  for (final e in componentRegistry.entries)
-    e.key: (context, props) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: e.value(context, props),
-    ),
 };
 
 Widget? buildComponent(

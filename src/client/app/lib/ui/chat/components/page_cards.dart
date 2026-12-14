@@ -110,7 +110,7 @@ class LivePageThumbnail extends ConsumerWidget {
       workspaceProvider.select((s) => s.documents[documentId]),
     );
     if (doc == null) return SizedBox(width: width);
-    final snapshot = ref.read(snapshotStoreProvider).put(doc);
+    final snapshot = ref.read(snapshotStoreProvider).show(doc);
     return PageThumbnail(
       snapshot: snapshot,
       page: page.clamp(1, doc.pages.length),
@@ -128,7 +128,7 @@ String? resolveSnapshot(WidgetRef ref, Map<String, dynamic> props) {
   final ws = ref.watch(workspaceProvider);
   final id = propString(props['documentId']) ?? ws.activeThread?.documentId;
   final doc = id == null ? null : ws.documents[id];
-  return doc == null ? null : ref.read(snapshotStoreProvider).put(doc);
+  return doc == null ? null : ref.read(snapshotStoreProvider).show(doc);
 }
 
 /// `pdf_page`: one page, with a shortcut to open it in the preview.

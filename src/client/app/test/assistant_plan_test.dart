@@ -3,6 +3,7 @@ import 'package:flutter_gen_ai_chat_ui/flutter_gen_ai_chat_ui.dart'
     hide AgentRequest;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:daylex/features/agent/chat_cards.dart';
+import 'package:daylex/features/agent/chat_log.dart';
 import 'package:daylex/features/agent/domain/agent_protocol.dart';
 import 'package:daylex/features/agent/history.dart';
 import 'package:daylex/features/agent/presentation/ui_components.dart';
@@ -34,7 +35,7 @@ void main() {
   String? kind(ChatMessage m) => m.customProperties?['resultKind'] as String?;
 
   test('each step of the plan is a row of its own once it starts; a step left running is not done', () {
-    final chat = ChatMessagesController();
+    final chat = ChatLog();
     addTearDown(chat.dispose);
     final progress = TurnProgress(chat, ChatClock(), 'Avvio della richiesta')
       ..plan([(text: 'Leggo {DOC_1}', state: PlanStates.pending), (text: 'Scrivo la diffida', state: PlanStates.pending)]);
@@ -59,6 +60,26 @@ void main() {
     expect(data(rows.first)['seconds'], isA<int>(), reason: 'a step over says how long it took');
     expect(data(rows.last).containsKey('seconds'), isFalse);
     expect(rows.first.createdAt.isAfter(line.createdAt), isTrue, reason: 'a row sits where its step started');
+  });
+
+  test('a step a new plan drops stops turning at once, and none is left turning once the turn is over', () {
+    final chat = ChatLog();
+    addTearDown(chat.dispose);
+    String? state(String text) => chat.messages
+        .where((m) => kind(m) == UiComponents.planStep && data(m)['text'] == text)
+        .map((m) => data(m)['state'] as String)
+        .singleOrNull;
+    final progress = TurnProgress(chat, ChatClock(), 'Avvio della richiesta')
+      ..plan([(text: 'Leggo {DOC_1}', state: PlanStates.done), (text: 'Scrivo la diffida', state: PlanStates.running)])
+      ..plan([(text: 'Leggo {DOC_1}', state: PlanStates.done), (text: 'Scrivo il ricorso', state: PlanStates.running)]);
+    expect(state('Scrivo la diffida'), PlanStates.pending, reason: 'replaced by a new plan, it did not finish');
+    expect(state('Leggo {DOC_1}'), PlanStates.done, reason: 'a step done stays done');
+    progress
+      ..plan([(text: 'Leggo {DOC_1}', state: PlanStates.done)])
+      ..finish(CardStatus.error);
+    expect(state('Scrivo il ricorso'), PlanStates.pending);
+    expect(chat.messages.where((m) => kind(m) == UiComponents.planStep && data(m)['state'] == PlanStates.running),
+        isEmpty);
   });
 
   Widget progress(Map<String, dynamic> props) => testApp(Scaffold(
@@ -169,7 +190,7 @@ void main() {
     expect(paragraph, findsWidgets);
   });
 
-  test('a turn reads top to bottom as it came, its sources once over and its line last, newest turn first', () {
+  test('a turn reads top to bottom as it came, its sources once over and its line last, oldest turn first', () {
     final clock = ChatClock();
     final cards = ChatCards(clock);
     final ask = cards.prompt('Correggi la bozza');
@@ -186,12 +207,15 @@ void main() {
     final summary = ChatCards.rich(UiComponents.changeSummary, clock.id('s'), clock.stamp(), text: 's', data: {'documentId': 'doc'});
     final next = cards.prompt('Grazie');
     final all = [next, summary, words, diff, dropped, failed, tool, doc, applied, step, norms, work, ask];
-    expect(ConversationPresentation.arrange(all), [next, work, norms, summary, words, dropped, failed, step, ask],
-        reason: 'the operations that went well, the page diff, an applied draft and a document its summary shows are '
-            'left out');
+    expect(ConversationPresentation.turns(all), [
+      [ask, step, failed, dropped, words, summary, norms, work],
+      [next],
+    ], reason: 'the operations that went well, the page diff, an applied draft and a document its summary shows are '
+        'left out');
     final running = ChatCards.progress(work.customProperties!['id'] as String, work.createdAt, const [],
         running: true, seconds: 3, rows: true);
-    expect(ConversationPresentation.arrange([...all]..[all.indexOf(work)] = running).take(3), [next, running, summary],
+    expect(ConversationPresentation.turns([...all]..[all.indexOf(work)] = running).first.reversed.take(2),
+        [running, summary],
         reason: 'while the turn runs its newest piece sits right above its line, the sources come once it is over');
   });
 

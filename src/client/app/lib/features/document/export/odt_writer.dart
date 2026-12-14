@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import '../model/document.dart';
 import '../model/inline.dart';
+import 'doc_language.dart';
 import 'export_model.dart';
 import 'export_text.dart';
 import 'odf_common.dart';
@@ -217,7 +218,7 @@ class _Masters {
           ? ''
           : '<text:p text:style-name="$style"><draw:frame draw:style-name="Frame" draw:name="Logo ${++_frames}" text:anchor-type="as-char" '
               'svg:width="${cmFromPt(logo.widthPt)}" svg:height="${cmFromPt(logo.heightPt)}" draw:z-index="0">'
-              '<draw:image xlink:href="${pictures.add(logo.bytes, logo.header!.format.extension, logo.header!.format.mime)}" xlink:type="simple" xlink:show="embed" xlink:actuate="onLoad"/>'
+              '<draw:image xlink:href="${pictures.add(logo.bytes, logo.header.format.extension, logo.header.format.mime)}" xlink:type="simple" xlink:show="embed" xlink:actuate="onLoad"/>'
               '<svg:title>Logo</svg:title></draw:frame></text:p>';
       return '$picture${p.text.isEmpty ? '' : '<text:p text:style-name="$style">${_spans(p.text, fields: true)}</text:p>'}';
     }
@@ -367,7 +368,7 @@ class _Body {
 
   void _table(ExTable t) {
     final n = ++_tables;
-    final name = 'Tabella$n';
+    final name = DocLanguage.table(n).replaceAll(' ', '');
     final s = t.style.resolved;
     final total = d.page.textWidthTwips - (s.indent * 20).round();
     final widths = t.widths(total);
@@ -424,7 +425,7 @@ class _Body {
     }
     final path = pictures.add(img.bytes!, header.format.extension, header.format.mime);
     final (w, h) = img.fit(d.page.textWidthPt, d.page.textHeightPt * 0.8);
-    final alt = img.caption.isEmpty ? 'Immagine' : plainInline(img.caption);
+    final alt = img.caption.isEmpty ? DocLanguage.image : plainInline(img.caption);
     out.write('<text:p text:style-name="${_style(img.style)}">'
         '<draw:frame draw:style-name="Frame" draw:name="Immagine ${++_frames}" text:anchor-type="as-char" svg:width="${cmFromPt(w)}" svg:height="${cmFromPt(h)}" draw:z-index="0">'
         '<draw:image xlink:href="$path" xlink:type="simple" xlink:show="embed" xlink:actuate="onLoad"/>'
@@ -487,8 +488,8 @@ String _styles(ExportDoc d, _Masters masters) {
       '<office:font-face-decls>$_fontFaces</office:font-face-decls>'
       '<office:styles>'
       '<style:default-style style:family="paragraph"><style:paragraph-properties style:tab-stop-distance="1.25cm"/>'
-      '<style:text-properties style:font-name="${body.font.family}" fo:font-size="${_pt(body.size)}" fo:language="it" fo:country="IT"/></style:default-style>'
-      '<style:default-style style:family="table-cell"><style:text-properties style:font-name="${body.font.family}" fo:font-size="${_pt(body.size)}" fo:language="it" fo:country="IT"/></style:default-style>'
+      '<style:text-properties style:font-name="${body.font.family}" fo:font-size="${_pt(body.size)}" fo:language="${DocLanguage.language}" fo:country="${DocLanguage.country}"/></style:default-style>'
+      '<style:default-style style:family="table-cell"><style:text-properties style:font-name="${body.font.family}" fo:font-size="${_pt(body.size)}" fo:language="${DocLanguage.language}" fo:country="${DocLanguage.country}"/></style:default-style>'
       '${para('Standard', body, parent: '', cls: 'text')}'
       '${['b', 'i', 'u', 'bi', 'bu', 'iu', 'biu'].map(emphasis).join()}'
       '<style:style style:name="Heading" style:family="paragraph" style:parent-style-name="Standard" style:next-style-name="Standard" style:class="text">'

@@ -1,13 +1,12 @@
-import 'dart:convert';
-
-import 'package:flutter_gen_ai_chat_ui/flutter_gen_ai_chat_ui.dart'
-    hide AgentRequest;
+import 'package:flutter_gen_ai_chat_ui/flutter_gen_ai_chat_ui.dart' show ChatMessage;
 
 import '../../l10n/l10n.dart';
+import '../document/model/document.dart';
 import '../document/render/page_images.dart';
 import 'approvals.dart';
 import 'action_receipts.dart';
 import 'chat_cards.dart';
+import 'chat_log.dart';
 import 'domain/agent_protocol.dart';
 import 'domain/assistant_actions.dart';
 import 'domain/document_tools.dart';
@@ -17,7 +16,7 @@ import 'turn_tracker.dart';
 
 /// What a tool call reaches of the chat it runs in.
 abstract interface class ToolSurface {
-  ChatMessagesController get chat;
+  ChatLog get chat;
 
   /// False once the user stopped the turn (or a new one began): from then on the run is gone on the server, so
   /// there is nothing to report to it and no phase to set back.
@@ -52,7 +51,7 @@ class ToolRunner {
     this._snapshots,
     this._actions,
   ) : _executor = DocumentToolExecutor(_host),
-       _expectedDocument = jsonEncode(_host.activeDocument?.toJson());
+       _expectedDocument = _versionOf(_host.activeDocument);
 
   final ToolSurface _surface;
   final ChatClock _clock;
@@ -65,7 +64,11 @@ class ToolRunner {
   final AppActionHost _actions;
   final DocumentToolExecutor _executor;
   final _receipts = ActionReceipts();
-  String _expectedDocument;
+  /// The version of the document the next change expects ([SnapshotStore.idOf]): another one is a change made
+  /// meanwhile, never overwritten.
+  String? _expectedDocument;
+
+  static String? _versionOf(PaperDocument? doc) => doc == null ? null : SnapshotStore.idOf(doc);
 
   Future<void> run(AgentToolCall call) async {
     final result = await _receipts.once(call, () => _execute(call));
@@ -135,7 +138,7 @@ class ToolRunner {
     final watch = Stopwatch()..start();
     final stale =
         (spec?.mutates ?? false) &&
-        jsonEncode(before?.toJson()) != _expectedDocument;
+        _versionOf(before) != _expectedDocument;
     final result = stale
         ? const ToolResult.error(
             'Il documento è cambiato dopo la richiesta. Nessuna modifica applicata: '
@@ -147,7 +150,7 @@ class ToolRunner {
     final after = _host.activeDocument;
     // A new document the assistant opened is the one the next calls of the turn change.
     if (result.ok && ((spec?.mutates ?? false) || call.name == AssistantActions.nuovoDocumento)) {
-      _expectedDocument = jsonEncode(after?.toJson());
+      _expectedDocument = _versionOf(after);
     }
     chat.updateMessage(
       card(

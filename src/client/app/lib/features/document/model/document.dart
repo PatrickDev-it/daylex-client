@@ -619,10 +619,15 @@ class PaperDocument {
 
   String get title => metadata.title;
 
-  String get fileName {
-    final safe = title.replaceAll(RegExp(r'[\\/:*?"<>|]'), '').trim();
-    return '${safe.isEmpty ? 'document' : safe}.pdf';
+  /// The name every file exported from this document starts with: the title with a space for what a file system
+  /// refuses (separators, reserved and control characters), at most 120 characters, or `document`.
+  String get fileStem {
+    final safe = title.replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1F\s]+'), ' ').trim();
+    final short = safe.runes.length > 120 ? String.fromCharCodes(safe.runes.take(120)).trim() : safe;
+    return short.isEmpty ? 'document' : short;
   }
+
+  String get fileName => '$fileStem.pdf';
 
   PaperDocument copyWith({
     DocMetadata? metadata,

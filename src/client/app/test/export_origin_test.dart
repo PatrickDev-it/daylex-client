@@ -40,7 +40,12 @@ void main() {
     expect(find.textContaining(RegExp(r'\d KB')), findsNothing);
     expect(actions(tester), [isNull, isNull]);
 
-    container.read(exportedFilesProvider.notifier).add(pdf.path);
+    // The size is read without blocking the interface (a chosen folder may be a network share): real I/O, which runs
+    // only outside the test's fake clock.
+    await tester.runAsync(() {
+      container.read(exportedFilesProvider.notifier).add(pdf.path);
+      return container.read(exportedFileSizeProvider(pdf.path).future);
+    });
     await tester.pump();
     expect(find.textContaining('4 KB'), findsOneWidget);
     expect(actions(tester), [isNotNull, isNotNull]);

@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_theme.dart';
 
-/// The collapsible row the cards share: a title (and a faint subtitle) that opens onto its details.
-class CardExpansion extends StatelessWidget {
+/// The collapsible row the cards share: a title (and a faint subtitle) that opens onto its details. Opened or closed
+/// by the user, it stays so when the chat scrolls it away and back.
+class CardExpansion extends StatefulWidget {
   const CardExpansion({
     super.key,
     required this.title,
@@ -11,6 +12,7 @@ class CardExpansion extends StatelessWidget {
     this.subtitle,
     this.leading,
     this.dense = false,
+    this.open = false,
   });
 
   final Widget title;
@@ -19,8 +21,25 @@ class CardExpansion extends StatelessWidget {
   final List<Widget> children;
   final bool dense;
 
+  /// Open when first shown.
+  final bool open;
+
+  @override
+  State<CardExpansion> createState() => _CardExpansionState();
+}
+
+class _CardExpansionState extends State<CardExpansion> with AutomaticKeepAliveClientMixin {
+  late var _open = widget.open;
+
+  /// Kept only once the user changed it: a row as it was first shown is drawn again the same.
+  @override
+  bool get wantKeepAlive => _open != widget.open;
+
   @override
   Widget build(BuildContext context) {
+    super.build(context);
+    final subtitle = widget.subtitle;
+    final dense = widget.dense;
     final tokens = AppTokens.of(context);
     final text = Theme.of(context).textTheme;
     // Its own Material: the card's coloured frame would hide the ink otherwise.
@@ -35,19 +54,24 @@ class CardExpansion extends StatelessWidget {
           childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
           expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
           minTileHeight: dense ? AppTheme.controlHeight : AppTheme.toolbarHeight,
-          leading: leading,
+          initiallyExpanded: widget.open,
+          onExpansionChanged: (open) {
+            _open = open;
+            updateKeepAlive();
+          },
+          leading: widget.leading,
           iconColor: tokens.textMuted,
           collapsedIconColor: tokens.textFaint,
-          title: title,
-          subtitle: subtitle == null || subtitle!.isEmpty
+          title: widget.title,
+          subtitle: subtitle == null || subtitle.isEmpty
               ? null
               : Text(
-                  subtitle!,
+                  subtitle,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: text.bodySmall?.copyWith(color: tokens.textMuted),
                 ),
-          children: children,
+          children: widget.children,
         ),
       ),
     );

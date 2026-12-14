@@ -176,6 +176,14 @@ void main() {
 
     tearDown(() => container.dispose());
 
+    Map<dynamic, dynamic> summaryOf(String threadId) =>
+        agent
+                .chatFor(threadId)
+                .messages
+                .firstWhere((m) => m.customProperties?['resultKind'] == UiComponents.changeSummary)
+                .customProperties!['resultData']
+            as Map;
+
     List<String?> kinds(String threadId) => [
       for (final m in agent.chatFor(threadId).messages) m.customProperties?['resultKind'] as String?,
     ];
@@ -204,6 +212,31 @@ void main() {
       expect(
         jsonEncode(container.read(workspaceProvider).documents[demoDocumentId]!.pages[2].toJson()),
         jsonEncode(original.pages[2].toJson()),
+      );
+      expect(summaryOf(id)['reverted'], isTrue, reason: 'the summary says so, in the chat that is saved');
+    });
+
+    test('a turn the document has moved on from is not undone: that would undo the later edit too', () async {
+      const id = demoPolishThreadId;
+      await agent.send(id, 'Make page 3 more premium and reduce the amount of text');
+      final turn = container.read(sessionProvider(id)).turns.last;
+      final left = container.read(workspaceProvider).documents[demoDocumentId]!;
+      expect(AgentController.canUndoTurn(turn.changes[demoDocumentId]!.$2, left), isTrue);
+
+      container.read(workspaceProvider.notifier).apply([
+        const UpdateMetadata(title: 'Titolo ritoccato a mano'),
+      ], documentId: demoDocumentId);
+      final later = container.read(workspaceProvider).documents[demoDocumentId]!;
+      expect(AgentController.canUndoTurn(turn.changes[demoDocumentId]!.$2, later), isFalse);
+      agent.undoTurn(id, turn.id, demoDocumentId);
+      expect(container.read(workspaceProvider).documents[demoDocumentId], same(later));
+      expect(summaryOf(id)['reverted'], isNot(true));
+
+      container.read(workspaceProvider.notifier).restore(left, label: 'Annulla');
+      expect(
+        AgentController.canUndoTurn(turn.changes[demoDocumentId]!.$2, container.read(workspaceProvider).documents[demoDocumentId]!),
+        isTrue,
+        reason: 'the later edit undone, the document is again what the turn left',
       );
     });
 

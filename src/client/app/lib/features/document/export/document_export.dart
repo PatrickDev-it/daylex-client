@@ -16,32 +16,27 @@ import 'rtf_writer.dart';
 import 'txt_writer.dart';
 import 'xlsx_writer.dart';
 
+/// What the user reads for each format is the app's, in its language (`exportFormatLabel`).
 enum ExportFormat {
-  pdf('pdf', 'application/pdf', 'PDF'),
-  docx('docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'Word (.docx)'),
-  odt('odt', 'application/vnd.oasis.opendocument.text', 'LibreOffice Writer (.odt)'),
-  rtf('rtf', 'application/rtf', 'Rich Text (.rtf)'),
-  txt('txt', 'text/plain; charset=utf-8', 'Testo semplice (.txt)'),
-  md('md', 'text/markdown; charset=utf-8', 'Markdown (.md)'),
-  html('html', 'text/html; charset=utf-8', 'Pagina web (.html)'),
-  xlsx('xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Excel (.xlsx)'),
-  ods('ods', 'application/vnd.oasis.opendocument.spreadsheet', 'LibreOffice Calc (.ods)'),
-  csv('csv', 'text/csv; charset=utf-8', 'CSV (.csv)');
+  pdf('pdf', 'application/pdf'),
+  docx('docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+  odt('odt', 'application/vnd.oasis.opendocument.text'),
+  rtf('rtf', 'application/rtf'),
+  txt('txt', 'text/plain; charset=utf-8'),
+  md('md', 'text/markdown; charset=utf-8'),
+  html('html', 'text/html; charset=utf-8'),
+  xlsx('xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),
+  ods('ods', 'application/vnd.oasis.opendocument.spreadsheet'),
+  csv('csv', 'text/csv; charset=utf-8');
 
-  const ExportFormat(this.extension, this.mimeType, this.label);
+  const ExportFormat(this.extension, this.mimeType);
 
   /// The file extension, without the dot.
   final String extension;
   final String mimeType;
 
-  /// What the lawyer reads in the menu.
-  final String label;
-
-  /// The file name of [doc] in this format: the PDF's name (the title, made safe for a file system) with this extension.
-  String fileNameOf(PaperDocument doc) {
-    final pdf = doc.fileName;
-    return '${pdf.substring(0, pdf.length - '.pdf'.length)}.$extension';
-  }
+  /// The file name of [doc] in this format: its [PaperDocument.fileStem] with this extension.
+  String fileNameOf(PaperDocument doc) => '${doc.fileStem}.$extension';
 }
 
 /// The bytes of [doc] in [format]. The PDF is not written here (it is drawn by the page renderer): asking for it is a

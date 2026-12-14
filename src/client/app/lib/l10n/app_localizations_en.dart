@@ -2483,4 +2483,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get draftDropped => 'Draft not applied';
+
+  @override
+  String get chatToEnd => 'Jump to latest';
+
+  @override
+  String get cardUndoChangedSince => 'The document was changed after this turn';
+
+  @override
+  String get agentAttachmentsNotUploaded =>
+      'One or more attachments were not uploaded. Remove them and upload them again before sending.';
+
+  @override
+  String get exportStopUnreviewed =>
+      'Export on hold: complete the review and fix the findings in the document.';
+
+  @override
+  String get exportStopOffline =>
+      'Connect to the server to review the document before exporting.';
+
+  @override
+  String get exportStopBusy => 'This document is already being exported.';
+
+  @override
+  String get exportInProgress => 'Exporting…';
+
+  @override
+  String get exportFormatText => 'Plain text (.txt)';
+
+  @override
+  String get exportFormatWebPage => 'Web page (.html)';
 }

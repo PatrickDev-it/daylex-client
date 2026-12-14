@@ -2,11 +2,30 @@ import 'dart:typed_data';
 
 import 'document.dart';
 
-class DocumentReviewFailure implements Exception {
-  const DocumentReviewFailure(this.message);
-  final String message;
+/// Why an export stopped before it wrote anything. The user reads it in the app's language
+/// (`describePdfFailure`); [told] is what the assistant is told, in the language of its tools.
+enum ExportStop {
+  /// The review is not complete, or found what has to be corrected first.
+  unreviewed('Esportazione sospesa: completa la verifica e correggi i rilievi nel documento.'),
+
+  /// No server reviews the document.
+  offline('Collega il server per verificare il documento prima dell’esportazione.'),
+
+  /// The same document is being exported already.
+  busy('Questo documento è già in esportazione.');
+
+  const ExportStop(this.told);
+
+  final String told;
+}
+
+class ExportStopped implements Exception {
+  const ExportStopped(this.stop);
+
+  final ExportStop stop;
+
   @override
-  String toString() => message;
+  String toString() => stop.told;
 }
 
 abstract interface class DocumentReviewer {
@@ -62,9 +81,7 @@ class DocumentReview {
 
   void requireExport([Set<String> confirmed = const {}]) {
     if (!canExportWith(confirmed)) {
-      throw const DocumentReviewFailure(
-        'Esportazione sospesa: completa la verifica e correggi i rilievi nel documento.',
-      );
+      throw const ExportStopped(ExportStop.unreviewed);
     }
   }
 }

@@ -102,11 +102,11 @@ void main() {
   test('text-only, incomplete and flagged reports cannot authorise export', () {
     expect(
       report('a', pdf: false).requireExport,
-      throwsA(isA<DocumentReviewFailure>()),
+      throwsA(isA<ExportStopped>().having((e) => e.stop, 'stop', ExportStop.unreviewed)),
     );
     expect(
       report('a', issue: true).requireExport,
-      throwsA(isA<DocumentReviewFailure>()),
+      throwsA(isA<ExportStopped>().having((e) => e.stop, 'stop', ExportStop.unreviewed)),
     );
     expect(report('a').requireExport, returnsNormally);
   });
@@ -117,7 +117,7 @@ void main() {
     expect(() => first.requireExport(confirmed), returnsNormally);
     expect(
       () => report('new', issue: true).requireExport(confirmed),
-      throwsA(isA<DocumentReviewFailure>()),
+      throwsA(isA<ExportStopped>().having((e) => e.stop, 'stop', ExportStop.unreviewed)),
     );
   });
 

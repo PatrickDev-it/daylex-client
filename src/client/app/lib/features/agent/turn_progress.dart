@@ -1,7 +1,5 @@
-import 'package:flutter_gen_ai_chat_ui/flutter_gen_ai_chat_ui.dart'
-    show ChatMessagesController;
-
 import 'chat_cards.dart';
+import 'chat_log.dart';
 import 'domain/agent_protocol.dart';
 import 'presentation/ui_components.dart';
 
@@ -16,7 +14,7 @@ class TurnProgress {
     add('initializing', label);
   }
 
-  final ChatMessagesController chat;
+  final ChatLog chat;
   final ChatClock _clock;
   final String id;
   final DateTime at;
@@ -52,10 +50,11 @@ class TurnProgress {
   }
 
   /// The plan as the server sent it last: its text as written, `{NAME}` shown with its value by the card. A step
-  /// gets its row once it leaves [PlanStates.pending].
+  /// gets its row once it leaves [PlanStates.pending]; one the new plan no longer has is left unticked.
   void plan(List<({String text, String state})> items) {
     if (_status != CardStatus.running) return;
     _plan = [for (final i in items) {'text': i.text, 'state': i.state}];
+    _unfinished({for (final i in items) i.text});
     for (final i in items) {
       _row(i.text, i.state);
     }
@@ -79,10 +78,16 @@ class TurnProgress {
       for (final i in _plan)
         i['state'] == PlanStates.running ? {...i, 'state': PlanStates.pending} : i,
     ];
-    for (final i in _plan) {
-      _row(i['text']!, i['state']!);
-    }
+    _unfinished(const {});
     _publish();
+  }
+
+  /// A row still running whose step is not in `kept` did not finish: it stops turning and is left unticked, as the
+  /// saved chat restores it (chat_archive.dart).
+  void _unfinished(Set<String> kept) {
+    for (final MapEntry(key: text, value: row) in [..._rows.entries]) {
+      if (row.state == PlanStates.running && !kept.contains(text)) _row(text, PlanStates.pending);
+    }
   }
 
   void _row(String text, String state) {

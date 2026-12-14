@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import '../model/document.dart';
 import 'cell_value.dart';
+import 'doc_language.dart';
 import 'export_model.dart';
 import 'export_sheets.dart';
 import 'export_text.dart';
@@ -44,7 +45,7 @@ String _content(ExportDoc d, List<ExSheet> sheets) {
   }
 
   final data = '<number:currency-style style:name="NCurrency"><number:number number:decimal-places="2" number:min-integer-digits="1" number:grouping="true"/>'
-      '<number:text> </number:text><number:currency-symbol number:language="it" number:country="IT">€</number:currency-symbol></number:currency-style>'
+      '<number:text> </number:text><number:currency-symbol number:language="${DocLanguage.language}" number:country="${DocLanguage.country}">€</number:currency-symbol></number:currency-style>'
       '<number:date-style style:name="NDate"><number:day number:style="long"/><number:text>/</number:text><number:month number:style="long"/>'
       '<number:text>/</number:text><number:year number:style="long"/></number:date-style>'
       '<number:percentage-style style:name="NPercent"><number:number number:decimal-places="2" number:min-integer-digits="1"/><number:text>%</number:text></number:percentage-style>';
@@ -122,7 +123,7 @@ String _styles(ExportDoc d) {
       '<office:font-face-decls>$_fontFace</office:font-face-decls>'
       '<office:styles>'
       '<style:default-style style:family="table-cell"><style:paragraph-properties style:tab-stop-distance="1.25cm"/>'
-      '<style:text-properties style:font-name="Arial" fo:font-size="10pt" fo:language="it" fo:country="IT"/></style:default-style>'
+      '<style:text-properties style:font-name="Arial" fo:font-size="10pt" fo:language="${DocLanguage.language}" fo:country="${DocLanguage.country}"/></style:default-style>'
       '<style:style style:name="Default" style:family="table-cell"/>'
       '</office:styles>'
       '<office:automatic-styles><style:page-layout style:name="Mpm1"><style:page-layout-properties fo:page-width="${cm(p.widthTwips)}" '

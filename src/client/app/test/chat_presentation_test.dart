@@ -82,6 +82,39 @@ void main() {
     },
   );
 
+  testWidgets('Enter while a turn runs keeps what was written for the next send', (tester) async {
+    final client = _WaitingClient();
+    final container = ProviderContainer(overrides: [agentClientProvider.overrideWithValue(client)]);
+    addTearDown(container.dispose);
+    final workspace = container.read(workspaceProvider.notifier);
+    final thread = workspace.createThread(projectId: workspace.createProject('Pratica Rossi').id, title: 'Allegati');
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: testApp(Scaffold(body: ChatView(thread: thread))),
+      ),
+    );
+    final agent = container.read(agentProvider.notifier);
+    final running = agent.send(thread.id, 'Verifica gli allegati.');
+    await tester.pump(const Duration(milliseconds: 250));
+
+    await tester.enterText(find.byType(TextField), 'Poi prepara la diffida.');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'Poi prepara la diffida.');
+    expect(agent.chatFor(thread.id).messages.where((m) => m.user.id == lawyer.id), hasLength(1));
+
+    client.finish.complete();
+    await tester.pumpAndSettle();
+    await running;
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+    expect(agent.chatFor(thread.id).messages.where((m) => m.user.id == lawyer.id), hasLength(2));
+    client.finish2.complete();
+    await tester.pumpAndSettle();
+  });
+
   test('source limitations persist once alongside observed progress', () async {
     final container = ProviderContainer(
       overrides: [agentClientProvider.overrideWithValue(_WarningClient())],
@@ -225,13 +258,21 @@ void main() {
 
 class _WaitingClient extends MockAgentClient {
   final finish = Completer<void>();
+  final finish2 = Completer<void>();
+  var _runs = 0;
 
   @override
   Stream<AgentEvent> run(AgentRequest request) async* {
+    if (_runs++ > 0) {
+      await finish2.future;
+      yield const AgentDone();
+      return;
+    }
     yield const AgentStatusEvent(
       'Compatto il contesto',
       kind: 'context_trimmed',
       detail: 'token interni',
+      quiet: true, // as the server marks it (QUIET_STEPS)
     );
     await finish.future;
     yield const AgentTextDelta('Occorre verificare il pagamento.');

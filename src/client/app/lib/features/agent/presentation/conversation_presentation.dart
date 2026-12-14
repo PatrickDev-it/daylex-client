@@ -24,28 +24,31 @@ enum TurnPart {
 abstract final class ConversationPresentation {
   static const _sources = {UiComponents.norms, UiComponents.evidence};
 
-  /// [messages] newest first, as the chat controller keeps them, to show newest first: per turn the [TurnPart]s
-  /// in order, the operations that went well, the drafts a call applied and the pages behind a change left to
-  /// their own cards and to Review.
-  static List<ChatMessage> arrange(List<ChatMessage> messages) {
+  /// [messages], in any order, as turns oldest first, each to show top to bottom: its prompt, then the
+  /// [TurnPart]s in order, the operations that went well, the drafts a call applied and the pages behind a change
+  /// left to their own cards and to Review. What the assistant wrote before any prompt is a turn of its own.
+  static List<List<ChatMessage>> turns(List<ChatMessage> messages) {
     final ordered = [...messages]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
-    final out = <ChatMessage>[];
+    final out = <List<ChatMessage>>[];
+    ChatMessage? prompt;
     var turn = <ChatMessage>[];
     void close() {
-      out.addAll(_turn(turn));
+      final shown = [?prompt, ..._turn(turn)];
+      if (shown.isNotEmpty) out.add(shown);
+      prompt = null;
       turn = [];
     }
 
     for (final m in ordered) {
       if (m.user.id == lawyer.id) {
         close();
-        out.add(m);
+        prompt = m;
       } else {
         turn.add(m);
       }
     }
     close();
-    return out.reversed.toList();
+    return out;
   }
 
   static List<ChatMessage> _turn(List<ChatMessage> messages) {

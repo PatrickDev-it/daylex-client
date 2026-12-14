@@ -10,6 +10,14 @@ String? userHome([Map<String, String>? environment]) {
   return Platform.isWindows ? env['USERPROFILE'] ?? env['HOME'] : env['HOME'];
 }
 
+/// The user's downloads folder, where a file the assistant exports goes without asking; null when there is none.
+String? downloadsDir([Map<String, String>? environment]) {
+  final home = userHome(environment);
+  if (home == null) return null;
+  final dir = '$home${Platform.pathSeparator}Downloads';
+  return Directory(dir).existsSync() ? dir : null;
+}
+
 /// The app's id: the Mac app's bundle id (macos/Runner/Configs/AppInfo.xcconfig), under which WebKit keeps the
 /// browser's logins, and the Linux application id (linux/CMakeLists.txt), which names the Linux data folder.
 const appId = 'it.daylex.desktop';
