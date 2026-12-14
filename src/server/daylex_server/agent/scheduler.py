@@ -339,7 +339,7 @@ class Scheduler:
                     elif isinstance(item, ToolArgs):
                         if (shown := writing(item, state)) is not None:
                             yield shown
-                        if (drafted := drafts.follow(item.name, item.arguments)) is not None:
+                        if (drafted := drafts.follow(item.name, item.arguments, item.index)) is not None:
                             yield drafted
                     elif schema is None:
                         yield protocol.text(item)

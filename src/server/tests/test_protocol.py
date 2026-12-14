@@ -155,6 +155,7 @@ def test_source_link_opt_in_header_does_not_require_a_new_request_field() -> Non
     from starlette.requests import Request
 
     from daylex_server.agent.capacity import Capacity
+    from daylex_server.agent.feeds import Feeds
     captured = []
 
     class Runs:
@@ -166,7 +167,8 @@ def test_source_link_opt_in_header_does_not_require_a_new_request_field() -> Non
             yield protocol.DONE
 
     async def check():
-        state = SimpleNamespace(runs=Runs(), settings=SimpleNamespace(intent_gate_mode='off'), capacity=Capacity())
+        state = SimpleNamespace(runs=Runs(), settings=SimpleNamespace(intent_gate_mode='off'), capacity=Capacity(),
+                                feeds=Feeds())
         request = Request({'type': 'http', 'method': 'POST', 'path': '/v1/agent/runs',
                            'headers': [(b'x-source-links-version', b'1')], 'app': SimpleNamespace(state=state)})
         response = await api.start_run(protocol.RunRequest(sessionId='s', prompt='Spiega il contratto'), request, '')

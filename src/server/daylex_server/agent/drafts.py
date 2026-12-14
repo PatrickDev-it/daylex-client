@@ -3,8 +3,9 @@
 A call that writes text streams its arguments a piece at a time (`ToolArgs`). Read so far with a tolerant JSON parser,
 they become the Markdown a reader sees of a document: its title, its pages, their headings, paragraphs, lists and
 tables. `Drafts` sends it on as `draft` events, each the text that goes on from the last, or the whole of it again
-(`reset`) when what was already shown reads differently now. Like the model's other work, the draft goes to the app
-only: the planner never reads it.
+(`reset`) when what was already shown reads differently now; `call` says which call of the generation wrote it, so the
+app gives each call its own card (rfc/117). Like the model's other work, the draft goes to the app only: the planner
+never reads it.
 """
 
 from __future__ import annotations
@@ -155,8 +156,8 @@ def _table(columns: Any, rows: Any, caption: Any = "") -> str:
 
 def _block(block: Any) -> str:
     """One block as a reader sees it, from the fields it has so far. Nothing closes after a field that may still
-    grow - no italics, no bold, no closing bar - and a heading has one level whatever its own: the text only ever
-    goes on at its end."""
+    grow - no italics, no bold, no closing bar - so the text goes on at its end; a heading takes its own level once
+    it is written (below the page's title), and its line is written again then."""
     if not isinstance(block, dict):
         return ""
 
@@ -169,7 +170,8 @@ def _block(block: Any) -> str:
 
     kind, text = field("type"), field("text")
     if kind == "heading":
-        return f"### {text}" if text else ""
+        level = block.get("level")
+        return f"{'#' * (2 + (level if level in (1, 2, 3) else 1))} {text}" if text else ""
     if kind == "bullets":
         items = block.get("items") if isinstance(block.get("items"), list) else []
         return "\n".join(f"- {item}" for item in items if isinstance(item, str) and item)
@@ -226,12 +228,16 @@ class Drafts:
 
     def __init__(self) -> None:
         self.shown = ""
+        self.call = 0
 
-    def follow(self, name: str, arguments: str) -> dict[str, Any] | None:
-        """The event for the arguments of `name` so far, or None when there is nothing new to show."""
+    def follow(self, name: str, arguments: str, call: int = 0) -> dict[str, Any] | None:
+        """The event for the arguments so far of `name`, the generation's call number `call`, or None when there is
+        nothing new to show."""
+        if call != self.call:
+            self.shown, self.call = "", call
         if name not in WRITES_TEXT or not (text := markdown(name, opened(arguments))) or text == self.shown:
             return None
         reset = not self.shown or not text.startswith(self.shown)
         piece = text if reset else text[len(self.shown):]
         self.shown = text
-        return protocol.draft(name, piece, reset)
+        return protocol.draft(name, piece, reset, call)

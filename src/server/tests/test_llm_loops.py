@@ -18,8 +18,10 @@ from daylex_server.kit.llm import (
     LOOP_SPAN,
     LOOP_UNIT,
     LOOP_WINDOW,
+    PROGRESS_CHARS,
     Completion,
     LlmClient,
+    ToolArgs,
     looping,
 )
 
@@ -87,3 +89,30 @@ def test_a_reply_that_never_loops_is_read_to_its_end(tmp_path: Path) -> None:
     pieces = [{"content": word + " "} for word in (PROSE * 6).split()]
     done = _streamed(tmp_path, _chunks(pieces, "stop"))
     assert (done.finish_reason, done.looped, done.completion_tokens) == ("stop", "", len(pieces))
+
+
+def test_a_tool_call_is_handed_on_whole_to_its_last_character(tmp_path: Path) -> None:
+    # rfc/117: the last characters of a call, fewer than PROGRESS_CHARS, were never shown in its draft; and the first
+    # of two calls only up to its last hand-on.
+    first = '{"page": 1, "content": {"type": "paragraph", "text": "' + "a" * PROGRESS_CHARS + ' fine uno"}}'
+    second = '{"page": 2, "content": {"type": "paragraph", "text": "due"}}'
+    pieces = [{"tool_calls": [{"index": 0, "id": "c1", "function": {"name": "update_block", "arguments": ""}}]},
+              *({"tool_calls": [{"index": 0, "function": {"arguments": first[i:i + 10]}}]}
+                for i in range(0, len(first), 10)),
+              {"tool_calls": [{"index": 1, "id": "c2", "function": {"name": "update_block", "arguments": second}}]}]
+
+    async def go() -> list[Any]:
+        client = LlmClient(_settings(tmp_path))
+        await client._http.aclose()
+        body = _chunks(pieces, "tool_calls")
+        client._http = httpx.AsyncClient(transport=httpx.MockTransport(lambda _: httpx.Response(200, text=body)),
+                                         base_url="http://unused")
+        try:
+            return [item async for item in client.stream([{"role": "user", "content": "x"}], [], 4096)]
+        finally:
+            await client.close()
+
+    handed = [item for item in asyncio.run(go()) if isinstance(item, ToolArgs)]
+    assert [a.index for a in handed if a.arguments == first] == [0]
+    assert handed[-1] == ToolArgs("update_block", second, 1)
+    assert handed.index(next(a for a in handed if a.index == 1)) > handed.index(ToolArgs("update_block", first, 0))

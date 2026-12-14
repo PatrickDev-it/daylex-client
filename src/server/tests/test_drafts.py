@@ -84,17 +84,41 @@ def test_the_draft_only_goes_on_at_its_end_while_the_model_writes():
         events.append(event)
     assert [e["reset"] for e in events] == [True] + [False] * (len(events) - 1)
     assert "".join(e["text"] for e in events) == SHOWN
-    assert all(e == {"type": "draft", "name": "create_document", "text": e["text"], "reset": e["reset"]}
+    assert all(e == {"type": "draft", "name": "create_document", "text": e["text"], "reset": e["reset"], "call": 0}
                for e in events)
 
 
 def test_a_draft_starts_again_when_what_was_shown_reads_differently():
     drafts = Drafts()
     assert drafts.follow("create_document", '{"title": "Diffida"') == {
-        "type": "draft", "name": "create_document", "text": "# Diffida", "reset": True}
+        "type": "draft", "name": "create_document", "text": "# Diffida", "reset": True, "call": 0}
     assert drafts.follow("create_document", '{"title": "Diffida"}') is None  # nothing new
     assert drafts.follow("add_page", '{"page": {"title": "Seconda"') == {
-        "type": "draft", "name": "add_page", "text": "## Seconda", "reset": True}
+        "type": "draft", "name": "add_page", "text": "## Seconda", "reset": True, "call": 0}
+
+
+def test_each_call_of_a_generation_is_a_draft_of_its_own():
+    # Two edits in one generation (rfc/117): the second is a new draft, even with the same text, never the first's.
+    drafts = Drafts()
+    block = '{"page": 1, "content": {"type": "paragraph", "text": "Il termine è di quindici giorni."}}'
+    first = drafts.follow("update_block", block, 0)
+    second = drafts.follow("update_block", block, 1)
+    assert first is not None and second is not None
+    assert (first["call"], second["call"]) == (0, 1)
+    assert second["reset"] and second["text"] == first["text"]
+    assert drafts.follow("update_block", block, 1) is None
+
+
+def test_a_heading_takes_its_own_level_once_written():
+    assert markdown("insert_block", {"block": {"type": "heading", "text": "Fatto", "level": 2}}) == "#### Fatto"
+    assert markdown("insert_block", {"block": {"type": "heading", "text": "Fatto", "level": 3}}) == "##### Fatto"
+    assert markdown("insert_block", {"block": {"type": "heading", "text": "Fatto", "level": 9}}) == "### Fatto"
+    whole = '{"block": {"type": "heading", "text": "Premesso che", "level": 2}}'
+    drafts, shown = Drafts(), ""
+    for end in range(1, len(whole) + 1):
+        if (event := drafts.follow("insert_block", whole[:end])) is not None:
+            shown = event["text"] if event["reset"] else shown + event["text"]
+    assert shown == "#### Premesso che"
 
 
 def test_a_call_that_writes_no_text_has_no_draft():

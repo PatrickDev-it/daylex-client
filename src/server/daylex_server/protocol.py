@@ -24,6 +24,14 @@ SCHEMA_PATH = "/v1/schema"
 TOOLS_PATH = "/v1/tools"
 RUNS_PATH = "/v1/agent/runs"
 TOOL_RESULTS_PATH = RUNS_PATH + "/{session_id}/tool-results"
+# A run that outlives its connection (rfc/117): asked for with RESUME_HEADER, named by RUN_ID_HEADER in the answer; its
+# lines after the n-th at RUN_EVENTS_PATH?run=<id>&after=<n>, stopped at RUN_STOP_PATH.
+RESUME_HEADER = "X-Run-Resume"
+RUN_ID_HEADER = "X-Run-Id"
+RUN_EVENTS_PATH = RUNS_PATH + "/{session_id}/events"
+RUN_STOP_PATH = RUNS_PATH + "/{session_id}/stop"
+# How long a run goes on with nobody reading it, and an ended one keeps its last lines: the app asks for them as long.
+RESUME_GRACE_S = 120
 ATTACHMENTS_PATH = "/v1/sessions/{session_id}/attachments"
 # A file sent in chunks: started here, each chunk PUT at its offset to UPLOAD_PATH, then read at UPLOAD_PATH/complete.
 UPLOADS_PATH = "/v1/sessions/{session_id}/uploads"
@@ -90,6 +98,12 @@ class ToolResultRequest(BaseModel):
 
     callId: str = Field(min_length=1, max_length=128)
     result: dict[str, Any]
+
+
+class RunStopRequest(BaseModel):
+    """POST /v1/agent/runs/{sessionId}/stop: the run the app started, by the id the server gave it (RUN_ID_HEADER)."""
+
+    run: str = Field(min_length=1, max_length=64)
 
 
 class UploadRequest(BaseModel):
@@ -358,13 +372,14 @@ class ErrorEvent(BaseModel):
 
 class DraftEvent(BaseModel):
     """The document the model is writing, while it writes it (rfc/114): `text` goes on from what the app shows of the
-    draft, or replaces it with `reset`. The call that follows, or the turn's end, closes it. An app that does not know
-    it skips it."""
+    draft, or replaces it with `reset`. `call` numbers the calls of one generation (rfc/117): a new number is a new
+    draft. The call that applies it, or the turn's end, closes it. An app that does not know it skips it."""
 
     type: Literal["draft"] = "draft"
     name: str
     text: str
     reset: bool = False
+    call: int = 0
 
 
 # The line the app appends to a prompt it sends with attachments, naming their files (AttachmentsLine): the app's text,
@@ -466,8 +481,8 @@ def plan(items: list[dict[str, str]]) -> dict[str, Any]:
     return {"type": "plan", "items": [{"text": item["text"], "state": str(item["state"])} for item in items]}
 
 
-def draft(name: str, text: str, reset: bool) -> dict[str, Any]:
-    return {"type": "draft", "name": name, "text": text, "reset": reset}
+def draft(name: str, text: str, reset: bool, call: int = 0) -> dict[str, Any]:
+    return {"type": "draft", "name": name, "text": text, "reset": reset, "call": call}
 
 
 def error(message: str) -> dict[str, Any]:
@@ -491,6 +506,7 @@ def schema() -> dict[str, Any]:
         "protocolVersion": PROTOCOL_VERSION,
         "header": PROTOCOL_HEADER,
         "requests": {"run": RunRequest.model_json_schema(), "toolResult": ToolResultRequest.model_json_schema(),
+                     "stop": RunStopRequest.model_json_schema(),
                      "upload": UploadRequest.model_json_schema(),
                      "documentReview": DocumentReviewRequest.model_json_schema()},
         "event": EVENT.json_schema(),

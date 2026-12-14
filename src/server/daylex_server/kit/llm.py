@@ -109,10 +109,12 @@ class ToolStart:
 
 @dataclass
 class ToolArgs:
-    """The arguments of the tool call being written, so far (about every PROGRESS_CHARS)."""
+    """The arguments of the tool call being written, so far (about every PROGRESS_CHARS, and whole once the call is):
+    `index` is the call's place in its generation, so a new index is a new call."""
 
     name: str
     arguments: str
+    index: int = 0
 
 
 @dataclass(frozen=True)
@@ -307,6 +309,9 @@ class LlmClient:
                         break
         except (httpx.HTTPError, ValueError) as e:
             raise _wire_error(e) from e
+        if not result.looped:
+            for event in _whole(calls):
+                yield event
         result.tool_calls = [calls[i] for i in sorted(calls)]
         yield result
 
@@ -349,7 +354,10 @@ def _apply_chunk(chunk: dict[str, Any], result: Completion,
             result.text += text
             yield text
         for part in delta.get("tool_calls") or []:
-            call = calls.setdefault(part.get("index", 0), ToolCall(id="", name=""))
+            index = part.get("index", 0)
+            if index not in calls:
+                yield from _whole(calls)  # the call before this one is written whole
+            call = calls.setdefault(index, ToolCall(id="", name=""))
             call.id = part.get("id") or call.id
             function = part.get("function") or {}
             if function.get("name") and not call.name:
@@ -358,9 +366,16 @@ def _apply_chunk(chunk: dict[str, Any], result: Completion,
             before = len(call.arguments)
             call.arguments += function.get("arguments") or ""
             if call.name and len(call.arguments) // PROGRESS_CHARS > before // PROGRESS_CHARS:
-                yield ToolArgs(call.name, call.arguments)
+                yield ToolArgs(call.name, call.arguments, index)
         if choice.get("finish_reason"):
             result.finish_reason = choice["finish_reason"]
+
+
+def _whole(calls: dict[int, ToolCall]) -> Iterator[ToolArgs]:
+    """The last call's arguments as written to their end: what it wrote after its last PROGRESS_CHARS is shown too
+    (rfc/117). Handed on again when nothing came after, which the readers of ToolArgs take as no change."""
+    if calls and (call := calls[index := max(calls)]).name and call.arguments:
+        yield ToolArgs(call.name, call.arguments, index)
 
 
 def _timings(raw: Any) -> Timings | None:

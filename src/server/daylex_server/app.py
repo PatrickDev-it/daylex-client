@@ -5,6 +5,8 @@
   GET  /v1/tools                                 the document tools (app ToolSpec shape)
   POST /v1/agent/runs                            NDJSON stream of agent events
   POST /v1/agent/runs/{sessionId}/tool-results   {"callId": str, "result": {...}}
+  GET  /v1/agent/runs/{sessionId}/events         ?run=&after=: a resumable run's lines after the n-th (rfc/117)
+  POST /v1/agent/runs/{sessionId}/stop           {"run": str}
   POST   /v1/sessions/{sessionId}/attachments    {"name","mimeType","data"(base64)} -> the document's card
   GET    /v1/sessions/{sessionId}/attachments    the conversation's case file, one card per document
   DELETE /v1/sessions/{sessionId}/attachments[/{ref}]  one document (name or number), or all of them
@@ -42,6 +44,7 @@ from .agent.admission import PreflightError
 from .agent.capability import CapabilityGate
 from .agent.capacity import Capacity
 from .agent.conductor import SERVICE_ERROR, Conductor
+from .agent.feeds import Feeds
 from .agent.runs import RunManager
 from .agent.scheduler import Scheduler, pinging
 from .agent.scope import is_clearly_unrelated
@@ -71,6 +74,10 @@ from .protocol import (
     MAX_SESSION_ID_CHARS,
     PROTOCOL_HEADER,
     PROTOCOL_VERSION,
+    RESUME_HEADER,
+    RUN_EVENTS_PATH,
+    RUN_ID_HEADER,
+    RUN_STOP_PATH,
     RUNS_PATH,
     SCHEMA_PATH,
     SOURCE_PATH,
@@ -78,6 +85,7 @@ from .protocol import (
     TOOLS_PATH,
     DocumentReviewRequest,
     RunRequest,
+    RunStopRequest,
     ToolResultRequest,
     UploadRequest,
     decode_file,
@@ -174,6 +182,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             warming.cancel()
             purging.cancel()
+            await app.state.feeds.close()
             runs.close()
             await llm.close()
             if small_llm is not None:
@@ -183,6 +192,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="Daylex", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None)
     app.state.capacity = Capacity()
+    app.state.feeds = Feeds()
     app.state.bodies = BodyBudget(BODY_BUDGET_BYTES)
     app.state.review_capacity = Capacity(total=6, per_holder=2)
     app.add_middleware(BodyLimit)
@@ -570,6 +580,10 @@ async def start_run(body: RunRequest, request: Request, holder: str = Depends(ca
                                  headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
     session = run["sessionId"] = scoped(holder, body.sessionId)
     to_read = [a for a in run["attachments"] if a.get("data")]
+    feeds: Feeds = request.app.state.feeds
+    resumable = request.headers.get(RESUME_HEADER) == "1"
+    # The conversation's run that went on without its app ends here, and lets go of its capacity first.
+    await feeds.stop(session)
     release = request.app.state.capacity.take(holder)
     if release is None:
         raise HTTPException(status_code=429, detail=service_error if cloud_chat else await runs.voice.write(Say(Situation.BUSY), body.prompt)
@@ -640,11 +654,33 @@ async def start_run(body: RunRequest, request: Request, holder: str = Depends(ca
         finally:
             release()
 
-    return StreamingResponse(
-        lines(),
-        media_type="application/x-ndjson",
-        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
-    )
+    if resumable:
+        feed = feeds.start(session, lines(), release)
+        return _ndjson(feeds.read(session, feed), {RUN_ID_HEADER: feed.run_id})
+    return _ndjson(lines())
+
+
+def _ndjson(lines: AsyncIterator[bytes], headers: dict[str, str] | None = None) -> StreamingResponse:
+    return StreamingResponse(lines, media_type="application/x-ndjson",
+                             headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no", **(headers or {})})
+
+
+@router.get(RUN_EVENTS_PATH)
+async def run_events(session_id: str, request: Request, run: str = Query(min_length=1, max_length=64),
+                     after: int = Query(ge=0), holder: str = Depends(caller)) -> StreamingResponse:
+    """A resumable run's lines after the first `after`, then its live ones (rfc/117)."""
+    key = scoped(holder, session_id)
+    feeds: Feeds = request.app.state.feeds
+    if (feed := feeds.find(key, run)) is None:
+        raise HTTPException(status_code=404, detail="Questa esecuzione non è più in corso.")
+    return _ndjson(feeds.read(key, feed, after), {RUN_ID_HEADER: feed.run_id})
+
+
+@router.post(RUN_STOP_PATH)
+async def stop_run(session_id: str, body: RunStopRequest, request: Request,
+                   holder: str = Depends(caller)) -> dict[str, bool]:
+    """Stop: the run ends now, not when its connection would have been missed."""
+    return {"stopped": await request.app.state.feeds.stop(scoped(holder, session_id), body.run)}
 
 
 @router.post(ATTACHMENTS_PATH)

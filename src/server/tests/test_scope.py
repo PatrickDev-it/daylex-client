@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 from daylex_server import protocol
 from daylex_server.agent.capacity import Capacity
+from daylex_server.agent.feeds import Feeds
 from daylex_server.agent.scope import is_clearly_unrelated
 from daylex_server.app import start_run
 from daylex_server.protocol import RunRequest
@@ -55,7 +56,7 @@ def test_capability_checker_does_not_replace_the_main_agent() -> None:
 
     async def run() -> list[dict[str, object]]:
         request = SimpleNamespace(headers={}, app=SimpleNamespace(state=SimpleNamespace(
-            runs=Runs(), capability=ForbiddenGate(), capacity=Capacity())))
+            runs=Runs(), capability=ForbiddenGate(), capacity=Capacity(), feeds=Feeds())))
         response = await start_run(RunRequest(sessionId="s1", prompt="Fammi un file Excel"), request, holder="lawyer")
         return [json.loads(chunk) async for chunk in response.body_iterator]
 
@@ -77,7 +78,8 @@ def test_the_actual_http_stream_projects_internal_statuses() -> None:
             yield protocol.DONE
 
     async def run():
-        request = SimpleNamespace(headers={}, app=SimpleNamespace(state=SimpleNamespace(runs=Runs(), capacity=Capacity())))
+        state = SimpleNamespace(runs=Runs(), capacity=Capacity(), feeds=Feeds())
+        request = SimpleNamespace(headers={}, app=SimpleNamespace(state=state))
         response = await start_run(RunRequest(sessionId="s", prompt="Verifica gli allegati"), request, holder="")
         return [json.loads(chunk) async for chunk in response.body_iterator]
 
