@@ -181,3 +181,9 @@ had dropped was restored the same day after an audit. Append from here on.)
 
 - 2026-12-14 · A widget test awaiting a FutureProvider over a real file hung → under fake async, I/O started outside
   `tester.runAsync` never completes → start the change that triggers the provider inside `runAsync`, then pump.
+
+- 2026-12-14 · rfc/117's client passed analyze and 859 tests on Windows and every desktop CI, and failed only the web
+  job ("The getter 'headers' isn't defined for the type 'HttpClientResponse'") → on the web http_transport.dart swaps
+  dart:io's HttpClient types for its own Fetch adapter, which has only what was used so far → a new dart:io member
+  on a request or response goes into http_transport_web.dart too, and `python scripts/test-web.py` (Chrome) runs
+  locally before the PR; web_compatibility_test now reads a response header.
