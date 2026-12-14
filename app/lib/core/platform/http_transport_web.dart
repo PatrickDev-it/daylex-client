@@ -38,10 +38,15 @@ class HttpClient {
 }
 
 class HttpHeaders {
+  HttpHeaders([Map<String, String> values = const {}])
+    : _values = {for (final e in values.entries) e.key.toLowerCase(): e.value};
   static const authorizationHeader = 'authorization';
   static const cacheControlHeader = 'cache-control';
-  final _values = <String, String>{};
-  void set(String name, Object value) => _values[name] = '$value';
+  final Map<String, String> _values;
+
+  /// The value of [name], whatever its case, as dart:io reads it; null when there is none.
+  String? value(String name) => _values[name.toLowerCase()];
+  void set(String name, Object value) => _values[name.toLowerCase()] = '$value';
   set contentType(ContentType value) => set('content-type', value.toString());
 }
 
@@ -84,6 +89,7 @@ class HttpClientResponse extends Stream<List<int>> {
   HttpClientResponse(this._response, this._finished);
   final http.StreamedResponse _response;
   final void Function() _finished;
+  late final headers = HttpHeaders(_response.headers);
   int get statusCode => _response.statusCode;
   Stream<List<int>> _body() async* {
     try {
