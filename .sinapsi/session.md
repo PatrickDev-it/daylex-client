@@ -4,36 +4,7 @@
 
 <!-- Archived (100 lines, ~4073 tokens) to archive/session-0037.md — earlier logs live beside it (archive/session-0001.md is the oldest); archive/session-0037.md is the LATEST and the only one usually worth opening. -->
 
-<!-- sinapsi:carried 3 from archive/session-0037.md — inherited entries, oldest first: one leaves on every new patch until none is left. Sinapsi maintains this line. -->
-
-<!-- sinapsi:entry 2026-12-12T18:33 -->
-## 2026-12-12T18:33 — rfc/115 in produzione con il punto 4 (letture insieme, in slot vicini) e un controllo sui termini contati male: server fbc05ef481af (Daylex e774b99), banco 17/17; rfc/113, 114 e 115 archiviate
-
-Obiettivo: costruire il punto 4 di rfc/115, chiudere le RFC, stabilizzare fino a LTS, poi commit e rilascio.
-Costruito: lo strumento `leggi_insieme` (2 o 3 letture che non dipendono l'una dall'altra); il conduttore le lancia
-insieme con `scheduler.merged`, ciascuna in una corsia (`Plan.lane`, `runstate.place`), e nomina gli esiti «Compito N».
-Misurando i token al secondo è emerso che due compiti insieme scrivevano a 29-37 tok/s ciascuno: llama-server
-(`--no-kv-unified`) decodifica in un solo batch solo slot con numeri consecutivi. `Scheduler.row` chiede a `/slots`
-quali slot generano (`LlmClient.processing`), mette da parte una fila libera per le corsie di una chiamata e vi
-piazza le loro generazioni: ora 54-58 tok/s ciascuna.
-Il banco (ora 17 turni) ha trovato un difetto vero: una frase che contava un termine da una data del caso a un
-giorno che nessuna fonte dà («scadeva 60 giorni dopo, il 11/04/2026») non era letta, perché la sua origine era
-sconosciuta, e la risposta dava per tempestivo un decreto notificato in ritardo. Ora `terms.counted_ends` e
-`provenance.validate_claims` la trattano come affermazione sul caso e il rifiuto dà il giorno del calendario.
-Costruiti anche i punti aperti dell'RFC: termini all'indietro e in mesi nel blocco dei giorni, pagine corte
-impacchettate, una riga sulla lunghezza per le ricette in prosa.
-Verifica: `python check.py --host trainer` sull'albero 61b29898bf04: 1922 passati, 19 saltati, moduli 392, exit 0.
-Banco full18 con la produzione ferma: candidato 17/17 in 376,6 s, base (7c5a41d) 15/17 in 377,9 s; i quattro turni
-con più letture 78,5 s contro 83,7 s. Il banco full17 era inquinato (un utente provava l'app: 35 tok/s ovunque).
-L'albero in stage differiva da quello controllato solo per il bit eseguibile di deploy/backup.sh.
-Rilascio: commit e774b99; produzione ferma dalle 19:09 con l'OK dell'owner; `rollout-api.sh` alle 19:31, health ok
-con source fbc05ef481af; `conductor.probe` ok; `release_check --host trainer --hold released` tutto ok (source,
-venvs, units, files, hold, console); OCR ripartito con l'API; cartella /tmp rimossa.
-Ritorno: /opt/daylex/api-backups/daylex_server.20261212T183124Z (server ebb085f5905a).
-Chiusura: rfc/113, rfc/114 e rfc/115 archiviate in archive/rfc-0016; cinque lezioni aggiunte.
-Aperto: il tempo di un turno resta −28% rispetto a prima dell'RFC, non −40% (lo decidono i giri di Claude e il
-compito più lungo); due utenti insieme cadono ancora in slot a caso: serve una RFC per mettere ogni generazione in
-fila senza perdere il prompt in cache di una corsa lunga. Nessuna prova fatta nell'app reale dopo il rilascio.
+<!-- sinapsi:carried 2 from archive/session-0037.md — inherited entries, oldest first: one leaves on every new patch until none is left. Sinapsi maintains this line. -->
 
 <!-- sinapsi:entry 2026-12-12T21:22 -->
 ## 2026-12-12T21:22 — rfc/116 costruita e misurata (server 235b182, non rilasciata): il server sceglie lo slot di ogni generazione del 9B, sempre in fila; due utenti insieme scrivono a 49-52 token/s contro 38 e i turni durano il 20-26% in meno
@@ -71,3 +42,35 @@ rfc/116 archiviata in archive/rfc-0017 con verdetto «decided, built and release
 Osservato, non indagato: un'unità daylex-planner@ è in stato failed, partita alle 23:48 e uscita con codice 120 dopo 20 minuti esatti (00:08), sotto il server precedente e prima del rilascio. Ha l'aspetto di un turno fermo fino al tempo massimo.
 Non fatto: nessuna prova nell'app reale con due account insieme; la manutenzione resta attiva con 2 esenzioni.
 Aperto: la lettura che ferma gli altri slot (`--batch-size` di llama-server), modifica al servizio che richiede un OK.
+
+<!-- sinapsi:entry 2026-12-14T01:17 -->
+## 2026-12-14T01:17 — rfc/117 costruita e verificata (server dc7cd25, client 1ba51ef, non rilasciati): una corsa sopravvive alla caduta della connessione, la chat la disegna l'app, gli export dell'assistente vanno in Download senza finestra; chiusi i 16 punti dello scan UI/agente/export
+
+Obiettivo: chiudere tutti i 16 punti dello scan su comunicazione UI↔agente, allineamento progressivo, UX ed export, a livello LTS, con rfc/117 per i confini che si spostano.
+Server (dc7cd25): agent/feeds.py tiene ogni riga NDJSON di una corsa chiesta con `X-Run-Resume: 1`; la risposta porta
+`X-Run-Id`; `GET /v1/agent/runs/{sid}/events?run=&after=` rilegge dalla riga n (404 se la corsa non c'è più);
+`POST .../stop {"run"}` la ferma subito (risponde `{"stopped": false}` se non la trova); senza header tutto come prima.
+Bozze del 9B per chiamata (`call`) con i livelli dei titoli; gen_dart rigenerato.
+Client (1ba51ef):
+- la ripresa dopo una caduta prova a 1, 2, 4, 8 e poi ogni 15 s per 120 s; una riga illeggibile si richiede una volta;
+  lo Stop arriva al server anche quando la corsa finisce in errore;
+- ChatLog e Transcript sostituiscono il pacchetto della chat: l'agente non è più un utente, nulla si sposta sotto chi legge,
+  le chiavi sono alla radice, una carta aperta o chiusa dall'utente resta così (keep-alive, non PageStorage);
+- Invio durante un turno conserva il testo; Annulla torna disponibile dopo un annulla annullato ("Ripristinato");
+- export:
+  - nome di file sicuro (spazi al posto dei caratteri vietati, 120 rune), mai sovrascritto;
+  - stato visibile, doppio clic bloccato (ExportStop.busy);
+  - ordine: posizione, poi revisione di quella versione (in cache, riprovata una volta), poi scrittura;
+  - gli export dell'assistente vanno in Download senza finestra (la finestra solo se manca la cartella);
+  - DocLanguage tiene lingua, A4, `;` del CSV e BOM;
+  - le immagini sono transcodificate (dipendenza `image`) invece che segnaposto;
+- ApprovalCard con etichetta, MatrixCard aperta, stringhe in ARB, passi silenziosi decisi dal server (`quiet`).
+- scripts/test.sh del rilascio: ora esegue anche test/document_export (8 file mai eseguiti in CI dal 21-11).
+Verifica:
+- `python check.py --host trainer` (albero 4ae7c0ca67d2): server 1930 passati e 19 saltati; moduli 49+48+392;
+  ruff ok; gen_dart corrente; tripwire 0.
+- Flutter locale a BelowNormal: 859 passati, 8 saltati, 1 fallito (server_trust_test: manca openssl su Windows,
+  non dipende da questa patch). `flutter analyze` pulito.
+- Il test della carta aperta fallisce senza il keep-alive (provato e ripristinato).
+- La lista di test.sh, provata a secco: 67 file (62 + 8 − 3 esclusi).
+Aperto: rilascio (prima il server, poi il client) e prova nell'app reale togliendo la rete durante un turno.

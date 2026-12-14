@@ -168,3 +168,16 @@ had dropped was restored the same day after an audit. Append from here on.)
 - 2026-12-12 · una RFC rinviata perché «spostare una generazione fa perdere il prompt in cache» → l'affermazione non era misurata: llama-server riporta dalla RAM il prompt in qualunque slot → prima di progettare attorno a un costo, misurarlo con una sonda sintetica e leggere il sorgente della build in produzione (/opt/daylex/src/llama.cpp-*).
 - 2026-12-12 · una sonda dava «il prompt in uno slot fermo non si ritrova altrove», un'altra il contrario → `--cache-idle-slots` salva gli slot fermi solo quando parte un altro compito → una sonda di cache deve fissare che cosa parte tra le due richieste.
 - 2026-12-12 · chiamate lente anche con gli slot in fila → mentre uno slot legge un prompt gli altri scrivono 2 token/s (`--batch-size 2048`) → per capire una chiamata lenta guardare che cosa leggeva il vicino, non solo dove stava.
+
+## Appended since 2026-12-14, any area
+
+- 2026-12-14 · Every run of the app failed ("Non riesco a raggiungere") once rfc/117's resume header was added → the
+  header was set after the request body, and Dart's request headers are immutable once the body starts → every
+  header goes in `_post` before `write`; the test's server asserts the header it expects (run_resume_test).
+
+- 2026-12-14 · The 7 export tests in test/document_export never ran in the desktop release since rfc/051 → the
+  release's scripts/test.sh listed `test/*_test.dart`, so a test in a folder ran locally only → it now lists
+  `find test -name '*_test.dart'` (bash 3.2 on the Mac has no globstar); a new test folder needs nothing.
+
+- 2026-12-14 · A widget test awaiting a FutureProvider over a real file hung → under fake async, I/O started outside
+  `tester.runAsync` never completes → start the change that triggers the provider inside `runAsync`, then pump.
