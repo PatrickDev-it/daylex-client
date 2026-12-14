@@ -8,6 +8,7 @@ import json
 import re
 from collections import OrderedDict
 from collections.abc import AsyncIterator, Iterator
+from contextlib import aclosing
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -65,6 +66,24 @@ LOOP_TURNS = 4
 LOOP_SPAN = 2400
 _LOOP_PROBE = 48
 NO_THINKING = {"enable_thinking": False}
+# Asked without thinking, the 9B still reasons in its text now and then, and closes the reasoning with Qwen's tag
+# before its answer. A stop on the tag (kept from the 27B, which wrote a second answer after it) cut the answer off
+# and handed the reasoning on as the reply: «L'utente chiede un'analisi del ricorso… Devo citare il documento come
+# [S1, p. N]…», 988 tokens the lawyer read as the analysis (13-12-2026). The answer is what follows the last tag.
+THINK_END = "</think>"
+# Most often it writes no tag and runs the reasoning into the answer: started on «L'utente chiede…» it ended the
+# reasoning with the tag 2 times in 12. Its reasoning opens on the request or on its own task, in Italian or English,
+# as its thinking does when allowed: «L'utente mi chiede», «Devo analizzare», «Il mio compito è», «The user is asking
+# me», «The user wants me» (12 openings of 12 on the bench's calls, 14-12-2026); an answer opens on the matter. A text
+# that opens so and runs PREAMBLE_CHARS with no call is closed and asked again, the prompt still in the slot's cache;
+# a few words before a call are its preamble, and never shown.
+REASONING_OPENING = re.compile(
+    r"(?:ok(?:ay)?[,.!]?\s+)?(?:l['’]utente\s+(?:mi\s+)?(?:chiede|vuole|ha\s+chiesto|richiede)\b"
+    r"|the\s+user\s+(?:is\s+asking|asks|wants|has\s+asked|is\s+requesting|requests)\b"
+    r"|devo\s+(?:analizzare|esaminare|riassumere|rispondere|seguire|strutturare|citare)\b"
+    r"|il\s+(?:mio\s+)?compito\s+(?:è|consiste)\b)", re.IGNORECASE)
+PREAMBLE_CHARS = 400
+REASONING_ATTEMPTS = 3
 TOOL_MARKUP = "<tool_call>"
 CHAT_PATH = "/v1/chat/completions"
 
@@ -136,6 +155,13 @@ class Completion:
     completion_tokens: int = 0
     timings: Timings | None = None
     looped: str = ""  # the unit a loop repeated, where the stream was closed on it
+    reasoned: bool = False  # the model reasoned before a THINK_END: `text` is what it wrote after
+
+
+def answer(text: str) -> str:
+    """The model's text without the reasoning it wrote before a THINK_END: what follows the last one, or all of it."""
+    _, tag, tail = text.rpartition(THINK_END)
+    return tail.lstrip() if tag else text
 
 
 async def served_vocab(http: httpx.AsyncClient) -> int:
@@ -251,7 +277,13 @@ class LlmClient:
         tool_choice: str | None = None,
         slot: int | None = None,
     ) -> AsyncIterator[str | ToolStart | ToolArgs | Completion]:
-        """Yields text deltas and tool-call starts as they arrive, then one final Completion.
+        """Yields tool-call starts and arguments as they arrive, the text, then one final Completion.
+
+        Free text is handed on whole once the model has finished, without the reasoning it wrote before a THINK_END
+        (`answer`): until the end such a tag can still come and make reasoning of all that came before. A text that
+        begins as reasoning (`reasoning_begins`) and no call follows is closed and asked again, from the prompt the
+        slot holds; REASONING_ATTEMPTS such texts raise LlmError, and none of their words leaves. Under a schema the
+        grammar leaves no room for reasoning, and the text comes as it is written.
 
         With a JSON schema the output is constrained to it (llama-server's grammar), with no tools. `tool_choice`
         "none" keeps the tools in the prompt (and so its cache) but parses no call (see TOOL_MARKUP).
@@ -267,7 +299,6 @@ class LlmClient:
             "messages": messages,
             "stream": True,
             "max_tokens": max_tokens,
-            "stop": ["</think>"],
             "stream_options": {"include_usage": True},
             "chat_template_kwargs": NO_THINKING,
             "cache_prompt": True,
@@ -284,8 +315,38 @@ class LlmClient:
             payload["id_slot"] = slot
         if schema is not None:
             payload["response_format"] = {"type": "json_schema", "json_schema": {"schema": schema}}
-        result = Completion()
-        calls: dict[int, ToolCall] = {}
+        held = schema is None
+        reasoned = False
+        for _ in range(REASONING_ATTEMPTS):
+            result = Completion()
+            calls: dict[int, ToolCall] = {}
+            began: bool | None = None if held else False  # the text began as reasoning, once that can be told
+            async with aclosing(self._generation(payload, result, calls)) as events:
+                async for event in events:
+                    if began is None and (calls or len(result.text) >= PREAMBLE_CHARS) and (
+                            began := not calls and reasoning_begins(result.text)):
+                        break
+                    if not (held and isinstance(event, str)):
+                        yield event
+            if began is None:
+                began = not calls and reasoning_begins(result.text)
+            reasoned = reasoned or began or THINK_END in result.text
+            if not began:
+                break
+        else:
+            raise LlmError(f"the model began its text by reasoning {REASONING_ATTEMPTS} times")
+        result.reasoned, result.text = reasoned, answer(result.text)
+        if held and result.text:
+            yield result.text
+        if not result.looped:
+            for event in _whole(calls):
+                yield event
+        result.tool_calls = [calls[i] for i in sorted(calls)]
+        yield result
+
+    async def _generation(self, payload: dict[str, Any], result: Completion,
+                          calls: dict[int, ToolCall]) -> AsyncIterator[str | ToolStart | ToolArgs]:
+        """One request to the model server, folded into `result` and `calls`: what it streams, as it streams."""
         chunks = 0
         try:
             async with self._http.stream("POST", CHAT_PATH, json=payload) as response:
@@ -309,11 +370,11 @@ class LlmClient:
                         break
         except (httpx.HTTPError, ValueError) as e:
             raise _wire_error(e) from e
-        if not result.looped:
-            for event in _whole(calls):
-                yield event
-        result.tool_calls = [calls[i] for i in sorted(calls)]
-        yield result
+
+
+def reasoning_begins(text: str) -> bool:
+    """The model began its text by reasoning about the request (REASONING_OPENING) rather than answering it."""
+    return REASONING_OPENING.match(text.lstrip()) is not None
 
 
 def looping(out: str) -> str | None:
