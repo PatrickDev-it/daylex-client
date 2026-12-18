@@ -84,34 +84,35 @@ enum ExField { page, pages }
 
 /// A run of text with one emphasis ([parseInline]); in a header or a footer, possibly a page field instead.
 final class ExRun {
-  const ExRun(this.text, {this.bold = false, this.italic = false, this.underline = false, this.field});
+  ExRun(this.text, InlineRun run, {this.field})
+      : bold = run.bold, italic = run.italic, underline = run.underline, highlight = run.highlight;
 
   final String text;
   final bool bold;
   final bool italic;
   final bool underline;
+  final bool highlight;
   final ExField? field;
 }
 
 final _pageField = RegExp(r'\{(pagina|pagine)\}');
 
-/// The runs of [text], its emphasis kept; with [fields], `{pagina}` and `{pagine}` are page fields in the emphasis of
-/// the text around them.
-List<ExRun> runsOf(String text, {bool fields = false}) => [
-  for (final r in parseInline(text))
-    if (!fields)
-      ExRun(r.text, bold: r.bold, italic: r.italic, underline: r.underline)
-    else
-      ...() sync* {
-        var at = 0;
-        for (final m in _pageField.allMatches(r.text)) {
-          if (m.start > at) yield ExRun(r.text.substring(at, m.start), bold: r.bold, italic: r.italic, underline: r.underline);
-          yield ExRun(m[0]!, bold: r.bold, italic: r.italic, underline: r.underline, field: m[1] == 'pagina' ? ExField.page : ExField.pages);
-          at = m.end;
-        }
-        if (at < r.text.length) yield ExRun(r.text.substring(at), bold: r.bold, italic: r.italic, underline: r.underline);
-      }(),
-];
+/// Distribute a run's marks across literal text and any page fields.
+List<ExRun> runsOf(String text, {bool fields = false}) {
+  final runs = <ExRun>[];
+  for (final r in parseInline(text)) {
+    var at = 0;
+    if (fields) {
+      for (final m in _pageField.allMatches(r.text)) {
+        if (m.start > at) runs.add(ExRun(r.text.substring(at, m.start), r));
+        runs.add(ExRun(m[0]!, r, field: m[1] == 'pagina' ? ExField.page : ExField.pages));
+        at = m.end;
+      }
+    }
+    if (at < r.text.length) runs.add(ExRun(r.text.substring(at), r));
+  }
+  return runs;
+}
 
 sealed class ExBlock {
   const ExBlock();

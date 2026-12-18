@@ -6,7 +6,7 @@ tests=()
 while IFS= read -r test; do
   [[ "$test" == test/live_agent_test.dart ]] && continue
   [[ "$test" == test/web_compatibility_test.dart ]] && continue
-  [[ "${RUNNER_OS:-}" != Windows && "$test" == test/desktop_readiness_test.dart ]] && continue
+  [[ "${RUNNER_OS:-}" == macOS && "$test" == test/desktop_readiness_test.dart ]] && continue
   tests+=("$test")
 done < <(find test -name '*_test.dart' | sort)
 flutter test --no-pub --reporter expanded "${tests[@]}"

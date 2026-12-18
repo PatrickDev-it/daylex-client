@@ -593,7 +593,12 @@ class HttpAgentClient implements AgentClient, DocumentReviewer {
     if (status == HttpStatus.notFound) return null;
     final start = _expect(status, begun, const {HttpStatus.ok});
     final upload = '$uploads/${start['id']}';
-    final chunk = (start['chunkBytes'] as num?)?.toInt() ?? uploadChunkBytes;
+    final limit = (start['chunkBytes'] as num?)?.toInt() ?? uploadChunkBytes;
+    if (limit <= 0) throw const FormatException('Dimensione del blocco non valida.');
+    // Bound the bytes at risk on a slow link. Grow only after a prompt acknowledgement.
+    const first = 512 * 1024;
+    final minimum = first.clamp(1, limit);
+    var chunk = minimum;
     var offset = (start['received'] as num?)?.toInt() ?? 0;
     final input = await file.open();
     try {
@@ -603,9 +608,15 @@ class HttpAgentClient implements AgentClient, DocumentReviewer {
         if (data.isEmpty) {
           throw const FileSystemException('Il file è cambiato durante l\'invio.');
         }
+        final watch = Stopwatch()..start();
         final (status, body) = await _retrying(
           () => _send('PUT', upload, query: {'offset': '$offset'}, bytes: data),
         );
+        if (watch.elapsed < const Duration(seconds: 2)) {
+          chunk = (chunk * 2).clamp(1, limit);
+        } else if (watch.elapsed > const Duration(seconds: 10)) {
+          chunk = (chunk ~/ 2).clamp(minimum, limit);
+        }
         // 409: a chunk whose answer was lost arrived after all; the server says from where to go on.
         offset = (_expect(status, body, const {HttpStatus.ok, HttpStatus.conflict})['received'] as num)
             .toInt();
@@ -672,6 +683,27 @@ class HttpAgentClient implements AgentClient, DocumentReviewer {
   @override
   Future<void> deleteCaseFile(String sessionId) =>
       _delete(_sessionPath(sessionId, '/attachments'));
+
+  /// A converted copy of the exact source in this conversation, never an editor snapshot.
+  Future<Uint8List> convertedPdf(String sessionId, String sha) async {
+    final uri = _endpoint(_sessionPath(sessionId, '/source/converted')).replace(queryParameters: {'sha': sha});
+    final request = _authorize(await _http.getUrl(uri), config.token);
+    final response = await request.close().timeout(const Duration(minutes: 2));
+    if (response.statusCode != HttpStatus.ok) {
+      await response.drain<void>();
+      throw const FormatException('Conversione PDF non disponibile.');
+    }
+    final buffer = BytesBuilder(copy: false);
+    await for (final part in response.timeout(const Duration(seconds: 30))) {
+      if (buffer.length + part.length > maxInlineFileBytes) throw const FormatException('PDF troppo grande.');
+      buffer.add(part);
+    }
+    final bytes = buffer.takeBytes();
+    if (bytes.length < 5 || String.fromCharCodes(bytes, 0, 5) != '%PDF-') {
+      throw const FormatException('PDF non valido.');
+    }
+    return bytes;
+  }
 
   @override
   Future<SourceDocument?> readSource(

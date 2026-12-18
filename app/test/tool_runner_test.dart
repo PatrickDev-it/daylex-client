@@ -26,6 +26,12 @@ class Surface implements ToolSurface {
   @override
   final l10n = lookupAppLocalizations(const Locale('it'));
   final results = <ToolResult>[];
+  final converted = <String>[];
+  @override
+  Future<String?> convertPdf(String sha) async {
+    converted.add(sha);
+    return 'copy.pdf';
+  }
   @override
   void phase(AgentPhase phase, String activity) {}
   @override
@@ -82,6 +88,21 @@ ToolRunner _runner(Surface surface, ActionHost host) {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('a replayed Office conversion saves once and leaves the editor alone', () async {
+    final surface = Surface();
+    addTearDown(surface.chat.dispose);
+    final original = buildQ3Proposal();
+    final host = ActionHost(original);
+    final runner = _runner(surface, host);
+    final sha = 'b' * 64;
+    final call = AgentToolCall(id: 'copy', name: AssistantActions.convertiPdf, arguments: {'sha': sha});
+    await runner.run(call);
+    await runner.run(call);
+    expect(surface.converted, [sha]);
+    expect(surface.results.first.data?['path'], 'copy.pdf');
+    expect(host.activeDocument, same(original));
+  });
+
   test('manual edits after admission stop an obsolete mutation', () async {
     final surface = Surface();
     addTearDown(surface.chat.dispose);

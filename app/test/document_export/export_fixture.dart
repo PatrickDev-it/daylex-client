@@ -47,7 +47,7 @@ final fixtureUpdated = DateTime.utc(2026, 11, 20, 14, 5);
 /// A document with every kind of block, two pages (the first a cover), two tables (typed cells among the text), a
 /// picture, a placeholder picture, every awkward character, a word in bold, a paragraph with a look of its own, and a
 /// header and a footer that print the document's details and page numbers on every page but the cover.
-PaperDocument fixtureDocument() => PaperDocument(
+PaperDocument fixtureDocument({String emphasis = '**tabella**'}) => PaperDocument(
   id: 'doc-1',
   projectId: 'project-1',
   metadata: DocMetadata(
@@ -105,7 +105,7 @@ PaperDocument fixtureDocument() => PaperDocument(
           ],
           caption: 'Importi in euro, IVA esclusa.',
         ),
-        ParagraphBlock(id: 'b11', text: 'Fine della **tabella**.', style: BlockStyle.fromJson({'align': 'center', 'size': 14})),
+        ParagraphBlock(id: 'b11', text: 'Fine della $emphasis.', style: BlockStyle.fromJson({'align': 'center', 'size': 14})),
         ImageBlock(id: 'b12', bytes: gradientPng(), caption: 'Planimetria & rilievo', height: 120),
         const ImageBlock(id: 'b13', caption: 'Senza immagine'),
         const HeadingBlock(id: 'b14', text: 'Elenco parti', level: 1),

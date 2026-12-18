@@ -30,7 +30,11 @@ final documentReviewProvider = FutureProvider.autoDispose
       try {
         final reviewer = ref.watch(documentReviewerProvider);
         // At creation/edit, before rendering; PDF fidelity is checked on the actual bytes next.
-        await reviewer.reviewDocument(doc);
+        final text = await reviewer.reviewDocument(doc);
+        // An edit may have overtaken the text check. A text-only result cannot authorise export.
+        if (!ref.mounted) return text;
+        final current = ref.read(workspaceProvider).documents[doc.id];
+        if (current != null && !identical(current, doc)) return text;
         final bytes = await ref.watch(documentPdfBytesProvider(doc).future);
         return await reviewer.reviewDocument(doc, pdf: bytes);
       } finally {

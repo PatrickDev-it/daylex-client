@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +10,10 @@ import 'package:daylex/ui/settings/settings_view.dart';
 import 'package:daylex/ui/shell/app_shell.dart';
 
 import 'test_app.dart';
+
+// The pinned Flutter engine rasterizes glyph edges differently on Linux and Windows.
+// Keep pixel-exact comparisons on both platforms.
+final _references = Platform.isLinux ? 'goldens/readiness/linux' : 'goldens/readiness';
 
 void main() {
   for (final size in [
@@ -54,7 +60,7 @@ void main() {
         await expectLater(
           find.byType(MaterialApp),
           matchesGoldenFile(
-            'goldens/readiness/access-${size.width.toInt()}-${dark ? 'dark' : 'light'}.png',
+            '$_references/access-${size.width.toInt()}-${dark ? 'dark' : 'light'}.png',
           ),
         );
       });
@@ -92,7 +98,7 @@ void main() {
           await expectLater(
             find.byType(MaterialApp),
             matchesGoldenFile(
-              'goldens/readiness/${screen.$1}-${scale.toInt()}${dark ? '-dark' : ''}.png',
+              '$_references/${screen.$1}-${scale.toInt()}${dark ? '-dark' : ''}.png',
             ),
           );
         });

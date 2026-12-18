@@ -1,21 +1,24 @@
-/// Emphasis inside a text (rfc/055): `**grassetto**`, `*corsivo*`, `__sottolineato__`. Parsed here once, for the PDF
+/// Emphasis inside a text (rfc/055): `**grassetto**`, `*corsivo*`, `__sottolineato__`, `==evidenziato==`. Parsed here once, for the PDF
 /// and for every export, so a format cannot read a text differently from the page.
 ///
 /// A marker opens only before a character that is not a space and when the same marker closes it later, after one;
-/// otherwise it is text. A run of three or more `*` or `_` is text (a signature line `________`), so is a single `_`,
-/// and `\*` or `\_` writes the character itself.
+/// otherwise it is text. A run of three or more `*` or `_` or `=` is text (a signature line `________`), so is a single `_`,
+/// and `\*`, `\_` or `\=` writes the character itself.
 library;
+
+const highlightArgb = 0xffffff00;
 
 /// A stretch of text with one emphasis.
 class InlineRun {
-  const InlineRun(this.text, {this.bold = false, this.italic = false, this.underline = false});
+  const InlineRun(this.text, {this.bold = false, this.italic = false, this.underline = false, this.highlight = false});
 
   final String text;
   final bool bold;
   final bool italic;
   final bool underline;
+  final bool highlight;
 
-  bool get plain => !bold && !italic && !underline;
+  bool get plain => !bold && !italic && !underline && !highlight;
 
   @override
   bool operator ==(Object other) =>
@@ -23,10 +26,11 @@ class InlineRun {
       other.text == text &&
       other.bold == bold &&
       other.italic == italic &&
-      other.underline == underline;
+      other.underline == underline &&
+      other.highlight == highlight;
 
   @override
-  int get hashCode => Object.hash(text, bold, italic, underline);
+  int get hashCode => Object.hash(text, bold, italic, underline, highlight);
 
   @override
   String toString() => '${bold ? 'B' : ''}${italic ? 'I' : ''}${underline ? 'U' : ''}"$text"';
@@ -35,7 +39,8 @@ class InlineRun {
 enum _Mark {
   bold('**'),
   italic('*'),
-  underline('__');
+  underline('__'),
+  highlight('==');
 
   const _Mark(this.token);
 
@@ -58,12 +63,12 @@ List<_Token> _tokens(String text) {
   final candidates = <_Token>[];
   for (var i = 0; i < text.length;) {
     final c = text[i];
-    if (c == r'\' && i + 1 < text.length && (text[i + 1] == '*' || text[i + 1] == '_')) {
+    if (c == r'\' && i + 1 < text.length && '*_='.contains(text[i + 1])) {
       candidates.add(_Token(i, 2, null));
       i += 2;
       continue;
     }
-    if (c != '*' && c != '_') {
+    if (!'*_='.contains(c)) {
       i++;
       continue;
     }
@@ -75,6 +80,7 @@ List<_Token> _tokens(String text) {
       ('*', 2) => _Mark.bold,
       ('*', 1) => _Mark.italic,
       ('_', 2) => _Mark.underline,
+      ('=', 2) => _Mark.highlight,
       _ => null,
     };
     if (mark != null) candidates.add(_Token(i, j - i, mark));
@@ -115,15 +121,18 @@ List<InlineRun> parseInline(String text) {
       bold: on.contains(_Mark.bold),
       italic: on.contains(_Mark.italic),
       underline: on.contains(_Mark.underline),
+      highlight: on.contains(_Mark.highlight),
     );
     buffer.clear();
     final last = runs.lastOrNull;
-    if (last != null && last.bold == run.bold && last.italic == run.italic && last.underline == run.underline) {
+    if (last != null && last.bold == run.bold && last.italic == run.italic && last.underline == run.underline &&
+        last.highlight == run.highlight) {
       runs[runs.length - 1] = InlineRun(
         last.text + run.text,
         bold: run.bold,
         italic: run.italic,
         underline: run.underline,
+        highlight: run.highlight,
       );
     } else {
       runs.add(run);

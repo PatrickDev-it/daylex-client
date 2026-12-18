@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:daylex/features/document/model/document.dart';
 import 'package:daylex/features/workspace/pdf_export.dart';
+import 'package:daylex/features/workspace/viewer_state.dart';
 import 'package:daylex/features/workspace/workspace_state.dart';
 
 import 'demo_fixture.dart';
@@ -49,6 +50,19 @@ void main() {
   AsyncValue<RenderedPdf?> rendered() => container.read(renderedPdfProvider);
   void open(PaperDocument doc) => container.read(_active.notifier).open(doc);
   PaperDocument titled(PaperDocument doc, String title) => doc.copyWith(metadata: doc.metadata.copyWith(title: title));
+
+  testWidgets('revealing the page already being read does not jump back to its top', (tester) async {
+    start();
+    open(buildQ3Proposal());
+    final viewer = container.read(viewerProvider.notifier);
+    viewer.onLoaded(5);
+    viewer.onPageChanged(3);
+    viewer.reveal(3);
+    expect(container.read(viewerProvider).revealRequest, 0);
+    viewer.reveal(4);
+    expect(container.read(viewerProvider).revealRequest, 1);
+    await tick(tester);
+  });
 
   testWidgets('a document just opened renders at once', (tester) async {
     start();

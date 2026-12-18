@@ -14,6 +14,7 @@ import '../document/model/document.dart';
 import '../document/render/page_images.dart';
 import '../storage/local_store.dart';
 import '../workspace/chat_thread.dart';
+import '../workspace/pdf_export.dart';
 import '../workspace/ui_state.dart';
 import '../workspace/viewer_state.dart';
 import '../workspace/workspace_state.dart';
@@ -808,6 +809,15 @@ class _TurnSurface implements ToolSurface {
 
   @override
   bool get live => identical(_agent._sessions[_threadId]?.turn, _turn);
+
+  @override
+  Future<String?> convertPdf(String sha) async {
+    final client = _client;
+    if (client is! HttpAgentClient || !live) return null;
+    final bytes = await client.convertedPdf(_threadId, sha);
+    if (!_ref.mounted || !live) return null;
+    return _ref.read(exportServiceProvider).saveConversion(bytes);
+  }
 
   @override
   AppLocalizations get l10n => _ref.read(l10nProvider);

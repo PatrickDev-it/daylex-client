@@ -22,7 +22,11 @@ void main() {
     final subscription = server.listen((request) async {
       final body = await request.fold(BytesBuilder(), (b, d) => b..add(d));
       // Every request declares its length: the server keeps memory only for that much, and refuses more at the door.
-      expect(request.contentLength, body.length, reason: request.uri.path);
+      if (request.method == 'GET') {
+        expect(body.length, 0);
+      } else {
+        expect(request.contentLength, body.length, reason: request.uri.path);
+      }
       await answer(request, body.takeBytes());
       await request.response.close();
     });
@@ -38,6 +42,47 @@ void main() {
       await server.close(force: true);
     }
   }, _RealNetwork());
+
+  test('Office conversion downloads the scoped PDF and refuses a non-PDF response', () async {
+    final sha = 'a' * 64;
+    var valid = true;
+    await serve((request, body) async {
+      expect(request.uri.path, '/v1/sessions/s/source/converted');
+      expect(request.uri.queryParameters['sha'], sha);
+      request.response.write(valid ? '%PDF-1.7' : 'error');
+    }, (client) async {
+      expect(utf8.decode(await client.convertedPdf('s', sha)), '%PDF-1.7');
+      valid = false;
+      await expectLater(client.convertedPdf('s', sha), throwsFormatException);
+    });
+  });
+
+  test('uploads start with a small resumable block and grow on a fast connection', () async {
+    const size = 3 * 1024 * 1024;
+    final file = File('${dir.path}/scan.pdf')..writeAsBytesSync(Uint8List(size));
+    final chunks = <int>[];
+    var offset = 0;
+    await serve((request, body) async {
+      if (request.method == 'PUT') {
+        expect(request.uri.queryParameters['offset'], '$offset');
+        chunks.add(body.length);
+        offset += body.length;
+        request.response.write(jsonEncode({'received': offset}));
+      } else if (request.uri.path.endsWith('/uploads')) {
+        request.response.write(jsonEncode({'id': 'u1', 'received': 0, 'chunkBytes': uploadChunkBytes}));
+      } else {
+        request.response.write(jsonEncode({'name': 'scan.pdf', 'pages': 35, 'new': true}));
+      }
+    }, (client) async {
+      await client.uploadAttachment(
+        's',
+        AgentAttachment(name: 'scan.pdf', mimeType: 'application/pdf', bytes: Uint8List(0), localPath: file.path),
+      );
+    });
+    expect(offset, size);
+    expect(chunks.first, lessThanOrEqualTo(512 * 1024));
+    expect(chunks[1], greaterThan(chunks.first));
+  });
 
   test('a file on disk goes in chunks, through a busy server and an answer lost on the way', () async {
     final file = File('${dir.path}/ricorso.pdf')..writeAsBytesSync(utf8.encode('%PDF-1.7 atto'));

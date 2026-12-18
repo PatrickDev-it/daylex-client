@@ -129,10 +129,11 @@ const statusActivities = <String, String>{
 /// that carry them name them, and the areas `mostra` shows or hides.
 abstract final class AssistantActions {
   static const apriBrowser = 'apri_browser';
+  static const convertiPdf = 'converti_pdf';
   static const mostra = 'mostra';
   static const nuovoDocumento = 'nuovo_documento';
   static const vaiAPagina = 'vai_a_pagina';
-  static const all = {apriBrowser, mostra, nuovoDocumento, vaiAPagina};
+  static const all = {apriBrowser, convertiPdf, mostra, nuovoDocumento, vaiAPagina};
   static const areaConversazioni = 'conversazioni';
   static const areaPannello = 'pannello';
   static const areas = {areaConversazioni, areaPannello};

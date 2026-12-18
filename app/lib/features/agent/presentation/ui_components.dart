@@ -149,6 +149,10 @@ List<UiComponent> presentToolResult({
           'snapshot': snapshot(after),
         }),
       ];
+    case AssistantActions.convertiPdf:
+      final path = result.data?['path'];
+      if (path == null) return const [];
+      return [UiComponent(UiComponents.exportResult, {'path': path, 'format': ExportFormat.pdf.extension})];
     case ToolNames.exportPdf || ToolNames.exportFile:
       final path = result.data?['path'];
       if (path == null || after == null) return const [];

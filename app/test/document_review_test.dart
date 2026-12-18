@@ -99,6 +99,25 @@ void main() {
       );
     },
   );
+  test('edits superseded during text review never render a PDF', () async {
+    final renders = <String>[];
+    final container = ProviderContainer(overrides: [
+      documentReviewerProvider.overrideWithValue(Reviewer()),
+      pdfRenderProvider.overrideWithValue((doc) async {
+        renders.add(doc.title);
+        return Uint8List(1);
+      }),
+    ]);
+    addTearDown(container.dispose);
+    final workspace = container.read(workspaceProvider.notifier);
+    final original = buildQ3Proposal();
+    workspace.addDocument(original);
+    final last = original.copyWith(metadata: original.metadata.copyWith(title: 'Finale'));
+    workspace.restore(last, label: 'Fine');
+    await container.read(documentReviewProvider(last).future);
+    expect(renders, ['Finale']);
+  });
+
   test('text-only, incomplete and flagged reports cannot authorise export', () {
     expect(
       report('a', pdf: false).requireExport,

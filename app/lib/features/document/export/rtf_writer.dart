@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import '../model/document.dart';
+import '../model/inline.dart' show highlightArgb;
 import 'doc_language.dart';
 import 'export_model.dart';
 import 'image_info.dart';
@@ -92,6 +93,7 @@ class _Rtf {
   String _chars(ResolvedStyle s, {ExRun? run, bool bold = false}) =>
       '\\f${s.font.index}\\fs${(s.size * 2).round()}\\cf${_cf(s.color)}'
       '${s.bold || bold || (run?.bold ?? false) ? r'\b' : r'\b0'}${s.italic || (run?.italic ?? false) ? r'\i' : r'\i0'}'
+      '${run?.highlight == true ? '\\highlight${_cf(highlightArgb)}' : ''}'
       '${s.underline || (run?.underline ?? false) ? r'\ul' : r'\ulnone'}${s.caps ? r'\caps' : r'\caps0'}';
 
   /// The box of [s]: its sides and background.

@@ -172,6 +172,7 @@ class _Html {
         if (r.underline) s = '<u>$s</u>';
         if (r.italic) s = '<em>$s</em>';
         if (r.bold) s = '<strong>$s</strong>';
+        if (r.highlight) s = '<mark>$s</mark>';
         return s;
       }(),
   ].join();

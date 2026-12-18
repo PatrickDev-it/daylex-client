@@ -109,7 +109,7 @@ String _box(ResolvedStyle s) {
 
 /// The common text style of a run's emphasis: `Emph_b`, `Emph_bi`, ... (defined in styles.xml).
 String? _emphasis(ExRun r, {bool bold = false}) {
-  final name = '${r.bold || bold ? 'b' : ''}${r.italic ? 'i' : ''}${r.underline ? 'u' : ''}';
+  final name = '${r.bold || bold ? 'b' : ''}${r.italic ? 'i' : ''}${r.underline ? 'u' : ''}${r.highlight ? 'h' : ''}';
   return name.isEmpty ? null : 'Emph_$name';
 }
 
@@ -480,6 +480,7 @@ String _styles(ExportDoc d, _Masters masters) {
   String emphasis(String name) =>
       '<style:style style:name="Emph_$name" style:family="text"><style:text-properties'
       '${name.contains('b') ? ' fo:font-weight="bold"' : ''}${name.contains('i') ? ' fo:font-style="italic"' : ''}'
+      '${name.contains('h') ? ' fo:background-color="#${hex6(highlightArgb)}"' : ''}'
       '${name.contains('u') ? ' style:text-underline-style="solid" style:text-underline-width="auto" style:text-underline-color="font-color"' : ''}/></style:style>';
 
   final (auto, masterPages) = masters.write();
@@ -491,7 +492,7 @@ String _styles(ExportDoc d, _Masters masters) {
       '<style:text-properties style:font-name="${body.font.family}" fo:font-size="${_pt(body.size)}" fo:language="${DocLanguage.language}" fo:country="${DocLanguage.country}"/></style:default-style>'
       '<style:default-style style:family="table-cell"><style:text-properties style:font-name="${body.font.family}" fo:font-size="${_pt(body.size)}" fo:language="${DocLanguage.language}" fo:country="${DocLanguage.country}"/></style:default-style>'
       '${para('Standard', body, parent: '', cls: 'text')}'
-      '${['b', 'i', 'u', 'bi', 'bu', 'iu', 'biu'].map(emphasis).join()}'
+      '${['b', 'i', 'u', 'bi', 'bu', 'iu', 'biu', 'h', 'bh', 'ih', 'uh', 'bih', 'buh', 'iuh', 'biuh'].map(emphasis).join()}'
       '<style:style style:name="Heading" style:family="paragraph" style:parent-style-name="Standard" style:next-style-name="Standard" style:class="text">'
       '<style:paragraph-properties fo:keep-with-next="always"/></style:style>'
       '${heading(1, StyleRole.heading1)}${heading(2, StyleRole.heading2)}${heading(3, StyleRole.heading3)}'

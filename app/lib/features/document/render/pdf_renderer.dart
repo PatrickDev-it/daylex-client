@@ -315,11 +315,12 @@ class _PageBuilder {
     return s.size * (s.lineHeight * m.single - m.natural);
   }
 
-  pw.TextStyle _textStyle(ResolvedStyle s, {bool bold = false, bool italic = false, bool underline = false}) =>
+  pw.TextStyle _textStyle(ResolvedStyle s, {bool bold = false, bool italic = false, bool underline = false, bool highlight = false}) =>
       pw.TextStyle(
         font: faces.font(s.font, bold: s.bold || bold, italic: s.italic || italic),
         fontSize: s.size,
         color: PdfColor.fromInt(s.color),
+        background: highlight ? pw.BoxDecoration(color: PdfColor.fromInt(highlightArgb)) : null,
         lineSpacing: _extra(s),
         decoration: s.underline || underline ? pw.TextDecoration.underline : pw.TextDecoration.none,
       );
@@ -346,7 +347,7 @@ class _PageBuilder {
             for (final run in parseInline(text))
               pw.TextSpan(
                 text: s.cased(run.text),
-                style: _textStyle(s, bold: run.bold, italic: run.italic, underline: run.underline),
+                style: _textStyle(s, bold: run.bold, italic: run.italic, underline: run.underline, highlight: run.highlight),
               ),
           ],
         ),

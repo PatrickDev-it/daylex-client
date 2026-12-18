@@ -83,10 +83,11 @@ class ViewerNotifier extends Notifier<ViewerState> {
   void onZoomChanged(double zoom) => state = state.copyWith(zoom: zoom);
 
   /// Asks the preview to show [page] (1-based), e.g. after an agent edit.
-  void reveal(int page) => state = state.copyWith(
-    page: page,
-    revealRequest: state.revealRequest + 1,
-  );
+  void reveal(int page) {
+    // A jump to the current page would discard the reader's offset within it.
+    if (state.pageCount > 0 && state.page == page) return;
+    state = state.copyWith(page: page, revealRequest: state.revealRequest + 1);
+  }
 
   /// Like [reveal], for a document that may not be on screen yet: its
   /// preview opens on [page] when it comes up.

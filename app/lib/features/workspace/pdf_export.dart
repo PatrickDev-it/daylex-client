@@ -210,28 +210,42 @@ class ExportService {
     if (!exporting.start(doc.id)) throw const ExportStopped(ExportStop.busy);
     try {
       final name = format.fileNameOf(doc);
-      final folder = kIsWeb || ask ? null : downloadsDir();
-      final path = kIsWeb
-          ? null
-          : folder != null
-          ? freePath('$folder${Platform.pathSeparator}$name')
-          : await _choose(name, format);
+      final path = await _destination(name, format, ask);
       if (!kIsWeb && path == null) return null;
       final pdf = await _ref.read(documentPdfBytesProvider(doc).future);
       (await _review(doc)).requireExport(_ref.read(confirmedTermsProvider));
       final bytes = format == ExportFormat.pdf
           ? pdf
           : await compute(_encode, (doc, format));
-      if (path == null) {
-        browser.download(bytes, name, format.mimeType);
-        return name;
-      }
-      await File(path).writeAsBytes(bytes, flush: true);
-      _ref.read(exportedFilesProvider.notifier).add(path);
-      return path;
+      return await _save(path, name, format, bytes);
     } finally {
       exporting.end(doc.id);
     }
+  }
+
+  /// An Office original converted by the server, independent of the editor and its review.
+  Future<String?> saveConversion(Uint8List bytes) async {
+    const name = 'Documento.pdf';
+    final path = await _destination(name, ExportFormat.pdf, false);
+    if (!kIsWeb && path == null) return null;
+    return _save(path, name, ExportFormat.pdf, bytes);
+  }
+
+  Future<String?> _destination(String name, ExportFormat format, bool ask) async {
+    if (kIsWeb) return null;
+    final folder = ask ? null : downloadsDir();
+    if (folder == null) return _choose(name, format);
+    return freePath('$folder${Platform.pathSeparator}$name');
+  }
+
+  Future<String> _save(String? path, String name, ExportFormat format, Uint8List bytes) async {
+    if (path == null) {
+      browser.download(bytes, name, format.mimeType);
+      return name;
+    }
+    await File(path).writeAsBytes(bytes, flush: true);
+    _ref.read(exportedFilesProvider.notifier).add(path);
+    return path;
   }
 
   /// Where the user saves the file. A name typed without the extension gets it, and then never names a file that

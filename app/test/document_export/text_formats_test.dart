@@ -10,6 +10,13 @@ import 'export_fixture.dart';
 import 'export_readers.dart';
 
 void main() {
+  test('only the internal note is highlighted in rich formats', () {
+    final doc = fixtureDocument(emphasis: '==(nota)==');
+    expect(utf8.decode(encodeHtml(doc)), contains('Fine della <mark>(nota)</mark>.'));
+    expect(ascii.decode(encodeRtf(doc)), matches(RegExp(r'\\highlight\d+.*? \(nota\)')));
+    expect(utf8.decode(encodeMd(doc)), contains('Fine della (nota).'));
+  });
+
   group('RTF', () {
     final bytes = encodeRtf(fixtureDocument());
     final rtf = ascii.decode(bytes);

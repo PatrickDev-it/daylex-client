@@ -221,6 +221,7 @@ class AgentRequest {
     'exportFormats': exportFileFormats.keys.toList(),
     // This app styles its documents (rfc/055): the server offers it set_style, set_header_footer and format_block.
     'documentStyle': 1,
+    'inlineHighlight': 1,
   };
 }
 

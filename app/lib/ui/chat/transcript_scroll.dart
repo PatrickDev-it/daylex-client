@@ -20,7 +20,7 @@ class TranscriptScroll extends ScrollController {
   final following = ValueNotifier(true);
 
   /// How near the end still counts as being at it.
-  static const slack = 32.0;
+  static const slack = 0.5;
 
   @override
   ScrollPosition createScrollPosition(ScrollPhysics physics, ScrollContext context, ScrollPosition? oldPosition) =>

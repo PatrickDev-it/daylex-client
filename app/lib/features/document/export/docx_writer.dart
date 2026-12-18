@@ -181,6 +181,7 @@ String _rPr(ResolvedStyle s, Set<String>? only, {ExRun? run, bool bold = false})
       '${toggle('caps', 'caps', s.caps, false)}'
       '${has('color') ? '<w:color w:val="${hex6(s.color)}"/>' : ''}'
       '${has('size') ? '<w:sz w:val="${(s.size * 2).round()}"/><w:szCs w:val="${(s.size * 2).round()}"/>' : ''}'
+      '${run?.highlight == true ? '<w:highlight w:val="yellow"/>' : ''}'
       '${has('underline') || (run?.underline ?? false) ? '<w:u w:val="${u ? 'single' : 'none'}"/>' : ''}';
 }
 

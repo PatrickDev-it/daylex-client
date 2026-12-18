@@ -35,6 +35,9 @@ abstract interface class ToolSurface {
   /// Shows [page] of [documentId] in the side panel.
   void reveal(String documentId, int page);
 
+  /// Saves a converted copy from this turn's authenticated session.
+  Future<String?> convertPdf(String sha);
+
   /// Sends [result] back to the server, which waits for it.
   Future<void> report(AgentToolCall call, ToolResult result);
 }
@@ -62,6 +65,22 @@ class ToolRunner {
 
   /// Where the assistant's actions in the app run (rfc/113).
   final AppActionHost _actions;
+
+
+  Future<ToolResult> _convert(AgentToolCall call) async {
+    final sha = call.arguments['sha'];
+    if (sha is! String || !RegExp(r'^[a-f0-9]{64}$').hasMatch(sha)) {
+      return const ToolResult.error('Allegato non disponibile.');
+    }
+    try {
+      final path = await _surface.convertPdf(sha);
+      if (path == null) return const ToolResult.error('Esportazione annullata.');
+      return ToolResult.ok('PDF salvato', data: {'path': path});
+    } on Exception {
+      return const ToolResult.error('Conversione PDF non riuscita.');
+    }
+  }
+
   final DocumentToolExecutor _executor;
   final _receipts = ActionReceipts();
   /// The version of the document the next change expects ([SnapshotStore.idOf]): another one is a change made
@@ -144,6 +163,8 @@ class ToolRunner {
             'Il documento è cambiato dopo la richiesta. Nessuna modifica applicata: '
             'chiedi di avviare una nuova richiesta sul documento aggiornato.',
           )
+        : call.name == AssistantActions.convertiPdf
+        ? await _convert(call)
         : AssistantActions.all.contains(call.name)
         ? runAssistantAction(_actions, call)
         : await _executor.execute(call);

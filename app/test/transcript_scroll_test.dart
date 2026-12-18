@@ -76,6 +76,14 @@ void main() {
     expect(find.text('l6'), findsOneWidget);
   });
 
+  testWidgets('a small deliberate scroll away is kept when a row grows', (tester) async {
+    final scroll = await open(tester, history: 20);
+    final reading = scroll.position.pixels - 20;
+    scroll.jumpTo(reading);
+    await tester.pumpWidget(chat(scroll, history: 20, live: 2));
+    expect(scroll.position.pixels, reading);
+  });
+
   testWidgets('a chat shorter than its view sits at the bottom and does not scroll', (tester) async {
     final scroll = await open(tester, history: 1);
     expect(scroll.position.minScrollExtent, scroll.position.maxScrollExtent);

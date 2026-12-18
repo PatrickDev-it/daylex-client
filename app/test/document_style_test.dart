@@ -263,6 +263,15 @@ void main() {
       expect(parseInline('__visto__'), const [InlineRun('visto', underline: true)]);
     });
 
+    test('pairs highlight across a page cut and keeps literal equals signs', () {
+      const text = 'Testo ==__(nota importante)__== dopo';
+      expect(plainInline(text), 'Testo (nota importante) dopo');
+      final (left, right) = splitInline(text, text.indexOf(' importante'));
+      expect(left, 'Testo ==__(nota__==');
+      expect(right, '==__importante)__== dopo');
+      expect(plainInline(r'a == b, ====, \==nota\=='), 'a == b, ====, ==nota==');
+    });
+
     test('leaves as text what a lawyer writes without meaning emphasis', () {
       for (final text in [
         'Firma: ________',

@@ -124,6 +124,17 @@ void main() {
       expect(elements(p, 'w:pStyle'), isEmpty, reason: 'a body paragraph stays Normal; only the look it sets itself is direct');
     });
 
+    test('highlights only the words marked in the editor', () {
+      final marked = unzip(encodeDocx(fixtureDocument(emphasis: '==__(nota)__==')));
+      final body = xmlOf(marked, 'word/document.xml');
+      final highlight = elements(body, 'w:highlight').single;
+      expect(highlight.getAttribute('w:val'), 'yellow');
+      final run = highlight.parent!.parent!;
+      expect(elements(run, 'w:t').single.innerText, '(nota)');
+      expect(elements(run, 'w:u'), isNotEmpty);
+      expect(body.innerText, isNot(contains('==')));
+    });
+
     test('sets the document properties', () {
       final core = textOf(parts, 'docProps/core.xml');
       expect(core, contains('<dc:title>Parere pro veritate — Società Rossi &amp; Figli S.r.l.</dc:title>'));

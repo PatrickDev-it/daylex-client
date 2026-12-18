@@ -193,7 +193,7 @@ String describeToolCall(
     ToolNames.setHeaderFooter => l.toolSetHeaderFooter,
     ToolNames.formatBlock => l.toolFormatBlock('${args['block'] ?? ''}', on),
     ToolNames.updateMetadata => l.toolUpdateMetadata,
-    ToolNames.exportPdf => l.toolExportPdf,
+    ToolNames.exportPdf || AssistantActions.convertiPdf => l.toolExportPdf,
     ToolNames.exportFile => l.toolExportFile(
       switch (exportFileFormats[args['format']]) {
         final format? => l.exportFormatLabel(format),
