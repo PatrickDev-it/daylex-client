@@ -77,6 +77,7 @@ class _PinnedState extends State<_Pinned> {
   Widget build(BuildContext context) {
     final view = NotificationListener<ScrollMetricsNotification>(
       onNotification: (n) {
+        if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
         final overflows = n.metrics.maxScrollExtent > 0;
         if (overflows != _overflows) setState(() => _overflows = overflows);
         return false;
@@ -88,18 +89,18 @@ class _PinnedState extends State<_Pinned> {
     );
     return ConstrainedBox(
       constraints: const BoxConstraints(maxHeight: DraftCard.height),
-      child: !_overflows
-          ? view
-          : ShaderMask(
-              blendMode: BlendMode.dstIn,
-              shaderCallback: (bounds) => const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Colors.transparent, Colors.black],
-                stops: [0, 0.18],
-              ).createShader(bounds),
-              child: view,
-            ),
+      // Inserting a wrapper at overflow would remount TypedReply, restarting the
+      // animation and shrinking the draft until it overflows again.
+      child: ShaderMask(
+        blendMode: _overflows ? BlendMode.dstIn : BlendMode.dst,
+        shaderCallback: (bounds) => const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Colors.transparent, Colors.black],
+          stops: [0, 0.18],
+        ).createShader(bounds),
+        child: view,
+      ),
     );
   }
 }
