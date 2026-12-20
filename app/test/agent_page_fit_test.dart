@@ -88,6 +88,42 @@ void main() {
     expect(pdfPageCount(await renderer.render(doc)), doc.pages.length);
   });
 
+  for (final tool in [ToolNames.formatBlock, ToolNames.setStyle]) {
+    test('$tool preserves A4 pages and refuses a split before committing', () async {
+      final host = FakeHost(null, fitter: fitter);
+      final created = await call(host, ToolNames.createDocument, {
+        'title': 'Accordo',
+        'pages': [
+          for (var i = 1; i <= 3; i++)
+            {
+              'title': 'Parte $i',
+              'blocks': [
+                {'type': 'paragraph', 'text': 'Articolo $i. Non sono dovuti 1.245,67 euro. Scadenza 02/01/2027. ' * 4},
+              ],
+            },
+        ],
+      });
+      expect(created.ok, isTrue, reason: created.summary);
+      Future<ToolResult> style(int size) {
+        final values = {'font': 'arial', 'size': size, 'lineHeight': 1.5, 'align': 'justify'};
+        return call(host, tool, tool == ToolNames.formatBlock
+            ? {'page': 2, 'block': 1, 'style': values}
+            : {'styles': {'body': values}});
+      }
+
+      final ok = await style(12);
+      expect(ok.ok, isTrue, reason: ok.summary);
+      final before = host.activeDocument!;
+      expect(before.pages, hasLength(3));
+      expect(pdfPageCount(await renderer.render(before)), 3);
+      final rejected = await style(48);
+      expect(rejected.ok, isFalse);
+      expect(rejected.summary, contains('Stile non applicato'));
+      expect(host.activeDocument, same(before));
+      expect(host.labels, hasLength(1));
+    });
+  }
+
   test('an edit that fits is reported exactly as before', () async {
     final host = FakeHost(buildQ3Proposal(), fitter: fitter);
     final result = await call(host, ToolNames.updatePage, {

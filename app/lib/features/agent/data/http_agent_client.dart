@@ -685,8 +685,9 @@ class HttpAgentClient implements AgentClient, DocumentReviewer {
       _delete(_sessionPath(sessionId, '/attachments'));
 
   /// A converted copy of the exact source in this conversation, never an editor snapshot.
-  Future<Uint8List> convertedPdf(String sessionId, String sha) async {
-    final uri = _endpoint(_sessionPath(sessionId, '/source/converted')).replace(queryParameters: {'sha': sha});
+  Future<Uint8List> convertedPdf(String sessionId, String sha, {bool original = false}) async {
+    final uri = _endpoint(_sessionPath(sessionId, original ? '/source/file' : '/source/converted'))
+        .replace(queryParameters: original ? {'name': 'sha256:$sha'} : {'sha': sha});
     final request = _authorize(await _http.getUrl(uri), config.token);
     final response = await request.close().timeout(const Duration(minutes: 2));
     if (response.statusCode != HttpStatus.ok) {
@@ -754,6 +755,8 @@ class HttpAgentClient implements AgentClient, DocumentReviewer {
       pages: (data['pages'] as num).toInt(),
       text: data['text'] as String? ?? '',
       pdfBytes: pdf,
+      sourceId: data['sourceId'] as String? ?? '',
+      hasOriginal: data['hasOriginal'] == true,
       unit: data['unit'] == 'section' ? 'section' : 'page',
     );
   }

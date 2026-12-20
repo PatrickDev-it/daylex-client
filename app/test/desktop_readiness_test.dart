@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:daylex/core/theme/app_theme.dart';
+import 'package:daylex/features/access/service_status.dart';
 import 'package:daylex/l10n/l10n.dart';
 import 'package:daylex/ui/access/access_gate.dart';
 import 'package:daylex/ui/settings/settings_view.dart';
@@ -12,8 +13,17 @@ import 'package:daylex/ui/shell/app_shell.dart';
 import 'test_app.dart';
 
 // The pinned Flutter engine rasterizes glyph edges differently on Linux and Windows.
-// Keep pixel-exact comparisons on both platforms.
-final _references = Platform.isLinux ? 'goldens/readiness/linux' : 'goldens/readiness';
+// Keep pixel-exact comparisons on both platforms. macOS runs the layout and interaction checks.
+Future<void> _comparePixels(String name) async {
+  if (Platform.isMacOS) return;
+  final folder = Platform.isLinux
+      ? 'goldens/readiness/linux'
+      : 'goldens/readiness';
+  await expectLater(
+    find.byType(MaterialApp),
+    matchesGoldenFile('$folder/$name.png'),
+  );
+}
 
 void main() {
   for (final size in [
@@ -26,24 +36,20 @@ void main() {
         await tester.binding.setSurfaceSize(size);
         addTearDown(() => tester.binding.setSurfaceSize(null));
         await loadAppFonts();
+        final status = ServiceStatus(itL10n);
+        addTearDown(status.dispose);
         await tester.pumpWidget(
           ProviderScope(
+            overrides: [
+              desktopAccessEnabledProvider.overrideWithValue(true),
+              serviceStatusProvider.overrideWithValue(status),
+            ],
             child: MaterialApp(
               theme: dark ? AppTheme.dark() : AppTheme.light(),
               locale: const Locale('it'),
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
-              home: Scaffold(
-                body: Center(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(24),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 480),
-                      child: const AccessForm(),
-                    ),
-                  ),
-                ),
-              ),
+              home: const AccessGate(child: SizedBox.shrink()),
             ),
           ),
         );
@@ -57,11 +63,13 @@ void main() {
           tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
           isNull,
         );
-        await expectLater(
-          find.byType(MaterialApp),
-          matchesGoldenFile(
-            '$_references/access-${size.width.toInt()}-${dark ? 'dark' : 'light'}.png',
-          ),
+        expect(find.byType(TextField).hitTestable(), findsOneWidget);
+        expect(
+          tester.getRect(find.byType(AccessForm)).center.dx,
+          size.width / 2,
+        );
+        await _comparePixels(
+          'access-${size.width.toInt()}-${dark ? 'dark' : 'light'}',
         );
       });
     }
@@ -95,11 +103,16 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
-          await expectLater(
-            find.byType(MaterialApp),
-            matchesGoldenFile(
-              '$_references/${screen.$1}-${scale.toInt()}${dark ? '-dark' : ''}.png',
-            ),
+          if (screen.$2 is SettingsView) {
+            expect(find.text(itL10n.settings).hitTestable(), findsOneWidget);
+          } else {
+            expect(
+              find.text(itL10n.chatWhatToWrite).hitTestable(),
+              findsOneWidget,
+            );
+          }
+          await _comparePixels(
+            '${screen.$1}-${scale.toInt()}${dark ? '-dark' : ''}',
           );
         });
       }

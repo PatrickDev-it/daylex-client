@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
@@ -25,7 +26,7 @@ class AppShell extends ConsumerWidget {
   /// The chat never gets narrower than this; the panel gives way first.
   static const minCenterWidth = 420.0;
 
-  /// Below this window width the sidebar stays hidden, even if open: the chat needs the room more.
+  /// Below this width the sidebar opens over the chat instead of squeezing it.
   static const sidebarBreakpoint = 760.0;
 
   /// The chat and the panel keep what they hold (a draft, a scroll, the pages) when the panel goes to full
@@ -38,7 +39,9 @@ class AppShell extends ConsumerWidget {
     ref.watch(reviewAllDocumentsProvider);
     final ui = ref.watch(uiProvider);
     final thread = ref.watch(activeThreadProvider);
-    final hasWebTabs = ref.watch(browserProvider.select((s) => s.tabs.isNotEmpty));
+    final hasWebTabs = ref.watch(
+      browserProvider.select((s) => s.tabs.isNotEmpty),
+    );
     final web = ref.watch(shownWebTabProvider);
 
     final center = ActivityRegion(
@@ -49,7 +52,9 @@ class AppShell extends ConsumerWidget {
         switchInCurve: Curves.easeOut,
         child: KeyedSubtree(
           key: ValueKey(
-            ui.section == AppSection.settings ? 'settings' : thread?.id ?? 'new',
+            ui.section == AppSection.settings
+                ? 'settings'
+                : thread?.id ?? 'new',
           ),
           child: switch ((ui.section, thread)) {
             (AppSection.settings, _) => const SettingsView(),
@@ -78,7 +83,9 @@ class AppShell extends ConsumerWidget {
         child: FileDrop(
           child: LayoutBuilder(
             builder: (context, c) {
-              final sidebar = ui.sidebarOpen && c.maxWidth >= sidebarBreakpoint
+              final compact = c.maxWidth < sidebarBreakpoint;
+              final overlay = compact && ui.drawerOpen;
+              final sidebar = ui.sidebarPinned && !compact
                   ? AppSidebar.width
                   : 0.0;
               // Web tabs are shared by every chat: the panel shows them on the new-chat screen too.
@@ -86,25 +93,37 @@ class AppShell extends ConsumerWidget {
                   ui.panelOpen &&
                   ui.section == AppSection.chat &&
                   (thread != null || hasWebTabs);
-              final fits = c.maxWidth - sidebar >= minCenterWidth + UiNotifier.minPanelWidth;
-              if (fits != ui.panelFits) {
+              final available =
+                  c.maxWidth -
+                  sidebar -
+                  (sidebar > 0 ? 1 : 0) -
+                  _ResizeHandle.width;
+              final panelLimit = (available - minCenterWidth).clamp(
+                0.0,
+                UiNotifier.maxPanelWidth,
+              );
+              final fits = panelLimit >= UiNotifier.minPanelWidth;
+              if (fits != ui.panelFits || compact != ui.compact) {
                 // Measured here, used where the panel is asked for: told after this frame, not during it.
                 final notifier = ref.read(uiProvider.notifier);
-                WidgetsBinding.instance.addPostFrameCallback((_) => notifier.setPanelFits(fits));
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (context.mounted) {
+                    notifier.setPanelFits(fits, compact: compact);
+                  }
+                });
               }
               final full = hasPanel && ui.panelFull;
               final showPanel = hasPanel && !full && fits;
-              final width = showPanel
-                  ? ui.panelWidth.clamp(
-                      UiNotifier.minPanelWidth,
-                      c.maxWidth - sidebar - minCenterWidth,
-                    )
-                  : 0.0;
+              final width = showPanel ? ui.visiblePanelWidth(panelLimit) : 0.0;
 
-              return Row(
+              final body = Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _Slide(width: sidebar, child: const AppSidebar()),
+                  _Slide(
+                    width: sidebar,
+                    immediate: compact,
+                    child: const AppSidebar(),
+                  ),
                   if (sidebar > 0) const VerticalDivider(width: 1),
                   if (full)
                     Expanded(
@@ -119,11 +138,42 @@ class AppShell extends ConsumerWidget {
                     )
                   else ...[
                     Expanded(child: center),
-                    if (width > 0) const _ResizeHandle(),
+                    if (width > 0) _ResizeHandle(panelLimit),
                     _Slide(
                       width: width,
+                      immediate: !fits,
                       alignRight: true,
                       child: panel,
+                    ),
+                  ],
+                ],
+              );
+              void close() => ref.read(uiProvider.notifier).toggleSidebar();
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  ExcludeFocus(excluding: overlay, child: body),
+                  if (overlay) ...[
+                    ModalBarrier(
+                      color: Colors.black45,
+                      onDismiss: close,
+                      semanticsLabel: context.l10n.sidebarHide,
+                    ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: CallbackShortcuts(
+                        bindings: {
+                          const SingleActivator(LogicalKeyboardKey.escape):
+                              close,
+                        },
+                        child: const Focus(
+                          autofocus: true,
+                          child: SizedBox(
+                            width: AppSidebar.width,
+                            child: AppSidebar(),
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ],
@@ -142,11 +192,13 @@ class _Slide extends StatefulWidget {
     required this.width,
     required this.child,
     this.alignRight = false,
+    this.immediate = false,
   });
 
   final double width;
   final Widget child;
   final bool alignRight;
+  final bool immediate;
 
   @override
   State<_Slide> createState() => _SlideState();
@@ -165,7 +217,7 @@ class _SlideState extends State<_Slide> {
     if (_open) _content = widget.width;
     return TweenAnimationBuilder<double>(
       tween: Tween(end: widget.width),
-      duration: resizing ? Duration.zero : AppTheme.slow,
+      duration: resizing || widget.immediate ? Duration.zero : AppTheme.slow,
       curve: Curves.easeOutCubic,
       builder: (context, w, child) => SizedBox(
         width: w,
@@ -190,7 +242,9 @@ class _SlideState extends State<_Slide> {
 /// Drag to resize the side panel; a double click puts back the width it opens with. The width is kept for the
 /// next start once the drag ends.
 class _ResizeHandle extends ConsumerWidget {
-  const _ResizeHandle();
+  const _ResizeHandle(this.limit);
+  final double limit;
+  static const width = 5.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -203,11 +257,11 @@ class _ResizeHandle extends ConsumerWidget {
         cursor: SystemMouseCursors.resizeColumn,
         builder: (context, hover) => GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onHorizontalDragUpdate: (d) => ui.resizePanel(-d.delta.dx),
+          onHorizontalDragUpdate: (d) => ui.resizePanel(-d.delta.dx, limit),
           onHorizontalDragEnd: (_) => ui.endResize(),
           onDoubleTap: ui.resetPanelWidth,
           child: SizedBox(
-            width: 5,
+            width: width,
             child: Center(
               child: AnimatedContainer(
                 duration: AppTheme.fast,

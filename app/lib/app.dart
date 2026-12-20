@@ -189,7 +189,7 @@ class _DesktopChrome extends ConsumerWidget {
           onTap: actions.newDocument,
         ),
         DeskContextMenuItem(
-          label: l.exportPdf,
+          label: l.exportAsTitle,
           icon: LucideIcons.download,
           onTap: actions.export,
         ),

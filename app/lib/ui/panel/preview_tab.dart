@@ -10,6 +10,7 @@ import '../../features/workspace/pdf_export.dart';
 import '../../features/workspace/workspace_state.dart';
 import '../../l10n/l10n.dart';
 import '../app_actions.dart';
+import '../common/export_button.dart';
 import '../common/time_format.dart';
 import '../common/widgets.dart';
 import '../document/outline_editor.dart';
@@ -80,81 +81,78 @@ class _Toolbar extends ConsumerWidget {
     );
     final exporting = ref.watch(exportingProvider.select((ids) => ids.contains(doc.id)));
 
-    return PanelToolbar(
-      children: [
-        SegmentedButton<EditorMode>(
-          showSelectedIcon: false,
-          style: const ButtonStyle(visualDensity: VisualDensity.compact),
-          segments: [
-            ButtonSegment(
-              value: EditorMode.preview,
-              icon: const Icon(LucideIcons.eye, size: 14),
-              label: Text(l.previewModePreview),
-              tooltip: _withKeys(
-                AppShortcut.preview.label(l),
-                AppShortcut.preview,
+    return LayoutBuilder(builder: (context, constraints) {
+      final compact = constraints.maxWidth < 480;
+      return PanelToolbar(
+        children: [
+          SegmentedButton<EditorMode>(
+            showSelectedIcon: false,
+            style: const ButtonStyle(visualDensity: VisualDensity.compact),
+            segments: [
+              ButtonSegment(
+                value: EditorMode.preview,
+                icon: const Icon(LucideIcons.eye, size: 14),
+                label: compact ? null : Text(l.previewModePreview),
+                tooltip: _withKeys(
+                  AppShortcut.preview.label(l),
+                  AppShortcut.preview,
+                ),
+              ),
+              ButtonSegment(
+                value: EditorMode.edit,
+                icon: const Icon(LucideIcons.pencil, size: 14),
+                label: compact ? null : Text(l.previewModeEdit),
+                tooltip: _withKeys(AppShortcut.edit.label(l), AppShortcut.edit),
+              ),
+            ],
+            selected: {mode},
+            onSelectionChanged: (s) => actions.setMode(s.first),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, c) => Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      doc.title,
+                      style: text.labelLarge,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (c.maxWidth >= _kStatusPillMinWidth) ...[
+                    const SizedBox(width: 8),
+                    DocStatusPill(doc.metadata.status),
+                  ],
+                ],
               ),
             ),
-            ButtonSegment(
-              value: EditorMode.edit,
-              icon: const Icon(LucideIcons.pencil, size: 14),
-              label: Text(l.previewModeEdit),
-              tooltip: _withKeys(AppShortcut.edit.label(l), AppShortcut.edit),
-            ),
-          ],
-          selected: {mode},
-          onSelectionChanged: (s) => actions.setMode(s.first),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, c) => Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    doc.title,
-                    style: text.labelLarge,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                if (c.maxWidth >= _kStatusPillMinWidth) ...[
-                  const SizedBox(width: 8),
-                  DocStatusPill(doc.metadata.status),
-                ],
-              ],
-            ),
           ),
-        ),
-        ToolbarButton(
-          icon: LucideIcons.undo2,
-          tooltip: history.undo.isEmpty
-              ? AppShortcut.undo.label(l)
-              : l.previewUndoStep(history.undo.last.$2),
-          shortcut: AppShortcut.undo,
-          onPressed: history.undo.isEmpty ? null : actions.undo,
-        ),
-        ToolbarButton(
-          icon: LucideIcons.redo2,
-          tooltip: history.redo.isEmpty
-              ? AppShortcut.redo.label(l)
-              : l.previewRedoStep(history.redo.last.$2),
-          shortcut: AppShortcut.redo,
-          onPressed: history.redo.isEmpty ? null : actions.redo,
-        ),
-        const SizedBox(width: 4),
-        Tooltip(
-          message: exporting ? l.exportInProgress : _withKeys(l.exportPdf, AppShortcut.export),
-          child: FilledButton.icon(
-            onPressed: exporting ? null : () => actions.exportDocument(doc.id),
-            style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
-            icon: exporting
-                ? const SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 1.5))
-                : const Icon(LucideIcons.download, size: 14),
-            label: Text(l.previewExport),
+          ToolbarButton(
+            icon: LucideIcons.undo2,
+            tooltip: history.undo.isEmpty
+                ? AppShortcut.undo.label(l)
+                : l.previewUndoStep(history.undo.last.$2),
+            shortcut: AppShortcut.undo,
+            onPressed: history.undo.isEmpty ? null : actions.undo,
           ),
-        ),
-      ],
-    );
+          ToolbarButton(
+            icon: LucideIcons.redo2,
+            tooltip: history.redo.isEmpty
+                ? AppShortcut.redo.label(l)
+                : l.previewRedoStep(history.redo.last.$2),
+            shortcut: AppShortcut.redo,
+            onPressed: history.redo.isEmpty ? null : actions.redo,
+          ),
+          const SizedBox(width: 4),
+          ExportButton(
+            busy: exporting,
+            tooltip: _withKeys(l.exportAsTitle, AppShortcut.export),
+            onPressed: () => actions.exportDocument(doc.id),
+          ),
+        ],
+      );
+    });
   }
 }
 

@@ -1,16 +1,20 @@
 import 'package:file_selector/file_selector.dart' show XFile;
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../core/theme/app_theme.dart';
 import '../features/agent/agent_controller.dart';
+import '../features/agent/data/http_agent_client.dart' show HttpAgentClient;
 import '../features/browser/browser_state.dart';
 import '../features/browser/engine/engine.dart';
 import '../features/browser/page_file.dart';
 import '../features/browser/web_address.dart';
 import '../features/storage/local_store.dart';
+import '../features/agent/domain/source_export.dart';
 import '../features/agent/domain/source_reference.dart';
+import '../features/document/export/document_export.dart';
 import '../features/document/data/doc_templates.dart';
 import '../features/document/model/document_review.dart';
 import '../features/workspace/chat_thread.dart';
@@ -24,6 +28,7 @@ import '../l10n/labels.dart';
 import 'browser/browser_host.dart';
 import 'chat/composer_inputs.dart';
 import 'chat/file_drop.dart';
+import 'common/export_button.dart';
 import 'common/time_format.dart';
 import 'common/web_link.dart';
 import 'common/widgets.dart';
@@ -246,23 +251,76 @@ class AppActions {
   }
 
   Future<void> export() async {
+    final thread = ref.read(activeThreadProvider);
+    final tab = thread?.activeTab;
+    if (thread != null && tab != null && tab.kind == PanelTabKind.source) {
+      final client = ref.read(agentClientProvider);
+      final l = _l;
+      try {
+        final page = await client.readSource(thread.id,
+            tab.sourceId.isEmpty ? tab.documentId! : 'sha256:${tab.sourceId}',
+            tab.sourcePage, includeOriginal: false);
+        if (!ref.context.mounted) return;
+        if (page == null) return toast(l.sourceUnavailable);
+        await exportSource(thread.id, SourceExport(page, fallbackId: tab.sourceId));
+        return;
+      } on Exception {
+        return toast(l.exportSourceFailed);
+      }
+    }
     final doc = ref.read(activeDocumentProvider);
     if (doc == null) return toast(_l.exportNoDocument);
     await exportDocument(doc.id);
   }
 
+  Future<void> exportSource(String thread, SourceExport source) async {
+    final context = navigatorKey.currentContext;
+    if (context == null) return;
+    final l = _l;
+    if (source.formats.isEmpty) return toast(l.sourceUnavailable);
+    final client = ref.read(agentClientProvider);
+    final service = ref.read(exportServiceProvider);
+    final busy = ref.read(exportingProvider.notifier);
+    final format = await chooseExportFormat(context, title: source.source.name,
+        formats: source.formats, extracted: true, originalPdf: source.originalPdf);
+    if (format == null || !busy.start(source.key(thread))) return;
+    try {
+      final path = await service.exportSource(format.fileNameOf(source.document), format, () async {
+        if (format == ExportFormat.pdf) {
+          if (client is! HttpAgentClient) throw const IncompleteSource();
+          return client.convertedPdf(thread, source.id, original: source.originalPdf);
+        }
+        final doc = await source.readText(client, thread);
+        return compute(encodeDocxCopy, doc);
+      });
+      if (path != null) toast(l.exportedTo(path));
+    } on IncompleteSource {
+      toast(l.exportIncompleteSource);
+    } catch (e) {
+      debugPrint('Daylex source export: $e');
+      toast(l.exportSourceFailed);
+    } finally {
+      busy.end(source.key(thread));
+    }
+  }
+
   Future<void> exportDocument(String documentId) async {
     final doc = ref.read(workspaceProvider).documents[documentId];
-    if (doc == null) return;
+    final context = navigatorKey.currentContext;
+    if (doc == null || context == null) return;
+    final service = ref.read(exportServiceProvider);
+    final l = _l;
+    final format = await chooseExportFormat(context, title: doc.title);
+    if (format == null) return;
     try {
-      final path = await ref.read(exportServiceProvider).export(doc);
-      if (path != null) toast(_l.exportedTo(path));
+      final path = await service.export(doc, format: format);
+      if (path != null) toast(l.exportedTo(path));
     } catch (e) {
       debugPrint('Daylex export: $e');
       // A stop says what to do about it on its own; anything else is a failure.
       toast(switch (exportFailure(e)) {
-        ExportStopped(:final stop) => _l.exportStop(stop),
-        _ => _l.exportFailed(describePdfFailure(_l, e)),
+        ExportStopped(:final stop) => l.exportStop(stop),
+        _ => l.exportFailed(describePdfFailure(l, e)),
       });
     }
   }

@@ -61,20 +61,30 @@ class SettingsView extends ConsumerWidget {
       decoration: BoxDecoration(
         border: last ? null : Border(bottom: BorderSide(color: tokens.border)),
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final description = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: text.bodyMedium),
+              if (help != null) Text(help, style: text.bodySmall),
+            ],
+          );
+          if (constraints.maxWidth <
+              MediaQuery.textScalerOf(context).scale(300)) {
+            return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: text.bodyMedium),
-                if (help != null) Text(help, style: text.bodySmall),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          trailing,
-        ],
+              children: [description, const SizedBox(height: 8), trailing],
+            );
+          }
+          return Row(
+            children: [
+              Expanded(child: description),
+              const SizedBox(width: 12),
+              trailing,
+            ],
+          );
+        },
       ),
     );
 
@@ -111,29 +121,57 @@ class SettingsView extends ConsumerWidget {
                       section(l.settingsAppearance, [
                         row(
                           l.settingsTheme,
-                          SegmentedButton<ThemeMode>(
-                            showSelectedIcon: false,
-                            segments: [
-                              ButtonSegment(
-                                value: ThemeMode.system,
-                                icon: const Icon(LucideIcons.monitor, size: 14),
-                                label: Text(l.settingsThemeSystem),
-                              ),
-                              ButtonSegment(
-                                value: ThemeMode.light,
-                                icon: const Icon(LucideIcons.sun, size: 14),
-                                label: Text(l.settingsThemeLight),
-                              ),
-                              ButtonSegment(
-                                value: ThemeMode.dark,
-                                icon: const Icon(LucideIcons.moon, size: 14),
-                                label: Text(l.settingsThemeDark),
-                              ),
-                            ],
-                            selected: {ui.themeMode},
-                            onSelectionChanged: (s) => ref
-                                .read(uiProvider.notifier)
-                                .setThemeMode(s.first),
+                          LayoutBuilder(
+                            builder: (context, bounds) {
+                              final iconsOnly =
+                                  bounds.maxWidth <
+                                  MediaQuery.textScalerOf(context).scale(220);
+                              return SegmentedButton<ThemeMode>(
+                                showSelectedIcon: false,
+                                segments: [
+                                  ButtonSegment(
+                                    value: ThemeMode.system,
+                                    icon: const Icon(
+                                      LucideIcons.monitor,
+                                      size: 14,
+                                    ),
+                                    label: iconsOnly
+                                        ? null
+                                        : Text(l.settingsThemeSystem),
+                                    tooltip: iconsOnly
+                                        ? l.settingsThemeSystem
+                                        : null,
+                                  ),
+                                  ButtonSegment(
+                                    value: ThemeMode.light,
+                                    icon: const Icon(LucideIcons.sun, size: 14),
+                                    label: iconsOnly
+                                        ? null
+                                        : Text(l.settingsThemeLight),
+                                    tooltip: iconsOnly
+                                        ? l.settingsThemeLight
+                                        : null,
+                                  ),
+                                  ButtonSegment(
+                                    value: ThemeMode.dark,
+                                    icon: const Icon(
+                                      LucideIcons.moon,
+                                      size: 14,
+                                    ),
+                                    label: iconsOnly
+                                        ? null
+                                        : Text(l.settingsThemeDark),
+                                    tooltip: iconsOnly
+                                        ? l.settingsThemeDark
+                                        : null,
+                                  ),
+                                ],
+                                selected: {ui.themeMode},
+                                onSelectionChanged: (s) => ref
+                                    .read(uiProvider.notifier)
+                                    .setThemeMode(s.first),
+                              );
+                            },
                           ),
                         ),
                         row(
@@ -206,35 +244,38 @@ class SettingsView extends ConsumerWidget {
                           last: true,
                         ),
                       ]),
-                      if (!kIsWeb) section(l.settingsUpdates, [
-                        row(
-                          l.settingsVersion,
-                          _UpdateAction(update),
-                          help: switch (update) {
-                            UpdateState(phase: UpdatePhase.off) =>
-                              l.updateStatusOff,
-                            UpdateState(checking: true) =>
-                              l.updateStatusChecking,
-                            UpdateState(:final release?) when update.offered =>
-                              l.updateStatusReady(release.version),
-                            UpdateState(checkFailed: true) =>
-                              l.updateStatusCheckFailed,
-                            _ => l.updateStatusUpToDate,
-                          },
-                          last: true,
-                        ),
-                      ]),
-                      if (!kIsWeb) section(l.settingsBrowser, [
-                        row(
-                          l.settingsBrowserSignOut,
-                          OutlinedButton(
-                            onPressed: AppActions(ref).signOutOfPortals,
-                            child: Text(l.settingsBrowserSignOutButton),
+                      if (!kIsWeb)
+                        section(l.settingsUpdates, [
+                          row(
+                            l.settingsVersion,
+                            _UpdateAction(update),
+                            help: switch (update) {
+                              UpdateState(phase: UpdatePhase.off) =>
+                                l.updateStatusOff,
+                              UpdateState(checking: true) =>
+                                l.updateStatusChecking,
+                              UpdateState(:final release?)
+                                  when update.offered =>
+                                l.updateStatusReady(release.version),
+                              UpdateState(checkFailed: true) =>
+                                l.updateStatusCheckFailed,
+                              _ => l.updateStatusUpToDate,
+                            },
+                            last: true,
                           ),
-                          help: l.settingsBrowserSignOutHelp,
-                          last: true,
-                        ),
-                      ]),
+                        ]),
+                      if (!kIsWeb)
+                        section(l.settingsBrowser, [
+                          row(
+                            l.settingsBrowserSignOut,
+                            OutlinedButton(
+                              onPressed: AppActions(ref).signOutOfPortals,
+                              child: Text(l.settingsBrowserSignOutButton),
+                            ),
+                            help: l.settingsBrowserSignOutHelp,
+                            last: true,
+                          ),
+                        ]),
                       section(l.settingsShortcuts, [
                         for (final (i, s) in AppShortcut.values.indexed)
                           row(
@@ -272,13 +313,14 @@ class _UpdateAction extends ConsumerWidget {
     final l = context.l10n;
     final version = update.version;
     final build = update.build;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         if (version != null && build != null)
           Pill(l.settingsVersionValue(version, build)),
         if (update.phase != UpdatePhase.off) ...[
-          const SizedBox(width: 8),
           if (update.phase == UpdatePhase.ready ||
               update.phase == UpdatePhase.blocked)
             FilledButton(

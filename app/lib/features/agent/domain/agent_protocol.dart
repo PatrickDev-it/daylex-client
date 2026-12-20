@@ -67,6 +67,8 @@ class SourceDocument {
     required this.pages,
     required this.text,
     this.pdfBytes,
+    this.sourceId = '',
+    this.hasOriginal = false,
     this.unit = 'page',
   });
   final String name;
@@ -75,6 +77,8 @@ class SourceDocument {
   final String text;
   /// The original of [page] alone, a PDF of one page; null when the document has no PDF original.
   final Uint8List? pdfBytes;
+  final String sourceId;
+  final bool hasOriginal;
   final String unit;
 }
 

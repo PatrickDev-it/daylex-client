@@ -52,6 +52,7 @@ class ChatHeader extends ConsumerWidget {
                       child: Text(
                         thread.title,
                         style: text.titleSmall,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),

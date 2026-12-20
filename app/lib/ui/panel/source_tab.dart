@@ -8,8 +8,12 @@ import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 import '../../core/theme/app_theme.dart';
 import '../../features/agent/agent_controller.dart';
 import '../../features/agent/domain/agent_protocol.dart';
+import '../../features/agent/domain/source_export.dart';
 import '../../features/agent/domain/source_reference.dart';
+import '../../features/workspace/pdf_export.dart';
 import '../../l10n/l10n.dart';
+import '../app_actions.dart';
+import '../common/export_button.dart';
 import '../common/widgets.dart';
 import '../chat/components/source_link.dart';
 
@@ -152,6 +156,8 @@ class _SourceTabState extends ConsumerState<SourceTab> {
     }
     final source = _source!;
     final pdf = _pdf != null && !_pdfFailed;
+    final export = SourceExport(source, fallbackId: widget.sourceId);
+    final busy = ref.watch(exportingProvider.select((ids) => ids.contains(export.key(widget.threadId))));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -181,6 +187,11 @@ class _SourceTabState extends ConsumerState<SourceTab> {
                   ],
                 ),
               ),
+              if (export.formats.isNotEmpty)
+                ExportButton(
+                  busy: busy,
+                  onPressed: () => AppActions(ref).exportSource(widget.threadId, export),
+                ),
               IconButton(
                 tooltip: l.sourcePrevious,
                 icon: const Icon(LucideIcons.chevronLeft, size: 18),

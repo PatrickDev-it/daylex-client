@@ -10,6 +10,7 @@ import '../../../features/workspace/workspace_state.dart';
 import '../../../l10n/l10n.dart';
 import '../../../l10n/labels.dart';
 import '../../app_actions.dart';
+import '../../common/export_button.dart';
 import '../../common/widgets.dart';
 import 'card_chrome.dart';
 import 'card_props.dart';
@@ -88,19 +89,19 @@ class DocumentCardComponent extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 14),
-                  Row(
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       ComponentButton(
                         label: l.cardOpenPreview,
                         icon: LucideIcons.panelRightOpen,
-                        primary: true,
                         onPressed: exists ? () => actions.showPage(doc.id, 1) : null,
                       ),
-                      const SizedBox(width: 6),
-                      ComponentButton(
-                        label: l.cardExport,
-                        icon: LucideIcons.download,
-                        onPressed: exists && !exporting ? () => actions.exportDocument(doc.id) : null,
+                      ExportButton(
+                        busy: exporting,
+                        onPressed: exists ? () => actions.exportDocument(doc.id) : null,
                       ),
                     ],
                   ),

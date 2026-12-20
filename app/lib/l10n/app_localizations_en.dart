@@ -231,7 +231,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shortcutStopAgent => 'Stop the agent';
 
   @override
-  String get shortcutExport => 'Export PDF';
+  String get shortcutExport => 'Export';
+
+  @override
+  String get exportAsTitle => 'Export as';
+
+  @override
+  String get exportMoreFormats => 'More formats';
+
+  @override
+  String get exportKeepLayout => 'Preserves the layout';
+
+  @override
+  String get exportEditable => 'Editable text';
+
+  @override
+  String get exportOriginalPdf => 'Keeps the original file';
+
+  @override
+  String get exportConvertPdf => 'Create a PDF from the original';
+
+  @override
+  String get exportExtractedText =>
+      'Editable text from every page, without images or the original layout.';
+
+  @override
+  String get exportIncompleteSource =>
+      'Text missing or incomplete. Wait for all pages to be read and try again.';
+
+  @override
+  String get exportSourceFailed =>
+      'Could not export the file. Check that the document is available and try again.';
 
   @override
   String get shortcutUndo => 'Undo';

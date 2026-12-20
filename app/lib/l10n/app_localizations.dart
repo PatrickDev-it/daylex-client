@@ -443,8 +443,62 @@ abstract class AppLocalizations {
   /// No description provided for @shortcutExport.
   ///
   /// In it, this message translates to:
-  /// **'Esporta PDF'**
+  /// **'Esporta'**
   String get shortcutExport;
+
+  /// No description provided for @exportAsTitle.
+  ///
+  /// In it, this message translates to:
+  /// **'Esporta come'**
+  String get exportAsTitle;
+
+  /// No description provided for @exportMoreFormats.
+  ///
+  /// In it, this message translates to:
+  /// **'Altri formati'**
+  String get exportMoreFormats;
+
+  /// No description provided for @exportKeepLayout.
+  ///
+  /// In it, this message translates to:
+  /// **'Mantiene l’impaginazione'**
+  String get exportKeepLayout;
+
+  /// No description provided for @exportEditable.
+  ///
+  /// In it, this message translates to:
+  /// **'Testo modificabile'**
+  String get exportEditable;
+
+  /// No description provided for @exportOriginalPdf.
+  ///
+  /// In it, this message translates to:
+  /// **'Mantiene il file originale'**
+  String get exportOriginalPdf;
+
+  /// No description provided for @exportConvertPdf.
+  ///
+  /// In it, this message translates to:
+  /// **'Crea un PDF dall’originale'**
+  String get exportConvertPdf;
+
+  /// No description provided for @exportExtractedText.
+  ///
+  /// In it, this message translates to:
+  /// **'Solo testo modificabile di tutte le pagine, senza immagini né impaginazione originale.'**
+  String get exportExtractedText;
+
+  /// No description provided for @exportIncompleteSource.
+  ///
+  /// In it, this message translates to:
+  /// **'Testo incompleto o non disponibile. Attendi la lettura di tutte le pagine e riprova.'**
+  String get exportIncompleteSource;
+
+  /// No description provided for @exportSourceFailed.
+  ///
+  /// In it, this message translates to:
+  /// **'Impossibile esportare il file. Verifica che il documento sia disponibile e riprova.'**
+  String get exportSourceFailed;
 
   /// No description provided for @shortcutUndo.
   ///

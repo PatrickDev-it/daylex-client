@@ -78,7 +78,7 @@ class _DocTile extends ConsumerWidget {
           onTap: () => actions.openDocument(doc.id),
         ),
         DeskContextMenuItem(
-          label: l.exportPdf,
+          label: l.exportAsTitle,
           icon: LucideIcons.download,
           onTap: () => actions.exportDocument(doc.id),
         ),

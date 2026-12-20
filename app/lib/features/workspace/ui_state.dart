@@ -21,7 +21,9 @@ class UiState {
     this.panelWidth = defaultPanelWidth,
     this.panelFull = false,
     this.panelFits = true,
-    this.sidebarOpen = true,
+    this.sidebarPinned = true,
+    this.compact = false,
+    this.drawerOpen = false,
     this.newChatProjectId,
   });
 
@@ -38,6 +40,8 @@ class UiState {
   /// The side panel with the chat's tabs and the web tabs.
   final bool panelOpen;
   final double panelWidth;
+  double visiblePanelWidth(double limit) =>
+      panelWidth.clamp(UiNotifier.minPanelWidth, limit);
 
   /// The panel in the chat's place, at full width.
   final bool panelFull;
@@ -48,7 +52,10 @@ class UiState {
 
   /// On screen, beside the chat or in its place.
   bool get panelShown => panelOpen && (panelFits || panelFull);
-  final bool sidebarOpen;
+  final bool sidebarPinned;
+  final bool compact;
+  final bool drawerOpen;
+  bool get sidebarOpen => compact ? drawerOpen : sidebarPinned;
 
   /// Project picked on the new-chat screen.
   final String? newChatProjectId;
@@ -62,7 +69,9 @@ class UiState {
     double? panelWidth,
     bool? panelFull,
     bool? panelFits,
-    bool? sidebarOpen,
+    bool? sidebarPinned,
+    bool? compact,
+    bool? drawerOpen,
     String? Function()? newChatProjectId,
   }) => UiState(
     section: section ?? this.section,
@@ -73,7 +82,9 @@ class UiState {
     panelWidth: panelWidth ?? this.panelWidth,
     panelFull: panelFull ?? this.panelFull,
     panelFits: panelFits ?? this.panelFits,
-    sidebarOpen: sidebarOpen ?? this.sidebarOpen,
+    sidebarPinned: sidebarPinned ?? this.sidebarPinned,
+    compact: compact ?? this.compact,
+    drawerOpen: drawerOpen ?? this.drawerOpen,
     newChatProjectId: newChatProjectId != null
         ? newChatProjectId()
         : this.newChatProjectId,
@@ -116,11 +127,12 @@ class UiNotifier extends Notifier<UiState> {
     }
   }
 
-  void show(AppSection section) => state = state.copyWith(section: section);
+  void show(AppSection section) =>
+      state = state.copyWith(section: section, drawerOpen: false);
 
   void openThread(String? threadId) {
     ref.read(workspaceProvider.notifier).selectThread(threadId);
-    state = state.copyWith(section: AppSection.chat);
+    show(AppSection.chat);
   }
 
   /// Shows the new-chat screen, optionally preselecting a project.
@@ -128,6 +140,7 @@ class UiNotifier extends Notifier<UiState> {
     ref.read(workspaceProvider.notifier).selectThread(null);
     state = state.copyWith(
       section: AppSection.chat,
+      drawerOpen: false,
       newChatProjectId: projectId == null ? null : () => projectId,
     );
   }
@@ -160,29 +173,37 @@ class UiNotifier extends Notifier<UiState> {
 
   /// The panel on screen: in the chat's place when there is no room beside it.
   void showPanel() => state = state.copyWith(
+    drawerOpen: false,
     panelOpen: true,
     panelFull: state.panelFull || !state.panelFits,
   );
 
   /// What the shell measured; see [UiState.panelFits].
-  void setPanelFits(bool fits) {
-    if (state.panelFits != fits) state = state.copyWith(panelFits: fits);
+  void setPanelFits(bool fits, {bool? compact}) {
+    final changed = compact != null && compact != state.compact;
+    if (state.panelFits != fits || changed) {
+      state = state.copyWith(
+        panelFits: fits,
+        compact: compact,
+        drawerOpen: changed ? false : null,
+      );
+    }
   }
 
   /// The panel in the chat's place, or back beside it.
-  void toggleFullPanel() => state = state.copyWith(
-    panelOpen: true,
-    panelFull: !state.panelFull,
-  );
+  void toggleFullPanel() =>
+      state = state.copyWith(panelOpen: true, panelFull: !state.panelFull);
 
   void exitFullPanel() {
     if (state.panelFull) state = state.copyWith(panelFull: false);
   }
 
   /// Follows the pointer; [endResize] saves the width once the drag ends.
-  void resizePanel(double delta) => state = state.copyWith(
-    panelWidth: (state.panelWidth + delta).clamp(minPanelWidth, maxPanelWidth),
-  );
+  void resizePanel(double delta, double limit) {
+    final visible = state.visiblePanelWidth(limit);
+    final next = (visible + delta).clamp(minPanelWidth, limit);
+    if (next != visible) state = state.copyWith(panelWidth: next);
+  }
 
   void endResize() => _savePreferences();
 
@@ -191,6 +212,7 @@ class UiNotifier extends Notifier<UiState> {
     _savePreferences();
   }
 
-  void toggleSidebar() =>
-      state = state.copyWith(sidebarOpen: !state.sidebarOpen);
+  void toggleSidebar() => state = state.compact
+      ? state.copyWith(drawerOpen: !state.drawerOpen)
+      : state.copyWith(sidebarPinned: !state.sidebarPinned);
 }

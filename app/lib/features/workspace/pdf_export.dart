@@ -231,6 +231,17 @@ class ExportService {
     return _save(path, name, ExportFormat.pdf, bytes);
   }
 
+  /// Keep an attachment independent from the editor, including its review and history.
+  Future<String?> exportSource(
+    String name,
+    ExportFormat format,
+    Future<Uint8List> Function() prepare,
+  ) async {
+    final path = await _destination(name, format, true);
+    if (!kIsWeb && path == null) return null;
+    return _save(path, name, format, await prepare());
+  }
+
   Future<String?> _destination(String name, ExportFormat format, bool ask) async {
     if (kIsWeb) return null;
     final folder = ask ? null : downloadsDir();

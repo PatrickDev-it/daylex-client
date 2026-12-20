@@ -290,6 +290,32 @@ void main() {
     );
   });
 
+  test('PDF export uses the whole original or the Office conversion, never the displayed page', () async {
+    await HttpOverrides.runWithHttpOverrides(() async {
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      final sha = 'a' * 64;
+      final subscription = server.listen((request) async {
+        expect(request.headers.value(HttpHeaders.authorizationHeader), 'Bearer test-key');
+        final original = request.uri.path.endsWith('/file');
+        expect(request.uri.queryParameters, original ? {'name': 'sha256:$sha'} : {'sha': sha});
+        request.response.write(original ? '%PDF-whole' : '%PDF-converted');
+        await request.response.close();
+      });
+      final client = HttpAgentClient(
+        AgentServerConfig(url: Uri(scheme: 'http', host: '127.0.0.1', port: server.port), token: 'test-key'),
+        l10n: () => itL10n,
+      );
+      try {
+        expect(utf8.decode(await client.convertedPdf('s', sha, original: true)), '%PDF-whole');
+        expect(utf8.decode(await client.convertedPdf('s', sha)), '%PDF-converted');
+      } finally {
+        client.close();
+        await subscription.cancel();
+        await server.close(force: true);
+      }
+    }, _RealNetwork());
+  });
+
   test('HTTP source reads authenticate metadata and bytes and encode names as query values', () async {
     await HttpOverrides.runWithHttpOverrides(() async {
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);

@@ -231,7 +231,37 @@ class AppLocalizationsIt extends AppLocalizations {
   String get shortcutStopAgent => 'Ferma l\'agente';
 
   @override
-  String get shortcutExport => 'Esporta PDF';
+  String get shortcutExport => 'Esporta';
+
+  @override
+  String get exportAsTitle => 'Esporta come';
+
+  @override
+  String get exportMoreFormats => 'Altri formati';
+
+  @override
+  String get exportKeepLayout => 'Mantiene l’impaginazione';
+
+  @override
+  String get exportEditable => 'Testo modificabile';
+
+  @override
+  String get exportOriginalPdf => 'Mantiene il file originale';
+
+  @override
+  String get exportConvertPdf => 'Crea un PDF dall’originale';
+
+  @override
+  String get exportExtractedText =>
+      'Solo testo modificabile di tutte le pagine, senza immagini né impaginazione originale.';
+
+  @override
+  String get exportIncompleteSource =>
+      'Testo incompleto o non disponibile. Attendi la lettura di tutte le pagine e riprova.';
+
+  @override
+  String get exportSourceFailed =>
+      'Impossibile esportare il file. Verifica che il documento sia disponibile e riprova.';
 
   @override
   String get shortcutUndo => 'Annulla la modifica';

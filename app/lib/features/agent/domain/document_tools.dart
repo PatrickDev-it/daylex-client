@@ -468,7 +468,11 @@ class DocumentToolExecutor {
   }
 
   Future<ToolResult> _setStyle(_Run r) async {
-    final done = await r.apply([SetTheme(r.doc.theme.patchStyle(r.args))], 'Stile aggiornato');
+    final done = await r.apply(
+      [SetTheme(r.doc.theme.patchStyle(r.args))],
+      'Stile aggiornato',
+      keepPages: true,
+    );
     return _savedAsDefault(r, done);
   }
 
@@ -526,6 +530,7 @@ class DocumentToolExecutor {
     return r.apply(
       [UpdateBlock(current.withStyle(style))],
       'Formattato il blocco ${b + 1} a pagina ${i + 1}',
+      keepPages: true,
       focus: i + 1,
     );
   }
@@ -729,10 +734,18 @@ class _Run {
     List<DocOperation> ops,
     String summary, {
     int? focus,
+    bool keepPages = false,
   }) async {
     final fit = await host.fitPages(service.applyAll(doc, ops));
     if (fit.overflowing.isNotEmpty) {
       throw _ArgumentError(DocumentToolExecutor._tooLarge(fit));
+    }
+    // A style change must not renumber the targets of the next block edits.
+    if (keepPages && fit.changed) {
+      throw _ArgumentError(
+        'Stile non applicato. La pagina ${fit.splits.first.page} supererebbe il formato A4. '
+        'Conserva il testo e le pagine. Chiedi se adattare lo stile o modificare la paginazione.',
+      );
     }
     if (!identical(host.activeDocument, doc)) {
       throw _ArgumentError(

@@ -29,7 +29,7 @@ class AccessGate extends ConsumerWidget {
           return Scaffold(
             body: Center(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(32),
+                padding: const EdgeInsets.all(24),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 480),
                   child: AccessForm(
