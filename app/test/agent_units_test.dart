@@ -259,22 +259,17 @@ void main() {
   });
 
   test('each call of a generation is a draft of its own, applied by its own call; one no call came for is not', () {
-    final chat = ChatLog();
-    addTearDown(chat.dispose);
-    final draft = LiveDraft(chat, ChatClock())
+    final draft = LiveDraft()
       ..add(const AgentDraftEvent('create_document', '# Bozza', call: 0))
       ..add(const AgentDraftEvent('create_document', '# Parere', call: 1))
       ..add(const AgentDraftEvent('create_document', '# Diffida', call: 0, reset: true))
       ..add(const AgentDraftEvent('create_document', ' a Rossi', call: 0));
-    List<Object?> field(String key) => [
-      for (final m in chat.messages.reversed) (m.customProperties!['resultData'] as Map)[key],
-    ];
-    expect(field('text'), ['# Diffida a Rossi', '# Parere']);
-    expect(field('status'), [CardStatus.running, CardStatus.running]);
+    addTearDown(draft.dispose);
+    expect(draft.value?.text, '# Diffida a Rossi');
     draft.applied('create_document');
-    expect(field('status'), [CardStatus.done, CardStatus.running]);
+    expect(draft.value?.text, '# Parere');
     draft.end();
-    expect(field('status'), [CardStatus.done, CardStatus.rejected]);
+    expect(draft.value, isNull);
   });
 }
 

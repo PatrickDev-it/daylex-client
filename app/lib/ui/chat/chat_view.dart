@@ -18,6 +18,7 @@ import '../../l10n/l10n.dart';
 import '../shortcuts.dart';
 import '../app_actions.dart';
 import 'components/agent_markdown.dart';
+import 'components/chat_text.dart';
 import 'components/component_registry.dart';
 import 'components/chat_values.dart';
 import 'components/source_link.dart';
@@ -329,10 +330,7 @@ class _UserMessage extends StatelessWidget {
               color: tokens.hover,
               borderRadius: BorderRadius.circular(AppTheme.radiusXl),
             ),
-            child: SelectableText(
-              message.text,
-              style: AppText.of(context).chat,
-            ),
+            child: ChatText(message.text, style: AppText.of(context).chat),
           ),
         ),
       ),

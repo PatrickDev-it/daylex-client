@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -16,8 +18,7 @@ import '../shortcuts.dart';
 
 /// Live PDF preview of the active document.
 ///
-/// Every render gets a new viewer (keyed by revision) that opens on the page
-/// the user — or the agent — was last looking at.
+/// The viewer belongs to the document. Revisions never imply a navigation request.
 class PdfPreview extends ConsumerWidget {
   const PdfPreview({super.key});
 
@@ -27,12 +28,11 @@ class PdfPreview extends ConsumerWidget {
     final l = context.l10n;
     final rendered = ref.watch(renderedPdfProvider);
     final active = ref.watch(activeDocumentProvider.select((d) => d?.id));
-    final controller = ref.watch(pdfViewerControllerProvider);
-    final viewer = ref.read(viewerProvider.notifier);
 
     ref.listen(viewerProvider.select((v) => v.revealRequest), (_, _) {
       final page = ref.read(viewerProvider).page;
-      if (controller.pageCount >= page) controller.jumpToPage(page);
+      final controller = ref.read(readerHandleProvider).current;
+      if (controller != null && controller.pageCount >= page) controller.jumpToPage(page);
     });
 
     final pdf = rendered.pagesOf(active);
@@ -53,27 +53,12 @@ class PdfPreview extends ConsumerWidget {
               aspectRatio: ref.watch(activeDocumentProvider.select((d) => d == null ? kA4AspectRatio : pageAspectRatio(d))),
             );
     } else {
-      final state = ref.read(viewerProvider);
       body = SfPdfViewerTheme(
         data: SfPdfViewerThemeData(
           backgroundColor: tokens.canvas,
           progressBarColor: Theme.of(context).colorScheme.primary,
         ),
-        child: SfPdfViewer.memory(
-          pdf.bytes,
-          key: ValueKey(pdf.revision),
-          controller: controller,
-          initialPageNumber: state.page,
-          initialZoomLevel: state.zoom,
-          pageSpacing: 16,
-          canShowScrollHead: false,
-          canShowScrollStatus: false,
-          canShowPaginationDialog: false,
-          canShowPageLoadingIndicator: false,
-          onDocumentLoaded: (d) => viewer.onLoaded(d.document.pages.count),
-          onPageChanged: (d) => viewer.onPageChanged(d.newPageNumber),
-          onZoomLevelChanged: (d) => viewer.onZoomChanged(d.newZoomLevel),
-        ),
+        child: _Reader(key: ValueKey(pdf.documentId), pdf: pdf),
       );
     }
 
@@ -106,6 +91,171 @@ class PdfPreview extends ConsumerWidget {
             ),
           if (pdf != null) const Positioned(left: 0, right: 0, bottom: 16, child: Center(child: _ViewerControls())),
         ],
+      ),
+    );
+  }
+}
+
+/// Changing bytes resets Syncfusion's scroll position during loading. Prepare the
+/// next revision behind the current one and hand off only after layout settles.
+class _Reader extends ConsumerStatefulWidget {
+  const _Reader({super.key, required this.pdf});
+  final RenderedPdf pdf;
+
+  @override
+  ConsumerState<_Reader> createState() => _ReaderState();
+}
+
+class _ReaderState extends ConsumerState<_Reader> {
+  late RenderedPdf _visible = widget.pdf;
+  late final ReaderHandle _handle = ref.read(readerHandleProvider);
+  final _pressed = <int>{};
+  Completer<void>? _released;
+
+  void _release(PointerEvent event) {
+    _pressed.remove(event.pointer);
+    if (_pressed.isEmpty) {
+      _released?.complete();
+      _released = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _released?.complete();
+    super.dispose();
+  }
+
+  Future<void> _ready(RenderedPdf pdf, PdfViewerController controller, int count) async {
+    if (!mounted) return;
+    if (pdf == _visible) {
+      ref.read(viewerProvider.notifier).onLoaded(count);
+      return;
+    }
+    // A scroll or zoom while rendering takes precedence over the original anchor.
+    final binding = WidgetsBinding.instance;
+    await binding.endOfFrame;
+    while (mounted && widget.pdf == pdf && pdf != _visible) {
+      if (_pressed.isNotEmpty) {
+        await (_released ??= Completer<void>()).future;
+        continue;
+      }
+      final current = _handle.current!;
+      final position = current.scrollOffset;
+      final zoom = current.zoomLevel;
+      await binding.endOfFrame;
+      if (!mounted || widget.pdf != pdf || _visible == pdf) return;
+      if (_pressed.isNotEmpty || position != current.scrollOffset || zoom != current.zoomLevel) continue;
+      if (controller.zoomLevel != zoom) {
+        controller.zoomLevel = zoom;
+        continue;
+      }
+      final shift = pdf.pageShiftFrom(_visible, current.pageNumber);
+      var target = position;
+      if (shift != 0 && count > 1) {
+        // All generated sheets share the same dimensions. Measure the actual
+        // page stride in the hidden viewer, including its zoom and spacing.
+        controller.jumpToPage(2);
+        await binding.endOfFrame;
+        if (!mounted || widget.pdf != pdf || _visible == pdf) return;
+        target = position.translate(0, shift * controller.scrollOffset.dy);
+      }
+      if (controller.scrollOffset != target) {
+        controller.jumpTo(xOffset: target.dx, yOffset: target.dy.clamp(0, double.infinity));
+        await binding.endOfFrame;
+        if (!mounted || widget.pdf != pdf || _visible == pdf) return;
+        if (_pressed.isNotEmpty || position != current.scrollOffset || zoom != current.zoomLevel) continue;
+      }
+      _handle.current = controller;
+      setState(() => _visible = pdf);
+      final viewer = ref.read(viewerProvider.notifier);
+      viewer.onLoaded(count);
+      if (controller.pageNumber > 0) viewer.onPageChanged(controller.pageNumber);
+      return;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    onPointerDown: (e) => _pressed.add(e.pointer),
+    onPointerUp: _release,
+    onPointerCancel: _release,
+    child: Stack(fit: StackFit.expand, children: [
+      for (final pdf in [if (widget.pdf != _visible) widget.pdf, _visible])
+        _Revision(
+          key: ValueKey(pdf.revision),
+          pdf: pdf,
+          visible: pdf == _visible,
+          handle: _handle,
+          ready: _ready,
+        ),
+    ]),
+  );
+}
+
+class _Revision extends ConsumerStatefulWidget {
+  const _Revision({super.key, required this.pdf, required this.visible, required this.handle, required this.ready});
+  final RenderedPdf pdf;
+  final bool visible;
+  final ReaderHandle handle;
+  final void Function(RenderedPdf, PdfViewerController, int) ready;
+
+  @override
+  ConsumerState<_Revision> createState() => _RevisionState();
+}
+
+class _RevisionState extends ConsumerState<_Revision> {
+  final _controller = PdfViewerController();
+  late final Offset _offset;
+  late final int _page;
+  late final double _zoom;
+
+  @override
+  void initState() {
+    super.initState();
+    final state = ref.read(viewerProvider);
+    final old = widget.visible ? null : widget.handle.current;
+    _offset = old?.scrollOffset ?? Offset.zero;
+    _page = _offset == Offset.zero ? state.page : 1;
+    _zoom = old?.zoomLevel ?? state.zoom;
+    if (widget.visible) widget.handle.current = _controller;
+  }
+
+  @override
+  void dispose() {
+    if (identical(widget.handle.current, _controller)) widget.handle.current = null;
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final viewer = ref.read(viewerProvider.notifier);
+    return ExcludeSemantics(
+      excluding: !widget.visible,
+      child: IgnorePointer(
+        ignoring: !widget.visible,
+        child: SfPdfViewer.memory(
+          widget.pdf.bytes,
+          controller: _controller,
+          initialPageNumber: _page,
+          initialScrollOffset: _offset,
+          initialZoomLevel: _zoom,
+          pageSpacing: 16,
+          canShowScrollHead: false,
+          canShowScrollStatus: false,
+          canShowPaginationDialog: false,
+          canShowPageLoadingIndicator: false,
+          onDocumentLoaded: (d) {
+            if (mounted) widget.ready(widget.pdf, _controller, d.document.pages.count);
+          },
+          onPageChanged: (d) {
+            if (mounted && widget.visible) viewer.onPageChanged(d.newPageNumber);
+          },
+          onZoomLevelChanged: (d) {
+            if (mounted && widget.visible) viewer.onZoomChanged(d.newZoomLevel);
+          },
+        ),
       ),
     );
   }

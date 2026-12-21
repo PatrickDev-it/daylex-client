@@ -8,6 +8,7 @@ import '../document/model/document.dart';
 import '../document/model/operations.dart';
 import '../document/render/page_fit.dart';
 import '../workspace/pdf_export.dart';
+import '../workspace/chat_thread.dart';
 import '../workspace/studio_style.dart';
 import '../workspace/ui_state.dart';
 import '../workspace/workspace_state.dart';
@@ -24,11 +25,12 @@ class ThreadToolHost implements ToolHost, AppActionHost {
   final Ref _ref;
   final String threadId;
   final List<AgentAttachment> Function() _attachments;
+  String? _workingCopy;
 
   @override
   PaperDocument? get activeDocument {
     final ws = _ref.read(workspaceProvider);
-    final id = ws.threads[threadId]?.documentId;
+    final id = _workingCopy ?? ws.threads[threadId]?.documentId;
     return id == null ? null : ws.documents[id];
   }
 
@@ -41,8 +43,16 @@ class ThreadToolHost implements ToolHost, AppActionHost {
       );
 
   @override
-  void openNewDocument(PaperDocument doc) =>
-      _ref.read(workspaceProvider.notifier).addDocument(doc, threadId: threadId);
+  void openNewDocument(PaperDocument doc) {
+    final thread = _ref.read(workspaceProvider).threads[threadId];
+    final tab = thread?.activeTab?.kind;
+    final reading = _ref.read(uiProvider).panelShown &&
+        (tab == PanelTabKind.preview || tab == PanelTabKind.source);
+    // Keep subsequent reads, edits and exports on the newly created file even
+    // while the user continues reading a different document in this thread.
+    _workingCopy = reading ? doc.id : null;
+    _ref.read(workspaceProvider.notifier).addDocument(doc, threadId: threadId, background: reading);
+  }
 
   @override
   Future<FittedDocument> fitPages(PaperDocument doc) =>

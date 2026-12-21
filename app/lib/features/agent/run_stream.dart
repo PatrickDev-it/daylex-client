@@ -1,9 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import 'chat_cards.dart';
 import 'chat_log.dart';
 import 'domain/agent_protocol.dart';
-import 'presentation/ui_components.dart';
 
 /// The events of one run, handled one at a time and in order: a tool call is awaited before the next event is
 /// read. Once [stop]ped nothing more is handled, an error included. A handler that throws ends the run the
@@ -80,52 +81,30 @@ class StreamedReply {
   }
 }
 
-/// The documents the model is writing, streamed into the chat (rfc/114): a card for each call of the generation
-/// (rfc/117), rewritten as each piece arrives, pinned where its writing started. A tool call applies the first card
-/// open under its own name and leaves the rest to its own card; a card no call came for is left, once the turn is
-/// over, as one line, «Bozza non applicata». A settled card keeps no text: the document is in the editor, and the
-/// chat stays light.
-class LiveDraft {
-  LiveDraft(this._chat, this._clock);
+typedef DraftFrame = ({int call, String name, String text});
 
-  final ChatLog _chat;
-  final ChatClock _clock;
-  final _open = <int, _Draft>{}; // by the call writing it, in the order they started
+/// Transient document text belongs to the thread's preview, never to the chat archive.
+/// Parallel calls keep their own buffers. A later call cannot displace the one being read.
+class LiveDraft extends ValueNotifier<DraftFrame?> {
+  LiveDraft() : super(null);
+
+  final _open = <int, DraftFrame>{};
 
   void add(AgentDraftEvent event) {
-    final open = _open[event.call];
-    final draft = open ?? (_open[event.call] = _Draft(_clock.id('d'), _clock.stamp()));
-    if (event.reset) draft.text.clear();
-    draft
-      ..name = event.name
-      ..text.write(event.text);
-    final message = ChatCards.draft(draft.id, draft.at, draft.name, draft.text.toString(), CardStatus.running);
-    open == null ? _chat.addMessage(message) : _chat.updateMessage(message);
+    final previous = event.reset ? '' : _open[event.call]?.text ?? '';
+    _open[event.call] = (call: event.call, name: event.name, text: previous + event.text);
+    value = _open.values.first;
   }
 
-  /// The call [name] came: the first draft open under that name is the one it applies.
   void applied(String name) {
-    final call = _open.entries.where((e) => e.value.name == name).firstOrNull?.key;
-    if (call != null) _close(call, CardStatus.done);
+    final call = _open.values.where((d) => d.name == name).firstOrNull?.call;
+    if (call == null) return;
+    _open.remove(call);
+    value = _open.values.firstOrNull;
   }
 
-  /// The turn is over: a draft no call came for was not applied.
   void end() {
-    for (final call in [..._open.keys]) {
-      _close(call, CardStatus.rejected);
-    }
+    _open.clear();
+    value = null;
   }
-
-  void _close(int call, String status) {
-    final draft = _open.remove(call)!;
-    _chat.updateMessage(ChatCards.draft(draft.id, draft.at, draft.name, '', status));
-  }
-}
-
-class _Draft {
-  _Draft(this.id, this.at);
-  final String id;
-  final DateTime at;
-  final text = StringBuffer();
-  var name = '';
 }

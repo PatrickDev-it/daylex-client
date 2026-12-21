@@ -9,12 +9,16 @@ import 'workspace_threads.dart';
 extension WorkspaceDocuments on WorkspaceState {
   /// With [doc] added, in its own project or else in that of [thread] (the first project without one), and
   /// opened in [thread].
-  WorkspaceState addingDocument(PaperDocument doc, {ChatThread? thread}) {
+  WorkspaceState addingDocument(PaperDocument doc, {ChatThread? thread, bool background = false}) {
     final placed = doc.copyWith(
       projectId: doc.projectId.isNotEmpty ? doc.projectId : thread?.projectId ?? projects.first.id,
     );
     final added = copyWith(documents: {...documents, placed.id: placed});
-    return thread == null ? added : added.changingThread(thread.id, (t) => t.opening(PanelTab.preview(placed.id)));
+    if (thread == null) return added;
+    final tab = PanelTab.preview(placed.id);
+    return added.changingThread(thread.id, (t) => background
+        ? t.copyWith(tabs: [...t.tabs, if (!t.tabs.contains(tab)) tab])
+        : t.opening(tab));
   }
 
   /// Without document [id], its history, and its tab in every chat.

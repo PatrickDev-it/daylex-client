@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'chat_text.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/l10n.dart';
 import 'legal_protocol.dart';
@@ -33,7 +34,7 @@ class LegalSection extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 2),
-          SelectableText(body, style: text.bodySmall?.copyWith(height: 1.4)),
+          ChatText(body, style: text.bodySmall?.copyWith(height: 1.4)),
         ],
       ),
     );
@@ -84,7 +85,7 @@ class LegalOfficialText extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            SelectableText(
+            ChatText(
               text,
               style: theme.bodySmall?.copyWith(
                 height: 1.45,

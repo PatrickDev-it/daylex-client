@@ -209,7 +209,9 @@ class ToolRunner {
       });
     }
 
-    if (result.ok && result.focusPage != null && after != null) {
+    // An edit target is not a request to move the reader or switch tabs.
+    final navigate = call.name == AssistantActions.vaiAPagina || call.name == AssistantActions.nuovoDocumento;
+    if (navigate && result.ok && result.focusPage != null && after != null) {
       _surface.reveal(after.id, result.focusPage!);
     }
     // The change above stays recorded for undo even when stopped mid-tool: it did happen.

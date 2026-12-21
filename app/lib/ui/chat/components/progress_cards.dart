@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 export 'progress_timeline.dart';
+import 'chat_text.dart';
 import '../../../l10n/l10n.dart';
 import 'card_expansion.dart';
 import 'card_props.dart';
@@ -69,7 +70,7 @@ class _MatrixSection extends StatelessWidget {
         for (final item in items)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
-            child: SelectableText(
+            child: ChatText(
               '• $item',
               style: text.bodySmall?.copyWith(height: 1.4),
             ),

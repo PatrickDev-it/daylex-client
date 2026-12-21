@@ -25,12 +25,20 @@ import 'document_review.dart';
 final pdfFontsProvider = FutureProvider<PdfFontSet>((_) => PdfFontSet.load());
 
 class RenderedPdf {
-  RenderedPdf(this.documentId, this.bytes) : revision = _next++;
+  RenderedPdf(this.documentId, this.bytes, this.pageIds) : revision = _next++;
 
   static int _next = 0;
 
   final String documentId;
   final Uint8List bytes;
+  final List<String> pageIds;
+
+  /// Follow the same sheet when a page is inserted or removed above it.
+  int pageShiftFrom(RenderedPdf previous, int page) {
+    if (previous.documentId != documentId || page < 1 || page > previous.pageIds.length) return 0;
+    final next = pageIds.indexOf(previous.pageIds[page - 1]);
+    return next < 0 ? 0 : next - (page - 1);
+  }
 
   /// Unique per render; used to reload the viewer.
   final int revision;
@@ -90,6 +98,7 @@ class RenderedPdfNotifier extends AsyncNotifier<RenderedPdf?> {
     return RenderedPdf(
       doc.id,
       await ref.watch(documentPdfBytesProvider(doc).future),
+      [for (final page in doc.pages) page.id],
     );
   }
 }

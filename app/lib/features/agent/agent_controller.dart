@@ -95,7 +95,8 @@ class _Session {
   RunningTurn? turn;
   TurnProgress? progress;
   StreamedReply? reply;
-  LiveDraft? draft;
+  final draft = LiveDraft();
+  bool offeredDraft = false;
   TurnSources? sources;
 
   /// The chat is written this long after its last change (a streamed reply changes it many times).
@@ -104,6 +105,7 @@ class _Session {
   void dispose() {
     save?.cancel();
     run?.stop();
+    draft.dispose();
     chat.dispose();
   }
 }
@@ -240,6 +242,8 @@ class AgentController extends Notifier<AgentState> {
           ),
     );
   }
+
+  ValueListenable<DraftFrame?> draftFor(String threadId) => _session(threadId).draft;
 
   ChatLog chatFor(String threadId) => _session(threadId).chat;
 
@@ -436,7 +440,7 @@ class AgentController extends Notifier<AgentState> {
 
     final turn = session.turn = RunningTurn(_clock.id('turn'), prompt);
     session.progress = TurnProgress(chat, _clock, _l.progressStarting);
-    session.draft = LiveDraft(chat, _clock);
+    session.offeredDraft = false;
     session.sources = TurnSources(chat);
     _update(
       threadId,
@@ -489,7 +493,7 @@ class AgentController extends Notifier<AgentState> {
       return; // another turn or explicit cancellation owns the state
     }
     reply.close();
-    session.draft?.end();
+    session.draft.end();
     session.progress?.finish(
       _state(threadId).phase == AgentPhase.error
           ? CardStatus.error
@@ -497,7 +501,6 @@ class AgentController extends Notifier<AgentState> {
     );
     session.progress = null;
     session.reply = null;
-    session.draft = null;
     session.sources = null;
     session.turn = null;
     session.run = null;
@@ -558,10 +561,18 @@ class AgentController extends Notifier<AgentState> {
         reply.add(text);
       case AgentDraftEvent():
         reply.close();
-        _session(threadId).draft?.add(event);
+        final session = _session(threadId);
+        if (!session.offeredDraft) {
+          session.offeredDraft = true;
+          final ui = ref.read(uiProvider);
+          if (ref.read(workspaceProvider).activeThreadId == threadId &&
+              ui.section == AppSection.chat && ui.panelFits && !ui.panelShown) {
+            ref.read(uiProvider.notifier).showPanel();
+          }
+        }
+        session.draft.add(event);
       case AgentToolCall():
         reply.close();
-        _session(threadId).draft?.applied(event.name);
         _session(threadId).progress?.add(
           'operation:${event.id}',
           describeToolCall(_l, event.name, event.arguments),
@@ -581,6 +592,8 @@ class AgentController extends Notifier<AgentState> {
             event,
             ToolResult.error("Errore interno dell'app: $e"),
           );
+        } finally {
+          if (identical(_sessions[threadId]?.turn, turn)) _session(threadId).draft.applied(event.name);
         }
       case AgentUiEvent(:final component, :final props):
         reply.close();
@@ -596,7 +609,7 @@ class AgentController extends Notifier<AgentState> {
         _session(threadId).progress?.plan(items);
       case AgentDone():
         reply.close();
-        _session(threadId).draft?.end();
+        _session(threadId).draft.end();
         _log(threadId, LogKind.done, _l.logRunFinished);
       case AgentEvidenceEvent(:final audit):
         reply.close();
@@ -606,7 +619,7 @@ class AgentController extends Notifier<AgentState> {
         _scheduleSave(threadId);
       case AgentFailure(:final message):
         reply.close();
-        _session(threadId).draft?.end();
+        _session(threadId).draft.end();
         _fail(threadId, message);
     }
   }
@@ -638,8 +651,7 @@ class AgentController extends Notifier<AgentState> {
     run.stop();
     session.reply?.close();
     session.reply = null;
-    session.draft?.end();
-    session.draft = null;
+    session.draft.end();
     session.sources = null;
     session.progress?.finish(CardStatus.rejected);
     session.progress = null;

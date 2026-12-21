@@ -32,11 +32,12 @@ class ViewerState {
   );
 }
 
-final pdfViewerControllerProvider = Provider<PdfViewerController>((ref) {
-  final controller = PdfViewerController();
-  ref.onDispose(controller.dispose);
-  return controller;
-});
+/// Commands always go to the visible revision, never to a PDF still loading.
+class ReaderHandle {
+  PdfViewerController? current;
+}
+
+final readerHandleProvider = Provider((ref) => ReaderHandle());
 
 final viewerProvider = NotifierProvider<ViewerNotifier, ViewerState>(
   ViewerNotifier.new,
@@ -48,7 +49,7 @@ class ViewerNotifier extends Notifier<ViewerState> {
   /// Zoom values closer than this are the same level (the viewer reports its zoom as a double).
   static const _zoomEpsilon = 0.01;
 
-  PdfViewerController get _controller => ref.read(pdfViewerControllerProvider);
+  PdfViewerController? get _controller => ref.read(readerHandleProvider).current;
 
   /// Page and zoom of documents that are not on screen, restored when their
   /// preview comes back.
@@ -100,7 +101,7 @@ class ViewerNotifier extends Notifier<ViewerState> {
   void goTo(int page) {
     if (state.pageCount == 0) return;
     final target = page.clamp(1, state.pageCount);
-    _controller.jumpToPage(target);
+    _controller?.jumpToPage(target);
     state = state.copyWith(page: target);
   }
 
@@ -110,7 +111,7 @@ class ViewerNotifier extends Notifier<ViewerState> {
 
   void setZoom(double zoom) {
     final z = zoom.clamp(zoomLevels.first, zoomLevels.last);
-    _controller.zoomLevel = z;
+    _controller?.zoomLevel = z;
     state = state.copyWith(zoom: z);
   }
 

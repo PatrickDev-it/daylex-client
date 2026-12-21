@@ -171,10 +171,11 @@ class WorkspaceNotifier extends Notifier<WorkspaceState> {
   // -- documents ----------------------------------------------------------------
 
   /// Adds [doc] and opens it in the chat [threadId] (or the active chat).
-  void addDocument(PaperDocument doc, {String? threadId}) =>
+  void addDocument(PaperDocument doc, {String? threadId, bool background = false}) =>
       state = state.addingDocument(
         doc,
         thread: state.threads[threadId ?? state.activeThreadId],
+        background: background,
       );
 
   PaperDocument createFromTemplate(DocTemplate template, {String? projectId}) {

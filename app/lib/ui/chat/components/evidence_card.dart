@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'chat_text.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../features/agent/domain/source_reference.dart';
 import '../../../l10n/l10n.dart';
@@ -104,7 +105,7 @@ class _ClaimEvidence extends StatelessWidget {
       ),
       subtitle: status,
       children: [
-        SelectableText(propStr(claim['claim']), style: text.bodyMedium),
+        ChatText(propStr(claim['claim']), style: text.bodyMedium),
         for (final id in ids)
           if (citations[id] case final citation?) ...[
             const SizedBox(height: 10),
@@ -172,7 +173,7 @@ class _Passage extends StatelessWidget {
         if (source['uncertain_transcription'] == true)
           Text(l.evidenceUncertain, style: text.bodySmall),
         const SizedBox(height: 6),
-        SelectableText(quote, style: text.bodySmall?.copyWith(height: 1.5)),
+        ChatText(quote, style: text.bodySmall?.copyWith(height: 1.5)),
       ],
     );
   }

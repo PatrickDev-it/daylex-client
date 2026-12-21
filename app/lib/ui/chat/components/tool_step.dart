@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'chat_text.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../features/agent/presentation/ui_components.dart';
 import '../../../l10n/l10n.dart';
@@ -68,7 +69,7 @@ class ToolStep extends StatelessWidget {
                 if (detail.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: SelectableText(
+                    child: ChatText(
                       detail,
                       style: text.bodySmall?.copyWith(color: tokens.textMuted),
                     ),

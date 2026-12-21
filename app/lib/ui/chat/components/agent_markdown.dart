@@ -27,6 +27,7 @@ import '../../common/copy_feedback.dart';
 import '../../common/widgets.dart';
 import '../../common/web_link.dart';
 import 'card_chrome.dart';
+import 'chat_text.dart';
 import 'component_registry.dart';
 import 'source_link.dart';
 
@@ -54,7 +55,7 @@ class AgentMarkdown extends StatelessWidget {
   Widget build(BuildContext context) {
     final segments = parseSegments(data);
     final sheet = markdownStyle(context);
-    return Column(
+    final body = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -72,7 +73,7 @@ class AgentMarkdown extends StatelessWidget {
               TextSegment(:final text) => MarkdownBody(
                 data: text,
                 styleSheet: sheet,
-                selectable: !streaming,
+                selectable: false,
                 extensionSet: md.ExtensionSet.gitHubFlavored,
                 inlineSyntaxes: [_MarkSyntax(), _SourceSyntax(), _InlineMathSyntax()],
                 builders: {
@@ -106,6 +107,7 @@ class AgentMarkdown extends StatelessWidget {
         if (streaming) const _Caret(),
       ],
     );
+    return streaming ? body : ChatSelection(child: body);
   }
 }
 
@@ -519,7 +521,7 @@ class _CodeBlockState extends State<CodeBlock> with CopyFeedback {
               padding: const EdgeInsets.all(12),
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
-                child: SelectableText.rich(_highlighted(base, dark)),
+                child: Text.rich(_highlighted(base, dark)),
               ),
             ),
           ),

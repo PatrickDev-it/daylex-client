@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'chat_text.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/l10n.dart';
 import 'card_expansion.dart';
@@ -200,7 +201,7 @@ class _Element extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SelectableText(
+                ChatText(
                   isNorm
                       ? propStr(element['ref'])
                       : '«${propStr(element['quote'])}»',

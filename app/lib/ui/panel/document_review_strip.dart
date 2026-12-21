@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/theme/app_theme.dart';
 import '../../features/document/model/document.dart';
 import '../../features/workspace/document_review.dart';
 import '../../l10n/l10n.dart';
@@ -15,40 +16,33 @@ class DocumentReviewStrip extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = context.l10n;
     final review = ref.watch(documentReviewProvider(document));
-    if (review.isLoading) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Text(l.reviewRunning),
-      );
-    }
+    // Reserve the same row for every asynchronous state so that checking a
+    // revision cannot move the PDF beneath the reader.
+    Widget line(String label, {Widget? action}) => SizedBox(
+      height: AppTheme.toolbarHeight,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(children: [
+          Expanded(child: Tooltip(message: label, child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis))),
+          ?action,
+        ]),
+      ),
+    );
+    if (review.isLoading) return line(l.reviewRunning);
     if (review.hasError) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        child: Row(
-          children: [
-            Expanded(child: Text(l.reviewUnavailable)),
-            TextButton(
-              onPressed: () => ref.invalidate(documentReviewProvider(document)),
-              child: Text(l.sourceRetry),
-            ),
-          ],
-        ),
-      );
+      return line(l.reviewUnavailable, action: TextButton(
+        onPressed: () => ref.invalidate(documentReviewProvider(document)),
+        child: Text(l.sourceRetry),
+      ));
     }
     final result = review.value!;
     final confirmed = ref.watch(confirmedTermsProvider);
-    if (result.issues.isEmpty && result.pdfIssues.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Text(l.reviewClean),
-      );
-    }
+    if (result.issues.isEmpty && result.pdfIssues.isEmpty) return line(l.reviewClean);
+    final title = result.canExportWith(confirmed) ? l.reviewAdvisory : l.reviewRequired;
     return CardExpansion(
-      title: Text(
-        result.canExportWith(confirmed) ? l.reviewAdvisory : l.reviewRequired,
-      ),
-      subtitle: l.reviewHelp,
+      title: Tooltip(message: title, child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis)),
       children: [
+        Text(l.reviewHelp),
         ConstrainedBox(
           constraints: const BoxConstraints(maxHeight: 180),
           child: ListView(

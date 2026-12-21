@@ -11,6 +11,8 @@ import 'package:daylex/features/agent/data/mock_agent_client.dart';
 import 'package:daylex/features/agent/domain/agent_protocol.dart';
 import 'package:daylex/features/agent/presentation/ui_components.dart';
 import 'package:daylex/features/workspace/workspace_state.dart';
+import 'package:daylex/features/workspace/viewer_state.dart';
+import 'package:daylex/features/workspace/ui_state.dart';
 
 Map<String, dynamic> data(ChatMessage message) =>
     (message.customProperties!['resultData'] as Map).cast<String, dynamic>();
@@ -164,34 +166,75 @@ void main() {
     },
   );
 
-  test('a draft writes itself in the chat and gives way to the call that applies it', () async {
-    // rfc/114: the document the 9B is writing, a piece at a time, before its call.
+  test('draft is transient, isolated from other chats, and never opens a chat card', () async {
+    container.read(workspaceProvider.notifier).selectThread(first);
+    final ui = container.read(uiProvider.notifier);
+    if (container.read(uiProvider).panelShown) ui.togglePanel();
+    final live = agent.draftFor(first);
     final running = agent.send(first, 'Scrivi una bozza');
     await until(() => client.streams.containsKey(first));
     client
       ..emit(first, const AgentDraftEvent('create_document', '# Boz', reset: true))
       ..emit(first, const AgentDraftEvent('create_document', 'za\n\nTesto'));
-    await until(() => cards(first, UiComponents.draft).isNotEmpty &&
-        data(cards(first, UiComponents.draft).single)['text'] == '# Bozza\n\nTesto');
-    expect(data(cards(first, UiComponents.draft).single)['status'], CardStatus.running);
+    await until(() => live.value?.text == '# Bozza\n\nTesto');
+    expect(container.read(uiProvider).panelShown, isTrue);
+    expect(agent.draftFor(second).value, isNull);
+    expect(cards(first, UiComponents.draft), isEmpty);
+    ui.togglePanel();
     client.emit(first, const AgentDraftEvent('create_document', '# Bozza', reset: true));
-    await until(() => data(cards(first, UiComponents.draft).single)['text'] == '# Bozza');
+    await until(() => live.value?.text == '# Bozza');
+    expect(container.read(uiProvider).panelShown, isFalse);
     client.emit(first, const AgentToolCall(id: 'c', name: 'create_document', arguments: {
       'title': 'Bozza',
       'pages': [{'title': 'Premessa', 'blocks': [{'type': 'paragraph', 'text': 'Testo'}]}],
     }));
-    await until(() => client.toolResults.length == 1);
-    final applied = data(cards(first, UiComponents.draft).single);
-    expect((applied['status'], applied['text']), (CardStatus.done, ''), reason: 'the document card takes its place');
+    await until(() => client.toolResults.length == 1 && live.value == null);
+    final viewer = container.read(viewerProvider.notifier);
+    viewer.onLoaded(1);
+    final anchor = container.read(viewerProvider);
+    ui.setEditorMode(EditorMode.edit);
+    client.emit(first, const AgentToolCall(id: 'append', name: 'add_page', arguments: {
+      'page': {'title': 'Seconda', 'blocks': [{'type': 'paragraph', 'text': 'Altra pagina'}]},
+    }));
+    await until(() => client.toolResults.length == 2);
+    expect(client.toolResults.last['ok'], isTrue);
+    expect(container.read(viewerProvider), same(anchor));
+    expect(container.read(uiProvider).editorMode, EditorMode.edit);
     client.emit(first, const AgentDraftEvent('update_page', 'Premessa nuova', reset: true));
-    await until(() => cards(first, UiComponents.draft).length == 2);
+    await until(() => live.value?.text == 'Premessa nuova');
     await client.finish(first);
     await running;
-    final dropped = cards(first, UiComponents.draft).map(data).where((d) => d['name'] == 'update_page').single;
-    expect((dropped['status'], dropped['text']), (CardStatus.rejected, ''), reason: 'no call applied it');
+    expect(live.value, isNull);
+    expect(cards(first, UiComponents.draft), isEmpty);
     final restored = ChatArchive.messageFromJson(ChatArchive.messageToJson(
         ChatCards.draft('d', DateTime.now(), 'create_document', '# Bozza', CardStatus.running))!);
     expect((data(restored)['status'], data(restored)['text']), (CardStatus.rejected, ''));
+  });
+
+  test('a new draft opens in a separate tab and edits stay on that copy', () async {
+    final workspace = container.read(workspaceProvider.notifier);
+    workspace.selectThread(first);
+    const create = AgentToolCall(id: 'original', name: 'create_document', arguments: {
+      'title': 'Originale',
+      'pages': [{'title': 'Premessa', 'blocks': [{'type': 'paragraph', 'text': 'Originale'}]}],
+    });
+    final running = agent.send(first, 'Crea due documenti');
+    await until(() => client.streams.containsKey(first));
+    client.emit(first, create);
+    await until(() => client.toolResults.length == 1);
+    final original = container.read(activeDocumentProvider)!;
+    final tab = container.read(activeThreadProvider)!.activeTab;
+    client.emit(first, AgentToolCall(id: 'copy', name: create.name, arguments: {...create.arguments, 'title': 'Copia'}));
+    await until(() => client.toolResults.length == 2);
+    client.emit(first, const AgentToolCall(id: 'edit', name: 'update_page', arguments: {'page': 1, 'title': 'Corretta'}));
+    await until(() => client.toolResults.length == 3);
+    expect(container.read(activeDocumentProvider), same(original));
+    expect(container.read(activeThreadProvider)!.activeTab, tab);
+    final copy = container.read(workspaceProvider).documents.values.singleWhere((d) => d.title == 'Copia');
+    expect(copy.pages.first.title, 'Corretta');
+    expect(original.pages.first.title, 'Premessa');
+    await client.finish(first);
+    await running;
   });
 
   test('a turn shows one card of sources however many tasks found them', () async {

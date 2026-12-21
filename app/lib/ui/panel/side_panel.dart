@@ -16,6 +16,7 @@ import '../browser/browser_host.dart';
 import '../browser/web_tab_view.dart';
 import '../common/widgets.dart';
 import '../shortcuts.dart';
+import 'draft_preview.dart';
 import 'library_tab.dart';
 import 'log_tab.dart';
 import 'panel_tab_specs.dart';
@@ -46,7 +47,11 @@ class SidePanel extends ConsumerWidget {
           Expanded(
             child: ColoredBox(
               color: Theme.of(context).colorScheme.surface,
-              child: switch (thread?.activeTab) {
+              child: DraftLayer(
+                key: ValueKey(thread?.id),
+                draft: thread == null ? null : ref.watch(agentProvider.notifier).draftFor(thread.id),
+                occupied: web != null || thread?.activeTab != null,
+                child: switch (thread?.activeTab) {
                 _ when web != null => WebTabView(
                   key: ValueKey(web.id),
                   tab: web,
@@ -75,6 +80,7 @@ class SidePanel extends ConsumerWidget {
                   threadId: thread!.id,
                 ),
               },
+              ),
             ),
           ),
         ],
