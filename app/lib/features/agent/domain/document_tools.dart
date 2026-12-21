@@ -119,6 +119,9 @@ class ToolResult {
   };
 }
 
+/// The server's grouped transport operation is not another tool offered to the agent.
+final agentToolSpecs = appToolSpecs.where((tool) => tool.name != ToolNames.resetBodyStyle);
+
 /// The names of the tools, as the server's registry declares them (see [appToolSpecs]): the one place the
 /// app spells them.
 abstract final class ToolNames {
@@ -138,6 +141,7 @@ abstract final class ToolNames {
   static const setStyle = 'set_style';
   static const setHeaderFooter = 'set_header_footer';
   static const formatBlock = 'format_block';
+  static const resetBodyStyle = 'reset_body_style';
   static const updateMetadata = 'update_metadata';
   static const exportPdf = 'export_pdf';
   static const exportFile = 'export_file';
@@ -159,6 +163,7 @@ abstract final class ToolNames {
     setStyle,
     setHeaderFooter,
     formatBlock,
+    resetBodyStyle,
     updateMetadata,
     exportPdf,
     exportFile,
@@ -191,6 +196,7 @@ String describeToolCall(
     ToolNames.setTheme => l.toolSetTheme,
     ToolNames.setStyle => l.toolSetStyle,
     ToolNames.setHeaderFooter => l.toolSetHeaderFooter,
+    ToolNames.resetBodyStyle => l.toolSetStyle,
     ToolNames.formatBlock => l.toolFormatBlock('${args['block'] ?? ''}', on),
     ToolNames.updateMetadata => l.toolUpdateMetadata,
     ToolNames.exportPdf || AssistantActions.convertiPdf => l.toolExportPdf,
@@ -237,6 +243,7 @@ class DocumentToolExecutor {
     ToolNames.setStyle: _setStyle,
     ToolNames.setHeaderFooter: _setHeaderFooter,
     ToolNames.formatBlock: _formatBlock,
+    ToolNames.resetBodyStyle: _resetBodyStyle,
     ToolNames.updateMetadata: _updateMetadata,
     ToolNames.exportPdf: _exportPdf,
     ToolNames.exportFile: _exportFile,
@@ -522,6 +529,36 @@ class DocumentToolExecutor {
       height: height.toDouble(),
       align: BlockAlign.values.byName(align as String),
     );
+  }
+
+  Future<ToolResult> _resetBodyStyle(_Run r) async {
+    final ids = r.args['targets'];
+    final limits = toolSpec(ToolNames.resetBodyStyle)!.parameters['properties']['targets'];
+    if (r.args.length != 3 ||
+        r.args['documentId'] != r.doc.id ||
+        r.args['revision'] != r.doc.metadata.updatedAt.toIso8601String() ||
+        ids is! List || ids.isEmpty || ids.length > (limits['maxItems'] as int) ||
+        ids.any((id) => id is! String || id.trim().isEmpty || id.length > (limits['items']['maxLength'] as int))) {
+      return const ToolResult.error('Documento cambiato o selezione non valida. Nessuna modifica applicata.');
+    }
+    final targets = ids.toSet();
+    final seen = <String>{};
+    final ops = <DocOperation>[];
+    for (final page in r.doc.pages) {
+      for (final block in page.blocks) {
+        if (!seen.add(block.id)) return const ToolResult.error('Identificatore di blocco duplicato.');
+        if (block is! ParagraphBlock) continue;
+        final fields = block.style.toJson();
+        final reset = {for (final key in _bodyFields) if (fields.containsKey(key)) key: null};
+        if (reset.isEmpty) continue;
+        if (!targets.remove(block.id)) return const ToolResult.error('I paragrafi sono cambiati.');
+        ops.add(UpdateBlock(block.withStyle(block.style.patch(reset))));
+      }
+    }
+    if (targets.isNotEmpty || ops.length != ids.length) {
+      return const ToolResult.error('I paragrafi non corrispondono alla richiesta.');
+    }
+    return r.apply(ops, 'Stile ripristinato su ${ops.length} paragrafi', keepPages: true);
   }
 
   Future<ToolResult> _formatBlock(_Run r) async {

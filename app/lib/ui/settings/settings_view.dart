@@ -32,7 +32,7 @@ class SettingsView extends ConsumerWidget {
     final client = ref.watch(agentClientProvider);
     final update = ref.watch(updateProvider);
     final approval = [
-      for (final t in appToolSpecs)
+      for (final t in agentToolSpecs)
         if (t.requiresApproval) describeToolCall(l, t.name, const {}),
     ];
 
@@ -227,7 +227,7 @@ class SettingsView extends ConsumerWidget {
                           ),
                         row(
                           l.settingsTools,
-                          Pill(l.settingsToolCount(appToolSpecs.length)),
+                          Pill(l.settingsToolCount(agentToolSpecs.length)),
                           help: l.settingsToolsHelp(
                             approval.length,
                             approval.join(', '),

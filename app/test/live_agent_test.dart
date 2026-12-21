@@ -34,6 +34,48 @@ void main() {
   final live = Platform.environment['DAYLEX_LIVE'] == '1' && config != null;
 
   test(
+    'the planner resets 60 paragraphs with one write and one independent readback',
+    () async {
+      final client = HttpAgentClient(config!, l10n: () => lookupAppLocalizations(const Locale('it')));
+      final container = ProviderContainer(overrides: [...demoOverrides, agentClientProvider.overrideWithValue(client)]);
+      addTearDown(() {
+        container.dispose();
+        client.close();
+      });
+      const id = demoPolishThreadId;
+      final template = container.read(workspaceProvider).documents[demoDocumentId]!;
+      final before = template.copyWith(pages: [
+        for (var j = 0; j < 6; j++)
+          DocPage(id: 'page-$j', title: 'Sezione ${j + 1}', blocks: [
+            for (var i = 10 * j; i < 10 * j + 10; i++)
+              ParagraphBlock(
+                id: 'block-$i',
+                style: BlockStyle.of({'size': 14, 'bold': true}),
+                text: 'Articolo ${i + 1}. Il saldo di 125,50 euro è dovuto il 10/03/2027.',
+              ),
+          ]),
+      ]);
+      container.read(workspaceProvider.notifier).addDocument(before, threadId: id);
+      final watch = Stopwatch()..start();
+      await container.read(agentProvider.notifier).send(id, 'Uniforma il testo.');
+      final elapsed = watch.elapsedMilliseconds;
+      final session = container.read(sessionProvider(id));
+      expect(session.phase, isNot(AgentPhase.error), reason: session.error);
+      final tools = session.log.where((e) => e.kind == 'tool').length;
+      final after = container.read(workspaceProvider).documents[before.id]!;
+      final edited = after.pages.expand((p) => p.blocks);
+      expect(after.pages.length, before.pages.length);
+      expect(edited.map((b) => b.plainText), before.pages.expand((p) => p.blocks).map((b) => b.plainText));
+      expect(edited.map((b) => b.style.toJson()), everyElement({'bold': true}));
+      // ignore: avoid_print
+      print('body_style 60 blocks, $tools calls, $elapsed ms');
+      expect(tools, Platform.environment['DAYLEX_LEGACY_STYLE'] == '1' ? 61 : 2);
+    },
+    skip: !live || Platform.environment['DAYLEX_BENCH_STYLE'] != '1',
+    timeout: const Timeout(Duration(minutes: 4)),
+  );
+
+  test(
     'the real agent edits the demo document end to end',
     () async {
       final client = HttpAgentClient(

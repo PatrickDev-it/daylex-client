@@ -3,6 +3,8 @@
 
 part of 'document_tools.dart';
 
+const _bodyFields = ["font", "size", "lineHeight", "align", "spaceBefore", "spaceAfter"];
+
 const _toolsJson = r'''
 [
   {
@@ -614,6 +616,40 @@ const _toolsJson = r'''
     },
     "requiresApproval": false,
     "mutates": false
+  },
+  {
+    "name": "reset_body_style",
+    "description": "Ripristina la tipografia del corpo in un unico passaggio.",
+    "requiresApproval": false,
+    "mutates": true,
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "documentId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "revision": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "targets": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 512,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      },
+      "required": [
+        "documentId",
+        "revision",
+        "targets"
+      ]
+    }
   }
 ]
 ''';

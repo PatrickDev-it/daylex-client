@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:daylex/features/agent/domain/agent_protocol.dart';
 import 'package:daylex/features/agent/domain/document_tools.dart';
+import 'package:daylex/features/document/model/document.dart';
 import 'package:daylex/features/document/render/page_fit.dart';
 import 'package:daylex/features/document/render/pdf_renderer.dart';
 
@@ -66,6 +67,43 @@ void main() {
       contains('il documento ora ha ${doc.pages.length} pagine'),
     );
     expect(pdfPageCount(await renderer.render(doc)), doc.pages.length);
+  });
+
+  test('body style is atomic, revision-bound and leaves emphasis and amounts intact', () async {
+    final doc = buildQ3Proposal().copyWith(pages: [
+      DocPage(id: 'sheet', title: 'Prova', blocks: [
+        for (final id in ['a', 'b'])
+          ParagraphBlock(id: id, text: 'Saldo 125,50 euro', style: BlockStyle.of({'size': 14, 'bold': true})),
+      ]),
+    ]);
+    final host = FakeHost(doc, fitter: fitter);
+    final args = <String, dynamic>{
+      'documentId': doc.id,
+      'revision': doc.metadata.updatedAt.toIso8601String(),
+      'targets': ['a', 'b'],
+    };
+    for (final invalid in [
+      {'revision': 'stale'},
+      {'documentId': 'other'},
+      {'targets': ['a']},
+      {'targets': ['a', 'a']},
+      {'targets': ['a', 'b', 'c']},
+      {'targets': List.filled(513, 'a')},
+      {'extra': true},
+    ]) {
+      expect((await call(host, ToolNames.resetBodyStyle, {...args, ...invalid})).ok, isFalse);
+      expect(host.activeDocument, same(doc));
+      expect(host.labels, isEmpty);
+    }
+    final result = await call(host, ToolNames.resetBodyStyle, args);
+    expect(result.ok, isTrue, reason: result.summary);
+    expect(host.labels, hasLength(1));
+    for (final block in host.activeDocument!.pages.single.blocks) {
+      expect(block.style.toJson(), {'bold': true});
+      expect(block.plainText, 'Saldo 125,50 euro');
+    }
+    expect((await call(host, ToolNames.resetBodyStyle, args)).ok, isFalse);
+    expect(host.labels, hasLength(1));
   });
 
   test('create_document opens a document whose every page renders', () async {
