@@ -181,7 +181,9 @@ class _ComposerState extends ConsumerState<Composer> {
                             ),
                           },
                           tooltip: a.summary,
-                          label: Text(a.name, style: text.labelSmall),
+                          label: Text(a.summary==null?a.name:'${a.name} · ${a.summary}', style: text.labelSmall,maxLines:2,overflow:TextOverflow.ellipsis),
+                          onPressed: a.status==AttachmentStatus.local && a.summary!=null
+                              ? ()=>agent.retryUpload(widget.sessionId,a) : null,
                           onDeleted: () =>
                               agent.removeAttachment(widget.sessionId, a),
                           deleteIcon: const Icon(LucideIcons.x, size: 12),

@@ -105,6 +105,7 @@ class _Session {
   void dispose() {
     save?.cancel();
     run?.stop();
+    uploads.close();
     draft.dispose();
     chat.dispose();
   }
@@ -150,8 +151,26 @@ class AgentController extends Notifier<AgentState> {
     final store = ref.read(localStoreProvider);
     _archive = store == null ? null : ChatArchive(store);
     final restored = _restoreChats();
+    if(HttpAgentClient.multipart && !kIsWeb) unawaited(Future.microtask(_resumeUploads));
     return AgentState(restored);
   }
+
+  Future<void> _resumeUploads() async {
+    if(!ref.mounted)return;
+    final client=ref.read(agentClientProvider);
+    if(client is! HttpAgentClient)return;
+    for(final entry in await client.outbox.pending()){
+      if(!ref.mounted)return;
+      final id=entry['session'] as String;
+      if(!ref.read(workspaceProvider).threads.containsKey(id))continue;
+      if(_state(id).attachments.any((a)=>a.localPath==entry['path']))continue;
+      final a=AgentAttachment(name:entry['name'],mimeType:entry['mimeType'],bytes:Uint8List(0),localPath:entry['path']);
+      _update(id,(s)=>s.copyWith(attachments:[...s.attachments,a]));
+      _upload(id,a);
+    }
+  }
+
+  void retryUpload(String threadId,AgentAttachment a) => _upload(threadId,a,priority:1);
 
   // -- sessions -----------------------------------------------------------------
 
@@ -227,6 +246,7 @@ class AgentController extends Notifier<AgentState> {
   void deleteChat(String threadId) {
     cancel(threadId);
     // Not disposed: the chat view may still be listening this frame. Its pending save just never runs.
+    _sessions[threadId]?.uploads.close();
     _sessions[threadId]?.save?.cancel();
     _archive?.delete(threadId);
     ref.read(workspaceProvider.notifier).deleteThread(threadId);
@@ -291,15 +311,17 @@ class AgentController extends Notifier<AgentState> {
       deferBytes: true,
       maxFiles: maxCaseDocuments - _state(threadId).attachments.length,
     );
-    if (picked.isEmpty) return refused;
+    final paths=_state(threadId).attachments.map((a)=>a.localPath).whereType<String>().toSet();
+    final selected=picked.where((a)=>a.localPath==null || paths.add(a.localPath!)).toList();
+    if (selected.isEmpty) return refused;
     _update(
       threadId,
-      (s) => s.copyWith(attachments: [...s.attachments, ...picked]),
+      (s) => s.copyWith(attachments: [...s.attachments, ...selected]),
     );
     // An open chat reads them now, all at once, while the request is being written. The new-chat
     // screen has no chat yet: its files go with the first run, which reads them the same way.
     if (threadId == draftId) return refused;
-    for (final a in picked) {
+    for (final a in selected) {
       _upload(threadId, a);
     }
     return refused;
@@ -307,6 +329,10 @@ class AgentController extends Notifier<AgentState> {
 
   void removeAttachment(String threadId, AgentAttachment a) {
     _session(threadId).uploads.cancel(a);
+    if(a.localPath!=null && !a.isUploaded && HttpAgentClient.multipart){
+      final c=ref.read(agentClientProvider);
+      if(c is HttpAgentClient)unawaited(c.outbox.remove(threadId,a.localPath!));
+    }
     final current =
         _state(threadId).attachments
             .where((x) => x.sameSelection(a))
@@ -338,11 +364,12 @@ class AgentController extends Notifier<AgentState> {
   }
 
   /// Reads [a] into the chat's case file; its chip shows what the server read.
-  void _upload(String threadId, AgentAttachment a) =>
+  void _upload(String threadId, AgentAttachment a,{int priority=0}) =>
       _session(threadId).uploads.upload(
         ref.read(agentClientProvider),
         threadId,
         a,
+        priority: priority,
         l10n: _l,
         show: (next) => _update(
           threadId,

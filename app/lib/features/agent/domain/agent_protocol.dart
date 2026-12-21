@@ -149,6 +149,7 @@ class AttachmentCard {
     this.kind = '',
     this.notes = const [],
     this.readable = true,
+    this.received = false,
     this.isNew = false,
   });
 
@@ -158,6 +159,8 @@ class AttachmentCard {
     kind: json['kind'] as String? ?? '',
     notes: [for (final n in json['notes'] as List? ?? const []) '$n'],
     readable: json['readable'] as bool? ?? true,
+    received: const ['persisted','deduplicated'].contains(json['storage_state']) ||
+      (json['sourceId']!=null && json['coverage'] is Map && (json['coverage'] as Map)['resumable']==true),
     isNew: json['new'] as bool? ?? false,
   );
 
@@ -170,6 +173,7 @@ class AttachmentCard {
   /// "3 pagine lette con OCR (cifre e nomi da verificare)", ...
   final List<String> notes;
   final bool readable;
+  final bool received;
 
   /// Read by this upload, not found already in the case file.
   final bool isNew;

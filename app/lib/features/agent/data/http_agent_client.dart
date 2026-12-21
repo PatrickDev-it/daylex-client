@@ -12,6 +12,8 @@ import '../../document/model/document.dart';
 import '../../document/model/document_review.dart';
 import '../domain/agent_protocol.dart';
 import 'server_endpoint.g.dart';
+import '../../storage/local_store.dart';
+import 'multipart.dart';
 
 /// Where the agent server lives and how to authenticate to it.
 ///
@@ -295,6 +297,13 @@ class HttpAgentClient implements AgentClient, DocumentReviewer {
   final AgentServerConfig config;
   final AppLocalizations Function() l10n;
   final HttpClient _http;
+  static const multipart = bool.fromEnvironment('DAYLEX_MULTIPART', defaultValue: kReleaseMode);
+  bool get progressive => multipart && !kIsWeb;
+  late final outbox=Outbox(Directory(LocalStore.dataPath()),jsonEncode([config.url.toString(),config.token]));
+  MultipartUpload transfer() => MultipartUpload(outbox,_transfer);
+  Future<(int,String)> _transfer(String verb,String path,Map<String,String> query,List<int> bytes,Json? body) async {
+    return _send(verb,path,query:query,bytes:bytes,json:body,deadline:Duration(seconds:verb=='POST'?120:45));
+  }
 
   // The lawyer sees the product, never which model or which server runs it.
   @override
@@ -635,6 +644,7 @@ class HttpAgentClient implements AgentClient, DocumentReviewer {
     Map<String, String>? query,
     Object? json,
     List<int> bytes = const [],
+    Duration? deadline,
   }) async {
     final request = _authorize(
       await _http.openUrl(method, _endpoint(path).replace(queryParameters: query)),
@@ -644,8 +654,15 @@ class HttpAgentClient implements AgentClient, DocumentReviewer {
     request.headers.contentType = json == null ? ContentType.binary : ContentType.json;
     request.contentLength = data.length;
     request.add(data);
-    final response = await request.close();
-    return (response.statusCode, await utf8.decodeStream(response));
+    Future<(int,String)> finish() async {
+      final response = await request.close();
+      return (response.statusCode, await utf8.decodeStream(response));
+    }
+    if(deadline==null)return finish();
+    return finish().timeout(deadline,onTimeout:(){
+      request.abort();
+      throw TimeoutException('Tempo di invio esaurito');
+    });
   }
 
   /// [send] again while the server is busy (429, 503: every caller shares its memory and its reading queue) or

@@ -2,95 +2,215 @@ import 'dart:async';
 
 import '../../l10n/l10n.dart';
 import 'data/http_agent_client.dart';
+import 'data/multipart.dart';
 import 'domain/agent_protocol.dart';
 
-/// The attachments of one chat being read into its case file on the server. Each chip goes uploading → ready
-/// (read), failed (not read: sent with the run instead, which reads it or says why it cannot) or back to plain
-/// (no case file: the bytes go with the run).
 class CaseFileUploads {
+  static final _queue = <({int priority, Future<void> Function() run})>[];
   final _jobs = <Future<void>>{};
-  Future<void> _tail = Future.value();
-  static final _lanes = [Future<void>.value(), Future<void>.value()];
-  static int _nextLane = 0;
+  static int _active = 0;
+  bool _closed = false;
+  final _paths = <String>{};
+  final _added = <String>{};
   final _cancelled = <Object>{};
-
-  static Future<T> _bounded<T>(Future<T> Function() operation) {
-    final lane = _nextLane++ % _lanes.length;
-    final result = _lanes[lane].then((_) => operation());
-    _lanes[lane] = result.then<void>((_) {}, onError: (Object _) {});
-    return result;
+  final _transfers = <Object, MultipartUpload>{};
+  bool get busy => _jobs.isNotEmpty;
+  Future<void> settled() => Future.wait([..._jobs]);
+  bool release(String name) => _added.remove(name);
+  void _pump() {
+    while (_active < 2 && _queue.isNotEmpty) {
+      _active++;
+      unawaited(
+        _queue.removeAt(0).run().whenComplete(() {
+          _active--;
+          _pump();
+        }),
+      );
+    }
   }
 
-  void cancel(AgentAttachment attachment) =>
-      _cancelled.add(attachment.identity);
+  void close() {
+    _closed = true;
+    for (final t in _transfers.values) {
+      t.cancelled = true;
+    }
+  }
 
-  /// Case-file names these uploads added (removing the chip removes them).
-  final _added = <String>{};
+  void cancel(AgentAttachment attachment) {
+    _cancelled.add(attachment.identity);
+    _transfers[attachment.identity]?.cancelled = true;
+  }
 
-  /// A send waits while this is true: a long scan may still be in OCR.
-  bool get busy => _jobs.isNotEmpty;
+  String _label(Json s) {
+    if (s['upload_state'] != 'uploaded') {
+      final pct = 100 * (s['received'] as int) ~/ (s['size'] as int);
+      return 'Invio $pct%';
+    }
+    final done = s['ocr_pages_done'] ?? 0, total = s['ocr_pages_total'] ?? 0;
+    final ranges = (s['available'] as List? ?? [])
+        .map((p) => p[0] == p[1] ? '${p[0]}' : '${p[0]}–${p[1]}')
+        .join(', ');
+    return [
+      'Salvato',
+      if (s['pages'] != null) "${s['pages']} pagine",
+      if (total != 0) 'OCR $done/$total',
+      if (ranges.isNotEmpty) 'Consultabili $ranges',
+      switch (s['ocr_state']) {
+        'failed' => 'Lettura da riprovare',
+        'degraded' => 'Da verificare',
+        'ready' => 'Pronto',
+        _ => 'In lettura',
+      },
+    ].join(' · ');
+  }
 
-  Future<void> settled() => Future.wait([..._jobs]);
+  Future<void> _watch(
+    MultipartUpload t,
+    String session,
+    AgentAttachment a,
+    Json state,
+    void Function(AgentAttachment) show,
+  ) async {
+    try {
+      while (!_closed &&
+          !t.cancelled &&
+          const [
+            'pending',
+            'running',
+            'partial_ready',
+          ].contains(state['ocr_state'])) {
+        await Future<void>.delayed(const Duration(seconds: 3));
+        if (t.cancelled || _closed) return;
+        state = await t.status(session, state['document_id']);
+        if (!t.cancelled && !_closed) {
+          show(
+            a.withStatus(
+              AttachmentStatus.ready,
+              serverName: state['name'],
+              summary: _label(state),
+            ),
+          );
+        }
+      }
+    } catch (_) {
+      if (!t.cancelled && !_closed) {
+        show(
+          a.withStatus(
+            AttachmentStatus.ready,
+            serverName: state['name'],
+            summary: 'Salvato · aggiornamento non disponibile',
+          ),
+        );
+      }
+    } finally {
+      _transfers.remove(a.identity);
+    }
+  }
 
-  /// Reads [a] into the case file of [sessionId]; [show] gets each state of its chip, [log] what the server read,
-  /// both worded in [l10n].
   void upload(
     AgentClient client,
     String sessionId,
     AgentAttachment a, {
+    int priority = 0,
     required AppLocalizations l10n,
     required void Function(AgentAttachment) show,
     required void Function(String) log,
   }) {
+    if (a.localPath != null && !_paths.add(a.localPath!)) return;
     show(a.withStatus(AttachmentStatus.uploading));
-    late final Future<void> job;
-    job = _tail
-        .then(
-          (_) => _bounded(
-            () async => _cancelled.contains(a.identity)
-                ? null
-                : await client.uploadAttachment(sessionId, a),
-          ),
-        )
-        .then((card) async {
-          if (_cancelled.contains(a.identity)) {
-            if (card != null && card.isNew) {
-              await client.deleteAttachment(sessionId, card.name);
+    final done = Completer<void>();
+    _jobs.add(done.future);
+    Future<void> work() async {
+      final id = a.identity;
+      bool live() => !_closed && !_cancelled.contains(id);
+      bool watching = false;
+      try {
+        if (!live()) return;
+        if (client is HttpAgentClient &&
+            client.progressive &&
+            a.localPath != null) {
+          final t = client.transfer();
+          _transfers[id] = t;
+          final result = await t.upload(sessionId, a, (s) {
+            if (live()) {
+              show(
+                a.withStatus(
+                  s['upload_state'] == 'uploaded'
+                      ? AttachmentStatus.ready
+                      : AttachmentStatus.uploading,
+                  summary: _label(s),
+                  serverName: s['name'],
+                ),
+              );
             }
+          });
+          if (!live()) return;
+          if (result != null) {
+            log('${a.name} · ${_label(result)}');
+            watching = true;
+            unawaited(_watch(t, sessionId, a, result, show));
             return;
           }
-          if (card == null) return show(a);
-          if (card.isNew) _added.add(card.name);
+        }
+        final card = await client.uploadAttachment(sessionId, a);
+        if (!live()) {
+          if (card != null && card.isNew) {
+            await client.deleteAttachment(sessionId, card.name);
+          }
+          return;
+        }
+        if (card == null) {
+          show(a);
+          return;
+        }
+        if (card.isNew) _added.add(card.name);
+        show(
+          a.withStatus(
+            card.readable || card.received
+                ? AttachmentStatus.ready
+                : AttachmentStatus.failed,
+            serverName: card.name,
+            summary: card.summary(l10n),
+          ),
+        );
+        log('${card.name}: ${card.summary(l10n)}');
+      } on UploadPaused {
+        if (live()) {
           show(
             a.withStatus(
-              card.readable ? AttachmentStatus.ready : AttachmentStatus.failed,
-              serverName: card.name,
-              summary: card.summary(l10n),
+              AttachmentStatus.local,
+              summary: 'Invio in pausa · riprendi',
             ),
           );
-          log('${card.name}: ${card.summary(l10n)}');
-        })
-        .catchError((Object e) {
-          if (!_cancelled.contains(a.identity)) {
-            show(
-              a.withStatus(
-                AttachmentStatus.failed,
-                summary: describeFailure(l10n, e),
-              ),
-            );
-          } else {
-            log(describeFailure(l10n, e));
-          }
-        })
-        .whenComplete(() {
-          _jobs.remove(job);
-          _cancelled.remove(a.identity);
-        });
-    _jobs.add(job);
-    _tail = job;
-  }
+        }
+      } catch (e) {
+        if (live()) {
+          show(
+            a.withStatus(
+              AttachmentStatus.failed,
+              summary: describeFailure(l10n, e),
+            ),
+          );
+        }
+      } finally {
+        if (!watching) _transfers.remove(id);
+        if (_cancelled.remove(id) &&
+            client is HttpAgentClient &&
+            client.progressive &&
+            a.localPath != null) {
+          unawaited(client.outbox.remove(sessionId, a.localPath!));
+        }
+        _paths.remove(a.localPath);
+        _jobs.remove(done.future);
+        done.complete();
+      }
+    }
 
-  /// Whether [name] was added by these uploads, forgetting it: a chip picked by mistake leaves the case file
-  /// too, or the agent would keep reading it. A file the case file already had stays.
-  bool release(String name) => _added.remove(name);
+    final next = _queue.indexWhere((e) => e.priority < priority);
+    _queue.insert(next < 0 ? _queue.length : next, (
+      priority: priority,
+      run: work,
+    ));
+    _pump();
+  }
 }
